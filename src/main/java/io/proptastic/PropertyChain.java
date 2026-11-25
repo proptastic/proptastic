@@ -1,0 +1,81 @@
+package io.proptastic;
+
+import io.proptastic.core.Settings;
+import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.OptionalLong;
+
+/**
+ * What every {@code forAll(…)} chain says besides its examples: {@code .via}, {@code .tries} and
+ * {@code .seed}. The typed parts, {@code .example} and {@code .check}, are on each arity's class.
+ */
+public abstract sealed class PropertyChain<S extends PropertyChain<S>>
+    permits Property1, Property2, Property3, Property4, Property5, Property6 {
+  private final List<Domain<?>> draws;
+  private final List<Runner.Example> examples = new ArrayList<>();
+  private int tries = Settings.TRIES_BY_DEFAULT;
+  private OptionalLong seed = OptionalLong.empty();
+  private java.util.Optional<String> id = java.util.Optional.empty();
+
+  PropertyChain(Domain<?>... draws) {
+    this.draws = List.of(draws);
+  }
+
+  @SuppressWarnings("unchecked")
+  private S self() {
+    return (S) this;
+  }
+
+  final S add(Object... values) {
+    examples.add(new Runner.Example(values, null));
+    return self();
+  }
+
+  /**
+   * Where the example before this came from, {@code .via("issue 123")}: shown if it fails. The
+   * {@code mutastic:} prefix is kept for counterexamples mutastic proposes.
+   */
+  public final S via(String text) {
+    if (examples.isEmpty()) {
+      throw new IllegalStateException(".via(…) says where an example came from: put it after .example(…)");
+    }
+    var last = examples.remove(examples.size() - 1);
+    examples.add(new Runner.Example(last.values(), text));
+    return self();
+  }
+
+  /** Random tries after the examples; 100 unless said, and {@code proptastic.tries} wins. */
+  public final S tries(int n) {
+    if (n < 0) {
+      throw new IllegalArgumentException("tries can't be negative: " + n);
+    }
+    tries = n;
+    return self();
+  }
+
+  /** The seed of the random tries, over {@code proptastic.seed}: {@code .seed(0x5eed)}. */
+  public final S seed(long n) {
+    seed = OptionalLong.of(n);
+    return self();
+  }
+
+  /**
+   * The property's own name for its corpus, {@code .id("fields-round-trip")}: without one, the
+   * corpus is keyed on the test's class and method, so renaming or moving the test starts it
+   * afresh. With one, the corpus goes where the property goes. Letters, digits, {@code .}, {@code
+   * _} and {@code -}.
+   */
+  public final S id(String name) {
+    if (!name.matches("[A-Za-z0-9._-]+")) {
+      throw new IllegalArgumentException(
+          "an id is letters, digits, '.', '_' and '-', as a directory name is: " + name);
+    }
+    id = java.util.Optional.of(name);
+    return self();
+  }
+
+  final void run(Serializable check, Runner.Body body) {
+    Runner.check(new Runner.Spec(draws, List.copyOf(examples), tries, seed, id, check, body));
+  }
+}

@@ -1,0 +1,72 @@
+package io.proptastic.core;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class StoreAndShowTest {
+  @TempDir Path dir;
+
+  @Test
+  void aSavedFailureLoadsBackThenGoes() {
+    var store = new Store(dir);
+    store.save("a.B#c(java.util.List)", 42, new long[] {1, -1L, 0}, new long[] {1, -1L, 9});
+    var saved = store.load("a.B#c(java.util.List)").orElseThrow();
+    assertEquals(42, saved.seed());
+    assertArrayEquals(new long[] {1, -1L, 0}, saved.choices());
+    assertArrayEquals(new long[] {1, -1L, 9}, saved.bounds());
+    store.delete("a.B#c(java.util.List)");
+    assertTrue(store.load("a.B#c(java.util.List)").isEmpty());
+  }
+
+  record Trade(String symbol, long quantity, Side side) {}
+
+  enum Side { BUY, SELL }
+
+  @Test
+  void valuesReadAsJava() {
+    assertEquals("[0, 0]", Show.of(List.of(0, 0)));
+    assertEquals("\"a\\\"b\\n\"", Show.of("a\"b\n"));
+    assertEquals("new Trade(\"|\", 0L, Side.BUY)", Show.of(new Trade("|", 0, Side.BUY)));
+    assertEquals("[Integer.MIN_VALUE, 0L]", Show.of(List.of(Integer.MIN_VALUE, 0L)));
+    assertEquals("\"\\udbff\\udfff\"", Show.of(new String(Character.toChars(0x10FFFF))));
+    // invisible characters print as escapes, so a drawn string can't reorder what's read
+    assertEquals("\"a\\u202eb\\u2028\"", Show.of("a\u202eb\u2028"));
+  }
+
+  @Test
+  void sourceFormsPasteIntoAnExample() {
+    assertEquals(Optional.of("List.of(0, 0)"), Show.source(List.of(0, 0)));
+    assertEquals(Optional.of("List.of()"), Show.source(List.of()));
+    assertEquals(
+        Optional.of("List.of(new Trade(\"a\\\\b\", 5L, Side.SELL))"),
+        Show.source(List.of(new Trade("a\\b", 5, Side.SELL))));
+    assertEquals(Optional.of("Set.of(1)"), Show.source(Set.of(1)));
+    assertEquals(Optional.of("Map.of(\"a\", 1)"), Show.source(Map.of("a", 1)));
+    assertEquals(Optional.of("Optional.of(Optional.empty())"), Show.source(Optional.of(Optional.empty())));
+    assertEquals(Optional.of("Double.NaN"), Show.source(Double.NaN));
+    assertEquals(Optional.of("-0.5"), Show.source(-0.5));
+    // an object proptastic can't spell has no source form, nor does a list holding one
+    assertEquals(Optional.empty(), Show.source(List.of(new Object())));
+  }
+
+  @Test
+  void seedsReadAsTheyPrint() {
+    assertEquals(0x5eed, Settings.parseSeed(Settings.hex(0x5eed)));
+    assertEquals(-1L, Settings.parseSeed(Settings.hex(-1L)));
+    assertEquals(0x42, Settings.parseSeed(" 0x42 "));
+    // a bare number is refused, never guessed at as decimal or hex
+    org.junit.jupiter.api.Assertions.assertThrows(NumberFormatException.class, () -> Settings.parseSeed("12345"));
+    org.junit.jupiter.api.Assertions.assertThrows(NumberFormatException.class, () -> Settings.parseSeed("5eed"));
+    assertEquals("0x5eed", Settings.literal(0x5eed));
+    assertEquals("0xffffffffffffffffL", Settings.literal(-1L));
+  }
+}

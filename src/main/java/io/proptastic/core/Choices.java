@@ -1,0 +1,150 @@
+package io.proptastic.core;
+
+import java.nio.ByteBuffer;
+import java.util.Arrays;
+import java.util.SplittableRandom;
+
+/**
+ * The choice sequence a try draws from. Every domain asks it for choices, unsigned whole numbers
+ * in {@code [0, max]}, and nothing else: so one sequence of longs replays a try exactly, a
+ * shrinker can work on the numbers without knowing the domains, and a fuzzer's byte buffer can
+ * drive the same property.
+ *
+ * <p>A choice of 0 is always the simplest value a domain can draw: a list's end, an int's 0.
+ *
+ * <p>Choices are typed: each is kept with its bound, the {@code max} it was drawn under, so a saved
+ * failure says what each number meant. A byte buffer is only one way of making choices; the bytes
+ * themselves are never what is kept, as many byte strings map to one choice.
+ */
+public abstract class Choices {
+  private long[] drawn = new long[16];
+  private long[] bounds = new long[16];
+  private int size;
+
+  /** The input can't be drawn from what's left: a byte buffer ran out. The try is discarded. */
+  public static final class Overrun extends RuntimeException {
+    private static final long serialVersionUID = 1L;
+
+    Overrun() {
+      super("the choice sequence ran out", null, false, false);
+    }
+  }
+
+  /** A choice in {@code [0, max]}, {@code max} unsigned. */
+  public final long choice(long max) {
+    return record(raw(max, Double.NaN), max);
+  }
+
+  /** A choice of 0 or 1, 1 with probability {@code p} when drawn at random. */
+  public final boolean flag(double p) {
+    return record(raw(1, p), 1) == 1;
+  }
+
+  /** The choices drawn so far, in order. */
+  public final long[] drawn() {
+    return Arrays.copyOf(drawn, size);
+  }
+
+  /** Each drawn choice's bound, the {@code max} it was drawn under, unsigned. */
+  public final long[] bounds() {
+    return Arrays.copyOf(bounds, size);
+  }
+
+  private long record(long value, long max) {
+    if (size == drawn.length) {
+      drawn = Arrays.copyOf(drawn, size * 2);
+      bounds = Arrays.copyOf(bounds, size * 2);
+    }
+    bounds[size] = max;
+    drawn[size++] = value;
+    return value;
+  }
+
+  /** The next choice, at most {@code max} unsigned; {@code p} is a flag's chance of 1, else NaN. */
+  protected abstract long raw(long max, double p);
+
+  /** Choices drawn at random, biased to small ones and the largest, where bugs live. */
+  public static Choices random(SplittableRandom random) {
+    return new Choices() {
+      @Override
+      protected long raw(long max, double p) {
+        if (!Double.isNaN(p)) {
+          return random.nextDouble() < p ? 1 : 0;
+        }
+        int bucket = random.nextInt(16);
+        if (bucket == 0) {
+          return max;
+        }
+        long bound =
+            switch (bucket % 3) {
+              case 0 -> 3;
+              case 1 -> 255;
+              default -> -1L;
+            };
+        return uniform(random, Long.compareUnsigned(bound, max) < 0 ? bound : max);
+      }
+    };
+  }
+
+  /** Choices replayed from {@code prefix}, clamped to each draw's range, then all 0. */
+  public static Choices replay(long[] prefix) {
+    return new Choices() {
+      private int at;
+
+      @Override
+      protected long raw(long max, double p) {
+        if (at >= prefix.length) {
+          return 0;
+        }
+        long value = prefix[at++];
+        return Long.compareUnsigned(value, max) > 0 ? max : value;
+      }
+    };
+  }
+
+  /**
+   * Choices read from bytes, as a fuzzer gives them: a flag from one byte, a choice from as many
+   * bytes as its range needs, big-endian, wrapped into the range. When the bytes run out, the try
+   * is discarded.
+   */
+  public static Choices bytes(ByteBuffer bytes) {
+    return new Choices() {
+      @Override
+      protected long raw(long max, double p) {
+        if (!Double.isNaN(p)) {
+          need(1);
+          return (bytes.get() & 0xff) < p * 256 ? 1 : 0;
+        }
+        int width = (64 - Long.numberOfLeadingZeros(max) + 7) / 8;
+        need(width);
+        long value = 0;
+        for (int i = 0; i < width; i++) {
+          value = value << 8 | bytes.get() & 0xff;
+        }
+        return max == -1L ? value : Long.remainderUnsigned(value, max + 1);
+      }
+
+      private void need(int count) {
+        if (bytes.remaining() < count) {
+          throw new Overrun();
+        }
+      }
+    };
+  }
+
+  /** Uniform in {@code [0, max]}, {@code max} unsigned. */
+  static long uniform(SplittableRandom random, long max) {
+    if (max == -1L) {
+      return random.nextLong();
+    }
+    if (max >= 0 && max < Long.MAX_VALUE) {
+      return random.nextLong(max + 1);
+    }
+    while (true) {
+      long value = random.nextLong();
+      if (Long.compareUnsigned(value, max) <= 0) {
+        return value;
+      }
+    }
+  }
+}

@@ -1,0 +1,263 @@
+package io.proptastic;
+
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Function;
+
+/**
+ * Everything a property says, behind one static import: {@code import static
+ * io.proptastic.Proptastic.*;}. Size bounds have their own: {@code import static
+ * io.proptastic.bounds.Bounds.*;}.
+ *
+ * <pre>{@code
+ * @Test void sortKeepsSize() {
+ *     forAll(lists(integers()))
+ *         .example(List.of(0, 0))
+ *         .check(xs -> assertEquals(xs.size(), sort(xs).size()));
+ * }
+ * }</pre>
+ */
+public final class Proptastic {
+  private Proptastic() {}
+
+  // ---- start a property: one draw per domain, up to six; past that, draw a record
+
+  public static <A> Property1<A> forAll(Domain<A> a) {
+    return new Property1<>(a);
+  }
+
+  public static <A, B> Property2<A, B> forAll(Domain<A> a, Domain<B> b) {
+    return new Property2<>(a, b);
+  }
+
+  public static <A, B, C> Property3<A, B, C> forAll(Domain<A> a, Domain<B> b, Domain<C> c) {
+    return new Property3<>(a, b, c);
+  }
+
+  public static <A, B, C, D> Property4<A, B, C, D> forAll(
+      Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d) {
+    return new Property4<>(a, b, c, d);
+  }
+
+  public static <A, B, C, D, E> Property5<A, B, C, D, E> forAll(
+      Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Domain<E> e) {
+    return new Property5<>(a, b, c, d, e);
+  }
+
+  public static <A, B, C, D, E, F> Property6<A, B, C, D, E, F> forAll(
+      Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Domain<E> e, Domain<F> f) {
+    return new Property6<>(a, b, c, d, e, f);
+  }
+
+  // ---- inside the check
+
+  /** Skips this try unless {@code condition} holds: it neither passes nor fails. */
+  public static void assume(boolean condition) {
+    if (!condition) {
+      throw new Source.Rejected("assume()", "an assumption rejected the input");
+    }
+  }
+
+  /** Counts this try under {@code label} if {@code condition} holds; a passing run prints the shares. */
+  public static void classify(boolean condition, String label) {
+    var labels = Runner.LABELS.get();
+    if (labels != null) {
+      labels.merge(label, condition, Boolean::logicalOr);
+    }
+  }
+
+  // ---- domains
+
+  /** Every {@code int}; bound it with {@code .atLeast(n)}, {@code .atMost(n)} and the like. */
+  public static IntegerDomain integers() {
+    return new IntegerDomain(Integer.MIN_VALUE, Integer.MAX_VALUE);
+  }
+
+  /** Every {@code long}. */
+  public static LongDomain longs() {
+    return new LongDomain(Long.MIN_VALUE, Long.MAX_VALUE);
+  }
+
+  /** Every finite {@code double}. */
+  public static DoubleDomain doubles() {
+    return new DoubleDomain(-Double.MAX_VALUE, Double.MAX_VALUE);
+  }
+
+  /** {@code false}, then {@code true}. */
+  public static Domain<Boolean> booleans() {
+    return Domain.of("booleans", d -> d.choices().choice(1) == 1);
+  }
+
+  /** Strings of any code points; {@code .ofLength(…)} bounds them. */
+  public static StringDomain strings() {
+    return new StringDomain(0, StringDomain.MAX);
+  }
+
+  public static <T> ListDomain<T> lists(Domain<T> elements) {
+    return new ListDomain<>(Objects.requireNonNull(elements), 0, SizedDomain.MAX);
+  }
+
+  public static <T> SetDomain<T> sets(Domain<T> elements) {
+    return new SetDomain<>(Objects.requireNonNull(elements), 0, SizedDomain.MAX);
+  }
+
+  public static <K, V> MapDomain<K, V> maps(Domain<K> keys, Domain<V> values) {
+    return new MapDomain<>(Objects.requireNonNull(keys), Objects.requireNonNull(values), 0, SizedDomain.MAX);
+  }
+
+  /** Empty first, then a value. */
+  public static <T> Domain<Optional<T>> optionals(Domain<T> values) {
+    Objects.requireNonNull(values);
+    return Domain.of(
+        "optionals(" + values.shape() + ")",
+        d -> d.choices().flag(0.75) ? Optional.of(d.draw(values)) : Optional.empty());
+  }
+
+  /** One of {@code values}, the first the simplest. */
+  @SafeVarargs
+  public static <T> Domain<T> elements(T... values) {
+    return elements(Arrays.asList(values));
+  }
+
+  /** One of {@code values}, the first the simplest. */
+  public static <T> Domain<T> elements(Collection<? extends T> values) {
+    List<T> copy = List.copyOf(values);
+    if (copy.isEmpty()) {
+      throw new IllegalArgumentException("elements() needs at least one value");
+    }
+    return Domain.of(
+        "elements(" + copy.size() + ":" + Integer.toHexString(copy.toString().hashCode()) + ")",
+        d -> copy.get((int) d.choices().choice(copy.size() - 1)));
+  }
+
+  /** A value from one of {@code domains}, the first the simplest. */
+  @SafeVarargs
+  public static <T> Domain<T> oneOf(Domain<? extends T>... domains) {
+    List<Domain<? extends T>> copy = List.of(domains);
+    if (copy.isEmpty()) {
+      throw new IllegalArgumentException("oneOf() needs at least one domain");
+    }
+    return Domain.of(
+        "oneOf(" + String.join(",", copy.stream().map(Domain::shape).toList()) + ")",
+        d -> d.draw(copy.get((int) d.choices().choice(copy.size() - 1))));
+  }
+
+  // ---- your own domains, named: draw each value from the source
+
+  /**
+   * A domain written as a lambda: {@code domain(source -> new Trade(source.draw(symbols()),
+   * source.draw(quantities()), source.draw(sides())))}. Values are drawn in the order written.
+   * Prefer the combined form below when the value is a constructor's arguments, in order.
+   */
+  public static <T> Domain<T> domain(Function<Source, ? extends T> body) {
+    Objects.requireNonNull(body);
+    return Domain.of("domain(source)", body::apply);
+  }
+
+  // ---- your own domains, combined: up to six, then make the value from theirs
+
+  /**
+   * A value made from one drawn from each domain, in order: {@code domain(symbols(), quantities(),
+   * sides(), Trade::new)}. Past six, combine records.
+   */
+  public static <A, R> Domain<R> domain(Domain<A> a, Make1<A, R> make) {
+    Objects.requireNonNull(a);
+    Objects.requireNonNull(make);
+    return Domain.of(shapes("domain", a), t -> make.make(t.draw(a)));
+  }
+
+  public static <A, B, R> Domain<R> domain(Domain<A> a, Domain<B> b, Make2<A, B, R> make) {
+    Objects.requireNonNull(a);
+    Objects.requireNonNull(b);
+    Objects.requireNonNull(make);
+    return Domain.of(shapes("domain", a, b), t -> make.make(t.draw(a), t.draw(b)));
+  }
+
+  public static <A, B, C, R> Domain<R> domain(Domain<A> a, Domain<B> b, Domain<C> c, Make3<A, B, C, R> make) {
+    Objects.requireNonNull(a);
+    Objects.requireNonNull(b);
+    Objects.requireNonNull(c);
+    Objects.requireNonNull(make);
+    return Domain.of(shapes("domain", a, b, c), t -> make.make(t.draw(a), t.draw(b), t.draw(c)));
+  }
+
+  public static <A, B, C, D, R> Domain<R> domain(Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Make4<A, B, C, D, R> make) {
+    Objects.requireNonNull(a);
+    Objects.requireNonNull(b);
+    Objects.requireNonNull(c);
+    Objects.requireNonNull(d);
+    Objects.requireNonNull(make);
+    return Domain.of(shapes("domain", a, b, c, d), t -> make.make(t.draw(a), t.draw(b), t.draw(c), t.draw(d)));
+  }
+
+  public static <A, B, C, D, E, R> Domain<R> domain(Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Domain<E> e, Make5<A, B, C, D, E, R> make) {
+    Objects.requireNonNull(a);
+    Objects.requireNonNull(b);
+    Objects.requireNonNull(c);
+    Objects.requireNonNull(d);
+    Objects.requireNonNull(e);
+    Objects.requireNonNull(make);
+    return Domain.of(shapes("domain", a, b, c, d, e), t -> make.make(t.draw(a), t.draw(b), t.draw(c), t.draw(d), t.draw(e)));
+  }
+
+  public static <A, B, C, D, E, F, R> Domain<R> domain(Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Domain<E> e, Domain<F> f, Make6<A, B, C, D, E, F, R> make) {
+    Objects.requireNonNull(a);
+    Objects.requireNonNull(b);
+    Objects.requireNonNull(c);
+    Objects.requireNonNull(d);
+    Objects.requireNonNull(e);
+    Objects.requireNonNull(f);
+    Objects.requireNonNull(make);
+    return Domain.of(shapes("domain", a, b, c, d, e, f), t -> make.make(t.draw(a), t.draw(b), t.draw(c), t.draw(d), t.draw(e), t.draw(f)));
+  }
+
+  /** {@code domain(integers[0,9],strings[0,100])}: a combined domain's shape, from its parts'. */
+  static String shapes(String name, Domain<?>... parts) {
+    return name + "(" + String.join(",", java.util.Arrays.stream(parts).map(Domain::shape).toList()) + ")";
+  }
+
+  /** Makes a value from 1 drawn value: a constructor or a method, as {@code Trade::new}. */
+  @FunctionalInterface
+  public interface Make1<A, R> {
+    R make(A a);
+  }
+
+  /** Makes a value from 2 drawn values: a constructor or a method, as {@code Trade::new}. */
+  @FunctionalInterface
+  public interface Make2<A, B, R> {
+    R make(A a, B b);
+  }
+
+  /** Makes a value from 3 drawn values: a constructor or a method, as {@code Trade::new}. */
+  @FunctionalInterface
+  public interface Make3<A, B, C, R> {
+    R make(A a, B b, C c);
+  }
+
+  /** Makes a value from 4 drawn values: a constructor or a method, as {@code Trade::new}. */
+  @FunctionalInterface
+  public interface Make4<A, B, C, D, R> {
+    R make(A a, B b, C c, D d);
+  }
+
+  /** Makes a value from 5 drawn values: a constructor or a method, as {@code Trade::new}. */
+  @FunctionalInterface
+  public interface Make5<A, B, C, D, E, R> {
+    R make(A a, B b, C c, D d, E e);
+  }
+
+  /** Makes a value from 6 drawn values: a constructor or a method, as {@code Trade::new}. */
+  @FunctionalInterface
+  public interface Make6<A, B, C, D, E, F, R> {
+    R make(A a, B b, C c, D d, E e, F f);
+  }
+
+  /** A domain found from the type: primitives, strings, enums, and records component by component. */
+  @SuppressWarnings("unchecked")
+  public static <T> Domain<T> any(Class<T> type) {
+    return (Domain<T>) ByType.of(type);
+  }
+}
