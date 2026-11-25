@@ -1,0 +1,40 @@
+package io.proptastic;
+
+import io.proptastic.core.Choices;
+
+/**
+ * The {@code source} in a named domain, {@code domain(source -> new Trade(source.draw(symbols()),
+ * …))}: draws values from other domains, in order, from one try's choices.
+ */
+public final class Source {
+  /** How many values a filter draws before it gives up on the try. */
+  static final int FILTER_ATTEMPTS = 100;
+
+  private final Choices choices;
+
+  Source(Choices choices) {
+    this.choices = choices;
+  }
+
+  /** A value from {@code domain}. */
+  public <T> T draw(Domain<T> domain) {
+    return domain.drawFrom(this);
+  }
+
+  Choices choices() {
+    return choices;
+  }
+
+  /** Thrown to discard a try: an assumption or a filter rejected its input. */
+  static final class Rejected extends RuntimeException {
+    private static final long serialVersionUID = 1L;
+
+    /** What rejected it, as the person wrote it: {@code assume()}, {@code a filter}. */
+    final String by;
+
+    Rejected(String by, String why) {
+      super(why, null, false, false);
+      this.by = by;
+    }
+  }
+}

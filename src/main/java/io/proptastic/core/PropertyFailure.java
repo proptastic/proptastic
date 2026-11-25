@@ -1,0 +1,111 @@
+package io.proptastic.core;
+
+import java.lang.reflect.Method;
+import java.util.Optional;
+import org.opentest4j.AssertionFailedError;
+
+/**
+ * A property's counterexample, thrown in place of the check's own failure and built from it. The
+ * assertion's message comes first, untouched, then a blank line and proptastic's report:
+ *
+ * <pre>
+ * expected: &lt;2&gt; but was: &lt;1&gt;
+ *
+ * sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
+ *   shrunk counterexample: xs = [0, 0]
+ *                  pin it: .example(List.of(0, 0))
+ * </pre>
+ *
+ * It keeps what an IDE and a build tool read from the original: {@code expected} and {@code
+ * actual} (from opentest4j, or from a JUnit 4 or Truth {@code ComparisonFailure}), and its stack
+ * trace, so the top frame is the assertion's line. The original is the cause. Something that
+ * isn't an assertion, an NPE say, leads with its type: {@code NullPointerException: …}.
+ */
+public final class PropertyFailure extends AssertionFailedError {
+  private static final long serialVersionUID = 1L;
+
+  private final String input;
+  private final String pin;
+  private final String report;
+
+  private PropertyFailure(String message, Throwable cause, String input, String pin, String report) {
+    super(message, cause);
+    this.input = input;
+    this.pin = pin;
+    this.report = report;
+  }
+
+  private PropertyFailure(
+      String message, Object expected, Object actual, Throwable cause, String input, String pin, String report) {
+    super(message, expected, actual, cause);
+    this.input = input;
+    this.pin = pin;
+    this.report = report;
+  }
+
+  /**
+   * The failure for {@code original} with proptastic's {@code report}; {@code verdict} heads it
+   * when an agent reads it.
+   */
+  public static PropertyFailure of(Throwable original, String report, String verdict, String input, String pin) {
+    var said = original.getMessage();
+    String lead;
+    if (original instanceof AssertionError) {
+      lead = said == null || said.isBlank() ? null : said.stripTrailing();
+    } else {
+      lead = original.getClass().getSimpleName() + (said == null ? "" : ": " + said.stripTrailing());
+    }
+    var message = lead == null ? report : lead + "\n\n" + report;
+    if (Agent.on()) {
+      message = Agent.wrap(verdict, message);
+    }
+    var compared = compared(original);
+    var failure =
+        compared.isPresent()
+            ? new PropertyFailure(message, compared.get()[0], compared.get()[1], original, input, pin, report)
+            : new PropertyFailure(message, original, input, pin, report);
+    failure.setStackTrace(original.getStackTrace());
+    return failure;
+  }
+
+  /** The original's expected and actual values, if it has them. */
+  private static Optional<Object[]> compared(Throwable original) {
+    if (original instanceof AssertionFailedError failed) {
+      if (failed.isExpectedDefined() && failed.isActualDefined()) {
+        return Optional.of(
+            new Object[] {failed.getExpected().getEphemeralValue(), failed.getActual().getEphemeralValue()});
+      }
+      return Optional.empty();
+    }
+    // JUnit 4's and Truth's ComparisonFailure, by their methods: neither is ours to depend on
+    for (Class<?> type = original.getClass(); type != null; type = type.getSuperclass()) {
+      if (type.getSimpleName().endsWith("ComparisonFailure")) {
+        try {
+          Method expected = original.getClass().getMethod("getExpected");
+          Method actual = original.getClass().getMethod("getActual");
+          expected.setAccessible(true);
+          actual.setAccessible(true);
+          return Optional.of(new Object[] {expected.invoke(original), actual.invoke(original)});
+        } catch (ReflectiveOperationException | RuntimeException e) {
+          return Optional.empty();
+        }
+      }
+    }
+    return Optional.empty();
+  }
+
+  /** The counterexample on one line, {@code xs = [0, 0]}. */
+  public String input() {
+    return input;
+  }
+
+  /** The line that pins it, {@code .example(List.of(0, 0))}, if there is one. */
+  public Optional<String> pin() {
+    return Optional.ofNullable(pin);
+  }
+
+  /** proptastic's block alone, without the assertion's message. */
+  public String report() {
+    return report;
+  }
+}

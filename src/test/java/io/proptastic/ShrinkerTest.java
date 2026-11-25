@@ -1,0 +1,89 @@
+package io.proptastic;
+
+import static io.proptastic.Proptastic.*;
+import static io.proptastic.bounds.Bounds.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.proptastic.core.Settings;
+import io.proptastic.core.Shrinker;
+import io.proptastic.core.Choices;
+import java.util.List;
+import java.util.Optional;
+import java.util.SplittableRandom;
+import java.util.function.Predicate;
+import org.junit.jupiter.api.Test;
+
+/** The shrinker knows nothing of domains; these check what it leaves of their values. */
+class ShrinkerTest {
+  private static <T> T shrunk(Domain<T> domain, long seed, Predicate<T> fails) {
+    var random = new SplittableRandom(seed);
+    long[] start;
+    while (true) {
+      var source = Choices.random(random.split());
+      if (fails.test(new Source(source).draw(domain))) {
+        start = source.drawn();
+        break;
+      }
+    }
+    var result =
+        Shrinker.shrink(
+            start,
+            candidate -> {
+              var source = Choices.replay(candidate);
+              var value = new Source(source).draw(domain);
+              return fails.test(value) ? Optional.of(source.drawn()) : Optional.empty();
+            },
+            Settings.SHRINK_BUDGET);
+    return DomainsTest.at(domain, result.choices());
+  }
+
+  private static final Domain<List<Integer>> LISTS = lists(integers()).ofSize(atMost(50));
+
+  @Test
+  void aListWithASumOver100ShrinksToOneElement() {
+    assertEquals(List.of(101), shrunk(LISTS, 1, xs -> xs.stream().mapToLong(x -> x).sum() > 100));
+  }
+
+  @Test
+  void aDuplicateShrinksToTwoZeros() {
+    assertEquals(List.of(0, 0), shrunk(LISTS, 2, xs -> xs.stream().distinct().count() < xs.size()));
+  }
+
+  @Test
+  void anIntPastABoundShrinksToTheBound() {
+    assertEquals(1000, shrunk(integers(), 3, x -> x >= 1000));
+    assertEquals(-1000, shrunk(integers(), 3, x -> x <= -1000));
+  }
+
+  @Test
+  void aDoubleShrinksToAPlainNumber() {
+    assertEquals(3.0, shrunk(doubles(), 4, x -> x > 2.5));
+    assertEquals(0.5, shrunk(doubles().atLeast(0).lessThan(1), 4, x -> x >= 0.5));
+  }
+
+  @Test
+  void aStringHoldingAPipeShrinksToThePipe() {
+    assertEquals("|", shrunk(strings().ofLength(atMost(30)), 4, s -> s.contains("|")));
+  }
+
+  @Test
+  void twoDifferentElementsShrinkToZeroThenOne() {
+    assertEquals(List.of(0, 1), shrunk(LISTS, 5, xs -> xs.size() >= 2 && !xs.get(0).equals(xs.get(1))));
+  }
+
+  @Test
+  void shortlexPrefersFewerThenLower() {
+    assertTrue(Shrinker.smaller(new long[] {9}, new long[] {0, 0}));
+    assertTrue(Shrinker.smaller(new long[] {1, 2}, new long[] {1, 3}));
+    assertTrue(Shrinker.smaller(new long[] {5}, new long[] {-1L}));
+    assertFalse(Shrinker.smaller(new long[] {1}, new long[] {1}));
+  }
+
+  @Test
+  void theBudgetBoundsTheRuns() {
+    var result = Shrinker.shrink(new long[] {1, 2, 3, 4, 5, 6, 7, 8, 9}, Optional::of, 10);
+    assertTrue(result.runs() <= 10);
+  }
+}

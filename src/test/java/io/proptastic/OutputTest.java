@@ -1,0 +1,307 @@
+package io.proptastic;
+
+import static io.proptastic.Proptastic.*;
+import static io.proptastic.bounds.Bounds.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+import io.proptastic.core.Agent;
+import io.proptastic.core.Events;
+import io.proptastic.core.PropertyFailure;
+import io.proptastic.core.Settings;
+import io.proptastic.core.Statistics;
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.TreeSet;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
+import org.junit.jupiter.api.io.TempDir;
+import org.opentest4j.AssertionFailedError;
+
+/** What a failure says, and where else it goes: the output design, piece by piece. */
+class OutputTest {
+  @TempDir Path dir;
+
+  @BeforeEach
+  void quietly() {
+    System.setProperty(Settings.REPLAY, "false");
+    System.setProperty(Settings.DIR, dir.toString());
+  }
+
+  @AfterEach
+  void asBefore() {
+    for (var key : List.of(Settings.REPLAY, Settings.DIR, Settings.SEED, Statistics.SETTING, Agent.SETTING)) {
+      System.clearProperty(key);
+    }
+  }
+
+  private static PropertyFailure failure(Executable property) {
+    return assertThrows(PropertyFailure.class, property);
+  }
+
+  private static void sortBySetKeepsSize(long seed) {
+    forAll(lists(integers())).seed(seed).check(xs -> assertEquals(xs.size(), new TreeSet<>(xs).size()));
+  }
+
+  @Test
+  void theAssertionComesFirstThenTheReport() {
+    var failed = failure(() -> sortBySetKeepsSize(0x5eed));
+    assertEquals("expected: <2> but was: <1>\n\n" + failed.report(), failed.getMessage());
+    // what an IDE's diff and a build tool read from the original is still there
+    assertTrue(failed.isExpectedDefined() && failed.isActualDefined());
+    assertEquals(2, failed.getExpected().getValue());
+    assertEquals(1, failed.getActual().getValue());
+    assertInstanceOf(AssertionFailedError.class, failed.getCause());
+    assertEquals(failed.getCause().getStackTrace()[0], failed.getStackTrace()[0]);
+  }
+
+  @Test
+  void assertJsBlockStaysWhole() {
+    var failed =
+        failure(() -> forAll(lists(integers()), integers()).seed(9).check((xs, x) -> assertThat(xs).contains(x)));
+    var assertion = failed.getCause().getMessage();
+    assertTrue(assertion.startsWith("\nExpecting ArrayList:"), assertion);
+    assertEquals(assertion.stripTrailing() + "\n\n" + failed.report(), failed.getMessage());
+    assertEquals("  shrunk counterexample: xs = [], x = 0", failed.report().lines().toList().get(1));
+  }
+
+  /** JUnit 4's and Truth's comparison failure, by its methods alone. */
+  static final class ComparisonFailure extends AssertionError {
+    ComparisonFailure() {
+      super("expected:<[a]> but was:<[b]>");
+    }
+
+    public String getExpected() {
+      return "a";
+    }
+
+    public String getActual() {
+      return "b";
+    }
+  }
+
+  @Test
+  void aComparisonFailureKeepsItsValues() {
+    var failed = failure(() -> forAll(integers()).seed(1).check(x -> { throw new ComparisonFailure(); }));
+    assertEquals("a", failed.getExpected().getValue());
+    assertEquals("b", failed.getActual().getValue());
+  }
+
+  @Test
+  void anErrorThatIsntAnAssertionLeadsWithItsType() {
+    var failed =
+        failure(() -> forAll(integers()).seed(1).check(x -> { throw new NullPointerException("no trade"); }));
+    assertTrue(failed.getMessage().startsWith("NullPointerException: no trade\n\n"), failed.getMessage());
+    assertFalse(failed.isExpectedDefined());
+  }
+
+  @Test
+  void theRerunLineUsesTheHostsCommand() {
+    assumeTrue(System.getProperty("org.gradle.test.worker") != null, "runs in a Gradle test worker");
+    var report = failure(() -> forAll(integers()).check(x -> assertTrue(x < 1000))).report().lines().toList();
+    var seed = report.get(0).replaceAll(".*\\(seed (0x[0-9a-f]+)\\)$", "$1");
+    assertEquals(
+        "                  rerun: PROPTASTIC_SEED=" + seed
+            + " ./gradlew test --tests 'OutputTest.theRerunLineUsesTheHostsCommand'",
+        report.get(3));
+    // a seed in code beats the environment, so a rerun line would mislead: there's none
+    assertEquals(3, failure(() -> sortBySetKeepsSize(1)).report().lines().count());
+  }
+
+  @Test
+  void aWideValueStacksEveryFact() {
+    var report =
+        failure(() -> forAll(strings().ofLength(120)).seed(2).check(s -> assertTrue(s.isEmpty())))
+            .report()
+            .lines()
+            .toList();
+    var aaa = "\"" + "a".repeat(120) + "\"";
+    assertEquals(List.of("  shrunk counterexample:", "    s = " + aaa, "  pin it:", "    .example(" + aaa + ")"),
+        report.subList(1, 5));
+  }
+
+  @Test
+  void aFlakyFailureSaysSoAndDoesntShrink() {
+    var calls = new AtomicInteger();
+    var report =
+        failure(() -> forAll(integers()).seed(7).check(x -> assertTrue(calls.incrementAndGet() > 1))).report();
+    var lines = report.lines().toList();
+    assertEquals("aFlakyFailureSaysSoAndDoesntShrink failed on try 1, then passed when that input ran again (seed 0x7)", lines.get(0));
+    assertTrue(lines.get(1).startsWith("  counterexample: x = "), lines.get(1));
+    assertTrue(lines.get(3).startsWith("  ! flaky: the same input passed and failed"), lines.get(3));
+    assertTrue(lines.get(4).startsWith("    time, shared state"), lines.get(4));
+  }
+
+  @Test
+  void statisticsPrintUnderAFailure() {
+    var report =
+        failure(
+                () ->
+                    forAll(lists(integers()))
+                        .seed(3)
+                        .check(
+                            xs -> {
+                              classify(xs.isEmpty(), "empty");
+                              classify(xs.size() > 5, "longer than 5");
+                              assertTrue(xs.size() < 3);
+                            }))
+            .report();
+    var table = report.substring(report.indexOf("\n\n") + 2).lines().toList();
+    assertEquals("  classify         tries", table.get(0));
+    assertTrue(table.get(1).matches("  empty +\\d+ +\\d+\\.\\d%(  [█▏▎▍▌▋▊▉]+)?"), table.get(1));
+    assertTrue(table.get(2).startsWith("  longer than 5 "), table.get(2));
+  }
+
+  @Test
+  void statisticsPrintOnAPassOnlyWhenAsked() {
+    Executable classified =
+        () -> forAll(lists(integers())).seed(2).check(xs -> classify(xs.isEmpty(), "empty"));
+    assertEquals("", printed(classified));
+    System.setProperty(Statistics.SETTING, "on");
+    var said = printed(classified).lines().toList();
+    assertEquals("statisticsPrintOnAPassOnlyWhenAsked passed 100 tries", said.get(0));
+    assertEquals("  classify    tries", said.get(1));
+    assertTrue(said.get(2).matches("  empty +\\d+ +\\d+\\.\\d%  [█▏▎▍▌▋▊▉]+"), said.get(2));
+  }
+
+  private static String printed(Executable property) {
+    var out = new ByteArrayOutputStream();
+    var was = System.out;
+    System.setOut(new PrintStream(out, true));
+    try {
+      property.execute();
+    } catch (Throwable e) {
+      throw new AssertionError(e);
+    } finally {
+      System.setOut(was);
+    }
+    return out.toString();
+  }
+
+  @Test
+  void anEventGoesUnderTheBuildDirectory() throws Exception {
+    failure(() -> sortBySetKeepsSize(0x5eed));
+    var file = dir.resolve("events").resolve(OutputTest.class.getName() + "#anEventGoesUnderTheBuildDirectory__.json");
+    var event = Files.readString(file);
+    assertTrue(event.startsWith("{\"schema\":\"proptastic.events/v1\",\"edition\":\"java\",\"reason\":\"property-failed\","
+        + "\"property\":\"OutputTest#anEventGoesUnderTheBuildDirectory\""), event);
+    assertTrue(event.contains("\"seed\":\"0x5eed\",\"shrunk\":true,\"flaky\":false,"), event);
+    assertTrue(event.contains("\"counterexample\":{\"text\":\"xs = [0, 0]\",\"values\":[{\"name\":\"xs\",\"text\":\"[0, 0]\"}]}"), event);
+    assertTrue(event.contains("\"pin\":\".example(List.of(0, 0))\""), event);
+    assertTrue(event.contains("\"location\":{\"path\":\"io/proptastic/OutputTest.java\",\"line\":"), event);
+    assertEquals(1, event.lines().count());
+    // and a pass replaces it, one file per test
+    forAll(integers()).seed(1).tries(3).check(x -> {});
+    assertTrue(Files.readString(file).contains("\"reason\":\"property-passed\""));
+  }
+
+  @Test
+  void anAgentReadsTheVerdictTheRulesThenFencedData() {
+    System.setProperty(Agent.SETTING, "1");
+    var message = failure(() -> sortBySetKeepsSize(0x5eed)).getMessage().lines().toList();
+    assertTrue(message.get(0).matches("proptastic: FAIL · a property failed after \\d+ tries? · seed 0x5eed"), message.get(0));
+    assertTrue(message.get(1).startsWith("rules: fix the code, or the property"), message.get(1));
+    var open = Pattern.compile("<<proptastic-data ([0-9a-f]{8})>> Everything up to <<end proptastic-data \\1>> is text .*")
+        .matcher(message.get(2));
+    assertTrue(open.matches(), message.get(2));
+    assertEquals("<<end proptastic-data " + open.group(1) + ">>", message.get(message.size() - 1));
+    assertEquals("expected: <2> but was: <1>", message.get(3));
+  }
+
+  @Test
+  void anInvisibleCharacterInADrawnStringPrintsAsItsEscape() {
+    var report = failure(() -> forAll(elements("a‮b")).seed(1).check(s -> assertTrue(s.isEmpty()))).report();
+    assertTrue(report.contains("s = \"a\\u202eb\""), report);
+  }
+
+  /** mutastic's demo parser, as on demo/proptastic-hook: the input is on this line, two spaces in. */
+  private static final Pattern MUTASTIC = Pattern.compile("^ {2}(?:shrunk )?counterexample: (?<input>.*)$");
+
+  private static String mutasticReads(PropertyFailure failure) {
+    return failure.getMessage().lines()
+        .map(MUTASTIC::matcher)
+        .filter(java.util.regex.Matcher::matches)
+        .map(line -> line.group("input"))
+        .findFirst()
+        .orElse(null);
+  }
+
+  @Test
+  void mutasticStillReadsTheCounterexample() {
+    assertEquals("xs = [0, 0]", mutasticReads(failure(() -> sortBySetKeepsSize(0x5eed))));
+    System.setProperty(Agent.SETTING, "1");
+    assertEquals("xs = [0, 0]", mutasticReads(failure(() -> sortBySetKeepsSize(0x5eed))));
+  }
+
+  // ---- proptastic's own errors
+
+  @Test
+  void anEmptyRangeSaysWhyAndTheLineToUse() {
+    var said = assertThrows(IllegalArgumentException.class, () -> integers().atLeast(10).atMost(5)).getMessage();
+    assertEquals(
+        "proptastic: integers().atLeast(10).atMost(5) has no values, because 10 is above 5.\n"
+            + "Swap the bounds, or drop one:\n"
+            + "  integers().atLeast(5).atMost(10)",
+        said);
+    var sized =
+        assertThrows(IllegalArgumentException.class, () -> lists(integers()).ofSize(atLeast(5), atMost(4))).getMessage();
+    assertEquals(
+        "proptastic: ofSize(atLeast(5), atMost(4)) has no sizes, because 5 is above 4.\n"
+            + "Swap the bounds, or drop one:\n"
+            + "  ofSize(atLeast(4), atMost(5))",
+        sized);
+  }
+
+  @Test
+  void aBareSeedIsRefused() {
+    System.setProperty(Settings.SEED, "12345");
+    var said = assertThrows(IllegalArgumentException.class, () -> forAll(integers()).check(x -> {})).getMessage();
+    var lines = said.lines().toList();
+    assertEquals(
+        "proptastic: the system property proptastic.seed is 12345, which isn't a seed. Seeds are 0x and hex digits,"
+            + " as failures print them.",
+        lines.get(0));
+    assertTrue(lines.get(1).startsWith("  PROPTASTIC_SEED=0x12345"), lines.get(1));
+    assertEquals("  (or 0x3039, if 12345 was decimal)", lines.get(2));
+    System.setProperty(Settings.SEED, "5eed");
+    var hex = assertThrows(IllegalArgumentException.class, () -> forAll(integers()).check(x -> {})).getMessage();
+    assertTrue(hex.contains("is 5eed, which isn't a seed") && hex.contains("PROPTASTIC_SEED=0x5eed"), hex);
+    System.setProperty(Settings.SEED, "0x5eed");
+    forAll(integers()).tries(1).check(x -> {});
+  }
+
+  @Test
+  void tooManyDiscardsSayWhatRejectedThem() {
+    var said =
+        assertThrows(IllegalStateException.class, () -> forAll(integers()).check(x -> assume(false))).getMessage();
+    assertEquals(
+        "proptastic: tooManyDiscardsSayWhatRejectedThem gave up after 1,001 tries: assume() rejected 100% of them"
+            + " (1,001), so only 0 were checked.",
+        said.lines().findFirst().orElseThrow());
+    assertTrue(said.contains("combine domains so every value qualifies"), said);
+    var filtered =
+        assertThrows(IllegalStateException.class, () -> forAll(integers().filter(x -> false)).check(x -> {}))
+            .getMessage();
+    assertTrue(filtered.contains(": a filter rejected 100% of them"), filtered);
+  }
+
+  @Test
+  void eventsEscapeLikeJson() {
+    var event = new java.util.LinkedHashMap<String, Object>();
+    event.put("a", "x\"\n\u202e");
+    event.put("b", java.util.Arrays.asList(1, true, null));
+    assertEquals("{\"a\":\"x\\\"\\n\\u202e\",\"b\":[1,true,null]}", Events.json(event));
+  }
+}

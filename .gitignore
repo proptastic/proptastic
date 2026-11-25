@@ -1,0 +1,6 @@
+.gradle/
+build/
+sample/.gradle/
+sample/build/
+sample/.proptastic/
+.proptastic/

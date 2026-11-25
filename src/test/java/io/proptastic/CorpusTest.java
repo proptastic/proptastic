@@ -1,0 +1,223 @@
+package io.proptastic;
+
+import static io.proptastic.Proptastic.*;
+import static io.proptastic.bounds.Bounds.atMost;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.proptastic.core.Corpus;
+import io.proptastic.core.PropertyFailure;
+import io.proptastic.core.Settings;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** The corpus, budgets and profiles, end to end. */
+class CorpusTest {
+  @TempDir Path dir;
+
+  private Path corpus;
+
+  @BeforeEach
+  void quietly() {
+    corpus = dir.resolve("corpus");
+    System.setProperty(Settings.REPLAY, "false");
+    System.setProperty(Settings.DIR, dir.toString());
+    System.setProperty(Settings.CORPUS, corpus.toString());
+    System.setProperty(Settings.SHRINK, "false");
+  }
+
+  @AfterEach
+  void asBefore() {
+    for (var key :
+        List.of(
+            Settings.REPLAY,
+            Settings.DIR,
+            Settings.CORPUS,
+            Settings.SHRINK,
+            Settings.RECORD,
+            Settings.TRIES,
+            Settings.BUDGET,
+            Settings.PROFILE)) {
+      System.clearProperty(key);
+    }
+  }
+
+  /** A failure is recorded, unshrunk; the next run tries it first, so it fails on try 1. */
+  @Test
+  void aRecordedFailureIsTriedFirst() {
+    System.setProperty(Settings.RECORD, "true");
+    var first = assertThrows(PropertyFailure.class, this::needsA7);
+    assertTrue(first.getMessage().contains("failed after "), first.getMessage());
+    var entries = Corpus.of(corpus, "io.proptastic.CorpusTest#aRecordedFailureIsTriedFirst()").entries();
+    assertEquals(1, entries.size());
+
+    var again = assertThrows(PropertyFailure.class, this::needsA7);
+    assertTrue(again.getMessage().contains("failed after 1 try"), again.getMessage());
+    // the same input is the same entry
+    assertEquals(1, Corpus.of(corpus, "io.proptastic.CorpusTest#aRecordedFailureIsTriedFirst()").entries().size());
+  }
+
+  private void needsA7() {
+    forAll(lists(integers().atLeast(0).atMost(9))).seed(1).check(xs -> assertTrue(!xs.contains(7)));
+  }
+
+  /** An entry's file holds its choices and its input, named by the hash of the choices. */
+  @Test
+  void anEntryIsContentAddressed() throws Exception {
+    var c = Corpus.of(corpus, "p()");
+    long[] choices = {1, 7, 0};
+    long[] bounds = {1, 9, 1};
+    assertTrue(c.add(choices, bounds, "xs = [7]", "d1"));
+    assertTrue(!c.add(choices, bounds, "xs = [7]", "d1"));
+    var file = c.dir().resolve(Corpus.hash(choices, bounds) + ".txt");
+    assertEquals(
+        List.of(Corpus.HEADER, "choices=1/1 7/9 0/1", "domain=d1", "input=xs = [7]"),
+        Files.readAllLines(file));
+    // found again under other domains: re-stamped, still one entry
+    assertTrue(c.add(choices, bounds, "xs = [7]", "d2"));
+    assertEquals(1, c.entries().size());
+    assertEquals("d2", c.entries().get(0).domain());
+  }
+
+  /** Two properties with one signature in two classes have a corpus each; mutastic's copy shares. */
+  @Test
+  void theKeyIsTheClassAndSignatureOrTheId() {
+    var a = Corpus.key("com.example.AProperties", "roundTrip()", java.util.Optional.empty());
+    var b = Corpus.key("com.example.BProperties", "roundTrip()", java.util.Optional.empty());
+    var copy = Corpus.key("com.example.AProperties__m7", "roundTrip()", java.util.Optional.empty());
+    assertTrue(!Corpus.of(corpus, a).dir().equals(Corpus.of(corpus, b).dir()));
+    assertEquals(Corpus.of(corpus, a).dir(), Corpus.of(corpus, copy).dir());
+    assertEquals("id.fields", Corpus.key("Anything", "any()", java.util.Optional.of("fields")));
+  }
+
+  /** A property's .id keys its corpus, so the test's name doesn't: a rename keeps the entries. */
+  @Test
+  void anIdKeepsTheCorpusThroughARename() throws Exception {
+    System.setProperty(Settings.RECORD, "true");
+    assertThrows(PropertyFailure.class, () -> idFind(5));
+    System.clearProperty(Settings.RECORD);
+    assertEquals(1, Corpus.of(corpus, "id.nines").entries().size());
+    try (var dirs = Files.list(corpus)) {
+      assertEquals(List.of("id.nines"), dirs.map(d -> d.getFileName().toString()).toList());
+    }
+    var again = assertThrows(PropertyFailure.class, () -> idFind(6));
+    assertTrue(again.getMessage().contains("failed after 1 try"), again.getMessage());
+  }
+
+  private void idFind(long seed) {
+    forAll(integers().atLeast(0).atMost(999)).id("nines").seed(seed).tries(5000).check(x -> assertTrue(x != 999));
+  }
+
+  /** A changed domain marks an entry stale: it still replays, and catching re-stamps it. */
+  @Test
+  void aChangedDomainMarksEntriesStale() {
+    var shape = integers().atLeast(0).atMost(9).shape();
+    assertEquals("integers[0,9]", shape);
+    assertEquals("lists(strings[0,100])[0,3]", lists(strings()).ofSize(atMost(3)).shape());
+    assertEquals("map(integers[0,9])", integers().atLeast(0).atMost(9).map(x -> x + 1).shape());
+    var c = Corpus.of(corpus, "k");
+    c.add(new long[] {3}, new long[] {9}, "x = 3", Corpus.fingerprint(shape));
+    var entry = c.entries().get(0);
+    assertTrue(!entry.staleUnder(Corpus.fingerprint(shape)));
+    assertTrue(entry.staleUnder(Corpus.fingerprint(integers().atLeast(0).atMost(19).shape())));
+  }
+
+  /** Entries replay in shortlex order, count toward tries, and a random try they ran is skipped. */
+  @Test
+  void entriesCountTowardTriesAndArentRunTwice() {
+    var seen = new ArrayList<List<Integer>>();
+    // what the first three random tries draw, with no corpus
+    System.setProperty(Settings.CORPUS, "off");
+    forAll(lists(integers())).seed(3).tries(3).check(seen::add);
+    var random = List.copyOf(seen);
+    // the second of them, recorded as a failure
+    System.setProperty(Settings.CORPUS, corpus.toString());
+    System.setProperty(Settings.RECORD, "true");
+    assertThrows(
+        PropertyFailure.class,
+        () -> forAll(lists(integers())).seed(3).tries(3).check(xs -> assertTrue(!xs.equals(random.get(1)))));
+    System.clearProperty(Settings.RECORD);
+    seen.clear();
+    forAll(lists(integers())).seed(3).tries(3).check(seen::add);
+    // the entry first, then the random tries without the one it ran: the same three inputs
+    assertEquals(List.of(random.get(1), random.get(0), random.get(2)), seen);
+  }
+
+  /** In the pr profile every entry runs, then the random tries; the chain's tries don't apply. */
+  @Test
+  void thePrProfileRunsTheCorpusThenAFewTries() {
+    var c = Corpus.of(corpus, "io.proptastic.CorpusTest#thePrProfileRunsTheCorpusThenAFewTries()");
+    for (int i = 0; i < 4; i++) {
+      c.add(new long[] {1, 1000 + i, 0}, new long[] {1, 0xffffffffL, 1}, "x", "d");
+    }
+    System.setProperty(Settings.PROFILE, "pr");
+    var count = new int[1];
+    forAll(lists(integers())).tries(500).check(xs -> count[0]++);
+    assertEquals(4 + Settings.PR_TRIES, count[0]);
+    System.setProperty(Settings.TRIES, "2");
+    count[0] = 0;
+    forAll(lists(integers())).tries(500).check(xs -> count[0]++);
+    assertEquals(4 + 2, count[0]);
+  }
+
+  /** The nightly profile tries ten times as long and records what it finds. */
+  @Test
+  void theNightlyProfileTriesLongerAndRecords() {
+    System.setProperty(Settings.PROFILE, "nightly");
+    var count = new int[1];
+    forAll(integers()).tries(7).check(x -> count[0]++);
+    assertEquals(70, count[0]);
+    assertThrows(PropertyFailure.class, this::nightlyFind);
+    assertEquals(1, Corpus.of(corpus, "io.proptastic.CorpusTest#theNightlyProfileTriesLongerAndRecords()").entries().size());
+  }
+
+  private void nightlyFind() {
+    forAll(integers().atLeast(0).atMost(999)).seed(5).check(x -> assertTrue(x != 999));
+  }
+
+  /** A budget that runs out passes the property, with a note on stderr. */
+  @Test
+  void aBudgetThatRunsOutPasses() {
+    System.setProperty(Settings.BUDGET, "30ms");
+    var count = new int[1];
+    forAll(integers())
+        .tries(1_000_000)
+        .check(
+            x -> {
+              count[0]++;
+              Thread.sleep(1);
+            });
+    assertTrue(count[0] > 0 && count[0] < 1_000_000, "ran " + count[0]);
+  }
+
+  @Test
+  void budgetsReadAsPeopleWriteThem() {
+    assertEquals(Duration.ofMillis(500), Settings.parseDuration("500ms"));
+    assertEquals(Duration.ofSeconds(2), Settings.parseDuration("2s"));
+    assertEquals(Duration.ofMinutes(1), Settings.parseDuration("1m"));
+    assertEquals(Duration.ofSeconds(2), Settings.parseDuration("PT2S"));
+    assertThrows(IllegalArgumentException.class, () -> Settings.parseDuration("2 seconds"));
+  }
+
+  /** The corpus can be turned off: a recorded failure isn't tried first then. */
+  @Test
+  void theCorpusCanBeTurnedOff() {
+    System.setProperty(Settings.RECORD, "true");
+    assertThrows(PropertyFailure.class, this::offFind);
+    System.setProperty(Settings.CORPUS, "off");
+    var off = assertThrows(PropertyFailure.class, this::offFind);
+    assertTrue(!off.getMessage().contains("failed after 1 try"), off.getMessage());
+  }
+
+  private void offFind() {
+    forAll(integers().atLeast(0).atMost(99)).seed(9).tries(2000).check(x -> assertTrue(x != 42));
+  }
+}
