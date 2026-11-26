@@ -200,7 +200,7 @@ public record Settings(
   }
 
   private static final java.util.regex.Pattern DURATION =
-      java.util.regex.Pattern.compile("([0-9]+)(ms|s|m|h)");
+      java.util.regex.Pattern.compile("(?<amount>[0-9]+)(?<unit>ms|s|m|h)");
 
   private static Optional<Duration> outsideBudget() {
     var said = System.getProperty(BUDGET);
@@ -214,8 +214,8 @@ public record Settings(
   public static Duration parseDuration(String said) {
     var shortForm = DURATION.matcher(said);
     if (shortForm.matches()) {
-      long amount = Long.parseLong(shortForm.group(1));
-      return switch (shortForm.group(2)) {
+      long amount = Long.parseLong(shortForm.group("amount"));
+      return switch (shortForm.group("unit")) {
         case "ms" -> Duration.ofMillis(amount);
         case "s" -> Duration.ofSeconds(amount);
         case "m" -> Duration.ofMinutes(amount);
