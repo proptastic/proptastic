@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
+import org.jspecify.annotations.Nullable;
 
 /**
  * How a property runs, read from outside as each property starts, so a runner such as mutastic can
@@ -53,8 +54,8 @@ public record Settings(
    * How much a run spends, set from outside so one setting changes a whole suite.
    *
    * <ul>
-   *   <li>{@code local}: the chain's tries ({@code proptastic.tries} over it), corpus entries
-   *       first and counted among them;
+   *   <li>{@code local}: the chain's tries ({@code proptastic.tries} over it), corpus entries first
+   *       and counted among them;
    *   <li>{@code pr}: every corpus entry, then {@code proptastic.tries} random tries, else {@value
    *       #PR_TRIES}, whatever the chain says: cheap, and it still finds what was found before;
    *   <li>{@code nightly}: {@value #NIGHTLY_FACTOR} times the chain's tries ({@code
@@ -82,7 +83,9 @@ public record Settings(
   /** The corpus directory unless {@code proptastic.corpus} says otherwise. */
   public static final Path CORPUS_BY_DEFAULT = Path.of(".proptastic", "corpus");
 
-  /** Random tries after the corpus in the {@code pr} profile, unless {@code proptastic.tries} says. */
+  /**
+   * Random tries after the corpus in the {@code pr} profile, unless {@code proptastic.tries} says.
+   */
   public static final int PR_TRIES = 10;
 
   /** How many times the chain's tries the {@code nightly} profile makes. */
@@ -120,8 +123,8 @@ public record Settings(
   public static final int SHRINK_BUDGET = 2_000;
 
   /**
-   * The settings for a chain that said {@code tries} and maybe {@code seed}; {@code command} is
-   * the host's command for this test, for an error's suggested line.
+   * The settings for a chain that said {@code tries} and maybe {@code seed}; {@code command} is the
+   * host's command for this test, for an error's suggested line.
    */
   public static Settings fromSystem(int tries, OptionalLong seed, Optional<String> command) {
     var override = System.getProperty(TRIES);
@@ -153,7 +156,7 @@ public record Settings(
   }
 
   /** A system property, else an environment variable; null if neither is set. */
-  private static String said(String property, String env) {
+  private static @Nullable String said(String property, String env) {
     var said = System.getProperty(property);
     if (said == null || said.isBlank()) {
       said = System.getenv(env);
@@ -200,14 +203,14 @@ public record Settings(
 
   /** {@code 500ms}, {@code 2s}, {@code 1m}, {@code 1h}, or ISO-8601's {@code PT2S}. */
   public static Duration parseDuration(String said) {
-    var short_ = DURATION.matcher(said);
-    if (short_.matches()) {
-      long n = Long.parseLong(short_.group(1));
-      return switch (short_.group(2)) {
-        case "ms" -> Duration.ofMillis(n);
-        case "s" -> Duration.ofSeconds(n);
-        case "m" -> Duration.ofMinutes(n);
-        default -> Duration.ofHours(n);
+    var shortForm = DURATION.matcher(said);
+    if (shortForm.matches()) {
+      long amount = Long.parseLong(shortForm.group(1));
+      return switch (shortForm.group(2)) {
+        case "ms" -> Duration.ofMillis(amount);
+        case "s" -> Duration.ofSeconds(amount);
+        case "m" -> Duration.ofMinutes(amount);
+        default -> Duration.ofHours(amount);
       };
     }
     try {
@@ -243,9 +246,13 @@ public record Settings(
     }
   }
 
-  private static final java.util.regex.Pattern HEX = java.util.regex.Pattern.compile("0[xX][0-9a-fA-F]{1,16}");
+  private static final java.util.regex.Pattern HEX =
+      java.util.regex.Pattern.compile("0[xX][0-9a-fA-F]{1,16}");
 
-  /** A seed as a failure prints it, {@code 0x5eed}; anything else is a {@link NumberFormatException}. */
+  /**
+   * A seed as a failure prints it, {@code 0x5eed}; anything else is a {@link
+   * NumberFormatException}.
+   */
   public static long parseSeed(String said) {
     var text = said.strip();
     if (!HEX.matcher(text).matches()) {
@@ -268,7 +275,11 @@ public record Settings(
         .append(", which isn't a seed. Seeds are 0x and hex digits, as failures print them.\n  ")
         .append(line);
     if (decimal) {
-      out.append("\n  (or ").append(hex(Long.parseUnsignedLong(said))).append(", if ").append(said).append(" was decimal)");
+      out.append("\n  (or ")
+          .append(hex(Long.parseUnsignedLong(said)))
+          .append(", if ")
+          .append(said)
+          .append(" was decimal)");
     }
     return out.toString();
   }

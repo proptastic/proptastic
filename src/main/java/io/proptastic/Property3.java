@@ -1,8 +1,8 @@
 package io.proptastic;
 
 /**
- * A property over 3 draws, from {@code forAll}. Pin examples, then {@code .check}: examples
- * run first, don't count toward the tries and never shrink.
+ * A property over 3 draws, from {@code forAll}. Pin examples, then {@code .check}: examples run
+ * first, don't count toward the tries and never shrink.
  */
 public final class Property3<A, B, C> extends PropertyChain<Property3<A, B, C>> {
   Property3(Domain<A> a, Domain<B> b, Domain<C> c) {

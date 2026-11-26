@@ -38,7 +38,8 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
    */
   public final S via(String text) {
     if (examples.isEmpty()) {
-      throw new IllegalStateException(".via(…) says where an example came from: put it after .example(…)");
+      throw new IllegalStateException(
+          ".via(…) says where an example came from: put it after .example(…)");
     }
     var last = examples.remove(examples.size() - 1);
     examples.add(new Runner.Example(last.values(), text));

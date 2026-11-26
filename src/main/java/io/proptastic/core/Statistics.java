@@ -5,8 +5,8 @@ import java.util.Map;
 /**
  * What {@code classify} counted, as Hedgehog's aligned bars: printed under a failure, or on a pass
  * when asked ({@code PROPTASTIC_STATISTICS=on} or {@code -Dproptastic.statistics=on}), never on a
- * pass otherwise. Labels keep the order the property first used them, so two runs compare line
- * for line.
+ * pass otherwise. Labels keep the order the property first used them, so two runs compare line for
+ * line.
  *
  * <pre>
  *   classify      tries
@@ -28,12 +28,17 @@ public final class Statistics {
   /** Whether a passing property should print its table. */
   public static boolean onRequest() {
     var said = System.getProperty(SETTING, System.getenv(ENV));
-    return said != null && (said.equalsIgnoreCase("on") || said.equals("1") || said.equalsIgnoreCase("true"));
+    return said != null
+        && (said.equalsIgnoreCase("on") || said.equals("1") || said.equalsIgnoreCase("true"));
   }
 
   /** The table, each line indented two spaces; {@code tries} is what the shares are of. */
   public static String table(Map<String, Integer> counts, int tries) {
-    int label = Math.max("classify".length(), counts.keySet().stream().mapToInt(String::length).max().orElse(0)) + 4;
+    int label =
+        Math.max(
+                "classify".length(),
+                counts.keySet().stream().mapToInt(String::length).max().orElse(0))
+            + 4;
     var out = new StringBuilder();
     out.append("  ").append(pad("classify", label)).append("tries");
     counts.forEach(
@@ -46,15 +51,22 @@ public final class Statistics {
     return out.toString();
   }
 
-  /** The header a passing table goes under: {@code moneyIsConserved passed 100 tries · 4 discarded}. */
+  /**
+   * The header a passing table goes under: {@code moneyIsConserved passed 100 tries · 4 discarded}.
+   */
   public static String passed(String name, int tries, int discarded) {
     return "%s passed %d %s%s"
-        .formatted(name, tries, tries == 1 ? "try" : "tries", discarded == 0 ? "" : " · %d discarded".formatted(discarded));
+        .formatted(
+            name,
+            tries,
+            tries == 1 ? "try" : "tries",
+            discarded == 0 ? "" : " · %d discarded".formatted(discarded));
   }
 
   static String bar(double share) {
-    int eighths = (int) Math.round(share / 100 * CELLS * 8);
-    return "█".repeat(eighths / 8) + (eighths % 8 == 0 ? "" : String.valueOf(EIGHTHS.charAt(eighths % 8)));
+    var eighths = (int) Math.round(share / 100 * CELLS * 8);
+    return "█".repeat(eighths / 8)
+        + (eighths % 8 == 0 ? "" : String.valueOf(EIGHTHS.charAt(eighths % 8)));
   }
 
   private static String pad(String text, int width) {

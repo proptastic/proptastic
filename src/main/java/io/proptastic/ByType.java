@@ -7,6 +7,7 @@ import java.lang.reflect.RecordComponent;
 import java.lang.reflect.Type;
 import java.lang.reflect.WildcardType;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -66,11 +67,16 @@ final class ByType {
     }
     if (raw == List.class || raw == Set.class || raw == Map.class || raw == Optional.class) {
       throw new IllegalArgumentException(
-          "a raw " + raw.getSimpleName() + " can't be drawn: say its element type, or use "
-              + raw.getSimpleName().toLowerCase() + "s(…)");
+          "a raw "
+              + raw.getSimpleName()
+              + " can't be drawn: say its element type, or use "
+              + raw.getSimpleName().toLowerCase(Locale.ROOT)
+              + "s(…)");
     }
     throw new IllegalArgumentException(
-        "no domain for " + raw.getName() + ": combine one with domain(…, constructor) or domain(source -> …)");
+        "no domain for "
+            + raw.getName()
+            + ": combine one with domain(…, constructor) or domain(source -> …)");
   }
 
   /** A record, each component drawn as its type says, in order. */
@@ -90,20 +96,28 @@ final class ByType {
       throw new IllegalStateException("no canonical constructor for " + type.getName(), e);
     }
     var shape =
-        "record(" + type.getName() + ":" + String.join(",", java.util.Arrays.stream(domains).map(Domain::shape).toList()) + ")";
-    return Domain.of(shape, d -> {
-      var args = new Object[domains.length];
-      for (int i = 0; i < args.length; i++) {
-        args[i] = d.draw(domains[i]);
-      }
-      try {
-        return constructor.newInstance(args);
-      } catch (InvocationTargetException e) {
-        // a compact constructor refused the values: an input the property isn't about
-        throw new Source.Rejected(type.getSimpleName() + "'s constructor", type.getSimpleName() + " refused " + e.getCause());
-      } catch (ReflectiveOperationException e) {
-        throw new IllegalStateException(e);
-      }
-    });
+        "record("
+            + type.getName()
+            + ":"
+            + String.join(",", java.util.Arrays.stream(domains).map(Domain::shape).toList())
+            + ")";
+    return Domain.of(
+        shape,
+        d -> {
+          var args = new Object[domains.length];
+          for (int i = 0; i < args.length; i++) {
+            args[i] = d.draw(domains[i]);
+          }
+          try {
+            return constructor.newInstance(args);
+          } catch (InvocationTargetException e) {
+            // a compact constructor refused the values: an input the property isn't about
+            throw new Source.Rejected(
+                type.getSimpleName() + "'s constructor",
+                type.getSimpleName() + " refused " + e.getCause());
+          } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+          }
+        });
   }
 }

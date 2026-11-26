@@ -68,7 +68,8 @@ public abstract class Domain<T> {
               return value;
             }
           }
-          throw new Source.Rejected("a filter", "a filter rejected " + Source.FILTER_ATTEMPTS + " values in a row");
+          throw new Source.Rejected(
+              "a filter", "a filter rejected " + Source.FILTER_ATTEMPTS + " values in a row");
         });
   }
 

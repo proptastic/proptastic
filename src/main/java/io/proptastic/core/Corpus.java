@@ -40,8 +40,8 @@ import java.util.stream.IntStream;
  * <p>{@code property.txt} in the directory names the key and the domains' shape, for a person, and
  * for a pruning pass to find a directory no property uses any more (an orphan).
  *
- * <p>Entries replay in shortlex order of their choices (fewer choices first, then smaller ones),
- * so the order is the same on every machine and doesn't depend on when each entry was written.
+ * <p>Entries replay in shortlex order of their choices (fewer choices first, then smaller ones), so
+ * the order is the same on every machine and doesn't depend on when each entry was written.
  */
 public final class Corpus {
   public static final String HEADER = "proptastic.corpus/v1";
@@ -75,7 +75,8 @@ public final class Corpus {
     var file = dir.resolve("property.txt");
     var said = "key=" + key + "\ndomain=" + fingerprint + "\nshape=" + shape + "\n";
     try {
-      if (Files.isRegularFile(file) && Files.readString(file, StandardCharsets.UTF_8).equals(said)) {
+      if (Files.isRegularFile(file)
+          && Files.readString(file, StandardCharsets.UTF_8).equals(said)) {
         return;
       }
       Files.createDirectories(dir);
@@ -107,6 +108,9 @@ public final class Corpus {
    * One entry: its typed choices, its file's name (the hash), and the fingerprint of the domains it
    * was found under, empty in an entry from before fingerprints.
    */
+  // Never compared or hashed, only carried from where it is made to where it is read: equality by
+  // the arrays' identity, which the check warns of, is never asked.
+  @SuppressWarnings("ArrayRecordComponent")
   public record Entry(String hash, long[] choices, long[] bounds, String domain) {
     /** Whether the property's domains have changed since this entry was found or last caught. */
     public boolean staleUnder(String fingerprint) {
@@ -114,7 +118,10 @@ public final class Corpus {
     }
   }
 
-  /** Every entry, in shortlex order; none if the directory isn't there. Unreadable files are skipped. */
+  /**
+   * Every entry, in shortlex order; none if the directory isn't there. Unreadable files are
+   * skipped.
+   */
   public List<Entry> entries() {
     if (!Files.isDirectory(dir)) {
       return List.of();
@@ -152,7 +159,8 @@ public final class Corpus {
             bounds[i] = typed.length == 2 ? Long.parseUnsignedLong(typed[1]) : -1L;
           }
           var name = file.getFileName().toString();
-          return Optional.of(new Entry(name.substring(0, name.length() - 4), choices, bounds, domain));
+          return Optional.of(
+              new Entry(name.substring(0, name.length() - 4), choices, bounds, domain));
         }
       }
     } catch (IOException | RuntimeException e) {
@@ -184,8 +192,8 @@ public final class Corpus {
    * Adds an input found under domains with {@code fingerprint}, unless it's there already with it:
    * written to a temporary file and moved into place, so a reader in another JVM never sees half an
    * entry. An entry that's there under another fingerprint (stale) is written again under this one:
-   * it has earned its place under the domains as they are. Returns whether it was new or re-stamped.
-   * A write that fails never fails the test.
+   * it has earned its place under the domains as they are. Returns whether it was new or
+   * re-stamped. A write that fails never fails the test.
    */
   public boolean add(long[] choices, long[] bounds, String input, String fingerprint) {
     var hash = hash(choices, bounds);

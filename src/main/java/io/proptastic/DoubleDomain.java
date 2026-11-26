@@ -3,8 +3,8 @@ package io.proptastic;
 import io.proptastic.core.Choices;
 
 /**
- * Finite {@code double}s, all of them unless bounded: {@code doubles().atLeast(0).lessThan(1)}. A try
- * draws a whole number first, then one with a short fraction, then anything in range: so a
+ * Finite {@code double}s, all of them unless bounded: {@code doubles().atLeast(0).lessThan(1)}. A
+ * try draws a whole number first, then one with a short fraction, then anything in range: so a
  * counterexample shrinks to the plainest number that still fails, {@code 0.0} if it can.
  */
 public final class DoubleDomain extends RangeDomain<Double, DoubleDomain> {

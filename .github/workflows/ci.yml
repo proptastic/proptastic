@@ -1,5 +1,6 @@
-# The build on every push to main, pull request and merge queue entry: what `./gradlew build`
-# checks, which is the compile and the tests, and the format and lint checks as they're added.
+# The build on every push to main, pull request and merge queue entry: the format (Spotless),
+# Error Prone and NullAway, every compiler and javadoc warning, the tests on JDK 17 and the
+# branch-coverage floor.
 # Actions are pinned to a commit: a tag can be moved.
 name: CI
 
@@ -28,11 +29,14 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # proptastic is built for 17, the oldest JDK it supports, and its tests run there.
+      # The tests run on 17, the oldest JDK proptastic supports; Gradle, the compiler and its
+      # checks on 25 (Error Prone needs 21 or later).
       - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           distribution: temurin
-          java-version: 17
+          java-version: |
+            17
+            25
       - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
       - run: ./gradlew build
       # The reports, kept when the build fails too. Named for the attempt: a rerun can't replace an

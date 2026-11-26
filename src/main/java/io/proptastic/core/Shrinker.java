@@ -4,10 +4,9 @@ import java.util.Arrays;
 import java.util.Optional;
 
 /**
- * Shrinks a failing choice sequence, knowing nothing of the domains that read it. A candidate
- * is kept when the property still fails on it and the choices it actually drew are smaller in
- * shortlex order: fewer, then lower. Passes repeat until none makes progress or the budget is
- * spent:
+ * Shrinks a failing choice sequence, knowing nothing of the domains that read it. A candidate is
+ * kept when the property still fails on it and the choices it actually drew are smaller in shortlex
+ * order: fewer, then lower. Passes repeat until none makes progress or the budget is spent:
  *
  * <ol>
  *   <li>delete a span of choices (a list's element goes as its flag and its own choices);
@@ -40,6 +39,9 @@ public final class Shrinker {
   }
 
   /** What shrinking found, and what it cost. */
+  // Never compared or hashed, only carried from where it is made to where it is read: equality by
+  // the arrays' identity, which the check warns of, is never asked.
+  @SuppressWarnings("ArrayRecordComponent")
   public record Result(long[] choices, int steps, int runs) {}
 
   /** The smallest failing sequence found from {@code start}, within {@code budget} runs. */
@@ -52,7 +54,12 @@ public final class Shrinker {
   private void run() {
     boolean progress = true;
     while (progress && runs < budget) {
-      progress = deleteSpans() | zeroSpans() | lowerEach() | lowerTogether() | swapCloser();
+      // Every pass runs each round, whether or not one before it made progress.
+      progress = deleteSpans();
+      progress |= zeroSpans();
+      progress |= lowerEach();
+      progress |= lowerTogether();
+      progress |= swapCloser();
     }
   }
 

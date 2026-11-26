@@ -56,13 +56,18 @@ class CorpusTest {
     System.setProperty(Settings.RECORD, "true");
     var first = assertThrows(PropertyFailure.class, this::needsA7);
     assertTrue(first.getMessage().contains("failed after "), first.getMessage());
-    var entries = Corpus.of(corpus, "io.proptastic.CorpusTest#aRecordedFailureIsTriedFirst()").entries();
+    var entries =
+        Corpus.of(corpus, "io.proptastic.CorpusTest#aRecordedFailureIsTriedFirst()").entries();
     assertEquals(1, entries.size());
 
     var again = assertThrows(PropertyFailure.class, this::needsA7);
     assertTrue(again.getMessage().contains("failed after 1 try"), again.getMessage());
     // the same input is the same entry
-    assertEquals(1, Corpus.of(corpus, "io.proptastic.CorpusTest#aRecordedFailureIsTriedFirst()").entries().size());
+    assertEquals(
+        1,
+        Corpus.of(corpus, "io.proptastic.CorpusTest#aRecordedFailureIsTriedFirst()")
+            .entries()
+            .size());
   }
 
   private void needsA7() {
@@ -87,7 +92,9 @@ class CorpusTest {
     assertEquals("d2", c.entries().get(0).domain());
   }
 
-  /** Two properties with one signature in two classes have a corpus each; mutastic's copy shares. */
+  /**
+   * Two properties with one signature in two classes have a corpus each; mutastic's copy shares.
+   */
   @Test
   void theKeyIsTheClassAndSignatureOrTheId() {
     var a = Corpus.key("com.example.AProperties", "roundTrip()", java.util.Optional.empty());
@@ -113,7 +120,11 @@ class CorpusTest {
   }
 
   private void idFind(long seed) {
-    forAll(integers().atLeast(0).atMost(999)).id("nines").seed(seed).tries(5000).check(x -> assertTrue(x != 999));
+    forAll(integers().atLeast(0).atMost(999))
+        .id("nines")
+        .seed(seed)
+        .tries(5000)
+        .check(x -> assertTrue(x != 999));
   }
 
   /** A changed domain marks an entry stale: it still replays, and catching re-stamps it. */
@@ -143,7 +154,11 @@ class CorpusTest {
     System.setProperty(Settings.RECORD, "true");
     assertThrows(
         PropertyFailure.class,
-        () -> forAll(lists(integers())).seed(3).tries(3).check(xs -> assertTrue(!xs.equals(random.get(1)))));
+        () ->
+            forAll(lists(integers()))
+                .seed(3)
+                .tries(3)
+                .check(xs -> assertTrue(!xs.equals(random.get(1)))));
     System.clearProperty(Settings.RECORD);
     seen.clear();
     forAll(lists(integers())).seed(3).tries(3).check(seen::add);
@@ -176,7 +191,11 @@ class CorpusTest {
     forAll(integers()).tries(7).check(x -> count[0]++);
     assertEquals(70, count[0]);
     assertThrows(PropertyFailure.class, this::nightlyFind);
-    assertEquals(1, Corpus.of(corpus, "io.proptastic.CorpusTest#theNightlyProfileTriesLongerAndRecords()").entries().size());
+    assertEquals(
+        1,
+        Corpus.of(corpus, "io.proptastic.CorpusTest#theNightlyProfileTriesLongerAndRecords()")
+            .entries()
+            .size());
   }
 
   private void nightlyFind() {

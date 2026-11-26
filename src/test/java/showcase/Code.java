@@ -35,7 +35,7 @@ final class Code {
     int i = 0;
     int j = 0;
     while (i < a.size() || j < b.size()) {
-      out.add(j == b.size() || i < a.size() && a.get(i) <= b.get(j) ? a.get(i++) : b.get(j++));
+      out.add(j == b.size() || (i < a.size() && a.get(i) <= b.get(j)) ? a.get(i++) : b.get(j++));
     }
     return out;
   }

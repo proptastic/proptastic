@@ -25,7 +25,8 @@ final class Codec {
       }
     }
     fields.add(field.toString());
-    return new Trade(fields.get(0), Long.parseLong(fields.get(1)), Trade.Side.valueOf(fields.get(2)));
+    return new Trade(
+        fields.get(0), Long.parseLong(fields.get(1)), Trade.Side.valueOf(fields.get(2)));
   }
 
   /** The same, forgetting to escape: a symbol holding {@code |} doesn't come back. */
