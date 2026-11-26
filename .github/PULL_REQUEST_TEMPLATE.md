@@ -7,4 +7,4 @@
 - [ ] `just check` passes
 - [ ] A test that fails without the change
 - [ ] A file in `changes/` if someone using proptastic would notice, not an edit to `CHANGELOG.md`
-- [ ] `VOCABULARY.md` updated if a public name changed
+- [ ] `VOCABULARY.md` and `contract/v1.json` updated together if a public name changed
