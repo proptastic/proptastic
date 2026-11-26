@@ -72,6 +72,16 @@ class ShrinkerTest {
   }
 
   @Test
+  void edgeCharactersShrinkToPlainAscii() {
+    // whatever the random draw leaned to, the first character in the order that still fails
+    for (long seed = 6; seed < 12; seed++) {
+      assertEquals(
+          "A",
+          shrunk(strings(), seed, text -> text.chars().anyMatch(unit -> unit < 'a' || unit > 'z')));
+    }
+  }
+
+  @Test
   void twoDifferentElementsShrinkToZeroThenOne() {
     assertEquals(
         List.of(0, 1), shrunk(LISTS, 5, xs -> xs.size() >= 2 && !xs.get(0).equals(xs.get(1))));

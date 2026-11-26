@@ -30,6 +30,14 @@ public final class Source {
     return choices.choice(max);
   }
 
+  /**
+   * A choice in {@code [0, max]} as {@link #choice(long)} draws it, but at random one of {@code
+   * likely} with probability {@code p}: where a domain knows bugs live.
+   */
+  long choice(long max, long[] likely, double p) {
+    return choices.choice(max, likely, p);
+  }
+
   /** A choice of 0 or 1, recorded with its bound; at random, 1 with probability {@code p}. */
   boolean flag(double p) {
     return choices.flag(p);

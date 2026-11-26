@@ -102,6 +102,8 @@ class DomainsTest {
     var one = strings().ofLength(1);
     assertEquals("a", at(one, 0));
     assertEquals("A", at(one, 26));
+    assertEquals(0x10FFFF, StringDomain.pointAt(StringDomain.choiceOf(0x10FFFF)));
+    assertEquals(0xE000, StringDomain.pointAt(StringDomain.choiceOf(0xD7FF) + 1));
     always(
         one,
         text ->
@@ -110,6 +112,27 @@ class DomainsTest {
                     point ->
                         Character.isValidCodePoint(point)
                             && !(point >= 0xD800 && point <= 0xDFFF)));
+  }
+
+  @Test
+  void edgeCharactersComeOftenAndEachCanBeDrawn() {
+    var character = Domain.<Integer>of("character", StringDomain::codePoint);
+    var random = new SplittableRandom(5);
+    var drawn = new java.util.HashSet<Integer>();
+    int edges = 0;
+    for (int i = 0; i < 20_000; i++) {
+      int point = new Source(Choices.random(random.split())).draw(character);
+      drawn.add(point);
+      edges += java.util.Arrays.stream(StringDomain.EDGES).anyMatch(edge -> edge == point) ? 1 : 0;
+    }
+    // about one in four, as EDGE says, and a few more drawn as ordinary characters; each turns up
+    int counted = edges;
+    assertTrue(counted > 4_500 && counted < 7_000, () -> counted + " edge characters");
+    for (int edge : StringDomain.EDGES) {
+      assertTrue(drawn.contains(edge), () -> Integer.toHexString(edge) + " never drawn");
+      // and each is the choice that replays it
+      assertEquals(edge, StringDomain.pointAt(StringDomain.choiceOf(edge)));
+    }
   }
 
   enum Side {
