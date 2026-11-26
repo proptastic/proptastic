@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.proptastic.core.Choices;
+import io.proptastic.core.TypedChoices;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -18,7 +19,7 @@ import org.junit.jupiter.api.Test;
 
 class DomainsTest {
   static <T> T at(Domain<T> domain, long... choices) {
-    return new Source(Choices.replay(choices)).draw(domain);
+    return new Source(Choices.replay(TypedChoices.untyped(choices))).draw(domain);
   }
 
   /** Every random draw in 2,000 passes {@code holds}. */

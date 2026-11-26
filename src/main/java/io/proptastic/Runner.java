@@ -14,6 +14,7 @@ import io.proptastic.core.Show;
 import io.proptastic.core.Shrinker;
 import io.proptastic.core.Statistics;
 import io.proptastic.core.Store;
+import io.proptastic.core.TypedChoices;
 import java.io.IOException;
 import java.io.Serializable;
 import java.nio.file.Files;
@@ -68,10 +69,7 @@ final class Runner {
    * How one try went: {@code failure} is null unless it failed, and {@code by} says what discarded
    * it, if something did.
    */
-  // Never compared or hashed, only carried from where it is made to where it is read: equality by
-  // the arrays' identity, which the check warns of, is never asked.
-  @SuppressWarnings("ArrayRecordComponent")
-  record Attempt(long[] drawn, long[] bounds, @Nullable String by, @Nullable Throwable failure) {
+  record Attempt(TypedChoices drawn, @Nullable String by, @Nullable Throwable failure) {
     boolean failed() {
       return failure != null;
     }
@@ -364,7 +362,7 @@ final class Runner {
       var outcome = shrink(found.attempt());
       var last = outcome.last();
       if (settings.replay()) {
-        store.save(caller.id(), found.seed(), last.drawn(), last.bounds());
+        store.save(caller.id(), found.seed(), last.drawn());
       }
       var shown = shown(corpus, found.seed(), last);
       var hex = Settings.hex(found.seed());
@@ -387,7 +385,7 @@ final class Runner {
       var input = input(values);
       if (settings.record() && corpus.isPresent()) {
         // as found: unshrunk on a mutant's run, where shrinking is off
-        corpus.get().add(last.drawn(), last.bounds(), input, fingerprint);
+        corpus.get().add(last.drawn(), input, fingerprint);
       }
       Optional<String> rerun =
           spec.seed().isPresent()
@@ -527,11 +525,8 @@ final class Runner {
       return attempt(choices, null);
     }
 
-    /**
-     * A try, not run when its drawn choices are one of {@code skip}'s, typed as the corpus writes
-     * them.
-     */
-    private Attempt attempt(Choices choices, @Nullable Set<String> skip) {
+    /** A try, not run when its drawn choices are one of {@code skip}'s. */
+    private Attempt attempt(Choices choices, @Nullable Set<TypedChoices> skip) {
       Object[] values;
       try {
         values = draw(choices);
@@ -540,9 +535,7 @@ final class Runner {
       } catch (Choices.Overrun e) {
         return discarded(choices, "the byte buffer");
       }
-      if (skip != null
-          && !skip.isEmpty()
-          && skip.contains(Corpus.typed(choices.drawn(), choices.bounds()))) {
+      if (skip != null && !skip.isEmpty() && skip.contains(choices.drawn())) {
         return discarded(choices, DUPLICATE);
       }
       return run(choices, values);
@@ -552,7 +545,7 @@ final class Runner {
     private Attempt run(Choices choices, Object[] values) {
       try {
         spec.body().run(values);
-        return new Attempt(choices.drawn(), choices.bounds(), null, null);
+        return new Attempt(choices.drawn(), null, null);
       } catch (Source.Rejected e) {
         return discarded(choices, e.by);
       } catch (Choices.Overrun e) {
@@ -560,7 +553,7 @@ final class Runner {
       } catch (Throwable failure) {
         return aborted(failure)
             ? discarded(choices, "assumeTrue()")
-            : new Attempt(choices.drawn(), choices.bounds(), null, failure);
+            : new Attempt(choices.drawn(), null, failure);
       }
     }
   }
@@ -576,7 +569,7 @@ final class Runner {
     final int stale;
     final int limit;
     final long deadline;
-    final Set<String> replayed = new HashSet<>();
+    final Set<TypedChoices> replayed = new HashSet<>();
     final Map<String, Integer> discards = new LinkedHashMap<>();
     final Map<String, Integer> counts = new LinkedHashMap<>();
     int discarded;
@@ -637,7 +630,7 @@ final class Runner {
         if (next < entries.size()) {
           var entry = entries.get(next++);
           by = "corpus:" + entry.hash();
-          replayed.add(Corpus.typed(entry.choices(), entry.bounds()));
+          replayed.add(entry.choices());
           fromCorpus++;
           return run.attempt(Choices.replay(entry.choices()), null);
         }
@@ -668,7 +661,7 @@ final class Runner {
 
   /** A try that something discarded, {@code by} saying what. */
   private static Attempt discarded(Choices choices, String by) {
-    return new Attempt(choices.drawn(), choices.bounds(), by, null);
+    return new Attempt(choices.drawn(), by, null);
   }
 
   /** Appends {@code text} to a measuring aid's file; a write that fails never fails a test. */

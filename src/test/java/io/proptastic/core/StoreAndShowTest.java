@@ -18,11 +18,14 @@ class StoreAndShowTest {
   @Test
   void aSavedFailureLoadsBackThenGoes() {
     var store = new Store(dir);
-    store.save("a.B#c(java.util.List)", 42, new long[] {1, -1L, 0}, new long[] {1, -1L, 9});
+    store.save(
+        "a.B#c(java.util.List)",
+        42,
+        TypedChoices.parse("1/1 18446744073709551615/18446744073709551615 0/9"));
     var saved = store.load("a.B#c(java.util.List)").orElseThrow();
     assertEquals(42, saved.seed());
-    assertArrayEquals(new long[] {1, -1L, 0}, saved.choices());
-    assertArrayEquals(new long[] {1, -1L, 9}, saved.bounds());
+    assertArrayEquals(new long[] {1, -1L, 0}, saved.choices().values());
+    assertArrayEquals(new long[] {1, -1L, 9}, saved.choices().bounds());
     store.delete("a.B#c(java.util.List)");
     assertTrue(store.load("a.B#c(java.util.List)").isEmpty());
   }

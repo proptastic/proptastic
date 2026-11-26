@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.proptastic.core.Corpus;
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Settings;
+import io.proptastic.core.TypedChoices;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -78,16 +79,15 @@ class CorpusTest {
   @Test
   void anEntryIsContentAddressed() throws Exception {
     var kept = Corpus.of(corpus, "p()");
-    long[] choices = {1, 7, 0};
-    long[] bounds = {1, 9, 1};
-    assertTrue(kept.add(choices, bounds, "xs = [7]", "d1"));
-    assertTrue(!kept.add(choices, bounds, "xs = [7]", "d1"));
-    var file = kept.dir().resolve(Corpus.hash(choices, bounds) + ".txt");
+    var choices = TypedChoices.of(new long[] {1, 7, 0}, new long[] {1, 9, 1});
+    assertTrue(kept.add(choices, "xs = [7]", "d1"));
+    assertTrue(!kept.add(choices, "xs = [7]", "d1"));
+    var file = kept.dir().resolve(Corpus.hash(choices) + ".txt");
     assertEquals(
         List.of(Corpus.HEADER, "choices=1/1 7/9 0/1", "domain=d1", "input=xs = [7]"),
         Files.readAllLines(file));
     // found again under other domains: re-stamped, still one entry
-    assertTrue(kept.add(choices, bounds, "xs = [7]", "d2"));
+    assertTrue(kept.add(choices, "xs = [7]", "d2"));
     assertEquals(1, kept.entries().size());
     assertEquals("d2", kept.entries().get(0).domain());
   }
@@ -136,7 +136,7 @@ class CorpusTest {
     assertEquals(
         "map(integers[0,9])", integers().atLeast(0).atMost(9).map(number -> number + 1).shape());
     var kept = Corpus.of(corpus, "k");
-    kept.add(new long[] {3}, new long[] {9}, "x = 3", Corpus.fingerprint(shape));
+    kept.add(TypedChoices.parse("3/9"), "x = 3", Corpus.fingerprint(shape));
     var entry = kept.entries().get(0);
     assertTrue(!entry.staleUnder(Corpus.fingerprint(shape)));
     assertTrue(entry.staleUnder(Corpus.fingerprint(integers().atLeast(0).atMost(19).shape())));
@@ -173,7 +173,7 @@ class CorpusTest {
     var kept =
         Corpus.of(corpus, "io.proptastic.CorpusTest#thePrProfileRunsTheCorpusThenAFewTries()");
     for (int i = 0; i < 4; i++) {
-      kept.add(new long[] {1, 1000 + i, 0}, new long[] {1, 0xffffffffL, 1}, "x", "d");
+      kept.add(TypedChoices.parse("1/1 " + (1000 + i) + "/4294967295 0/1"), "x", "d");
     }
     System.setProperty(Settings.PROFILE, "pr");
     var count = new int[1];

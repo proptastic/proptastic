@@ -1,7 +1,5 @@
 package io.proptastic;
 
-import io.proptastic.core.Choices;
-
 /**
  * Finite {@code double}s, all of them unless bounded: {@code doubles().atLeast(0).lessThan(1)}. A
  * try draws a whole number first, then one with a short fraction, then anything in range: so a
@@ -51,8 +49,7 @@ public final class DoubleDomain extends RangeDomain<Double, DoubleDomain> {
   }
 
   @Override
-  Double drawFrom(Source d) {
-    Choices source = d.choices();
+  Double drawFrom(Source source) {
     double lo = Math.ceil(min);
     double hi = Math.floor(max);
     boolean wholes = lo <= hi;

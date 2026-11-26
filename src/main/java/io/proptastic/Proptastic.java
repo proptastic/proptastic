@@ -91,7 +91,7 @@ public final class Proptastic {
 
   /** {@code false}, then {@code true}. */
   public static Domain<Boolean> booleans() {
-    return Domain.of("booleans", source -> source.choices().choice(1) == 1);
+    return Domain.of("booleans", source -> source.choice(1) == 1);
   }
 
   /** Strings of any code points; {@code .ofLength(…)} bounds them. */
@@ -117,8 +117,7 @@ public final class Proptastic {
     Objects.requireNonNull(values);
     return Domain.of(
         "optionals(" + values.shape() + ")",
-        source ->
-            source.choices().flag(0.75) ? Optional.of(source.draw(values)) : Optional.empty());
+        source -> source.flag(0.75) ? Optional.of(source.draw(values)) : Optional.empty());
   }
 
   /** One of {@code values}, the first the simplest. */
@@ -140,7 +139,7 @@ public final class Proptastic {
     }
     return Domain.of(
         "elements(" + copy.size() + ":" + Integer.toHexString(copy.toString().hashCode()) + ")",
-        source -> copy.get((int) source.choices().choice(copy.size() - 1)));
+        source -> copy.get((int) source.choice(copy.size() - 1)));
   }
 
   /** A value from one of {@code domains}, the first the simplest. */
@@ -157,7 +156,7 @@ public final class Proptastic {
     }
     return Domain.of(
         "oneOf(" + String.join(",", copy.stream().map(Domain::shape).toList()) + ")",
-        source -> source.draw(copy.get((int) source.choices().choice(copy.size() - 1))));
+        source -> source.draw(copy.get((int) source.choice(copy.size() - 1))));
   }
 
   // ---- your own domains, named: draw each value from the source
