@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import io.proptastic.core.Bug;
 import io.proptastic.core.Caller;
 import io.proptastic.core.Choices;
 import io.proptastic.core.Corpus;
@@ -403,18 +404,27 @@ final class Runner {
       if (!settings.shrink()) {
         return new Shrunk(found, false, false, 0);
       }
+      var bug = Bug.of(Objects.requireNonNull(found.failure()), caller.type());
       var result =
           Shrinker.shrink(
               found.drawn(),
               candidate -> {
                 var attempt = attempt(Choices.replay(candidate));
-                return attempt.failed() ? Optional.of(attempt.drawn()) : Optional.empty();
+                return sameBug(attempt, bug) ? Optional.of(attempt.drawn()) : Optional.empty();
               },
               settings.shrinkBudget());
       var smallest = attempt(Choices.replay(result.choices()));
-      return smallest.failed()
+      return sameBug(smallest, bug)
           ? new Shrunk(smallest, true, false, result.steps())
           : new Shrunk(found, false, false, 0);
+    }
+
+    /**
+     * Whether {@code attempt} failed as {@code bug}: a smaller input failing otherwise isn't it.
+     */
+    private boolean sameBug(Attempt attempt, Bug bug) {
+      var failure = attempt.failure();
+      return failure != null && Bug.of(failure, caller.type()).same(bug);
     }
 
     private String report(Found found, Shrunk outcome, Shown shown) {
