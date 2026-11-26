@@ -434,15 +434,18 @@ final class Runner {
               ? "%s failed on try %d, then passed when that input ran again (seed %s)"
                   .formatted(caller.name(), found.tried(), hex)
               : "%s %s (seed %s)".formatted(caller.name(), found.how(), hex);
-      var facts = new ArrayList<Fact>();
-      facts.add(
-          new Fact(outcome.shrunk() ? "shrunk counterexample" : "counterexample", shown.input()));
       var noSourceForm =
           ".seed(%s)  // no source form for this input".formatted(Settings.literal(found.seed()));
-      facts.add(new Fact("pin it", shown.pin().orElse(noSourceForm)));
-      shown.rerun().ifPresent(line -> facts.add(new Fact(Report.RERUN, line)));
+      var key = outcome.shrunk() ? "shrunk counterexample" : "counterexample";
+      int width = Report.width();
+      var facts = facts(key, shown.input(), shown.pin().orElse(noSourceForm), shown.rerun());
+      if (Report.stacks(facts, width)) {
+        // stacked, each value is four spaces in: a value too wide for that breaks over lines
+        var pin = show().example(shown.values(), width - 4).orElse(noSourceForm);
+        facts = facts(key, input(shown.values(), width - 4), pin, shown.rerun());
+      }
       var warnings = outcome.flaky() ? List.of(FLAKY) : List.<String>of();
-      var report = Report.block(header, facts, warnings, Report.width());
+      var report = Report.block(header, facts, warnings, width);
       if (!found.counts().isEmpty()) {
         report += "\n\n" + Statistics.table(found.counts(), Math.max(1, found.tried()));
       }
@@ -476,7 +479,7 @@ final class Runner {
       for (int i = 0; i < values.length; i++) {
         var part = new LinkedHashMap<String, Object>();
         part.put("name", names.isPresent() ? names.get().get(i) : null);
-        part.put("text", Show.of(values[i]));
+        part.put("text", show().value(values[i]));
         parts.add(part);
       }
       var out = new LinkedHashMap<String, Object>();
@@ -500,26 +503,40 @@ final class Runner {
       return null;
     }
 
+    /** Values as the test's own class names their types. */
+    private Show show() {
+      return Show.in(caller.type());
+    }
+
+    private static List<Fact> facts(String key, String input, String pin, Optional<String> rerun) {
+      var facts = new ArrayList<Fact>();
+      facts.add(new Fact(key, input));
+      facts.add(new Fact("pin it", pin));
+      rerun.ifPresent(line -> facts.add(new Fact(Report.RERUN, line)));
+      return facts;
+    }
+
     /** The values by name, {@code a = 1, b = "x"}, or bare if javac kept no names. */
     private String input(Object[] values) {
+      return input(values, Integer.MAX_VALUE);
+    }
+
+    /**
+     * {@link #input(Object[])}, a value too wide for {@code width} broken over lines; then each
+     * value has a line of its own.
+     */
+    private String input(Object[] values, int width) {
       var parts = new ArrayList<String>();
       for (int i = 0; i < values.length; i++) {
-        var shown = Show.of(values[i]);
-        parts.add(names.isPresent() ? names.get().get(i) + " = " + shown : shown);
+        var name = names.isPresent() ? names.get().get(i) + " = " : "";
+        parts.add(name + show().value(values[i], name.length(), width));
       }
-      return String.join(", ", parts);
+      var flat = String.join(", ", parts);
+      return flat.length() <= width && !flat.contains("\n") ? flat : String.join(",\n", parts);
     }
 
     private Optional<String> pin(Object[] values) {
-      var parts = new ArrayList<String>();
-      for (var value : values) {
-        var source = Show.source(value);
-        if (source.isEmpty()) {
-          return Optional.empty();
-        }
-        parts.add(source.get());
-      }
-      return Optional.of(".example(" + String.join(", ", parts) + ")");
+      return show().example(values, Integer.MAX_VALUE);
     }
 
     private Object[] draw(Choices choices) {

@@ -101,6 +101,8 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
   - `rerun`, printed only when proptastic knows the host's command, using the environment variable;
   - `saved` (Rust only: a JSON file under `target/proptastic/`).
 - **Stacked layout:** when any value spans lines, or the counterexample or pin line passes the width (`COLUMNS`, else 100), every fact goes key-on-one-line, value indented four spaces below (Truth's rule). `rerun`, `saved` and `failed at` don't count toward the width: they're for copying, and a rerun line alone usually passes 100.
+- **Breaking a wide value:** stacked, a value still too wide for its line breaks as google-java-format breaks a call: each argument or element on a line of its own, four spaces further in, the closing bracket after the last; with several draws, each has a line of its own. The pin line breaks the same way and still compiles where it's pasted (golden tests hold both).
+- **Type names in source:** a nested record or enum is named from its top-level class, `Trade.Side.BUY`, so it compiles wherever that class is imported; one nested in the test's own class goes by the name the test uses, `Side.BUY`.
 - **A rerun selects exactly one test,** as typed: quote it, and anchor a regex filter (Swift: `--filter 'Suite/test\('`). Run the printed command once in each edition's tests.
 - **Escaping:** every edition escapes control, format and bidi characters itself (e.g. U+202E prints as `\u202E`) in values, pin lines and events. A language's default printing isn't trusted.
 - **Flaky:** a failing input is replayed once before shrinking. If it passes, the report says `counterexample:` with a `! flaky:` line and doesn't shrink.
