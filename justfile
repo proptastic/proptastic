@@ -31,7 +31,7 @@ lock:
 fmt:
     {{ gradle }} spotlessApply
 
-# Checks the format, Error Prone, NullAway and the javadoc, without the tests
+# Checks the format, Error Prone, NullAway, Checkstyle and the javadoc, without the tests
 [group('check')]
 lint:
     {{ gradle }} check -x test -x jacocoTestReport -x jacocoTestCoverageVerification
