@@ -2,6 +2,8 @@
 
 One vocabulary for Java, Rust and Swift. Casing follows each language: `forAll` / `for_all`, `atLeast` / `at_least`. Those count as the same word. Any other difference must be listed under "Allowed differences" below, with the reason.
 
+This file is the readable spec. [contract/v1.json](contract/v1.json) holds the same words, rules and differences in a form a test can check. Java's `ContractTest` holds the edition's public names to it, and holds this file to it too: every word and type the contract has must appear here in `code`. Change the two together.
+
 Design source: `~/Documents/Brain/Library/03 Resources/reports/Proptastic glanceable DSL across languages.md` (shape A). Brian's rules:
 - one vocabulary across all three languages;
 - no `gen` / `Gen` anywhere;
