@@ -51,6 +51,26 @@ check:
 ci:
     {{ gradle }} build
 
+# Runs the Maven sample's properties through Surefire, against the library's jar, then the one
+# test a printed rerun line selects
+[group('check')]
+[script('bash')]
+maven:
+    set -euo pipefail
+    {{ gradle }} -q jar
+    version=$({{ gradle }} -q properties --property version | awk '/^version:/ { print $2 }')
+    cd sample-maven
+    ./mvnw -B -q install:install-file -Dfile="../build/libs/proptastic-$version.jar" \
+      -DgroupId=io.proptastic -DartifactId=proptastic -Dversion="$version" -Dpackaging=jar
+    ./mvnw -B test -Dproptastic.version="$version"
+    rm -rf target/surefire-reports
+    ./mvnw -B -q test -Dproptastic.version="$version" -Dtest='ListsProperties#reversesTwice'
+    ran=$(grep -ho 'tests="[0-9]*"' target/surefire-reports/TEST-*.xml | tr -dc '0-9\n' | awk '{ n += $1 } END { print n }')
+    if [ "$ran" != 1 ]; then
+      echo "-Dtest='ListsProperties#reversesTwice' ran $ran tests, not the one it names" >&2
+      exit 1
+    fi
+
 # Writes the coverage report over the tests, in build/reports/jacoco/test/html
 [group('check')]
 coverage:
