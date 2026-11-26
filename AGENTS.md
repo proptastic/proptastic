@@ -62,9 +62,10 @@ applied by google-java-format through Spotless: that is the spec, not taste.
 14. Name every regex group, including the ones nothing reads back. Never read a group by number.
 15. One concern per type.
 16. Methods fit a screen: 25 lines, a cyclomatic complexity of 10, and 4 parameters, as
-    mutastic's Checkstyle holds them (`config/checkstyle/checkstyle.xml`).
-    Past 4 parameters is a type waiting to be named; the vocabulary's own arity (`forAll` with
-    up to six draws) is the open question.
+    mutastic's Checkstyle holds them (`config/checkstyle/checkstyle.xml`). Past 4 parameters is a
+    type waiting to be named. The one exception is the fluent vocabulary's typed arities
+    (`Proptastic` and every `PropertyN`: one parameter per draw, each of its own type, which
+    varargs would lose), written beside the rule.
 17. Null is a compile error in every package (`@NullMarked`, checked by NullAway). Say
     `@Nullable` where a null is meant.
 18. Commits follow Conventional Commits and 50/72: `type(scope): subject` in at most 50

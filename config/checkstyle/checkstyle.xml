@@ -9,6 +9,16 @@
     <property name="files" value="[/\\]src[/\\]test[/\\]"/>
     <property name="checks" value="MethodLength|ParameterNumber|CyclomaticComplexity"/>
   </module>
+  <!-- The typed arities of the fluent vocabulary: forAll(d1, …, d6), domain(d1, …, d6, make),
+       MakeN.make, and each PropertyN's example and check take one parameter per draw, each of its
+       own type (Domain<A>, Domain<B> → Property2<A, B>). Varargs would lose those types, and a
+       record would change what a property reads like, so the DSL's public fluent classes
+       (Proptastic and every PropertyN) are left out of ParameterNumber, whatever arities they
+       gain. Approved by Brian, 26 Nov 2026. Every other method is held to 4. -->
+  <module name="SuppressionSingleFilter">
+    <property name="files" value="[/\\]io[/\\]proptastic[/\\](Proptastic|Property[0-9]+)\.java$"/>
+    <property name="checks" value="ParameterNumber"/>
+  </module>
   <module name="TreeWalker">
     <!-- A method reads in one screen: 25 lines of code, comments and blank lines not counted. -->
     <module name="MethodLength">
