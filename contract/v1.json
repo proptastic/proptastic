@@ -1,6 +1,6 @@
 {
   "schema": "proptastic.contract/v1",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "spec": "VOCABULARY.md",
   "editions": ["java", "rust", "swift"],
   "reference": "java",
@@ -17,6 +17,7 @@
     { "word": "via", "on": "chain", "concept": "where the example before it came from" },
     { "word": "tries", "on": "chain", "concept": "the number of tries" },
     { "word": "seed", "on": "chain", "concept": "the seed" },
+    { "word": "id", "on": "chain", "concept": "the key of a property's corpus, so renaming the test keeps its entries" },
     { "word": "assume", "on": "inside", "concept": "skip a try unless a condition holds" },
     { "word": "classify", "on": "inside", "concept": "label a try, for the distribution report" },
     { "word": "domain", "on": "function", "concept": "a custom domain: combined from domains and a constructor, or named with a source" },
@@ -80,8 +81,7 @@
   "differences": [
     { "id": "J1", "kind": "language", "editions": ["java"], "surface": "domains", "summary": "`longs()` beside `integers()`", "reason": "Java has no generic numeric `integers<T>`: Rust says `integers::<i64>()`, Swift `integers(Int64.self)`.", "items": ["word:longs"] },
     { "id": "J2", "kind": "language", "editions": ["java"], "surface": "failure", "summary": "`PropertyFailure extends org.opentest4j.AssertionFailedError`", "reason": "It keeps what an IDE and a build tool read from the original: the message is the original's, a blank line and the report; expected, actual, the cause and the stack trace are copied from the original.", "items": ["type:PropertyFailure"] },
-    { "id": "J3", "kind": "pending", "editions": ["java"], "surface": "bounds", "summary": "the static `atLeast`, `atMost`, `greaterThan` and `lessThan` for sizes live in `io.proptastic.bounds.Bounds`", "reason": "Their own small package, named so a static star import reads well; the name is to settle (Brian's idea: something like `thats`). Mockito's static `atLeast` and `atMost` clash with a star import of both, which is accepted.", "items": ["package:io.proptastic.bounds"] },
-    { "id": "J4", "kind": "pending", "editions": ["java"], "surface": "chain", "summary": "`.id(\"text\")` keys a property's corpus, so renaming the test keeps its entries", "reason": "From the corpus spike (RESULTS-CORPUS.md); not yet in VOCABULARY.md, nor in the other editions.", "items": ["word:id"] },
+    { "id": "J3", "kind": "language", "editions": ["java"], "surface": "bounds", "summary": "the static `atLeast`, `atMost`, `greaterThan` and `lessThan` for sizes live in `io.proptastic.bounds.Bounds`", "reason": "Java imports statics by class: their own small package, so `import static io.proptastic.bounds.Bounds.*;` reads well (Brian, 26 Nov). Mockito's static `atLeast` and `atMost` clash with a star import of both, which is accepted.", "items": ["package:io.proptastic.bounds"] },
     { "id": "R1", "kind": "language", "editions": ["rust"], "surface": "chain", "summary": "a tuple for several draws, `for_all((a, b))`, several-draw examples, `.example((a, b))`, and two size bounds, `of_size((at_least(1), at_most(50)))`", "reason": "Rust has no variadics or overloads." },
     { "id": "R2", "kind": "language", "editions": ["rust"], "surface": "domains", "summary": "`integers::<i32>()`, with a turbofish", "reason": "Rust can't default a function's type parameter." },
     { "id": "R3", "kind": "language", "editions": ["rust"], "surface": "domains", "summary": "the helper traits `IntoDomain` and `SourceForm`", "reason": "For range and tuple domains, and pin lines.", "items": ["type:IntoDomain", "type:SourceForm"] },
