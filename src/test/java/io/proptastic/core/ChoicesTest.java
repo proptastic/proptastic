@@ -66,4 +66,22 @@ class ChoicesTest {
     assertEquals(0, TypedChoices.parse(" ").size());
     assertThrows(IllegalArgumentException.class, () -> TypedChoices.of(new long[1], new long[2]));
   }
+
+  @Test
+  void onlyARandomDrawLeansToTheLikelyValues() {
+    long[] likely = {7, 1_000};
+    var random = Choices.random(new SplittableRandom(4));
+    int sevens = 0;
+    for (int i = 0; i < 1_000; i++) {
+      long value = random.choice(9, likely, 0.5);
+      assertTrue(value <= 9);
+      sevens += value == 7 ? 1 : 0;
+    }
+    // half lean, and of those half pick 7 (1,000 is past the bound): about a quarter
+    assertTrue(sevens > 200, sevens + " sevens");
+    // a replay reads the choice as any other
+    var replay = Choices.replay(TypedChoices.untyped(3));
+    assertEquals(3, replay.choice(9, likely, 1.0));
+    assertEquals(TypedChoices.parse("3/9"), replay.drawn());
+  }
 }
