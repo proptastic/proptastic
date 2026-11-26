@@ -50,7 +50,7 @@ public abstract class Domain<T> {
   /** Each value passed through {@code f}. */
   public final <R> Domain<R> map(Function<? super T, ? extends R> f) {
     Objects.requireNonNull(f);
-    return of("map(" + shape() + ")", d -> f.apply(drawFrom(d)));
+    return of("map(" + shape() + ")", source -> f.apply(drawFrom(source)));
   }
 
   /**
@@ -61,9 +61,9 @@ public abstract class Domain<T> {
     Objects.requireNonNull(keep);
     return of(
         "filter(" + shape() + ")",
-        d -> {
+        source -> {
           for (int i = 0; i < Source.FILTER_ATTEMPTS; i++) {
-            T value = drawFrom(d);
+            T value = drawFrom(source);
             if (keep.test(value)) {
               return value;
             }
@@ -79,6 +79,6 @@ public abstract class Domain<T> {
    */
   public final <R> Domain<R> flatMap(Function<? super T, ? extends Domain<? extends R>> f) {
     Objects.requireNonNull(f);
-    return of("flatMap(" + shape() + ")", d -> d.draw(f.apply(drawFrom(d))));
+    return of("flatMap(" + shape() + ")", source -> source.draw(f.apply(drawFrom(source))));
   }
 }

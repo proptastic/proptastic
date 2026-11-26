@@ -52,7 +52,7 @@ class DomainsTest {
     var ints = integers().atLeast(-3).atMost(10);
     assertEquals(
         List.of(0, 1, -1, 2, -2, 3, -3, 4, 5, 10),
-        LongStream.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 13).mapToObj(c -> at(ints, c)).toList());
+        LongStream.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 13).mapToObj(choice -> at(ints, choice)).toList());
   }
 
   @Test
@@ -64,11 +64,11 @@ class DomainsTest {
 
   @Test
   void boundsMeanWhatTheySay() {
-    always(integers().atLeast(1).atMost(3), x -> x >= 1 && x <= 3);
-    always(integers().greaterThan(1).lessThan(3), x -> x == 2);
-    always(longs().greaterThan(-1).atMost(0), x -> x == 0);
-    always(doubles().atLeast(0).lessThan(1), x -> x >= 0 && x < 1);
-    always(doubles().greaterThan(0).atMost(1e-300), x -> x > 0 && x <= 1e-300);
+    always(integers().atLeast(1).atMost(3), value -> value >= 1 && value <= 3);
+    always(integers().greaterThan(1).lessThan(3), value -> value == 2);
+    always(longs().greaterThan(-1).atMost(0), value -> value == 0);
+    always(doubles().atLeast(0).lessThan(1), value -> value >= 0 && value < 1);
+    always(doubles().greaterThan(0).atMost(1e-300), value -> value > 0 && value <= 1e-300);
     assertThrows(IllegalArgumentException.class, () -> integers().atLeast(5).atMost(4));
     assertThrows(IllegalArgumentException.class, () -> integers().lessThan(Integer.MIN_VALUE));
     assertThrows(IllegalArgumentException.class, () -> integers().atLeast(0.5));
@@ -84,14 +84,14 @@ class DomainsTest {
     always(lists(integers()).ofSize(3), xs -> xs.size() == 3);
     always(lists(integers()).nonEmpty(), xs -> !xs.isEmpty());
     always(sets(integers().atLeast(0).atMost(9)).ofSize(atLeast(5)), xs -> xs.size() >= 5);
-    always(maps(integers(), booleans()).ofSize(atMost(2)), m -> m.size() <= 2);
+    always(maps(integers(), booleans()).ofSize(atMost(2)), map -> map.size() <= 2);
     always(
         strings().ofLength(atLeast(1), atMost(3)),
-        s -> {
-          long n = s.codePoints().count();
-          return n >= 1 && n <= 3;
+        text -> {
+          long length = text.codePoints().count();
+          return length >= 1 && length <= 3;
         });
-    always(strings().ofLength(atMost(2)), s -> s.codePoints().count() <= 2);
+    always(strings().ofLength(atMost(2)), text -> text.codePoints().count() <= 2);
     assertThrows(
         IllegalArgumentException.class, () -> lists(integers()).ofSize(atLeast(5), atMost(4)));
   }
@@ -103,9 +103,12 @@ class DomainsTest {
     assertEquals("A", at(one, 26));
     always(
         one,
-        s ->
-            s.codePoints()
-                .allMatch(p -> Character.isValidCodePoint(p) && !(p >= 0xD800 && p <= 0xDFFF)));
+        text ->
+            text.codePoints()
+                .allMatch(
+                    point ->
+                        Character.isValidCodePoint(point)
+                            && !(point >= 0xD800 && point <= 0xDFFF)));
   }
 
   enum Side {
@@ -146,15 +149,15 @@ class DomainsTest {
     Domain<Shape> shapes = oneOf(domain(integers(), Circle::new), domain(integers(), Square::new));
     assertEquals(new Circle(0), at(shapes));
     assertEquals(new Square(1), at(shapes, 1, 1));
-    assertEquals("0!", at(integers().map(x -> x + "!")));
-    always(integers().filter(x -> x % 2 == 0), x -> x % 2 == 0);
-    assertThrows(Source.Rejected.class, () -> at(integers().filter(x -> false)));
+    assertEquals("0!", at(integers().map(number -> number + "!")));
+    always(integers().filter(number -> number % 2 == 0), number -> number % 2 == 0);
+    assertThrows(Source.Rejected.class, () -> at(integers().filter(number -> false)));
     // one value decides the next one's domain: a size, then a list of that size
     always(
         integers()
             .atLeast(0)
             .atMost(5)
-            .flatMap(n -> lists(booleans()).ofSize(n).map(xs -> List.of(n, xs.size()))),
+            .flatMap(size -> lists(booleans()).ofSize(size).map(xs -> List.of(size, xs.size()))),
         pair -> pair.get(0).equals(pair.get(1)));
     assertEquals(new Pair(0, ""), at(domain(integers(), strings(), Pair::new)));
     // the named form draws in the order written: the same value from the same choices

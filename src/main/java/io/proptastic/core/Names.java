@@ -37,28 +37,40 @@ public final class Names {
       }
       var loader = check.getClass().getClassLoader();
       var owner = Class.forName(lambda.getImplClass().replace('/', '.'), false, loader);
-      Method body = null;
-      for (var method : owner.getDeclaredMethods()) {
-        if (method.getName().equals(lambda.getImplMethodName())
-            && descriptor(method).equals(lambda.getImplMethodSignature())) {
-          body = method;
-        }
-      }
-      if (body == null || body.getParameterCount() < arity) {
+      var body = body(owner, lambda);
+      if (body.isEmpty() || body.get().getParameterCount() < arity) {
         return Optional.empty();
       }
-      var parameters = body.getParameters();
-      var names = new ArrayList<String>();
-      for (int i = parameters.length - arity; i < parameters.length; i++) {
-        if (!parameters[i].isNamePresent()) {
-          return fromTable(owner, body, arity);
-        }
-        names.add(parameters[i].getName());
-      }
-      return Optional.of(names);
+      var named = named(body.get(), arity);
+      return named.isPresent() ? named : fromTable(owner, body.get(), arity);
     } catch (ReflectiveOperationException | RuntimeException | IOException e) {
       return Optional.empty();
     }
+  }
+
+  /** The method javac compiled the lambda's body into. */
+  private static Optional<Method> body(Class<?> owner, SerializedLambda lambda) {
+    Method body = null;
+    for (var method : owner.getDeclaredMethods()) {
+      if (method.getName().equals(lambda.getImplMethodName())
+          && descriptor(method).equals(lambda.getImplMethodSignature())) {
+        body = method;
+      }
+    }
+    return Optional.ofNullable(body);
+  }
+
+  /** The last {@code arity} names, if the method's parameters kept them ({@code -parameters}). */
+  private static Optional<List<String>> named(Method body, int arity) {
+    var parameters = body.getParameters();
+    var names = new ArrayList<String>();
+    for (int i = parameters.length - arity; i < parameters.length; i++) {
+      if (!parameters[i].isNamePresent()) {
+        return Optional.empty();
+      }
+      names.add(parameters[i].getName());
+    }
+    return Optional.of(names);
   }
 
   private static String descriptor(Method method) {
@@ -78,22 +90,28 @@ public final class Names {
       if (in == null) {
         return Optional.empty();
       }
-      var slots = table(new DataInputStream(in), body.getName(), descriptor(body));
-      int slot = Modifier.isStatic(body.getModifiers()) ? 0 : 1;
-      var types = body.getParameterTypes();
-      var names = new ArrayList<String>();
-      for (int i = 0; i < types.length; i++) {
-        if (i >= types.length - arity) {
-          var name = slots.get(slot);
-          if (name == null) {
-            return Optional.empty();
-          }
-          names.add(name);
-        }
-        slot += types[i] == long.class || types[i] == double.class ? 2 : 1;
-      }
-      return Optional.of(names);
+      return lastNames(
+          table(new DataInputStream(in), body.getName(), descriptor(body)), body, arity);
     }
+  }
+
+  /** The names in the slots of the method's last {@code arity} parameters. */
+  private static Optional<List<String>> lastNames(
+      Map<Integer, String> slots, Method body, int arity) {
+    int slot = Modifier.isStatic(body.getModifiers()) ? 0 : 1;
+    var types = body.getParameterTypes();
+    var names = new ArrayList<String>();
+    for (int i = 0; i < types.length; i++) {
+      if (i >= types.length - arity) {
+        var name = slots.get(slot);
+        if (name == null) {
+          return Optional.empty();
+        }
+        names.add(name);
+      }
+      slot += types[i] == long.class || types[i] == double.class ? 2 : 1;
+    }
+    return Optional.of(names);
   }
 
   /** A method's local variable names live from its first instruction, by slot. */
@@ -102,6 +120,29 @@ public final class Names {
     in.readInt(); // magic
     in.readUnsignedShort();
     in.readUnsignedShort();
+    var utf8 = constants(in);
+    in.readUnsignedShort(); // access
+    in.readUnsignedShort(); // this
+    in.readUnsignedShort(); // super
+    in.skipNBytes(2L * in.readUnsignedShort()); // interfaces
+    skipMembers(in, in.readUnsignedShort()); // fields
+    int methods = in.readUnsignedShort();
+    for (int m = 0; m < methods; m++) {
+      in.readUnsignedShort();
+      // Both read, whatever the name: the descriptor's index comes next in the stream.
+      var methodName = utf8[in.readUnsignedShort()];
+      var methodDescriptor = utf8[in.readUnsignedShort()];
+      boolean wanted = name.equals(methodName) && descriptor.equals(methodDescriptor);
+      var slots = attributes(in, utf8, wanted);
+      if (wanted) {
+        return slots;
+      }
+    }
+    return Map.of();
+  }
+
+  /** The constant pool's strings, by index; every other constant is skipped. */
+  private static String[] constants(DataInputStream in) throws IOException {
     int count = in.readUnsignedShort();
     var utf8 = new String[count];
     for (int i = 1; i < count; i++) {
@@ -122,55 +163,56 @@ public final class Names {
         default -> throw new IOException("unknown constant tag " + tag);
       }
     }
-    in.readUnsignedShort(); // access
-    in.readUnsignedShort(); // this
-    in.readUnsignedShort(); // super
-    in.skipNBytes(2L * in.readUnsignedShort()); // interfaces
-    skipMembers(in, in.readUnsignedShort()); // fields
-    int methods = in.readUnsignedShort();
-    for (int m = 0; m < methods; m++) {
-      in.readUnsignedShort();
-      // Both read, whatever the name: the descriptor's index comes next in the stream.
-      var methodName = utf8[in.readUnsignedShort()];
-      var methodDescriptor = utf8[in.readUnsignedShort()];
-      boolean wanted = name.equals(methodName) && descriptor.equals(methodDescriptor);
-      int attributes = in.readUnsignedShort();
-      for (int a = 0; a < attributes; a++) {
-        var attribute = utf8[in.readUnsignedShort()];
-        long length = Integer.toUnsignedLong(in.readInt());
-        if (!wanted || !"Code".equals(attribute)) {
-          in.skipNBytes(length);
-          continue;
-        }
-        in.readUnsignedShort(); // max stack
-        in.readUnsignedShort(); // max locals
-        in.skipNBytes(Integer.toUnsignedLong(in.readInt())); // code
-        in.skipNBytes(8L * in.readUnsignedShort()); // exception table
-        int inner = in.readUnsignedShort();
-        var slots = new HashMap<Integer, String>();
-        for (int i = 0; i < inner; i++) {
-          var innerName = utf8[in.readUnsignedShort()];
-          long innerLength = Integer.toUnsignedLong(in.readInt());
-          if (!"LocalVariableTable".equals(innerName)) {
-            in.skipNBytes(innerLength);
-            continue;
-          }
-          int entries = in.readUnsignedShort();
-          for (int e = 0; e < entries; e++) {
-            int start = in.readUnsignedShort();
-            in.readUnsignedShort(); // length
-            var local = utf8[in.readUnsignedShort()];
-            in.readUnsignedShort(); // descriptor
-            int index = in.readUnsignedShort();
-            if (start == 0) {
-              slots.put(index, local);
-            }
-          }
-        }
-        return slots;
+    return utf8;
+  }
+
+  /**
+   * A method's attributes, read past; its Code's local variables if it's the one {@code wanted}.
+   */
+  private static Map<Integer, String> attributes(DataInputStream in, String[] utf8, boolean wanted)
+      throws IOException {
+    int attributes = in.readUnsignedShort();
+    for (int a = 0; a < attributes; a++) {
+      var attribute = utf8[in.readUnsignedShort()];
+      long length = Integer.toUnsignedLong(in.readInt());
+      if (!wanted || !"Code".equals(attribute)) {
+        in.skipNBytes(length);
+        continue;
       }
+      in.readUnsignedShort(); // max stack
+      in.readUnsignedShort(); // max locals
+      in.skipNBytes(Integer.toUnsignedLong(in.readInt())); // code
+      in.skipNBytes(8L * in.readUnsignedShort()); // exception table
+      return codeSlots(in, utf8);
     }
     return Map.of();
+  }
+
+  /** The Code attribute's own attributes, from which its local variable table's names. */
+  private static Map<Integer, String> codeSlots(DataInputStream in, String[] utf8)
+      throws IOException {
+    int inner = in.readUnsignedShort();
+    var slots = new HashMap<Integer, String>();
+    for (int i = 0; i < inner; i++) {
+      var innerName = utf8[in.readUnsignedShort()];
+      long innerLength = Integer.toUnsignedLong(in.readInt());
+      if (!"LocalVariableTable".equals(innerName)) {
+        in.skipNBytes(innerLength);
+        continue;
+      }
+      int entries = in.readUnsignedShort();
+      for (int e = 0; e < entries; e++) {
+        int start = in.readUnsignedShort();
+        in.readUnsignedShort(); // length
+        var local = utf8[in.readUnsignedShort()];
+        in.readUnsignedShort(); // descriptor
+        int index = in.readUnsignedShort();
+        if (start == 0) {
+          slots.put(index, local);
+        }
+      }
+    }
+    return slots;
   }
 
   private static void skipMembers(DataInputStream in, int count) throws IOException {

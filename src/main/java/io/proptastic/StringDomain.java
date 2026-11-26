@@ -63,15 +63,15 @@ public final class StringDomain extends Domain<String> {
 
   /** Letters, digits, the rest of printable ASCII, controls, then all others. */
   static int codePoint(Source d) {
-    int c = (int) d.choices().choice(CODE_POINTS - 1);
-    if (c < ASCII.length()) {
-      return ASCII.charAt(c);
+    int index = (int) d.choices().choice(CODE_POINTS - 1);
+    if (index < ASCII.length()) {
+      return ASCII.charAt(index);
     }
-    c -= ASCII.length();
-    if (c < CONTROLS) {
-      return c < 32 ? c : 127;
+    index -= ASCII.length();
+    if (index < CONTROLS) {
+      return index < 32 ? index : 127;
     }
-    int point = 128 + c - CONTROLS;
+    int point = 128 + index - CONTROLS;
     return point >= Character.MIN_SURROGATE ? point + SURROGATES : point;
   }
 }

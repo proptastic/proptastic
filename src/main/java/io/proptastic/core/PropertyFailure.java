@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import java.io.Serializable;
 import java.lang.reflect.Method;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
@@ -25,15 +26,18 @@ import org.opentest4j.AssertionFailedError;
 public final class PropertyFailure extends AssertionFailedError {
   private static final long serialVersionUID = 1L;
 
-  private final String input;
-  private final @Nullable String pin;
+  private final Counterexample counterexample;
   private final String report;
 
+  /** The counterexample on one line, and the line that pins it, if it has a source form. */
+  public record Counterexample(String input, @Nullable String pin) implements Serializable {
+    private static final long serialVersionUID = 1L;
+  }
+
   private PropertyFailure(
-      String message, Throwable cause, String input, @Nullable String pin, String report) {
+      String message, Throwable cause, Counterexample counterexample, String report) {
     super(message, cause);
-    this.input = input;
-    this.pin = pin;
+    this.counterexample = counterexample;
     this.report = report;
   }
 
@@ -42,12 +46,10 @@ public final class PropertyFailure extends AssertionFailedError {
       Object expected,
       Object actual,
       Throwable cause,
-      String input,
-      @Nullable String pin,
+      Counterexample counterexample,
       String report) {
     super(message, expected, actual, cause);
-    this.input = input;
-    this.pin = pin;
+    this.counterexample = counterexample;
     this.report = report;
   }
 
@@ -56,7 +58,7 @@ public final class PropertyFailure extends AssertionFailedError {
    * when an agent reads it.
    */
   public static PropertyFailure of(
-      Throwable original, String report, String verdict, String input, @Nullable String pin) {
+      Throwable original, String report, String verdict, Counterexample counterexample) {
     var said = original.getMessage();
     @Nullable String lead;
     if (original instanceof AssertionError) {
@@ -73,8 +75,8 @@ public final class PropertyFailure extends AssertionFailedError {
     var failure =
         compared.isPresent()
             ? new PropertyFailure(
-                message, compared.get()[0], compared.get()[1], original, input, pin, report)
-            : new PropertyFailure(message, original, input, pin, report);
+                message, compared.get()[0], compared.get()[1], original, counterexample, report)
+            : new PropertyFailure(message, original, counterexample, report);
     failure.setStackTrace(original.getStackTrace());
     return failure;
   }
@@ -109,12 +111,12 @@ public final class PropertyFailure extends AssertionFailedError {
 
   /** The counterexample on one line, {@code xs = [0, 0]}. */
   public String input() {
-    return input;
+    return counterexample.input();
   }
 
   /** The line that pins it, {@code .example(List.of(0, 0))}, if there is one. */
   public Optional<String> pin() {
-    return Optional.ofNullable(pin);
+    return Optional.ofNullable(counterexample.pin());
   }
 
   /** proptastic's block alone, without the assertion's message. */

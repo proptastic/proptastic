@@ -32,17 +32,22 @@ public record Bound(boolean lower, int n) {
       hi = Math.max(max, (int) Math.min(Integer.MAX_VALUE, 2L * lo));
     }
     if (lo > hi) {
-      var written =
-          word
-              + "("
-              + String.join(", ", java.util.Arrays.stream(bounds).map(Bound::toString).toList())
-              + ")";
-      var noun = word.equals("ofLength") ? "lengths" : "sizes";
-      throw new IllegalArgumentException(
-          "proptastic: %s has no %s, because %d is above %d.\nSwap the bounds, or drop one:\n  %s(atLeast(%d), atMost(%d))"
-              .formatted(written, noun, lo, hi, word, hi, lo));
+      throw empty(word, bounds, lo, hi);
     }
     return new int[] {lo, hi};
+  }
+
+  /** The error for bounds with nothing between them, quoting them as they were written. */
+  private static IllegalArgumentException empty(String word, Bound[] bounds, int lo, int hi) {
+    var written =
+        word
+            + "("
+            + String.join(", ", java.util.Arrays.stream(bounds).map(Bound::toString).toList())
+            + ")";
+    var noun = word.equals("ofLength") ? "lengths" : "sizes";
+    return new IllegalArgumentException(
+        "proptastic: %s has no %s, because %d is above %d.\nSwap the bounds, or drop one:\n  %s(atLeast(%d), atMost(%d))"
+            .formatted(written, noun, lo, hi, word, hi, lo));
   }
 
   @Override

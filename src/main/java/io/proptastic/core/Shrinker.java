@@ -2,6 +2,7 @@ package io.proptastic.core;
 
 import java.util.Arrays;
 import java.util.Optional;
+import java.util.function.LongPredicate;
 
 /**
  * Shrinks a failing choice sequence, knowing nothing of the domains that read it. A candidate is
@@ -108,17 +109,8 @@ public final class Shrinker {
         continue;
       }
       // 0 passes and value fails: find the least failing value between them
-      long low = 0;
-      long high = value;
-      while (Long.compareUnsigned(high - low, 1) > 0 && runs < budget && at < best.length) {
-        long mid = low + ((high - low) >>> 1);
-        if (tryAt(at, mid)) {
-          high = mid;
-          progress = true;
-        } else {
-          low = mid;
-        }
-      }
+      int index = at;
+      progress |= halve(value, mid -> tryAt(index, mid));
     }
     return progress;
   }
@@ -132,21 +124,29 @@ public final class Shrinker {
         if (value == 0 || best[j] != value) {
           continue;
         }
-        if (tryPair(i, j, 0)) {
-          progress = true;
-          continue;
-        }
-        long low = 0;
-        long high = value;
-        while (Long.compareUnsigned(high - low, 1) > 0 && runs < budget) {
-          long mid = low + ((high - low) >>> 1);
-          if (tryPair(i, j, mid)) {
-            high = mid;
-            progress = true;
-          } else {
-            low = mid;
-          }
-        }
+        int first = i;
+        int second = j;
+        progress |= tryPair(i, j, 0) || halve(value, mid -> tryPair(first, second, mid));
+      }
+    }
+    return progress;
+  }
+
+  /**
+   * Between 0, which passes, and {@code value}, which fails: halves the gap until it finds the
+   * least value {@code fails} says still fails, each one it tries counted as a run.
+   */
+  private boolean halve(long value, LongPredicate fails) {
+    boolean progress = false;
+    long low = 0;
+    long high = value;
+    while (Long.compareUnsigned(high - low, 1) > 0 && runs < budget) {
+      long mid = low + ((high - low) >>> 1);
+      if (fails.test(mid)) {
+        high = mid;
+        progress = true;
+      } else {
+        low = mid;
       }
     }
     return progress;

@@ -77,19 +77,19 @@ class CorpusTest {
   /** An entry's file holds its choices and its input, named by the hash of the choices. */
   @Test
   void anEntryIsContentAddressed() throws Exception {
-    var c = Corpus.of(corpus, "p()");
+    var kept = Corpus.of(corpus, "p()");
     long[] choices = {1, 7, 0};
     long[] bounds = {1, 9, 1};
-    assertTrue(c.add(choices, bounds, "xs = [7]", "d1"));
-    assertTrue(!c.add(choices, bounds, "xs = [7]", "d1"));
-    var file = c.dir().resolve(Corpus.hash(choices, bounds) + ".txt");
+    assertTrue(kept.add(choices, bounds, "xs = [7]", "d1"));
+    assertTrue(!kept.add(choices, bounds, "xs = [7]", "d1"));
+    var file = kept.dir().resolve(Corpus.hash(choices, bounds) + ".txt");
     assertEquals(
         List.of(Corpus.HEADER, "choices=1/1 7/9 0/1", "domain=d1", "input=xs = [7]"),
         Files.readAllLines(file));
     // found again under other domains: re-stamped, still one entry
-    assertTrue(c.add(choices, bounds, "xs = [7]", "d2"));
-    assertEquals(1, c.entries().size());
-    assertEquals("d2", c.entries().get(0).domain());
+    assertTrue(kept.add(choices, bounds, "xs = [7]", "d2"));
+    assertEquals(1, kept.entries().size());
+    assertEquals("d2", kept.entries().get(0).domain());
   }
 
   /**
@@ -97,11 +97,11 @@ class CorpusTest {
    */
   @Test
   void theKeyIsTheClassAndSignatureOrTheId() {
-    var a = Corpus.key("com.example.AProperties", "roundTrip()", java.util.Optional.empty());
-    var b = Corpus.key("com.example.BProperties", "roundTrip()", java.util.Optional.empty());
+    var first = Corpus.key("com.example.AProperties", "roundTrip()", java.util.Optional.empty());
+    var second = Corpus.key("com.example.BProperties", "roundTrip()", java.util.Optional.empty());
     var copy = Corpus.key("com.example.AProperties__m7", "roundTrip()", java.util.Optional.empty());
-    assertTrue(!Corpus.of(corpus, a).dir().equals(Corpus.of(corpus, b).dir()));
-    assertEquals(Corpus.of(corpus, a).dir(), Corpus.of(corpus, copy).dir());
+    assertTrue(!Corpus.of(corpus, first).dir().equals(Corpus.of(corpus, second).dir()));
+    assertEquals(Corpus.of(corpus, first).dir(), Corpus.of(corpus, copy).dir());
     assertEquals("id.fields", Corpus.key("Anything", "any()", java.util.Optional.of("fields")));
   }
 
@@ -113,7 +113,7 @@ class CorpusTest {
     System.clearProperty(Settings.RECORD);
     assertEquals(1, Corpus.of(corpus, "id.nines").entries().size());
     try (var dirs = Files.list(corpus)) {
-      assertEquals(List.of("id.nines"), dirs.map(d -> d.getFileName().toString()).toList());
+      assertEquals(List.of("id.nines"), dirs.map(path -> path.getFileName().toString()).toList());
     }
     var again = assertThrows(PropertyFailure.class, () -> idFind(6));
     assertTrue(again.getMessage().contains("failed after 1 try"), again.getMessage());
@@ -124,7 +124,7 @@ class CorpusTest {
         .id("nines")
         .seed(seed)
         .tries(5000)
-        .check(x -> assertTrue(x != 999));
+        .check(number -> assertTrue(number != 999));
   }
 
   /** A changed domain marks an entry stale: it still replays, and catching re-stamps it. */
@@ -133,10 +133,11 @@ class CorpusTest {
     var shape = integers().atLeast(0).atMost(9).shape();
     assertEquals("integers[0,9]", shape);
     assertEquals("lists(strings[0,100])[0,3]", lists(strings()).ofSize(atMost(3)).shape());
-    assertEquals("map(integers[0,9])", integers().atLeast(0).atMost(9).map(x -> x + 1).shape());
-    var c = Corpus.of(corpus, "k");
-    c.add(new long[] {3}, new long[] {9}, "x = 3", Corpus.fingerprint(shape));
-    var entry = c.entries().get(0);
+    assertEquals(
+        "map(integers[0,9])", integers().atLeast(0).atMost(9).map(number -> number + 1).shape());
+    var kept = Corpus.of(corpus, "k");
+    kept.add(new long[] {3}, new long[] {9}, "x = 3", Corpus.fingerprint(shape));
+    var entry = kept.entries().get(0);
     assertTrue(!entry.staleUnder(Corpus.fingerprint(shape)));
     assertTrue(entry.staleUnder(Corpus.fingerprint(integers().atLeast(0).atMost(19).shape())));
   }
@@ -169,9 +170,10 @@ class CorpusTest {
   /** In the pr profile every entry runs, then the random tries; the chain's tries don't apply. */
   @Test
   void thePrProfileRunsTheCorpusThenAFewTries() {
-    var c = Corpus.of(corpus, "io.proptastic.CorpusTest#thePrProfileRunsTheCorpusThenAFewTries()");
+    var kept =
+        Corpus.of(corpus, "io.proptastic.CorpusTest#thePrProfileRunsTheCorpusThenAFewTries()");
     for (int i = 0; i < 4; i++) {
-      c.add(new long[] {1, 1000 + i, 0}, new long[] {1, 0xffffffffL, 1}, "x", "d");
+      kept.add(new long[] {1, 1000 + i, 0}, new long[] {1, 0xffffffffL, 1}, "x", "d");
     }
     System.setProperty(Settings.PROFILE, "pr");
     var count = new int[1];
@@ -188,7 +190,7 @@ class CorpusTest {
   void theNightlyProfileTriesLongerAndRecords() {
     System.setProperty(Settings.PROFILE, "nightly");
     var count = new int[1];
-    forAll(integers()).tries(7).check(x -> count[0]++);
+    forAll(integers()).tries(7).check(number -> count[0]++);
     assertEquals(70, count[0]);
     assertThrows(PropertyFailure.class, this::nightlyFind);
     assertEquals(
@@ -199,7 +201,7 @@ class CorpusTest {
   }
 
   private void nightlyFind() {
-    forAll(integers().atLeast(0).atMost(999)).seed(5).check(x -> assertTrue(x != 999));
+    forAll(integers().atLeast(0).atMost(999)).seed(5).check(number -> assertTrue(number != 999));
   }
 
   /** A budget that runs out passes the property, with a note on stderr. */
@@ -210,7 +212,7 @@ class CorpusTest {
     forAll(integers())
         .tries(1_000_000)
         .check(
-            x -> {
+            number -> {
               count[0]++;
               Thread.sleep(1);
             });
@@ -237,6 +239,9 @@ class CorpusTest {
   }
 
   private void offFind() {
-    forAll(integers().atLeast(0).atMost(99)).seed(9).tries(2000).check(x -> assertTrue(x != 42));
+    forAll(integers().atLeast(0).atMost(99))
+        .seed(9)
+        .tries(2000)
+        .check(number -> assertTrue(number != 42));
   }
 }
