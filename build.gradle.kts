@@ -37,6 +37,7 @@ dependencies {
     api(libs.opentest4j)
 
     testImplementation(libs.assertj)
+    testImplementation(libs.jackson.databind)
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.junit.jupiter.params)
@@ -155,6 +156,9 @@ tasks.withType<Test>().configureEach {
 
 tasks.test {
     useJUnitPlatform { excludeTags("failing") }
+    // ContractTest reads them, so a change to either runs the tests again.
+    inputs.file("contract/v1.json").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file("VOCABULARY.md").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty(
         "proptastic.dir",
         layout.buildDirectory

@@ -3,8 +3,8 @@
 proptastic is property-based testing for Java, one edition of a library with one vocabulary
 across Java, Rust and Swift: `forAll(lists(integers())).example(List.of(0, 0)).check(xs -> …)`,
 inside a plain `@Test`. [VOCABULARY.md](VOCABULARY.md) is the vocabulary and the rules for what a
-failure prints; `contract/v1.json`, once it lands, holds the same decisions in a form a test can
-check. This file is the conventions the code is held to, and why. Most are enforced by the build;
+failure prints; [contract/v1.json](contract/v1.json) holds the same words, decisions and
+registered differences in a form a test can check (`ContractTest`). This file is the conventions the code is held to, and why. Most are enforced by the build;
 the rest are judgement, written down so they're designed around rather than met as a build
 failure. They're mutastic's, so a habit learned in one repository holds in the other.
 
@@ -88,8 +88,10 @@ applied by google-java-format through Spotless: that is the spec, not taste.
   proptastic. Words and ideas come from VOCABULARY.md and its design notes.
 - **One vocabulary.** A public name is the same word in every edition, cased as each language
   cases it (`forAll`, `for_all`). A name that differs is listed in VOCABULARY.md's "Allowed
-  differences", with the reason, and in the contract's registered differences. Adding a public
-  name means adding it there too.
+  differences", with the reason, and in the contract's `differences`. A public name goes into
+  VOCABULARY.md and the contract's `words` in the same pull request; `ContractTest` fails on one
+  that's in neither, and on a word the Java edition lacks. A name not yet decided is a `pending`
+  difference.
 - **The failure message is a contract.** mutastic parses it: the counterexample on the line two
   spaces in, the stacked form, the `0x` seed. `OutputTest` holds each rule VOCABULARY.md's
   "Failure output" sets; a change to what a failure prints changes VOCABULARY.md first, then
