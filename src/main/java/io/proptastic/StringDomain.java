@@ -54,7 +54,7 @@ public final class StringDomain extends Domain<String> {
   String drawFrom(Source d) {
     var out = new StringBuilder();
     int length = 0;
-    while (length < min || (length < max && d.choices().flag(SizedDomain.MORE))) {
+    while (length < min || (length < max && d.flag(SizedDomain.MORE))) {
       out.appendCodePoint(codePoint(d));
       length++;
     }
@@ -63,7 +63,7 @@ public final class StringDomain extends Domain<String> {
 
   /** Letters, digits, the rest of printable ASCII, controls, then all others. */
   static int codePoint(Source d) {
-    int index = (int) d.choices().choice(CODE_POINTS - 1);
+    int index = (int) d.choice(CODE_POINTS - 1);
     if (index < ASCII.length()) {
       return ASCII.charAt(index);
     }

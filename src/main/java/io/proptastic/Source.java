@@ -21,8 +21,18 @@ public final class Source {
     return domain.drawFrom(this);
   }
 
-  Choices choices() {
-    return choices;
+  /**
+   * A choice in {@code [0, max]}, {@code max} unsigned, recorded with its bound. Every domain draws
+   * through this and {@link #flag}, never from the sequence itself, so each number it reads is
+   * typed.
+   */
+  long choice(long max) {
+    return choices.choice(max);
+  }
+
+  /** A choice of 0 or 1, recorded with its bound; at random, 1 with probability {@code p}. */
+  boolean flag(double p) {
+    return choices.flag(p);
   }
 
   /** Thrown to discard a try: an assumption or a filter rejected its input. */

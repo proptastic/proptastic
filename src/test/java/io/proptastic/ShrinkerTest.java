@@ -2,6 +2,7 @@ package io.proptastic;
 
 import static io.proptastic.Proptastic.*;
 import static io.proptastic.bounds.Bounds.*;
+import static io.proptastic.core.TypedChoices.untyped;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -9,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.proptastic.core.Choices;
 import io.proptastic.core.Settings;
 import io.proptastic.core.Shrinker;
+import io.proptastic.core.TypedChoices;
 import java.util.List;
 import java.util.Optional;
 import java.util.SplittableRandom;
@@ -19,7 +21,7 @@ import org.junit.jupiter.api.Test;
 class ShrinkerTest {
   private static <T> T shrunk(Domain<T> domain, long seed, Predicate<T> fails) {
     var random = new SplittableRandom(seed);
-    long[] start;
+    TypedChoices start;
     while (true) {
       var source = Choices.random(random.split());
       if (fails.test(new Source(source).draw(domain))) {
@@ -36,7 +38,7 @@ class ShrinkerTest {
               return fails.test(value) ? Optional.of(source.drawn()) : Optional.empty();
             },
             Settings.SHRINK_BUDGET);
-    return DomainsTest.at(domain, result.choices());
+    return new Source(Choices.replay(result.choices())).draw(domain);
   }
 
   private static final Domain<List<Integer>> LISTS = lists(integers()).ofSize(atMost(50));
@@ -77,15 +79,15 @@ class ShrinkerTest {
 
   @Test
   void shortlexPrefersFewerThenLower() {
-    assertTrue(Shrinker.smaller(new long[] {9}, new long[] {0, 0}));
-    assertTrue(Shrinker.smaller(new long[] {1, 2}, new long[] {1, 3}));
-    assertTrue(Shrinker.smaller(new long[] {5}, new long[] {-1L}));
-    assertFalse(Shrinker.smaller(new long[] {1}, new long[] {1}));
+    assertTrue(untyped(9).smallerThan(untyped(0, 0)));
+    assertTrue(untyped(1, 2).smallerThan(untyped(1, 3)));
+    assertTrue(untyped(5).smallerThan(untyped(-1L)));
+    assertFalse(untyped(1).smallerThan(untyped(1)));
   }
 
   @Test
   void theBudgetBoundsTheRuns() {
-    var result = Shrinker.shrink(new long[] {1, 2, 3, 4, 5, 6, 7, 8, 9}, Optional::of, 10);
+    var result = Shrinker.shrink(untyped(1, 2, 3, 4, 5, 6, 7, 8, 9), Optional::of, 10);
     assertTrue(result.runs() <= 10);
   }
 }

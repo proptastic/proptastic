@@ -2,6 +2,7 @@ package io.proptastic.core;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -12,12 +13,11 @@ import org.junit.jupiter.api.Test;
 class ChoicesTest {
   @Test
   void replayClampsToEachRangeThenGivesZeros() {
-    var source = Choices.replay(new long[] {7, 300});
+    var source = Choices.replay(TypedChoices.untyped(7, 300));
     assertEquals(7, source.choice(10));
     assertEquals(255, source.choice(255));
     assertEquals(0, source.choice(1000));
-    assertArrayEquals(new long[] {7, 255, 0}, source.drawn());
-    assertArrayEquals(new long[] {10, 255, 1000}, source.bounds());
+    assertEquals(TypedChoices.parse("7/10 255/255 0/1000"), source.drawn());
   }
 
   @Test
@@ -42,5 +42,28 @@ class ChoicesTest {
   void aShortBufferIsAnOverrunNotAnError() {
     var source = Choices.bytes(ByteBuffer.wrap(new byte[] {0}));
     assertThrows(Choices.Overrun.class, () -> source.choice(1000));
+  }
+
+  @Test
+  void eachDrawIsKeptWithItsBoundFlagsToo() {
+    var source = Choices.random(new SplittableRandom(2));
+    source.flag(0.5);
+    source.choice(9);
+    assertArrayEquals(new long[] {1, 9}, source.drawn().bounds());
+  }
+
+  @Test
+  void typedChoicesReadAsTheyWrite() {
+    var typed = TypedChoices.parse("1/1 124/255 0/1");
+    assertEquals("1/1 124/255 0/1", typed.text());
+    assertEquals(typed, TypedChoices.parse(typed.toString()));
+    assertEquals(typed.hashCode(), TypedChoices.parse(typed.text()).hashCode());
+    // a choice written without its bound fits any
+    assertEquals(-1L, TypedChoices.parse("7").bound(0));
+    assertEquals(TypedChoices.untyped(7), TypedChoices.parse("7"));
+    assertNotEquals(TypedChoices.parse("7/9"), TypedChoices.parse("7/8"));
+    assertNotEquals(TypedChoices.parse("7/9"), "7/9");
+    assertEquals(0, TypedChoices.parse(" ").size());
+    assertThrows(IllegalArgumentException.class, () -> TypedChoices.of(new long[1], new long[2]));
   }
 }

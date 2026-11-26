@@ -8,13 +8,10 @@ import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 /**
  * Inputs worth trying first: one directory per property, {@code <corpus>/<key>/}. The key is the
@@ -108,10 +105,7 @@ public final class Corpus {
    * One entry: its typed choices, its file's name (the hash), and the fingerprint of the domains it
    * was found under, empty in an entry from before fingerprints.
    */
-  // Never compared or hashed, only carried from where it is made to where it is read: equality by
-  // the arrays' identity, which the check warns of, is never asked.
-  @SuppressWarnings("ArrayRecordComponent")
-  public record Entry(String hash, long[] choices, long[] bounds, String domain) {
+  public record Entry(String hash, TypedChoices choices, String domain) {
     /** Whether the property's domains have changed since this entry was found or last caught. */
     public boolean staleUnder(String fingerprint) {
       return !domain.equals(fingerprint);
@@ -135,7 +129,8 @@ public final class Corpus {
     } catch (IOException e) {
       return List.of();
     }
-    out.sort(Comparator.comparing(Entry::choices, Corpus::shortlex).thenComparing(Entry::hash));
+    out.sort(
+        Comparator.comparing(Entry::choices, TypedChoices::shortlex).thenComparing(Entry::hash));
     return out;
   }
 
@@ -152,8 +147,7 @@ public final class Corpus {
         if (line.startsWith("choices=")) {
           var typed = TypedChoices.parse(line.substring(8));
           var name = file.getFileName().toString();
-          return Optional.of(
-              new Entry(name.substring(0, name.length() - 4), typed.choices, typed.bounds, domain));
+          return Optional.of(new Entry(name.substring(0, name.length() - 4), typed, domain));
         }
       }
     } catch (IOException | RuntimeException e) {
@@ -162,21 +156,12 @@ public final class Corpus {
     return Optional.empty();
   }
 
-  /** The choices as an entry writes them: {@code 1/1 124/255 0/1}. */
-  public static String typed(long[] choices, long[] bounds) {
-    return IntStream.range(0, choices.length)
-        .mapToObj(
-            index ->
-                Long.toUnsignedString(choices[index]) + "/" + Long.toUnsignedString(bounds[index]))
-        .collect(Collectors.joining(" "));
-  }
-
   /** An entry's name: the first 16 hex digits of the SHA-256 of its {@code choices=} line. */
-  public static String hash(long[] choices, long[] bounds) {
+  public static String hash(TypedChoices choices) {
     try {
       var digest =
           MessageDigest.getInstance("SHA-256")
-              .digest(("choices=" + typed(choices, bounds)).getBytes(StandardCharsets.UTF_8));
+              .digest(("choices=" + choices.text()).getBytes(StandardCharsets.UTF_8));
       return HexFormat.of().formatHex(digest, 0, 8);
     } catch (NoSuchAlgorithmException e) {
       throw new IllegalStateException(e);
@@ -190,8 +175,8 @@ public final class Corpus {
    * it has earned its place under the domains as they are. Returns whether it was new or
    * re-stamped. A write that fails never fails the test.
    */
-  public boolean add(long[] choices, long[] bounds, String input, String fingerprint) {
-    var hash = hash(choices, bounds);
+  public boolean add(TypedChoices choices, String input, String fingerprint) {
+    var hash = hash(choices);
     var file = dir.resolve(hash + ".txt");
     if (Files.exists(file)) {
       var there = read(file);
@@ -202,7 +187,7 @@ public final class Corpus {
     try {
       Files.createDirectories(dir);
       var temp = Files.createTempFile(dir, hash, ".tmp");
-      Files.writeString(temp, text(choices, bounds, input, fingerprint), StandardCharsets.UTF_8);
+      Files.writeString(temp, text(choices, input, fingerprint), StandardCharsets.UTF_8);
       Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
       return true;
     } catch (IOException | RuntimeException e) {
@@ -211,22 +196,14 @@ public final class Corpus {
   }
 
   /** An entry's file: the header, its typed choices, the domains' fingerprint and the input. */
-  private static String text(long[] choices, long[] bounds, String input, String fingerprint) {
+  private static String text(TypedChoices choices, String input, String fingerprint) {
     return HEADER
         + "\nchoices="
-        + typed(choices, bounds)
+        + choices.text()
         + "\ndomain="
         + fingerprint
         + "\ninput="
         + input.replace("\n", "\\n")
         + "\n";
-  }
-
-  /** Fewer choices first, then the smaller choice at the first place they differ. */
-  static int shortlex(long[] a, long[] b) {
-    if (a.length != b.length) {
-      return Integer.compare(a.length, b.length);
-    }
-    return Arrays.compareUnsigned(a, b);
   }
 }

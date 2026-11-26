@@ -5,24 +5,28 @@ import java.util.Optional;
 import java.util.function.LongPredicate;
 
 /**
- * Shrinks a failing choice sequence, knowing nothing of the domains that read it. A candidate is
- * kept when the property still fails on it and the choices it actually drew are smaller in shortlex
- * order: fewer, then lower. Passes repeat until none makes progress or the budget is spent:
+ * Shrinks a failing choice sequence, knowing nothing of the domains that read it but each choice's
+ * bound. A candidate is kept when the property still fails on it and the choices it actually drew
+ * are smaller in shortlex order: fewer, then lower. Passes repeat until none makes progress or the
+ * budget is spent:
  *
  * <ol>
  *   <li>delete a span of choices (a list's element goes as its flag and its own choices);
  *   <li>set a span to 0;
  *   <li>lower each choice, to 0 or by binary search;
- *   <li>lower two equal choices together, as {@code [x, x]} needs both to stay equal.
- *   <li>swap two nearby choices when the later is lower, {@code [1, 0]} to {@code [0, 1]}: no
- *       lowering of one choice gets there.
+ *   <li>lower two equal choices of one bound together, as {@code [x, x]} needs both to stay equal;
+ *   <li>swap two nearby choices of one bound when the later is lower, {@code [1, 0]} to {@code [0,
+ *       1]}: no lowering of one choice gets there.
  * </ol>
+ *
+ * Choices under different bounds come from different draws (a list's flag and its element), so the
+ * last two passes leave such pairs alone: their values mean different things.
  */
 public final class Shrinker {
   /** Runs the property on a candidate: the choices it drew if it failed, empty if it passed. */
   @FunctionalInterface
   public interface Test {
-    Optional<long[]> failing(long[] candidate);
+    Optional<TypedChoices> failing(TypedChoices candidate);
   }
 
   private static final int[] SPANS = {8, 4, 2, 1};
@@ -30,26 +34,26 @@ public final class Shrinker {
   private final Test test;
   private final int budget;
   private long[] best;
+  private long[] bounds;
   private int runs;
   private int steps;
 
-  private Shrinker(Test test, long[] start, int budget) {
+  private Shrinker(Test test, TypedChoices start, int budget) {
     this.test = test;
-    this.best = start;
+    this.best = start.values();
+    this.bounds = start.bounds();
     this.budget = budget;
   }
 
   /** What shrinking found, and what it cost. */
-  // Never compared or hashed, only carried from where it is made to where it is read: equality by
-  // the arrays' identity, which the check warns of, is never asked.
-  @SuppressWarnings("ArrayRecordComponent")
-  public record Result(long[] choices, int steps, int runs) {}
+  public record Result(TypedChoices choices, int steps, int runs) {}
 
   /** The smallest failing sequence found from {@code start}, within {@code budget} runs. */
-  public static Result shrink(long[] start, Test test, int budget) {
+  public static Result shrink(TypedChoices start, Test test, int budget) {
     var shrinker = new Shrinker(test, start, budget);
     shrinker.run();
-    return new Result(shrinker.best, shrinker.steps, shrinker.runs);
+    return new Result(
+        TypedChoices.of(shrinker.best, shrinker.bounds), shrinker.steps, shrinker.runs);
   }
 
   private void run() {
@@ -68,10 +72,7 @@ public final class Shrinker {
     boolean progress = false;
     for (int span : SPANS) {
       for (int at = 0; at + span <= best.length && runs < budget; ) {
-        var candidate = new long[best.length - span];
-        System.arraycopy(best, 0, candidate, 0, at);
-        System.arraycopy(best, at + span, candidate, at, best.length - at - span);
-        if (tryIt(candidate)) {
+        if (tryIt(without(best, at, span), without(bounds, at, span))) {
           progress = true;
         } else {
           at++;
@@ -121,7 +122,7 @@ public final class Shrinker {
     for (int i = 0; i < best.length && runs < budget; i++) {
       for (int j = i + 1; j < best.length && runs < budget; j++) {
         long value = best[i];
-        if (value == 0 || best[j] != value) {
+        if (value == 0 || best[j] != value || bounds[j] != bounds[i]) {
           continue;
         }
         int first = i;
@@ -156,7 +157,7 @@ public final class Shrinker {
     boolean progress = false;
     for (int i = 0; i < best.length && runs < budget; i++) {
       for (int j = i + 1; j < Math.min(best.length, i + 9) && runs < budget; j++) {
-        if (Long.compareUnsigned(best[i], best[j]) > 0) {
+        if (bounds[i] == bounds[j] && Long.compareUnsigned(best[i], best[j]) > 0) {
           var candidate = best.clone();
           candidate[i] = best[j];
           candidate[j] = best[i];
@@ -186,16 +187,32 @@ public final class Shrinker {
     return tryIt(candidate);
   }
 
-  /** Whether {@code candidate} fails, smaller than the best so far: then it is the best. */
   private boolean tryIt(long[] candidate) {
+    return tryIt(candidate, bounds);
+  }
+
+  /**
+   * Whether {@code candidate}, typed by {@code typed}, fails, smaller than the best so far: then
+   * what it drew, typed by the draws that read it, is the best.
+   */
+  private boolean tryIt(long[] candidate, long[] typed) {
     runs++;
-    var drawn = test.failing(candidate);
-    if (drawn.isPresent() && smaller(drawn.get(), best)) {
-      best = drawn.get();
+    var drawn = test.failing(TypedChoices.of(candidate, typed));
+    if (drawn.isPresent() && smaller(drawn.get().values(), best)) {
+      best = drawn.get().values();
+      bounds = drawn.get().bounds();
       steps++;
       return true;
     }
     return false;
+  }
+
+  /** {@code from} less the {@code span} places from {@code at}. */
+  private static long[] without(long[] from, int at, int span) {
+    var out = new long[from.length - span];
+    System.arraycopy(from, 0, out, 0, at);
+    System.arraycopy(from, at + span, out, at, from.length - at - span);
+    return out;
   }
 
   /** Shortlex: fewer choices, then the first that differs is lower. */
