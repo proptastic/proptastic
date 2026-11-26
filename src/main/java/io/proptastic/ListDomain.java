@@ -31,7 +31,7 @@ public final class ListDomain<T> extends SizedDomain<List<T>, ListDomain<T>> {
     while (out.size() < min) {
       out.add(d.draw(element));
     }
-    while (out.size() < max && d.choices().flag(MORE)) {
+    while (out.size() < max && d.flag(MORE)) {
       out.add(d.draw(element));
     }
     return out;

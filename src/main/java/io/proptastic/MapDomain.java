@@ -36,7 +36,7 @@ public final class MapDomain<K, V> extends SizedDomain<Map<K, V>, MapDomain<K, V
       }
       entry(d, out);
     }
-    while (out.size() < max && d.choices().flag(MORE)) {
+    while (out.size() < max && d.flag(MORE)) {
       entry(d, out);
     }
     return out;

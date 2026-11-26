@@ -40,14 +40,9 @@ public abstract class Choices {
     return record(raw(1, p), 1) == 1;
   }
 
-  /** The choices drawn so far, in order. */
-  public final long[] drawn() {
-    return Arrays.copyOf(drawn, size);
-  }
-
-  /** Each drawn choice's bound, the {@code max} it was drawn under, unsigned. */
-  public final long[] bounds() {
-    return Arrays.copyOf(bounds, size);
+  /** The choices drawn so far, in order, each with the bound it was drawn under. */
+  public final TypedChoices drawn() {
+    return TypedChoices.of(Arrays.copyOf(drawn, size), Arrays.copyOf(bounds, size));
   }
 
   private long record(long value, long max) {
@@ -86,17 +81,21 @@ public abstract class Choices {
     };
   }
 
-  /** Choices replayed from {@code prefix}, clamped to each draw's range, then all 0. */
-  public static Choices replay(long[] prefix) {
+  /**
+   * Choices replayed from {@code prefix}, clamped to each draw's range, then all 0. What a replay
+   * draws is typed afresh, by the draws that read it: a shrinker's candidate or an entry from older
+   * domains may hold a value past its new bound.
+   */
+  public static Choices replay(TypedChoices prefix) {
     return new Choices() {
       private int at;
 
       @Override
       protected long raw(long max, double p) {
-        if (at >= prefix.length) {
+        if (at >= prefix.size()) {
           return 0;
         }
-        long value = prefix[at++];
+        long value = prefix.value(at++);
         return Long.compareUnsigned(value, max) > 0 ? max : value;
       }
     };

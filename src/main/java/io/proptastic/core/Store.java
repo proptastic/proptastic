@@ -6,7 +6,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 /**
  * Failures saved under the build directory, one file per property: the seed that found it and the
@@ -26,10 +25,7 @@ public final class Store {
   }
 
   /** A saved failure: its seed, and the choices to replay. */
-  // Never compared or hashed, only carried from where it is made to where it is read: equality by
-  // the arrays' identity, which the check warns of, is never asked.
-  @SuppressWarnings("ArrayRecordComponent")
-  public record Saved(long seed, long[] choices, long[] bounds, Path file) {}
+  public record Saved(long seed, TypedChoices choices, Path file) {}
 
   public Path file(String property) {
     return dir.resolve(property.replaceAll("[^A-Za-z0-9._-]", "_") + ".txt");
@@ -42,7 +38,7 @@ public final class Store {
     }
     try {
       long seed = 0;
-      var typed = TypedChoices.parse("");
+      var typed = TypedChoices.empty();
       for (var line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
         if (line.startsWith("seed=")) {
           seed = Long.parseLong(line.substring(5).strip());
@@ -50,28 +46,17 @@ public final class Store {
           typed = TypedChoices.parse(line.substring(8));
         }
       }
-      return Optional.of(new Saved(seed, typed.choices, typed.bounds, file));
+      return Optional.of(new Saved(seed, typed, file));
     } catch (IOException | RuntimeException e) {
       return Optional.empty();
     }
   }
 
-  public Path save(String property, long seed, long[] choices, long[] bounds) {
+  public Path save(String property, long seed, TypedChoices choices) {
     var file = file(property);
     try {
       Files.createDirectories(file.getParent());
-      Files.writeString(
-          file,
-          "seed=%d%nchoices=%s%n"
-              .formatted(
-                  seed,
-                  java.util.stream.IntStream.range(0, choices.length)
-                      .mapToObj(
-                          index ->
-                              Long.toUnsignedString(choices[index])
-                                  + "/"
-                                  + Long.toUnsignedString(bounds[index]))
-                      .collect(Collectors.joining(" "))));
+      Files.writeString(file, "seed=%d%nchoices=%s%n".formatted(seed, choices.text()));
       return file;
     } catch (IOException e) {
       throw new UncheckedIOException(e);

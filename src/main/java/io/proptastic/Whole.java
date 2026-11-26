@@ -1,7 +1,5 @@
 package io.proptastic;
 
-import io.proptastic.core.Choices;
-
 /**
  * Whole numbers in {@code [min, max]} from one choice: choice 0 is the value nearest 0, then they
  * go outwards, the positive one before the negative: 0, 1, -1, 2, -2… So lowering the choice
@@ -26,7 +24,7 @@ final class Whole {
     upper = Long.compareUnsigned(up, down) > 0;
   }
 
-  long draw(Choices source) {
+  long draw(Source source) {
     long choice = source.choice(span);
     if (Long.compareUnsigned(choice, 2 * near) <= 0) {
       if (choice == 0) {
