@@ -1,0 +1,14 @@
+build
+changelog-check
+changelog-preview
+check
+ci
+coverage
+failing
+fmt
+justfile-check
+lint
+lock
+merge
+setup
+test
