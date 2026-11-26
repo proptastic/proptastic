@@ -49,6 +49,7 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | skip an input | `assume(condition)` inside the closure | Discards the try. |
 | label a try | `classify(condition, "label")` inside the closure | Distribution report. |
 | provenance of an example | `.via("text")` after `.example(…)` | `mutastic:` prefix reserved. |
+| key a property's corpus | `.id("text")` | The corpus is keyed on it, not the test's name, so renaming the test keeps its entries (Brian, 26 Nov). |
 | producer type | `Domain<T>` | |
 | custom domain, combined | `domain(d1, d2, …, constructor)` | e.g. `domain(symbols(), quantities(), sides(), Trade::new)`. Rust: `domain_of((d1, d2, d3), \|(a, b, c)\| Trade { … })`; Swift: `domain(d1, d2, d3) { a, b, c in Trade(…) }` or `domain(d1, d2, d3, into: Trade.init)`. Docs lead with this in Java. |
 | custom domain, named | `domain(source -> …)` with `source.draw(domain)` | The handle's type is `Source` (Brian, 24 Nov; not `Draws`). e.g. Rust `domain(\|d\| Trade { quantity: d.draw(1..=1_000_000), … })`. Docs lead with this in Rust and Swift, where field names sit beside their domains. Both forms exist in every edition. |
@@ -73,7 +74,7 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 
 - **Not in 1.0:** `between`, `above`/`below`, `ofSizeAtMost`, `min`/`max` as builders.
 - **Range sugar:** range literals are accepted wherever a domain or a size goes, with their own language's meaning: Rust `1..=100` (closed) and `0..n` (half-open); Swift `1...100` and `0..<n`. Docs show the words first.
-- **Java helpers:** the static `atLeast`/`atMost`/`greaterThan`/`lessThan` helpers for sizes live in their own small sub-package, named so a static star import reads well (Brian's idea: a name like `thats`; to settle). Mockito's static `atLeast`/`atMost` clash with a star import of both, which is accepted.
+- **Java helpers:** the static `atLeast`/`atMost`/`greaterThan`/`lessThan` helpers for sizes live in their own small package, `io.proptastic.bounds` (`Bounds`), so a static star import reads well: `import static io.proptastic.bounds.Bounds.*;` (Brian, 26 Nov). Mockito's static `atLeast`/`atMost` clash with a star import of both, which is accepted.
 - **Rust:** `of_size((at_least(1), at_most(50)))` (one tuple, as with several draws), `of_size(at_most(50))`, or `of_size(1..=50)`.
 - **Swift:** `.ofSize(atLeast: 1, atMost: 50)`, labelled with the same words, or `.ofSize(1...50)`.
 
@@ -125,7 +126,7 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
 
 ## Allowed differences
 
-- Java `longs()`, `doubles()`: Java has no generic numeric `integers<T>`.
+- Java `longs()`: Java has no generic numeric `integers<T>`. (`doubles()` is shared.)
 - Rust tuples for several draws, several-draw examples, and two size bounds (`of_size((at_least(1), at_most(50)))`): Rust has no variadics or overloads.
 - Rust `integers::<i32>()` turbofish: Rust can't default a function's type parameter.
 - Rust `IntoDomain`, `SourceForm`: helper traits for range/tuple domains and pin lines.
