@@ -8,7 +8,7 @@ measurements on `sample/`, what they show and don't, and the open questions.
 
 The design follows sections 3 to 7 of Brian's note `property-based testing.md`: mutation-guided
 property testing, counterexample caching, verification as a configurable budget, and the
-`.tastic/corpus` layout. Everything here is clean-room.
+`.tastic/corpus` layout.
 
 ## What was built
 

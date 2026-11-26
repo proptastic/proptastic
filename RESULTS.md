@@ -4,8 +4,6 @@ Can the fluent chain from `VOCABULARY.md` run in plain JUnit `@Test` methods, on
 choice-sequence core, and still give mutastic a seed and a killing input? Yes. This note covers
 what runs, how it reads, the size-form verdict, timings, gaps and proposed vocabulary changes.
 
-Everything here is clean-room.
-
 ## What works
 
 - **The chain** (`src/main/java/io/proptastic`, about 2,400 lines with the core). There's one
