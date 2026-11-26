@@ -75,6 +75,19 @@ class ContractTest {
   }
 
   @Test
+  void theManifestHasTheContractsFieldsInOrder() {
+    assertThat(text(CONTRACT.get("manifest").get("schema")))
+        .isEqualTo(io.proptastic.core.Manifest.SCHEMA);
+    var fields = new ArrayList<String>();
+    CONTRACT
+        .get("manifest")
+        .get("fields")
+        .values()
+        .forEach(field -> fields.add(text(field.get("field"))));
+    assertThat(io.proptastic.core.Manifest.FIELDS).isEqualTo(fields);
+  }
+
+  @Test
   void everyPublicNameIsAWordOrARegisteredDifference() {
     var expected = new TreeSet<>(words(CONTRACT.get("words"), "word"));
     expected.addAll(registered("word", true));

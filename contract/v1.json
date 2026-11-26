@@ -1,6 +1,6 @@
 {
   "schema": "proptastic.contract/v1",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "spec": "VOCABULARY.md",
   "editions": ["java", "rust", "swift"],
   "reference": "java",
@@ -66,6 +66,7 @@
     { "id": 14, "rule": "The facts, in order: `shrunk counterexample` (`counterexample` when shrinking is off, for a pinned example, or flaky); `pin it`; `failed at` (Rust only); `rerun`, only when proptastic knows the host's command, using the environment variable; `saved` (Rust only). The counterexample's key is the longest, so its line keeps the two-space indent mutastic parses." },
     { "id": 15, "rule": "Stacked layout: when a value spans lines, or the counterexample or pin line passes the width (`COLUMNS`, else 100), every fact goes key on one line, value indented four spaces below. `rerun`, `saved` and `failed at` don't count toward the width. Stacked, a value still too wide breaks as the language's formatter breaks a call, an item a line, four spaces further in, and each draw takes a line of its own; the pin line breaks the same way and still compiles." },
     { "id": 28, "rule": "In source, a nested type is named from its top-level type (Java `Trade.Side.BUY`), so a pin line compiles wherever that type is in scope; one nested in the test's own type goes by the name the test uses." },
+    { "id": 29, "rule": "Each `check` records its property in the run's manifest as it starts, one JSON line per property with the `manifest` fields in order, so a tool can tell properties from plain tests. A mutant's run (`proptastic.events=false`) writes none." },
     { "id": 16, "rule": "A rerun line selects exactly one test, as typed: quoted, and a regex filter anchored (Swift: `--filter 'Suite/test\\('`). Each edition's tests run the printed command once." },
     { "id": 17, "rule": "Every edition escapes control, format and bidi characters itself (U+202E prints as `\\u202E`) in values, pin lines and events. A language's default printing isn't trusted." },
     { "id": 18, "rule": "Flaky: a failing input is replayed once before shrinking. If it passes, the report says `counterexample:` with a `! flaky:` line, and doesn't shrink." },
@@ -79,6 +80,23 @@
     { "id": 26, "rule": "The fuzz runner exits 130 on Ctrl-C, 0 when the budget is reached with nothing found, and 1 on a counterexample. Glyphs and pills belong to it." },
     { "id": 27, "rule": "mutastic's parser reads the stacked form, and mutastic-rs reads proptastic's lines. A change to what a failure prints is one contract pull request, then its Rust one." }
   ],
+  "manifest": {
+    "schema": "proptastic.manifest/v1",
+    "file": "properties.json, in the directory failures and events go to (Java: proptastic.dir, build/proptastic or target/proptastic)",
+    "fields": [
+      { "field": "id", "concept": "the property's exact id in its host's form: Java class#signature" },
+      { "field": "class", "concept": "the test's class or file, as the host names it" },
+      { "field": "method", "concept": "the test's name, as a failure's header prints it" },
+      { "field": "signature", "concept": "the name the random stream is keyed on" },
+      { "field": "key", "concept": "the key of the property's corpus: its .id, or class and signature" },
+      { "field": "domains", "concept": "the domains' shape, whose fingerprint marks corpus entries stale" },
+      { "field": "seed", "concept": "this run's seed, 0x and hex digits" },
+      { "field": "seeded", "concept": "where the seed came from: chain, setting or random" },
+      { "field": "tries", "concept": "the tries the run allows" },
+      { "field": "budget", "concept": "the time budget, as said, or null" },
+      { "field": "profile", "concept": "local, pr or nightly" }
+    ]
+  },
   "differences": [
     { "id": "J1", "kind": "language", "editions": ["java"], "surface": "domains", "summary": "`longs()` beside `integers()`", "reason": "Java has no generic numeric `integers<T>`: Rust says `integers::<i64>()`, Swift `integers(Int64.self)`.", "items": ["word:longs"] },
     { "id": "J2", "kind": "language", "editions": ["java"], "surface": "failure", "summary": "`PropertyFailure extends org.opentest4j.AssertionFailedError`", "reason": "It keeps what an IDE and a build tool read from the original: the message is the original's, a blank line and the report; expected, actual, the cause and the stack trace are copied from the original.", "items": ["type:PropertyFailure"] },
