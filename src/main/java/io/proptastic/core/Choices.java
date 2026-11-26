@@ -35,6 +35,20 @@ public abstract class Choices {
     return record(raw(max, Double.NaN), max);
   }
 
+  /**
+   * A choice in {@code [0, max]}, {@code max} unsigned, that when drawn at random is one of {@code
+   * likely} with probability {@code p}: a domain's edge values. It is recorded as any choice is, so
+   * a replay or a byte buffer reads it as {@link #choice(long)} would, and shrinking lowers it.
+   */
+  public final long choice(long max, long[] likely, double p) {
+    return record(leaning(max, likely, p), max);
+  }
+
+  /** The next choice, leaning to {@code likely}; only a random source leans. */
+  protected long leaning(long max, long[] likely, double p) {
+    return raw(max, Double.NaN);
+  }
+
   /** A choice of 0 or 1, 1 with probability {@code p} when drawn at random. */
   public final boolean flag(double p) {
     return record(raw(1, p), 1) == 1;
@@ -60,25 +74,45 @@ public abstract class Choices {
 
   /** Choices drawn at random, biased to small ones and the largest, where bugs live. */
   public static Choices random(SplittableRandom random) {
-    return new Choices() {
-      @Override
-      protected long raw(long max, double p) {
-        if (!Double.isNaN(p)) {
-          return random.nextDouble() < p ? 1 : 0;
+    return new AtRandom(random);
+  }
+
+  /** Choices from a random stream: see {@link #random}. */
+  private static final class AtRandom extends Choices {
+    private final SplittableRandom random;
+
+    AtRandom(SplittableRandom random) {
+      this.random = random;
+    }
+
+    @Override
+    protected long leaning(long max, long[] likely, double p) {
+      if (likely.length > 0 && random.nextDouble() < p) {
+        long pick = likely[random.nextInt(likely.length)];
+        if (Long.compareUnsigned(pick, max) <= 0) {
+          return pick;
         }
-        int bucket = random.nextInt(16);
-        if (bucket == 0) {
-          return max;
-        }
-        long bound =
-            switch (bucket % 3) {
-              case 0 -> 3;
-              case 1 -> 255;
-              default -> -1L;
-            };
-        return uniform(random, Long.compareUnsigned(bound, max) < 0 ? bound : max);
       }
-    };
+      return raw(max, Double.NaN);
+    }
+
+    @Override
+    protected long raw(long max, double p) {
+      if (!Double.isNaN(p)) {
+        return random.nextDouble() < p ? 1 : 0;
+      }
+      int bucket = random.nextInt(16);
+      if (bucket == 0) {
+        return max;
+      }
+      long bound =
+          switch (bucket % 3) {
+            case 0 -> 3;
+            case 1 -> 255;
+            default -> -1L;
+          };
+      return uniform(random, Long.compareUnsigned(bound, max) < 0 ? bound : max);
+    }
   }
 
   /**

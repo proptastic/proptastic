@@ -4,6 +4,14 @@ package io.proptastic;
  * Strings of Unicode code points, lengths counted in code points. The simplest character is {@code
  * a}; after the letters come digits, the rest of printable ASCII, controls, then the rest of
  * Unicode, so a counterexample shrinks to the plainest characters that still fail.
+ *
+ * <p>At random, about one character in four is an edge character, where text handling breaks: the
+ * characters escapes and separators use, whitespace beyond the space, the ends of ASCII and
+ * Latin-1, characters past the Basic Multilingual Plane (a surrogate pair in a Java string),
+ * combining marks and joiners, and the bidi controls. Only the random draw leans to them: a
+ * character is still one choice, its place in the order above, so shrinking lowers an edge
+ * character toward plain ASCII as far as the failure allows, and a saved failure or corpus entry
+ * decodes as it always did.
  */
 public final class StringDomain extends Domain<String> {
   /** The longest a string is unless its length is said. */
@@ -18,8 +26,76 @@ public final class StringDomain extends Domain<String> {
 
   private static final int SURROGATES = 0x800;
 
+  /** Every code point but the surrogates, in order. */
   private static final int CODE_POINTS =
       ASCII.length() + CONTROLS + (Character.MAX_CODE_POINT + 1 - 128 - SURROGATES);
+
+  /** A character's chance of being an edge character, at random. */
+  static final double EDGE = 0.25;
+
+  /** The edge characters, the likeliest to break text handling first. */
+  static final int[] EDGES = {
+    // where escapes and separators live
+    '\\',
+    '|',
+    '"',
+    '\'',
+    '/',
+    ',',
+    ';',
+    '%',
+    '&',
+    '<',
+    '>',
+    // whitespace other than the space, which ASCII already has
+    '\t',
+    '\n',
+    '\r',
+    0x0B,
+    0x0C,
+    0x85,
+    0xA0,
+    0x1680,
+    0x2000,
+    0x200B,
+    0x2028,
+    0x2029,
+    0x3000,
+    0xFEFF,
+    // the ends of ASCII and Latin-1
+    0x00,
+    0x1F,
+    0x7F,
+    0x80,
+    0x9F,
+    0xFF,
+    // past the Basic Multilingual Plane, and the last characters inside it
+    0x10000,
+    0x1F600,
+    0x1F468,
+    0x10FFFF,
+    0xFFFD,
+    0xFFFF,
+    // combining marks and joiners, which attach to the character before them
+    0x0301,
+    0x0308,
+    0x0327,
+    0x20DD,
+    0x200C,
+    0x200D,
+    0xFE0F,
+    // bidi controls and right-to-left letters
+    0x202E,
+    0x202D,
+    0x200F,
+    0x2066,
+    0x05D0,
+    0x0627,
+  };
+
+  /** Each edge character's choice, its place in the order. */
+  private static final long[] EDGE_CHOICES =
+      java.util.Arrays.stream(EDGES).mapToLong(StringDomain::choiceOf).toArray();
 
   private final int min;
   private final int max;
@@ -61,9 +137,16 @@ public final class StringDomain extends Domain<String> {
     return out.toString();
   }
 
-  /** Letters, digits, the rest of printable ASCII, controls, then all others. */
+  /**
+   * Letters, digits, the rest of printable ASCII, controls, then all others; at random, an edge
+   * character one time in four.
+   */
   static int codePoint(Source d) {
-    int index = (int) d.choice(CODE_POINTS - 1);
+    return pointAt((int) d.choice(CODE_POINTS - 1, EDGE_CHOICES, EDGE));
+  }
+
+  /** The code point at {@code index} in the order. */
+  static int pointAt(int index) {
     if (index < ASCII.length()) {
       return ASCII.charAt(index);
     }
@@ -73,5 +156,18 @@ public final class StringDomain extends Domain<String> {
     }
     int point = 128 + index - CONTROLS;
     return point >= Character.MIN_SURROGATE ? point + SURROGATES : point;
+  }
+
+  /** The choice that draws {@code point}: its place in the order, the inverse of pointAt. */
+  static int choiceOf(int point) {
+    int ascii = point < 128 ? ASCII.indexOf(point) : -1;
+    if (ascii >= 0) {
+      return ascii;
+    }
+    if (point < 32 || point == 127) {
+      return ASCII.length() + (point == 127 ? 32 : point);
+    }
+    int above = point > Character.MAX_SURROGATE ? point - SURROGATES : point;
+    return ASCII.length() + CONTROLS + above - 128;
   }
 }
