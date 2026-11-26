@@ -1,6 +1,6 @@
 # The build on every push to main, pull request and merge queue entry: the format (Spotless),
-# Error Prone and NullAway, every compiler and javadoc warning, the tests on JDK 17 and the
-# branch-coverage floor.
+# Error Prone and NullAway, Checkstyle, every compiler and javadoc warning, the tests on JDK 17
+# and the branch-coverage floor.
 # Actions are pinned to a commit: a tag can be moved.
 name: CI
 
