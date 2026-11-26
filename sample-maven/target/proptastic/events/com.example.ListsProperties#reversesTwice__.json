@@ -1,0 +1,1 @@
+{"schema":"proptastic.events/v1","edition":"java","reason":"property-passed","property":"ListsProperties#reversesTwice","tries":100,"discarded":0,"seed":"0x504b9c3e2d6126c0","corpus":0,"profile":"local","statistics":{},"durationMs":21}
