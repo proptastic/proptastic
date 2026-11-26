@@ -31,7 +31,9 @@ It's compiled on 25 with `--release 17`, because Error Prone needs 21 or later; 
 too (`gradle/gradle-daemon-jvm.properties`). Gradle downloads both JDKs.
 
 `sample/` is a build of its own: code checked only by proptastic properties, for mutastic to run.
-Build the library first (`./gradlew jar`), then `./gradlew -p sample test`.
+Build the library first (`./gradlew jar`), then `./gradlew -p sample test`. `sample-maven/` runs properties
+through Maven's Surefire on the JUnit Platform: `just maven` builds the jar, installs it in the
+local Maven repository, runs the sample's properties, then the one test a rerun line names.
 
 ## Code conventions
 

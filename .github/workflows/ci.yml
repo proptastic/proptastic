@@ -49,3 +49,25 @@ jobs:
         with:
           name: reports-${{ github.run_attempt }}
           path: build/reports/
+
+  # The properties a Maven project runs: Surefire on the JUnit Platform, against the library's jar,
+  # on 17, the oldest JDK proptastic supports. Maven comes from the sample's wrapper, pinned there.
+  maven:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            25
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+      - uses: taiki-e/install-action@68a389c788b2cd04016ce8c80ee23b80d2ab3d68 # v2.88.1
+        with:
+          tool: just@1.59.0
+      - run: just maven
+        env:
+          # Gradle runs on 25 by its daemon settings; Maven and its tests run on this.
+          JAVA_HOME: ${{ env.JAVA_HOME_17_X64 }}

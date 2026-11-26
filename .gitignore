@@ -4,3 +4,4 @@ sample/.gradle/
 sample/build/
 sample/.proptastic/
 .proptastic/
+sample-maven/target/
