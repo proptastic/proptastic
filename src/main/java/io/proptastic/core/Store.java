@@ -5,14 +5,13 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
  * Failures saved under the build directory, one file per property: the seed that found it and the
- * shrunk choice sequence, each choice as its value and its bound. The next run replays the
- * choices first, then deletes the file once the property passes on them.
+ * shrunk choice sequence, each choice as its value and its bound. The next run replays the choices
+ * first, then deletes the file once the property passes on them.
  *
  * <pre>
  * seed=0
@@ -27,6 +26,9 @@ public final class Store {
   }
 
   /** A saved failure: its seed, and the choices to replay. */
+  // Never compared or hashed, only carried from where it is made to where it is read: equality by
+  // the arrays' identity, which the check warns of, is never asked.
+  @SuppressWarnings("ArrayRecordComponent")
   public record Saved(long seed, long[] choices, long[] bounds, Path file) {}
 
   public Path file(String property) {

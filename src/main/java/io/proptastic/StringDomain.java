@@ -1,9 +1,9 @@
 package io.proptastic;
 
 /**
- * Strings of Unicode code points, lengths counted in code points. The simplest character is
- * {@code a}; after the letters come digits, the rest of printable ASCII, controls, then the rest
- * of Unicode, so a counterexample shrinks to the plainest characters that still fail.
+ * Strings of Unicode code points, lengths counted in code points. The simplest character is {@code
+ * a}; after the letters come digits, the rest of printable ASCII, controls, then the rest of
+ * Unicode, so a counterexample shrinks to the plainest characters that still fail.
  */
 public final class StringDomain extends Domain<String> {
   /** The longest a string is unless its length is said. */
@@ -18,7 +18,7 @@ public final class StringDomain extends Domain<String> {
 
   private static final int SURROGATES = 0x800;
 
-  private static final long CODE_POINTS =
+  private static final int CODE_POINTS =
       ASCII.length() + CONTROLS + (Character.MAX_CODE_POINT + 1 - 128 - SURROGATES);
 
   private final int min;
@@ -54,7 +54,7 @@ public final class StringDomain extends Domain<String> {
   String drawFrom(Source d) {
     var out = new StringBuilder();
     int length = 0;
-    while (length < min || length < max && d.choices().flag(SizedDomain.MORE)) {
+    while (length < min || (length < max && d.choices().flag(SizedDomain.MORE))) {
       out.appendCodePoint(codePoint(d));
       length++;
     }

@@ -21,8 +21,8 @@ import java.util.Optional;
  * <p>javac keeps no parameter names for a lambda, even with {@code -parameters}. It does keep them
  * in the class file's local variable table when it compiles with debug information, which Gradle
  * and Maven do by default. So the names come from there: the check's interfaces are {@link
- * Serializable}, which makes javac say which method holds the lambda's body, and that method's
- * last parameters are the lambda's own (captured values come first).
+ * Serializable}, which makes javac say which method holds the lambda's body, and that method's last
+ * parameters are the lambda's own (captured values come first).
  */
 public final class Names {
   private Names() {}
@@ -72,7 +72,9 @@ public final class Names {
     var resource = owner.getName().replace('.', '/') + ".class";
     var loader = owner.getClassLoader();
     try (InputStream in =
-        loader == null ? ClassLoader.getSystemResourceAsStream(resource) : loader.getResourceAsStream(resource)) {
+        loader == null
+            ? ClassLoader.getSystemResourceAsStream(resource)
+            : loader.getResourceAsStream(resource)) {
       if (in == null) {
         return Optional.empty();
       }
@@ -128,8 +130,10 @@ public final class Names {
     int methods = in.readUnsignedShort();
     for (int m = 0; m < methods; m++) {
       in.readUnsignedShort();
-      boolean wanted =
-          name.equals(utf8[in.readUnsignedShort()]) & descriptor.equals(utf8[in.readUnsignedShort()]);
+      // Both read, whatever the name: the descriptor's index comes next in the stream.
+      var methodName = utf8[in.readUnsignedShort()];
+      var methodDescriptor = utf8[in.readUnsignedShort()];
+      boolean wanted = name.equals(methodName) && descriptor.equals(methodDescriptor);
       int attributes = in.readUnsignedShort();
       for (int a = 0; a < attributes; a++) {
         var attribute = utf8[in.readUnsignedShort()];

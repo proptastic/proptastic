@@ -6,9 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.proptastic.core.Choices;
 import io.proptastic.core.Settings;
 import io.proptastic.core.Shrinker;
-import io.proptastic.core.Choices;
 import java.util.List;
 import java.util.Optional;
 import java.util.SplittableRandom;
@@ -70,7 +70,8 @@ class ShrinkerTest {
 
   @Test
   void twoDifferentElementsShrinkToZeroThenOne() {
-    assertEquals(List.of(0, 1), shrunk(LISTS, 5, xs -> xs.size() >= 2 && !xs.get(0).equals(xs.get(1))));
+    assertEquals(
+        List.of(0, 1), shrunk(LISTS, 5, xs -> xs.size() >= 2 && !xs.get(0).equals(xs.get(1))));
   }
 
   @Test

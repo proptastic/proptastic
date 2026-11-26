@@ -9,9 +9,9 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * The test a property runs in, found on the stack when {@code .check} is called: the nearest
- * method marked as a test ({@code @Test}, {@code @ParameterizedTest} and the like, by their simple
- * names, so no test framework is needed here), else the nearest method outside proptastic.
+ * The test a property runs in, found on the stack when {@code .check} is called: the nearest method
+ * marked as a test ({@code @Test}, {@code @ParameterizedTest} and the like, by their simple names,
+ * so no test framework is needed here), else the nearest method outside proptastic.
  *
  * @param type the test's class, for the name of a saved failure
  * @param name the method's name, {@code sortKeepsSize}, for the failure's first line
@@ -21,7 +21,8 @@ import java.util.stream.Collectors;
  */
 public record Caller(Class<?> type, String name, String signature) {
   private static final Set<String> TESTS =
-      Set.of("Test", "ParameterizedTest", "RepeatedTest", "TestFactory", "TestTemplate", "Property");
+      Set.of(
+          "Test", "ParameterizedTest", "RepeatedTest", "TestFactory", "TestTemplate", "Property");
 
   private static final StackWalker WALKER =
       StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
@@ -34,12 +35,7 @@ public record Caller(Class<?> type, String name, String signature) {
   public static Caller find() {
     var library = Caller.class.getProtectionDomain().getCodeSource();
     var frames =
-        WALKER.walk(
-            stream ->
-                stream
-                    .filter(frame -> !ours(frame, library))
-                    .limit(64)
-                    .toList());
+        WALKER.walk(stream -> stream.filter(frame -> !ours(frame, library)).limit(64).toList());
     if (frames.isEmpty()) {
       return new Caller(Object.class, "property", "property()");
     }
@@ -49,8 +45,8 @@ public record Caller(Class<?> type, String name, String signature) {
 
   private static boolean ours(StackFrame frame, Object library) {
     var source = frame.getDeclaringClass().getProtectionDomain().getCodeSource();
-    return library != null && Objects.equals(source, library)
-        || library == null && frame.getClassName().startsWith("io.proptastic.");
+    return (library != null && Objects.equals(source, library))
+        || (library == null && frame.getClassName().startsWith("io.proptastic."));
   }
 
   private static boolean isTest(StackFrame frame) {

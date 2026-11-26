@@ -29,7 +29,10 @@ class StoreAndShowTest {
 
   record Trade(String symbol, long quantity, Side side) {}
 
-  enum Side { BUY, SELL }
+  enum Side {
+    BUY,
+    SELL
+  }
 
   @Test
   void valuesReadAsJava() {
@@ -51,7 +54,8 @@ class StoreAndShowTest {
         Show.source(List.of(new Trade("a\\b", 5, Side.SELL))));
     assertEquals(Optional.of("Set.of(1)"), Show.source(Set.of(1)));
     assertEquals(Optional.of("Map.of(\"a\", 1)"), Show.source(Map.of("a", 1)));
-    assertEquals(Optional.of("Optional.of(Optional.empty())"), Show.source(Optional.of(Optional.empty())));
+    assertEquals(
+        Optional.of("Optional.of(Optional.empty())"), Show.source(Optional.of(Optional.empty())));
     assertEquals(Optional.of("Double.NaN"), Show.source(Double.NaN));
     assertEquals(Optional.of("-0.5"), Show.source(-0.5));
     // an object proptastic can't spell has no source form, nor does a list holding one
@@ -64,8 +68,10 @@ class StoreAndShowTest {
     assertEquals(-1L, Settings.parseSeed(Settings.hex(-1L)));
     assertEquals(0x42, Settings.parseSeed(" 0x42 "));
     // a bare number is refused, never guessed at as decimal or hex
-    org.junit.jupiter.api.Assertions.assertThrows(NumberFormatException.class, () -> Settings.parseSeed("12345"));
-    org.junit.jupiter.api.Assertions.assertThrows(NumberFormatException.class, () -> Settings.parseSeed("5eed"));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NumberFormatException.class, () -> Settings.parseSeed("12345"));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NumberFormatException.class, () -> Settings.parseSeed("5eed"));
     assertEquals("0x5eed", Settings.literal(0x5eed));
     assertEquals("0xffffffffffffffffL", Settings.literal(-1L));
   }

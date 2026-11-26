@@ -3,8 +3,8 @@ package io.proptastic;
 import java.util.Collection;
 
 /**
- * A property over 1 draw, from {@code forAll}. Pin examples, then {@code .check}: examples
- * run first, don't count toward the tries and never shrink.
+ * A property over 1 draw, from {@code forAll}. Pin examples, then {@code .check}: examples run
+ * first, don't count toward the tries and never shrink.
  */
 public final class Property1<A> extends PropertyChain<Property1<A>> {
   Property1(Domain<A> a) {

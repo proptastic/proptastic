@@ -32,7 +32,11 @@ public record Bound(boolean lower, int n) {
       hi = Math.max(max, (int) Math.min(Integer.MAX_VALUE, 2L * lo));
     }
     if (lo > hi) {
-      var written = word + "(" + String.join(", ", java.util.Arrays.stream(bounds).map(Bound::toString).toList()) + ")";
+      var written =
+          word
+              + "("
+              + String.join(", ", java.util.Arrays.stream(bounds).map(Bound::toString).toList())
+              + ")";
       var noun = word.equals("ofLength") ? "lengths" : "sizes";
       throw new IllegalArgumentException(
           "proptastic: %s has no %s, because %d is above %d.\nSwap the bounds, or drop one:\n  %s(atLeast(%d), atMost(%d))"

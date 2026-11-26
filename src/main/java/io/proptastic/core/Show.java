@@ -15,8 +15,8 @@ import java.util.stream.Collectors;
  *
  * <ul>
  *   <li>{@link #of}, for people: {@code xs = [0, 0]}, {@code new Trade("|", 5L, Side.BUY)};
- *   <li>{@link #source}, as Java source to paste into {@code .example(…)}: {@code List.of(0, 0)}.
- *       A value proptastic can't spell, or one holding such a value, has none.
+ *   <li>{@link #source}, as Java source to paste into {@code .example(…)}: {@code List.of(0, 0)}. A
+ *       value proptastic can't spell, or one holding such a value, has none.
  * </ul>
  *
  * Both use Java's literals: {@code "a\n"}, {@code 0L}, {@code Integer.MIN_VALUE}, {@code
@@ -40,7 +40,9 @@ public final class Show {
       return optional.map(inner -> "Optional.of(" + of(inner) + ")").orElse("Optional.empty()");
     }
     if (value instanceof Record record) {
-      return "new " + constructor(record) + join(components(record).stream().map(Show::of).toList());
+      return "new "
+          + constructor(record)
+          + join(components(record).stream().map(Show::of).toList());
     }
     return scalar(value).orElseGet(() -> String.valueOf(value));
   }
@@ -151,8 +153,8 @@ public final class Show {
 
   /**
    * {@code text} as a Java string literal: quotes, backslashes and controls escaped, and the
-   * invisible ones too (format characters such as U+202E, separators, lone surrogates), so a
-   * drawn string can't reorder or hide what a person or an agent reads.
+   * invisible ones too (format characters such as U+202E, separators, lone surrogates), so a drawn
+   * string can't reorder or hide what a person or an agent reads.
    */
   public static String quoted(String text) {
     var out = new StringBuilder("\"");
@@ -167,9 +169,13 @@ public final class Show {
                 case '\r' -> out.append("\\r");
                 default -> {
                   int type = Character.getType(point);
-                  if (point < 32 || point == 127 || !Character.isDefined(point)
-                      || type == Character.PRIVATE_USE || type == Character.FORMAT
-                      || type == Character.LINE_SEPARATOR || type == Character.PARAGRAPH_SEPARATOR
+                  if (point < 32
+                      || point == 127
+                      || !Character.isDefined(point)
+                      || type == Character.PRIVATE_USE
+                      || type == Character.FORMAT
+                      || type == Character.LINE_SEPARATOR
+                      || type == Character.PARAGRAPH_SEPARATOR
                       || type == Character.SURROGATE) {
                     // as escapes, which a reader can see and javac can read
                     for (char unit : Character.toChars(point)) {

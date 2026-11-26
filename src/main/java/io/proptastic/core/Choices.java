@@ -5,10 +5,10 @@ import java.util.Arrays;
 import java.util.SplittableRandom;
 
 /**
- * The choice sequence a try draws from. Every domain asks it for choices, unsigned whole numbers
- * in {@code [0, max]}, and nothing else: so one sequence of longs replays a try exactly, a
- * shrinker can work on the numbers without knowing the domains, and a fuzzer's byte buffer can
- * drive the same property.
+ * The choice sequence a try draws from. Every domain asks it for choices, unsigned whole numbers in
+ * {@code [0, max]}, and nothing else: so one sequence of longs replays a try exactly, a shrinker
+ * can work on the numbers without knowing the domains, and a fuzzer's byte buffer can drive the
+ * same property.
  *
  * <p>A choice of 0 is always the simplest value a domain can draw: a list's end, an int's 0.
  *
@@ -119,7 +119,7 @@ public abstract class Choices {
         need(width);
         long value = 0;
         for (int i = 0; i < width; i++) {
-          value = value << 8 | bytes.get() & 0xff;
+          value = (value << 8) | (bytes.get() & 0xff);
         }
         return max == -1L ? value : Long.remainderUnsigned(value, max + 1);
       }
