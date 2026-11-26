@@ -1,0 +1,90 @@
+# The build's verbs, one word each, the same as mutastic's where both have them: `just` lists
+# them. A recipe is one line over Gradle or a script, so the words outlive the tool beneath.
+
+set minimum-version := "1.59.0"
+set default-list
+# A recipe's arguments reach its commands as "$@", each as it was typed: a glob or a space in one
+# isn't split or expanded again.
+set positional-arguments
+
+# Windows runs recipes in Git Bash's sh, which looks for a bare name on the PATH, not here: so
+# the wrapper is named with ./ there too.
+gradle := if os_family() == "windows" { "./gradlew.bat" } else { "./gradlew" }
+
+# Turns on the commit message hook
+[group('setup')]
+setup:
+    git config core.hooksPath .githooks
+
+# Compiles and packages the library, without the checks
+[group('build')]
+build:
+    {{ gradle }} assemble
+
+# Writes gradle.lockfile again, after changing a version
+[group('build')]
+lock:
+    {{ gradle }} lockDependencies --write-locks
+
+# Formats the code
+[group('check')]
+fmt:
+    {{ gradle }} spotlessApply
+
+# Checks the format, Error Prone, NullAway and the javadoc, without the tests
+[group('check')]
+lint:
+    {{ gradle }} check -x test -x jacocoTestReport -x jacocoTestCoverageVerification
+
+# Runs the tests, or those the arguments pick: just test --tests '*OutputTest'
+[group('check')]
+test *args:
+    {{ gradle }} test "$@"
+
+# Everything a pull request needs to pass: the checks, the tests and the coverage floor
+[group('check')]
+check:
+    {{ gradle }} build
+
+# What CI runs on a pull request
+[group('check')]
+ci:
+    {{ gradle }} build
+
+# Writes the coverage report over the tests, in build/reports/jacoco/test/html
+[group('check')]
+coverage:
+    {{ gradle }} test jacocoTestReport
+
+# Runs the showcase properties that fail on purpose, to show shrinking and the pin line
+[group('check')]
+failing *args:
+    {{ gradle }} failing "$@"
+
+# Prints the next release's changelog section, as it would read
+[group('merge')]
+changelog-preview *args:
+    sh scripts/changelog.sh preview "$@"
+
+# Checks the changelog's entries, and that only a release edits CHANGELOG.md
+[group('merge')]
+changelog-check *args:
+    sh scripts/changelog.sh check "$@"
+
+# Merges a pull request once its checks pass, through the merge queue if main has one: just merge 7 body.txt
+[group('merge')]
+merge N *body:
+    sh .githooks/merge-pr "$@"
+
+# Checks the justfile's format, and that its verbs are those .github/just-verbs.txt lists
+[group('ci')]
+[script('bash')]
+justfile-check:
+    set -euo pipefail
+    just="{{ just_executable() }}"
+    "$just" --justfile justfile --fmt --check
+    if ! "$just" --justfile justfile --summary | tr ' ' '\n' | diff -u .github/just-verbs.txt -; then
+      echo "The verbs aren't those .github/just-verbs.txt lists (-), but the justfile's (+)." >&2
+      echo "People and agents type them: keep a verb, or say it's gone in the list and the docs." >&2
+      exit 1
+    fi
