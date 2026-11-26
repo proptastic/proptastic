@@ -35,16 +35,22 @@ public final class Report {
     }
   }
 
+  /**
+   * Whether every fact goes key-on-one-line, value below: when a value spans lines, or a line other
+   * than {@code rerun}, which is for copying, would pass the width.
+   */
+  private static boolean stacked(List<Fact> facts, int key, int width) {
+    return facts.stream()
+        .anyMatch(
+            fact ->
+                fact.value().contains("\n")
+                    || (!fact.key().equals(RERUN) && 2 + key + 2 + fact.value().length() > width));
+  }
+
   /** The header, the facts, then any {@code !} warnings, which take no part in the alignment. */
   public static String block(String header, List<Fact> facts, List<String> warnings, int width) {
     int key = facts.stream().mapToInt(fact -> fact.key().length()).max().orElse(0);
-    boolean stacked =
-        facts.stream()
-            .anyMatch(
-                fact ->
-                    fact.value().contains("\n")
-                        || (!fact.key().equals(RERUN)
-                            && 2 + key + 2 + fact.value().length() > width));
+    boolean stacked = stacked(facts, key, width);
     var out = new StringBuilder(header);
     for (var fact : facts) {
       out.append('\n');

@@ -43,7 +43,8 @@ class ShrinkerTest {
 
   @Test
   void aListWithASumOver100ShrinksToOneElement() {
-    assertEquals(List.of(101), shrunk(LISTS, 1, xs -> xs.stream().mapToLong(x -> x).sum() > 100));
+    assertEquals(
+        List.of(101), shrunk(LISTS, 1, xs -> xs.stream().mapToLong(value -> value).sum() > 100));
   }
 
   @Test
@@ -53,19 +54,19 @@ class ShrinkerTest {
 
   @Test
   void anIntPastABoundShrinksToTheBound() {
-    assertEquals(1000, shrunk(integers(), 3, x -> x >= 1000));
-    assertEquals(-1000, shrunk(integers(), 3, x -> x <= -1000));
+    assertEquals(1000, shrunk(integers(), 3, number -> number >= 1000));
+    assertEquals(-1000, shrunk(integers(), 3, number -> number <= -1000));
   }
 
   @Test
   void aDoubleShrinksToAPlainNumber() {
-    assertEquals(3.0, shrunk(doubles(), 4, x -> x > 2.5));
-    assertEquals(0.5, shrunk(doubles().atLeast(0).lessThan(1), 4, x -> x >= 0.5));
+    assertEquals(3.0, shrunk(doubles(), 4, number -> number > 2.5));
+    assertEquals(0.5, shrunk(doubles().atLeast(0).lessThan(1), 4, number -> number >= 0.5));
   }
 
   @Test
   void aStringHoldingAPipeShrinksToThePipe() {
-    assertEquals("|", shrunk(strings().ofLength(atMost(30)), 4, s -> s.contains("|")));
+    assertEquals("|", shrunk(strings().ofLength(atMost(30)), 4, text -> text.contains("|")));
   }
 
   @Test

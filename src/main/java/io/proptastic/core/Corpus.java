@@ -128,7 +128,8 @@ public final class Corpus {
     }
     var out = new ArrayList<Entry>();
     try (var files = Files.list(dir)) {
-      for (var file : files.filter(f -> f.getFileName().toString().endsWith(".txt")).toList()) {
+      for (var file :
+          files.filter(path -> path.getFileName().toString().endsWith(".txt")).toList()) {
         read(file).ifPresent(out::add);
       }
     } catch (IOException e) {
@@ -149,18 +150,10 @@ public final class Corpus {
               .orElse("");
       for (var line : lines) {
         if (line.startsWith("choices=")) {
-          var said = line.substring(8).strip();
-          var parts = said.isEmpty() ? new String[0] : said.split(" ");
-          var choices = new long[parts.length];
-          var bounds = new long[parts.length];
-          for (int i = 0; i < parts.length; i++) {
-            var typed = parts[i].split("/", 2);
-            choices[i] = Long.parseUnsignedLong(typed[0]);
-            bounds[i] = typed.length == 2 ? Long.parseUnsignedLong(typed[1]) : -1L;
-          }
+          var typed = TypedChoices.parse(line.substring(8));
           var name = file.getFileName().toString();
           return Optional.of(
-              new Entry(name.substring(0, name.length() - 4), choices, bounds, domain));
+              new Entry(name.substring(0, name.length() - 4), typed.choices, typed.bounds, domain));
         }
       }
     } catch (IOException | RuntimeException e) {
@@ -172,7 +165,9 @@ public final class Corpus {
   /** The choices as an entry writes them: {@code 1/1 124/255 0/1}. */
   public static String typed(long[] choices, long[] bounds) {
     return IntStream.range(0, choices.length)
-        .mapToObj(i -> Long.toUnsignedString(choices[i]) + "/" + Long.toUnsignedString(bounds[i]))
+        .mapToObj(
+            index ->
+                Long.toUnsignedString(choices[index]) + "/" + Long.toUnsignedString(bounds[index]))
         .collect(Collectors.joining(" "));
   }
 
@@ -207,22 +202,24 @@ public final class Corpus {
     try {
       Files.createDirectories(dir);
       var temp = Files.createTempFile(dir, hash, ".tmp");
-      Files.writeString(
-          temp,
-          HEADER
-              + "\nchoices="
-              + typed(choices, bounds)
-              + "\ndomain="
-              + fingerprint
-              + "\ninput="
-              + input.replace("\n", "\\n")
-              + "\n",
-          StandardCharsets.UTF_8);
+      Files.writeString(temp, text(choices, bounds, input, fingerprint), StandardCharsets.UTF_8);
       Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
       return true;
     } catch (IOException | RuntimeException e) {
       return false;
     }
+  }
+
+  /** An entry's file: the header, its typed choices, the domains' fingerprint and the input. */
+  private static String text(long[] choices, long[] bounds, String input, String fingerprint) {
+    return HEADER
+        + "\nchoices="
+        + typed(choices, bounds)
+        + "\ndomain="
+        + fingerprint
+        + "\ninput="
+        + input.replace("\n", "\\n")
+        + "\n";
   }
 
   /** Fewer choices first, then the smaller choice at the first place they differ. */

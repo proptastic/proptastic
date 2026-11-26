@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The side channel, until there's a {@code TestReporter} hook: each property's last event as one
@@ -44,60 +45,77 @@ public final class Events {
     }
   }
 
-  public static String json(Object value) {
+  public static String json(@Nullable Object value) {
     if (value == null) {
       return "null";
     }
     if (value instanceof String text) {
-      var out = new StringBuilder("\"");
-      text.codePoints()
-          .forEach(
-              point -> {
-                switch (point) {
-                  case '"' -> out.append("\\\"");
-                  case '\\' -> out.append("\\\\");
-                  case '\n' -> out.append("\\n");
-                  case '\r' -> out.append("\\r");
-                  case '\t' -> out.append("\\t");
-                  default -> {
-                    if (point < 0x20
-                        || point == 0x7f
-                        || Character.getType(point) == Character.FORMAT
-                        || point == 0x2028
-                        || point == 0x2029) {
-                      for (char unit : Character.toChars(point)) {
-                        out.append(String.format("\\u%04x", (int) unit));
-                      }
-                    } else {
-                      out.appendCodePoint(point);
-                    }
-                  }
-                }
-              });
-      return out.append('"').toString();
+      return string(text);
     }
     if (value instanceof Number || value instanceof Boolean) {
       return value.toString();
     }
     if (value instanceof List<?> list) {
-      var out = new StringBuilder("[");
-      for (int i = 0; i < list.size(); i++) {
-        out.append(i == 0 ? "" : ",").append(json(list.get(i)));
-      }
-      return out.append(']').toString();
+      return array(list);
     }
     if (value instanceof Map<?, ?> map) {
-      var out = new StringBuilder("{");
-      boolean first = true;
-      for (var entry : map.entrySet()) {
-        out.append(first ? "" : ",")
-            .append(json(String.valueOf(entry.getKey())))
-            .append(':')
-            .append(json(entry.getValue()));
-        first = false;
-      }
-      return out.append('}').toString();
+      return object(map);
     }
     return json(value.toString());
+  }
+
+  private static String string(String text) {
+    var out = new StringBuilder("\"");
+    text.codePoints().forEach(point -> append(out, point));
+    return out.append('"').toString();
+  }
+
+  private static void append(StringBuilder out, int point) {
+    switch (point) {
+      case '"' -> out.append("\\\"");
+      case '\\' -> out.append("\\\\");
+      case '\n' -> out.append("\\n");
+      case '\r' -> out.append("\\r");
+      case '\t' -> out.append("\\t");
+      default -> {
+        if (escaped(point)) {
+          for (char unit : Character.toChars(point)) {
+            out.append(String.format("\\u%04x", (int) unit));
+          }
+        } else {
+          out.appendCodePoint(point);
+        }
+      }
+    }
+  }
+
+  /** Controls, and the invisible ones a reader of the file couldn't see: format and separators. */
+  private static boolean escaped(int point) {
+    return point < 0x20
+        || point == 0x7f
+        || Character.getType(point) == Character.FORMAT
+        || point == 0x2028
+        || point == 0x2029;
+  }
+
+  private static String array(List<?> list) {
+    var out = new StringBuilder("[");
+    for (int i = 0; i < list.size(); i++) {
+      out.append(i == 0 ? "" : ",").append(json(list.get(i)));
+    }
+    return out.append(']').toString();
+  }
+
+  private static String object(Map<?, ?> map) {
+    var out = new StringBuilder("{");
+    boolean first = true;
+    for (var entry : map.entrySet()) {
+      out.append(first ? "" : ",")
+          .append(json(String.valueOf(entry.getKey())))
+          .append(':')
+          .append(json(entry.getValue()));
+      first = false;
+    }
+    return out.append('}').toString();
   }
 }

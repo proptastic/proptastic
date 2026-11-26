@@ -27,14 +27,14 @@ final class Whole {
   }
 
   long draw(Choices source) {
-    long c = source.choice(span);
-    if (Long.compareUnsigned(c, 2 * near) <= 0) {
-      if (c == 0) {
+    long choice = source.choice(span);
+    if (Long.compareUnsigned(choice, 2 * near) <= 0) {
+      if (choice == 0) {
         return origin;
       }
-      return (c & 1) == 1 ? origin + (c >>> 1) + 1 : origin - (c >>> 1);
+      return (choice & 1) == 1 ? origin + (choice >>> 1) + 1 : origin - (choice >>> 1);
     }
-    long rest = c - 2 * near;
+    long rest = choice - 2 * near;
     return upper ? origin + near + rest : origin - near - rest;
   }
 }

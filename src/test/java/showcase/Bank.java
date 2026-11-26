@@ -38,17 +38,17 @@ final class Bank {
 
   /** Whether the bank accepted {@code op}. */
   boolean apply(Op op) {
-    if (op instanceof Deposit d) {
-      balances[d.to()] += d.amount();
+    if (op instanceof Deposit deposit) {
+      balances[deposit.to()] += deposit.amount();
       return true;
     }
-    int from = op instanceof Withdraw w ? w.from() : ((Transfer) op).from();
+    int from = op instanceof Withdraw withdraw ? withdraw.from() : ((Transfer) op).from();
     if (balances[from] < op.amount()) {
       return false;
     }
     balances[from] -= op.amount();
-    if (op instanceof Transfer t) {
-      balances[t.to()] += op.amount();
+    if (op instanceof Transfer transfer) {
+      balances[transfer.to()] += op.amount();
     }
     return true;
   }
