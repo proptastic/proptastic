@@ -2,7 +2,8 @@ package io.proptastic;
 
 /**
  * A collection's domain, sized by bounds: {@code ofSize(atLeast(1), atMost(50))}, {@code
- * ofSize(atMost(50))}, {@code ofSize(n)} or {@code nonEmpty()}. Without a size, a collection is 0 to {@value #MAX} long and usually short.
+ * ofSize(atMost(50))}, {@code ofSize(n)} or {@code nonEmpty()}. Without a size, a collection is 0
+ * to {@value #MAX} long and usually short.
  */
 public abstract sealed class SizedDomain<T, S extends SizedDomain<T, S>> extends Domain<T>
     permits ListDomain, SetDomain, MapDomain {
@@ -27,7 +28,9 @@ public abstract sealed class SizedDomain<T, S extends SizedDomain<T, S>> extends
     return ofSize(new Bound(true, n), new Bound(false, n));
   }
 
-  /** Sized by one or two bounds: {@code ofSize(atLeast(1), atMost(50))}, {@code ofSize(atMost(9))}. */
+  /**
+   * Sized by one or two bounds: {@code ofSize(atLeast(1), atMost(50))}, {@code ofSize(atMost(9))}.
+   */
   public final S ofSize(Bound... bounds) {
     int[] range = Bound.apply("ofSize", MAX, bounds);
     return sized(range[0], range[1]);

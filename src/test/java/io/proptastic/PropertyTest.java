@@ -53,7 +53,8 @@ class PropertyTest {
                     .check(xs -> assertEquals(xs.size(), new TreeSet<>(xs).size())));
     assertEquals(3, said.length);
     assertTrue(
-        said[0].matches("aFailureReadsAsTheVocabularySays failed after \\d+ tries? \\(seed 0x5eed\\)"),
+        said[0].matches(
+            "aFailureReadsAsTheVocabularySays failed after \\d+ tries? \\(seed 0x5eed\\)"),
         said[0]);
     assertEquals("  shrunk counterexample: xs = [0, 0]", said[1]);
     assertEquals("                 pin it: .example(List.of(0, 0))", said[2]);
@@ -90,7 +91,9 @@ class PropertyTest {
                     .example(List.of(5, 3))
                     .via("issue 7")
                     .check(xs -> assertEquals(new TreeSet<>(xs).stream().toList(), xs)));
-    assertEquals("examplesRunFirstDontCountAndNeverShrink failed on example 2 of 2 (via \"issue 7\")", said[0]);
+    assertEquals(
+        "examplesRunFirstDontCountAndNeverShrink failed on example 2 of 2 (via \"issue 7\")",
+        said[0]);
     assertEquals("  counterexample: xs = [5, 3]", said[1]);
     assertEquals(2, said.length); // no pin line: it's pinned already
   }
@@ -127,8 +130,10 @@ class PropertyTest {
 
   @Test
   void aValueWithNoSourceFormPinsTheSeed() {
-    var said = lines(() -> forAll(integers().map(x -> new Object())).seed(0x5eed).check(o -> fail()));
-    assertEquals("                 pin it: .seed(0x5eed)  // no source form for this input", said[2]);
+    var said =
+        lines(() -> forAll(integers().map(x -> new Object())).seed(0x5eed).check(o -> fail()));
+    assertEquals(
+        "                 pin it: .seed(0x5eed)  // no source form for this input", said[2]);
   }
 
   @Test
@@ -144,7 +149,8 @@ class PropertyTest {
   @Test
   void aSavedFailureReplaysFirstThenGoes() throws Exception {
     System.setProperty(Settings.REPLAY, "true");
-    assertThrows(PropertyFailure.class, () -> forAll(integers()).seed(6).check(x -> assertTrue(x < 7)));
+    assertThrows(
+        PropertyFailure.class, () -> forAll(integers()).seed(6).check(x -> assertTrue(x < 7)));
     try (var files = Files.list(dir.resolve("failures"))) {
       assertEquals(1, files.count());
     }
@@ -158,7 +164,9 @@ class PropertyTest {
     }
   }
 
-  /** The random stream hangs on the test method's signature only: a renamed class draws the same. */
+  /**
+   * The random stream hangs on the test method's signature only: a renamed class draws the same.
+   */
   @Test
   void aRenamedClassGetsTheSameInputs() {
     var first = new ArrayList<List<Integer>>();
@@ -187,6 +195,8 @@ class PropertyTest {
     }
   }
 
+  // Named as mutastic names a mutant's copy of a test class, which is what this stands for.
+  @SuppressWarnings("IdentifierName")
   private static final class Original__m7 {
     @Property
     void same(List<List<Integer>> seen) {

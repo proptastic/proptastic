@@ -10,8 +10,8 @@ import java.util.Map;
 
 /**
  * The side channel, until there's a {@code TestReporter} hook: each property's last event as one
- * JSON line, in mutastic's envelope, under {@code build/proptastic/events/<Class#method>.json}.
- * One file per test, not a shared log, so tests running at once never interleave. {@code
+ * JSON line, in mutastic's envelope, under {@code build/proptastic/events/<Class#method>.json}. One
+ * file per test, not a shared log, so tests running at once never interleave. {@code
  * -Dproptastic.events=false} writes none.
  */
 public final class Events {
@@ -60,8 +60,11 @@ public final class Events {
                   case '\r' -> out.append("\\r");
                   case '\t' -> out.append("\\t");
                   default -> {
-                    if (point < 0x20 || point == 0x7f || Character.getType(point) == Character.FORMAT
-                        || point == 0x2028 || point == 0x2029) {
+                    if (point < 0x20
+                        || point == 0x7f
+                        || Character.getType(point) == Character.FORMAT
+                        || point == 0x2028
+                        || point == 0x2029) {
                       for (char unit : Character.toChars(point)) {
                         out.append(String.format("\\u%04x", (int) unit));
                       }
@@ -87,7 +90,10 @@ public final class Events {
       var out = new StringBuilder("{");
       boolean first = true;
       for (var entry : map.entrySet()) {
-        out.append(first ? "" : ",").append(json(String.valueOf(entry.getKey()))).append(':').append(json(entry.getValue()));
+        out.append(first ? "" : ",")
+            .append(json(String.valueOf(entry.getKey())))
+            .append(':')
+            .append(json(entry.getValue()));
         first = false;
       }
       return out.append('}').toString();

@@ -47,7 +47,9 @@ public abstract sealed class RangeDomain<T, S extends RangeDomain<T, S>> extends
 
   abstract S upper(long n, boolean inclusive);
 
-  /** As {@link #lower(long, boolean)}, for a {@code double} bound; whole domains need a whole one. */
+  /**
+   * As {@link #lower(long, boolean)}, for a {@code double} bound; whole domains need a whole one.
+   */
   S lower(double n, boolean inclusive) {
     return lower(whole(n), inclusive);
   }

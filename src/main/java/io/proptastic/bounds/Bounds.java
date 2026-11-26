@@ -4,8 +4,8 @@ import io.proptastic.Bound;
 
 /**
  * The size and length bounds, behind their own static import: {@code import static
- * io.proptastic.bounds.Bounds.*;}, then {@code lists(ops).ofSize(atLeast(1), atMost(50))}.
- * Number bounds are methods on the number domains, in {@code RangeDomain}.
+ * io.proptastic.bounds.Bounds.*;}, then {@code lists(ops).ofSize(atLeast(1), atMost(50))}. Number
+ * bounds are methods on the number domains, in {@code RangeDomain}.
  */
 public final class Bounds {
   private Bounds() {}

@@ -4,8 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Lists of an element domain's values. Each element past the minimum is a flag, then the
- * element's own choices, so the shrinker drops an element by deleting its span.
+ * Lists of an element domain's values. Each element past the minimum is a flag, then the element's
+ * own choices, so the shrinker drops an element by deleting its span.
  */
 public final class ListDomain<T> extends SizedDomain<List<T>, ListDomain<T>> {
   private final Domain<T> element;

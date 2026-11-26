@@ -21,9 +21,11 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.SplittableRandom;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Runs one property: its examples, then a saved failure, then its corpus entries, then random
@@ -41,7 +43,10 @@ final class Runner {
   }
 
   /** A pinned example: its values, and where it came from if {@code .via} said. */
-  record Example(Object[] values, String via) {}
+  // Never compared or hashed, only carried from where it is made to where it is read: equality by
+  // the arrays' identity, which the check warns of, is never asked.
+  @SuppressWarnings("ArrayRecordComponent")
+  record Example(Object[] values, @Nullable String via) {}
 
   /** What a chain said. */
   record Spec(
@@ -54,10 +59,13 @@ final class Runner {
       Body body) {}
 
   /**
-   * How one try went: {@code failure} is null unless it failed, and {@code by} says what
-   * discarded it, if something did.
+   * How one try went: {@code failure} is null unless it failed, and {@code by} says what discarded
+   * it, if something did.
    */
-  record Attempt(long[] drawn, long[] bounds, String by, Throwable failure) {
+  // Never compared or hashed, only carried from where it is made to where it is read: equality by
+  // the arrays' identity, which the check warns of, is never asked.
+  @SuppressWarnings("ArrayRecordComponent")
+  record Attempt(long[] drawn, long[] bounds, @Nullable String by, @Nullable Throwable failure) {
     boolean failed() {
       return failure != null;
     }
@@ -83,7 +91,16 @@ final class Runner {
     var names = Names.of(spec.check(), spec.draws().size());
     var shape = String.join(",", spec.draws().stream().map(Domain::shape).toList());
     var key = Corpus.key(caller.type().getName(), caller.signature(), spec.id());
-    new Run(caller, command, settings, spec, names, System.nanoTime(), key, shape, Corpus.fingerprint(shape))
+    new Run(
+            caller,
+            command,
+            settings,
+            spec,
+            names,
+            System.nanoTime(),
+            key,
+            shape,
+            Corpus.fingerprint(shape))
         .go();
   }
 
@@ -131,7 +148,7 @@ final class Runner {
       var corpus = settings.corpus().map(root -> Corpus.of(root, key));
       corpus.ifPresent(c -> c.describe(key, fingerprint, shape));
       var entries = corpus.map(Corpus::entries).orElse(List.of());
-      int stale = (int) entries.stream().filter(e -> e.staleUnder(fingerprint)).count();
+      var stale = (int) entries.stream().filter(e -> e.staleUnder(fingerprint)).count();
       matrix(entries);
       // in the pr profile every entry runs, then the random tries; else entries count among them
       int limit = settings.corpusCounts() ? settings.tries() : entries.size() + settings.tries();
@@ -167,7 +184,7 @@ final class Runner {
         } finally {
           LABELS.remove();
         }
-        if (attempt.by() == DUPLICATE) {
+        if (DUPLICATE.equals(attempt.by())) {
           // a random input a corpus entry already ran: not run again, not counted
           if (++duplicates > limit * DISCARDS_PER_TRY) {
             break;
@@ -184,7 +201,13 @@ final class Runner {
         labels.forEach((label, held) -> counts.merge(label, held ? 1 : 0, Integer::sum));
         if (attempt.failed()) {
           var how = "failed after %d %s".formatted(tried, tried == 1 ? "try" : "tries");
-          log("failed", tried, fromCorpus, entry ? "corpus:" + entryHash : "random", entries.size(), stale);
+          log(
+              "failed",
+              tried,
+              fromCorpus,
+              entry ? "corpus:" + entryHash : "random",
+              entries.size(),
+              stale);
           fail(store, corpus, attempt, seed, how, tried, discarded, counts, entry);
         }
         tried++;
@@ -221,9 +244,9 @@ final class Runner {
     /**
      * One line for a measuring run, if {@code proptastic.log} names a file: the test's class (a
      * mutant's renamed copy names its run), signature, whether failures are recorded (as on a
-     * mutant's run), outcome, tries, corpus entries replayed, whether a failure came from the corpus
-     * ({@code corpus:<entry>}) or a random try, microseconds, then the corpus key, how many entries
-     * it had and how many of them were stale.
+     * mutant's run), outcome, tries, corpus entries replayed, whether a failure came from the
+     * corpus ({@code corpus:<entry>}) or a random try, microseconds, then the corpus key, how many
+     * entries it had and how many of them were stale.
      */
     private void log(String outcome, int tries, int fromCorpus, String by, int entries, int stale) {
       settings
@@ -258,9 +281,9 @@ final class Runner {
     }
 
     /**
-     * On a mutant's run that asks for it ({@code proptastic.corpus.matrix} names a file, and
-     * {@code proptastic.mutant} the mutant), every entry is tried against the mutant, not only up to
-     * the first that fails, and each one's outcome appended to the file: the key, the entry, the
+     * On a mutant's run that asks for it ({@code proptastic.corpus.matrix} names a file, and {@code
+     * proptastic.mutant} the mutant), every entry is tried against the mutant, not only up to the
+     * first that fails, and each one's outcome appended to the file: the key, the entry, the
      * mutant, {@code caught}, {@code passed} or {@code discarded}, and {@code stale} or {@code
      * fresh}. That is the entry-by-mutant kill matrix a pruning pass keeps a minimal cover of. The
      * run then goes on as usual.
@@ -281,14 +304,15 @@ final class Runner {
           LABELS.remove();
         }
         var outcome = attempt.failed() ? "caught" : attempt.discarded() ? "discarded" : "passed";
-        lines.append(
-            String.join(
-                "\t",
-                key,
-                e.hash(),
-                mutant.get(),
-                outcome,
-                e.staleUnder(fingerprint) ? "stale" : "fresh"))
+        lines
+            .append(
+                String.join(
+                    "\t",
+                    key,
+                    e.hash(),
+                    mutant.get(),
+                    outcome,
+                    e.staleUnder(fingerprint) ? "stale" : "fresh"))
             .append('\n');
       }
       try {
@@ -335,9 +359,12 @@ final class Runner {
         if (failure != null) {
           var input = input(example.values());
           var via = example.via() == null ? "" : " (via %s)".formatted(Show.quoted(example.via()));
-          var header = "%s failed on example %d of %d%s".formatted(caller.name(), i + 1, examples.size(), via);
+          var header =
+              "%s failed on example %d of %d%s"
+                  .formatted(caller.name(), i + 1, examples.size(), via);
           var report =
-              Report.block(header, List.of(new Fact("counterexample", input)), List.of(), Report.width());
+              Report.block(
+                  header, List.of(new Fact("counterexample", input)), List.of(), Report.width());
           var event = Events.event("property-failed", property());
           event.put("example", i + 1);
           event.put("shrunk", false);
@@ -384,6 +411,7 @@ final class Runner {
           steps = result.steps();
         }
       }
+      var failure = Objects.requireNonNull(last.failure());
       if (settings.replay()) {
         store.save(caller.id(), seed, last.drawn(), last.bounds());
       }
@@ -407,7 +435,9 @@ final class Runner {
           new Fact(
               "pin it",
               pin.orElseGet(
-                  () -> ".seed(%s)  // no source form for this input".formatted(Settings.literal(seed)))));
+                  () ->
+                      ".seed(%s)  // no source form for this input"
+                          .formatted(Settings.literal(seed)))));
       Optional<String> rerun =
           spec.seed().isPresent()
               ? Optional.empty()
@@ -434,14 +464,16 @@ final class Runner {
       event.put("counterexample", counterexample(input, values));
       event.put("pin", pin.orElse(null));
       event.put("rerun", rerun.orElse(null));
-      event.put("assertion", last.failure().getMessage());
-      event.put("location", location(last.failure()));
+      event.put("assertion", failure.getMessage());
+      event.put("location", location(failure));
       event.put("statistics", counts);
       event.put("durationMs", (System.nanoTime() - started) / 1_000_000);
       event.put("rendered", report);
       Events.write(settings.dir(), caller.id(), event);
-      var verdict = "a property failed after %d %s · seed %s".formatted(tried, tried == 1 ? "try" : "tries", hex);
-      throw PropertyFailure.of(last.failure(), report, verdict, input, pin.orElse(null));
+      var verdict =
+          "a property failed after %d %s · seed %s"
+              .formatted(tried, tried == 1 ? "try" : "tries", hex);
+      throw PropertyFailure.of(failure, report, verdict, input, pin.orElse(null));
     }
 
     private Map<String, Object> counterexample(String text, Object[] values) {
@@ -459,9 +491,10 @@ final class Runner {
     }
 
     /** Where the check failed: the first frame in the test's class, by its file and line. */
-    private Map<String, Object> location(Throwable failure) {
+    private @Nullable Map<String, Object> location(Throwable failure) {
       for (var frame : failure.getStackTrace()) {
-        if (frame.getClassName().startsWith(caller.type().getName()) && frame.getFileName() != null) {
+        if (frame.getClassName().startsWith(caller.type().getName())
+            && frame.getFileName() != null) {
           var out = new LinkedHashMap<String, Object>();
           var pkg = caller.type().getPackageName();
           out.put("path", (pkg.isEmpty() ? "" : pkg.replace('.', '/') + "/") + frame.getFileName());
@@ -507,12 +540,17 @@ final class Runner {
       return attempt(choices, null);
     }
 
-    /** A try, not run when its drawn choices are one of {@code skip}'s, typed as the corpus writes them. */
-    private Attempt attempt(Choices choices, java.util.Set<String> skip) {
+    /**
+     * A try, not run when its drawn choices are one of {@code skip}'s, typed as the corpus writes
+     * them.
+     */
+    private Attempt attempt(Choices choices, java.util.@Nullable Set<String> skip) {
       Object[] values;
       try {
         values = draw(choices);
-        if (skip != null && !skip.isEmpty() && skip.contains(Corpus.typed(choices.drawn(), choices.bounds()))) {
+        if (skip != null
+            && !skip.isEmpty()
+            && skip.contains(Corpus.typed(choices.drawn(), choices.bounds()))) {
           return new Attempt(choices.drawn(), choices.bounds(), DUPLICATE, null);
         }
       } catch (Source.Rejected e) {

@@ -2,6 +2,7 @@ package io.proptastic.core;
 
 import java.lang.reflect.Method;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 import org.opentest4j.AssertionFailedError;
 
 /**
@@ -16,19 +17,20 @@ import org.opentest4j.AssertionFailedError;
  *                  pin it: .example(List.of(0, 0))
  * </pre>
  *
- * It keeps what an IDE and a build tool read from the original: {@code expected} and {@code
- * actual} (from opentest4j, or from a JUnit 4 or Truth {@code ComparisonFailure}), and its stack
- * trace, so the top frame is the assertion's line. The original is the cause. Something that
- * isn't an assertion, an NPE say, leads with its type: {@code NullPointerException: …}.
+ * It keeps what an IDE and a build tool read from the original: {@code expected} and {@code actual}
+ * (from opentest4j, or from a JUnit 4 or Truth {@code ComparisonFailure}), and its stack trace, so
+ * the top frame is the assertion's line. The original is the cause. Something that isn't an
+ * assertion, an NPE say, leads with its type: {@code NullPointerException: …}.
  */
 public final class PropertyFailure extends AssertionFailedError {
   private static final long serialVersionUID = 1L;
 
   private final String input;
-  private final String pin;
+  private final @Nullable String pin;
   private final String report;
 
-  private PropertyFailure(String message, Throwable cause, String input, String pin, String report) {
+  private PropertyFailure(
+      String message, Throwable cause, String input, @Nullable String pin, String report) {
     super(message, cause);
     this.input = input;
     this.pin = pin;
@@ -36,7 +38,13 @@ public final class PropertyFailure extends AssertionFailedError {
   }
 
   private PropertyFailure(
-      String message, Object expected, Object actual, Throwable cause, String input, String pin, String report) {
+      String message,
+      Object expected,
+      Object actual,
+      Throwable cause,
+      String input,
+      @Nullable String pin,
+      String report) {
     super(message, expected, actual, cause);
     this.input = input;
     this.pin = pin;
@@ -47,13 +55,15 @@ public final class PropertyFailure extends AssertionFailedError {
    * The failure for {@code original} with proptastic's {@code report}; {@code verdict} heads it
    * when an agent reads it.
    */
-  public static PropertyFailure of(Throwable original, String report, String verdict, String input, String pin) {
+  public static PropertyFailure of(
+      Throwable original, String report, String verdict, String input, @Nullable String pin) {
     var said = original.getMessage();
-    String lead;
+    @Nullable String lead;
     if (original instanceof AssertionError) {
       lead = said == null || said.isBlank() ? null : said.stripTrailing();
     } else {
-      lead = original.getClass().getSimpleName() + (said == null ? "" : ": " + said.stripTrailing());
+      lead =
+          original.getClass().getSimpleName() + (said == null ? "" : ": " + said.stripTrailing());
     }
     var message = lead == null ? report : lead + "\n\n" + report;
     if (Agent.on()) {
@@ -62,7 +72,8 @@ public final class PropertyFailure extends AssertionFailedError {
     var compared = compared(original);
     var failure =
         compared.isPresent()
-            ? new PropertyFailure(message, compared.get()[0], compared.get()[1], original, input, pin, report)
+            ? new PropertyFailure(
+                message, compared.get()[0], compared.get()[1], original, input, pin, report)
             : new PropertyFailure(message, original, input, pin, report);
     failure.setStackTrace(original.getStackTrace());
     return failure;
@@ -73,7 +84,9 @@ public final class PropertyFailure extends AssertionFailedError {
     if (original instanceof AssertionFailedError failed) {
       if (failed.isExpectedDefined() && failed.isActualDefined()) {
         return Optional.of(
-            new Object[] {failed.getExpected().getEphemeralValue(), failed.getActual().getEphemeralValue()});
+            new Object[] {
+              failed.getExpected().getEphemeralValue(), failed.getActual().getEphemeralValue()
+            });
       }
       return Optional.empty();
     }

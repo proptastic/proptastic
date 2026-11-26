@@ -14,8 +14,8 @@ import java.util.List;
  *
  * The counterexample key is always the longest, so its line keeps the two-space indent mutastic
  * reads. When a value spans lines, or a counterexample or pin line passes the width, every fact
- * stacks: the key on its own line, the value four spaces in below (Truth's rule). A rerun line is
- * a command to copy, so its length alone doesn't stack the block.
+ * stacks: the key on its own line, the value four spaces in below (Truth's rule). A rerun line is a
+ * command to copy, so its length alone doesn't stack the block.
  */
 public final class Report {
   private Report() {}
@@ -43,7 +43,8 @@ public final class Report {
             .anyMatch(
                 fact ->
                     fact.value().contains("\n")
-                        || !fact.key().equals(RERUN) && 2 + key + 2 + fact.value().length() > width);
+                        || (!fact.key().equals(RERUN)
+                            && 2 + key + 2 + fact.value().length() > width));
     var out = new StringBuilder(header);
     for (var fact : facts) {
       out.append('\n');

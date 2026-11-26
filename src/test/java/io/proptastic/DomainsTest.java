@@ -78,17 +78,22 @@ class DomainsTest {
   void sizesReadEitherWay() {
     always(lists(integers()).ofSize(atLeast(2), atMost(4)), xs -> xs.size() >= 2 && xs.size() <= 4);
     always(lists(integers()).ofSize(atMost(3)), xs -> xs.size() <= 3);
-    always(lists(integers()).ofSize(greaterThan(1), lessThan(4)), xs -> xs.size() >= 2 && xs.size() <= 3);
+    always(
+        lists(integers()).ofSize(greaterThan(1), lessThan(4)),
+        xs -> xs.size() >= 2 && xs.size() <= 3);
     always(lists(integers()).ofSize(3), xs -> xs.size() == 3);
     always(lists(integers()).nonEmpty(), xs -> !xs.isEmpty());
     always(sets(integers().atLeast(0).atMost(9)).ofSize(atLeast(5)), xs -> xs.size() >= 5);
     always(maps(integers(), booleans()).ofSize(atMost(2)), m -> m.size() <= 2);
-    always(strings().ofLength(atLeast(1), atMost(3)), s -> {
-      long n = s.codePoints().count();
-      return n >= 1 && n <= 3;
-    });
+    always(
+        strings().ofLength(atLeast(1), atMost(3)),
+        s -> {
+          long n = s.codePoints().count();
+          return n >= 1 && n <= 3;
+        });
     always(strings().ofLength(atMost(2)), s -> s.codePoints().count() <= 2);
-    assertThrows(IllegalArgumentException.class, () -> lists(integers()).ofSize(atLeast(5), atMost(4)));
+    assertThrows(
+        IllegalArgumentException.class, () -> lists(integers()).ofSize(atLeast(5), atMost(4)));
   }
 
   @Test
@@ -96,10 +101,17 @@ class DomainsTest {
     var one = strings().ofLength(1);
     assertEquals("a", at(one, 0));
     assertEquals("A", at(one, 26));
-    always(one, s -> s.codePoints().allMatch(p -> Character.isValidCodePoint(p) && !(p >= 0xD800 && p <= 0xDFFF)));
+    always(
+        one,
+        s ->
+            s.codePoints()
+                .allMatch(p -> Character.isValidCodePoint(p) && !(p >= 0xD800 && p <= 0xDFFF)));
   }
 
-  enum Side { BUY, SELL }
+  enum Side {
+    BUY,
+    SELL
+  }
 
   record Order(int quantity, Side side, List<String> notes, Optional<Long> limit) {}
 
@@ -131,19 +143,23 @@ class DomainsTest {
 
   @Test
   void customDomainsDrawInOrder() {
-    Domain<Shape> shapes =
-        oneOf(domain(integers(), Circle::new), domain(integers(), Square::new));
+    Domain<Shape> shapes = oneOf(domain(integers(), Circle::new), domain(integers(), Square::new));
     assertEquals(new Circle(0), at(shapes));
     assertEquals(new Square(1), at(shapes, 1, 1));
     assertEquals("0!", at(integers().map(x -> x + "!")));
     always(integers().filter(x -> x % 2 == 0), x -> x % 2 == 0);
     assertThrows(Source.Rejected.class, () -> at(integers().filter(x -> false)));
     // one value decides the next one's domain: a size, then a list of that size
-    always(integers().atLeast(0).atMost(5).flatMap(n -> lists(booleans()).ofSize(n).map(xs -> List.of(n, xs.size()))),
+    always(
+        integers()
+            .atLeast(0)
+            .atMost(5)
+            .flatMap(n -> lists(booleans()).ofSize(n).map(xs -> List.of(n, xs.size()))),
         pair -> pair.get(0).equals(pair.get(1)));
     assertEquals(new Pair(0, ""), at(domain(integers(), strings(), Pair::new)));
     // the named form draws in the order written: the same value from the same choices
-    Domain<Pair> named = domain(source -> new Pair(source.draw(integers()), source.draw(strings())));
+    Domain<Pair> named =
+        domain(source -> new Pair(source.draw(integers()), source.draw(strings())));
     Domain<Pair> combined = domain(integers(), strings(), Pair::new);
     for (long seed = 0; seed < 200; seed++) {
       assertEquals(
@@ -152,6 +168,14 @@ class DomainsTest {
     }
     assertEquals(
         List.of(0, 0L, 0.0, false, "", List.of()),
-        at(domain(integers(), longs(), doubles(), booleans(), strings(), lists(integers()), List::of)));
+        at(
+            domain(
+                integers(),
+                longs(),
+                doubles(),
+                booleans(),
+                strings(),
+                lists(integers()),
+                List::of)));
   }
 }

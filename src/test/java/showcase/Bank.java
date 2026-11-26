@@ -10,15 +10,24 @@ final class Bank {
   }
 
   record Deposit(int to, long amount) implements Op {
-    public long change() { return amount; }
+    @Override
+    public long change() {
+      return amount;
+    }
   }
 
   record Withdraw(int from, long amount) implements Op {
-    public long change() { return -amount; }
+    @Override
+    public long change() {
+      return -amount;
+    }
   }
 
   record Transfer(int from, int to, long amount) implements Op {
-    public long change() { return 0; }
+    @Override
+    public long change() {
+      return 0;
+    }
   }
 
   private final long[] balances;

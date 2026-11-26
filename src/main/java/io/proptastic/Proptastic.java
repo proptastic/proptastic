@@ -1,6 +1,6 @@
 package io.proptastic;
 
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
@@ -61,7 +61,10 @@ public final class Proptastic {
     }
   }
 
-  /** Counts this try under {@code label} if {@code condition} holds; a passing run prints the shares. */
+  /**
+   * Counts this try under {@code label} if {@code condition} holds; a passing run prints the
+   * shares.
+   */
   public static void classify(boolean condition, String label) {
     var labels = Runner.LABELS.get();
     if (labels != null) {
@@ -105,7 +108,8 @@ public final class Proptastic {
   }
 
   public static <K, V> MapDomain<K, V> maps(Domain<K> keys, Domain<V> values) {
-    return new MapDomain<>(Objects.requireNonNull(keys), Objects.requireNonNull(values), 0, SizedDomain.MAX);
+    return new MapDomain<>(
+        Objects.requireNonNull(keys), Objects.requireNonNull(values), 0, SizedDomain.MAX);
   }
 
   /** Empty first, then a value. */
@@ -119,7 +123,12 @@ public final class Proptastic {
   /** One of {@code values}, the first the simplest. */
   @SafeVarargs
   public static <T> Domain<T> elements(T... values) {
-    return elements(Arrays.asList(values));
+    // Read one by one: handing the array to any other method is what -Xlint:varargs warns of.
+    List<T> each = new ArrayList<>(values.length);
+    for (T value : values) {
+      each.add(value);
+    }
+    return elements(each);
   }
 
   /** One of {@code values}, the first the simplest. */
@@ -136,7 +145,12 @@ public final class Proptastic {
   /** A value from one of {@code domains}, the first the simplest. */
   @SafeVarargs
   public static <T> Domain<T> oneOf(Domain<? extends T>... domains) {
-    List<Domain<? extends T>> copy = List.of(domains);
+    // Read one by one, as in elements(T...).
+    List<Domain<? extends T>> each = new ArrayList<>(domains.length);
+    for (Domain<? extends T> domain : domains) {
+      each.add(Objects.requireNonNull(domain));
+    }
+    List<Domain<? extends T>> copy = List.copyOf(each);
     if (copy.isEmpty()) {
       throw new IllegalArgumentException("oneOf() needs at least one domain");
     }
@@ -176,7 +190,8 @@ public final class Proptastic {
     return Domain.of(shapes("domain", a, b), t -> make.make(t.draw(a), t.draw(b)));
   }
 
-  public static <A, B, C, R> Domain<R> domain(Domain<A> a, Domain<B> b, Domain<C> c, Make3<A, B, C, R> make) {
+  public static <A, B, C, R> Domain<R> domain(
+      Domain<A> a, Domain<B> b, Domain<C> c, Make3<A, B, C, R> make) {
     Objects.requireNonNull(a);
     Objects.requireNonNull(b);
     Objects.requireNonNull(c);
@@ -184,26 +199,43 @@ public final class Proptastic {
     return Domain.of(shapes("domain", a, b, c), t -> make.make(t.draw(a), t.draw(b), t.draw(c)));
   }
 
-  public static <A, B, C, D, R> Domain<R> domain(Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Make4<A, B, C, D, R> make) {
+  public static <A, B, C, D, R> Domain<R> domain(
+      Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Make4<A, B, C, D, R> make) {
     Objects.requireNonNull(a);
     Objects.requireNonNull(b);
     Objects.requireNonNull(c);
     Objects.requireNonNull(d);
     Objects.requireNonNull(make);
-    return Domain.of(shapes("domain", a, b, c, d), t -> make.make(t.draw(a), t.draw(b), t.draw(c), t.draw(d)));
+    return Domain.of(
+        shapes("domain", a, b, c, d), t -> make.make(t.draw(a), t.draw(b), t.draw(c), t.draw(d)));
   }
 
-  public static <A, B, C, D, E, R> Domain<R> domain(Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Domain<E> e, Make5<A, B, C, D, E, R> make) {
+  public static <A, B, C, D, E, R> Domain<R> domain(
+      Domain<A> a,
+      Domain<B> b,
+      Domain<C> c,
+      Domain<D> d,
+      Domain<E> e,
+      Make5<A, B, C, D, E, R> make) {
     Objects.requireNonNull(a);
     Objects.requireNonNull(b);
     Objects.requireNonNull(c);
     Objects.requireNonNull(d);
     Objects.requireNonNull(e);
     Objects.requireNonNull(make);
-    return Domain.of(shapes("domain", a, b, c, d, e), t -> make.make(t.draw(a), t.draw(b), t.draw(c), t.draw(d), t.draw(e)));
+    return Domain.of(
+        shapes("domain", a, b, c, d, e),
+        t -> make.make(t.draw(a), t.draw(b), t.draw(c), t.draw(d), t.draw(e)));
   }
 
-  public static <A, B, C, D, E, F, R> Domain<R> domain(Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Domain<E> e, Domain<F> f, Make6<A, B, C, D, E, F, R> make) {
+  public static <A, B, C, D, E, F, R> Domain<R> domain(
+      Domain<A> a,
+      Domain<B> b,
+      Domain<C> c,
+      Domain<D> d,
+      Domain<E> e,
+      Domain<F> f,
+      Make6<A, B, C, D, E, F, R> make) {
     Objects.requireNonNull(a);
     Objects.requireNonNull(b);
     Objects.requireNonNull(c);
@@ -211,12 +243,17 @@ public final class Proptastic {
     Objects.requireNonNull(e);
     Objects.requireNonNull(f);
     Objects.requireNonNull(make);
-    return Domain.of(shapes("domain", a, b, c, d, e, f), t -> make.make(t.draw(a), t.draw(b), t.draw(c), t.draw(d), t.draw(e), t.draw(f)));
+    return Domain.of(
+        shapes("domain", a, b, c, d, e, f),
+        t -> make.make(t.draw(a), t.draw(b), t.draw(c), t.draw(d), t.draw(e), t.draw(f)));
   }
 
   /** {@code domain(integers[0,9],strings[0,100])}: a combined domain's shape, from its parts'. */
   static String shapes(String name, Domain<?>... parts) {
-    return name + "(" + String.join(",", java.util.Arrays.stream(parts).map(Domain::shape).toList()) + ")";
+    return name
+        + "("
+        + String.join(",", java.util.Arrays.stream(parts).map(Domain::shape).toList())
+        + ")";
   }
 
   /** Makes a value from 1 drawn value: a constructor or a method, as {@code Trade::new}. */
@@ -255,7 +292,9 @@ public final class Proptastic {
     R make(A a, B b, C c, D d, E e, F f);
   }
 
-  /** A domain found from the type: primitives, strings, enums, and records component by component. */
+  /**
+   * A domain found from the type: primitives, strings, enums, and records component by component.
+   */
   @SuppressWarnings("unchecked")
   public static <T> Domain<T> any(Class<T> type) {
     return (Domain<T>) ByType.of(type);
