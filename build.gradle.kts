@@ -9,6 +9,7 @@ plugins {
     // the diff depend on who ran it last.
     id("com.diffplug.spotless") version "8.10.4"
     id("net.ltgt.errorprone") version "4.1.0"
+    checkstyle
     jacoco
 }
 
@@ -95,6 +96,13 @@ tasks.withType<JavaCompile>().configureEach {
             option("NullAway:JSpecifyMode", "true")
         }
     }
+}
+
+// The size and naming limits AGENTS.md sets, the same as mutastic's (config/checkstyle).
+checkstyle {
+    toolVersion = "14.3.0"
+    configFile = rootProject.file("config/checkstyle/checkstyle.xml")
+    maxWarnings = 0
 }
 
 // The sample is a build of its own, but it's code people read: held to the same layout.
