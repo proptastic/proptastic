@@ -39,6 +39,11 @@ public final class Report {
    * Whether every fact goes key-on-one-line, value below: when a value spans lines, or a line other
    * than {@code rerun}, which is for copying, would pass the width.
    */
+  public static boolean stacks(List<Fact> facts, int width) {
+    int key = facts.stream().mapToInt(fact -> fact.key().length()).max().orElse(0);
+    return stacked(facts, key, width);
+  }
+
   private static boolean stacked(List<Fact> facts, int key, int width) {
     return facts.stream()
         .anyMatch(

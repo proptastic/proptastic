@@ -41,7 +41,12 @@ class StoreAndShowTest {
   void valuesReadAsJava() {
     assertEquals("[0, 0]", Show.of(List.of(0, 0)));
     assertEquals("\"a\\\"b\\n\"", Show.of("a\"b\n"));
-    assertEquals("new Trade(\"|\", 0L, Side.BUY)", Show.of(new Trade("|", 0, Side.BUY)));
+    // named as this test names them, and from their top-level class anywhere else
+    var here = Show.in(StoreAndShowTest.class);
+    assertEquals("new Trade(\"|\", 0L, Side.BUY)", here.value(new Trade("|", 0, Side.BUY)));
+    assertEquals(
+        "new StoreAndShowTest.Trade(\"|\", 0L, StoreAndShowTest.Side.BUY)",
+        Show.of(new Trade("|", 0, Side.BUY)));
     assertEquals("[Integer.MIN_VALUE, 0L]", Show.of(List.of(Integer.MIN_VALUE, 0L)));
     assertEquals("\"\\udbff\\udfff\"", Show.of(new String(Character.toChars(0x10FFFF))));
     // invisible characters print as escapes, so a drawn string can't reorder what's read
@@ -54,7 +59,7 @@ class StoreAndShowTest {
     assertEquals(Optional.of("List.of()"), Show.source(List.of()));
     assertEquals(
         Optional.of("List.of(new Trade(\"a\\\\b\", 5L, Side.SELL))"),
-        Show.source(List.of(new Trade("a\\b", 5, Side.SELL))));
+        Show.in(StoreAndShowTest.class).code(List.of(new Trade("a\\b", 5, Side.SELL))));
     assertEquals(Optional.of("Set.of(1)"), Show.source(Set.of(1)));
     assertEquals(Optional.of("Map.of(\"a\", 1)"), Show.source(Map.of("a", 1)));
     assertEquals(
