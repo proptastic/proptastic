@@ -20,67 +20,176 @@ import java.util.stream.Collectors;
  * </ul>
  *
  * Both use Java's literals: {@code "a\n"}, {@code 0L}, {@code Integer.MIN_VALUE}, {@code
- * Double.NaN}.
+ * Double.NaN}. A nested record or enum is named from its top-level class, {@code Trade.Side.BUY},
+ * so the source compiles wherever that class is imported; {@link #in} names those nested in the
+ * test's own class as the test itself would, {@code Side.BUY}.
+ *
+ * <p>Given a width, a value too wide for it breaks as google-java-format breaks a call: each
+ * argument or element on a line of its own, four spaces further in, the closing bracket after the
+ * last. It is still the same source, so a pin line broken over lines still compiles.
  */
 public final class Show {
-  private Show() {}
+  private static final Show ANYWHERE = new Show(Object.class);
+
+  /** The test's top-level class, whose nested types go by their names inside it. */
+  private final Class<?> home;
+
+  private Show(Class<?> home) {
+    this.home = home;
+  }
+
+  /** Values as the test {@code test} would write them. */
+  public static Show in(Class<?> test) {
+    return new Show(topLevel(test));
+  }
 
   /** For people: lists and sets in brackets, maps as {@code {k=v}}, the rest as source. */
   public static String of(Object value) {
-    if (value instanceof List<?> || value instanceof Set<?>) {
-      return ((Collection<?>) value)
-          .stream().map(Show::of).collect(Collectors.joining(", ", "[", "]"));
-    }
-    if (value instanceof Map<?, ?> map) {
-      return map.entrySet().stream()
-          .map(entry -> of(entry.getKey()) + "=" + of(entry.getValue()))
-          .collect(Collectors.joining(", ", "{", "}"));
-    }
-    if (value instanceof Optional<?> optional) {
-      return optional.map(inner -> "Optional.of(" + of(inner) + ")").orElse("Optional.empty()");
-    }
-    if (value instanceof Record record) {
-      return "new "
-          + constructor(record)
-          + join(components(record).stream().map(Show::of).toList());
-    }
-    return scalar(value).orElseGet(() -> String.valueOf(value));
+    return ANYWHERE.value(value);
   }
 
   /** As Java source, or empty if the value, or anything in it, has no source form. */
   public static Optional<String> source(Object value) {
+    return ANYWHERE.code(value);
+  }
+
+  /** {@link #of}, as this test names types. */
+  public String value(Object value) {
+    return flat(shown(value));
+  }
+
+  /** {@link #value}, broken over lines when it passes {@code width} from {@code column}. */
+  public String value(Object value, int column, int width) {
+    return render(shown(value), column, 0, width);
+  }
+
+  /** {@link #source}, as this test names types. */
+  public Optional<String> code(Object value) {
+    return spelled(value).map(Show::flat);
+  }
+
+  /**
+   * The pin line for {@code values}, {@code .example(List.of(0, 0))}, broken over lines when it
+   * passes {@code width}; empty if a value has no source form.
+   */
+  public Optional<String> example(Object[] values, int width) {
+    var args = new ArrayList<Node>();
+    for (var value : values) {
+      var spelled = spelled(value);
+      if (spelled.isEmpty()) {
+        return Optional.empty();
+      }
+      args.add(spelled.get());
+    }
+    return Optional.of(render(new Call(".example(", args, ")"), 0, 0, width));
+  }
+
+  /** A value's form: a literal, or a call whose items may break over lines. */
+  private sealed interface Node permits Text, Call {}
+
+  private record Text(String text) implements Node {}
+
+  /** A call or a bracket, {@code open} items {@code close}; a map entry has one item, no close. */
+  private record Call(String open, List<Node> items, String close) implements Node {}
+
+  private static String flat(Node node) {
+    if (node instanceof Call call) {
+      return call.open()
+          + call.items().stream().map(Show::flat).collect(Collectors.joining(", "))
+          + call.close();
+    }
+    return ((Text) node).text();
+  }
+
+  /**
+   * {@code node} starting at {@code column} of a line indented {@code indent}: flat if it fits in
+   * {@code width}, else each item on its own line, four spaces further in than the line it opens.
+   */
+  private static String render(Node node, int column, int indent, int width) {
+    var flat = flat(node);
+    if (column + flat.length() <= width || !(node instanceof Call call) || !breaks(call)) {
+      return flat;
+    }
+    if (call.close().isEmpty()) {
+      // a map entry, key= then its value: the value breaks, not the line after the key
+      var open = call.open();
+      return open + render(call.items().get(0), column + open.length(), indent, width);
+    }
+    int inner = indent + 4;
+    var pad = " ".repeat(inner);
+    return call.open()
+        + call.items().stream()
+            .map(item -> "\n" + pad + render(item, inner, inner, width))
+            .collect(Collectors.joining(","))
+        + call.close();
+  }
+
+  /** Whether breaking a call shortens it: not when it holds nothing, or one literal alone. */
+  private static boolean breaks(Call call) {
+    return call.items().size() > 1
+        || (call.items().size() == 1 && call.items().get(0) instanceof Call);
+  }
+
+  private Node shown(Object value) {
+    if (value instanceof List<?> || value instanceof Set<?>) {
+      return new Call("[", ((Collection<?>) value).stream().map(this::shown).toList(), "]");
+    }
+    if (value instanceof Map<?, ?> map) {
+      var entries = new ArrayList<Node>();
+      map.forEach(
+          (key, entryValue) ->
+              entries.add(new Call(value(key) + "=", List.of(shown(entryValue)), "")));
+      return new Call("{", entries, "}");
+    }
+    if (value instanceof Optional<?> optional) {
+      return optional
+          .<Node>map(inner -> new Call("Optional.of(", List.of(shown(inner)), ")"))
+          .orElse(new Text("Optional.empty()"));
+    }
+    if (value instanceof Record record) {
+      return new Call(
+          "new " + constructor(record) + "(",
+          components(record).stream().map(this::shown).toList(),
+          ")");
+    }
+    return new Text(scalar(value).orElseGet(() -> String.valueOf(value)));
+  }
+
+  private Optional<Node> spelled(Object value) {
     if (value instanceof List<?> list) {
-      return all(list).map(items -> "List.of" + join(items));
+      return all(list).map(items -> new Call("List.of(", items, ")"));
     }
     if (value instanceof Set<?> set) {
-      return all(set).map(items -> "Set.of" + join(items));
+      return all(set).map(items -> new Call("Set.of(", items, ")"));
     }
     if (value instanceof Map<?, ?> map) {
       return mapSource(map);
     }
     if (value instanceof Optional<?> optional) {
       return optional.isEmpty()
-          ? Optional.of("Optional.empty()")
-          : source(optional.get()).map(inner -> "Optional.of(" + inner + ")");
+          ? Optional.of(new Text("Optional.empty()"))
+          : spelled(optional.get()).map(inner -> new Call("Optional.of(", List.of(inner), ")"));
     }
     if (value instanceof Record record) {
-      return all(components(record)).map(items -> "new " + constructor(record) + join(items));
+      return all(components(record))
+          .map(items -> new Call("new " + constructor(record) + "(", items, ")"));
     }
-    return scalar(value);
+    return scalar(value).map(Text::new);
   }
 
   /** {@code Map.of(k1, v1, …)}, or {@code Map.ofEntries(…)} past the ten pairs Map.of takes. */
-  private static Optional<String> mapSource(Map<?, ?> map) {
+  private Optional<Node> mapSource(Map<?, ?> map) {
     var flat = new ArrayList<Object>();
     map.forEach(
         (key, entryValue) -> {
           flat.add(key);
           flat.add(entryValue);
         });
-    return all(flat).map(items -> map.size() <= 10 ? "Map.of" + join(items) : entries(items));
+    return all(flat)
+        .map(items -> map.size() <= 10 ? new Call("Map.of(", items, ")") : entries(items));
   }
 
-  private static Optional<String> scalar(Object value) {
+  private Optional<String> scalar(Object value) {
     if (value == null) {
       return Optional.of("null");
     }
@@ -91,7 +200,7 @@ public final class Show {
       return Optional.of(value.toString());
     }
     if (value instanceof Enum<?> constant) {
-      return Optional.of(constant.getDeclaringClass().getSimpleName() + "." + constant.name());
+      return Optional.of(name(constant.getDeclaringClass()) + "." + constant.name());
     }
     return number(value);
   }
@@ -119,10 +228,10 @@ public final class Show {
     return number.toString();
   }
 
-  private static Optional<List<String>> all(Collection<?> values) {
-    var out = new ArrayList<String>();
+  private Optional<List<Node>> all(Collection<?> values) {
+    var out = new ArrayList<Node>();
     for (var value : values) {
-      var said = source(value);
+      var said = spelled(value);
       if (said.isEmpty()) {
         return Optional.empty();
       }
@@ -131,21 +240,34 @@ public final class Show {
     return Optional.of(out);
   }
 
-  private static String entries(List<String> items) {
-    var entries = new ArrayList<String>();
+  private static Node entries(List<Node> items) {
+    var entries = new ArrayList<Node>();
     for (int i = 0; i < items.size(); i += 2) {
-      entries.add("Map.entry(" + items.get(i) + ", " + items.get(i + 1) + ")");
+      entries.add(new Call("Map.entry(", List.of(items.get(i), items.get(i + 1)), ")"));
     }
-    return "Map.ofEntries" + join(entries);
+    return new Call("Map.ofEntries(", entries, ")");
   }
 
-  private static String join(List<String> items) {
-    return "(" + String.join(", ", items) + ")";
-  }
-
-  private static String constructor(Record record) {
+  private String constructor(Record record) {
     var type = record.getClass();
-    return type.getSimpleName() + (type.getTypeParameters().length > 0 ? "<>" : "");
+    return name(type) + (type.getTypeParameters().length > 0 ? "<>" : "");
+  }
+
+  /**
+   * A type as source names it: from its top-level class, {@code Trade.Side}, unless that is the
+   * test's own, whose nested types the test names from inside it. A local type has its simple name.
+   */
+  private String name(Class<?> type) {
+    var outer = type.getDeclaringClass();
+    if (outer == null || outer == home) {
+      return type.getSimpleName();
+    }
+    return name(outer) + "." + type.getSimpleName();
+  }
+
+  private static Class<?> topLevel(Class<?> type) {
+    var outer = type.getDeclaringClass();
+    return outer == null ? type : topLevel(outer);
   }
 
   private static List<Object> components(Record record) {
