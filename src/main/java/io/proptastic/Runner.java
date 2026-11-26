@@ -6,6 +6,7 @@ import io.proptastic.core.Choices;
 import io.proptastic.core.Corpus;
 import io.proptastic.core.Events;
 import io.proptastic.core.Host;
+import io.proptastic.core.Manifest;
 import io.proptastic.core.Names;
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Report;
@@ -158,6 +159,7 @@ final class Runner {
         replaySaved(store);
       }
       long seed = settings.seed().orElseGet(() -> new SecureRandom().nextLong() & Long.MAX_VALUE);
+      Manifest.record(settings.dir(), manifested(seed));
       var random = new SplittableRandom(seed * 0x9E3779B97F4A7C15L + caller.signature().hashCode());
       var corpus = settings.corpus().map(root -> Corpus.of(root, key));
       corpus.ifPresent(found -> found.describe(key, fingerprint, shape));
@@ -166,6 +168,25 @@ final class Runner {
       var tries = new Tries(this, entries, random);
       tries.run(store, corpus, seed);
       passed(tries, seed);
+    }
+
+    /** The property's line in the run's manifest, its fields in {@link Manifest#FIELDS}' order. */
+    private Map<String, Object> manifested(long seed) {
+      var line = new LinkedHashMap<String, Object>();
+      line.put("id", caller.id());
+      line.put("class", caller.type().getName());
+      line.put("method", caller.name());
+      line.put("signature", caller.signature());
+      line.put("key", key);
+      line.put("domains", shape);
+      line.put("seed", Settings.hex(seed));
+      line.put(
+          "seeded",
+          spec.seed().isPresent() ? "chain" : settings.seed().isPresent() ? "setting" : "random");
+      line.put("tries", settings.tries());
+      line.put("budget", settings.budget().map(Settings::said).orElse(null));
+      line.put("profile", settings.profile().name().toLowerCase(Locale.ROOT));
+      return line;
     }
 
     /** The failure saved by the last run, first: it fails again, or it goes. */

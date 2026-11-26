@@ -116,6 +116,10 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
 - **Seeds:** a bare number such as `12345` is refused, with a message saying seeds are `0x` and hex digits.
 - **mutastic:** its parser reads the stacked form, and mutastic-rs reads proptastic's lines. That's one contract PR, then its Rust PR.
 
+## Run-time manifest
+
+No host can tell a property from a plain test by looking at it, so each `check` records its own as it starts, in `properties.json` beside the failures and events (Java: `build/proptastic`, or `target/proptastic` under Maven). One JSON line per property, in order of its id, each run replacing the line it had: `id`, `class`, `method`, `signature`, `key`, `domains`, `seed`, `seeded` (`chain`, `setting` or `random`), `tries`, `budget` and `profile`. It's for mutastic and the CLI to read. A mutant's run (`proptastic.events=false`) writes none.
+
 ## Contract rules (decided 24 Nov 2026)
 
 - **Failure wording:**
