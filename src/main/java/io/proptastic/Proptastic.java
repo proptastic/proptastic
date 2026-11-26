@@ -91,7 +91,7 @@ public final class Proptastic {
 
   /** {@code false}, then {@code true}. */
   public static Domain<Boolean> booleans() {
-    return Domain.of("booleans", d -> d.choices().choice(1) == 1);
+    return Domain.of("booleans", source -> source.choices().choice(1) == 1);
   }
 
   /** Strings of any code points; {@code .ofLength(…)} bounds them. */
@@ -117,7 +117,8 @@ public final class Proptastic {
     Objects.requireNonNull(values);
     return Domain.of(
         "optionals(" + values.shape() + ")",
-        d -> d.choices().flag(0.75) ? Optional.of(d.draw(values)) : Optional.empty());
+        source ->
+            source.choices().flag(0.75) ? Optional.of(source.draw(values)) : Optional.empty());
   }
 
   /** One of {@code values}, the first the simplest. */
@@ -139,7 +140,7 @@ public final class Proptastic {
     }
     return Domain.of(
         "elements(" + copy.size() + ":" + Integer.toHexString(copy.toString().hashCode()) + ")",
-        d -> copy.get((int) d.choices().choice(copy.size() - 1)));
+        source -> copy.get((int) source.choices().choice(copy.size() - 1)));
   }
 
   /** A value from one of {@code domains}, the first the simplest. */
@@ -156,7 +157,7 @@ public final class Proptastic {
     }
     return Domain.of(
         "oneOf(" + String.join(",", copy.stream().map(Domain::shape).toList()) + ")",
-        d -> d.draw(copy.get((int) d.choices().choice(copy.size() - 1))));
+        source -> source.draw(copy.get((int) source.choices().choice(copy.size() - 1))));
   }
 
   // ---- your own domains, named: draw each value from the source
@@ -180,14 +181,14 @@ public final class Proptastic {
   public static <A, R> Domain<R> domain(Domain<A> a, Make1<A, R> make) {
     Objects.requireNonNull(a);
     Objects.requireNonNull(make);
-    return Domain.of(shapes("domain", a), t -> make.make(t.draw(a)));
+    return Domain.of(shapes("domain", a), source -> make.make(source.draw(a)));
   }
 
   public static <A, B, R> Domain<R> domain(Domain<A> a, Domain<B> b, Make2<A, B, R> make) {
     Objects.requireNonNull(a);
     Objects.requireNonNull(b);
     Objects.requireNonNull(make);
-    return Domain.of(shapes("domain", a, b), t -> make.make(t.draw(a), t.draw(b)));
+    return Domain.of(shapes("domain", a, b), source -> make.make(source.draw(a), source.draw(b)));
   }
 
   public static <A, B, C, R> Domain<R> domain(
@@ -196,7 +197,9 @@ public final class Proptastic {
     Objects.requireNonNull(b);
     Objects.requireNonNull(c);
     Objects.requireNonNull(make);
-    return Domain.of(shapes("domain", a, b, c), t -> make.make(t.draw(a), t.draw(b), t.draw(c)));
+    return Domain.of(
+        shapes("domain", a, b, c),
+        source -> make.make(source.draw(a), source.draw(b), source.draw(c)));
   }
 
   public static <A, B, C, D, R> Domain<R> domain(
@@ -207,7 +210,8 @@ public final class Proptastic {
     Objects.requireNonNull(d);
     Objects.requireNonNull(make);
     return Domain.of(
-        shapes("domain", a, b, c, d), t -> make.make(t.draw(a), t.draw(b), t.draw(c), t.draw(d)));
+        shapes("domain", a, b, c, d),
+        source -> make.make(source.draw(a), source.draw(b), source.draw(c), source.draw(d)));
   }
 
   public static <A, B, C, D, E, R> Domain<R> domain(
@@ -225,7 +229,9 @@ public final class Proptastic {
     Objects.requireNonNull(make);
     return Domain.of(
         shapes("domain", a, b, c, d, e),
-        t -> make.make(t.draw(a), t.draw(b), t.draw(c), t.draw(d), t.draw(e)));
+        source ->
+            make.make(
+                source.draw(a), source.draw(b), source.draw(c), source.draw(d), source.draw(e)));
   }
 
   public static <A, B, C, D, E, F, R> Domain<R> domain(
@@ -245,7 +251,14 @@ public final class Proptastic {
     Objects.requireNonNull(make);
     return Domain.of(
         shapes("domain", a, b, c, d, e, f),
-        t -> make.make(t.draw(a), t.draw(b), t.draw(c), t.draw(d), t.draw(e), t.draw(f)));
+        source ->
+            make.make(
+                source.draw(a),
+                source.draw(b),
+                source.draw(c),
+                source.draw(d),
+                source.draw(e),
+                source.draw(f)));
   }
 
   /** {@code domain(integers[0,9],strings[0,100])}: a combined domain's shape, from its parts'. */

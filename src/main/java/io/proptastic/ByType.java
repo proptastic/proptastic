@@ -11,6 +11,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
 
 /**
  * {@code any(T.class)}: a domain found from a type by reflection. Primitives and their boxes,
@@ -20,44 +21,55 @@ import java.util.Set;
 final class ByType {
   private ByType() {}
 
+  /** The domain for each scalar type, primitive or boxed. */
+  private static final Map<Class<?>, Supplier<Domain<?>>> SCALARS =
+      Map.of(
+          int.class, Proptastic::integers,
+          Integer.class, Proptastic::integers,
+          long.class, Proptastic::longs,
+          Long.class, Proptastic::longs,
+          double.class, Proptastic::doubles,
+          Double.class, Proptastic::doubles,
+          boolean.class, Proptastic::booleans,
+          Boolean.class, Proptastic::booleans,
+          String.class, Proptastic::strings);
+
   static Domain<?> of(Type type) {
     if (type instanceof WildcardType wildcard) {
       return of(wildcard.getUpperBounds()[0]);
     }
     if (type instanceof ParameterizedType parameterized) {
-      var raw = (Class<?>) parameterized.getRawType();
-      Type[] args = parameterized.getActualTypeArguments();
-      if (raw == List.class) {
-        return Proptastic.lists(of(args[0]));
-      }
-      if (raw == Set.class) {
-        return Proptastic.sets(of(args[0]));
-      }
-      if (raw == Map.class) {
-        return Proptastic.maps(of(args[0]), of(args[1]));
-      }
-      if (raw == Optional.class) {
-        return Proptastic.optionals(of(args[0]));
-      }
-      return of(raw);
+      return parameterized(parameterized);
     }
     if (!(type instanceof Class<?> raw)) {
       throw new IllegalArgumentException("can't draw a " + type.getTypeName());
     }
-    if (raw == int.class || raw == Integer.class) {
-      return Proptastic.integers();
+    return ofClass(raw);
+  }
+
+  /** A collection or an optional, from its type arguments; any other generic type by its class. */
+  private static Domain<?> parameterized(ParameterizedType parameterized) {
+    var raw = (Class<?>) parameterized.getRawType();
+    Type[] args = parameterized.getActualTypeArguments();
+    if (raw == List.class) {
+      return Proptastic.lists(of(args[0]));
     }
-    if (raw == long.class || raw == Long.class) {
-      return Proptastic.longs();
+    if (raw == Set.class) {
+      return Proptastic.sets(of(args[0]));
     }
-    if (raw == double.class || raw == Double.class) {
-      return Proptastic.doubles();
+    if (raw == Map.class) {
+      return Proptastic.maps(of(args[0]), of(args[1]));
     }
-    if (raw == boolean.class || raw == Boolean.class) {
-      return Proptastic.booleans();
+    if (raw == Optional.class) {
+      return Proptastic.optionals(of(args[0]));
     }
-    if (raw == String.class) {
-      return Proptastic.strings();
+    return of(raw);
+  }
+
+  private static Domain<?> ofClass(Class<?> raw) {
+    var scalar = SCALARS.get(raw);
+    if (scalar != null) {
+      return scalar.get();
     }
     if (raw.isEnum()) {
       return Proptastic.elements(raw.getEnumConstants());
@@ -88,13 +100,7 @@ final class ByType {
       domains[i] = of(components[i].getGenericType());
       types[i] = components[i].getType();
     }
-    Constructor<R> constructor;
-    try {
-      constructor = type.getDeclaredConstructor(types);
-      constructor.setAccessible(true);
-    } catch (NoSuchMethodException e) {
-      throw new IllegalStateException("no canonical constructor for " + type.getName(), e);
-    }
+    var constructor = canonical(type, types);
     var shape =
         "record("
             + type.getName()
@@ -103,21 +109,36 @@ final class ByType {
             + ")";
     return Domain.of(
         shape,
-        d -> {
+        source -> {
           var args = new Object[domains.length];
           for (int i = 0; i < args.length; i++) {
-            args[i] = d.draw(domains[i]);
+            args[i] = source.draw(domains[i]);
           }
-          try {
-            return constructor.newInstance(args);
-          } catch (InvocationTargetException e) {
-            // a compact constructor refused the values: an input the property isn't about
-            throw new Source.Rejected(
-                type.getSimpleName() + "'s constructor",
-                type.getSimpleName() + " refused " + e.getCause());
-          } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-          }
+          return make(constructor, args);
         });
+  }
+
+  private static <R extends Record> Constructor<R> canonical(Class<R> type, Class<?>[] types) {
+    try {
+      var constructor = type.getDeclaredConstructor(types);
+      constructor.setAccessible(true);
+      return constructor;
+    } catch (NoSuchMethodException e) {
+      throw new IllegalStateException("no canonical constructor for " + type.getName(), e);
+    }
+  }
+
+  private static <R extends Record> R make(Constructor<R> constructor, Object[] args) {
+    var type = constructor.getDeclaringClass();
+    try {
+      return constructor.newInstance(args);
+    } catch (InvocationTargetException e) {
+      // a compact constructor refused the values: an input the property isn't about
+      throw new Source.Rejected(
+          type.getSimpleName() + "'s constructor",
+          type.getSimpleName() + " refused " + e.getCause());
+    } catch (ReflectiveOperationException e) {
+      throw new IllegalStateException(e);
+    }
   }
 }

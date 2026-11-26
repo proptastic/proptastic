@@ -127,19 +127,14 @@ public record Settings(
    * host's command for this test, for an error's suggested line.
    */
   public static Settings fromSystem(int tries, OptionalLong seed, Optional<String> command) {
-    var override = System.getProperty(TRIES);
-    var outside =
-        override == null || override.isBlank()
-            ? OptionalInt.empty()
-            : OptionalInt.of(Integer.parseInt(override.strip()));
     var profile = outsideProfile();
+    var outside = outsideTries();
     int counted =
         switch (profile) {
           case LOCAL -> outside.orElse(tries);
           case PR -> outside.orElse(PR_TRIES);
           case NIGHTLY -> outside.orElse(tries * NIGHTLY_FACTOR);
         };
-    var record = System.getProperty(RECORD);
     return new Settings(
         seed.isPresent() ? seed : outsideSeed(command),
         counted,
@@ -150,9 +145,23 @@ public record Settings(
         profile,
         outsideCorpus(),
         profile != Profile.PR,
-        record == null ? profile == Profile.NIGHTLY : "true".equals(record.strip()),
+        outsideRecord(profile),
         outsideBudget(),
         Optional.ofNullable(said(LOG, LOG_ENV)).map(Path::of));
+  }
+
+  /** The tries {@code proptastic.tries} sets, over every chain's own. */
+  private static OptionalInt outsideTries() {
+    var override = System.getProperty(TRIES);
+    return override == null || override.isBlank()
+        ? OptionalInt.empty()
+        : OptionalInt.of(Integer.parseInt(override.strip()));
+  }
+
+  /** Whether failures go into the corpus: as {@code proptastic.record} says, else nightly only. */
+  private static boolean outsideRecord(Profile profile) {
+    var record = System.getProperty(RECORD);
+    return record == null ? profile == Profile.NIGHTLY : "true".equals(record.strip());
   }
 
   /** A system property, else an environment variable; null if neither is set. */
@@ -266,7 +275,7 @@ public record Settings(
     var hex = said.matches("(?i)[0-9a-f]{1,16}");
     var decimal = said.matches("[0-9]{1,19}");
     var fix = hex ? "0x" + said.toLowerCase(java.util.Locale.ROOT) : "0x5eed";
-    var line = SEED_ENV + "=" + fix + command.map(c -> " " + c).orElse("");
+    var line = SEED_ENV + "=" + fix + command.map(known -> " " + known).orElse("");
     var out = new StringBuilder();
     out.append("proptastic: ")
         .append(where.equals(SEED_ENV) ? SEED_ENV : "the system property " + SEED)

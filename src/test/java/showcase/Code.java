@@ -32,10 +32,13 @@ final class Code {
   /** Two sorted lists as one sorted list. */
   static List<Integer> merge(List<Integer> a, List<Integer> b) {
     var out = new ArrayList<Integer>(a.size() + b.size());
-    int i = 0;
-    int j = 0;
-    while (i < a.size() || j < b.size()) {
-      out.add(j == b.size() || (i < a.size() && a.get(i) <= b.get(j)) ? a.get(i++) : b.get(j++));
+    int left = 0;
+    int right = 0;
+    while (left < a.size() || right < b.size()) {
+      out.add(
+          right == b.size() || (left < a.size() && a.get(left) <= b.get(right))
+              ? a.get(left++)
+              : b.get(right++));
     }
     return out;
   }

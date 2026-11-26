@@ -78,12 +78,12 @@ class OutputTest {
             () ->
                 forAll(lists(integers()), integers())
                     .seed(9)
-                    .check((xs, x) -> assertThat(xs).contains(x)));
+                    .check((xs, value) -> assertThat(xs).contains(value)));
     var assertion = failed.getCause().getMessage();
     assertTrue(assertion.startsWith("\nExpecting ArrayList:"), assertion);
     assertEquals(assertion.stripTrailing() + "\n\n" + failed.report(), failed.getMessage());
     assertEquals(
-        "  shrunk counterexample: xs = [], x = 0", failed.report().lines().toList().get(1));
+        "  shrunk counterexample: xs = [], value = 0", failed.report().lines().toList().get(1));
   }
 
   /** JUnit 4's and Truth's comparison failure, by its methods alone. */
@@ -111,7 +111,7 @@ class OutputTest {
                 forAll(integers())
                     .seed(1)
                     .check(
-                        x -> {
+                        number -> {
                           throw new ComparisonFailure();
                         }));
     assertEquals("a", failed.getExpected().getValue());
@@ -126,7 +126,7 @@ class OutputTest {
                 forAll(integers())
                     .seed(1)
                     .check(
-                        x -> {
+                        number -> {
                           throw new NullPointerException("no trade");
                         }));
     assertTrue(
@@ -139,7 +139,7 @@ class OutputTest {
     assumeTrue(
         System.getProperty("org.gradle.test.worker") != null, "runs in a Gradle test worker");
     var report =
-        failure(() -> forAll(integers()).check(x -> assertTrue(x < 1000)))
+        failure(() -> forAll(integers()).check(number -> assertTrue(number < 1000)))
             .report()
             .lines()
             .toList();
@@ -156,14 +156,21 @@ class OutputTest {
   @Test
   void aWideValueStacksEveryFact() {
     var report =
-        failure(() -> forAll(strings().ofLength(120)).seed(2).check(s -> assertTrue(s.isEmpty())))
+        failure(
+                () ->
+                    forAll(strings().ofLength(120))
+                        .seed(2)
+                        .check(text -> assertTrue(text.isEmpty())))
             .report()
             .lines()
             .toList();
     var aaa = "\"" + "a".repeat(120) + "\"";
     assertEquals(
         List.of(
-            "  shrunk counterexample:", "    s = " + aaa, "  pin it:", "    .example(" + aaa + ")"),
+            "  shrunk counterexample:",
+            "    text = " + aaa,
+            "  pin it:",
+            "    .example(" + aaa + ")"),
         report.subList(1, 5));
   }
 
@@ -173,13 +180,15 @@ class OutputTest {
     var report =
         failure(
                 () ->
-                    forAll(integers()).seed(7).check(x -> assertTrue(calls.incrementAndGet() > 1)))
+                    forAll(integers())
+                        .seed(7)
+                        .check(number -> assertTrue(calls.incrementAndGet() > 1)))
             .report();
     var lines = report.lines().toList();
     assertEquals(
         "aFlakyFailureSaysSoAndDoesntShrink failed on try 1, then passed when that input ran again (seed 0x7)",
         lines.get(0));
-    assertTrue(lines.get(1).startsWith("  counterexample: x = "), lines.get(1));
+    assertTrue(lines.get(1).startsWith("  counterexample: number = "), lines.get(1));
     assertTrue(
         lines.get(3).startsWith("  ! flaky: the same input passed and failed"), lines.get(3));
     assertTrue(lines.get(4).startsWith("    time, shared state"), lines.get(4));
@@ -254,7 +263,7 @@ class OutputTest {
         event);
     assertEquals(1, event.lines().count());
     // and a pass replaces it, one file per test
-    forAll(integers()).seed(1).tries(3).check(x -> {});
+    forAll(integers()).seed(1).tries(3).check(number -> {});
     assertTrue(Files.readString(file).contains("\"reason\":\"property-passed\""));
   }
 
@@ -280,9 +289,11 @@ class OutputTest {
   @Test
   void anInvisibleCharacterInADrawnStringPrintsAsItsEscape() {
     var report =
-        failure(() -> forAll(elements("a\u202eb")).seed(1).check(s -> assertTrue(s.isEmpty())))
+        failure(
+                () ->
+                    forAll(elements("a\u202eb")).seed(1).check(text -> assertTrue(text.isEmpty())))
             .report();
-    assertTrue(report.contains("s = \"a\\u202eb\""), report);
+    assertTrue(report.contains("text = \"a\\u202eb\""), report);
   }
 
   /**
@@ -339,7 +350,7 @@ class OutputTest {
   void aBareSeedIsRefused() {
     System.setProperty(Settings.SEED, "12345");
     var said =
-        assertThrows(IllegalArgumentException.class, () -> forAll(integers()).check(x -> {}))
+        assertThrows(IllegalArgumentException.class, () -> forAll(integers()).check(number -> {}))
             .getMessage();
     var lines = said.lines().toList();
     assertEquals(
@@ -350,19 +361,20 @@ class OutputTest {
     assertEquals("  (or 0x3039, if 12345 was decimal)", lines.get(2));
     System.setProperty(Settings.SEED, "5eed");
     var hex =
-        assertThrows(IllegalArgumentException.class, () -> forAll(integers()).check(x -> {}))
+        assertThrows(IllegalArgumentException.class, () -> forAll(integers()).check(number -> {}))
             .getMessage();
     assertTrue(
         hex.contains("is 5eed, which isn't a seed") && hex.contains("PROPTASTIC_SEED=0x5eed"), hex);
     System.setProperty(Settings.SEED, "0x5eed");
-    forAll(integers()).tries(1).check(x -> {});
+    forAll(integers()).tries(1).check(number -> {});
   }
 
   @Test
   void tooManyDiscardsSayWhatRejectedThem() {
     var said =
         assertThrows(
-                IllegalStateException.class, () -> forAll(integers()).check(x -> assume(false)))
+                IllegalStateException.class,
+                () -> forAll(integers()).check(number -> assume(false)))
             .getMessage();
     assertEquals(
         "proptastic: tooManyDiscardsSayWhatRejectedThem gave up after 1,001 tries: assume() rejected 100% of them"
@@ -372,7 +384,7 @@ class OutputTest {
     var filtered =
         assertThrows(
                 IllegalStateException.class,
-                () -> forAll(integers().filter(x -> false)).check(x -> {}))
+                () -> forAll(integers().filter(number -> false)).check(number -> {}))
             .getMessage();
     assertTrue(filtered.contains(": a filter rejected 100% of them"), filtered);
   }

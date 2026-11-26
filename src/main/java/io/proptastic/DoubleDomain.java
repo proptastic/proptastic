@@ -70,8 +70,8 @@ public final class DoubleDomain extends RangeDomain<Double, DoubleDomain> {
         return value + 0.0; // no -0.0 from a whole 0
       }
     }
-    double u = (double) source.choice(UNIT - 1) / UNIT;
-    double value = min * (1 - u) + max * u;
+    double fraction = (double) source.choice(UNIT - 1) / UNIT;
+    double value = min * (1 - fraction) + max * fraction;
     return Math.max(min, Math.min(max, value));
   }
 }

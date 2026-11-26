@@ -14,16 +14,22 @@ import io.proptastic.core.Show;
 import io.proptastic.core.Shrinker;
 import io.proptastic.core.Statistics;
 import io.proptastic.core.Store;
+import java.io.IOException;
 import java.io.Serializable;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.Set;
 import java.util.SplittableRandom;
 import org.jspecify.annotations.Nullable;
 
@@ -104,6 +110,32 @@ final class Runner {
         .go();
   }
 
+  /** What a failing try left, for its report: how it was found, and the labels counted so far. */
+  private record Found(
+      Attempt attempt,
+      long seed,
+      String how,
+      int tried,
+      int discarded,
+      Map<String, Integer> counts,
+      boolean fromCorpus) {}
+
+  /**
+   * What shrinking left: the smallest failing try, whether it's smaller than the one found, whether
+   * the input passed when run again (flaky), and the steps shrinking took.
+   */
+  private record Shrunk(Attempt last, boolean shrunk, boolean flaky, int steps) {}
+
+  /** The smallest input as a failure shows it, its values, the pin line and the rerun line. */
+  // Never compared or hashed, as Attempt isn't.
+  @SuppressWarnings("ArrayRecordComponent")
+  private record Shown(
+      Object[] values, String input, Optional<String> pin, Optional<String> rerun) {}
+
+  private static final String FLAKY =
+      "flaky: the same input passed and failed, so the result depends on more than the input:\n"
+          + "time, shared state, threads or iteration order. A pinned example will be flaky too.";
+
   private record Run(
       Caller caller,
       Optional<String> command,
@@ -123,122 +155,69 @@ final class Runner {
     void go() {
       examples();
       var store = new Store(settings.dir());
-      var counts = new LinkedHashMap<String, Integer>();
       if (settings.replay()) {
-        var saved = store.load(caller.id());
-        if (saved.isPresent()) {
-          var attempt = attempt(Choices.replay(saved.get().choices()));
-          if (attempt.failed()) {
-            fail(
-                store,
-                Optional.empty(),
-                attempt,
-                saved.get().seed(),
-                "failed on its saved counterexample",
-                0,
-                0,
-                counts,
-                false);
-          }
-          store.delete(caller.id());
-        }
+        replaySaved(store);
       }
       long seed = settings.seed().orElseGet(() -> new SecureRandom().nextLong() & Long.MAX_VALUE);
       var random = new SplittableRandom(seed * 0x9E3779B97F4A7C15L + caller.signature().hashCode());
       var corpus = settings.corpus().map(root -> Corpus.of(root, key));
-      corpus.ifPresent(c -> c.describe(key, fingerprint, shape));
+      corpus.ifPresent(found -> found.describe(key, fingerprint, shape));
       var entries = corpus.map(Corpus::entries).orElse(List.of());
-      var stale = (int) entries.stream().filter(e -> e.staleUnder(fingerprint)).count();
       matrix(entries);
-      // in the pr profile every entry runs, then the random tries; else entries count among them
-      int limit = settings.corpusCounts() ? settings.tries() : entries.size() + settings.tries();
-      var replayed = new HashSet<String>();
-      long deadline = settings.budget().map(b -> started + b.toNanos()).orElse(Long.MAX_VALUE);
-      var discards = new LinkedHashMap<String, Integer>();
-      int discarded = 0;
-      int fromCorpus = 0;
-      int duplicates = 0;
-      int next = 0;
-      boolean ranOut = false;
-      int tried = 1;
-      while (tried <= limit) {
-        if (System.nanoTime() - deadline > 0) {
-          ranOut = true;
-          break;
-        }
-        var labels = new LinkedHashMap<String, Boolean>();
-        LABELS.set(labels);
-        Attempt attempt;
-        boolean entry = next < entries.size();
-        String entryHash = "-";
-        try {
-          if (entry) {
-            var e = entries.get(next++);
-            entryHash = e.hash();
-            replayed.add(Corpus.typed(e.choices(), e.bounds()));
-            fromCorpus++;
-            attempt = attempt(Choices.replay(e.choices()), null);
-          } else {
-            attempt = attempt(Choices.random(random.split()), replayed);
-          }
-        } finally {
-          LABELS.remove();
-        }
-        if (DUPLICATE.equals(attempt.by())) {
-          // a random input a corpus entry already ran: not run again, not counted
-          if (++duplicates > limit * DISCARDS_PER_TRY) {
-            break;
-          }
-          continue;
-        }
-        if (attempt.discarded()) {
-          discards.merge(attempt.by(), 1, Integer::sum);
-          if (++discarded > limit * DISCARDS_PER_TRY) {
-            throw new IllegalStateException(gaveUp(discards, discarded, tried - 1));
-          }
-          continue;
-        }
-        labels.forEach((label, held) -> counts.merge(label, held ? 1 : 0, Integer::sum));
-        if (attempt.failed()) {
-          var how = "failed after %d %s".formatted(tried, tried == 1 ? "try" : "tries");
-          log(
-              "failed",
-              tried,
-              fromCorpus,
-              entry ? "corpus:" + entryHash : "random",
-              entries.size(),
-              stale);
-          fail(store, corpus, attempt, seed, how, tried, discarded, counts, entry);
-        }
-        tried++;
+      var tries = new Tries(this, entries, random);
+      tries.run(store, corpus, seed);
+      passed(tries, seed);
+    }
+
+    /** The failure saved by the last run, first: it fails again, or it goes. */
+    private void replaySaved(Store store) {
+      var saved = store.load(caller.id());
+      if (saved.isEmpty()) {
+        return;
       }
-      int ran = tried - 1;
-      log(ranOut ? "budget" : "passed", ran, fromCorpus, "-", entries.size(), stale);
-      var event = Events.event("property-passed", property());
-      event.put("tries", ran);
-      event.put("discarded", discarded);
-      event.put("seed", Settings.hex(seed));
-      event.put("corpus", fromCorpus);
-      event.put("profile", settings.profile().name().toLowerCase(java.util.Locale.ROOT));
-      if (ranOut) {
-        event.put("budget", Settings.said(settings.budget().orElseThrow()));
+      var attempt = attempt(Choices.replay(saved.get().choices()));
+      if (attempt.failed()) {
+        var how = "failed on its saved counterexample";
+        fail(
+            store,
+            Optional.empty(),
+            new Found(attempt, saved.get().seed(), how, 0, 0, new LinkedHashMap<>(), false));
       }
-      event.put("statistics", counts);
-      event.put("durationMs", (System.nanoTime() - started) / 1_000_000);
-      Events.write(settings.dir(), caller.id(), event);
-      if (ranOut) {
+      store.delete(caller.id());
+    }
+
+    private void passed(Tries tries, long seed) {
+      int ran = tries.tried - 1;
+      log(tries.ranOut ? "budget" : "passed", ran, "-", tries);
+      Events.write(settings.dir(), caller.id(), passedEvent(tries, seed, ran));
+      if (tries.ranOut) {
         System.err.printf(
             "proptastic: %s passed %d of %d %s before its budget of %s ran out%n",
             caller.name(),
             ran,
-            limit,
-            limit == 1 ? "try" : "tries",
+            tries.limit,
+            tries.limit == 1 ? "try" : "tries",
             Settings.said(settings.budget().orElseThrow()));
       }
-      if (!counts.isEmpty() && Statistics.onRequest()) {
-        System.out.println(Statistics.passed(caller.name(), ran, discarded));
-        System.out.println(Statistics.table(counts, Math.max(1, ran)));
+      if (!tries.counts.isEmpty() && Statistics.onRequest()) {
+        System.out.println(Statistics.passed(caller.name(), ran, tries.discarded));
+        System.out.println(Statistics.table(tries.counts, Math.max(1, ran)));
       }
+    }
+
+    private Map<String, Object> passedEvent(Tries tries, long seed, int ran) {
+      var event = Events.event("property-passed", property());
+      event.put("tries", ran);
+      event.put("discarded", tries.discarded);
+      event.put("seed", Settings.hex(seed));
+      event.put("corpus", tries.fromCorpus);
+      event.put("profile", settings.profile().name().toLowerCase(Locale.ROOT));
+      if (tries.ranOut) {
+        event.put("budget", Settings.said(settings.budget().orElseThrow()));
+      }
+      event.put("statistics", tries.counts);
+      event.put("durationMs", (System.nanoTime() - started) / 1_000_000);
+      return event;
     }
 
     /**
@@ -248,36 +227,27 @@ final class Runner {
      * corpus ({@code corpus:<entry>}) or a random try, microseconds, then the corpus key, how many
      * entries it had and how many of them were stale.
      */
-    private void log(String outcome, int tries, int fromCorpus, String by, int entries, int stale) {
+    private void log(String outcome, int tries, String by, Tries state) {
       settings
           .log()
           .ifPresent(
-              file -> {
-                var line =
-                    String.join(
-                            "\t",
-                            caller.type().getName(),
-                            caller.signature(),
-                            settings.record() ? "recording" : "-",
-                            outcome,
-                            Integer.toString(tries),
-                            Integer.toString(fromCorpus),
-                            by,
-                            Long.toString((System.nanoTime() - started) / 1_000),
-                            key,
-                            Integer.toString(entries),
-                            Integer.toString(stale))
-                        + "\n";
-                try {
-                  java.nio.file.Files.writeString(
+              file ->
+                  append(
                       file,
-                      line,
-                      java.nio.file.StandardOpenOption.CREATE,
-                      java.nio.file.StandardOpenOption.APPEND);
-                } catch (java.io.IOException e) {
-                  // a measuring aid never fails a test
-                }
-              });
+                      String.join(
+                              "\t",
+                              caller.type().getName(),
+                              caller.signature(),
+                              settings.record() ? "recording" : "-",
+                              outcome,
+                              Integer.toString(tries),
+                              Integer.toString(state.fromCorpus),
+                              by,
+                              Long.toString((System.nanoTime() - started) / 1_000),
+                              key,
+                              Integer.toString(state.entries.size()),
+                              Integer.toString(state.stale))
+                          + "\n"));
     }
 
     /**
@@ -295,35 +265,33 @@ final class Runner {
         return;
       }
       var lines = new StringBuilder();
-      for (var e : entries) {
-        Attempt attempt;
-        LABELS.set(new LinkedHashMap<>());
-        try {
-          attempt = attempt(Choices.replay(e.choices()));
-        } finally {
-          LABELS.remove();
-        }
-        var outcome = attempt.failed() ? "caught" : attempt.discarded() ? "discarded" : "passed";
+      for (var entry : entries) {
         lines
             .append(
                 String.join(
                     "\t",
                     key,
-                    e.hash(),
+                    entry.hash(),
                     mutant.get(),
-                    outcome,
-                    e.staleUnder(fingerprint) ? "stale" : "fresh"))
+                    outcome(entry),
+                    entry.staleUnder(fingerprint) ? "stale" : "fresh"))
             .append('\n');
       }
+      append(file.get(), lines);
+    }
+
+    /**
+     * How the mutant fared against one entry: {@code caught}, {@code discarded} or {@code passed}.
+     */
+    private String outcome(Corpus.Entry entry) {
+      Attempt attempt;
+      LABELS.set(new LinkedHashMap<>());
       try {
-        java.nio.file.Files.writeString(
-            file.get(),
-            lines,
-            java.nio.file.StandardOpenOption.CREATE,
-            java.nio.file.StandardOpenOption.APPEND);
-      } catch (java.io.IOException e) {
-        // a measuring aid never fails a test
+        attempt = attempt(Choices.replay(entry.choices()));
+      } finally {
+        LABELS.remove();
       }
+      return attempt.failed() ? "caught" : attempt.discarded() ? "discarded" : "passed";
     }
 
     /** The error for a property whose assumptions or filters rejected nearly every try. */
@@ -348,73 +316,72 @@ final class Runner {
       var examples = spec.examples();
       for (int i = 0; i < examples.size(); i++) {
         var example = examples.get(i);
-        Throwable failure = null;
-        try {
-          spec.body().run(example.values().clone());
-        } catch (Source.Rejected e) {
-          // an example the property isn't about: skipped
-        } catch (Throwable thrown) {
-          failure = aborted(thrown) ? null : thrown;
-        }
+        var failure = failure(example);
         if (failure != null) {
-          var input = input(example.values());
-          var via = example.via() == null ? "" : " (via %s)".formatted(Show.quoted(example.via()));
-          var header =
-              "%s failed on example %d of %d%s"
-                  .formatted(caller.name(), i + 1, examples.size(), via);
-          var report =
-              Report.block(
-                  header, List.of(new Fact("counterexample", input)), List.of(), Report.width());
-          var event = Events.event("property-failed", property());
-          event.put("example", i + 1);
-          event.put("shrunk", false);
-          event.put("flaky", false);
-          event.put("counterexample", counterexample(input, example.values()));
-          event.put("assertion", failure.getMessage());
-          event.put("rendered", report);
-          Events.write(settings.dir(), caller.id(), event);
-          throw PropertyFailure.of(failure, report, "a pinned example failed", input, null);
+          throw failedExample(i + 1, examples.size(), example, failure);
         }
       }
     }
 
-    private void fail(
-        Store store,
-        Optional<Corpus> corpus,
-        Attempt found,
-        long seed,
-        String how,
-        int tried,
-        int discarded,
-        Map<String, Integer> counts,
-        boolean fromCorpus) {
-      var last = found;
-      var shrunk = false;
-      var flaky = false;
-      int steps = 0;
-      if (!attempt(Choices.replay(found.drawn())).failed()) {
-        // it failed, then passed on the same input: shrinking would chase noise
-        flaky = true;
-      } else if (settings.shrink()) {
-        var result =
-            Shrinker.shrink(
-                found.drawn(),
-                candidate -> {
-                  var attempt = attempt(Choices.replay(candidate));
-                  return attempt.failed() ? Optional.of(attempt.drawn()) : Optional.empty();
-                },
-                settings.shrinkBudget());
-        var smallest = attempt(Choices.replay(result.choices()));
-        if (smallest.failed()) {
-          last = smallest;
-          shrunk = true;
-          steps = result.steps();
-        }
+    /** What a pinned example threw, unless it was an assumption or nothing. */
+    private @Nullable Throwable failure(Example example) {
+      try {
+        spec.body().run(example.values().clone());
+        return null;
+      } catch (Source.Rejected e) {
+        // an example the property isn't about: skipped
+        return null;
+      } catch (Throwable thrown) {
+        return aborted(thrown) ? null : thrown;
       }
-      var failure = Objects.requireNonNull(last.failure());
+    }
+
+    private PropertyFailure failedExample(
+        int number, int examples, Example example, Throwable failure) {
+      var input = input(example.values());
+      var via = example.via() == null ? "" : " (via %s)".formatted(Show.quoted(example.via()));
+      var header =
+          "%s failed on example %d of %d%s".formatted(caller.name(), number, examples, via);
+      var report =
+          Report.block(
+              header, List.of(new Fact("counterexample", input)), List.of(), Report.width());
+      var event = Events.event("property-failed", property());
+      event.put("example", number);
+      event.put("shrunk", false);
+      event.put("flaky", false);
+      event.put("counterexample", counterexample(input, example.values()));
+      event.put("assertion", failure.getMessage());
+      event.put("rendered", report);
+      Events.write(settings.dir(), caller.id(), event);
+      return PropertyFailure.of(
+          failure,
+          report,
+          "a pinned example failed",
+          new PropertyFailure.Counterexample(input, null));
+    }
+
+    private void fail(Store store, Optional<Corpus> corpus, Found found) {
+      var outcome = shrink(found.attempt());
+      var last = outcome.last();
       if (settings.replay()) {
-        store.save(caller.id(), seed, last.drawn(), last.bounds());
+        store.save(caller.id(), found.seed(), last.drawn(), last.bounds());
       }
+      var shown = shown(corpus, found.seed(), last);
+      var hex = Settings.hex(found.seed());
+      var report = report(found, outcome, shown);
+      Events.write(settings.dir(), caller.id(), failedEvent(found, outcome, shown, report));
+      var verdict =
+          "a property failed after %d %s · seed %s"
+              .formatted(found.tried(), found.tried() == 1 ? "try" : "tries", hex);
+      throw PropertyFailure.of(
+          Objects.requireNonNull(last.failure()),
+          report,
+          verdict,
+          new PropertyFailure.Counterexample(shown.input(), shown.pin().orElse(null)));
+    }
+
+    /** The smallest input as the report shows it, added to the corpus if failures are recorded. */
+    private Shown shown(Optional<Corpus> corpus, long seed, Attempt last) {
       // drawn again, as the check may have changed the values it was given
       var values = draw(Choices.replay(last.drawn()));
       var input = input(values);
@@ -422,58 +389,78 @@ final class Runner {
         // as found: unshrunk on a mutant's run, where shrinking is off
         corpus.get().add(last.drawn(), last.bounds(), input, fingerprint);
       }
-      var pin = pin(values);
-      var hex = Settings.hex(seed);
-      var header =
-          flaky
-              ? "%s failed on try %d, then passed when that input ran again (seed %s)"
-                  .formatted(caller.name(), tried, hex)
-              : "%s %s (seed %s)".formatted(caller.name(), how, hex);
-      var facts = new ArrayList<Fact>();
-      facts.add(new Fact(shrunk ? "shrunk counterexample" : "counterexample", input));
-      facts.add(
-          new Fact(
-              "pin it",
-              pin.orElseGet(
-                  () ->
-                      ".seed(%s)  // no source form for this input"
-                          .formatted(Settings.literal(seed)))));
       Optional<String> rerun =
           spec.seed().isPresent()
               ? Optional.empty()
-              : command.map(c -> Settings.SEED_ENV + "=" + hex + " " + c);
-      rerun.ifPresent(line -> facts.add(new Fact(Report.RERUN, line)));
-      var warnings =
-          flaky
-              ? List.of(
-                  "flaky: the same input passed and failed, so the result depends on more than the input:\n"
-                      + "time, shared state, threads or iteration order. A pinned example will be flaky too.")
-              : List.<String>of();
-      var report = Report.block(header, facts, warnings, Report.width());
-      if (!counts.isEmpty()) {
-        report += "\n\n" + Statistics.table(counts, Math.max(1, tried));
+              : command.map(known -> Settings.SEED_ENV + "=" + Settings.hex(seed) + " " + known);
+      return new Shown(values, input, pin(values), rerun);
+    }
+
+    /** The smallest failing try shrinking finds from {@code found}, unless it's flaky or off. */
+    private Shrunk shrink(Attempt found) {
+      if (!attempt(Choices.replay(found.drawn())).failed()) {
+        // it failed, then passed on the same input: shrinking would chase noise
+        return new Shrunk(found, false, true, 0);
       }
+      if (!settings.shrink()) {
+        return new Shrunk(found, false, false, 0);
+      }
+      var result =
+          Shrinker.shrink(
+              found.drawn(),
+              candidate -> {
+                var attempt = attempt(Choices.replay(candidate));
+                return attempt.failed() ? Optional.of(attempt.drawn()) : Optional.empty();
+              },
+              settings.shrinkBudget());
+      var smallest = attempt(Choices.replay(result.choices()));
+      return smallest.failed()
+          ? new Shrunk(smallest, true, false, result.steps())
+          : new Shrunk(found, false, false, 0);
+    }
+
+    private String report(Found found, Shrunk outcome, Shown shown) {
+      var hex = Settings.hex(found.seed());
+      var header =
+          outcome.flaky()
+              ? "%s failed on try %d, then passed when that input ran again (seed %s)"
+                  .formatted(caller.name(), found.tried(), hex)
+              : "%s %s (seed %s)".formatted(caller.name(), found.how(), hex);
+      var facts = new ArrayList<Fact>();
+      facts.add(
+          new Fact(outcome.shrunk() ? "shrunk counterexample" : "counterexample", shown.input()));
+      var noSourceForm =
+          ".seed(%s)  // no source form for this input".formatted(Settings.literal(found.seed()));
+      facts.add(new Fact("pin it", shown.pin().orElse(noSourceForm)));
+      shown.rerun().ifPresent(line -> facts.add(new Fact(Report.RERUN, line)));
+      var warnings = outcome.flaky() ? List.of(FLAKY) : List.<String>of();
+      var report = Report.block(header, facts, warnings, Report.width());
+      if (!found.counts().isEmpty()) {
+        report += "\n\n" + Statistics.table(found.counts(), Math.max(1, found.tried()));
+      }
+      return report;
+    }
+
+    private Map<String, Object> failedEvent(
+        Found found, Shrunk outcome, Shown shown, String report) {
+      var failure = Objects.requireNonNull(outcome.last().failure());
       var event = Events.event("property-failed", property());
-      event.put("tries", tried);
-      event.put("discarded", discarded);
-      event.put("shrinkSteps", steps);
-      event.put("fromCorpus", fromCorpus);
-      event.put("seed", hex);
-      event.put("shrunk", shrunk);
-      event.put("flaky", flaky);
-      event.put("counterexample", counterexample(input, values));
-      event.put("pin", pin.orElse(null));
-      event.put("rerun", rerun.orElse(null));
+      event.put("tries", found.tried());
+      event.put("discarded", found.discarded());
+      event.put("shrinkSteps", outcome.steps());
+      event.put("fromCorpus", found.fromCorpus());
+      event.put("seed", Settings.hex(found.seed()));
+      event.put("shrunk", outcome.shrunk());
+      event.put("flaky", outcome.flaky());
+      event.put("counterexample", counterexample(shown.input(), shown.values()));
+      event.put("pin", shown.pin().orElse(null));
+      event.put("rerun", shown.rerun().orElse(null));
       event.put("assertion", failure.getMessage());
       event.put("location", location(failure));
-      event.put("statistics", counts);
+      event.put("statistics", found.counts());
       event.put("durationMs", (System.nanoTime() - started) / 1_000_000);
       event.put("rendered", report);
-      Events.write(settings.dir(), caller.id(), event);
-      var verdict =
-          "a property failed after %d %s · seed %s"
-              .formatted(tried, tried == 1 ? "try" : "tries", hex);
-      throw PropertyFailure.of(failure, report, verdict, input, pin.orElse(null));
+      return event;
     }
 
     private Map<String, Object> counterexample(String text, Object[] values) {
@@ -544,32 +531,152 @@ final class Runner {
      * A try, not run when its drawn choices are one of {@code skip}'s, typed as the corpus writes
      * them.
      */
-    private Attempt attempt(Choices choices, java.util.@Nullable Set<String> skip) {
+    private Attempt attempt(Choices choices, @Nullable Set<String> skip) {
       Object[] values;
       try {
         values = draw(choices);
-        if (skip != null
-            && !skip.isEmpty()
-            && skip.contains(Corpus.typed(choices.drawn(), choices.bounds()))) {
-          return new Attempt(choices.drawn(), choices.bounds(), DUPLICATE, null);
-        }
       } catch (Source.Rejected e) {
-        return new Attempt(choices.drawn(), choices.bounds(), e.by, null);
+        return discarded(choices, e.by);
       } catch (Choices.Overrun e) {
-        return new Attempt(choices.drawn(), choices.bounds(), "the byte buffer", null);
+        return discarded(choices, "the byte buffer");
       }
+      if (skip != null
+          && !skip.isEmpty()
+          && skip.contains(Corpus.typed(choices.drawn(), choices.bounds()))) {
+        return discarded(choices, DUPLICATE);
+      }
+      return run(choices, values);
+    }
+
+    /** The check on {@code values}, drawn from {@code choices}. */
+    private Attempt run(Choices choices, Object[] values) {
       try {
         spec.body().run(values);
         return new Attempt(choices.drawn(), choices.bounds(), null, null);
       } catch (Source.Rejected e) {
-        return new Attempt(choices.drawn(), choices.bounds(), e.by, null);
+        return discarded(choices, e.by);
       } catch (Choices.Overrun e) {
-        return new Attempt(choices.drawn(), choices.bounds(), "the byte buffer", null);
+        return discarded(choices, "the byte buffer");
       } catch (Throwable failure) {
         return aborted(failure)
-            ? new Attempt(choices.drawn(), choices.bounds(), "assumeTrue()", null)
+            ? discarded(choices, "assumeTrue()")
             : new Attempt(choices.drawn(), choices.bounds(), null, failure);
       }
+    }
+  }
+
+  /**
+   * The corpus entries and random tries of one run, in turn, and what they have counted so far: up
+   * to {@code limit} counted tries, or until the budget runs out.
+   */
+  private static final class Tries {
+    final Run run;
+    final List<Corpus.Entry> entries;
+    final SplittableRandom random;
+    final int stale;
+    final int limit;
+    final long deadline;
+    final Set<String> replayed = new HashSet<>();
+    final Map<String, Integer> discards = new LinkedHashMap<>();
+    final Map<String, Integer> counts = new LinkedHashMap<>();
+    int discarded;
+    int fromCorpus;
+    int duplicates;
+    int next;
+    boolean ranOut;
+    int tried = 1;
+
+    /** Where the last try came from, as the measuring log says: corpus:<entry> or random. */
+    String by = "random";
+
+    Tries(Run run, List<Corpus.Entry> entries, SplittableRandom random) {
+      this.run = run;
+      this.entries = entries;
+      this.random = random;
+      var settings = run.settings();
+      this.stale =
+          (int) entries.stream().filter(entry -> entry.staleUnder(run.fingerprint())).count();
+      // in the pr profile every entry runs, then the random tries; else entries count among them
+      this.limit = settings.corpusCounts() ? settings.tries() : entries.size() + settings.tries();
+      this.deadline =
+          settings.budget().map(budget -> run.started() + budget.toNanos()).orElse(Long.MAX_VALUE);
+    }
+
+    /** Every try, until one fails, which throws, or the limit or the budget is reached. */
+    void run(Store store, Optional<Corpus> corpus, long seed) {
+      while (tried <= limit) {
+        if (System.nanoTime() - deadline > 0) {
+          ranOut = true;
+          return;
+        }
+        var labels = new LinkedHashMap<String, Boolean>();
+        var attempt = next(labels);
+        if (DUPLICATE.equals(attempt.by())) {
+          // a random input a corpus entry already ran: not run again, not counted
+          if (++duplicates > limit * DISCARDS_PER_TRY) {
+            return;
+          }
+          continue;
+        }
+        if (attempt.discarded()) {
+          discard(attempt);
+          continue;
+        }
+        labels.forEach((label, held) -> counts.merge(label, held ? 1 : 0, Integer::sum));
+        if (attempt.failed()) {
+          failed(store, corpus, attempt, seed);
+        }
+        tried++;
+      }
+    }
+
+    /** The next try: a corpus entry while there are any, then a random input. */
+    private Attempt next(Map<String, Boolean> labels) {
+      LABELS.set(labels);
+      try {
+        if (next < entries.size()) {
+          var entry = entries.get(next++);
+          by = "corpus:" + entry.hash();
+          replayed.add(Corpus.typed(entry.choices(), entry.bounds()));
+          fromCorpus++;
+          return run.attempt(Choices.replay(entry.choices()), null);
+        }
+        by = "random";
+        return run.attempt(Choices.random(random.split()), replayed);
+      } finally {
+        LABELS.remove();
+      }
+    }
+
+    private boolean entry() {
+      return !by.equals("random");
+    }
+
+    private void discard(Attempt attempt) {
+      discards.merge(Objects.requireNonNull(attempt.by()), 1, Integer::sum);
+      if (++discarded > limit * DISCARDS_PER_TRY) {
+        throw new IllegalStateException(run.gaveUp(discards, discarded, tried - 1));
+      }
+    }
+
+    private void failed(Store store, Optional<Corpus> corpus, Attempt attempt, long seed) {
+      var how = "failed after %d %s".formatted(tried, tried == 1 ? "try" : "tries");
+      run.log("failed", tried, by, this);
+      run.fail(store, corpus, new Found(attempt, seed, how, tried, discarded, counts, entry()));
+    }
+  }
+
+  /** A try that something discarded, {@code by} saying what. */
+  private static Attempt discarded(Choices choices, String by) {
+    return new Attempt(choices.drawn(), choices.bounds(), by, null);
+  }
+
+  /** Appends {@code text} to a measuring aid's file; a write that fails never fails a test. */
+  private static void append(Path file, CharSequence text) {
+    try {
+      Files.writeString(file, text, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+    } catch (IOException e) {
+      // a measuring aid never fails a test
     }
   }
 

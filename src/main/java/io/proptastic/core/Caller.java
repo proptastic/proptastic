@@ -54,7 +54,8 @@ public record Caller(Class<?> type, String name, String signature) {
         .map(
             method ->
                 Arrays.stream(method.getAnnotations())
-                    .anyMatch(a -> TESTS.contains(a.annotationType().getSimpleName())))
+                    .anyMatch(
+                        annotation -> TESTS.contains(annotation.annotationType().getSimpleName())))
         .orElse(false);
   }
 

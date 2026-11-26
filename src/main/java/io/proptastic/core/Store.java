@@ -42,24 +42,15 @@ public final class Store {
     }
     try {
       long seed = 0;
-      long[] choices = {};
-      long[] bounds = {};
+      var typed = TypedChoices.parse("");
       for (var line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
         if (line.startsWith("seed=")) {
           seed = Long.parseLong(line.substring(5).strip());
         } else if (line.startsWith("choices=")) {
-          var said = line.substring(8).strip();
-          var parts = said.isEmpty() ? new String[0] : said.split(" ");
-          choices = new long[parts.length];
-          bounds = new long[parts.length];
-          for (int i = 0; i < parts.length; i++) {
-            var typed = parts[i].split("/", 2);
-            choices[i] = Long.parseUnsignedLong(typed[0]);
-            bounds[i] = typed.length == 2 ? Long.parseUnsignedLong(typed[1]) : -1L;
-          }
+          typed = TypedChoices.parse(line.substring(8));
         }
       }
-      return Optional.of(new Saved(seed, choices, bounds, file));
+      return Optional.of(new Saved(seed, typed.choices, typed.bounds, file));
     } catch (IOException | RuntimeException e) {
       return Optional.empty();
     }
@@ -76,10 +67,10 @@ public final class Store {
                   seed,
                   java.util.stream.IntStream.range(0, choices.length)
                       .mapToObj(
-                          i ->
-                              Long.toUnsignedString(choices[i])
+                          index ->
+                              Long.toUnsignedString(choices[index])
                                   + "/"
-                                  + Long.toUnsignedString(bounds[i]))
+                                  + Long.toUnsignedString(bounds[index]))
                       .collect(Collectors.joining(" "))));
       return file;
     } catch (IOException e) {

@@ -165,7 +165,7 @@ tasks.jacocoTestReport {
     }
 }
 
-// The floor is today's branch coverage (76.8% at the seed), on the way to a target of 85%: it
+// The floor is today's branch coverage (77.9%), on the way to a target of 85%: it
 // rises as coverage does, and a change that drops it fails the build. It is never lowered to
 // pass: a branch whose coverage depends on the machine gets a test instead.
 tasks.jacocoTestCoverageVerification {
@@ -173,7 +173,7 @@ tasks.jacocoTestCoverageVerification {
         rule {
             limit {
                 counter = "BRANCH"
-                minimum = "0.76".toBigDecimal()
+                minimum = "0.77".toBigDecimal()
             }
         }
     }

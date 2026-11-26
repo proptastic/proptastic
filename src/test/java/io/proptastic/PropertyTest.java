@@ -62,8 +62,11 @@ class PropertyTest {
 
   @Test
   void severalInputsAreNamedAndPinnedInOrder() {
-    var said = lines(() -> forAll(integers(), longs()).seed(1).check((a, b) -> assertTrue(a <= b)));
-    assertEquals("  shrunk counterexample: a = 1, b = 0L", said[1]);
+    var said =
+        lines(
+            () ->
+                forAll(integers(), longs()).seed(1).check((low, high) -> assertTrue(low <= high)));
+    assertEquals("  shrunk counterexample: low = 1, high = 0L", said[1]);
     assertEquals("                 pin it: .example(1, 0L)", said[2]);
   }
 
@@ -72,7 +75,7 @@ class PropertyTest {
     var seen = new AtomicInteger();
     forAll(integers(), longs(), doubles(), booleans(), strings(), lists(integers()))
         .tries(5)
-        .check((a, b, c, d, e, f) -> seen.incrementAndGet());
+        .check((first, second, third, fourth, fifth, sixth) -> seen.incrementAndGet());
     assertEquals(5, seen.get());
   }
 
@@ -109,29 +112,34 @@ class PropertyTest {
     forAll(integers())
         .tries(50)
         .check(
-            x -> {
-              assume(x % 2 == 0);
-              assumeTrue(x != 2); // JUnit's own discard too
+            number -> {
+              assume(number % 2 == 0);
+              assumeTrue(number != 2); // JUnit's own discard too
               counted.incrementAndGet();
-              assertEquals(0, x % 2);
+              assertEquals(0, number % 2);
             });
     assertEquals(50, counted.get());
-    assertThrows(IllegalStateException.class, () -> forAll(integers()).check(x -> assume(false)));
+    assertThrows(
+        IllegalStateException.class, () -> forAll(integers()).check(number -> assume(false)));
   }
 
   @Test
   void shrinkingCanBeTurnedOffFromOutside() {
     System.setProperty(Settings.SHRINK, "false");
-    var said = lines(() -> forAll(integers()).seed(4).check(x -> assertTrue(x < 1000)));
-    assertTrue(said[1].startsWith("  counterexample: x = "), said[1]);
+    var said = lines(() -> forAll(integers()).seed(4).check(number -> assertTrue(number < 1000)));
+    assertTrue(said[1].startsWith("  counterexample: number = "), said[1]);
     assertTrue(said[2].startsWith("          pin it: .example("), said[2]);
-    assertFalse(said[1].equals("  counterexample: x = 1000"));
+    assertFalse(said[1].equals("  counterexample: number = 1000"));
   }
 
   @Test
   void aValueWithNoSourceFormPinsTheSeed() {
     var said =
-        lines(() -> forAll(integers().map(x -> new Object())).seed(0x5eed).check(o -> fail()));
+        lines(
+            () ->
+                forAll(integers().map(number -> new Object()))
+                    .seed(0x5eed)
+                    .check(object -> fail()));
     assertEquals(
         "                 pin it: .seed(0x5eed)  // no source form for this input", said[2]);
   }
@@ -150,15 +158,16 @@ class PropertyTest {
   void aSavedFailureReplaysFirstThenGoes() throws Exception {
     System.setProperty(Settings.REPLAY, "true");
     assertThrows(
-        PropertyFailure.class, () -> forAll(integers()).seed(6).check(x -> assertTrue(x < 7)));
+        PropertyFailure.class,
+        () -> forAll(integers()).seed(6).check(number -> assertTrue(number < 7)));
     try (var files = Files.list(dir.resolve("failures"))) {
       assertEquals(1, files.count());
     }
     // a fresh seed can't find x >= 7 in one try often; the saved choices find it at once
-    var said = lines(() -> forAll(integers()).tries(0).check(x -> assertTrue(x < 7)));
+    var said = lines(() -> forAll(integers()).tries(0).check(number -> assertTrue(number < 7)));
     assertTrue(said[0].endsWith("failed on its saved counterexample (seed 0x6)"), said[0]);
-    assertEquals("  shrunk counterexample: x = 7", said[1]);
-    forAll(integers()).tries(0).check(x -> {});
+    assertEquals("  shrunk counterexample: number = 7", said[1]);
+    forAll(integers()).tries(0).check(number -> {});
     try (var files = Files.list(dir.resolve("failures"))) {
       assertEquals(0, files.count());
     }

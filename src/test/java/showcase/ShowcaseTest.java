@@ -63,12 +63,12 @@ class ShowcaseTest {
 
   @Test
   void tradesRoundTrip() {
-    forAll(trades()).check(t -> assertEquals(t, Codec.decode(Codec.encode(t))));
+    forAll(trades()).check(trade -> assertEquals(trade, Codec.decode(Codec.encode(trade))));
   }
 
   @Test
   void tradesRoundTripByName() {
-    forAll(tradesByName()).check(t -> assertEquals(t, Codec.decode(Codec.encode(t))));
+    forAll(tradesByName()).check(trade -> assertEquals(trade, Codec.decode(Codec.encode(trade))));
   }
 
   @Test
@@ -97,7 +97,9 @@ class ShowcaseTest {
   /** Round trip: unescape undoes escape. */
   @Test
   void escapingRoundTrips() {
-    forAll(strings()).example("a|b\\").check(s -> assertEquals(s, Codec.unescape(Codec.escape(s))));
+    forAll(strings())
+        .example("a|b\\")
+        .check(text -> assertEquals(text, Codec.unescape(Codec.escape(text))));
   }
 
   /** Idempotence: normalizing twice is normalizing once. */
@@ -105,14 +107,14 @@ class ShowcaseTest {
   void normalizingTwiceChangesNothing() {
     forAll(strings())
         .example("  Two  Words ")
-        .check(s -> assertEquals(normalize(s), normalize(normalize(s))));
+        .check(text -> assertEquals(normalize(text), normalize(normalize(text))));
   }
 
   /** Commutativity: the order of a union doesn't matter. */
   @Test
   void unionCommutes() {
     forAll(sets(integers()), sets(integers()))
-        .check((a, b) -> assertEquals(union(a, b), union(b, a)));
+        .check((left, right) -> assertEquals(union(left, right), union(right, left)));
   }
 
   /** Conservation: a merge keeps every element of both lists. */
@@ -120,10 +122,10 @@ class ShowcaseTest {
   void mergeKeepsEveryElement() {
     forAll(lists(integers()), lists(integers()))
         .check(
-            (a, b) -> {
-              var all = new ArrayList<>(a);
-              all.addAll(b);
-              assertEquals(sort(all), merge(sort(a), sort(b)));
+            (left, right) -> {
+              var all = new ArrayList<>(left);
+              all.addAll(right);
+              assertEquals(sort(all), merge(sort(left), sort(right)));
             });
   }
 
@@ -146,9 +148,9 @@ class ShowcaseTest {
     forAll(lists(small).ofSize(atLeast(1), atMost(20)), small)
         .example(List.of(-1), 1)
         .check(
-            (xs, k) -> {
-              classify(k < 0, "shifted down");
-              assertEquals(max(xs) + k, max(xs.stream().map(x -> x + k).toList()));
+            (xs, shift) -> {
+              classify(shift < 0, "shifted down");
+              assertEquals(max(xs) + shift, max(xs.stream().map(value -> value + shift).toList()));
             });
   }
 
@@ -185,9 +187,9 @@ class ShowcaseTest {
   void insertKeepsTheValue() {
     forAll(lists(integers()), integers())
         .check(
-            (xs, x) -> {
+            (xs, value) -> {
               classify(xs.isEmpty(), "empty");
-              assertThat(insertSorted(xs, x)).contains(x);
+              assertThat(insertSorted(xs, value)).contains(value);
             });
   }
 

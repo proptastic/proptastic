@@ -56,13 +56,7 @@ public final class Show {
       return all(set).map(items -> "Set.of" + join(items));
     }
     if (value instanceof Map<?, ?> map) {
-      var flat = new ArrayList<Object>();
-      map.forEach(
-          (k, v) -> {
-            flat.add(k);
-            flat.add(v);
-          });
-      return all(flat).map(items -> map.size() <= 10 ? "Map.of" + join(items) : entries(items));
+      return mapSource(map);
     }
     if (value instanceof Optional<?> optional) {
       return optional.isEmpty()
@@ -75,6 +69,17 @@ public final class Show {
     return scalar(value);
   }
 
+  /** {@code Map.of(k1, v1, …)}, or {@code Map.ofEntries(…)} past the ten pairs Map.of takes. */
+  private static Optional<String> mapSource(Map<?, ?> map) {
+    var flat = new ArrayList<Object>();
+    map.forEach(
+        (key, entryValue) -> {
+          flat.add(key);
+          flat.add(entryValue);
+        });
+    return all(flat).map(items -> map.size() <= 10 ? "Map.of" + join(items) : entries(items));
+  }
+
   private static Optional<String> scalar(Object value) {
     if (value == null) {
       return Optional.of("null");
@@ -82,6 +87,16 @@ public final class Show {
     if (value instanceof String text) {
       return Optional.of(quoted(text));
     }
+    if (value instanceof Boolean) {
+      return Optional.of(value.toString());
+    }
+    if (value instanceof Enum<?> constant) {
+      return Optional.of(constant.getDeclaringClass().getSimpleName() + "." + constant.name());
+    }
+    return number(value);
+  }
+
+  private static Optional<String> number(Object value) {
     if (value instanceof Integer number) {
       return Optional.of(number == Integer.MIN_VALUE ? "Integer.MIN_VALUE" : number.toString());
     }
@@ -89,21 +104,19 @@ public final class Show {
       return Optional.of(number == Long.MIN_VALUE ? "Long.MIN_VALUE" : number + "L");
     }
     if (value instanceof Double number) {
-      if (number.isNaN()) {
-        return Optional.of("Double.NaN");
-      }
-      if (number.isInfinite()) {
-        return Optional.of(number > 0 ? "Double.POSITIVE_INFINITY" : "Double.NEGATIVE_INFINITY");
-      }
-      return Optional.of(number.toString());
-    }
-    if (value instanceof Boolean) {
-      return Optional.of(value.toString());
-    }
-    if (value instanceof Enum<?> constant) {
-      return Optional.of(constant.getDeclaringClass().getSimpleName() + "." + constant.name());
+      return Optional.of(doubleLiteral(number));
     }
     return Optional.empty();
+  }
+
+  private static String doubleLiteral(Double number) {
+    if (number.isNaN()) {
+      return "Double.NaN";
+    }
+    if (number.isInfinite()) {
+      return number > 0 ? "Double.POSITIVE_INFINITY" : "Double.NEGATIVE_INFINITY";
+    }
+    return number.toString();
   }
 
   private static Optional<List<String>> all(Collection<?> values) {
@@ -158,35 +171,40 @@ public final class Show {
    */
   public static String quoted(String text) {
     var out = new StringBuilder("\"");
-    text.codePoints()
-        .forEach(
-            point -> {
-              switch (point) {
-                case '"' -> out.append("\\\"");
-                case '\\' -> out.append("\\\\");
-                case '\n' -> out.append("\\n");
-                case '\t' -> out.append("\\t");
-                case '\r' -> out.append("\\r");
-                default -> {
-                  int type = Character.getType(point);
-                  if (point < 32
-                      || point == 127
-                      || !Character.isDefined(point)
-                      || type == Character.PRIVATE_USE
-                      || type == Character.FORMAT
-                      || type == Character.LINE_SEPARATOR
-                      || type == Character.PARAGRAPH_SEPARATOR
-                      || type == Character.SURROGATE) {
-                    // as escapes, which a reader can see and javac can read
-                    for (char unit : Character.toChars(point)) {
-                      out.append(String.format("\\u%04x", (int) unit));
-                    }
-                  } else {
-                    out.appendCodePoint(point);
-                  }
-                }
-              }
-            });
+    text.codePoints().forEach(point -> append(out, point));
     return out.append('"').toString();
+  }
+
+  private static void append(StringBuilder out, int point) {
+    switch (point) {
+      case '"' -> out.append("\\\"");
+      case '\\' -> out.append("\\\\");
+      case '\n' -> out.append("\\n");
+      case '\t' -> out.append("\\t");
+      case '\r' -> out.append("\\r");
+      default -> {
+        if (invisible(point)) {
+          // as escapes, which a reader can see and javac can read
+          for (char unit : Character.toChars(point)) {
+            out.append(String.format("\\u%04x", (int) unit));
+          }
+        } else {
+          out.appendCodePoint(point);
+        }
+      }
+    }
+  }
+
+  /** A control, format or separator character, a lone surrogate, or one Unicode hasn't defined. */
+  private static boolean invisible(int point) {
+    int type = Character.getType(point);
+    return point < 32
+        || point == 127
+        || !Character.isDefined(point)
+        || type == Character.PRIVATE_USE
+        || type == Character.FORMAT
+        || type == Character.LINE_SEPARATOR
+        || type == Character.PARAGRAPH_SEPARATOR
+        || type == Character.SURROGATE;
   }
 }
