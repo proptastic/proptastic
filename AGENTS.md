@@ -17,7 +17,7 @@ where both have them, so a command learned there works here.
 ```sh
 just setup     # once per clone: the commit message hook
 just check     # compile, Error Prone and NullAway, format, Checkstyle, javadoc, tests, and
-               # the branch-coverage floor (78%, target 85%)
+               # the branch-coverage floor (79%, target 85%)
 just fmt       # format the code
 just lint      # the checks without the tests
 just test --tests '*OutputTest'  # one class's tests
