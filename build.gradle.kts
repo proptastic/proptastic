@@ -108,7 +108,7 @@ checkstyle {
 // The sample is a build of its own, but it's code people read: held to the same layout.
 spotless {
     java {
-        target("src/**/*.java", "sample/src/**/*.java")
+        target("src/**/*.java", "sample/src/**/*.java", "sample-maven/src/**/*.java")
         googleJavaFormat("1.36.1") // 1.35 turns a wrapped `///` comment into a dangling `//`
         removeUnusedImports()
         trimTrailingWhitespace()

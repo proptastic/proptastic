@@ -9,6 +9,7 @@ fmt
 justfile-check
 lint
 lock
+maven
 merge
 setup
 test
