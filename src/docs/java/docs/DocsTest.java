@@ -1,0 +1,147 @@
+package docs;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.proptastic.core.PropertyFailure;
+import io.proptastic.core.Settings;
+import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/**
+ * The docs show the code the build runs, and the failures it prints. A page marks a code block
+ * {@code <!-- snippet: name -->}, the code between {@code // snippet: name} and {@code // end
+ * snippet} in src/docs/java, or several names, joined by a blank line. It marks a failure {@code
+ * <!-- output: class#method -->}: the method runs with the seed the block's header shows, and must
+ * print the block exactly. When a change moves either, run the property and paste what it prints.
+ */
+class DocsTest {
+  private static final Pattern BLOCK =
+      Pattern.compile(
+          "<!-- (?<kind>snippet|output): (?<names>[^>]+?) -->\\n```(?<language>\\w*)\\n"
+              + "(?<body>.*?)```",
+          Pattern.DOTALL);
+
+  private static final Pattern REGION =
+      Pattern.compile(
+          "^[ \\t]*// snippet: (?<name>\\S+)\\n(?<body>.*?)^[ \\t]*// end snippet$",
+          Pattern.MULTILINE | Pattern.DOTALL);
+
+  private static final Pattern SEED = Pattern.compile("\\(seed (?<seed>0x[0-9a-f]+)\\)");
+
+  @TempDir Path dir;
+
+  @BeforeEach
+  void quietly() {
+    System.setProperty(Settings.REPLAY, "false");
+    System.setProperty(Settings.CORPUS, "off");
+    System.setProperty(Settings.DIR, dir.toString());
+  }
+
+  @AfterEach
+  void asBefore() {
+    for (var key : List.of(Settings.REPLAY, Settings.CORPUS, Settings.DIR, Settings.SEED)) {
+      System.clearProperty(key);
+    }
+  }
+
+  @Test
+  void everyCodeBlockIsCodeTheBuildRuns() throws IOException {
+    var regions = regions();
+    var blocks = blocks("snippet");
+    assertFalse(blocks.isEmpty(), "no page marks a snippet");
+    for (var block : blocks) {
+      var names = List.of(block.names().split(",\\s*"));
+      var code =
+          names.stream()
+              .map(name -> Objects.requireNonNull(regions.get(name), "no snippet " + name))
+              .collect(Collectors.joining("\n"));
+      assertEquals(code, block.body(), "the page's block " + names);
+    }
+  }
+
+  @Test
+  void everyFailureShownIsWhatTheBuildPrints() throws IOException, ReflectiveOperationException {
+    var blocks = blocks("output");
+    assertFalse(blocks.isEmpty(), "no page marks an output");
+    for (var block : blocks) {
+      var shown = block.body().stripTrailing();
+      var seed = SEED.matcher(shown);
+      assertTrue(seed.find(), "no seed in the header of " + block.names());
+      System.setProperty(Settings.SEED, seed.group("seed"));
+      assertEquals(shown, printed(block.names()), "the page's failure");
+    }
+  }
+
+  /** What the property {@code class#method} prints when it fails. */
+  private static String printed(String property) throws ReflectiveOperationException {
+    var parts = property.split("#", 2);
+    var type = Class.forName(parts[0]);
+    var method = type.getDeclaredMethod(parts[1]);
+    var constructor = type.getDeclaredConstructor();
+    constructor.setAccessible(true);
+    method.setAccessible(true);
+    var test = constructor.newInstance();
+    var thrown = assertThrows(InvocationTargetException.class, () -> method.invoke(test));
+    var failure = assertInstanceOf(PropertyFailure.class, thrown.getCause());
+    return Objects.requireNonNull(failure.getMessage());
+  }
+
+  /** A marked block on a page: its kind, the names after the kind, and the text inside. */
+  private record Block(String kind, String names, String body) {}
+
+  /** Every page's blocks of the kind given, in order. */
+  private static List<Block> blocks(String kind) throws IOException {
+    var found = new ArrayList<Block>();
+    for (var page : files(setting("docs.dir"), ".md")) {
+      var block = BLOCK.matcher(Files.readString(page));
+      while (block.find()) {
+        if (block.group("kind").equals(kind)) {
+          found.add(new Block(kind, block.group("names"), block.group("body")));
+        }
+      }
+    }
+    return found;
+  }
+
+  /** Each snippet in src/docs/java by name, its lines moved left as far as they all go. */
+  private static Map<String, String> regions() throws IOException {
+    var regions = new HashMap<String, String>();
+    for (var source : files(setting("docs.source"), ".java")) {
+      var region = REGION.matcher(Files.readString(source));
+      while (region.find()) {
+        var name = region.group("name");
+        var previous = regions.put(name, region.group("body").stripTrailing().stripIndent() + "\n");
+        assertEquals(null, previous, "two snippets named " + name);
+      }
+    }
+    return regions;
+  }
+
+  private static List<Path> files(Path root, String extension) throws IOException {
+    try (Stream<Path> paths = Files.walk(root)) {
+      return paths.filter(path -> path.toString().endsWith(extension)).sorted().toList();
+    }
+  }
+
+  private static Path setting(String key) {
+    return Path.of(Objects.requireNonNull(System.getProperty(key), key + " isn't set"));
+  }
+}
