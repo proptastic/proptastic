@@ -1,11 +1,21 @@
-# proptastic
+---
+title: proptastic
+description: Property-based testing for Java. Say what must hold for every input, and proptastic finds the input where it doesn't, shrunk to the smallest one.
+template: splash
+hero:
+  tagline: Property-based testing for Java. Say what must hold for every input, and proptastic finds the input where it doesn't, shrunk to the smallest one.
+  actions:
+    - text: A bank account
+      link: /a-bank-account/
+      icon: right-arrow
+---
 
 A test you write by hand checks the inputs you thought of. Bugs live in the ones you didn't.
 
 Say a bank charges one percent on every transfer. This test sends 100 cents, and it passes:
 
-<!-- snippet: an-example-test -->
-```java
+{/* snippet: an-example-test */}
+```java title="BankAccountTest.java"
 @Test
 void aTransferOf100KeepsTheTotal() {
   var bank = new BankWithAFee();
@@ -30,8 +40,8 @@ A property is a rule that should hold for every input, not just one. You say whi
 must be true. proptastic tries many inputs, and when one breaks the rule, it shrinks it to the
 smallest input that still breaks it. That input is the counterexample.
 
-<!-- snippet: sort-keeps-size -->
-```java
+{/* snippet: sort-keeps-size */}
+```java title="SortTest.java"
 @Test
 void sortKeepsSize() {
   forAll(lists(integers()))
@@ -46,6 +56,6 @@ all runs inside a plain JUnit `@Test`.
 
 ## Next
 
-[A bank account](a-bank-account.md) builds one property up in steps, from a single transfer to a
+[A bank account](/a-bank-account/) builds one property up in steps, from a single transfer to a
 rule checked after every operation. On the way it catches the fee bug, and shows what proptastic
 prints when it does.

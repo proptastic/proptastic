@@ -1,4 +1,9 @@
-# A bank account
+---
+title: A bank account
+description: One property built up in four steps, from a single transfer to an invariant checked after every operation, with the failure proptastic prints when it finds a bug.
+---
+
+import { Aside } from '@astrojs/starlight/components';
 
 A bank's tests send 100 cents from alice to bob and check that the total didn't move. They pass.
 The same bank makes a cent out of nothing when alice sends 50, and no test sends 50. This page
@@ -7,8 +12,8 @@ proptastic prints when it finds it, a list of transfers, and a rule checked afte
 
 The bank keeps accounts by name, in cents. A transfer moves money only when the payer has it:
 
-<!-- snippet: transfer -->
-```java
+{/* snippet: transfer */}
+```java title="Bank.java"
 void transfer(String from, String to, long amount) {
   if (balance(from) >= amount) {
     balances.merge(from, -amount, Long::sum);
@@ -25,8 +30,8 @@ Each property below is a method in a JUnit test class, with two static imports:
 Whatever alice and bob have, and whatever alice sends, the bank should hold as much money after the
 transfer as before. That's the property:
 
-<!-- snippet: step-1 -->
-```java
+{/* snippet: step-1 */}
+```java title="BankAccountTest.java"
 @Test
 void aTransferKeepsTheTotal() {
   forAll(balances(), balances(), amounts())
@@ -56,8 +61,8 @@ Read it top to bottom:
 proptastic runs the check many times, with new values each time. `balances()` and `amounts()` are
 *domains*: they say which values can be drawn.
 
-<!-- snippet: balances-and-amounts -->
-```java
+{/* snippet: balances-and-amounts */}
+```java title="BankAccountTest.java"
 static Domain<Long> balances() {
   return longs().atLeast(0).atMost(1_000_000);
 }
@@ -79,8 +84,8 @@ static Domain<Long> amounts() {
 Now the bank charges one percent on each transfer, and keeps the fee in an account of its own,
 `fees`. Here's the change, with a bug in it:
 
-<!-- snippet: transfer-with-a-fee -->
-```java
+{/* snippet: transfer-with-a-fee */}
+```java title="BankWithAFee.java"
 void transfer(String from, String to, long amount) {
   long charged = amount + amount / 100;
   if (balance(from) >= charged) {
@@ -93,8 +98,8 @@ void transfer(String from, String to, long amount) {
 
 Run step 1's property against the new bank:
 
-<!-- snippet: step-2 -->
-```java
+{/* snippet: step-2 */}
+```java title="BankAccountTest.java"
 @Test
 void aTransferWithAFeeKeepsTheTotal() {
   forAll(balances(), balances(), amounts())
@@ -114,7 +119,7 @@ void aTransferWithAFeeKeepsTheTotal() {
 
 It fails with this message:
 
-<!-- output: bank.BankAccountTest#aTransferWithAFeeKeepsTheTotal -->
+{/* output: bank.BankAccountTest#aTransferWithAFeeKeepsTheTotal */}
 ```text
 expected: <50> but was: <51>
 
@@ -143,8 +148,8 @@ Read it:
 The test from the top of the page passes on this bank. At 100 cents the fee is a whole cent, so the
 two roundings agree:
 
-<!-- snippet: an-example-test -->
-```java
+{/* snippet: an-example-test */}
+```java title="BankAccountTest.java"
 @Test
 void aTransferOf100KeepsTheTotal() {
   var bank = new BankWithAFee();
@@ -161,8 +166,8 @@ void aTransferOf100KeepsTheTotal() {
 
 A bank runs one transfer after another. Draw a list of them:
 
-<!-- snippet: step-3 -->
-```java
+{/* snippet: step-3 */}
+```java title="BankAccountTest.java"
 @Test
 void transfersKeepTheTotal() {
   forAll(lists(transfers()).ofSize(atMost(20)))
@@ -184,8 +189,8 @@ void transfersKeepTheTotal() {
 
 A transfer is a record:
 
-<!-- snippet: transfer-record -->
-```java
+{/* snippet: transfer-record */}
+```java title="Transfer.java"
 record Transfer(String from, String to, long amount) implements Operation {
   @Override
   public void applyTo(Bank bank) {
@@ -196,8 +201,8 @@ record Transfer(String from, String to, long amount) implements Operation {
 
 And this is the domain of transfers:
 
-<!-- snippet: transfers -->
-```java
+{/* snippet: transfers */}
+```java title="BankAccountTest.java"
 static Domain<Transfer> transfers() {
   return domain(people(), people(), smallAmounts(), Transfer::new);
 }
@@ -224,15 +229,17 @@ The rule hasn't changed. It's checked once, at the end.
 
 ## 4. A rule after every step
 
-Checking only at the end misses a step that goes wrong and is put right by a later one. So check
-after every step.
+<Aside type="caution" title="What checking at the end can hide">
+A step that breaks the rule, and a later one that puts it right. By the end the rule holds
+again, and the check passes. So check after every step.
+</Aside>
 
 Add deposits and withdrawals too. They change the total on purpose, so "the total doesn't move"
 no longer holds. Pick a rule that holds after every step, whatever ran: no balance goes below zero.
 A rule like that is an *invariant*.
 
-<!-- snippet: step-4 -->
-```java
+{/* snippet: step-4 */}
+```java title="BankAccountTest.java"
 @Test
 void noBalanceGoesBelowZero() {
   forAll(lists(operations()).ofSize(atMost(20)))
@@ -255,20 +262,26 @@ void noBalanceGoesBelowZero() {
 A deposit and a withdrawal are operations, as a transfer is. Each applies itself to the bank, so
 the loop doesn't need to know which kind it has:
 
-<!-- snippet: operation, deposit, withdrawal -->
-```java
+{/* snippet: operation */}
+```java title="Operation.java"
 /** One thing a customer asks the bank to do. */
 sealed interface Operation permits Deposit, Withdrawal, Transfer {
   void applyTo(Bank bank);
 }
+```
 
+{/* snippet: deposit */}
+```java title="Deposit.java"
 record Deposit(String to, long amount) implements Operation {
   @Override
   public void applyTo(Bank bank) {
     bank.deposit(to, amount);
   }
 }
+```
 
+{/* snippet: withdrawal */}
+```java title="Withdrawal.java"
 record Withdrawal(String from, long amount) implements Operation {
   @Override
   public void applyTo(Bank bank) {
@@ -277,8 +290,8 @@ record Withdrawal(String from, long amount) implements Operation {
 }
 ```
 
-<!-- snippet: operations -->
-```java
+{/* snippet: operations */}
+```java title="BankAccountTest.java"
 static Domain<Operation> operations() {
   return oneOf(deposits(), withdrawals(), transfers());
 }
@@ -298,7 +311,7 @@ transfers.
 
 ## Next
 
-- [VOCABULARY.md](../VOCABULARY.md): every word the chain uses, with its bounds and what a failure
-  prints.
-- [The showcase](../src/test/java/showcase/ShowcaseTest.java): a property for each common pattern,
-  round trip to metamorphic.
+- [The vocabulary](https://github.com/proptastic/proptastic/blob/main/VOCABULARY.md): every word
+  the chain uses, with its bounds and what a failure prints.
+- [The showcase](https://github.com/proptastic/proptastic/blob/main/src/test/java/showcase/ShowcaseTest.java):
+  a property for each common pattern, round trip to metamorphic.

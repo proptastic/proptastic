@@ -4,6 +4,8 @@ changelog-preview
 check
 ci
 coverage
+docs
+docs-build
 failing
 fmt
 justfile-check

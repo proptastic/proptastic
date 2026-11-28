@@ -26,16 +26,17 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * The docs show the code the build runs, and the failures it prints. A page marks a code block
- * {@code <!-- snippet: name -->}, the code between {@code // snippet: name} and {@code // end
- * snippet} in src/docs/java, or several names, joined by a blank line. It marks a failure {@code
- * <!-- output: class#method -->}: the method runs with the seed the block's header shows, and must
- * print the block exactly. When a change moves either, run the property and paste what it prints.
+ * The docs show the code the build runs, and the failures it prints. Each page under
+ * docs/src/content/docs marks a code block with an MDX comment just above it. {@code snippet: name}
+ * is the code between {@code // snippet: name} and {@code // end snippet} in src/docs/java, or
+ * several names, joined by a blank line. {@code output: class#method} is a failure: the method runs
+ * with the seed the block's header shows, and must print the block exactly. When a change moves
+ * either, run the property and paste what it prints.
  */
 class DocsTest {
   private static final Pattern BLOCK =
       Pattern.compile(
-          "<!-- (?<kind>snippet|output): (?<names>[^>]+?) -->\\n```(?<language>\\w*)\\n"
+          "\\{/\\* (?<kind>snippet|output): (?<names>[^*]+?) \\*/}\\n```(?<language>\\w*)[^\\n]*\\n"
               + "(?<body>.*?)```",
           Pattern.DOTALL);
 
@@ -110,7 +111,7 @@ class DocsTest {
   /** Every page's blocks of the kind given, in order. */
   private static List<Block> blocks(String kind) throws IOException {
     var found = new ArrayList<Block>();
-    for (var page : files(setting("docs.dir"), ".md")) {
+    for (var page : files(setting("docs.dir"), ".mdx")) {
       var block = BLOCK.matcher(Files.readString(page));
       while (block.find()) {
         if (block.group("kind").equals(kind)) {

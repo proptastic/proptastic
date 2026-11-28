@@ -170,9 +170,9 @@ tasks.test {
     testLogging { showStandardStreams = true }
 }
 
-// The docs' examples (docs/), compiled and run by the build: every claim a page makes is checked
-// by running it. DocsTest holds each page's code blocks to the code here, and each failure a page
-// shows to the failure the property prints.
+// The docs' examples, compiled and run by the build: every claim a page makes is checked by
+// running it. DocsTest holds each page's code blocks (docs/src/content/docs) to the code here,
+// and each failure a page shows to the failure the property prints.
 val docs: SourceSet by sourceSets.creating {
     compileClasspath += sourceSets.main.get().output
     runtimeClasspath += sourceSets.main.get().output
@@ -187,9 +187,9 @@ val docsTest by tasks.registering(Test::class) {
     testClassesDirs = docs.output.classesDirs
     classpath = docs.runtimeClasspath
     useJUnitPlatform { excludeTags("failing") }
-    inputs.dir("docs").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir("docs/src/content").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir("src/docs/java").withPathSensitivity(PathSensitivity.RELATIVE)
-    systemProperty("docs.dir", file("docs").path)
+    systemProperty("docs.dir", file("docs/src/content/docs").path)
     systemProperty("docs.source", file("src/docs/java").path)
     systemProperty(
         "proptastic.dir",
