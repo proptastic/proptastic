@@ -16,6 +16,7 @@ where both have them, so a command learned there works here.
 
 ```sh
 just setup     # once per clone: the commit message hook
+just intro     # what the repository is, how to try it and where things are
 just check     # compile, Error Prone and NullAway, format, Checkstyle, javadoc, tests, and
                # the branch-coverage floor (79%, target 85%)
 just fmt       # format the code
