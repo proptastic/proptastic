@@ -53,7 +53,7 @@ export default defineConfig({
         },
         {
           label: 'Writing properties',
-          items: ['domains'],
+          items: ['domains', 'how-values-are-drawn'],
         },
         {
           label: 'Patterns',

@@ -54,9 +54,9 @@ void aQuantitySplitsIntoTwoLots() {
 }
 ```
 
-proptastic doesn't draw evenly. It draws small values often, and the far end of a range about
-one try in 16, because bugs live at the edges. Here 1 and 10,000 come up far more often than an
-even draw would give them.
+proptastic doesn't draw evenly. It leans to small values and to the far end of a range, because
+bugs live at the edges: here 1 and 10,000 come up far more often than an even draw would give them.
+[How values are drawn](/how-values-are-drawn/) says how often, for every domain.
 
 ## One of a few values
 
@@ -89,9 +89,8 @@ static Domain<String> notes() {
 ```
 
 <Aside title="Strings draw the awkward characters">
-About one character in four is one that text handling gets wrong: a separator such as `|` or
-`,`, a tab or a line break, an emoji, a combining accent, a character that reverses the text
-around it. When a property fails, proptastic swaps them for plain letters wherever the failure
+Strings lean to the characters text handling gets wrong: a separator such as `|` or `,`, a tab or
+a line break, an emoji, a combining accent, a character that reverses the text around it. When a property fails, proptastic swaps them for plain letters wherever the failure
 allows, so what's left is the character that matters.
 </Aside>
 
@@ -116,8 +115,8 @@ static Domain<Map<String, Integer>> holdings() {
 ```
 
 `.ofSize(3)` is exactly three, and `.nonEmpty()` is at least one. Without a size, a collection
-holds 0 to 100 values, about 7 on average. `optionals(…)` draws an `Optional`, empty about one
-time in four.
+holds 0 to 100 values, and usually only a few. `optionals(…)` draws an `Optional`, sometimes
+empty.
 
 ## Change what's drawn: map and filter
 
@@ -143,8 +142,10 @@ void aRoundLotIsAWholeNumberOfHundreds() {
 ```
 
 `.filter(…)` keeps only the values that pass, and draws again for the rest. Both domains above
-draw the same values, but the filter throws away 99 draws in 100 to do it. After 100 rejections in
-a row it gives up on that try. Prefer `.map(…)`, and keep `.filter(…)` for rules that rarely say no.
+draw round lots, but the filter throws most of its draws away to do it, and after 100 rejections
+in a row it gives up on that try. The two don't draw the same mix either:
+[map, filter and flatMap](/how-values-are-drawn/#map-filter-and-flatmap) shows how. Prefer
+`.map(…)`, and keep `.filter(…)` for rules that rarely say no.
 
 ## Records
 
@@ -291,6 +292,7 @@ first, and a failure shrinks toward it.
 
 ## Next
 
-[A bank account](/a-bank-account/) puts these together: a list of operations, each one of three
-kinds, checked after every step. The [patterns](/patterns/) are the kinds of rule worth checking
-on what you draw.
+[How values are drawn](/how-values-are-drawn/) says how often each domain draws what, and how to
+change it. [A bank account](/a-bank-account/) puts these together: a list of operations, each one
+of three kinds, checked after every step. The [patterns](/patterns/) are the kinds of rule worth
+checking on what you draw.
