@@ -214,7 +214,9 @@ A run goes in this order:
 ## Shrinking
 
 When a try fails, proptastic shrinks its choices, not its values: it drops choices and lowers
-them, keeping each change that still fails. Choice 0 is always the simplest value, so a failure
+them, keeping each change that still fails. Every smaller input is then one the domain could have
+drawn ([MacIver and Donaldson, 2020](/references/#maciver-and-donaldson-2020) in the
+references). Choice 0 is always the simplest value, so a failure
 shrinks toward these:
 
 | Domain | Shrinks toward |

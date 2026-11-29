@@ -68,6 +68,10 @@ export default defineConfig({
             'patterns/metamorphic',
           ],
         },
+        {
+          label: 'Background',
+          items: ['references'],
+        },
       ],
     }),
   ],
