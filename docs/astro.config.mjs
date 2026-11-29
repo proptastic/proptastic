@@ -55,6 +55,10 @@ export default defineConfig({
           label: 'Writing properties',
           items: ['domains'],
         },
+        {
+          label: 'Patterns',
+          items: ['patterns/round-trip'],
+        },
       ],
     }),
   ],
