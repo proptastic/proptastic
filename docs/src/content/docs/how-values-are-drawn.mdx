@@ -4,6 +4,7 @@ description: How often each domain draws each kind of value, how to change it, a
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import InputSpace from '../../components/InputSpace.astro';
 
 A passing property has checked the values it drew, and no others. If you know how proptastic
 picks them, you know what a pass is worth: which values were checked often, which hardly ever,
@@ -25,6 +26,12 @@ first of a list of values, an empty list. A random try draws each choice like th
 
 So small choices come up most, and the largest one try in 16. Bugs live at the edges, and this
 is how proptastic gets to them. The shares below all follow from it.
+
+Here are a hundred inputs of two numbers drawn by this rule, the smallest values at the bottom
+left. They crowd that corner, and line the top and right edges, where each number is at its
+largest:
+
+<InputSpace panels={['properties']} />
 
 ## Numbers
 

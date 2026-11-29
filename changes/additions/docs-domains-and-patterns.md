@@ -5,4 +5,6 @@
   trip, idempotence, invariant, commutativity, conservation, compare with a reference and
   metamorphic) gives the problem it solves, a short example, the failure proptastic prints, and
   when to reach for it. The build runs every example, checks each failure shown, and measures
-  each share the drawing page states.
+  each share the drawing page states. The overview pictures the inputs as a grid, and what example
+  tests, properties and proofs each check of it; a references page lists the papers behind the
+  patterns and shrinking.
