@@ -6,6 +6,7 @@ ci
 coverage
 failing
 fmt
+intro
 justfile-check
 lint
 lock
