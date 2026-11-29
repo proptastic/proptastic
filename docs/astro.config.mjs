@@ -51,6 +51,10 @@ export default defineConfig({
           label: 'Getting started',
           items: [{ label: 'Overview', link: '/' }, 'a-bank-account'],
         },
+        {
+          label: 'Writing properties',
+          items: ['domains'],
+        },
       ],
     }),
   ],
