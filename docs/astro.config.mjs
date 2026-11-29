@@ -64,6 +64,7 @@ export default defineConfig({
             'patterns/commutativity',
             'patterns/conservation',
             'patterns/compare-with-a-reference',
+            'patterns/metamorphic',
           ],
         },
       ],
