@@ -13,7 +13,7 @@ Idempotence checks that doing it twice is the same as doing it once.
 A sign-up form tidies the names people type: no spaces at either end, and one space between words.
 
 {/* snippet: tidy */}
-```java title="Names.java"
+```java title="Names.java" '"  "'
 /** The name without spaces at either end, and one space between words. */
 static String tidy(String name) {
   return name.strip().replace("  ", " ");
@@ -62,10 +62,11 @@ tidyingTwiceIsTidyingOnce failed after 12 tries (seed 0xeeb3afada5ff4021)
                   rerun: PROPTASTIC_SEED=0xeeb3afada5ff4021 ./gradlew test --tests 'IdempotenceTest.tidyingTwiceIsTidyingOnce'
 ```
 
-`replace("  ", " ")` turns each pair of spaces into one, in a single pass. Three spaces hold one
-pair and one left over, so they become two. Tidying again makes them one. Two spaces, the case
-anyone would test, comes out right the first time. A fix replaces every run of spaces at once:
-`replaceAll(" +", " ")`.
+`tidy` calls `replace` with two spaces, marked above, and one space. It turns each pair of
+spaces into one space, in a single pass. Three spaces hold one pair and one left over, so they
+become two. Tidying again makes them one. Two spaces, the case anyone would test, comes out
+right the first time. A fix replaces every run of spaces at once: `replaceAll(" +", " ")`, a
+space and a plus.
 
 The expected value comes first in `assertEquals`, so the message reads "expected" for the name
 tidied once, and "was" for the name tidied twice.
