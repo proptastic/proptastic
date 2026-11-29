@@ -25,6 +25,24 @@ export default defineConfig({
         '@fontsource/jetbrains-mono/700.css',
         './src/styles/theme.css',
       ],
+      // Code in Rosé Pine, whose rose and gold sit with the pomegranate, inside Starlight's frames
+      // (so their grounds and borders are the site's warm greys). A marked line or span takes a
+      // faint seed pink, edged in the accent; an inserted line the leaf's sage and a deleted one
+      // the danger aside's vermilion, so a deletion doesn't read as a mark. Expressive Code lifts
+      // any token below 5.5:1 on its ground.
+      expressiveCode: {
+        themes: ['rose-pine', 'rose-pine-dawn'],
+        useStarlightUiThemeColors: true,
+        styleOverrides: { textMarkers: { insHue: '120', delHue: '50' } },
+        customizeTheme: (theme) => {
+          theme.styleOverrides.textMarkers = {
+            ...theme.styleOverrides.textMarkers,
+            markBackground: 'color-mix(in srgb, var(--sl-color-accent-low), transparent 40%)',
+            markBorderColor: 'var(--sl-color-accent)',
+          };
+          return theme;
+        },
+      },
       // Every link between pages, and to a heading on one, goes somewhere: the build fails
       // otherwise.
       plugins: [starlightLinksValidator()],

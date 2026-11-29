@@ -1,36 +1,88 @@
-/* The family's look, as mutastic's docs have it: its fonts and its colours, at docs sizes. Green
-   carries links and accents; warnings use a darker red, which reads on the ground. */
+/* The family's fonts, as mutastic's docs have them, in proptastic's own colours: the pomegranate's.
+   Its garnet red carries links, the current page and buttons, and nothing larger; a seed pink
+   tints what's highlighted. The greys are warm, so the red sits in them, and the grounds stay near
+   neutral: a warm near-black, a warm off-white. Every pair of text and ground is at least 4.5:1 in
+   both themes, and links keep Starlight's underline, so they don't rely on colour alone. */
 :root {
   --sl-font: 'Bricolage Grotesque Variable', 'Helvetica Neue', Arial, sans-serif;
   --sl-font-mono: 'JetBrains Mono', ui-monospace, monospace;
-  --sl-color-accent-low: #1f3a22;
-  --sl-color-accent: #6cc070;
-  --sl-color-accent-high: #c8e6c2;
-  --sl-color-white: #f3f6f0;
-  --sl-color-gray-1: #e6ece5;
-  --sl-color-gray-2: #c8d3cb;
-  --sl-color-gray-3: #9aa99f;
-  --sl-color-gray-4: #6b7a70;
-  --sl-color-gray-5: #3a473e;
-  --sl-color-gray-6: #243029;
-  --sl-color-black: #0c100e;
-  --sl-color-red: #ff8a85;
+  /* Dark: the ground is the rind's shadow, links the seeds. */
+  --sl-color-accent-low: #4a1d27;
+  --sl-color-accent: #c4344f;
+  --sl-color-accent-high: #f4a7b3;
+  --sl-color-white: #f8f5f2;
+  --sl-color-gray-1: #ebe6e2;
+  --sl-color-gray-2: #d2cac5;
+  --sl-color-gray-3: #a1958f;
+  --sl-color-gray-4: #6f6562;
+  --sl-color-gray-5: #3a3331;
+  --sl-color-gray-6: #221d1c;
+  --sl-color-black: #151211;
+
+  /* The asides, each its own hue, none of them the accent's: a slate blue note, a leaf-sage tip,
+     an ochre caution, and a vermilion danger, more orange than the garnet so it can't pass for a
+     link. Each has its icon and title too. */
+  --sl-color-blue-low: #1c2633;
+  --sl-color-blue: #6f9bd1;
+  --sl-color-blue-high: #bcd3ef;
+  --sl-color-green-low: #232a1b;
+  --sl-color-green: #8fa36a;
+  --sl-color-green-high: #cbd7b1;
+  --sl-color-orange-low: #352914;
+  --sl-color-orange: #d9a441;
+  --sl-color-orange-high: #f0d39a;
+  --sl-color-red-low: #3d1c12;
+  --sl-color-red: #e8643f;
+  --sl-color-red-high: #f8bba6;
 }
 
 :root[data-theme='light'] {
-  --sl-color-accent-low: #e6ede1;
-  --sl-color-accent: #2e7d32;
-  --sl-color-accent-high: #1f5a23;
-  --sl-color-white: #16201a;
-  --sl-color-gray-1: #24302a;
-  --sl-color-gray-2: #3b473f;
-  --sl-color-gray-3: #5a675d;
-  --sl-color-gray-4: #8a998e;
-  --sl-color-gray-5: #c7d6c1;
-  --sl-color-gray-6: #e6ede1;
-  --sl-color-gray-7: #eef2ea;
-  --sl-color-black: #f3f6f0;
-  --sl-color-red: #b8302f;
+  /* Light: the rind's garnet on a warm off-white, the seed pink behind what's highlighted. */
+  --sl-color-accent-low: #f8e1e5;
+  --sl-color-accent: #9e1b34;
+  --sl-color-accent-high: #6b1022;
+  --sl-color-white: #191413;
+  --sl-color-gray-1: #28211f;
+  --sl-color-gray-2: #3d3532;
+  --sl-color-gray-3: #5f5651;
+  --sl-color-gray-4: #8f8580;
+  --sl-color-gray-5: #d4ccc7;
+  --sl-color-gray-6: #ebe5e1;
+  --sl-color-gray-7: #f4f0ed;
+  --sl-color-black: #fbf9f7;
+
+  --sl-color-blue-low: #e4ecf6;
+  --sl-color-blue: #3b6ea8;
+  --sl-color-blue-high: #1f4a7a;
+  --sl-color-green-low: #eaefdf;
+  --sl-color-green: #5d7136;
+  --sl-color-green-high: #3a4a1c;
+  --sl-color-orange-low: #fbeccc;
+  --sl-color-orange: #a8740f;
+  --sl-color-orange-high: #664405;
+  --sl-color-red-low: #fde5da;
+  --sl-color-red: #c2410c;
+  --sl-color-red-high: #87290a;
+}
+
+/* A tip takes the leaf's sage, not Starlight's purple: the one place the crown's green shows. */
+:root {
+  --sl-badge-tip-border: var(--sl-color-green);
+  --sl-badge-tip-bg: var(--sl-color-green-low);
+}
+:root[data-theme='light'] {
+  --sl-badge-tip-bg: var(--sl-color-green-high);
+}
+.starlight-aside--tip {
+  --sl-color-asides-text-accent: var(--sl-color-green-high);
+  --sl-color-asides-border: var(--sl-color-green);
+  background-color: var(--sl-color-green-low);
+}
+
+/* Selected text takes the seed pink too. */
+::selection {
+  background-color: var(--sl-color-accent-low);
+  color: var(--sl-color-white);
 }
 
 /* Code shows the characters you'd type: JetBrains Mono's ligatures would draw `>=` as one `≥`. */
