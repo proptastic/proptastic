@@ -18,8 +18,8 @@ setup:
 
 # Says what this repository is, how to try it and where things are
 [group('setup')]
-intro:
-    @cat .github/intro.txt
+start-here:
+    @cat .github/start-here.txt
 
 # Compiles and packages the library, without the checks
 [group('build')]
@@ -102,7 +102,7 @@ merge N *body:
     sh .githooks/merge-pr "$@"
 
 # Checks the justfile's format, that its verbs are those .github/just-verbs.txt lists, and that
-# `just intro` names only verbs and paths that are here
+# `just start-here` names only verbs and paths that are here
 [group('ci')]
 [script('bash')]
 justfile-check:
@@ -114,4 +114,4 @@ justfile-check:
       echo "People and agents type them: keep a verb, or say it's gone in the list and the docs." >&2
       exit 1
     fi
-    sh scripts/intro-check.sh "$just"
+    sh scripts/start-here-check.sh "$just"
