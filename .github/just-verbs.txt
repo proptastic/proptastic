@@ -6,11 +6,11 @@ ci
 coverage
 failing
 fmt
-intro
 justfile-check
 lint
 lock
 maven
 merge
 setup
+start-here
 test

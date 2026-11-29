@@ -1,7 +1,7 @@
 #!/bin/sh
-# Tests intro-check.sh, what justfile-check holds `just intro`'s text to, in a repository of its
-# own in a temporary directory. mutastic's copy also tests its run.sh; proptastic has no `just
-# run`. Run it after changing intro-check.sh:
+# Tests start-here-check.sh, what justfile-check holds `just start-here`'s text to, in a repository
+# of its own in a temporary directory. mutastic's copy also tests its run.sh; proptastic has no
+# `just run`. Run it after changing start-here-check.sh:
 # sh scripts/test-just.sh [just]
 here=$(cd "$(dirname "$0")" && pwd) || exit 2
 just=${1:-just}
@@ -17,35 +17,35 @@ fail() {
 
 sample=sample
 mkdir -p "$work/top/scripts" "$work/top/.github" "$work/top/$sample" "$work/top/other"
-cp "$here/intro-check.sh" "$work/top/scripts/"
+cp "$here/start-here-check.sh" "$work/top/scripts/"
 cd "$work/top" || exit 2
 
-# The intro's check, on a justfile with two verbs.
+# The start-here check, on a justfile with two verbs.
 git init -q . && git config user.email test@example.com && git config user.name test
 cat > justfile <<'EOF'
 # Sets up
 setup:
     true
 
-# Prints the intro
-intro:
-    cat .github/intro.txt
+# Prints where to start
+start-here:
+    cat .github/start-here.txt
 EOF
 touch README.md
 
-# checks <expected exit> <case> <intro text>: intro-check.sh passes or fails on the text.
+# checks <expected exit> <case> <text>: start-here-check.sh passes or fails on the text.
 checks() {
   cases=$((cases + 1))
-  printf '%s\n' "$3" > .github/intro.txt
+  printf '%s\n' "$3" > .github/start-here.txt
   git add -A
-  sh scripts/intro-check.sh "$just" > /dev/null 2> "$work/err"
+  sh scripts/start-here-check.sh "$just" > /dev/null 2> "$work/err"
   status=$?
   if [ "$status" != "$1" ]; then
-    fail "intro-check.sh exited $status, not $1, on $2:"
+    fail "start-here-check.sh exited $status, not $1, on $2:"
     sed 's/^/  /' "$work/err" >&2
   fi
 }
-checks 0 "verbs and paths that exist" "Try it: just setup, then just intro.
+checks 0 "verbs and paths that exist" "Try it: just setup, then just start-here.
 Where things are: $sample, other/, scripts/
 Read next: README.md (https://example.com/a/b)
 All verbs: just"
