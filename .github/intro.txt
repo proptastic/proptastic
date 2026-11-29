@@ -1,0 +1,21 @@
+proptastic, property-based testing for Java
+
+A test that checks three examples says nothing of the fourth. proptastic
+draws many inputs inside a plain @Test, and when one fails, shrinks it to
+the smallest that still does. This is the Java edition of one vocabulary
+across Java, Rust and Swift.
+
+Try it:
+  just setup    turn on the commit message hook
+  just test     run the library's tests and properties
+  just failing  the properties that fail on purpose: shrinking, the pin line
+
+Where things are:
+  src/main/java/  the library
+  src/test/java/  its tests and properties
+  sample/         code checked only by properties, for mutastic to run
+  sample-maven/   properties run through Maven's Surefire
+  contract/       the vocabulary, in a form a test checks
+
+Read next: AGENTS.md, VOCABULARY.md
+All verbs: just
