@@ -58,6 +58,7 @@ export default defineConfig({
         {
           label: 'Patterns',
           items: [
+            { label: 'All patterns', link: '/patterns/' },
             'patterns/round-trip',
             'patterns/idempotence',
             'patterns/invariant',
