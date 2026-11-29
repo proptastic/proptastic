@@ -57,7 +57,7 @@ export default defineConfig({
         },
         {
           label: 'Patterns',
-          items: ['patterns/round-trip'],
+          items: ['patterns/round-trip', 'patterns/idempotence'],
         },
       ],
     }),
