@@ -57,7 +57,7 @@ export default defineConfig({
         },
         {
           label: 'Patterns',
-          items: ['patterns/round-trip', 'patterns/idempotence', 'patterns/invariant', 'patterns/commutativity'],
+          items: ['patterns/round-trip', 'patterns/idempotence', 'patterns/invariant', 'patterns/commutativity', 'patterns/conservation'],
         },
       ],
     }),
