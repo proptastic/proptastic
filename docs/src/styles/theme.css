@@ -6,34 +6,51 @@
 :root {
   --sl-font: 'Bricolage Grotesque Variable', 'Helvetica Neue', Arial, sans-serif;
   --sl-font-mono: 'JetBrains Mono', ui-monospace, monospace;
-  /* Dark: the ground is the rind's shadow, links the seeds. */
-  --sl-color-accent-low: #4a1d27;
-  --sl-color-accent: #c4344f;
-  --sl-color-accent-high: #f4a7b3;
-  --sl-color-white: #f8f5f2;
-  --sl-color-gray-1: #ebe6e2;
-  --sl-color-gray-2: #d2cac5;
-  --sl-color-gray-3: #a1958f;
-  --sl-color-gray-4: #6f6562;
-  --sl-color-gray-5: #3a3331;
-  --sl-color-gray-6: #221d1c;
-  --sl-color-black: #151211;
+  /* Dark: a near-black with only a hint of warmth, the sidebar a step lifted. Links are a
+     pomegranate rose; the current page and the button are filled with garnet, under light text. */
+  --sl-color-accent-low: #5c1f2d;
+  --sl-color-accent: #b23a52;
+  --sl-color-accent-high: #e8909f;
+  --sl-color-white: #f7f5f4;
+  --sl-color-gray-1: #ebe7e6;
+  --sl-color-gray-2: #d4cecd;
+  --sl-color-gray-3: #a29b9c;
+  --sl-color-gray-4: #6b6466;
+  --sl-color-gray-5: #353031;
+  --sl-color-gray-6: #1d1a1b;
+  --sl-color-black: #141213;
 
   /* The asides, each its own hue, none of them the accent's: a slate blue note, a leaf-sage tip,
      an ochre caution, and a vermilion danger, more orange than the garnet so it can't pass for a
-     link. Each has its icon and title too. */
-  --sl-color-blue-low: #1c2633;
+     link. Each has its icon and title too. In dark their grounds are only a tint (13% of the
+     border's colour over the page), so the border and icon carry the hue. */
+  --sl-color-blue-low: #20242c;
   --sl-color-blue: #6f9bd1;
   --sl-color-blue-high: #bcd3ef;
-  --sl-color-green-low: #232a1b;
+  --sl-color-green-low: #24251e;
   --sl-color-green: #8fa36a;
   --sl-color-green-high: #cbd7b1;
-  --sl-color-orange-low: #352914;
+  --sl-color-orange-low: #2e2519;
   --sl-color-orange: #d9a441;
   --sl-color-orange-high: #f0d39a;
-  --sl-color-red-low: #3d1c12;
+  --sl-color-red-low: #301d19;
   --sl-color-red: #e8643f;
   --sl-color-red-high: #f8bba6;
+}
+
+/* In dark, Starlight fills the current page and the button with the link colour under dark text,
+   which is loud in a rose. They take a garnet fill under light text instead. */
+:root:not([data-theme='light']) .sidebar-content [aria-current='page'],
+:root:not([data-theme='light']) .sidebar-content [aria-current='page']:hover,
+:root:not([data-theme='light']) .sidebar-content [aria-current='page']:focus {
+  color: var(--sl-color-white);
+  background-color: var(--sl-color-accent-low);
+}
+:root:not([data-theme='light']) .sl-link-button.primary,
+:root:not([data-theme='light']) .sl-link-button.primary:hover {
+  color: var(--sl-color-white);
+  background: #8c2a3f;
+  border-color: var(--sl-color-accent);
 }
 
 :root[data-theme='light'] {
