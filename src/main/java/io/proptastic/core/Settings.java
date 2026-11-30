@@ -3,33 +3,15 @@ package io.proptastic.core;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
-import org.jspecify.annotations.Nullable;
 
 /**
  * How a property runs, read from outside as each property starts, so a runner such as mutastic can
- * change them between runs in one JVM.
- *
- * <ul>
- *   <li>{@code proptastic.seed}, else the environment's {@code PROPTASTIC_SEED}: the seed, {@code
- *       0x} and hex digits as failures print it, unless the chain says {@code .seed(n)}; otherwise
- *       a fresh one each run. A bare number is refused, never guessed at;
- *   <li>{@code proptastic.tries}: tries per property, over each {@code .tries(n)};
- *   <li>{@code proptastic.shrink}: {@code false} reports the first counterexample as found;
- *   <li>{@code proptastic.replay}: {@code false} neither replays nor saves failures;
- *   <li>{@code proptastic.dir}: where failures are saved, {@code build/proptastic} by default
- *       ({@code target/proptastic} in a Maven project);
- *   <li>{@code proptastic.corpus}: the corpus directory, {@code .proptastic/corpus} by default, or
- *       {@code off}. Its entries replay before the random tries ({@link Corpus});
- *   <li>{@code proptastic.corpus.record}: {@code true} adds each failing input to the corpus, as
- *       mutastic asks on a mutant's run;
- *   <li>{@code proptastic.budget}: the time a property may spend trying, {@code 500ms}, {@code 2s},
- *       {@code 1m} or {@code PT2S}. When it runs out the property passes, with a note;
- *   <li>{@code proptastic.profile}, else {@code PROPTASTIC_PROFILE}: {@code local} (the default),
- *       {@code pr} or {@code nightly} ({@link Profile}).
- * </ul>
+ * change them between runs in one JVM. Each is a {@link Setting}: a system property, else its
+ * environment variable.
  *
  * @param tries how many tries the property makes, corpus entries included unless {@code
  *     corpusCounts} is false
@@ -69,16 +51,16 @@ public record Settings(
     NIGHTLY
   }
 
-  public static final String CORPUS = "proptastic.corpus";
-  public static final String RECORD = "proptastic.corpus.record";
-  public static final String BUDGET = "proptastic.budget";
-  public static final String PROFILE = "proptastic.profile";
-  public static final String PROFILE_ENV = "PROPTASTIC_PROFILE";
+  public static final String CORPUS = Setting.CORPUS.property();
+  public static final String RECORD = Setting.CORPUS_RECORD.property();
+  public static final String BUDGET = Setting.BUDGET.property();
+  public static final String PROFILE = Setting.PROFILE.property();
+  public static final String PROFILE_ENV = Setting.PROFILE.env();
 
   /** A measuring aid: one tab-separated line per property run is appended to this file. */
-  public static final String LOG = "proptastic.log";
+  public static final String LOG = Setting.LOG.property();
 
-  public static final String LOG_ENV = "PROPTASTIC_LOG";
+  public static final String LOG_ENV = Setting.LOG.env();
 
   /** The corpus directory unless {@code proptastic.corpus} says otherwise. */
   public static final Path CORPUS_BY_DEFAULT = Path.of(".proptastic", "corpus");
@@ -92,29 +74,27 @@ public record Settings(
   public static final int NIGHTLY_FACTOR = 10;
 
   /** A measuring aid: the file a mutant's run appends each corpus entry's outcome to. */
-  public static final String MATRIX = "proptastic.corpus.matrix";
+  public static final String MATRIX = Setting.CORPUS_MATRIX.property();
 
   /** The mutant a run is against, as mutastic names it, for {@link #MATRIX}. */
-  public static final String MUTANT = "proptastic.mutant";
+  public static final String MUTANT = Setting.MUTANT.property();
 
   /** The file {@link #MATRIX} names, if it names one. */
   public static Optional<Path> matrix() {
-    var said = System.getProperty(MATRIX);
-    return said == null || said.isBlank() ? Optional.empty() : Optional.of(Path.of(said.strip()));
+    return Optional.ofNullable(Setting.CORPUS_MATRIX.value()).map(Path::of);
   }
 
   /** The mutant {@link #MUTANT} names, if it names one. */
   public static Optional<String> mutant() {
-    var said = System.getProperty(MUTANT);
-    return said == null || said.isBlank() ? Optional.empty() : Optional.of(said.strip());
+    return Optional.ofNullable(Setting.MUTANT.value());
   }
 
-  public static final String SEED = "proptastic.seed";
-  public static final String SEED_ENV = "PROPTASTIC_SEED";
-  public static final String TRIES = "proptastic.tries";
-  public static final String SHRINK = "proptastic.shrink";
-  public static final String REPLAY = "proptastic.replay";
-  public static final String DIR = "proptastic.dir";
+  public static final String SEED = Setting.SEED.property();
+  public static final String SEED_ENV = Setting.SEED.env();
+  public static final String TRIES = Setting.TRIES.property();
+  public static final String SHRINK = Setting.SHRINK.property();
+  public static final String REPLAY = Setting.REPLAY.property();
+  public static final String DIR = Setting.DIR.property();
 
   /** Tries per property unless the chain or {@code proptastic.tries} says otherwise. */
   public static final int TRIES_BY_DEFAULT = 100;
@@ -127,8 +107,14 @@ public record Settings(
    * host's command for this test, for an error's suggested line.
    */
   public static Settings fromSystem(int tries, OptionalLong seed, Optional<String> command) {
-    var profile = outsideProfile();
-    var outside = outsideTries();
+    return from(tries, seed, command, System.getenv());
+  }
+
+  /** {@link #fromSystem}, with {@code environment} in place of the process's. */
+  static Settings from(
+      int tries, OptionalLong seed, Optional<String> command, Map<String, String> environment) {
+    var profile = outsideProfile(environment);
+    var outside = outsideTries(environment);
     int counted =
         switch (profile) {
           case LOCAL -> outside.orElse(tries);
@@ -136,45 +122,37 @@ public record Settings(
           case NIGHTLY -> outside.orElse(tries * NIGHTLY_FACTOR);
         };
     return new Settings(
-        seed.isPresent() ? seed : outsideSeed(command),
+        seed.isPresent() ? seed : outsideSeed(command, environment),
         counted,
-        !"false".equals(System.getProperty(SHRINK)),
-        !"false".equals(System.getProperty(REPLAY)),
-        defaultDir(),
+        !"false".equals(Setting.SHRINK.value(environment)),
+        !"false".equals(Setting.REPLAY.value(environment)),
+        defaultDir(environment),
         SHRINK_BUDGET,
         profile,
-        outsideCorpus(),
+        outsideCorpus(environment),
         profile != Profile.PR,
-        outsideRecord(profile),
-        outsideBudget(),
-        Optional.ofNullable(said(LOG, LOG_ENV)).map(Path::of));
+        outsideRecord(profile, environment),
+        outsideBudget(environment),
+        Optional.ofNullable(Setting.LOG.value(environment)).map(Path::of));
   }
 
   /** The tries {@code proptastic.tries} sets, over every chain's own. */
-  private static OptionalInt outsideTries() {
-    var override = System.getProperty(TRIES);
-    return override == null || override.isBlank()
-        ? OptionalInt.empty()
-        : OptionalInt.of(Integer.parseInt(override.strip()));
+  private static OptionalInt outsideTries(Map<String, String> environment) {
+    var override = Setting.TRIES.value(environment);
+    return override == null ? OptionalInt.empty() : OptionalInt.of(Integer.parseInt(override));
   }
 
-  /** Whether failures go into the corpus: as {@code proptastic.record} says, else nightly only. */
-  private static boolean outsideRecord(Profile profile) {
-    var record = System.getProperty(RECORD);
-    return record == null ? profile == Profile.NIGHTLY : "true".equals(record.strip());
+  /**
+   * Whether failures go into the corpus: as {@code proptastic.corpus.record} says, else nightly
+   * only.
+   */
+  private static boolean outsideRecord(Profile profile, Map<String, String> environment) {
+    var record = Setting.CORPUS_RECORD.value(environment);
+    return record == null ? profile == Profile.NIGHTLY : "true".equals(record);
   }
 
-  /** A system property, else an environment variable; null if neither is set. */
-  private static @Nullable String said(String property, String env) {
-    var said = System.getProperty(property);
-    if (said == null || said.isBlank()) {
-      said = System.getenv(env);
-    }
-    return said == null || said.isBlank() ? null : said.strip();
-  }
-
-  private static Profile outsideProfile() {
-    var said = said(PROFILE, PROFILE_ENV);
+  private static Profile outsideProfile(Map<String, String> environment) {
+    var said = Setting.PROFILE.value(environment);
     if (said == null) {
       return Profile.LOCAL;
     }
@@ -188,26 +166,22 @@ public record Settings(
     }
   }
 
-  private static Optional<Path> outsideCorpus() {
-    var said = System.getProperty(CORPUS);
-    if (said == null || said.isBlank()) {
+  private static Optional<Path> outsideCorpus(Map<String, String> environment) {
+    var said = Setting.CORPUS.value(environment);
+    if (said == null) {
       return Optional.of(CORPUS_BY_DEFAULT);
     }
-    return switch (said.strip().toLowerCase(java.util.Locale.ROOT)) {
+    return switch (said.toLowerCase(java.util.Locale.ROOT)) {
       case "off", "false", "none" -> Optional.empty();
-      default -> Optional.of(Path.of(said.strip()));
+      default -> Optional.of(Path.of(said));
     };
   }
 
   private static final java.util.regex.Pattern DURATION =
       java.util.regex.Pattern.compile("(?<amount>[0-9]+)(?<unit>ms|s|m|h)");
 
-  private static Optional<Duration> outsideBudget() {
-    var said = System.getProperty(BUDGET);
-    if (said == null || said.isBlank()) {
-      return Optional.empty();
-    }
-    return Optional.of(parseDuration(said.strip()));
+  private static Optional<Duration> outsideBudget(Map<String, String> environment) {
+    return Optional.ofNullable(Setting.BUDGET.value(environment)).map(Settings::parseDuration);
   }
 
   /** {@code 500ms}, {@code 2s}, {@code 1m}, {@code 1h}, or ISO-8601's {@code PT2S}. */
@@ -238,20 +212,16 @@ public record Settings(
     return ms % 1000 == 0 ? ms / 1000 + "s" : ms + "ms";
   }
 
-  private static OptionalLong outsideSeed(Optional<String> command) {
-    var said = System.getProperty(SEED);
-    var where = SEED;
-    if (said == null || said.isBlank()) {
-      said = System.getenv(SEED_ENV);
-      where = SEED_ENV;
-    }
-    if (said == null || said.isBlank()) {
+  private static OptionalLong outsideSeed(
+      Optional<String> command, Map<String, String> environment) {
+    var said = Setting.SEED.value(environment);
+    if (said == null) {
       return OptionalLong.empty();
     }
     try {
       return OptionalLong.of(parseSeed(said));
     } catch (NumberFormatException e) {
-      throw new IllegalArgumentException(badSeed(where, said.strip(), command), e);
+      throw new IllegalArgumentException(badSeed(Setting.SEED.where(), said, command), e);
     }
   }
 
@@ -278,7 +248,7 @@ public record Settings(
     var line = SEED_ENV + "=" + fix + command.map(known -> " " + known).orElse("");
     var out = new StringBuilder();
     out.append("proptastic: ")
-        .append(where.equals(SEED_ENV) ? SEED_ENV : "the system property " + SEED)
+        .append(where)
         .append(" is ")
         .append(said.isEmpty() ? "empty" : said)
         .append(", which isn't a seed. Seeds are 0x and hex digits, as failures print them.\n  ")
@@ -303,8 +273,8 @@ public record Settings(
     return hex(seed) + (seed >= 0 && seed <= Integer.MAX_VALUE ? "" : "L");
   }
 
-  private static Path defaultDir() {
-    var said = System.getProperty(DIR);
+  private static Path defaultDir(Map<String, String> environment) {
+    var said = Setting.DIR.value(environment);
     if (said != null) {
       return Path.of(said);
     }

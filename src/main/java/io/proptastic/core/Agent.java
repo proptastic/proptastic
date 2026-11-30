@@ -1,6 +1,7 @@
 package io.proptastic.core;
 
 import java.security.SecureRandom;
+import java.util.Map;
 
 /**
  * The failure as a coding agent reads it, when {@code PROPTASTIC_AGENT=1} (or {@code
@@ -11,8 +12,8 @@ import java.security.SecureRandom;
 public final class Agent {
   private Agent() {}
 
-  public static final String SETTING = "proptastic.agent";
-  public static final String ENV = "PROPTASTIC_AGENT";
+  public static final String SETTING = Setting.AGENT.property();
+  public static final String ENV = Setting.AGENT.env();
 
   static final String RULES =
       "rules: fix the code, or the property if the property is wrong, and tell the person which;"
@@ -22,7 +23,12 @@ public final class Agent {
   private static final SecureRandom RANDOM = new SecureRandom();
 
   public static boolean on() {
-    var said = System.getProperty(SETTING, System.getenv(ENV));
+    return on(System.getenv());
+  }
+
+  /** {@link #on()}, with {@code environment} in place of the process's. */
+  static boolean on(Map<String, String> environment) {
+    var said = Setting.AGENT.value(environment);
     return said != null
         && (said.equals("1") || said.equalsIgnoreCase("true") || said.equalsIgnoreCase("on"));
   }

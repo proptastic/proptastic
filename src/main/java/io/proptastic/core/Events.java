@@ -19,7 +19,17 @@ public final class Events {
   private Events() {}
 
   public static final String SCHEMA = "proptastic.events/v1";
-  public static final String SETTING = "proptastic.events";
+  public static final String SETTING = Setting.EVENTS.property();
+
+  /** Whether events and the manifest are written: unless {@code proptastic.events} is false. */
+  public static boolean on() {
+    return on(System.getenv());
+  }
+
+  /** {@link #on()}, with {@code environment} in place of the process's. */
+  static boolean on(Map<String, String> environment) {
+    return !"false".equals(Setting.EVENTS.value(environment));
+  }
 
   /** An event's fields in order; values are strings, numbers, booleans, lists, maps or null. */
   public static Map<String, Object> event(String reason, String property) {
@@ -33,7 +43,7 @@ public final class Events {
 
   /** Writes {@code event} for {@code id}; a write that fails never fails the test. */
   public static void write(Path dir, String id, Map<String, Object> event) {
-    if ("false".equals(System.getProperty(SETTING))) {
+    if (!on()) {
       return;
     }
     try {
