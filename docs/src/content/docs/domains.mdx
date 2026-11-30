@@ -190,11 +190,11 @@ It fails:
 
 {/* output: domains.DomainsTest#aTradesValueIsItsQuantityTimesItsPrice */}
 ```text
-expected: <2147484760> but was: <-2147482536>
+expected: <2147484480> but was: <-2147482816>
 
-aTradesValueIsItsQuantityTimesItsPrice failed after 6 tries (seed 0xb6fa8422087bd6db)
-  shrunk counterexample: trade = new Trade("AAPL", Side.BUY, 5864, 366215)
-                 pin it: .example(new Trade("AAPL", Side.BUY, 5864, 366215))
+aTradesValueIsItsQuantityTimesItsPrice failed after 2 tries (seed 0xb6fa8422087bd6db)
+  shrunk counterexample: trade = new Trade("AAPL", Side.BUY, 2148, 999760)
+                 pin it: .example(new Trade("AAPL", Side.BUY, 2148, 999760))
                   rerun: PROPTASTIC_SEED=0xb6fa8422087bd6db ./gradlew test --tests 'DomainsTest.aTradesValueIsItsQuantityTimesItsPrice'
 ```
 
@@ -289,6 +289,44 @@ void anOrderNamesItsSymbol() {
 
 Like `elements(…)`, `oneOf(…)` counts its first choice as the simplest. Put the plainest kind
 first, and a failure shrinks toward it.
+
+`any(…)` does the same from the type. A sealed interface or class is a `oneOf(…)` of the subtypes it
+permits, in the order it permits them, and each record is drawn component by component. From
+Kotlin, a `data class` is drawn the same way, through its primary constructor, an `object` is its
+one instance, and a `sealed class` or `sealed interface` is its subtypes:
+
+{/* snippet: any-order */}
+```java title="DomainsTest.java"
+@Test
+void anyOrderNamesItsSymbol() {
+  forAll(any(Order.class)).check(order -> assertThat(order.describe()).contains(order.symbol()));
+}
+```
+
+It draws each component as `any(…)` of its type would: any `String`, any `int`, negative ones and
+all. Where the values matter, give a component its own domain with `.with(…)`, naming it by its
+accessor:
+
+{/* snippet: any-trades */}
+```java title="DomainsTest.java"
+static Domain<Trade> anyTrades() {
+  return any(Trade.class)
+      .with(Trade::symbol, symbols())
+      .with(Trade::quantity, quantities())
+      .with(Trade::priceInCents, pricesInCents());
+}
+```
+
+This draws what `trades()` draws, the side from its enum. `.with(…)` reaches its record wherever
+it's drawn, however deep: `any(Order.class).with(Line::quantity, quantities())` bounds every line
+of every order. Naming a component the type never holds is refused, so a typo can't pass
+unnoticed.
+
+A type can hold itself: `record Add(Expr left, Expr right) implements Expr`, or a `Tree` with a
+`List<Tree>` of children. `any(…)` draws them too, and every draw ends: a few levels down, a sealed
+type draws only the subtypes that don't hold it again, and a list of it draws a quarter as many at
+each level. A record that holds itself with no way to stop, `record Loop(Loop next)`, is refused
+with what to change.
 
 ## Next
 

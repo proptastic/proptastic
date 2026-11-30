@@ -84,14 +84,16 @@ public final class Proptastic {
     return new LongDomain(Long.MIN_VALUE, Long.MAX_VALUE);
   }
 
-  /** Every finite {@code double}. */
+  /**
+   * Every {@code double}, {@code NaN} and the infinities among them; {@code .finite()} drops those.
+   */
   public static DoubleDomain doubles() {
-    return new DoubleDomain(-Double.MAX_VALUE, Double.MAX_VALUE);
+    return DoubleDomain.all();
   }
 
-  /** {@code false}, then {@code true}. */
+  /** {@code false}, then {@code true}, each as likely. */
   public static Domain<Boolean> booleans() {
-    return Domain.of("booleans", source -> source.choice(1) == 1);
+    return Domain.of("booleans", source -> source.flag(0.5));
   }
 
   /** Strings of any code points; {@code .ofLength(…)} bounds them. */
@@ -100,16 +102,20 @@ public final class Proptastic {
   }
 
   public static <T> ListDomain<T> lists(Domain<T> elements) {
-    return new ListDomain<>(Objects.requireNonNull(elements), 0, SizedDomain.MAX);
+    return new ListDomain<>(Objects.requireNonNull(elements), 0, SizedDomain.MAX, Double.NaN);
   }
 
   public static <T> SetDomain<T> sets(Domain<T> elements) {
-    return new SetDomain<>(Objects.requireNonNull(elements), 0, SizedDomain.MAX);
+    return new SetDomain<>(Objects.requireNonNull(elements), 0, SizedDomain.MAX, Double.NaN);
   }
 
   public static <K, V> MapDomain<K, V> maps(Domain<K> keys, Domain<V> values) {
     return new MapDomain<>(
-        Objects.requireNonNull(keys), Objects.requireNonNull(values), 0, SizedDomain.MAX);
+        Objects.requireNonNull(keys),
+        Objects.requireNonNull(values),
+        0,
+        SizedDomain.MAX,
+        Double.NaN);
   }
 
   /** Empty first, then a value. */
@@ -131,7 +137,10 @@ public final class Proptastic {
     return elements(each);
   }
 
-  /** One of {@code values}, the first the simplest. */
+  /**
+   * One of {@code values}, each as likely, so a value given twice is drawn twice as often; the
+   * first the simplest.
+   */
   public static <T> Domain<T> elements(Collection<? extends T> values) {
     List<T> copy = List.copyOf(values);
     if (copy.isEmpty()) {
@@ -139,10 +148,13 @@ public final class Proptastic {
     }
     return Domain.of(
         "elements(" + copy.size() + ":" + Integer.toHexString(copy.toString().hashCode()) + ")",
-        source -> copy.get((int) source.choice(copy.size() - 1)));
+        source -> copy.get((int) source.even(copy.size() - 1)));
   }
 
-  /** A value from one of {@code domains}, the first the simplest. */
+  /**
+   * A value from one of {@code domains}, each as likely unless {@linkplain #weighted weighted}; the
+   * first the simplest.
+   */
   @SafeVarargs
   public static <T> Domain<T> oneOf(Domain<? extends T>... domains) {
     // Read one by one, as in elements(T...).
@@ -154,9 +166,34 @@ public final class Proptastic {
     if (copy.isEmpty()) {
       throw new IllegalArgumentException("oneOf() needs at least one domain");
     }
+    long[] upTo = new long[copy.size()];
+    long total = 0;
+    for (int at = 0; at < copy.size(); at++) {
+      total += Weighted.of(copy.get(at));
+      upTo[at] = total;
+    }
+    long whole = total;
     return Domain.of(
         "oneOf(" + String.join(",", copy.stream().map(Domain::shape).toList()) + ")",
-        source -> source.draw(copy.get((int) source.choice(copy.size() - 1))));
+        source -> source.draw(copy.get(part(upTo, source.even(whole - 1)))));
+  }
+
+  /** Which part a pick in {@code [0, total)} falls in, by each part's running total of weight. */
+  private static int part(long[] upTo, long pick) {
+    int at = 0;
+    while (pick >= upTo[at]) {
+      at++;
+    }
+    return at;
+  }
+
+  /**
+   * {@code domain}, weighing {@code weight} in a {@link #oneOf}: {@code oneOf(weighted(3,
+   * elements(BUY)), elements(SELL))} draws {@code BUY} three times in four. A part without a weight
+   * weighs 1. The first part is still the simplest, what a failure shrinks to.
+   */
+  public static <T> Domain<T> weighted(int weight, Domain<T> domain) {
+    return new Weighted<>(weight, Objects.requireNonNull(domain));
   }
 
   // ---- your own domains, named: draw each value from the source
@@ -305,10 +342,11 @@ public final class Proptastic {
   }
 
   /**
-   * A domain found from the type: primitives, strings, enums, and records component by component.
+   * A domain found from the type: primitives, strings, enums, records component by component, and
+   * sealed types as one of the subtypes they permit. {@code .with(Trade::quantity, …)} gives a
+   * component a domain of its own.
    */
-  @SuppressWarnings("unchecked")
-  public static <T> Domain<T> any(Class<T> type) {
-    return (Domain<T>) ByType.of(type);
+  public static <T> AnyDomain<T> any(Class<T> type) {
+    return new AnyDomain<>(Objects.requireNonNull(type));
   }
 }

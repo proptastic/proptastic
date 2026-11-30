@@ -10,19 +10,19 @@ import java.util.Set;
 public final class SetDomain<T> extends SizedDomain<Set<T>, SetDomain<T>> {
   private final Domain<T> element;
 
-  SetDomain(Domain<T> element, int min, int max) {
-    super(min, max);
+  SetDomain(Domain<T> element, int min, int max, double average) {
+    super(min, max, average);
     this.element = element;
   }
 
   @Override
-  SetDomain<T> sized(int min, int max) {
-    return new SetDomain<>(element, min, max);
+  SetDomain<T> sized(int min, int max, double average) {
+    return new SetDomain<>(element, min, max, average);
   }
 
   @Override
   String shape() {
-    return "sets(" + element.shape() + ")[" + min + "," + max + "]";
+    return "sets(" + element.shape() + ")[" + min + "," + max + "]" + averaged(average);
   }
 
   @Override
@@ -34,7 +34,7 @@ public final class SetDomain<T> extends SizedDomain<Set<T>, SetDomain<T>> {
       }
       out.add(d.draw(element));
     }
-    while (out.size() < max && d.flag(MORE)) {
+    while (out.size() < max && d.flag(more())) {
       out.add(d.draw(element));
     }
     return out;

@@ -462,7 +462,7 @@ final class Runner {
       var facts = facts(key, shown.input(), shown.pin().orElse(noSourceForm), shown.rerun());
       if (Report.stacks(facts, width)) {
         // stacked, each value is four spaces in: a value too wide for that breaks over lines
-        var pin = show().example(shown.values(), width - 4).orElse(noSourceForm);
+        var pin = show().example(shown.values(), drawNames(), width - 4).orElse(noSourceForm);
         facts = facts(key, input(shown.values(), width - 4), pin, shown.rerun());
       }
       var warnings = outcome.flaky() ? List.of(FLAKY) : List.<String>of();
@@ -557,7 +557,12 @@ final class Runner {
     }
 
     private Optional<String> pin(Object[] values) {
-      return show().example(values, Integer.MAX_VALUE);
+      return show().example(values, drawNames(), Integer.MAX_VALUE);
+    }
+
+    /** The draws' names, as the check's parameters are named; none if javac kept none. */
+    private List<String> drawNames() {
+      return names.orElse(List.of());
     }
 
     private Object[] draw(Choices choices) {

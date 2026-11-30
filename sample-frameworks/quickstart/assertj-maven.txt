@@ -1,8 +1,8 @@
 [ERROR] Failures:
-[ERROR]   SortTest.sortKeepsSize:21->lambda$sortKeepsSize$e36ab020$1:21 Expected size: 2 but was: 1 in:
+[ERROR]   SortTest.sortKeepsSize:21 Expected size: 2 but was: 1 in:
 [0]
 
-sortKeepsSize failed after 3 tries (seed 0x5eed)
+sortKeepsSize failed after 1 try (seed 0x5eed)
   shrunk counterexample: xs = [0, 0]
                  pin it: .example(List.of(0, 0))
                   rerun: PROPTASTIC_SEED=0x5eed ./mvnw test -Dtest='SortTest#sortKeepsSize'

@@ -10,19 +10,19 @@ import java.util.List;
 public final class ListDomain<T> extends SizedDomain<List<T>, ListDomain<T>> {
   private final Domain<T> element;
 
-  ListDomain(Domain<T> element, int min, int max) {
-    super(min, max);
+  ListDomain(Domain<T> element, int min, int max, double average) {
+    super(min, max, average);
     this.element = element;
   }
 
   @Override
-  ListDomain<T> sized(int min, int max) {
-    return new ListDomain<>(element, min, max);
+  ListDomain<T> sized(int min, int max, double average) {
+    return new ListDomain<>(element, min, max, average);
   }
 
   @Override
   String shape() {
-    return "lists(" + element.shape() + ")[" + min + "," + max + "]";
+    return "lists(" + element.shape() + ")[" + min + "," + max + "]" + averaged(average);
   }
 
   @Override
@@ -31,7 +31,7 @@ public final class ListDomain<T> extends SizedDomain<List<T>, ListDomain<T>> {
     while (out.size() < min) {
       out.add(d.draw(element));
     }
-    while (out.size() < max && d.flag(MORE)) {
+    while (out.size() < max && d.flag(more())) {
       out.add(d.draw(element));
     }
     return out;
