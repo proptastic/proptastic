@@ -54,7 +54,8 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | custom domain, combined | `domain(d1, d2, …, constructor)` | e.g. `domain(symbols(), quantities(), sides(), Trade::new)`. Rust: `domain_of((d1, d2, d3), \|(a, b, c)\| Trade { … })`; Swift: `domain(d1, d2, d3) { a, b, c in Trade(…) }` or `domain(d1, d2, d3, into: Trade.init)`. Docs lead with this in Java. |
 | custom domain, named | `domain(source -> …)` with `source.draw(domain)` | The handle's type is `Source` (Brian, 24 Nov; not `Draws`). e.g. Rust `domain(\|d\| Trade { quantity: d.draw(1..=1_000_000), … })`. Docs lead with this in Rust and Swift, where field names sit beside their domains. Both forms exist in every edition. |
 | dependent values | `.flatMap(v -> domain)` | Only when one value decides another's domain, e.g. a size then a list of that size. |
-| by type | `any(T.class)` / `any::<T>()` / `any(T.self)` | Rust/Swift: `Arbitrary` trait/protocol behind it. |
+| by type | `any(T.class)` / `any::<T>()` / `any(T.self)` | Rust/Swift: `Arbitrary` trait/protocol behind it. Java: records, enums, and sealed types as a `oneOf` of what they permit. |
+| a component's own domain | `any(Trade.class).with(Trade::quantity, d)` | Named by the accessor, so it compiles and refactors. Reaches its record however deep. A component the type never holds is refused. |
 | integers | `integers()` | Java adds `longs()` (allowed difference). Rust `integers::<i64>()`, Swift `integers(Int64.self)`. |
 | others | `doubles()`, `booleans()`, `strings()` | Unbounded `doubles()` draws `NaN` and the infinities one try in 16; `.finite()` or any bound leaves them out. |
 | collections | `lists(d)`, `sets(d)`, `maps(k, v)`, `optionals(d)` | Each returns the language's native type. |

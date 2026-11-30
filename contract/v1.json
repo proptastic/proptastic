@@ -37,6 +37,7 @@
     { "word": "edges", "on": "domain", "concept": "edge values of your own, drawn one try in 8 on top of the domain's own" },
     { "word": "from", "on": "domain", "concept": "a string domain's alphabet: its characters only, each as likely, the first the simplest" },
     { "word": "finite", "on": "domain", "concept": "a floating-point domain without NaN and the infinities, which unbounded it draws one try in 16" },
+    { "word": "with", "on": "domain", "concept": "a by-type domain's component given a domain of its own, named by its accessor, wherever its record is drawn" },
     { "word": "map", "on": "domain", "concept": "transform each value" },
     { "word": "filter", "on": "domain", "concept": "keep only the values that pass" },
     { "word": "flatMap", "on": "domain", "concept": "a dependent value: one value decides another's domain" },

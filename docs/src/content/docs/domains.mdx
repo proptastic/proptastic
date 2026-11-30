@@ -302,7 +302,23 @@ void anyOrderNamesItsSymbol() {
 ```
 
 It draws each component as `any(…)` of its type would: any `String`, any `int`, negative ones and
-all. Where the values matter, build the domain from your own, as above.
+all. Where the values matter, give a component its own domain with `.with(…)`, naming it by its
+accessor:
+
+{/* snippet: any-trades */}
+```java title="DomainsTest.java"
+static Domain<Trade> anyTrades() {
+  return any(Trade.class)
+      .with(Trade::symbol, symbols())
+      .with(Trade::quantity, quantities())
+      .with(Trade::priceInCents, pricesInCents());
+}
+```
+
+This draws what `trades()` draws, the side from its enum. `.with(…)` reaches its record wherever
+it's drawn, however deep: `any(Order.class).with(Line::quantity, quantities())` bounds every line
+of every order. Naming a component the type never holds is refused, so a typo can't pass
+unnoticed.
 
 A type can hold itself: `record Add(Expr left, Expr right) implements Expr`, or a `Tree` with a
 `List<Tree>` of children. `any(…)` draws them too, and every draw ends: a few levels down, a sealed
