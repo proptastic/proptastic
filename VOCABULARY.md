@@ -56,7 +56,7 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | dependent values | `.flatMap(v -> domain)` | Only when one value decides another's domain, e.g. a size then a list of that size. |
 | by type | `any(T.class)` / `any::<T>()` / `any(T.self)` | Rust/Swift: `Arbitrary` trait/protocol behind it. |
 | integers | `integers()` | Java adds `longs()` (allowed difference). Rust `integers::<i64>()`, Swift `integers(Int64.self)`. |
-| others | `doubles()`, `booleans()`, `strings()` | |
+| others | `doubles()`, `booleans()`, `strings()` | Unbounded `doubles()` draws `NaN` and the infinities one try in 16; `.finite()` or any bound leaves them out. |
 | collections | `lists(d)`, `sets(d)`, `maps(k, v)`, `optionals(d)` | Each returns the language's native type. |
 | pick | `elements(a, b, …)`, `oneOf(d1, d2, …)` | Rust: `elements([..])`, `one_of((d1, d2))`. Each is as likely as the others. |
 | weigh a pick | `oneOf(weighted(3, d1), d2)` | Drawn in proportion to its weight; a part without one weighs 1. A part, not a pair: no separate `frequency`. The first part is still the simplest. |

@@ -1,9 +1,14 @@
 package io.proptastic;
 
 /**
- * Finite {@code double}s, all of them unless bounded: {@code doubles().atLeast(0).lessThan(1)}. A
- * try draws a whole number first, then one with a short fraction, then anything in range: so a
+ * {@code double}s, all of them unless bounded: {@code doubles().atLeast(0).lessThan(1)}. A try
+ * draws a whole number first, then one with a short fraction, then anything in range: so a
  * counterexample shrinks to the plainest number that still fails, {@code 0.0} if it can.
+ *
+ * <p>Unbounded, it also draws {@code NaN} and the two infinities, one try in 16 among them, where
+ * comparisons, {@code Math.max}, sorting and {@code equals} break; {@code .finite()} or any bound
+ * leaves them out. One is drawn in place of a number drawn first, so a failure that number shares
+ * shrinks to it: a special is always more choices than the number beside it.
  */
 public final class DoubleDomain extends RangeDomain<Double, DoubleDomain> {
   /** Fractions in sixteenths: short to print, exact in binary. */
@@ -17,16 +22,42 @@ public final class DoubleDomain extends RangeDomain<Double, DoubleDomain> {
   /** How often any number is one of its ends: each as often as any choice is its largest. */
   private static final double AT_AN_END = 1.0 / 8;
 
+  /** The draws that aren't numbers: NaN and the infinities, in that order. */
+  private static final double[] SPECIALS = {
+    Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY
+  };
+
+  /** How often an unbounded double is one of {@link #SPECIALS}. */
+  private static final double SPECIAL = 1.0 / 16;
+
   private final double min;
   private final double max;
 
+  /** Whether NaN and the infinities are drawn too: unbounded and not {@code finite()}. */
+  private final boolean specials;
+
   DoubleDomain(double min, double max) {
+    this(min, max, false);
+  }
+
+  /** Every double, NaN and the infinities included: {@code doubles()}. */
+  static DoubleDomain all() {
+    return new DoubleDomain(-Double.MAX_VALUE, Double.MAX_VALUE, true);
+  }
+
+  private DoubleDomain(double min, double max, boolean specials) {
     super("doubles()");
     if (Double.isNaN(min) || Double.isNaN(max) || !(min <= max)) {
       throw new RangeDomain.Empty(min, max);
     }
     this.min = min;
     this.max = max;
+    this.specials = specials;
+  }
+
+  /** Finite numbers only: no {@code NaN} and no infinities. A bounded range is always finite. */
+  public DoubleDomain finite() {
+    return new DoubleDomain(min, max, false);
   }
 
   @Override
@@ -51,11 +82,22 @@ public final class DoubleDomain extends RangeDomain<Double, DoubleDomain> {
 
   @Override
   String shape() {
-    return "doubles[" + min + "," + max + "]";
+    return "doubles[" + min + "," + max + "]" + (specials ? "+special" : "");
   }
 
   @Override
   Double drawFrom(Source source) {
+    double number = number(source);
+    // After the number, so a special is always more choices than the number beside it: shrinking
+    // prefers fewer, and lowering the flag leaves that number.
+    if (specials && source.flag(SPECIAL)) {
+      return SPECIALS[(int) source.even(SPECIALS.length - 1)];
+    }
+    return number;
+  }
+
+  /** A finite number in range: a whole one, one with sixteenths, or any. */
+  private double number(Source source) {
     double lo = Math.ceil(min);
     double hi = Math.floor(max);
     // A range of one whole number, [0, 1), would draw it a third of the time as the whole kind:
