@@ -37,6 +37,23 @@ class StoreAndShowTest {
     SELL
   }
 
+  /** With several draws, each pinned value is named in a comment; one, or none named, isn't. */
+  @Test
+  void aPinNamesEachOfSeveralValues() {
+    var here = Show.in(StoreAndShowTest.class);
+    Object[] two = {1, 0L};
+    assertEquals(
+        Optional.of(".example(/* low */ 1, /* high */ 0L)"),
+        here.example(two, List.of("low", "high"), 100));
+    assertEquals(Optional.of(".example(1, 0L)"), here.example(two, List.of(), 100));
+    Object[] one = {List.of(0, 0)};
+    assertEquals(Optional.of(".example(List.of(0, 0))"), here.example(one, List.of("xs"), 100));
+    // broken over lines, each value keeps its name on its own line
+    assertEquals(
+        Optional.of(".example(\n    /* xs */ List.of(0, 0),\n    /* n */ 1)"),
+        here.example(new Object[] {List.of(0, 0), 1}, List.of("xs", "n"), 30));
+  }
+
   @Test
   void valuesReadAsJava() {
     assertEquals("[0, 0]", Show.of(List.of(0, 0)));

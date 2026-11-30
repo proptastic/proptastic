@@ -79,7 +79,8 @@
     { "id": 25, "rule": "Mutant runs: mutastic passes `0x`-hex seeds and `proptastic.events=false`, so a mutant's run doesn't overwrite the person's event files." },
     { "id": 26, "rule": "The fuzz runner exits 130 on Ctrl-C, 0 when the budget is reached with nothing found, and 1 on a counterexample. Glyphs and pills belong to it." },
     { "id": 27, "rule": "mutastic's parser reads the stacked form, and mutastic-rs reads proptastic's lines. A change to what a failure prints is one contract pull request, then its Rust one." },
-    { "id": 30, "rule": "The counterexample line shows values for people: numbers as written (`50`, `-2147483648`, `NaN`), strings quoted and escaped. The pin line spells them as the language's source does (Java `50L`, `Integer.MIN_VALUE`, `Double.NaN`), so it compiles where it's pasted." }
+    { "id": 30, "rule": "The counterexample line shows values for people: numbers as written (`50`, `-2147483648`, `NaN`), strings quoted and escaped. The pin line spells them as the language's source does (Java `50L`, `Integer.MIN_VALUE`, `Double.NaN`), so it compiles where it's pasted." },
+    { "id": 31, "rule": "With two or more draws, each value in the pin line follows a block comment naming its draw, so a reader needn't count positions: Java `.example(/* low */ 1, /* high */ 0L)`. The comment is valid source in each language, so the line still compiles." }
   ],
   "manifest": {
     "schema": "proptastic.manifest/v1",
