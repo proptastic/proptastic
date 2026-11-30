@@ -54,11 +54,10 @@ draws:
 | 10,000, the far end | one try in 16 |
 | 257 to 9,999 | the rest, evenly |
 
-`integers()` with no bounds draws 0 about 8% of the time, and a number between −128 and 128 about
-five times in eight. Its far end is `Integer.MIN_VALUE`, one try in 16. `Integer.MAX_VALUE` is
-almost never drawn: only the end farther from 0 is leaned to, and when both ends are as far, the
-lower one. `integers().atLeast(-100).atMost(100)` draws −100 one try in 16 and 100 less than one
-time in 100. `longs()` draws the same way.
+`integers()` with no bounds draws 0 about 8% of the time, and a number between −128 and 128 nearly
+three times in five. Both its ends are drawn one try in 16: `Integer.MIN_VALUE`, the far end, and
+`Integer.MAX_VALUE`, the near one. `integers().atLeast(-100).atMost(100)` draws −100 and 100 each
+one try in 16. `longs()` draws the same way.
 
 `doubles()` draws only finite numbers. A try draws one of three kinds, about a third each: a whole
 number, drawn as `integers()` would draw it; a whole number and some sixteenths; or any number in
@@ -116,8 +115,8 @@ with `domain(…)` draws each part in turn, each by its own domain, and none dep
 
 ## How to change what's drawn
 
-**Bounds** move both ends: the value nearest 0 becomes the simplest, and the far end is drawn one
-try in 16. Bound a number to what can really happen, and the edges you care about are the ones
+**Bounds** move both ends: the value nearest 0 becomes the simplest, and each end is drawn one try
+in 16. Bound a number to what can really happen, and the edges you care about are the ones
 drawn.
 
 **`elements(…)`** draws exactly the values you list. Repeat one to draw it more often:
