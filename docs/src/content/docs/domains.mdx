@@ -190,11 +190,11 @@ It fails:
 
 {/* output: domains.DomainsTest#aTradesValueIsItsQuantityTimesItsPrice */}
 ```text
-expected: <2147484760> but was: <-2147482536>
+expected: <2147484480> but was: <-2147482816>
 
-aTradesValueIsItsQuantityTimesItsPrice failed after 6 tries (seed 0xb6fa8422087bd6db)
-  shrunk counterexample: trade = new Trade("AAPL", Side.BUY, 5864, 366215)
-                 pin it: .example(new Trade("AAPL", Side.BUY, 5864, 366215))
+aTradesValueIsItsQuantityTimesItsPrice failed after 2 tries (seed 0xb6fa8422087bd6db)
+  shrunk counterexample: trade = new Trade("AAPL", Side.BUY, 2148, 999760)
+                 pin it: .example(new Trade("AAPL", Side.BUY, 2148, 999760))
                   rerun: PROPTASTIC_SEED=0xb6fa8422087bd6db ./gradlew test --tests 'DomainsTest.aTradesValueIsItsQuantityTimesItsPrice'
 ```
 
