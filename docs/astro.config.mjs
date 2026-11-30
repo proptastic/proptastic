@@ -49,11 +49,11 @@ export default defineConfig({
       sidebar: [
         {
           label: 'Getting started',
-          items: [{ label: 'Overview', link: '/' }, 'a-bank-account'],
+          items: [{ label: 'Overview', link: '/' }],
         },
         {
           label: 'Writing properties',
-          items: ['domains', 'how-values-are-drawn'],
+          items: ['domains'],
         },
         {
           label: 'Patterns',
@@ -69,9 +69,14 @@ export default defineConfig({
           ],
         },
         {
-          label: 'Background',
-          items: ['references'],
+          label: 'How it works',
+          items: ['how-values-are-drawn', 'seeds-and-replay', 'shrinking'],
         },
+        {
+          label: 'Guides',
+          items: ['a-bank-account'],
+        },
+        'further-reading',
       ],
     }),
   ],

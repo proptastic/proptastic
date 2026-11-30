@@ -24,7 +24,8 @@ import org.junit.jupiter.api.Test;
  * docs/how-values-are-drawn.mdx: each share the page states, measured over many draws. The shares
  * come from the code (every choice is the largest one try in 16, among the four smallest five in
  * 16, among the 256 smallest five in 16, and anywhere five in 16), so each is checked to within a
- * point.
+ * point. Also what seeds-and-replay.mdx says a seed does, and what shrinking.mdx says each domain
+ * shrinks toward.
  */
 class DrawingTest {
   private static final int TRIES = 40_000;

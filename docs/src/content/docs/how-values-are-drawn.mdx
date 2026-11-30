@@ -1,9 +1,8 @@
 ---
 title: How values are drawn
-description: How often each domain draws each kind of value, how to change it, and what a seed and shrinking do with what's drawn.
+description: How often each domain draws each kind of value, and how to change it.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
 import InputSpace from '../../components/InputSpace.astro';
 
 A passing property has checked the values it drew, and no others. If you know how proptastic
@@ -96,7 +95,7 @@ and the largest double below 1 about 3%.
 `elements(…)`, `oneOf(…)` and `any(…)` of an enum make one choice among the values or domains
 given, each as likely as the others: `elements("AAPL", "MSFT", "NVDA")` draws each a third of the
 time, and `elements(1, 2, …, 10)` each a tenth. The first is the simplest, so put the values you
-most want checked first: that's where a failure [shrinks to](#shrinking).
+most want checked first: that's where a failure [shrinks to](/shrinking/).
 
 ## Collections and strings
 
@@ -244,43 +243,3 @@ void quantitiesReachBothEnds() {
 A failure prints the counts under it. Run with `PROPTASTIC_STATISTICS=on` and a pass prints them
 too.
 
-## Seeds and replay
-
-Every random try in a run comes from one seed. Unless you set one, each run picks a new seed, so
-each run checks different values. The seed and the test method's name and parameter types decide
-every value: the same seed draws the same values, run after run. The class isn't part of it, so a
-copy of the test in another class draws the same values too.
-
-Set a seed with `.seed(0x5eed)` on the property, or for a whole run with `PROPTASTIC_SEED` or
-`-Dproptastic.seed`; the property's own wins. A failure prints its seed, and a `rerun:` line that
-sets it.
-
-A run goes in this order:
-
-1. the examples pinned with `.example(…)`, every time;
-2. the failure the last run saved, if there is one, so a bug you're fixing is checked first;
-3. the property's corpus entries, if it has any;
-4. the random tries, 100 unless `.tries(…)` or `-Dproptastic.tries` says.
-
-## Shrinking
-
-When a try fails, proptastic shrinks its choices, not its values: it drops choices and lowers
-them, keeping each change that still fails. Every smaller input is then one the domain could have
-drawn ([MacIver and Donaldson, 2020](/references/#maciver-and-donaldson-2020) in the
-references). Choice 0 is always the simplest value, so a failure
-shrinks toward these:
-
-| Domain | Shrinks toward |
-|---|---|
-| a number | 0, or the bound nearest 0 |
-| a `double` | a whole number, `0.0` if it can: `doubles().atLeast(0.5).atMost(2.5)` toward `1.0` |
-| `elements(…)`, `oneOf(…)`, an enum | the first |
-| `booleans()` | `false` |
-| a list, set or map | as few elements as allowed, each shrunk too |
-| a string | as short as allowed, each character toward `a` |
-| `optionals(…)` | `Optional.empty()` |
-
-<Aside>
-The lean toward edge values is only in random tries. Shrinking ignores it, so an emoji or a far
-end stays in a counterexample only when the failure needs it.
-</Aside>
