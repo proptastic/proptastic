@@ -227,6 +227,29 @@ class DrawingTest {
 
   // end snippet
 
+  // snippet: longer-baskets
+  static Domain<List<Integer>> longerBaskets() {
+    return lists(integers().atLeast(1).atMost(99)).averageSize(20);
+  }
+
+  // end snippet
+
+  @Test
+  void anAverageSizeIsTheAverageDrawn() {
+    var baskets = draws(longerBaskets(), 0x5eedL);
+    var shortLists = draws(lists(integers()).averageSize(2), 0x5eedL);
+    var atLeastFive = draws(lists(integers()).ofSize(atLeast(5)).averageSize(10), 0x5eedL);
+    var names = draws(strings().from("abc").averageLength(30), 0x5eedL);
+
+    assertThat(mean(baskets.stream().map(List::size).toList())).isCloseTo(20, within(0.5));
+    assertThat(mean(shortLists.stream().map(List::size).toList())).isCloseTo(2, within(0.1));
+    assertThat(mean(atLeastFive.stream().map(List::size).toList())).isCloseTo(10, within(0.3));
+    assertThat(atLeastFive).allSatisfy(list -> assertThat(list).hasSizeGreaterThanOrEqualTo(5));
+    // A string's longest is 100, which an average of 30 reaches about 4% of the time: cut off there
+    assertThat(mean(names.stream().map(String::length).toList())).isCloseTo(29.1, within(0.3));
+    assertThat(draws(lists(integers()).averageSize(0), 0x5eedL)).allMatch(List::isEmpty);
+  }
+
   @Test
   void collectionsAreUsuallyShort() {
     var lists = draws(lists(integers()), 0x5eedL);

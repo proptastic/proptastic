@@ -73,6 +73,7 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | upper, exclusive | `.lessThan(n)` | less than n |
 | size | `.ofSize(atLeast(1), atMost(50))`, `.ofSize(atMost(50))`, `.ofSize(n)` exact, `.nonEmpty()` | the same bound words, as arguments |
 | string length | `.ofLength(…)` | same pattern as size |
+| average size | `.averageSize(n)`, `.averageLength(n)` for a string | the average within the bounds; without it, the minimum and about 7 more |
 | string alphabet | `strings().from("ACGT")` | its characters only, each as likely, the first the simplest; a character given twice is drawn twice as often |
 
 - **Not in 1.0:** `between`, `above`/`below`, `ofSizeAtMost`, `min`/`max` as builders.

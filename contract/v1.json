@@ -45,6 +45,8 @@
     { "word": "lessThan", "on": "bound", "concept": "upper bound, exclusive" },
     { "word": "ofSize", "on": "domain", "concept": "a collection's size, exact or between bounds" },
     { "word": "ofLength", "on": "domain", "concept": "a string's length, exact or between bounds" },
+    { "word": "averageSize", "on": "domain", "concept": "a collection's average size, within its bounds" },
+    { "word": "averageLength", "on": "domain", "concept": "a string's average length in code points, within its bounds" },
     { "word": "nonEmpty", "on": "domain", "concept": "a size or length of at least 1" }
   ],
   "types": [

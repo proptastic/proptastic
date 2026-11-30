@@ -11,20 +11,29 @@ public final class MapDomain<K, V> extends SizedDomain<Map<K, V>, MapDomain<K, V
   private final Domain<K> keys;
   private final Domain<V> values;
 
-  MapDomain(Domain<K> keys, Domain<V> values, int min, int max) {
-    super(min, max);
+  MapDomain(Domain<K> keys, Domain<V> values, int min, int max, double average) {
+    super(min, max, average);
     this.keys = keys;
     this.values = values;
   }
 
   @Override
-  MapDomain<K, V> sized(int min, int max) {
-    return new MapDomain<>(keys, values, min, max);
+  MapDomain<K, V> sized(int min, int max, double average) {
+    return new MapDomain<>(keys, values, min, max, average);
   }
 
   @Override
   String shape() {
-    return "maps(" + keys.shape() + "," + values.shape() + ")[" + min + "," + max + "]";
+    return "maps("
+        + keys.shape()
+        + ","
+        + values.shape()
+        + ")["
+        + min
+        + ","
+        + max
+        + "]"
+        + averaged(average);
   }
 
   @Override
@@ -36,7 +45,7 @@ public final class MapDomain<K, V> extends SizedDomain<Map<K, V>, MapDomain<K, V
       }
       entry(d, out);
     }
-    while (out.size() < max && d.flag(MORE)) {
+    while (out.size() < max && d.flag(more())) {
       entry(d, out);
     }
     return out;

@@ -78,7 +78,8 @@ most want checked first: that's where a failure [shrinks to](#shrinking).
 ## Collections and strings
 
 A list draws its minimum number of elements, then flips for each one more: another element seven
-times in eight. With no size given, a list is:
+times in eight, unless [an average size](#how-to-change-whats-drawn) is given. With no size given, a
+list is:
 
 - empty one time in 8;
 - about 7 long on average;
@@ -184,6 +185,20 @@ first is the simplest: a failure shrinks to `"A"`. To draw from words rather tha
 a list of them, as the [idempotence](/patterns/idempotence/) page does with names.
 
 **Sizes**: `.ofSize(…)`, `.ofLength(…)` and `.nonEmpty()` bound how many elements or characters.
+`.averageSize(n)`, and `.averageLength(n)` for a string, set how many there are on average, within
+those bounds:
+
+{/* snippet: longer-baskets */}
+```java title="DrawingTest.java"
+static Domain<List<Integer>> longerBaskets() {
+  return lists(integers().atLeast(1).atMost(99)).averageSize(20);
+}
+```
+
+These baskets hold 20 items on average, not 7. The chance of one more element is set to give that
+average, so the size still varies and the shortest is still the simplest, what a failure shrinks
+to. The longest bound still cuts a draw off, so an average near it comes out a little shorter, and a
+set or map of few distinct values comes out smaller, as above.
 
 **`.map(…)` rather than `.filter(…)`** keeps the shares you'd expect, as above.
 
@@ -210,8 +225,6 @@ too.
 
 Some things you might want have no way to do them yet:
 
-- **A longer or shorter average size.** Bounds set the shortest and longest, but a list's chance
-  of one more element is always seven in eight.
 - **`NaN` and the infinities.** `doubles()` never draws them.
 
 ## Seeds and replay
