@@ -135,8 +135,8 @@ done
 quickstart=$root/sample-frameworks/quickstart
 cp -RL "$quickstart/." "$stage/"
 cp -R gradle "$stage/"
-rm -rf "$stage/.gradle" "$stage/src/pin" "$stage/src/fix" "$stage"/*.txt
 cd "$stage"
+rm -rf .gradle src/pin src/fix ./*.txt
 
 echo "frameworks: quickstart, pinned"
 cp "$quickstart/src/pin/java/SortTest.java" src/test/java/
