@@ -1,0 +1,10 @@
+SortSpec > sort keeps the size FAILED
+    io.proptastic.core.PropertyFailure: expected:<2> but was:<1>
+
+    SortSpec.kt:11 failed after 10 tries (seed 0x5eed)
+      shrunk counterexample: xs = [0, 0]
+                     pin it: .example(List.of(0, 0))
+                      rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortSpec'
+
+        Caused by:
+        io.kotest.assertions.AssertionFailedError: expected:<2> but was:<1>

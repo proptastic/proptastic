@@ -1,0 +1,13 @@
+[ERROR] Failures:
+[ERROR]   SortSpec.sort keeps the size:11 Condition not satisfied:
+
+sort(xs).size() == xs.size()
+|    |   |      |  |  |
+[0]  |   1      |  |  2
+     [0, 0]     |  [0, 0]
+                false
+
+sort keeps the size failed after 1 try (seed 0x5eed)
+  shrunk counterexample: xs = [0, 0]
+                 pin it: .example(List.of(0, 0))
+                  rerun: PROPTASTIC_SEED=0x5eed ./mvnw test -Dtest='SortSpec#sort keeps the size'
