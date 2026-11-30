@@ -23,12 +23,20 @@ import java.util.Optional;
  * and Maven do by default. So the names come from there: the check's interfaces are {@link
  * Serializable}, which makes javac say which method holds the lambda's body, and that method's last
  * parameters are the lambda's own (captured values come first).
+ *
+ * <p>A Groovy closure, as a Spock feature passes, reaches proptastic as a proxy around it: its body
+ * is the closure's {@code doCall}, whose names come from its parameters or the same table, which
+ * groovyc writes too.
  */
 public final class Names {
   private Names() {}
 
   /** The last {@code arity} parameter names of {@code check}'s body, if javac kept them. */
   public static Optional<List<String>> of(Serializable check, int arity) {
+    var closure = closure(check, arity);
+    if (closure.isPresent()) {
+      return closure;
+    }
     try {
       var replace = check.getClass().getDeclaredMethod("writeReplace");
       replace.setAccessible(true);
@@ -43,6 +51,33 @@ public final class Names {
       }
       var named = named(body.get(), arity);
       return named.isPresent() ? named : fromTable(owner, body.get(), arity);
+    } catch (ReflectiveOperationException | RuntimeException | IOException e) {
+      return Optional.empty();
+    }
+  }
+
+  /**
+   * The names of a Groovy closure's {@code doCall}, when {@code check} is a proxy around one:
+   * Groovy converts a closure to an interface through a proxy whose handler holds the closure.
+   */
+  private static Optional<List<String>> closure(Object check, int arity) {
+    if (!java.lang.reflect.Proxy.isProxyClass(check.getClass())) {
+      return Optional.empty();
+    }
+    try {
+      var handler = java.lang.reflect.Proxy.getInvocationHandler(check);
+      var delegate = handler.getClass().getMethod("getDelegate").invoke(handler);
+      if (delegate == null) {
+        return Optional.empty();
+      }
+      var owner = delegate.getClass();
+      for (var method : owner.getDeclaredMethods()) {
+        if (method.getName().equals("doCall") && method.getParameterCount() == arity) {
+          var named = named(method, arity);
+          return named.isPresent() ? named : fromTable(owner, method, arity);
+        }
+      }
+      return Optional.empty();
     } catch (ReflectiveOperationException | RuntimeException | IOException e) {
       return Optional.empty();
     }
