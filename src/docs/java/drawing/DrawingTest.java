@@ -129,6 +129,41 @@ class DrawingTest {
     assertThat(shrunk(sidesWeighted())).contains("value = \"BUY\"\n");
   }
 
+  // snippet: century-edges
+  static Domain<Integer> years() {
+    return integers().atLeast(1).atMost(3000).edges(1600, 1700, 1800, 1900, 2000, 2100);
+  }
+
+  // end snippet
+
+  /** The leap-year rule with its last clause forgotten: every 400th year is a leap year too. */
+  private static boolean isLeapForgetting400(int year) {
+    return year % 4 == 0 && year % 100 != 0;
+  }
+
+  private static boolean isLeap(int year) {
+    return year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+  }
+
+  @Test
+  void edgeValuesOfYourOwnFindWhatTheRangeMisses() {
+    forAll(integers().atLeast(1).atMost(3000))
+        .seed(0x5eedL)
+        .check(year -> assertEquals(isLeap(year), isLeapForgetting400(year)));
+    var failure =
+        assertThrows(
+            PropertyFailure.class,
+            () ->
+                forAll(years())
+                    .seed(0x5eedL)
+                    .check(year -> assertEquals(isLeap(year), isLeapForgetting400(year))));
+    assertThat(failure.report()).contains("year = 1600");
+
+    var drawn = draws(years(), 0x5eedL);
+    assertThat(share(drawn, year -> year % 100 == 0 && year >= 1600 && year <= 2100))
+        .isCloseTo(0.125, within(POINT));
+  }
+
   @Test
   void aRepeatedValueIsDrawnMoreOften() {
     var sides = draws(sidesMostlyBuying(), 0x5eedL);

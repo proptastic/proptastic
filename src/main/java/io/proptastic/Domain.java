@@ -1,5 +1,8 @@
 package io.proptastic;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -46,6 +49,31 @@ public abstract class Domain<T> {
   interface Body<T> {
     T draw(Source d);
   }
+
+  /**
+   * This domain, with {@code values} drawn often as well, one try in 8: edge values of your own,
+   * such as {@code integers().atLeast(1).atMost(3000).edges(1900, 2000, 2100)} for a leap-year
+   * rule. The rest of the tries draw from this domain as before. A failure found at an edge value
+   * shrinks among the edges, toward the first given, so put the plainest first.
+   */
+  @SafeVarargs
+  public final Domain<T> edges(T... values) {
+    // Read one by one, as Proptastic.elements(T...) does.
+    List<T> each = new ArrayList<>(values.length);
+    for (T value : values) {
+      each.add(value);
+    }
+    return edges(each);
+  }
+
+  /** This domain, with {@code values} drawn often as well: see {@link #edges(Object[])}. */
+  public final Domain<T> edges(Collection<? extends T> values) {
+    return Proptastic.oneOf(
+        Proptastic.weighted(EDGES_ONE_IN - 1, this), Proptastic.elements(values));
+  }
+
+  /** How often a domain's own edge values are drawn: one try in this many. */
+  private static final int EDGES_ONE_IN = 8;
 
   /** Each value passed through {@code f}. */
   public final <R> Domain<R> map(Function<? super T, ? extends R> f) {
