@@ -1,0 +1,27 @@
+---
+title: Shrinking
+description: How proptastic shrinks a failing input, and what each domain shrinks toward.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+When a try fails, proptastic shrinks its [choices](/how-values-are-drawn/#one-rule-under-every-domain),
+not its values: it drops choices and lowers them, keeping each change that still fails. Every
+smaller input is then one the domain could have drawn
+([MacIver and Donaldson, 2020](/further-reading/#maciver-and-donaldson-2020) in further reading).
+Choice 0 is always the simplest value, so a failure shrinks toward these:
+
+| Domain | Shrinks toward |
+|---|---|
+| a number | 0, or the bound nearest 0 |
+| a `double` | a whole number, `0.0` if it can: `doubles().atLeast(0.5).atMost(2.5)` toward `1.0` |
+| `elements(…)`, `oneOf(…)`, an enum | the first |
+| `booleans()` | `false` |
+| a list, set or map | as few elements as allowed, each shrunk too |
+| a string | as short as allowed, each character toward `a` |
+| `optionals(…)` | `Optional.empty()` |
+
+<Aside>
+The lean toward edge values is only in random tries. Shrinking ignores it, so an emoji or a far
+end stays in a counterexample only when the failure needs it.
+</Aside>
