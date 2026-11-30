@@ -194,7 +194,11 @@ final class ByType {
       reachedBack = true;
       return back;
     }
-    if (raw.isRecord() || raw.isSealed()) {
+    var object = Kotlin.object(raw);
+    if (object.isPresent()) {
+      return Proptastic.elements(object.get());
+    }
+    if (raw.isRecord() || raw.isSealed() || Kotlin.data(raw).isPresent()) {
       return withBackReference(raw);
     }
     throw notDrawable(raw);
@@ -205,7 +209,10 @@ final class ByType {
     var reference = new BackReference(raw);
     making.put(raw, reference);
     try {
-      var made = raw.isRecord() ? record(raw.asSubclass(Record.class)) : sealed(raw);
+      var made =
+          raw.isRecord()
+              ? record(raw.asSubclass(Record.class))
+              : raw.isSealed() ? sealed(raw) : data(raw, Kotlin.data(raw).orElseThrow());
       reference.made = made;
       return made;
     } finally {
@@ -225,7 +232,7 @@ final class ByType {
     return new IllegalArgumentException(
         "no domain for "
             + raw.getName()
-            + ": a record, an enum or a sealed type can be drawn by type; for another, combine"
+            + ": a record, an enum, a sealed type or a Kotlin data class can be drawn by type; for another, combine"
             + " one with domain(…, constructor) or domain(source -> …)");
   }
 
@@ -235,12 +242,30 @@ final class ByType {
     var domains = new Domain<?>[components.length];
     var types = new Class<?>[components.length];
     for (int i = 0; i < components.length; i++) {
-      domains[i] = component(type, components[i]);
+      domains[i] = component(type, components[i].getName(), components[i].getGenericType());
       types[i] = components[i].getType();
     }
-    var constructor = canonical(type, types);
+    return constructed("record", type, domains, canonical(type, types));
+  }
+
+  /** A Kotlin data class, each component drawn as its type says, in order, as a record is. */
+  private Domain<?> data(Class<?> type, Kotlin.Data data) {
+    var domains = new Domain<?>[data.components().size()];
+    for (int i = 0; i < domains.length; i++) {
+      var component = data.components().get(i);
+      domains[i] = component(type, component.getName(), component.getGenericReturnType());
+    }
+    return constructed("data", type, domains, data.constructor());
+  }
+
+  /**
+   * A value of {@code type} made by {@code constructor} from a value of each of {@code domains}.
+   */
+  private static <T> Domain<T> constructed(
+      String kind, Class<?> type, Domain<?>[] domains, Constructor<T> constructor) {
     var shape =
-        "record("
+        kind
+            + "("
             + type.getName()
             + ":"
             + String.join(",", java.util.Arrays.stream(domains).map(Domain::shape).toList())
@@ -260,18 +285,18 @@ final class ByType {
    * A record component's domain: its override, or else its type's, refused if it is the record
    * itself with no way to stop.
    */
-  private Domain<?> component(Class<?> type, RecordComponent component) {
-    var overridden = overrides.getOrDefault(type, Map.of()).get(component.getName());
+  private Domain<?> component(Class<?> type, String name, Type generic) {
+    var overridden = overrides.getOrDefault(type, Map.of()).get(name);
     if (overridden != null) {
-      used.add(type.getSimpleName() + "::" + component.getName());
+      used.add(type.getSimpleName() + "::" + name);
       return overridden;
     }
-    var domain = domain(component.getGenericType());
+    var domain = domain(generic);
     if (domain instanceof BackReference back && !back.type.isSealed()) {
       throw new IllegalArgumentException(
           type.getSimpleName()
               + "."
-              + component.getName()
+              + name
               + " is a "
               + back.type.getSimpleName()
               + ", which holds itself with no way to stop: make it an Optional, a List, or a"
@@ -323,7 +348,7 @@ final class ByType {
     }
   }
 
-  private static <R extends Record> R make(Constructor<R> constructor, Object[] args) {
+  private static <T> T make(Constructor<T> constructor, Object[] args) {
     var type = constructor.getDeclaringClass();
     try {
       return constructor.newInstance(args);
