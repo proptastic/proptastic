@@ -43,7 +43,7 @@ class SameBugTest {
    */
   private static void twoBugs() {
     forAll(lists(integers()))
-        .seed(0x5eed)
+        .seed(0x5eed1)
         .check(
             xs -> {
               assertTrue(xs.size() < 3, "too long");
