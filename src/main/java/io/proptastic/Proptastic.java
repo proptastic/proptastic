@@ -342,10 +342,11 @@ public final class Proptastic {
   }
 
   /**
-   * A domain found from the type: primitives, strings, enums, and records component by component.
+   * A domain found from the type: primitives, strings, enums, records component by component, and
+   * sealed types as one of the subtypes they permit. {@code .with(Trade::quantity, …)} gives a
+   * component a domain of its own.
    */
-  @SuppressWarnings("unchecked")
-  public static <T> Domain<T> any(Class<T> type) {
-    return (Domain<T>) ByType.of(type);
+  public static <T> AnyDomain<T> any(Class<T> type) {
+    return new AnyDomain<>(Objects.requireNonNull(type));
   }
 }
