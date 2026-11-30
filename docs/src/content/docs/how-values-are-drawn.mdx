@@ -65,19 +65,14 @@ number, drawn as `integers()` would draw it; a whole number and some sixteenths;
 range. So `doubles().atLeast(0).lessThan(1)` draws `0.0` about 38% of the time, and a multiple of
 1/16 about two times in three.
 
-`booleans()` draws `true` a little more than half the time, 53%: it's a choice between two, and
-`true` is the larger.
+`booleans()` draws `true` half the time.
 
 ## A choice of values or kinds
 
 `elements(…)`, `oneOf(…)` and `any(…)` of an enum make one choice among the values or domains
-given, in the order given. With four or fewer, each comes up about as often, the last a little
-more, as the far end: `elements("AAPL", "MSFT", "NVDA")` draws each of the first two 31% of the
-time and `"NVDA"` 37.5%.
-
-With more than four, the first four count as small. `elements(1, 2, …, 10)` draws each of 1 to 4
-about 14% of the time, 5 to 9 about 6% each, and 10, the last, 12.5%. Put the values you most want
-checked first: that's also where a failure [shrinks to](#shrinking).
+given, each as likely as the others: `elements("AAPL", "MSFT", "NVDA")` draws each a third of the
+time, and `elements(1, 2, …, 10)` each a tenth. The first is the simplest, so put the values you
+most want checked first: that's where a failure [shrinks to](#shrinking).
 
 ## Collections and strings
 
@@ -134,7 +129,7 @@ static Domain<String> sidesMostlyBuying() {
 }
 ```
 
-This draws `"BUY"` about 70% of the time, not 75%, because the last value is the far end.
+This draws `"BUY"` three times in four.
 
 **`oneOf(…)`** adds values of your own to a domain, such as both sides of a price break:
 

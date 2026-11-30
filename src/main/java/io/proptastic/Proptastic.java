@@ -89,9 +89,9 @@ public final class Proptastic {
     return new DoubleDomain(-Double.MAX_VALUE, Double.MAX_VALUE);
   }
 
-  /** {@code false}, then {@code true}. */
+  /** {@code false}, then {@code true}, each as likely. */
   public static Domain<Boolean> booleans() {
-    return Domain.of("booleans", source -> source.choice(1) == 1);
+    return Domain.of("booleans", source -> source.flag(0.5));
   }
 
   /** Strings of any code points; {@code .ofLength(…)} bounds them. */
@@ -131,7 +131,10 @@ public final class Proptastic {
     return elements(each);
   }
 
-  /** One of {@code values}, the first the simplest. */
+  /**
+   * One of {@code values}, each as likely, so a value given twice is drawn twice as often; the
+   * first the simplest.
+   */
   public static <T> Domain<T> elements(Collection<? extends T> values) {
     List<T> copy = List.copyOf(values);
     if (copy.isEmpty()) {
@@ -139,10 +142,10 @@ public final class Proptastic {
     }
     return Domain.of(
         "elements(" + copy.size() + ":" + Integer.toHexString(copy.toString().hashCode()) + ")",
-        source -> copy.get((int) source.choice(copy.size() - 1)));
+        source -> copy.get((int) source.even(copy.size() - 1)));
   }
 
-  /** A value from one of {@code domains}, the first the simplest. */
+  /** A value from one of {@code domains}, each as likely; the first the simplest. */
   @SafeVarargs
   public static <T> Domain<T> oneOf(Domain<? extends T>... domains) {
     // Read one by one, as in elements(T...).
@@ -156,7 +159,7 @@ public final class Proptastic {
     }
     return Domain.of(
         "oneOf(" + String.join(",", copy.stream().map(Domain::shape).toList()) + ")",
-        source -> source.draw(copy.get((int) source.choice(copy.size() - 1))));
+        source -> source.draw(copy.get((int) source.even(copy.size() - 1))));
   }
 
   // ---- your own domains, named: draw each value from the source
