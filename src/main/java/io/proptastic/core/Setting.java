@@ -99,8 +99,9 @@ public enum Setting {
       "`false` turns it off",
       "on",
       "Whether each property writes its event file, `events/<property>.json`, and its line in"
-          + " `properties.json`. mutastic turns it off on a mutant's run, so the run doesn't"
-          + " overwrite yours."),
+          + " `properties.json`. mutastic turns it off while it runs your properties against"
+          + " changed copies of your code (see For measuring), so those runs don't overwrite"
+          + " the results of yours."),
   LOG(
       "proptastic.log",
       Group.MEASURING,
@@ -112,14 +113,15 @@ public enum Setting {
       Group.MEASURING,
       "a mutant's id",
       "none",
-      "The mutant a run is against, for `proptastic.corpus.matrix`. mutastic sets it."),
+      "Which mutant this run is testing: the id of one deliberately changed copy of your"
+          + " code (see For measuring), for `proptastic.corpus.matrix`. mutastic sets it."),
   CORPUS_MATRIX(
       "proptastic.corpus.matrix",
       Group.MEASURING,
       "a file",
       "none",
-      "On a mutant's run, appends how the mutant fared against each corpus entry to the file."
-          + " mutastic sets it.");
+      "When a run is testing a mutant, appends to the file whether each corpus entry caught"
+          + " it, so you can see which saved inputs find which bugs. mutastic sets it.");
 
   /** The section of the Settings page a setting is listed in. */
   public enum Group {

@@ -9,7 +9,8 @@ import SettingsLimits from '../../../components/SettingsLimits.astro';
 
 A property says in its code how it runs. Some runs need something else, and you don't want to
 edit the code for them: more tries on a nightly build, the seed from a failure so you can
-reproduce it, no shrinking on a mutant's run. Settings change that for a whole run, from outside.
+reproduce it, no shrinking when another tool runs your properties and only needs to know
+whether they pass. Settings change that for a whole run, from outside.
 This page lists every one.
 
 Each setting is a system property, such as `proptastic.tries`, and an environment variable named
@@ -68,8 +69,16 @@ PROPTASTIC_TRIES=1000 ./mvnw test
 
 ## For measuring
 
-You won't need these. They're for measuring proptastic itself, and for mutastic, which sets them
-on its own runs.
+You won't need these. They're for measuring proptastic itself, and for tools that run your
+properties many times over, such as [mutastic](https://mutastic.io), which sets them on its own
+runs.
+
+That kind of tool does mutation testing, which checks your tests rather than your code. It makes
+small deliberate changes to the code, each one a *mutant*: a `<` turned into `<=`, say, or a line
+removed. Then it runs your tests and properties against each mutant. If one fails, it caught the
+mutant, as it would catch that bug. If they all pass, they missed a change they should have
+noticed. Since mutastic runs your properties once for every mutant, it turns off what those runs
+don't need, and can record which saved inputs catch which mutants.
 
 <SettingsGroup group="MEASURING" />
 

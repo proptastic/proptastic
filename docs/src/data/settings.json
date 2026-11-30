@@ -83,7 +83,7 @@
     "group" : "OUTPUT",
     "takes" : "`false` turns it off",
     "default" : "on",
-    "meaning" : "Whether each property writes its event file, `events/<property>.json`, and its line in `properties.json`. mutastic turns it off on a mutant's run, so the run doesn't overwrite yours."
+    "meaning" : "Whether each property writes its event file, `events/<property>.json`, and its line in `properties.json`. mutastic turns it off while it runs your properties against changed copies of your code (see For measuring), so those runs don't overwrite the results of yours."
   }, {
     "property" : "proptastic.log",
     "env" : "PROPTASTIC_LOG",
@@ -97,14 +97,14 @@
     "group" : "MEASURING",
     "takes" : "a mutant's id",
     "default" : "none",
-    "meaning" : "The mutant a run is against, for `proptastic.corpus.matrix`. mutastic sets it."
+    "meaning" : "Which mutant this run is testing: the id of one deliberately changed copy of your code (see For measuring), for `proptastic.corpus.matrix`. mutastic sets it."
   }, {
     "property" : "proptastic.corpus.matrix",
     "env" : "PROPTASTIC_CORPUS_MATRIX",
     "group" : "MEASURING",
     "takes" : "a file",
     "default" : "none",
-    "meaning" : "On a mutant's run, appends how the mutant fared against each corpus entry to the file. mutastic sets it."
+    "meaning" : "When a run is testing a mutant, appends to the file whether each corpus entry caught it, so you can see which saved inputs find which bugs. mutastic sets it."
   } ],
   "limits" : [ {
     "what" : "Tries a property makes unless it says",
