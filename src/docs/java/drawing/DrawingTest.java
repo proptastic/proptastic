@@ -189,18 +189,28 @@ class DrawingTest {
 
   // snippet: sequences
   static Domain<String> sequences() {
-    return lists(elements("A", "C", "G", "T"))
-        .ofSize(atLeast(1), atMost(12))
-        .map(bases -> String.join("", bases));
+    return strings().from("ACGT").ofLength(atLeast(1), atMost(12));
   }
 
   // end snippet
 
   @Test
-  void aStringFromAnAlphabetIsAListOfItsLetters() {
+  void aStringFromAnAlphabetHasOnlyItsLettersEachAsOften() {
     var drawn = draws(sequences(), 0x5eedL);
+    var bases = String.join("", drawn);
 
     assertThat(drawn).allSatisfy(sequence -> assertThat(sequence).matches("[ACGT]{1,12}"));
+    for (var base : List.of("A", "C", "G", "T")) {
+      assertThat(
+              (double) bases.chars().filter(letter -> letter == base.charAt(0)).count()
+                  / bases.length())
+          .isCloseTo(0.25, within(POINT));
+    }
+    assertThat(shrunk(sequences())).contains("value = \"A\"\n");
+    assertThat(draws(strings().from("😀é"), 0x5eedL))
+        .allSatisfy(
+            text ->
+                assertThat(text.codePoints()).allMatch(point -> point == 0x1F600 || point == 'é'));
   }
 
   // snippet: see-the-draws
