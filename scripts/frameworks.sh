@@ -1,8 +1,13 @@
 #!/bin/sh
 # Runs the failing property in each of sample-frameworks' projects, one per test framework, under
 # Gradle and under Maven, against the library's jar. What each build tool prints for the failure
-# is written to <project>/gradle.txt and <project>/maven.txt, which the docs page "With your test
-# framework" shows: DocsTest holds each block on the page to its file.
+# is written to <project>/gradle.txt and <project>/maven.txt, which the docs pages show: DocsTest
+# holds each block on a page to its file.
+#
+# The quickstart project runs again for the Quickstart page's later steps: with its failure pinned
+# (src/pin), which writes pinned-gradle.txt and pinned-maven.txt, and with the sort fixed as well
+# (src/fix), which must pass. Its AssertJ tabs run the same steps with the property asserted with
+# AssertJ (src/assertj, then src/assertj-pin), writing assertj-*.txt and pinned-assertj-*.txt.
 #
 #   scripts/frameworks.sh          write the files again; read the diff
 #   scripts/frameworks.sh check    and fail if any of them changed
@@ -19,36 +24,16 @@ case $mode in write | check) ;; *)
 esac
 root=$(cd "$(dirname "$0")/.." && pwd)
 seed=0x5eed
-projects="junit5 junit4 testng kotest spock kotlin main"
+projects="quickstart junit5 junit4 testng kotest spock kotlin main"
 
-cd "$root"
-./gradlew -q jar
-version=$(./gradlew -q properties --property version | awk '/^version:/ { print $2 }')
-opentest4j=$(awk -F'"' '/^opentest4j = "/ { print $2; exit }' gradle/libs.versions.toml)
+# Until proptastic is on Maven Central, its jar goes into the local repository, so both build
+# tools resolve it as a reader's would.
+sh "$root/scripts/install.sh"
+cd "$root/sample-frameworks"
 
-# Until proptastic is on Maven Central, its jar goes into the local repository with the
-# dependency a published pom would list, so both build tools resolve it as a reader's would.
-pom=$(mktemp)
 log=$(mktemp)
-trap 'rm -f "$pom" "$log"' EXIT
-cat > "$pom" << EOF
-<project xmlns="http://maven.apache.org/POM/4.0.0">
-  <modelVersion>4.0.0</modelVersion>
-  <groupId>io.proptastic</groupId>
-  <artifactId>proptastic</artifactId>
-  <version>$version</version>
-  <dependencies>
-    <dependency>
-      <groupId>org.opentest4j</groupId>
-      <artifactId>opentest4j</artifactId>
-      <version>$opentest4j</version>
-    </dependency>
-  </dependencies>
-</project>
-EOF
-cd sample-frameworks
-./mvnw -B -q install:install-file -Dfile="$root/build/libs/proptastic-$version.jar" \
-  -DpomFile="$pom"
+stage=$(mktemp -d)
+trap 'rm -rf "$log" "$stage"' EXIT
 
 # The lines of a log from the first that matches $2 to the last before one that matches $3,
 # without trailing spaces or blank lines at the end. awk reads the patterns as strings first,
@@ -79,30 +64,51 @@ maven_failure() {
   fi
 }
 
-# The proptastic report's first line, which names the property, the tries and the seed.
+# The proptastic report's first line, which names the property and says how it failed.
 header() {
-  grep -m 1 -E "failed after [0-9]+ tr(y|ies) \(seed $seed\)" "$1" |
+  grep -m 1 -E "failed (after [0-9]+ tr(y|ies) \(seed $seed\)|on example)" "$1" |
     sed -e 's/^\[ERROR\]//' -e 's/^[[:space:]]*//'
 }
 
-# Runs the build tool in $1's project, which must fail, and writes what it printed to $2.
+# Runs a build tool in the current directory, which must fail, and writes what it printed to the
+# file $2, which must then hold the text $3: run <project> <file> <text> <command…>.
 run() {
-  project=$1 shown=$2
-  shift 2
+  project=$1 shown=$2 expected=$3
+  shift 3
   rm -rf build target .proptastic
   if PROPTASTIC_SEED=$seed "$@" > "$log" 2>&1; then
     echo "frameworks: $project passed under $1, but its property fails on purpose" >&2
     exit 1
   fi
   rm -rf build target .proptastic
-  if [ "$shown" = gradle.txt ]; then
-    gradle_failure "$project" "$log" > "$shown"
-  else
-    maven_failure "$project" "$log" > "$shown"
-  fi
-  if ! grep -q 'shrunk counterexample' "$shown"; then
+  case $shown in
+    *gradle.txt) gradle_failure "$project" "$log" > "$shown" ;;
+    *) maven_failure "$project" "$log" > "$shown" ;;
+  esac
+  if ! grep -q "$expected" "$shown"; then
     cat "$log" >&2
-    echo "frameworks: $project printed no counterexample under $1" >&2
+    echo "frameworks: $project printed no '$expected' under $1" >&2
+    exit 1
+  fi
+}
+
+# Runs a build tool in the current directory, which must pass: passes <project> <command…>.
+passes() {
+  project=$1
+  shift
+  rm -rf build target .proptastic
+  if ! PROPTASTIC_SEED=$seed "$@" > "$log" 2>&1; then
+    cat "$log" >&2
+    echo "frameworks: $project failed under $1, but should pass" >&2
+    exit 1
+  fi
+  rm -rf build target .proptastic
+}
+
+# The same property, the same seed: the same report, whichever tool ran it.
+same_report() {
+  if [ "$(header "$2")" != "$(header "$3")" ]; then
+    echo "frameworks: $1's report differs under Gradle and Maven" >&2
     exit 1
   fi
 }
@@ -112,23 +118,61 @@ for project in $projects; do
   (
     cd "$project"
     if [ "$project" = main ]; then
-      run "$project" gradle.txt ./gradlew run --console=plain --max-workers=2
-      run "$project" maven.txt ./mvnw -B compile exec:java
+      run "$project" gradle.txt 'shrunk counterexample' \
+        ./gradlew run --console=plain --max-workers=2
+      run "$project" maven.txt 'shrunk counterexample' ./mvnw -B compile exec:java
     else
-      run "$project" gradle.txt ./gradlew test --console=plain --max-workers=2
-      run "$project" maven.txt ./mvnw -B test
+      run "$project" gradle.txt 'shrunk counterexample' \
+        ./gradlew test --console=plain --max-workers=2
+      run "$project" maven.txt 'shrunk counterexample' ./mvnw -B test
     fi
-    # The same property, the same seed: the same report, whichever tool ran it.
-    if [ "$(header gradle.txt)" != "$(header maven.txt)" ]; then
-      echo "frameworks: $project's report differs under Gradle and Maven" >&2
-      exit 1
-    fi
+    same_report "$project" gradle.txt maven.txt
   )
 done
 
-if [ "$mode" = check ] && [ -n "$(git status --porcelain -- '*/gradle.txt' '*/maven.txt')" ]; then
-  git status --short -- '*/gradle.txt' '*/maven.txt' >&2
-  git diff -- '*/gradle.txt' '*/maven.txt' >&2
+# The quickstart's later steps run in a copy of the project with each step's file put in place,
+# so the project in the repository stays as the page's first steps show it. The copy gets wrappers
+# of its own, since the project's are links to those beside it.
+quickstart=$root/sample-frameworks/quickstart
+cp -RL "$quickstart/." "$stage/"
+cp -R gradle "$stage/"
+cd "$stage"
+rm -rf .gradle src/pin src/fix src/assertj src/assertj-pin ./*.txt
+
+echo "frameworks: quickstart, pinned"
+cp "$quickstart/src/pin/java/SortTest.java" src/test/java/
+run quickstart "$quickstart/pinned-gradle.txt" 'failed on example' \
+  ./gradlew test --console=plain --max-workers=2
+run quickstart "$quickstart/pinned-maven.txt" 'failed on example' ./mvnw -B test
+same_report quickstart "$quickstart/pinned-gradle.txt" "$quickstart/pinned-maven.txt"
+
+echo "frameworks: quickstart, with AssertJ"
+cp "$quickstart/src/assertj/java/SortTest.java" src/test/java/
+run quickstart "$quickstart/assertj-gradle.txt" 'shrunk counterexample' \
+  ./gradlew test --console=plain --max-workers=2
+run quickstart "$quickstart/assertj-maven.txt" 'shrunk counterexample' ./mvnw -B test
+same_report quickstart "$quickstart/assertj-gradle.txt" "$quickstart/assertj-maven.txt"
+
+echo "frameworks: quickstart, with AssertJ, pinned"
+cp "$quickstart/src/assertj-pin/java/SortTest.java" src/test/java/
+run quickstart "$quickstart/pinned-assertj-gradle.txt" 'failed on example' \
+  ./gradlew test --console=plain --max-workers=2
+run quickstart "$quickstart/pinned-assertj-maven.txt" 'failed on example' ./mvnw -B test
+same_report quickstart "$quickstart/pinned-assertj-gradle.txt" \
+  "$quickstart/pinned-assertj-maven.txt"
+
+echo "frameworks: quickstart, fixed"
+cp "$quickstart/src/fix/java/Sort.java" src/main/java/
+passes quickstart ./gradlew test --console=plain --max-workers=2
+passes quickstart ./mvnw -B test
+cp "$quickstart/src/pin/java/SortTest.java" src/test/java/
+passes quickstart ./gradlew test --console=plain --max-workers=2
+passes quickstart ./mvnw -B test
+cd "$root/sample-frameworks"
+
+if [ "$mode" = check ] && [ -n "$(git status --porcelain -- '*.txt')" ]; then
+  git status --short -- '*.txt' >&2
+  git diff -- '*.txt' >&2
   echo "frameworks: what a framework prints has changed (above): run scripts/frameworks.sh," >&2
   echo "frameworks: read the diff, and commit it with the page's blocks" >&2
   exit 1

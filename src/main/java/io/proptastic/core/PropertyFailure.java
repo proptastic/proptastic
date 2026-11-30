@@ -8,7 +8,8 @@ import org.opentest4j.AssertionFailedError;
 
 /**
  * A property's counterexample, thrown in place of the check's own failure and built from it. The
- * assertion's message comes first, untouched, then a blank line and proptastic's report:
+ * assertion's message comes first, untouched but for the blank lines at its ends, then a blank line
+ * and proptastic's report:
  *
  * <pre>
  * expected: &lt;2&gt; but was: &lt;1&gt;
@@ -63,7 +64,7 @@ public final class PropertyFailure extends AssertionFailedError {
     var said = original.getMessage();
     @Nullable String lead;
     if (original instanceof AssertionError) {
-      lead = said == null || said.isBlank() ? null : said.stripTrailing();
+      lead = said == null || said.isBlank() ? null : withoutLeadingBlankLines(said).stripTrailing();
     } else {
       lead =
           original.getClass().getSimpleName() + (said == null ? "" : ": " + said.stripTrailing());
@@ -80,6 +81,20 @@ public final class PropertyFailure extends AssertionFailedError {
             : new PropertyFailure(message, original, counterexample, report);
     failure.setStackTrace(TestFrames.asTheTest(original.getStackTrace()));
     return failure;
+  }
+
+  /**
+   * {@code message} from its first line with something on it: AssertJ's begins with a line break.
+   * That line keeps its indent, and the lines after it their layout.
+   */
+  private static String withoutLeadingBlankLines(String message) {
+    int start = 0;
+    int end = message.indexOf('\n');
+    while (end >= 0 && message.substring(start, end).isBlank()) {
+      start = end + 1;
+      end = message.indexOf('\n', start);
+    }
+    return message.substring(start);
   }
 
   /** The original's expected and actual values, if it has them. */

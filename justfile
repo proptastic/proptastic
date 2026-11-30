@@ -27,6 +27,12 @@ start-here:
 build:
     {{ gradle }} assemble
 
+# Builds the jar and installs it in your local Maven repository, where a Gradle or Maven build
+# finds it until proptastic is on Maven Central
+[group('build')]
+install:
+    sh scripts/install.sh
+
 # Writes gradle.lockfile again, after changing a version
 [group('build')]
 lock:

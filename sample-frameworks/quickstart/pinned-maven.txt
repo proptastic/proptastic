@@ -1,0 +1,5 @@
+[ERROR] Failures:
+[ERROR]   SortTest.sortKeepsSize:22 expected: <2> but was: <1>
+
+sortKeepsSize failed on example 1 of 1
+  counterexample: xs = [0, 0]
