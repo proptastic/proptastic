@@ -41,6 +41,10 @@ too (`gradle/gradle-daemon-jvm.properties`). Gradle downloads both JDKs.
 Build the library first (`./gradlew jar`), then `./gradlew -p sample test`. `sample-maven/` runs properties
 through Maven's Surefire on the JUnit Platform: `just maven` builds the jar, installs it in the
 local Maven repository, runs the sample's properties, then the one test a rerun line names.
+`sample-frameworks/` is a build per test framework (JUnit 5, JUnit 4, TestNG, Kotest, Spock, Kotlin
+and a plain `main`), each with a Gradle and a Maven build. `just frameworks` runs each under both and
+writes what it printed to `gradle.txt` and `maven.txt` beside it, which the docs page "With your test
+framework" shows and `DocsTest` holds it to; CI runs `just frameworks check`.
 
 ## Code conventions
 

@@ -1,0 +1,22 @@
+SortSpec > sort keeps the size FAILED
+    io.proptastic.core.PropertyFailure: Condition not satisfied:
+
+    sort(xs).size() == xs.size()
+    |    |   |      |  |  |
+    [0]  |   1      |  |  2
+         [0, 0]     |  [0, 0]
+                    false
+
+    fromCache failed after 2 tries (seed 0x5eed)
+      shrunk counterexample: [0, 0]
+                     pin it: .example(List.of(0, 0))
+                      rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'IndyInterface.fromCache'
+
+        Caused by:
+        Condition not satisfied:
+
+        sort(xs).size() == xs.size()
+        |    |   |      |  |  |
+        [0]  |   1      |  |  2
+             [0, 0]     |  [0, 0]
+                        false

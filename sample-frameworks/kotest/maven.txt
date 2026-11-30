@@ -1,0 +1,7 @@
+[ERROR] Failures:
+[ERROR]   SortSpec expected:<2> but was:<1>
+
+invokeSuspend failed after 2 tries (seed 0x5eed)
+  shrunk counterexample: xs = [0, 0]
+                 pin it: .example(List.of(0, 0))
+                  rerun: PROPTASTIC_SEED=0x5eed ./mvnw test -Dtest='SortSpec$1$1#invokeSuspend'

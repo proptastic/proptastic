@@ -1,0 +1,887 @@
+---
+title: With your test framework
+description: The setup, the smallest property and what a failure looks like, for each test framework proptastic runs in.
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+You already have a test framework, and you don't want a second one. proptastic isn't one.
+`forAll(…).check(…)` is a call you make inside a test you already write. When the check fails,
+it throws an `AssertionError`, and your framework reports it like any other failed assertion. So
+the setup is one dependency, and the test is the one you'd write anyway.
+
+What changes from one framework to the next is how the failure is framed: what the test is
+called, and where proptastic's report sits in what the build tool prints. This page shows that for
+each framework, so you know what to look for.
+
+Each example checks the same sort, which has a bug: it puts the list through a set, so repeated
+values are lost. Every one of them finds it, and shrinks the list to `[0, 0]`. Each example is a
+real build, run under Gradle and Maven, and each output is what that run printed, with
+`PROPTASTIC_SEED=0x5eed`.
+
+<Aside>
+Gradle prints only the exception's type for a failed test, and where it was thrown. The report is
+in the message, so each Gradle example sets `exceptionFormat = FULL`. `showStackTraces = false`
+keeps the output to the message and its cause.
+</Aside>
+
+Until proptastic is on Maven Central, the examples get it from your local Maven repository:
+`just frameworks`, in a clone of proptastic, builds the jar, installs it there and runs every
+example. The versions below are those the examples run with.
+
+## JUnit 5
+
+JUnit Jupiter, on the JUnit Platform. Most of these docs use it.
+
+<Tabs syncKey="build">
+<TabItem label="Gradle">
+
+{/* snippet: gradle-junit5-plugins, gradle-junit5-dependencies */}
+```kotlin title="build.gradle.kts"
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+
+plugins {
+    java
+}
+
+dependencies {
+    testImplementation("io.proptastic:proptastic:0.1.0")
+    testImplementation(platform("org.junit:junit-bom:5.12.2"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.test {
+    useJUnitPlatform()
+    testLogging {
+        exceptionFormat = TestExceptionFormat.FULL
+        showStackTraces = false
+    }
+}
+```
+
+</TabItem>
+<TabItem label="Maven">
+
+{/* snippet: maven-junit5 */}
+```xml title="pom.xml"
+<dependency>
+  <groupId>io.proptastic</groupId>
+  <artifactId>proptastic</artifactId>
+  <version>0.1.0</version>
+  <scope>test</scope>
+</dependency>
+<dependency>
+  <groupId>org.junit.jupiter</groupId>
+  <artifactId>junit-jupiter</artifactId>
+  <version>5.12.2</version>
+  <scope>test</scope>
+</dependency>
+```
+
+</TabItem>
+</Tabs>
+
+{/* snippet: junit5-test */}
+```java title="SortTest.java"
+import static io.proptastic.Proptastic.forAll;
+import static io.proptastic.Proptastic.integers;
+import static io.proptastic.Proptastic.lists;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.TreeSet;
+import org.junit.jupiter.api.Test;
+
+class SortTest {
+  @Test
+  void sortKeepsSize() {
+    forAll(lists(integers())).check(xs -> assertEquals(xs.size(), sort(xs).size()));
+  }
+
+  /** A sort with a bug: a set drops repeated values. */
+  static List<Integer> sort(List<Integer> xs) {
+    return new ArrayList<>(new TreeSet<>(xs));
+  }
+}
+```
+
+<Tabs syncKey="build">
+<TabItem label="Gradle">
+
+{/* capture: junit5/gradle.txt */}
+```text title="./gradlew test"
+SortTest > sortKeepsSize() FAILED
+    io.proptastic.core.PropertyFailure: expected: <2> but was: <1>
+
+    sortKeepsSize failed after 3 tries (seed 0x5eed)
+      shrunk counterexample: xs = [0, 0]
+                     pin it: .example(List.of(0, 0))
+                      rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortTest.sortKeepsSize'
+
+        Caused by:
+        org.opentest4j.AssertionFailedError: expected: <2> but was: <1>
+```
+
+</TabItem>
+<TabItem label="Maven">
+
+{/* capture: junit5/maven.txt */}
+```text title="./mvnw test"
+[ERROR] Failures:
+[ERROR]   SortTest.sortKeepsSize:15->lambda$sortKeepsSize$e36ab020$1:15 expected: <2> but was: <1>
+
+sortKeepsSize failed after 3 tries (seed 0x5eed)
+  shrunk counterexample: xs = [0, 0]
+                 pin it: .example(List.of(0, 0))
+                  rerun: PROPTASTIC_SEED=0x5eed ./mvnw test -Dtest='SortTest#sortKeepsSize'
+```
+
+</TabItem>
+</Tabs>
+
+Gradle names the test `SortTest > sortKeepsSize()`. The exception is proptastic's
+`PropertyFailure`, and its message starts with your assertion's own, then the report. Your
+assertion's error is its cause, and it keeps the expected and actual values, so an IDE can still
+show them side by side. Maven's summary names the test and the line, and its rerun line uses
+`./mvnw` and `-Dtest`.
+
+## JUnit 4
+
+On JUnit 4's own runner: Gradle's `useJUnit()`, and Surefire's JUnit 4 provider, which it picks
+when it finds JUnit 4.
+
+<Tabs syncKey="build">
+<TabItem label="Gradle">
+
+{/* snippet: gradle-junit4-plugins, gradle-junit4-dependencies */}
+```kotlin title="build.gradle.kts"
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+
+plugins {
+    java
+}
+
+dependencies {
+    testImplementation("io.proptastic:proptastic:0.1.0")
+    testImplementation("junit:junit:4.13.2")
+}
+
+tasks.test {
+    useJUnit()
+    testLogging {
+        exceptionFormat = TestExceptionFormat.FULL
+        showStackTraces = false
+    }
+}
+```
+
+</TabItem>
+<TabItem label="Maven">
+
+{/* snippet: maven-junit4 */}
+```xml title="pom.xml"
+<dependency>
+  <groupId>io.proptastic</groupId>
+  <artifactId>proptastic</artifactId>
+  <version>0.1.0</version>
+  <scope>test</scope>
+</dependency>
+<dependency>
+  <groupId>junit</groupId>
+  <artifactId>junit</artifactId>
+  <version>4.13.2</version>
+  <scope>test</scope>
+</dependency>
+```
+
+</TabItem>
+</Tabs>
+
+{/* snippet: junit4-test */}
+```java title="SortTest.java"
+import static io.proptastic.Proptastic.forAll;
+import static io.proptastic.Proptastic.integers;
+import static io.proptastic.Proptastic.lists;
+import static org.junit.Assert.assertEquals;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.TreeSet;
+import org.junit.Test;
+
+public class SortTest {
+  @Test
+  public void sortKeepsSize() {
+    forAll(lists(integers())).check(xs -> assertEquals(xs.size(), sort(xs).size()));
+  }
+
+  /** A sort with a bug: a set drops repeated values. */
+  static List<Integer> sort(List<Integer> xs) {
+    return new ArrayList<>(new TreeSet<>(xs));
+  }
+}
+```
+
+<Tabs syncKey="build">
+<TabItem label="Gradle">
+
+{/* capture: junit4/gradle.txt */}
+```text title="./gradlew test"
+SortTest > sortKeepsSize FAILED
+    io.proptastic.core.PropertyFailure: expected:<2> but was:<1>
+
+    sortKeepsSize failed after 3 tries (seed 0x5eed)
+      shrunk counterexample: xs = [0, 0]
+                     pin it: .example(List.of(0, 0))
+                      rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortTest.sortKeepsSize'
+
+        Caused by:
+        java.lang.AssertionError: expected:<2> but was:<1>
+```
+
+</TabItem>
+<TabItem label="Maven">
+
+{/* capture: junit4/maven.txt */}
+```text title="./mvnw test"
+[ERROR] Failures:
+[ERROR]   SortTest.sortKeepsSize:15->lambda$sortKeepsSize$e36ab020$1:15 expected:<2> but was:<1>
+
+sortKeepsSize failed after 3 tries (seed 0x5eed)
+  shrunk counterexample: xs = [0, 0]
+                 pin it: .example(List.of(0, 0))
+                  rerun: PROPTASTIC_SEED=0x5eed ./mvnw test -Dtest='SortTest#sortKeepsSize'
+```
+
+</TabItem>
+</Tabs>
+
+It reads as JUnit 5's does, with JUnit 4's wording for the assertion: `expected:<2> but was:<1>`.
+JUnit 4 has no parentheses after the test's name.
+
+## TestNG
+
+On TestNG's own runner: Gradle's `useTestNG()`, and Surefire's TestNG provider.
+
+<Tabs syncKey="build">
+<TabItem label="Gradle">
+
+{/* snippet: gradle-testng-plugins, gradle-testng-dependencies */}
+```kotlin title="build.gradle.kts"
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+
+plugins {
+    java
+}
+
+dependencies {
+    testImplementation("io.proptastic:proptastic:0.1.0")
+    testImplementation("org.testng:testng:7.11.0")
+}
+
+tasks.test {
+    useTestNG()
+    testLogging {
+        exceptionFormat = TestExceptionFormat.FULL
+        showStackTraces = false
+    }
+}
+```
+
+</TabItem>
+<TabItem label="Maven">
+
+{/* snippet: maven-testng */}
+```xml title="pom.xml"
+<dependency>
+  <groupId>io.proptastic</groupId>
+  <artifactId>proptastic</artifactId>
+  <version>0.1.0</version>
+  <scope>test</scope>
+</dependency>
+<dependency>
+  <groupId>org.testng</groupId>
+  <artifactId>testng</artifactId>
+  <version>7.11.0</version>
+  <scope>test</scope>
+</dependency>
+```
+
+</TabItem>
+</Tabs>
+
+{/* snippet: testng-test */}
+```java title="SortTest.java"
+import static io.proptastic.Proptastic.forAll;
+import static io.proptastic.Proptastic.integers;
+import static io.proptastic.Proptastic.lists;
+import static org.testng.Assert.assertEquals;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.TreeSet;
+import org.testng.annotations.Test;
+
+public class SortTest {
+  @Test
+  public void sortKeepsSize() {
+    forAll(lists(integers())).check(xs -> assertEquals(sort(xs).size(), xs.size()));
+  }
+
+  /** A sort with a bug: a set drops repeated values. */
+  static List<Integer> sort(List<Integer> xs) {
+    return new ArrayList<>(new TreeSet<>(xs));
+  }
+}
+```
+
+<Tabs syncKey="build">
+<TabItem label="Gradle">
+
+{/* capture: testng/gradle.txt */}
+```text title="./gradlew test"
+Gradle suite > Gradle test > SortTest > sortKeepsSize FAILED
+    io.proptastic.core.PropertyFailure: expected [2] but found [1]
+
+    sortKeepsSize failed after 3 tries (seed 0x5eed)
+      shrunk counterexample: xs = [0, 0]
+                     pin it: .example(List.of(0, 0))
+                      rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortTest.sortKeepsSize'
+
+        Caused by:
+        java.lang.AssertionError: expected [2] but found [1]
+```
+
+</TabItem>
+<TabItem label="Maven">
+
+{/* capture: testng/maven.txt */}
+```text title="./mvnw test"
+[ERROR] Failures:
+[ERROR]   SortTest.sortKeepsSize:15->lambda$sortKeepsSize$e36ab020$1:15 expected [2] but found [1]
+
+sortKeepsSize failed after 3 tries (seed 0x5eed)
+  shrunk counterexample: xs = [0, 0]
+                 pin it: .example(List.of(0, 0))
+                  rerun: PROPTASTIC_SEED=0x5eed ./mvnw test -Dtest='SortTest#sortKeepsSize'
+```
+
+</TabItem>
+</Tabs>
+
+TestNG's `assertEquals` takes the actual value first, then the expected one. Gradle puts its own
+suite names in front of the test's: `Gradle suite > Gradle test > SortTest > sortKeepsSize`.
+
+## Kotlin, with JUnit 5
+
+Kotlin calls proptastic as Java does. A Kotlin lambda is the check, and its parameter's name is
+the one the failure prints.
+
+<Tabs syncKey="build">
+<TabItem label="Gradle">
+
+{/* snippet: gradle-kotlin-plugins, gradle-kotlin-dependencies */}
+```kotlin title="build.gradle.kts"
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+
+plugins {
+    kotlin("jvm") version "2.2.21"
+}
+
+dependencies {
+    testImplementation("io.proptastic:proptastic:0.1.0")
+    testImplementation(platform("org.junit:junit-bom:5.12.2"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.test {
+    useJUnitPlatform()
+    testLogging {
+        exceptionFormat = TestExceptionFormat.FULL
+        showStackTraces = false
+    }
+}
+```
+
+</TabItem>
+<TabItem label="Maven">
+
+{/* snippet: maven-kotlin */}
+```xml title="pom.xml"
+<dependency>
+  <groupId>io.proptastic</groupId>
+  <artifactId>proptastic</artifactId>
+  <version>0.1.0</version>
+  <scope>test</scope>
+</dependency>
+<dependency>
+  <groupId>org.junit.jupiter</groupId>
+  <artifactId>junit-jupiter</artifactId>
+  <version>5.12.2</version>
+  <scope>test</scope>
+</dependency>
+```
+
+</TabItem>
+</Tabs>
+
+{/* snippet: kotlin-test */}
+```kotlin title="SortTest.kt"
+import io.proptastic.Proptastic.forAll
+import io.proptastic.Proptastic.integers
+import io.proptastic.Proptastic.lists
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+
+class SortTest {
+    @Test
+    fun sortKeepsSize() {
+        forAll(lists(integers())).check { xs -> assertEquals(xs.size, sort(xs).size) }
+    }
+}
+
+/** A sort with a bug: a set drops repeated values. */
+fun sort(xs: List<Int>): List<Int> = xs.toSortedSet().toList()
+```
+
+<Tabs syncKey="build">
+<TabItem label="Gradle">
+
+{/* capture: kotlin/gradle.txt */}
+```text title="./gradlew test"
+SortTest > sortKeepsSize() FAILED
+    io.proptastic.core.PropertyFailure: expected: <2> but was: <1>
+
+    sortKeepsSize failed after 3 tries (seed 0x5eed)
+      shrunk counterexample: xs = [0, 0]
+                     pin it: .example(List.of(0, 0))
+                      rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortTest.sortKeepsSize'
+
+        Caused by:
+        org.opentest4j.AssertionFailedError: expected: <2> but was: <1>
+```
+
+</TabItem>
+<TabItem label="Maven">
+
+{/* capture: kotlin/maven.txt */}
+```text title="./mvnw test"
+[ERROR] Failures:
+[ERROR]   SortTest.sortKeepsSize:11->sortKeepsSize$lambda$0:11 expected: <2> but was: <1>
+
+sortKeepsSize failed after 3 tries (seed 0x5eed)
+  shrunk counterexample: xs = [0, 0]
+                 pin it: .example(List.of(0, 0))
+                  rerun: PROPTASTIC_SEED=0x5eed ./mvnw test -Dtest='SortTest#sortKeepsSize'
+```
+
+</TabItem>
+</Tabs>
+
+## Kotest
+
+Kotest runs on the JUnit Platform. proptastic finds the bug and shrinks it, but it can't tell
+which test it's in yet, so the names in its report are wrong: see [Not yet](#not-yet).
+
+<Tabs syncKey="build">
+<TabItem label="Gradle">
+
+{/* snippet: gradle-kotest-plugins, gradle-kotest-dependencies */}
+```kotlin title="build.gradle.kts"
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+
+plugins {
+    kotlin("jvm") version "2.2.21"
+}
+
+dependencies {
+    testImplementation("io.proptastic:proptastic:0.1.0")
+    testImplementation("io.kotest:kotest-runner-junit5:5.9.1")
+}
+
+tasks.test {
+    useJUnitPlatform()
+    testLogging {
+        exceptionFormat = TestExceptionFormat.FULL
+        showStackTraces = false
+    }
+}
+```
+
+</TabItem>
+<TabItem label="Maven">
+
+{/* snippet: maven-kotest */}
+```xml title="pom.xml"
+<dependency>
+  <groupId>io.proptastic</groupId>
+  <artifactId>proptastic</artifactId>
+  <version>0.1.0</version>
+  <scope>test</scope>
+</dependency>
+<dependency>
+  <groupId>io.kotest</groupId>
+  <artifactId>kotest-runner-junit5-jvm</artifactId>
+  <version>5.9.1</version>
+  <scope>test</scope>
+</dependency>
+```
+
+Surefire runs only classes named for tests, such as `SortTest`, so tell it to run specs too:
+
+{/* snippet: maven-kotest-surefire */}
+```xml title="pom.xml"
+<plugin>
+  <groupId>org.apache.maven.plugins</groupId>
+  <artifactId>maven-surefire-plugin</artifactId>
+  <version>3.5.4</version>
+  <configuration>
+    <includes>
+      <include>**/*Spec.*</include>
+    </includes>
+  </configuration>
+</plugin>
+```
+
+</TabItem>
+</Tabs>
+
+{/* snippet: kotest-test */}
+```kotlin title="SortSpec.kt"
+import io.kotest.core.spec.style.StringSpec
+import io.kotest.matchers.shouldBe
+import io.proptastic.Proptastic.forAll
+import io.proptastic.Proptastic.integers
+import io.proptastic.Proptastic.lists
+
+class SortSpec :
+    StringSpec({
+        "sort keeps the size" {
+            forAll(lists(integers())).check { xs -> sort(xs).size shouldBe xs.size }
+        }
+    })
+
+/** A sort with a bug: a set drops repeated values. */
+fun sort(xs: List<Int>): List<Int> = xs.toSortedSet().toList()
+```
+
+<Tabs syncKey="build">
+<TabItem label="Gradle">
+
+{/* capture: kotest/gradle.txt */}
+```text title="./gradlew test"
+SortSpec > sort keeps the size FAILED
+    io.proptastic.core.PropertyFailure: expected:<2> but was:<1>
+
+    invokeSuspend failed after 2 tries (seed 0x5eed)
+      shrunk counterexample: xs = [0, 0]
+                     pin it: .example(List.of(0, 0))
+                      rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortSpec$1$1.invokeSuspend'
+
+        Caused by:
+        io.kotest.assertions.AssertionFailedError: expected:<2> but was:<1>
+```
+
+</TabItem>
+<TabItem label="Maven">
+
+{/* capture: kotest/maven.txt */}
+```text title="./mvnw test"
+[ERROR] Failures:
+[ERROR]   SortSpec expected:<2> but was:<1>
+
+invokeSuspend failed after 2 tries (seed 0x5eed)
+  shrunk counterexample: xs = [0, 0]
+                 pin it: .example(List.of(0, 0))
+                  rerun: PROPTASTIC_SEED=0x5eed ./mvnw test -Dtest='SortSpec$1$1#invokeSuspend'
+```
+
+</TabItem>
+</Tabs>
+
+Gradle names the test by Kotest's own name, `sort keeps the size`. The report calls it
+`invokeSuspend`, the method Kotlin compiles a test's body into, and its rerun line finds no tests.
+Copy the seed from the header instead.
+
+## Spock
+
+Spock runs on the JUnit Platform too, with the same gap as Kotest, and one more: the
+counterexample has no name.
+
+<Tabs syncKey="build">
+<TabItem label="Gradle">
+
+{/* snippet: gradle-spock-plugins, gradle-spock-dependencies */}
+```kotlin title="build.gradle.kts"
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+
+plugins {
+    groovy
+}
+
+dependencies {
+    testImplementation("io.proptastic:proptastic:0.1.0")
+    testImplementation("org.spockframework:spock-core:2.3-groovy-4.0")
+    testImplementation("org.apache.groovy:groovy:4.0.28")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.12.2")
+}
+
+tasks.test {
+    useJUnitPlatform()
+    testLogging {
+        exceptionFormat = TestExceptionFormat.FULL
+        showStackTraces = false
+    }
+}
+```
+
+</TabItem>
+<TabItem label="Maven">
+
+{/* snippet: maven-spock */}
+```xml title="pom.xml"
+<dependency>
+  <groupId>io.proptastic</groupId>
+  <artifactId>proptastic</artifactId>
+  <version>0.1.0</version>
+  <scope>test</scope>
+</dependency>
+<dependency>
+  <groupId>org.spockframework</groupId>
+  <artifactId>spock-core</artifactId>
+  <version>2.3-groovy-4.0</version>
+  <scope>test</scope>
+</dependency>
+<dependency>
+  <groupId>org.apache.groovy</groupId>
+  <artifactId>groovy</artifactId>
+  <version>4.0.28</version>
+  <scope>test</scope>
+</dependency>
+```
+
+Surefire runs only classes named for tests, such as `SortTest`, so tell it to run specs too:
+
+{/* snippet: maven-spock-surefire */}
+```xml title="pom.xml"
+<plugin>
+  <groupId>org.apache.maven.plugins</groupId>
+  <artifactId>maven-surefire-plugin</artifactId>
+  <version>3.5.4</version>
+  <configuration>
+    <includes>
+      <include>**/*Spec.*</include>
+    </includes>
+  </configuration>
+</plugin>
+```
+
+</TabItem>
+</Tabs>
+
+{/* snippet: spock-test */}
+```groovy title="SortSpec.groovy"
+import static io.proptastic.Proptastic.forAll
+import static io.proptastic.Proptastic.integers
+import static io.proptastic.Proptastic.lists
+
+import spock.lang.Specification
+
+class SortSpec extends Specification {
+  def "sort keeps the size"() {
+    setup:
+    forAll(lists(integers())).check { xs -> assert sort(xs).size() == xs.size() }
+  }
+
+  /** A sort with a bug: a set drops repeated values. */
+  static List<Integer> sort(List<Integer> xs) {
+    new ArrayList<>(new TreeSet<>(xs))
+  }
+}
+```
+
+<Tabs syncKey="build">
+<TabItem label="Gradle">
+
+{/* capture: spock/gradle.txt */}
+```text title="./gradlew test"
+SortSpec > sort keeps the size FAILED
+    io.proptastic.core.PropertyFailure: Condition not satisfied:
+
+    sort(xs).size() == xs.size()
+    |    |   |      |  |  |
+    [0]  |   1      |  |  2
+         [0, 0]     |  [0, 0]
+                    false
+
+    fromCache failed after 2 tries (seed 0x5eed)
+      shrunk counterexample: [0, 0]
+                     pin it: .example(List.of(0, 0))
+                      rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'IndyInterface.fromCache'
+
+        Caused by:
+        Condition not satisfied:
+
+        sort(xs).size() == xs.size()
+        |    |   |      |  |  |
+        [0]  |   1      |  |  2
+             [0, 0]     |  [0, 0]
+                        false
+```
+
+</TabItem>
+<TabItem label="Maven">
+
+{/* capture: spock/maven.txt */}
+```text title="./mvnw test"
+[ERROR] Failures:
+[ERROR]   SortSpec.sort keeps the size:11->sort keeps the size_closure1:11 Condition not satisfied:
+
+sort(xs).size() == xs.size()
+|    |   |      |  |  |
+[0]  |   1      |  |  2
+     [0, 0]     |  [0, 0]
+                false
+
+fromCache failed after 2 tries (seed 0x5eed)
+  shrunk counterexample: [0, 0]
+                 pin it: .example(List.of(0, 0))
+                  rerun: PROPTASTIC_SEED=0x5eed ./mvnw test -Dtest='IndyInterface#fromCache'
+```
+
+</TabItem>
+</Tabs>
+
+The check is a `setup:` block, not `expect:`. In `expect:`, Spock treats the call as a condition,
+and prints the whole failure, stack trace and all, inside its own report. Groovy's `assert` shows
+each part of the condition, then proptastic's report follows. A Groovy closure keeps no parameter
+names, so the counterexample is `[0, 0]`, not `xs = [0, 0]`.
+
+## A plain main
+
+No test framework at all: `check` throws, and the exception ends the program. That suits a quick
+experiment, or a check run from a script.
+
+<Tabs syncKey="build">
+<TabItem label="Gradle">
+
+{/* snippet: gradle-main-plugins, gradle-main-dependencies */}
+```kotlin title="build.gradle.kts"
+plugins {
+    application
+}
+
+dependencies {
+    implementation("io.proptastic:proptastic:0.1.0")
+}
+
+application {
+    mainClass = "SortCheck"
+}
+```
+
+</TabItem>
+<TabItem label="Maven">
+
+{/* snippet: maven-main */}
+```xml title="pom.xml"
+<dependency>
+  <groupId>io.proptastic</groupId>
+  <artifactId>proptastic</artifactId>
+  <version>0.1.0</version>
+</dependency>
+```
+
+To run it, add the exec plugin:
+
+{/* snippet: maven-main-exec */}
+```xml title="pom.xml"
+<plugin>
+  <groupId>org.codehaus.mojo</groupId>
+  <artifactId>exec-maven-plugin</artifactId>
+  <version>3.5.1</version>
+  <configuration>
+    <mainClass>SortCheck</mainClass>
+  </configuration>
+</plugin>
+```
+
+</TabItem>
+</Tabs>
+
+{/* snippet: main-check */}
+```java title="SortCheck.java"
+import static io.proptastic.Proptastic.forAll;
+import static io.proptastic.Proptastic.integers;
+import static io.proptastic.Proptastic.lists;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.TreeSet;
+
+public class SortCheck {
+  public static void main(String[] args) {
+    forAll(lists(integers()))
+        .check(
+            xs -> {
+              if (sort(xs).size() != xs.size()) {
+                throw new AssertionError("sorted " + xs + " into " + sort(xs));
+              }
+            });
+  }
+
+  /** A sort with a bug: a set drops repeated values. */
+  static List<Integer> sort(List<Integer> xs) {
+    return new ArrayList<>(new TreeSet<>(xs));
+  }
+}
+```
+
+<Tabs syncKey="build">
+<TabItem label="Gradle">
+
+{/* capture: main/gradle.txt */}
+```text title="./gradlew run"
+Exception in thread "main" io.proptastic.core.PropertyFailure: sorted [0, 0] into [0]
+
+main failed after 3 tries (seed 0x5eed)
+  shrunk counterexample: xs = [0, 0]
+                 pin it: .example(List.of(0, 0))
+```
+
+</TabItem>
+<TabItem label="Maven">
+
+{/* capture: main/maven.txt */}
+```text title="./mvnw compile exec:java"
+[ERROR] Failed to execute goal org.codehaus.mojo:exec-maven-plugin:3.5.1:java (default-cli) on project main: An exception occurred while executing the Java class. sorted [0, 0] into [0]
+[ERROR]
+[ERROR] main failed after 3 tries (seed 0x5eed)
+[ERROR]   shrunk counterexample: xs = [0, 0]
+[ERROR]                  pin it: .example(List.of(0, 0))
+```
+
+</TabItem>
+</Tabs>
+
+Your own `AssertionError` gives the first line. The report has no rerun line: proptastic prints
+one only when a Gradle or Maven test run is running it. Rerun with the seed from the header.
+
+## Not yet
+
+These work, but with gaps that proptastic has still to fix:
+
+- **Kotest and Spock: the test's name.** The report calls the property by a name from inside
+  Kotlin or Groovy, `invokeSuspend` or `fromCache`, and its rerun line finds no tests. The
+  counterexample and the seed are right.
+- **Spock: one saved failure.** Every Spock feature is saved under the same name, so one
+  feature's failure replays first in the next feature that runs.
+- **Spock: the input's name.** A closure keeps no parameter names, so the counterexample prints
+  without one.
+- **Spock: `expect:`.** A check in an `expect:` block is printed inside Spock's condition report,
+  with its stack trace. Use `setup:`.
+- **A plain main: one name.** Every property run from `main` is called `main`, and there's no
+  rerun line.

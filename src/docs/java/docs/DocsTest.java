@@ -17,6 +17,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -32,18 +33,27 @@ import org.junit.jupiter.api.io.TempDir;
  * several names, joined by a blank line. {@code output: class#method} is a failure: the method runs
  * with the seed the block's header shows, and must print the block exactly. When a change moves
  * either, run the property and paste what it prints.
+ *
+ * <p>sample-frameworks holds a build for each test framework, which only its own build tool can
+ * run. Its snippets are marked the same way, with {@code <!-- snippet: name -->} in a pom. {@code
+ * capture: path} is a file there that scripts/frameworks.sh writes from a real run, such as {@code
+ * junit5/gradle.txt}: the block must be the file.
  */
 class DocsTest {
   private static final Pattern BLOCK =
       Pattern.compile(
-          "\\{/\\* (?<kind>snippet|output): (?<names>[^*]+?) \\*/}\\n```(?<language>\\w*)[^\\n]*\\n"
-              + "(?<body>.*?)```",
+          "\\{/\\* (?<kind>snippet|output|capture): (?<names>[^*]+?) \\*/}\\n"
+              + "```(?<language>\\w*)[^\\n]*\\n(?<body>.*?)```",
           Pattern.DOTALL);
 
   private static final Pattern REGION =
       Pattern.compile(
-          "^[ \\t]*// snippet: (?<name>\\S+)\\n(?<body>.*?)^[ \\t]*// end snippet$",
+          "^[ \\t]*(?://|<!--) snippet: (?<name>\\S+)(?: -->)?\\n(?<body>.*?)"
+              + "^[ \\t]*(?://|<!--) end snippet(?: -->)?$",
           Pattern.MULTILINE | Pattern.DOTALL);
+
+  /** The directories a build writes, whose files are no page's source. */
+  private static final Set<String> BUILT = Set.of("build", "target", ".gradle", ".kotlin");
 
   private static final Pattern SEED = Pattern.compile("\\(seed (?<seed>0x[0-9a-f]+)\\)");
 
@@ -91,6 +101,16 @@ class DocsTest {
     }
   }
 
+  @Test
+  void everyCaptureShownIsWhatARunPrinted() throws IOException {
+    var blocks = blocks("capture");
+    assertFalse(blocks.isEmpty(), "no page marks a capture");
+    for (var block : blocks) {
+      var file = setting("docs.samples").resolve(block.names());
+      assertEquals(Files.readString(file), block.body(), "the page's capture of " + block.names());
+    }
+  }
+
   /** What the property {@code class#method} prints when it fails. */
   private static String printed(String property) throws ReflectiveOperationException {
     var parts = property.split("#", 2);
@@ -122,10 +142,17 @@ class DocsTest {
     return found;
   }
 
-  /** Each snippet in src/docs/java by name, its lines moved left as far as they all go. */
+  /**
+   * Each snippet in src/docs/java and sample-frameworks by name, its lines moved left as far as
+   * they all go.
+   */
   private static Map<String, String> regions() throws IOException {
+    var sources = new ArrayList<>(files(setting("docs.source"), ".java"));
+    for (var extension : List.of(".java", ".kt", ".kts", ".groovy", ".xml")) {
+      sources.addAll(files(setting("docs.samples"), extension));
+    }
     var regions = new HashMap<String, String>();
-    for (var source : files(setting("docs.source"), ".java")) {
+    for (var source : sources) {
       var region = REGION.matcher(Files.readString(source));
       while (region.find()) {
         var name = region.group("name");
@@ -136,10 +163,24 @@ class DocsTest {
     return regions;
   }
 
+  /** The files under {@code root} with the extension, but none a build wrote. */
   private static List<Path> files(Path root, String extension) throws IOException {
     try (Stream<Path> paths = Files.walk(root)) {
-      return paths.filter(path -> path.toString().endsWith(extension)).sorted().toList();
+      return paths
+          .filter(path -> path.toString().endsWith(extension))
+          .filter(path -> !built(root.relativize(path)))
+          .sorted()
+          .toList();
     }
+  }
+
+  private static boolean built(Path path) {
+    for (var part : path) {
+      if (BUILT.contains(part.toString())) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private static Path setting(String key) {

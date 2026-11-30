@@ -1,0 +1,13 @@
+[ERROR] Failures:
+[ERROR]   SortSpec.sort keeps the size:11->sort keeps the size_closure1:11 Condition not satisfied:
+
+sort(xs).size() == xs.size()
+|    |   |      |  |  |
+[0]  |   1      |  |  2
+     [0, 0]     |  [0, 0]
+                false
+
+fromCache failed after 2 tries (seed 0x5eed)
+  shrunk counterexample: [0, 0]
+                 pin it: .example(List.of(0, 0))
+                  rerun: PROPTASTIC_SEED=0x5eed ./mvnw test -Dtest='IndyInterface#fromCache'
