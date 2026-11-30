@@ -76,6 +76,10 @@ export default defineConfig({
           label: 'Guides',
           items: ['a-bank-account', 'with-your-test-framework'],
         },
+        {
+          label: 'Reference',
+          items: ['reference/settings'],
+        },
         'further-reading',
       ],
     }),

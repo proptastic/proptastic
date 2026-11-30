@@ -17,8 +17,8 @@ import java.util.Map;
 public final class Statistics {
   private Statistics() {}
 
-  public static final String SETTING = "proptastic.statistics";
-  public static final String ENV = "PROPTASTIC_STATISTICS";
+  public static final String SETTING = Setting.STATISTICS.property();
+  public static final String ENV = Setting.STATISTICS.env();
 
   /** The most cells a bar takes, at 100%. */
   static final int CELLS = 20;
@@ -27,7 +27,12 @@ public final class Statistics {
 
   /** Whether a passing property should print its table. */
   public static boolean onRequest() {
-    var said = System.getProperty(SETTING, System.getenv(ENV));
+    return onRequest(System.getenv());
+  }
+
+  /** {@link #onRequest()}, with {@code environment} in place of the process's. */
+  static boolean onRequest(Map<String, String> environment) {
+    var said = Setting.STATISTICS.value(environment);
     return said != null
         && (said.equalsIgnoreCase("on") || said.equals("1") || said.equalsIgnoreCase("true"));
   }

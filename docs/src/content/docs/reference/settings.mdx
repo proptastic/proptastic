@@ -1,0 +1,93 @@
+---
+title: Settings and environment
+description: Every setting proptastic reads from outside the code, as a system property and an environment variable, with what each takes and its default.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+import SettingsGroup from '../../../components/SettingsGroup.astro';
+import SettingsLimits from '../../../components/SettingsLimits.astro';
+
+A property says in its code how it runs. Some runs need something else, and you don't want to
+edit the code for them: more tries on a nightly build, the seed from a failure so you can
+reproduce it, no shrinking when another tool runs your properties and only needs to know
+whether they pass. Settings change that for a whole run, from outside.
+This page lists every one.
+
+Each setting is a system property, such as `proptastic.tries`, and an environment variable named
+after it: in capitals, with underscores for dots, `PROPTASTIC_TRIES`. The settings below come from
+the table the library itself reads them through, so the page can't list one it doesn't read.
+
+## Setting one
+
+```sh
+PROPTASTIC_TRIES=1000 ./gradlew test --rerun
+```
+
+- **The system property wins** over the environment variable. A blank one counts as not set, so
+  the variable is read.
+- **A property's code wins for its seed.** A `.seed(…)` in the code beats the seed from outside, so
+  a pinned seed stays pinned.
+- **The setting wins for tries.** `proptastic.tries` beats each property's `.tries(…)`, so one
+  setting changes a whole suite.
+
+<Tabs syncKey="build">
+<TabItem label="Gradle">
+
+Use the environment variable. Gradle passes its environment to the tests, but not its `-D`
+system properties: `./gradlew test -Dproptastic.tries=1000` sets the property in Gradle's own
+JVM, where no test reads it.
+
+Gradle doesn't count the environment as an input to the test task. When nothing else has changed,
+it calls the task up to date and runs nothing, so add `--rerun` to run the tests with the new
+setting. After a failure the task always runs again, so the `rerun:` line a failure prints needs no
+`--rerun`.
+
+</TabItem>
+<TabItem label="Maven">
+
+Surefire passes both to the tests: the environment, and the `-D` properties you give Maven.
+
+```sh
+PROPTASTIC_TRIES=1000 ./mvnw test
+./mvnw test -Dproptastic.tries=1000
+```
+
+</TabItem>
+</Tabs>
+
+## How a property runs
+
+<SettingsGroup group="RUN" />
+
+## What's saved
+
+<SettingsGroup group="FILES" />
+
+## What's printed and written
+
+<SettingsGroup group="OUTPUT" />
+
+## For measuring
+
+You won't need these. They're for measuring proptastic itself, and for tools that run your
+properties many times over, such as [mutastic](https://mutastic.io), which sets them on its own
+runs.
+
+That kind of tool does mutation testing, which checks your tests rather than your code. It makes
+small deliberate changes to the code, each one a *mutant*: a `<` turned into `<=`, say, or a line
+removed. Then it runs your tests and properties against each mutant. If one fails, it caught the
+mutant, as it would catch that bug. If they all pass, they missed a change they should have
+noticed. Since mutastic runs your properties once for every mutant, it turns off what those runs
+don't need, and can record which saved inputs catch which mutants.
+
+<SettingsGroup group="MEASURING" />
+
+## The numbers behind them
+
+These are fixed: no setting changes them, except where the line says.
+
+<SettingsLimits />
+
+`COLUMNS` is the terminal's own variable, not proptastic's. A failure's facts stay one to a line
+while each fits in that width. When one doesn't, or a value spans lines, every value goes on the
+line below its key.
