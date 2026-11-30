@@ -168,6 +168,27 @@ class DomainsTest {
 
   // ---- one of several
 
+  // snippet: any-trades
+  static Domain<Trade> anyTrades() {
+    return any(Trade.class)
+        .with(Trade::symbol, symbols())
+        .with(Trade::quantity, quantities())
+        .with(Trade::priceInCents, pricesInCents());
+  }
+
+  // end snippet
+
+  @Test
+  void anyTradeKeepsToItsComponentsDomains() {
+    forAll(anyTrades())
+        .check(
+            trade -> {
+              assertThat(trade.symbol()).isIn("AAPL", "MSFT", "NVDA");
+              assertThat(trade.quantity()).isBetween(1, 10_000);
+              assertThat(trade.priceInCents()).isBetween(1, 999_999);
+            });
+  }
+
   // snippet: any-order
   @Test
   void anyOrderNamesItsSymbol() {

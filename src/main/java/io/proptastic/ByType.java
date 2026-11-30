@@ -8,6 +8,7 @@ import java.lang.reflect.Type;
 import java.lang.reflect.WildcardType;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -43,10 +44,36 @@ final class ByType {
   /** Whether a back reference was handed out while making the domain in hand. */
   private boolean reachedBack;
 
-  private ByType() {}
+  /** Each record's components given their own domains, by name. */
+  private final Map<Class<?>, Map<String, Domain<?>>> overrides;
+
+  /** The overrides a component was drawn from: any other names one the type never reaches. */
+  private final Set<String> used = new LinkedHashSet<>();
+
+  private ByType(Map<Class<?>, Map<String, Domain<?>>> overrides) {
+    this.overrides = overrides;
+  }
 
   static Domain<?> of(Type type) {
-    return new ByType().domain(type);
+    return of(type, Map.of());
+  }
+
+  /** {@code type}'s domain with {@code overrides}; refused if one names a component never drawn. */
+  static Domain<?> of(Type type, Map<Class<?>, Map<String, Domain<?>>> overrides) {
+    var byType = new ByType(overrides);
+    var made = byType.domain(type);
+    overrides.forEach(
+        (record, components) ->
+            components.keySet().stream()
+                .map(name -> record.getSimpleName() + "::" + name)
+                .filter(name -> !byType.used.contains(name))
+                .findFirst()
+                .ifPresent(
+                    name -> {
+                      throw new IllegalArgumentException(
+                          name + " is never drawn: " + type.getTypeName() + " doesn't hold one");
+                    }));
+    return made;
   }
 
   /** A type met again while it is being made: drawn by its domain once that's made. */
@@ -229,8 +256,16 @@ final class ByType {
         });
   }
 
-  /** A record component's domain; refused if it is the record itself, with no way to stop. */
+  /**
+   * A record component's domain: its override, or else its type's, refused if it is the record
+   * itself with no way to stop.
+   */
   private Domain<?> component(Class<?> type, RecordComponent component) {
+    var overridden = overrides.getOrDefault(type, Map.of()).get(component.getName());
+    if (overridden != null) {
+      used.add(type.getSimpleName() + "::" + component.getName());
+      return overridden;
+    }
     var domain = domain(component.getGenericType());
     if (domain instanceof BackReference back && !back.type.isSealed()) {
       throw new IllegalArgumentException(

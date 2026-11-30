@@ -37,14 +37,13 @@ public final class Names {
     if (closure.isPresent()) {
       return closure;
     }
+    var serialized = Lambdas.serialized(check);
+    if (serialized.isEmpty()) {
+      return Optional.empty();
+    }
+    var lambda = serialized.get();
     try {
-      var replace = check.getClass().getDeclaredMethod("writeReplace");
-      replace.setAccessible(true);
-      if (!(replace.invoke(check) instanceof SerializedLambda lambda)) {
-        return Optional.empty();
-      }
-      var loader = check.getClass().getClassLoader();
-      var owner = Class.forName(lambda.getImplClass().replace('/', '.'), false, loader);
+      var owner = Lambdas.owner(lambda, check.getClass());
       var body = body(owner, lambda);
       if (body.isEmpty() || body.get().getParameterCount() < arity) {
         return Optional.empty();
