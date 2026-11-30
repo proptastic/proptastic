@@ -19,10 +19,11 @@ import java.util.stream.Collectors;
  *       value proptastic can't spell, or one holding such a value, has none.
  * </ul>
  *
- * Both use Java's literals: {@code "a\n"}, {@code 0L}, {@code Integer.MIN_VALUE}, {@code
- * Double.NaN}. A nested record or enum is named from its top-level class, {@code Trade.Side.BUY},
- * so the source compiles wherever that class is imported; {@link #in} names those nested in the
- * test's own class as the test itself would, {@code Side.BUY}.
+ * People read numbers as written: {@code 50}, {@code -2147483648}, {@code NaN}; source spells them
+ * as Java does, {@code 50L}, {@code Integer.MIN_VALUE}, {@code Double.NaN}. Both quote and escape
+ * strings, {@code "a\n"}. A nested record or enum is named from its top-level class, {@code
+ * Trade.Side.BUY}, so the source compiles wherever that class is imported; {@link #in} names those
+ * nested in the test's own class as the test itself would, {@code Side.BUY}.
  *
  * <p>Given a width, a value too wide for it breaks as google-java-format breaks a call: each
  * argument or element on a line of its own, four spaces further in, the closing bracket after the
@@ -43,7 +44,10 @@ public final class Show {
     return new Show(topLevel(test));
   }
 
-  /** For people: lists and sets in brackets, maps as {@code {k=v}}, the rest as source. */
+  /**
+   * For people: lists and sets in brackets, maps as {@code {k=v}}, numbers as written, the rest as
+   * source.
+   */
   public static String of(Object value) {
     return ANYWHERE.value(value);
   }
@@ -73,15 +77,35 @@ public final class Show {
    * passes {@code width}; empty if a value has no source form.
    */
   public Optional<String> example(Object[] values, int width) {
+    return example(values, List.of(), width);
+  }
+
+  /**
+   * {@link #example(Object[], int)}, each value after a block comment naming its draw when there
+   * are two or more and {@code names} has one for each, so a reader needn't count positions: the
+   * low draw's 1 after a comment saying {@code low}. A block comment is valid Java and Kotlin, so
+   * the line still compiles where it's pasted.
+   */
+  public Optional<String> example(Object[] values, List<String> names, int width) {
+    boolean named = values.length > 1 && names.size() == values.length;
     var args = new ArrayList<Node>();
-    for (var value : values) {
-      var spelled = spelled(value);
+    for (int i = 0; i < values.length; i++) {
+      var spelled = spelled(values[i]);
       if (spelled.isEmpty()) {
         return Optional.empty();
       }
-      args.add(spelled.get());
+      args.add(named ? commented(names.get(i), spelled.get()) : spelled.get());
     }
     return Optional.of(render(new Call(".example(", args, ")"), 0, 0, width));
+  }
+
+  /** {@code node} after a block comment saying {@code name}. */
+  private static Node commented(String name, Node node) {
+    var comment = "/* " + name + " */ ";
+    if (node instanceof Call call) {
+      return new Call(comment + call.open(), call.items(), call.close());
+    }
+    return new Text(comment + ((Text) node).text());
   }
 
   /** A value's form: a literal, or a call whose items may break over lines. */
@@ -152,7 +176,19 @@ public final class Show {
           components(record).stream().map(this::shown).toList(),
           ")");
     }
-    return new Text(scalar(value).orElseGet(() -> String.valueOf(value)));
+    return new Text(
+        plainNumber(value).or(() -> scalar(value)).orElseGet(() -> String.valueOf(value)));
+  }
+
+  /** A number as people write it, {@code 50} for {@code 50L}, {@code NaN}: none for the rest. */
+  private static Optional<String> plainNumber(Object value) {
+    if (value instanceof Integer || value instanceof Long) {
+      return Optional.of(value.toString());
+    }
+    if (value instanceof Double number) {
+      return Optional.of(number.toString());
+    }
+    return Optional.empty();
   }
 
   private Optional<Node> spelled(Object value) {

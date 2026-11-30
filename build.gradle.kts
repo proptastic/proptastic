@@ -11,6 +11,10 @@ plugins {
     id("net.ltgt.errorprone") version "4.1.0"
     checkstyle
     jacoco
+    // Test-only: compiles src/kotlinTest, real Kotlin for any(…) to draw (kotlinTest below). The
+    // library is Java and publishes no Kotlin: gradle.properties keeps the plugin's standard library
+    // off every configuration but kotlinTest's.
+    kotlin("jvm") version "2.2.21"
 }
 
 group = "io.proptastic"
@@ -127,6 +131,10 @@ spotless {
         target("sample-frameworks/*/src/**/*.kt")
         ktlint()
     }
+    kotlin {
+        target("src/kotlinTest/**/*.kt")
+        ktlint()
+    }
 }
 
 // Every resolved version is written down (`gradle.lockfile`), so a build today and one next year
@@ -219,6 +227,43 @@ val docsTest by tasks.registering(Test::class) {
     shouldRunAfter(tasks.test)
 }
 tasks.check { dependsOn(docsTest) }
+
+// Kotlin's classes as Kotlin compiles them, drawn by any(…): data classes, objects and sealed
+// classes. Test-only; the Kotlin compiler runs on 17, the JDK the tests run on, since this Kotlin
+// can't read 25's classes.
+val kotlinTest: SourceSet by sourceSets.creating {
+    compileClasspath += sourceSets.main.get().output
+    runtimeClasspath += sourceSets.main.get().output
+}
+configurations[kotlinTest.implementationConfigurationName].extendsFrom(configurations.testImplementation.get())
+configurations[kotlinTest.runtimeOnlyConfigurationName].extendsFrom(configurations.testRuntimeOnly.get())
+dependencies {
+    "kotlinTestImplementation"(libs.kotlin.stdlib)
+}
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile>().configureEach {
+    kotlinJavaToolchain.toolchain.use(javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) })
+    compilerOptions.jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+}
+// Its Java side, none, matches the Kotlin side's target, which Gradle checks.
+tasks.named<JavaCompile>(kotlinTest.compileJavaTaskName) { options.release = 17 }
+
+val kotlinTestRun by tasks.registering(Test::class) {
+    description = "Runs any(…) on classes the Kotlin compiler wrote."
+    group = "verification"
+    testClassesDirs = kotlinTest.output.classesDirs
+    classpath = kotlinTest.runtimeClasspath
+    useJUnitPlatform()
+    proptasticProperties()
+    systemProperty(
+        "proptastic.dir",
+        layout.buildDirectory
+            .dir("proptastic-kotlin")
+            .get()
+            .asFile.path,
+    )
+    shouldRunAfter(tasks.test)
+}
+tasks.check { dependsOn(kotlinTestRun) }
 
 tasks.jacocoTestReport {
     reports {

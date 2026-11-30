@@ -38,6 +38,16 @@ public final class Source {
     return choices.choice(max, likely, p);
   }
 
+  /** A choice in {@code [0, max]}, evenly at random: see {@link Choices#even}. */
+  long even(long max) {
+    return choices.even(max);
+  }
+
+  /** As {@link #even(long)}, but at random one of {@code likely} with probability {@code p}. */
+  long even(long max, long[] likely, double p) {
+    return choices.even(max, likely, p);
+  }
+
   /** A choice of 0 or 1, recorded with its bound; at random, 1 with probability {@code p}. */
   boolean flag(double p) {
     return choices.flag(p);

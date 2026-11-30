@@ -54,12 +54,15 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | custom domain, combined | `domain(d1, d2, …, constructor)` | e.g. `domain(symbols(), quantities(), sides(), Trade::new)`. Rust: `domain_of((d1, d2, d3), \|(a, b, c)\| Trade { … })`; Swift: `domain(d1, d2, d3) { a, b, c in Trade(…) }` or `domain(d1, d2, d3, into: Trade.init)`. Docs lead with this in Java. |
 | custom domain, named | `domain(source -> …)` with `source.draw(domain)` | The handle's type is `Source` (Brian, 24 Nov; not `Draws`). e.g. Rust `domain(\|d\| Trade { quantity: d.draw(1..=1_000_000), … })`. Docs lead with this in Rust and Swift, where field names sit beside their domains. Both forms exist in every edition. |
 | dependent values | `.flatMap(v -> domain)` | Only when one value decides another's domain, e.g. a size then a list of that size. |
-| by type | `any(T.class)` / `any::<T>()` / `any(T.self)` | Rust/Swift: `Arbitrary` trait/protocol behind it. |
+| by type | `any(T.class)` / `any::<T>()` / `any(T.self)` | Rust/Swift: `Arbitrary` trait/protocol behind it. Java: records, enums, and sealed types as a `oneOf` of what they permit. |
+| a component's own domain | `any(Trade.class).with(Trade::quantity, d)` | Named by the accessor, so it compiles and refactors. Reaches its record however deep. A component the type never holds is refused. |
 | integers | `integers()` | Java adds `longs()` (allowed difference). Rust `integers::<i64>()`, Swift `integers(Int64.self)`. |
-| others | `doubles()`, `booleans()`, `strings()` | |
+| others | `doubles()`, `booleans()`, `strings()` | Unbounded `doubles()` draws `NaN` and the infinities one try in 16; `.finite()` or any bound leaves them out. |
 | collections | `lists(d)`, `sets(d)`, `maps(k, v)`, `optionals(d)` | Each returns the language's native type. |
-| pick | `elements(a, b, …)`, `oneOf(d1, d2, …)` | Rust: `elements([..])`, `one_of((d1, d2))`. |
+| pick | `elements(a, b, …)`, `oneOf(d1, d2, …)` | Rust: `elements([..])`, `one_of((d1, d2))`. Each is as likely as the others. |
+| weigh a pick | `oneOf(weighted(3, d1), d2)` | Drawn in proportion to its weight; a part without one weighs 1. A part, not a pair: no separate `frequency`. The first part is still the simplest. |
 | transform | `.map(f)`, `.filter(p)` | |
+| edge values of your own | `.edges(a, b, …)` | Drawn one try in 8, on top of the domain's own edges. On any domain, so it ends a chain: bounds go before it. A failure at an edge shrinks among the edges, toward the first. |
 
 ## Bounds (decided by Brian, 24 Nov 2026)
 
@@ -71,6 +74,8 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | upper, exclusive | `.lessThan(n)` | less than n |
 | size | `.ofSize(atLeast(1), atMost(50))`, `.ofSize(atMost(50))`, `.ofSize(n)` exact, `.nonEmpty()` | the same bound words, as arguments |
 | string length | `.ofLength(…)` | same pattern as size |
+| average size | `.averageSize(n)`, `.averageLength(n)` for a string | the average within the bounds; without it, the minimum and about 7 more |
+| string alphabet | `strings().from("ACGT")` | its characters only, each as likely, the first the simplest; a character given twice is drawn twice as often |
 
 - **Not in 1.0:** `between`, `above`/`below`, `ofSizeAtMost`, `min`/`max` as builders.
 - **Range sugar:** range literals are accepted wherever a domain or a size goes, with their own language's meaning: Rust `1..=100` (closed) and `0..n` (half-open); Swift `1...100` and `0..<n`. Docs show the words first.
@@ -98,12 +103,14 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
   - `shrunk counterexample` (or `counterexample` when shrinking is off, for a pinned example, or flaky);
   - `pin it`;
   - `failed at` (Rust only);
-  - `rerun`, printed only when proptastic knows the host's command, using the environment variable;
+  - `rerun`, printed only when proptastic knows the host's command, using the environment variable, and the task or goal that ran the test (Gradle's `docsTest`; Maven's Failsafe, `verify -Dit.test=…`);
   - `saved` (Rust only: a JSON file under `target/proptastic/`).
 - **Stacked layout:** when any value spans lines, or the counterexample or pin line passes the width (`COLUMNS`, else 100), every fact goes key-on-one-line, value indented four spaces below (Truth's rule). `rerun`, `saved` and `failed at` don't count toward the width: they're for copying, and a rerun line alone usually passes 100.
 - **Breaking a wide value:** stacked, a value still too wide for its line breaks as google-java-format breaks a call: each argument or element on a line of its own, four spaces further in, the closing bracket after the last; with several draws, each has a line of its own. The pin line breaks the same way and still compiles where it's pasted (golden tests hold both).
 - **Type names in source:** a nested record or enum is named from its top-level class, `Trade.Side.BUY`, so it compiles wherever that class is imported; one nested in the test's own class goes by the name the test uses, `Side.BUY`.
 - **A rerun selects exactly one test,** as typed: quote it, and anchor a regex filter (Swift: `--filter 'Suite/test\('`). Run the printed command once in each edition's tests.
+- **A pin names its values:** with two or more draws, each value in the pin line follows a block comment naming its draw, so a reader needn't count positions: `.example(/* low */ 1, /* high */ 0L)`. The comment is valid source in each language, so the line still compiles.
+- **Values for people, values as source:** the counterexample line shows numbers as written (`50`, `-2147483648`, `NaN`) and strings quoted and escaped; the pin line spells them as the language's source does (Java `50L`, `Integer.MIN_VALUE`, `Double.NaN`), so it compiles where it's pasted.
 - **Escaping:** every edition escapes control, format and bidi characters itself (e.g. U+202E prints as `\u202E`) in values, pin lines and events. A language's default printing isn't trusted.
 - **Flaky:** a failing input is replayed once before shrinking. If it passes, the report says `counterexample:` with a `! flaky:` line and doesn't shrink.
 - **Rust:** a failing pinned example also prints `failed at` and `saved`.

@@ -16,12 +16,54 @@ public abstract sealed class SizedDomain<T, S extends SizedDomain<T, S>> extends
   final int min;
   final int max;
 
-  SizedDomain(int min, int max) {
+  /** The average size asked for, or NaN for the minimum and about 7 more. */
+  final double average;
+
+  SizedDomain(int min, int max, double average) {
     this.min = min;
     this.max = max;
+    this.average = average;
   }
 
-  abstract S sized(int min, int max);
+  abstract S sized(int min, int max, double average);
+
+  private S sized(int min, int max) {
+    return sized(min, max, average);
+  }
+
+  /**
+   * The chance of one more element past {@code min}: {@link #MORE}, or what {@code average} needs.
+   */
+  static double more(double average, int min) {
+    if (Double.isNaN(average)) {
+      return MORE;
+    }
+    // Each element past the minimum is one more flag, so the extra is geometric, its mean p/(1-p).
+    double extra = Math.max(0, average - min);
+    return extra / (extra + 1);
+  }
+
+  /** What a shape adds for an average asked for: nothing without one. */
+  static String averaged(double average) {
+    return Double.isNaN(average) ? "" : "~" + average;
+  }
+
+  /** {@code more(average, min)} for this domain: the chance its draws use. */
+  final double more() {
+    return more(average, min);
+  }
+
+  /**
+   * About {@code n} elements on average, within the bounds: {@code lists(…).averageSize(20)}.
+   * Without it, a collection is its minimum and about 7 more. The longest bound still cuts a draw
+   * off, so an average near it comes out a little shorter.
+   */
+  public final S averageSize(double n) {
+    if (!(n >= 0) || Double.isInfinite(n)) {
+      throw new IllegalArgumentException("averageSize() needs a size of 0 or more, not " + n);
+    }
+    return sized(min, max, n);
+  }
 
   /** Exactly {@code n} elements. */
   public final S ofSize(int n) {

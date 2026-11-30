@@ -33,6 +33,11 @@
     { "word": "optionals", "on": "function", "concept": "optional values, the language's native type" },
     { "word": "elements", "on": "function", "concept": "one of the values given" },
     { "word": "oneOf", "on": "function", "concept": "a value from one of the domains given" },
+    { "word": "weighted", "on": "function", "concept": "a domain weighing more or less in a oneOf: drawn in proportion to its weight, an unweighted part weighing 1" },
+    { "word": "edges", "on": "domain", "concept": "edge values of your own, drawn one try in 8 on top of the domain's own" },
+    { "word": "from", "on": "domain", "concept": "a string domain's alphabet: its characters only, each as likely, the first the simplest" },
+    { "word": "finite", "on": "domain", "concept": "a floating-point domain without NaN and the infinities, which unbounded it draws one try in 16" },
+    { "word": "with", "on": "domain", "concept": "a by-type domain's component given a domain of its own, named by its accessor, wherever its record is drawn" },
     { "word": "map", "on": "domain", "concept": "transform each value" },
     { "word": "filter", "on": "domain", "concept": "keep only the values that pass" },
     { "word": "flatMap", "on": "domain", "concept": "a dependent value: one value decides another's domain" },
@@ -42,6 +47,8 @@
     { "word": "lessThan", "on": "bound", "concept": "upper bound, exclusive" },
     { "word": "ofSize", "on": "domain", "concept": "a collection's size, exact or between bounds" },
     { "word": "ofLength", "on": "domain", "concept": "a string's length, exact or between bounds" },
+    { "word": "averageSize", "on": "domain", "concept": "a collection's average size, within its bounds" },
+    { "word": "averageLength", "on": "domain", "concept": "a string's average length in code points, within its bounds" },
     { "word": "nonEmpty", "on": "domain", "concept": "a size or length of at least 1" }
   ],
   "types": [
@@ -63,7 +70,7 @@
     { "id": 11, "rule": "`.seed(n)` in code beats the environment (Java `proptastic.seed`, every edition `PROPTASTIC_SEED`). Seeds print and parse as `0x` and hex digits; a bare number such as `12345` is refused, with a message saying so." },
     { "id": 12, "rule": "The random stream is keyed on the test's signature or name only, never its class, so mutastic's renamed copies of a test draw the same inputs." },
     { "id": 13, "rule": "A failure prints the assertion's own message first, untouched, then a blank line, the header `<test> failed after N tries (seed 0x…)` and its facts, right-aligned on the colon. No glyph or pill inside a host's message: the host has already marked the failure." },
-    { "id": 14, "rule": "The facts, in order: `shrunk counterexample` (`counterexample` when shrinking is off, for a pinned example, or flaky); `pin it`; `failed at` (Rust only); `rerun`, only when proptastic knows the host's command, using the environment variable; `saved` (Rust only). The counterexample's key is the longest, so its line keeps the two-space indent mutastic parses." },
+    { "id": 14, "rule": "The facts, in order: `shrunk counterexample` (`counterexample` when shrinking is off, for a pinned example, or flaky); `pin it`; `failed at` (Rust only); `rerun`, only when proptastic knows the host's command, using the environment variable and the task or goal that ran the test (Gradle's `docsTest`; Maven's Failsafe, `verify -Dit.test=…`); `saved` (Rust only). The counterexample's key is the longest, so its line keeps the two-space indent mutastic parses." },
     { "id": 15, "rule": "Stacked layout: when a value spans lines, or the counterexample or pin line passes the width (`COLUMNS`, else 100), every fact goes key on one line, value indented four spaces below. `rerun`, `saved` and `failed at` don't count toward the width. Stacked, a value still too wide breaks as the language's formatter breaks a call, an item a line, four spaces further in, and each draw takes a line of its own; the pin line breaks the same way and still compiles." },
     { "id": 28, "rule": "In source, a nested type is named from its top-level type (Java `Trade.Side.BUY`), so a pin line compiles wherever that type is in scope; one nested in the test's own type goes by the name the test uses." },
     { "id": 29, "rule": "Each `check` records its property in the run's manifest as it starts, one JSON line per property with the `manifest` fields in order, so a tool can tell properties from plain tests. A mutant's run (`proptastic.events=false`) writes none." },
@@ -78,7 +85,9 @@
     { "id": 24, "rule": "`.via(\"text\")` gives an example's provenance; the `mutastic:` prefix is kept for counterexamples mutastic proposes." },
     { "id": 25, "rule": "Mutant runs: mutastic passes `0x`-hex seeds and `proptastic.events=false`, so a mutant's run doesn't overwrite the person's event files." },
     { "id": 26, "rule": "The fuzz runner exits 130 on Ctrl-C, 0 when the budget is reached with nothing found, and 1 on a counterexample. Glyphs and pills belong to it." },
-    { "id": 27, "rule": "mutastic's parser reads the stacked form, and mutastic-rs reads proptastic's lines. A change to what a failure prints is one contract pull request, then its Rust one." }
+    { "id": 27, "rule": "mutastic's parser reads the stacked form, and mutastic-rs reads proptastic's lines. A change to what a failure prints is one contract pull request, then its Rust one." },
+    { "id": 30, "rule": "The counterexample line shows values for people: numbers as written (`50`, `-2147483648`, `NaN`), strings quoted and escaped. The pin line spells them as the language's source does (Java `50L`, `Integer.MIN_VALUE`, `Double.NaN`), so it compiles where it's pasted." },
+    { "id": 31, "rule": "With two or more draws, each value in the pin line follows a block comment naming its draw, so a reader needn't count positions: Java `.example(/* low */ 1, /* high */ 0L)`. The comment is valid source in each language, so the line still compiles." }
   ],
   "manifest": {
     "schema": "proptastic.manifest/v1",

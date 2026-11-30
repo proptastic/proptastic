@@ -66,8 +66,8 @@ class PropertyTest {
         lines(
             () ->
                 forAll(integers(), longs()).seed(1).check((low, high) -> assertTrue(low <= high)));
-    assertEquals("  shrunk counterexample: low = 1, high = 0L", said[1]);
-    assertEquals("                 pin it: .example(1, 0L)", said[2]);
+    assertEquals("  shrunk counterexample: low = 1, high = 0", said[1]);
+    assertEquals("                 pin it: .example(/* low */ 1, /* high */ 0L)", said[2]);
   }
 
   @Test
