@@ -1,0 +1,11 @@
+SortTest > sortKeepsSize() FAILED
+    io.proptastic.core.PropertyFailure: Expected size: 2 but was: 1 in:
+    [0]
+
+    sortKeepsSize failed on example 1 of 1
+      counterexample: xs = [0, 0]
+
+        Caused by:
+        java.lang.AssertionError:
+        Expected size: 2 but was: 1 in:
+        [0]

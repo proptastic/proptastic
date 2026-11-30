@@ -49,7 +49,7 @@ export default defineConfig({
       sidebar: [
         {
           label: 'Getting started',
-          items: [{ label: 'Overview', link: '/' }],
+          items: [{ label: 'Overview', link: '/' }, 'install', 'quickstart'],
         },
         {
           label: 'Writing properties',

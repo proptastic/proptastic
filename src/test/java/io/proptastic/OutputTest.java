@@ -72,7 +72,7 @@ class OutputTest {
   }
 
   @Test
-  void assertJsBlockStaysWhole() {
+  void assertJsBlockStaysWholeWithoutItsLeadingBreak() {
     var failed =
         failure(
             () ->
@@ -81,9 +81,49 @@ class OutputTest {
                     .check((xs, value) -> assertThat(xs).contains(value)));
     var assertion = failed.getCause().getMessage();
     assertTrue(assertion.startsWith("\nExpecting ArrayList:"), assertion);
-    assertEquals(assertion.stripTrailing() + "\n\n" + failed.report(), failed.getMessage());
+    assertEquals(
+        assertion.substring(1).stripTrailing() + "\n\n" + failed.report(), failed.getMessage());
     assertEquals(
         "  shrunk counterexample: xs = [], value = 0", failed.report().lines().toList().get(1));
+  }
+
+  @Test
+  void assertJsExpectedButWasKeepsItsLayout() {
+    var failed =
+        failure(
+            () ->
+                forAll(lists(integers()))
+                    .seed(0x5eed)
+                    .check(xs -> assertThat(new TreeSet<>(xs)).hasSameSizeAs(xs)));
+    assertTrue(failed.getCause().getMessage().startsWith("\n"), failed.getCause().getMessage());
+    assertTrue(
+        failed
+            .getMessage()
+            .startsWith("Actual and expected should have same size but actual size is:\n  1\n"),
+        failed.getMessage());
+
+    var compared =
+        failure(
+            () ->
+                forAll(lists(integers()))
+                    .seed(0x5eed)
+                    .check(xs -> assertThat(new TreeSet<>(xs).size()).isEqualTo(xs.size())));
+    assertEquals("expected: 2\n but was: 1\n\n" + compared.report(), compared.getMessage());
+    assertTrue(compared.isExpectedDefined() && compared.isActualDefined());
+  }
+
+  @Test
+  void onlyTheBlankLinesBeforeAMessageGo() {
+    var failed =
+        failure(
+            () ->
+                forAll(integers())
+                    .seed(1)
+                    .check(
+                        number -> {
+                          throw new AssertionError("\r\n  \n  indented\n\n    and below\n");
+                        }));
+    assertEquals("  indented\n\n    and below\n\n" + failed.report(), failed.getMessage());
   }
 
   /** JUnit 4's and Truth's comparison failure, by its methods alone. */

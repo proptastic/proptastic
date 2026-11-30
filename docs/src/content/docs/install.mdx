@@ -1,0 +1,128 @@
+---
+title: Install
+description: Add proptastic to a Gradle or Maven build. It isn't on Maven Central yet, so for now you build it from a clone.
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+proptastic is a library your tests call, so adding it is one test dependency. There's no plugin and
+no runner of its own to set up: your test framework runs the properties, and your build tool
+reports their failures as it reports any other.
+
+## What you need
+
+- **JDK 17** or later.
+- **Gradle or Maven.**
+- **A test framework:** JUnit 5, JUnit 4, TestNG, Kotest or Spock, or Kotlin's tests on JUnit 5.
+  [With your test framework](/with-your-test-framework/) shows the setup for each, and how a
+  failure looks in it.
+
+## Build it from a clone
+
+<Aside type="caution" title="Not on Maven Central yet">
+proptastic hasn't had its first release, so no repository has it yet. Until then, build it from a
+clone and install it in your local Maven repository. The coordinates below are the ones that
+build makes today, `io.proptastic:proptastic:0.1.0`, and they may change with the first release.
+</Aside>
+
+```sh
+git clone https://github.com/proptastic/proptastic.git
+cd proptastic
+just install
+```
+
+`just install` builds the jar and puts it in `~/.m2/repository`, with the one library it needs,
+opentest4j, for its failure type. Without `just`, run `sh scripts/install.sh`, which is what the
+recipe runs. The build downloads the JDKs it needs, so all it asks of your machine is a JDK to
+start Gradle with.
+
+## Add the dependency
+
+<Tabs syncKey="build">
+<TabItem label="Gradle">
+
+{/* snippet: quickstart-gradle */}
+```kotlin title="build.gradle.kts"
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+
+plugins {
+    java
+}
+
+repositories {
+    // Until proptastic is on Maven Central: `just install` puts it here.
+    mavenLocal()
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation("io.proptastic:proptastic:0.1.0")
+    testImplementation(platform("org.junit:junit-bom:5.12.2"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.test {
+    useJUnitPlatform()
+    testLogging {
+        exceptionFormat = TestExceptionFormat.FULL
+        showStackTraces = false
+    }
+}
+```
+
+`mavenLocal()` is where `just install` put proptastic: drop it once proptastic is on Maven
+Central. Gradle prints only the type of a failed test's exception unless told otherwise, and
+proptastic's report is in its message, so `exceptionFormat = FULL` shows it. `showStackTraces =
+false` keeps the output to the message and its cause.
+
+To assert with AssertJ, as the Quickstart's AssertJ tabs do, add it beside JUnit:
+
+{/* snippet: quickstart-gradle-assertj */}
+```kotlin
+testImplementation("org.assertj:assertj-core:3.27.3")
+```
+
+</TabItem>
+<TabItem label="Maven">
+
+{/* snippet: quickstart-maven */}
+```xml title="pom.xml"
+<dependency>
+  <groupId>io.proptastic</groupId>
+  <artifactId>proptastic</artifactId>
+  <version>0.1.0</version>
+  <scope>test</scope>
+</dependency>
+<dependency>
+  <groupId>org.junit.jupiter</groupId>
+  <artifactId>junit-jupiter</artifactId>
+  <version>5.12.2</version>
+  <scope>test</scope>
+</dependency>
+```
+
+Maven looks in your local repository first, so it finds what `just install` put there with no
+setting of its own. Surefire runs the classes whose names start with `Test` or end with `Test`,
+`Tests` or `TestCase`. Properties in a class named some other way, such as `SortProperties`, need
+an `<include>` in Surefire's configuration.
+
+To assert with AssertJ, as the Quickstart's AssertJ tabs do, add it beside JUnit:
+
+{/* snippet: quickstart-maven-assertj */}
+```xml
+<dependency>
+  <groupId>org.assertj</groupId>
+  <artifactId>assertj-core</artifactId>
+  <version>3.27.3</version>
+  <scope>test</scope>
+</dependency>
+```
+
+</TabItem>
+</Tabs>
+
+## Next
+
+[Quickstart](/quickstart/): write a property, watch it fail, and pin the input it found, in five
+minutes.

@@ -72,9 +72,9 @@ jobs:
           # Gradle runs on 25 by its daemon settings; Maven and its tests run on this.
           JAVA_HOME: ${{ env.JAVA_HOME_17_X64 }}
 
-  # Each test framework's example, run under Gradle and Maven on 17, against the library's jar:
-  # what each prints must be what the docs page shows (sample-frameworks/*/gradle.txt and
-  # maven.txt).
+  # Each test framework's example and the quickstart's project, run under Gradle and Maven on 17,
+  # against the library's jar: what each prints must be what the docs pages show
+  # (sample-frameworks/*/*.txt).
   frameworks:
     runs-on: ubuntu-latest
     timeout-minutes: 20
