@@ -2,12 +2,16 @@ package io.proptastic.core;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The build tool running the tests, sniffed from the test JVM, so a failure can print the exact
- * command that runs this one test again: a Gradle test worker, or Maven's Surefire. Otherwise
- * there's no rerun line, only the seed.
+ * command that runs this one test again: a Gradle test worker, under the task it runs for (a
+ * worker's work directory is {@code build/tmp/<task>/work}), or Maven's Surefire, or its Failsafe,
+ * which runs the project's jar rather than its classes. Otherwise there's no rerun line, only the
+ * seed.
  */
 public final class Host {
   private Host() {}
@@ -20,14 +24,56 @@ public final class Host {
     if (System.getProperty("org.gradle.test.worker") != null) {
       var gradle = Files.exists(Path.of("gradlew")) ? "./gradlew" : "gradle";
       var test = caller.selector().map(selector -> simple + "." + selector).orElse(simple);
-      return Optional.of("%s test --tests '%s'".formatted(gradle, test));
+      var task = task(System.getProperty("org.gradle.internal.worker.tmpdir")).orElse("test");
+      return Optional.of("%s %s --tests '%s'".formatted(gradle, task, test));
     }
     if (System.getProperty("surefire.real.class.path") != null
         || System.getProperty("surefire.test.class.path") != null) {
       var maven = Files.exists(Path.of("mvnw")) ? "./mvnw" : "mvn";
       var test = caller.selector().map(selector -> simple + "#" + selector).orElse(simple);
-      return Optional.of("%s test -Dtest='%s'".formatted(maven, test));
+      return Optional.of(
+          failsafe(System.getProperty("surefire.test.class.path", ""))
+              ? "%s verify -Dit.test='%s'".formatted(maven, test)
+              : "%s test -Dtest='%s'".formatted(maven, test));
     }
     return Optional.empty();
+  }
+
+  /**
+   * The Gradle task a test worker runs for, from its work directory, {@code
+   * build/tmp/docsTest/work}: none when it isn't one.
+   */
+  static Optional<String> task(@Nullable String workDirectory) {
+    if (workDirectory == null) {
+      return Optional.empty();
+    }
+    // build/tmp/<task>/work: the work directory's name, its task's, and the one above that
+    var names = new ArrayList<String>();
+    for (var name : Path.of(workDirectory)) {
+      names.add(name.toString());
+    }
+    int last = names.size() - 1;
+    boolean worker =
+        last >= 2 && names.get(last).equals("work") && names.get(last - 2).equals("tmp");
+    return worker ? Optional.of(names.get(last - 1)) : Optional.empty();
+  }
+
+  /**
+   * Whether Maven's Failsafe runs the tests, not Surefire: both start the same booter, but Failsafe
+   * puts the project's jar on the test class path, after its test classes, where Surefire puts its
+   * classes directory.
+   */
+  static boolean failsafe(String testClassPath) {
+    var separator = java.io.File.pathSeparator;
+    int first = testClassPath.indexOf(separator);
+    if (first < 0) {
+      return false;
+    }
+    int second = testClassPath.indexOf(separator, first + 1);
+    var tested =
+        second < 0
+            ? testClassPath.substring(first + 1)
+            : testClassPath.substring(first + 1, second);
+    return tested.endsWith(".jar");
   }
 }
