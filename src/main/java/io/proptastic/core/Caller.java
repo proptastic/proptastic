@@ -1,8 +1,11 @@
 package io.proptastic.core;
 
 import java.lang.StackWalker.StackFrame;
+import java.lang.annotation.Annotation;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -11,18 +14,29 @@ import java.util.stream.Collectors;
 /**
  * The test a property runs in, found on the stack when {@code .check} is called: the nearest method
  * marked as a test ({@code @Test}, {@code @ParameterizedTest} and the like, by their simple names,
- * so no test framework is needed here), else the nearest method outside proptastic.
+ * so no test framework is needed here), Spock's feature method by its {@code @FeatureMetadata}
+ * name, a Kotlin test lambda (Kotest's) by its spec's file and line, else the nearest method
+ * outside proptastic and the Groovy runtime, by its line.
  *
  * @param type the test's class, for the name of a saved failure
- * @param name the method's name, {@code sortKeepsSize}, for the failure's first line
+ * @param name the test's name, {@code sortKeepsSize}, for the failure's first line
  * @param signature the method's name and parameter types, {@code sortKeepsSize()}: the key of the
- *     property's random stream. It never includes the class, as a runner such as mutastic runs
- *     renamed copies of test classes, and the same seed must draw the same inputs there.
+ *     property's random stream, and with the class the id a failure is saved under. It never
+ *     includes the class, as a runner such as mutastic runs renamed copies of test classes, and the
+ *     same seed must draw the same inputs there.
+ * @param selector what a rerun line names in the class to run this test alone; none runs the class
  */
-public record Caller(Class<?> type, String name, String signature) {
+public record Caller(Class<?> type, String name, String signature, Optional<String> selector) {
   private static final Set<String> TESTS =
       Set.of(
           "Test", "ParameterizedTest", "RepeatedTest", "TestFactory", "TestTemplate", "Property");
+
+  /** Spock's mark on a feature method, whose {@code name} is the feature's. */
+  private static final String FEATURE = "FeatureMetadata";
+
+  /** What the Groovy runtime calls through: never a test. */
+  private static final List<String> RUNTIME =
+      List.of("org.codehaus.groovy.", "groovy.lang.", "java.lang.invoke.");
 
   private static final StackWalker WALKER =
       StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
@@ -35,12 +49,21 @@ public record Caller(Class<?> type, String name, String signature) {
   public static Caller find() {
     var library = Caller.class.getProtectionDomain().getCodeSource();
     var frames =
-        WALKER.walk(stream -> stream.filter(frame -> !ours(frame, library)).limit(64).toList());
+        WALKER.walk(
+            stream ->
+                stream
+                    .filter(frame -> !ours(frame, library) && !runtime(frame))
+                    .limit(256)
+                    .toList());
     if (frames.isEmpty()) {
-      return new Caller(Object.class, "property", "property()");
+      return new Caller(Object.class, "property", "property()", Optional.empty());
     }
-    var test = frames.stream().filter(Caller::isTest).findFirst().orElse(frames.get(0));
-    return of(test);
+    return frames.stream()
+        .filter(Caller::isTest)
+        .findFirst()
+        .map(Caller::test)
+        .or(() -> frames.stream().filter(Caller::isLambda).findFirst().map(Caller::lambda))
+        .orElseGet(() -> plain(frames.get(0)));
   }
 
   private static boolean ours(StackFrame frame, Object library) {
@@ -49,14 +72,24 @@ public record Caller(Class<?> type, String name, String signature) {
         || (library == null && frame.getClassName().startsWith("io.proptastic."));
   }
 
+  private static boolean runtime(StackFrame frame) {
+    return RUNTIME.stream().anyMatch(prefix -> frame.getClassName().startsWith(prefix));
+  }
+
   private static boolean isTest(StackFrame frame) {
     return method(frame)
         .map(
             method ->
                 Arrays.stream(method.getAnnotations())
-                    .anyMatch(
-                        annotation -> TESTS.contains(annotation.annotationType().getSimpleName())))
+                    .map(annotation -> annotation.annotationType().getSimpleName())
+                    .anyMatch(name -> TESTS.contains(name) || name.equals(FEATURE)))
         .orElse(false);
+  }
+
+  /** A Kotlin lambda's body, as Kotest runs a test: {@code invokeSuspend} in a nested class. */
+  private static boolean isLambda(StackFrame frame) {
+    return frame.getMethodName().equals("invokeSuspend")
+        && frame.getDeclaringClass().getEnclosingClass() != null;
   }
 
   private static Optional<Method> method(StackFrame frame) {
@@ -70,12 +103,69 @@ public record Caller(Class<?> type, String name, String signature) {
     }
   }
 
-  private static Caller of(StackFrame frame) {
-    var signature =
-        frame.getMethodName()
-            + Arrays.stream(frame.getMethodType().parameterArray())
-                .map(Class::getName)
-                .collect(Collectors.joining(",", "(", ")"));
-    return new Caller(frame.getDeclaringClass(), frame.getMethodName(), signature);
+  /** A marked test: named as its framework names it, and run alone by that name. */
+  private static Caller test(StackFrame frame) {
+    var feature = method(frame).flatMap(Caller::featureName);
+    if (feature.isPresent()) {
+      var name = feature.get();
+      return new Caller(frame.getDeclaringClass(), name, name + "()", Optional.of(name));
+    }
+    var name = frame.getMethodName();
+    return new Caller(frame.getDeclaringClass(), name, signature(frame), Optional.of(name));
+  }
+
+  /** Spock's name for a feature method, {@code sort keeps the size}, when it's one. */
+  private static Optional<String> featureName(Method method) {
+    for (Annotation annotation : method.getAnnotations()) {
+      if (annotation.annotationType().getSimpleName().equals(FEATURE)) {
+        try {
+          return Optional.of(
+              String.valueOf(annotation.annotationType().getMethod("name").invoke(annotation)));
+        } catch (NoSuchMethodException | IllegalAccessException | InvocationTargetException e) {
+          return Optional.empty();
+        }
+      }
+    }
+    return Optional.empty();
+  }
+
+  /**
+   * A Kotlin test lambda: its name isn't on the stack, so it's named by its spec's file and line,
+   * {@code SortSpec.kt:11}, and a rerun runs its spec.
+   */
+  private static Caller lambda(StackFrame frame) {
+    Class<?> spec = frame.getDeclaringClass();
+    while (spec.getEnclosingClass() != null) {
+      spec = spec.getEnclosingClass();
+    }
+    var place = where(frame);
+    return new Caller(spec, place, place, Optional.empty());
+  }
+
+  /**
+   * The nearest method outside proptastic, as a plain {@code main} calls {@code .check}: by its
+   * line too, {@code main (Shop.java:12)}, so two properties in one method aren't one id.
+   */
+  private static Caller plain(StackFrame frame) {
+    var name = frame.getMethodName();
+    return new Caller(
+        frame.getDeclaringClass(),
+        name + " (" + where(frame) + ")",
+        signature(frame) + ":" + frame.getLineNumber(),
+        Optional.of(name));
+  }
+
+  /** {@code SortSpec.kt:11}, or the class's name where the file isn't known. */
+  private static String where(StackFrame frame) {
+    var file = frame.getFileName();
+    var at = file == null ? frame.getDeclaringClass().getSimpleName() : file;
+    return at + ":" + frame.getLineNumber();
+  }
+
+  private static String signature(StackFrame frame) {
+    return frame.getMethodName()
+        + Arrays.stream(frame.getMethodType().parameterArray())
+            .map(Class::getName)
+            .collect(Collectors.joining(",", "(", ")"));
   }
 }
