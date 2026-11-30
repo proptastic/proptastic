@@ -20,8 +20,9 @@ import org.opentest4j.AssertionFailedError;
  *
  * It keeps what an IDE and a build tool read from the original: {@code expected} and {@code actual}
  * (from opentest4j, or from a JUnit 4 or Truth {@code ComparisonFailure}), and its stack trace, so
- * the top frame is the assertion's line. The original is the cause. Something that isn't an
- * assertion, an NPE say, leads with its type: {@code NullPointerException: …}.
+ * the top frame is the assertion's line, with the check's body read as the test method there
+ * ({@link TestFrames}). The original is the cause. Something that isn't an assertion, an NPE say,
+ * leads with its type: {@code NullPointerException: …}.
  */
 public final class PropertyFailure extends AssertionFailedError {
   private static final long serialVersionUID = 1L;
@@ -77,7 +78,7 @@ public final class PropertyFailure extends AssertionFailedError {
             ? new PropertyFailure(
                 message, compared.get()[0], compared.get()[1], original, counterexample, report)
             : new PropertyFailure(message, original, counterexample, report);
-    failure.setStackTrace(original.getStackTrace());
+    failure.setStackTrace(TestFrames.asTheTest(original.getStackTrace()));
     return failure;
   }
 
