@@ -102,7 +102,10 @@ class DocsTest {
     var test = constructor.newInstance();
     var thrown = assertThrows(InvocationTargetException.class, () -> method.invoke(test));
     var failure = assertInstanceOf(PropertyFailure.class, thrown.getCause());
-    return Objects.requireNonNull(failure.getMessage());
+    // These run under this build's docsTest task, and a rerun line names the task that ran it; a
+    // reader's own runs under test, as the page shows.
+    return Objects.requireNonNull(failure.getMessage())
+        .replace(" ./gradlew docsTest --tests ", " ./gradlew test --tests ");
   }
 
   /** A marked block on a page: its kind, the names after the kind, and the text inside. */

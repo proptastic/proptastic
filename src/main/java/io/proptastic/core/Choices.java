@@ -36,6 +36,30 @@ public abstract class Choices {
   }
 
   /**
+   * A choice in {@code [0, max]} that, drawn at random, is as likely to be any one as another: for
+   * picking among equals, as {@code elements} does, where leaning to the small ones would weigh the
+   * first values more. It is recorded as any choice is, so shrinking still lowers it.
+   */
+  public final long even(long max) {
+    return even(max, NONE, 0);
+  }
+
+  /**
+   * A choice in {@code [0, max]} drawn evenly at random, except that with probability {@code p} it
+   * is one of {@code likely}: for any number in a range, and its ends.
+   */
+  public final long even(long max, long[] likely, double p) {
+    return record(evenly(max, likely, p), max);
+  }
+
+  private static final long[] NONE = {};
+
+  /** The next choice, evenly in {@code [0, max]} or one of {@code likely}; only at random. */
+  protected long evenly(long max, long[] likely, double p) {
+    return raw(max, Double.NaN);
+  }
+
+  /**
    * A choice in {@code [0, max]}, {@code max} unsigned, that when drawn at random is one of {@code
    * likely} with probability {@code p}: a domain's edge values. It is recorded as any choice is, so
    * a replay or a byte buffer reads it as {@link #choice(long)} would, and shrinking lowers it.
@@ -94,6 +118,17 @@ public abstract class Choices {
         }
       }
       return raw(max, Double.NaN);
+    }
+
+    @Override
+    protected long evenly(long max, long[] likely, double p) {
+      if (likely.length > 0 && random.nextDouble() < p) {
+        long pick = likely[random.nextInt(likely.length)];
+        if (Long.compareUnsigned(pick, max) <= 0) {
+          return pick;
+        }
+      }
+      return uniform(random, max);
     }
 
     @Override

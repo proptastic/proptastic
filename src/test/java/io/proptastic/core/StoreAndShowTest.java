@@ -37,17 +37,38 @@ class StoreAndShowTest {
     SELL
   }
 
+  /** With several draws, each pinned value is named in a comment; one, or none named, isn't. */
+  @Test
+  void aPinNamesEachOfSeveralValues() {
+    var here = Show.in(StoreAndShowTest.class);
+    Object[] two = {1, 0L};
+    assertEquals(
+        Optional.of(".example(/* low */ 1, /* high */ 0L)"),
+        here.example(two, List.of("low", "high"), 100));
+    assertEquals(Optional.of(".example(1, 0L)"), here.example(two, List.of(), 100));
+    Object[] one = {List.of(0, 0)};
+    assertEquals(Optional.of(".example(List.of(0, 0))"), here.example(one, List.of("xs"), 100));
+    // broken over lines, each value keeps its name on its own line
+    assertEquals(
+        Optional.of(".example(\n    /* xs */ List.of(0, 0),\n    /* n */ 1)"),
+        here.example(new Object[] {List.of(0, 0), 1}, List.of("xs", "n"), 30));
+  }
+
   @Test
   void valuesReadAsJava() {
     assertEquals("[0, 0]", Show.of(List.of(0, 0)));
     assertEquals("\"a\\\"b\\n\"", Show.of("a\"b\n"));
     // named as this test names them, and from their top-level class anywhere else
     var here = Show.in(StoreAndShowTest.class);
-    assertEquals("new Trade(\"|\", 0L, Side.BUY)", here.value(new Trade("|", 0, Side.BUY)));
+    assertEquals("new Trade(\"|\", 0, Side.BUY)", here.value(new Trade("|", 0, Side.BUY)));
     assertEquals(
-        "new StoreAndShowTest.Trade(\"|\", 0L, StoreAndShowTest.Side.BUY)",
+        "new StoreAndShowTest.Trade(\"|\", 0, StoreAndShowTest.Side.BUY)",
         Show.of(new Trade("|", 0, Side.BUY)));
-    assertEquals("[Integer.MIN_VALUE, 0L]", Show.of(List.of(Integer.MIN_VALUE, 0L)));
+    // numbers as people write them; the source form keeps Java's literals
+    assertEquals("[-2147483648, 0, NaN]", Show.of(List.of(Integer.MIN_VALUE, 0L, Double.NaN)));
+    assertEquals(
+        Optional.of("List.of(Integer.MIN_VALUE, 0L, Double.NaN)"),
+        Show.source(List.of(Integer.MIN_VALUE, 0L, Double.NaN)));
     assertEquals("\"\\udbff\\udfff\"", Show.of(new String(Character.toChars(0x10FFFF))));
     // invisible characters print as escapes, so a drawn string can't reorder what's read
     assertEquals("\"a\\u202eb\\u2028\"", Show.of("a\u202eb\u2028"));
