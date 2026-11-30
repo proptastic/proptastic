@@ -145,7 +145,10 @@ public final class Proptastic {
         source -> copy.get((int) source.even(copy.size() - 1)));
   }
 
-  /** A value from one of {@code domains}, each as likely; the first the simplest. */
+  /**
+   * A value from one of {@code domains}, each as likely unless {@linkplain #weighted weighted}; the
+   * first the simplest.
+   */
   @SafeVarargs
   public static <T> Domain<T> oneOf(Domain<? extends T>... domains) {
     // Read one by one, as in elements(T...).
@@ -157,9 +160,34 @@ public final class Proptastic {
     if (copy.isEmpty()) {
       throw new IllegalArgumentException("oneOf() needs at least one domain");
     }
+    long[] upTo = new long[copy.size()];
+    long total = 0;
+    for (int at = 0; at < copy.size(); at++) {
+      total += Weighted.of(copy.get(at));
+      upTo[at] = total;
+    }
+    long whole = total;
     return Domain.of(
         "oneOf(" + String.join(",", copy.stream().map(Domain::shape).toList()) + ")",
-        source -> source.draw(copy.get((int) source.even(copy.size() - 1))));
+        source -> source.draw(copy.get(part(upTo, source.even(whole - 1)))));
+  }
+
+  /** Which part a pick in {@code [0, total)} falls in, by each part's running total of weight. */
+  private static int part(long[] upTo, long pick) {
+    int at = 0;
+    while (pick >= upTo[at]) {
+      at++;
+    }
+    return at;
+  }
+
+  /**
+   * {@code domain}, weighing {@code weight} in a {@link #oneOf}: {@code oneOf(weighted(3,
+   * elements(BUY)), elements(SELL))} draws {@code BUY} three times in four. A part without a weight
+   * weighs 1. The first part is still the simplest, what a failure shrinks to.
+   */
+  public static <T> Domain<T> weighted(int weight, Domain<T> domain) {
+    return new Weighted<>(weight, Objects.requireNonNull(domain));
   }
 
   // ---- your own domains, named: draw each value from the source

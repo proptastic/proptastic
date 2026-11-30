@@ -130,6 +130,18 @@ static Domain<String> sidesMostlyBuying() {
 
 This draws `"BUY"` three times in four.
 
+**`weighted(…)`** says the same of whole domains, inside a `oneOf(…)`:
+
+{/* snippet: weighted-sides */}
+```java title="DrawingTest.java"
+static Domain<String> sidesWeighted() {
+  return oneOf(weighted(3, elements("BUY")), elements("SELL"));
+}
+```
+
+Each part is drawn in proportion to its weight, and a part without one weighs 1, so this too draws
+`"BUY"` three times in four. A failure still shrinks to the first part.
+
 **`oneOf(…)`** adds values of your own to a domain, such as both sides of a price break:
 
 {/* snippet: near-the-break */}
@@ -182,16 +194,12 @@ too.
 
 Some things you might want have no way to do them yet:
 
-- **Weights.** `oneOf(…)` and `elements(…)` can't be told how often to pick each. Repeating one is
-  the only way.
 - **Edge values of your own.** A domain can't be given its own edges. `oneOf(…)` with a list, as
   above, is the way for now.
 - **Strings from an alphabet.** `strings()` always draws from all of Unicode. Draw a list of
   letters, as above.
 - **A longer or shorter average size.** Bounds set the shortest and longest, but a list's chance
   of one more element is always seven in eight.
-- **Both ends of a range around 0.** Only the end farther from 0 is leaned to. Add the other with
-  `oneOf(…)`.
 - **`NaN` and the infinities.** `doubles()` never draws them.
 
 ## Seeds and replay
