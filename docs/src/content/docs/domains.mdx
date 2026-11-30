@@ -291,7 +291,9 @@ Like `elements(…)`, `oneOf(…)` counts its first choice as the simplest. Put 
 first, and a failure shrinks toward it.
 
 `any(…)` does the same from the type. A sealed interface or class is a `oneOf(…)` of the subtypes it
-permits, in the order it permits them, and each record is drawn component by component:
+permits, in the order it permits them, and each record is drawn component by component. From
+Kotlin, a `data class` is drawn the same way, through its primary constructor, an `object` is its
+one instance, and a `sealed class` or `sealed interface` is its subtypes:
 
 {/* snippet: any-order */}
 ```java title="DomainsTest.java"
