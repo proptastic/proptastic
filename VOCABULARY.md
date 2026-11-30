@@ -104,6 +104,7 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
 - **Breaking a wide value:** stacked, a value still too wide for its line breaks as google-java-format breaks a call: each argument or element on a line of its own, four spaces further in, the closing bracket after the last; with several draws, each has a line of its own. The pin line breaks the same way and still compiles where it's pasted (golden tests hold both).
 - **Type names in source:** a nested record or enum is named from its top-level class, `Trade.Side.BUY`, so it compiles wherever that class is imported; one nested in the test's own class goes by the name the test uses, `Side.BUY`.
 - **A rerun selects exactly one test,** as typed: quote it, and anchor a regex filter (Swift: `--filter 'Suite/test\('`). Run the printed command once in each edition's tests.
+- **Values for people, values as source:** the counterexample line shows numbers as written (`50`, `-2147483648`, `NaN`) and strings quoted and escaped; the pin line spells them as the language's source does (Java `50L`, `Integer.MIN_VALUE`, `Double.NaN`), so it compiles where it's pasted.
 - **Escaping:** every edition escapes control, format and bidi characters itself (e.g. U+202E prints as `\u202E`) in values, pin lines and events. A language's default printing isn't trusted.
 - **Flaky:** a failing input is replayed once before shrinking. If it passes, the report says `counterexample:` with a `! flaky:` line and doesn't shrink.
 - **Rust:** a failing pinned example also prints `failed at` and `saved`.
