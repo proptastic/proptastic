@@ -14,4 +14,5 @@ lock
 maven
 merge
 setup
+start-here
 test

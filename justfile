@@ -17,6 +17,11 @@ setup:
     git config core.hooksPath .githooks
     npm ci --prefix docs
 
+# Says what this repository is, how to try it and where things are
+[group('setup')]
+start-here:
+    @cat .github/start-here.txt
+
 # Compiles and packages the library, without the checks
 [group('build')]
 build:
@@ -109,7 +114,8 @@ changelog-check *args:
 merge N *body:
     sh .githooks/merge-pr "$@"
 
-# Checks the justfile's format, and that its verbs are those .github/just-verbs.txt lists
+# Checks the justfile's format, that its verbs are those .github/just-verbs.txt lists, and that
+# `just start-here` names only verbs and paths that are here
 [group('ci')]
 [script('bash')]
 justfile-check:
@@ -121,3 +127,4 @@ justfile-check:
       echo "People and agents type them: keep a verb, or say it's gone in the list and the docs." >&2
       exit 1
     fi
+    sh scripts/start-here-check.sh "$just"
