@@ -87,6 +87,12 @@ coverage:
 failing *args:
     {{ gradle }} failing "$@"
 
+# Runs each test framework's example under Gradle and Maven, and writes what each printed for
+# the docs; `just frameworks check` fails if any of it changed
+[group('docs')]
+frameworks *args:
+    sh scripts/frameworks.sh "$@"
+
 # Serves the docs site at localhost:4321, reloading as you edit
 [group('docs')]
 [working-directory('docs')]

@@ -1,0 +1,5 @@
+Exception in thread "main" io.proptastic.core.PropertyFailure: sorted [0, 0] into [0]
+
+main (SortCheck.java:13) failed after 2 tries (seed 0x5eed)
+  shrunk counterexample: xs = [0, 0]
+                 pin it: .example(List.of(0, 0))

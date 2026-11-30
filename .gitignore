@@ -5,6 +5,12 @@ sample/build/
 sample/.proptastic/
 .proptastic/
 sample-maven/target/
+# The frameworks' builds, each a build of its own.
+sample-frameworks/*/build/
+sample-frameworks/*/target/
+sample-frameworks/*/.gradle/
+sample-frameworks/*/.kotlin/
+sample-frameworks/*/.proptastic/
 # The docs site: its dependencies and build output.
 docs/node_modules/
 docs/dist/

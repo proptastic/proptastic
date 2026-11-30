@@ -1,0 +1,22 @@
+SortSpec > sort keeps the size FAILED
+    io.proptastic.core.PropertyFailure: Condition not satisfied:
+
+    sort(xs).size() == xs.size()
+    |    |   |      |  |  |
+    [0]  |   1      |  |  2
+         [0, 0]     |  [0, 0]
+                    false
+
+    sort keeps the size failed after 1 try (seed 0x5eed)
+      shrunk counterexample: xs = [0, 0]
+                     pin it: .example(List.of(0, 0))
+                      rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortSpec.sort keeps the size'
+
+        Caused by:
+        Condition not satisfied:
+
+        sort(xs).size() == xs.size()
+        |    |   |      |  |  |
+        [0]  |   1      |  |  2
+             [0, 0]     |  [0, 0]
+                        false

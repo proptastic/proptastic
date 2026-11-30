@@ -112,18 +112,23 @@ checkstyle {
 // The sample is a build of its own, but it's code people read: held to the same layout.
 spotless {
     java {
-        target("src/**/*.java", "sample/src/**/*.java", "sample-maven/src/**/*.java")
+        target(
+            "src/**/*.java",
+            "sample/src/**/*.java",
+            "sample-maven/src/**/*.java",
+            "sample-frameworks/*/src/**/*.java",
+        )
         googleJavaFormat("1.36.1") // 1.35 turns a wrapped `///` comment into a dangling `//`
         removeUnusedImports()
         trimTrailingWhitespace()
         endWithNewline()
     }
     kotlinGradle {
-        target("*.gradle.kts", "sample/*.gradle.kts")
+        target("*.gradle.kts", "sample/*.gradle.kts", "sample-frameworks/*/*.gradle.kts")
         ktlint()
     }
     kotlin {
-        target("src/kotlinTest/**/*.kt")
+        target("src/kotlinTest/**/*.kt", "sample-frameworks/*/src/**/*.kt")
         ktlint()
     }
 }
@@ -199,6 +204,14 @@ val docsTest by tasks.registering(Test::class) {
     inputs.dir("src/docs/java").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("docs.dir", file("docs/src/content/docs").path)
     systemProperty("docs.source", file("src/docs/java").path)
+    // The frameworks' builds, and what scripts/frameworks.sh captured them printing.
+    inputs
+        .files(
+            fileTree("sample-frameworks") {
+                exclude("**/build/**", "**/target/**", "**/.gradle/**", "**/.kotlin/**")
+            },
+        ).withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("docs.samples", file("sample-frameworks").path)
     systemProperty(
         "proptastic.dir",
         layout.buildDirectory
