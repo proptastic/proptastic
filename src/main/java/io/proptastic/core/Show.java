@@ -77,15 +77,35 @@ public final class Show {
    * passes {@code width}; empty if a value has no source form.
    */
   public Optional<String> example(Object[] values, int width) {
+    return example(values, List.of(), width);
+  }
+
+  /**
+   * {@link #example(Object[], int)}, each value after a block comment naming its draw when there
+   * are two or more and {@code names} has one for each, so a reader needn't count positions: the
+   * low draw's 1 after a comment saying {@code low}. A block comment is valid Java and Kotlin, so
+   * the line still compiles where it's pasted.
+   */
+  public Optional<String> example(Object[] values, List<String> names, int width) {
+    boolean named = values.length > 1 && names.size() == values.length;
     var args = new ArrayList<Node>();
-    for (var value : values) {
-      var spelled = spelled(value);
+    for (int i = 0; i < values.length; i++) {
+      var spelled = spelled(values[i]);
       if (spelled.isEmpty()) {
         return Optional.empty();
       }
-      args.add(spelled.get());
+      args.add(named ? commented(names.get(i), spelled.get()) : spelled.get());
     }
     return Optional.of(render(new Call(".example(", args, ")"), 0, 0, width));
+  }
+
+  /** {@code node} after a block comment saying {@code name}. */
+  private static Node commented(String name, Node node) {
+    var comment = "/* " + name + " */ ";
+    if (node instanceof Call call) {
+      return new Call(comment + call.open(), call.items(), call.close());
+    }
+    return new Text(comment + ((Text) node).text());
   }
 
   /** A value's form: a literal, or a call whose items may break over lines. */

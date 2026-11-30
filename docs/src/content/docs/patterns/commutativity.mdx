@@ -51,7 +51,7 @@ expected: <{apple=2}> but was: <{apple=1}>
 
 combiningBasketsInEitherOrderAgrees failed after 2 tries (seed 0x73cb82e6abd602f4)
   shrunk counterexample: mine = {"apple"=1}, yours = {"apple"=2}
-                 pin it: .example(Map.of("apple", 1), Map.of("apple", 2))
+                 pin it: .example(/* mine */ Map.of("apple", 1), /* yours */ Map.of("apple", 2))
                   rerun: PROPTASTIC_SEED=0x73cb82e6abd602f4 ./gradlew test --tests 'CommutativityTest.combiningBasketsInEitherOrderAgrees'
 ```
 
