@@ -84,9 +84,11 @@ public final class Proptastic {
     return new LongDomain(Long.MIN_VALUE, Long.MAX_VALUE);
   }
 
-  /** Every finite {@code double}. */
+  /**
+   * Every {@code double}, {@code NaN} and the infinities among them; {@code .finite()} drops those.
+   */
   public static DoubleDomain doubles() {
-    return new DoubleDomain(-Double.MAX_VALUE, Double.MAX_VALUE);
+    return DoubleDomain.all();
   }
 
   /** {@code false}, then {@code true}, each as likely. */

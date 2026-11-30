@@ -59,7 +59,30 @@ three times in five. Both its ends are drawn one try in 16: `Integer.MIN_VALUE`,
 `Integer.MAX_VALUE`, the near one. `integers().atLeast(-100).atMost(100)` draws −100 and 100 each
 one try in 16. `longs()` draws the same way.
 
-`doubles()` draws only finite numbers. A try draws one of three kinds, a third each: a whole
+`doubles()` with no bounds draws `NaN`, `Infinity` and `-Infinity`, one try in 16 among them,
+where comparisons, `Math.max`, sorting and `equals` go wrong. This hand-written maximum skips a
+`NaN` that `Math.max` would keep:
+
+{/* snippet: a-nan-bug */}
+```java title="DrawingTest.java"
+static double largest(List<Double> numbers) {
+  double largest = Double.NEGATIVE_INFINITY;
+  for (double number : numbers) {
+    if (number > largest) {
+      largest = number;
+    }
+  }
+  return largest;
+}
+```
+
+Checked against the stream's `max()`, it fails with `numbers = [NaN]`, pinned as
+`List.of(Double.NaN)`. Each is drawn in place of a number drawn first, so a failure that number
+shares shrinks to it, and then as any number does; one only `NaN` or an infinity causes, as above,
+is reported as it is.
+`doubles().finite()` leaves them out, and so does any bound.
+
+Otherwise, a try draws one of three kinds, a third each: a whole
 number, drawn as `integers()` would draw it; a whole number and some sixteenths; or any number in
 range, each end of it one time in 16. A range with only one whole number in it, such as
 `doubles().atLeast(0).lessThan(1)`, draws no whole-number kind: half its tries are sixteenths and
@@ -220,12 +243,6 @@ void quantitiesReachBothEnds() {
 
 A failure prints the counts under it. Run with `PROPTASTIC_STATISTICS=on` and a pass prints them
 too.
-
-### Not yet
-
-Some things you might want have no way to do them yet:
-
-- **`NaN` and the infinities.** `doubles()` never draws them.
 
 ## Seeds and replay
 

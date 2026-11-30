@@ -282,6 +282,77 @@ class DrawingTest {
   }
 
   @Test
+  void anUnboundedDoubleDrawsNanAndTheInfinities() {
+    var drawn = draws(doubles(), 0x5eedL);
+
+    assertThat(share(drawn, number -> Double.isNaN(number))).isCloseTo(1.0 / 48, within(POINT));
+    assertThat(share(drawn, number -> number == Double.POSITIVE_INFINITY))
+        .isCloseTo(1.0 / 48, within(POINT));
+    assertThat(share(drawn, number -> number == Double.NEGATIVE_INFINITY))
+        .isCloseTo(1.0 / 48, within(POINT));
+    assertThat(draws(doubles().finite(), 0x5eedL)).allMatch(Double::isFinite);
+    assertThat(draws(doubles().atLeast(0), 0x5eedL)).allMatch(Double::isFinite);
+  }
+
+  // snippet: a-nan-bug
+  static double largest(List<Double> numbers) {
+    double largest = Double.NEGATIVE_INFINITY;
+    for (double number : numbers) {
+      if (number > largest) {
+        largest = number;
+      }
+    }
+    return largest;
+  }
+
+  // end snippet
+
+  @Test
+  void aBugOnlyNanFindsShrinksToNan() {
+    var failure =
+        assertThrows(
+            PropertyFailure.class,
+            () ->
+                forAll(lists(doubles()).nonEmpty())
+                    .seed(0x5eedL)
+                    .check(
+                        numbers ->
+                            assertEquals(
+                                numbers.stream()
+                                    .mapToDouble(Double::doubleValue)
+                                    .max()
+                                    .orElseThrow(),
+                                largest(numbers))));
+    assertThat(failure.report()).contains("numbers = [NaN]").contains("List.of(Double.NaN)");
+  }
+
+  @Test
+  void aFailureZeroSharesShrinksAwayFromNanAndTheInfinities() {
+    var notNegative = doubles().filter(number -> !(number < 0));
+    int specialFirst = 0;
+    for (long seed = 1; seed <= 40; seed++) {
+      long each = seed;
+      var first = new ArrayList<Double>();
+      var failure =
+          assertThrows(
+              PropertyFailure.class,
+              () ->
+                  forAll(notNegative)
+                      .seed(each)
+                      .check(
+                          number -> {
+                            if (first.isEmpty()) {
+                              first.add(number);
+                            }
+                            throw new AssertionError("fails for " + number);
+                          }));
+      specialFirst += Double.isFinite(first.get(0)) ? 0 : 1;
+      assertThat(failure.report()).contains("shrunk counterexample: number = 0.0\n");
+    }
+    assertThat(specialFirst).isPositive();
+  }
+
+  @Test
   void aDoubleIsOftenWholeOrInSixteenths() {
     var drawn = draws(doubles().atLeast(0).lessThan(1), 0x5eedL);
 
