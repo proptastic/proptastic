@@ -128,11 +128,7 @@ spotless {
         ktlint()
     }
     kotlin {
-        target("sample-frameworks/*/src/**/*.kt")
-        ktlint()
-    }
-    kotlin {
-        target("src/kotlinTest/**/*.kt")
+        target("src/kotlinTest/**/*.kt", "sample-frameworks/*/src/**/*.kt")
         ktlint()
     }
 }
