@@ -11,10 +11,11 @@ set positional-arguments
 # the wrapper is named with ./ there too.
 gradle := if os_family() == "windows" { "./gradlew.bat" } else { "./gradlew" }
 
-# Turns on the commit message hook
+# Turns on the commit message hook and installs the docs site's packages
 [group('setup')]
 setup:
     git config core.hooksPath .githooks
+    npm ci --prefix docs
 
 # Says what this repository is, how to try it and where things are
 [group('setup')]
@@ -85,6 +86,18 @@ coverage:
 [group('check')]
 failing *args:
     {{ gradle }} failing "$@"
+
+# Serves the docs site at localhost:4321, reloading as you edit
+[group('docs')]
+[working-directory('docs')]
+docs:
+    npm run dev
+
+# Builds the docs site into docs/dist, failing on a broken link
+[group('docs')]
+[working-directory('docs')]
+docs-build:
+    npm run build
 
 # Prints the next release's changelog section, as it would read
 [group('merge')]

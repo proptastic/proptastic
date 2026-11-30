@@ -5,3 +5,7 @@ sample/build/
 sample/.proptastic/
 .proptastic/
 sample-maven/target/
+# The docs site: its dependencies and build output.
+docs/node_modules/
+docs/dist/
+docs/.astro/
