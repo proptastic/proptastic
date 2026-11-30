@@ -1,5 +1,5 @@
 [ERROR] Failures:
-[ERROR]   SortTest.sortKeepsSize:22->lambda$sortKeepsSize$e36ab020$1:22 Expected size: 2 but was: 1 in:
+[ERROR]   SortTest.sortKeepsSize:22 Expected size: 2 but was: 1 in:
 [0]
 
 sortKeepsSize failed on example 1 of 1
