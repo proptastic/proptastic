@@ -1,0 +1,57 @@
+---
+// One group of the Settings page: each setting in it, from data/settings.json, which
+// SettingsPageTest writes from the library's own Setting table and holds to it. So the page shows
+// what the library reads, and can't keep a setting the library has dropped.
+import settings from '../data/settings.json';
+import { inline } from './inline';
+
+interface Props {
+  /** The group's name in the table: RUN, FILES, OUTPUT or MEASURING. */
+  group: string;
+}
+
+const { group } = Astro.props;
+const shown = settings.settings.filter((setting) => setting.group === group);
+if (shown.length === 0) {
+  throw new Error(`settings.json has no settings in the group ${group}`);
+}
+
+/** The anchor a page links to: #corpus-record for proptastic.corpus.record. */
+const anchor = (property: string) => property.replace(/^proptastic\./, '').replaceAll('.', '-');
+---
+
+{
+  shown.map((setting) => (
+    <section class="setting">
+      <h3 id={anchor(setting.property)}>
+        <code>{setting.property}</code>
+      </h3>
+      <dl>
+        <dt>Environment variable</dt>
+        <dd>
+          <code>{setting.env}</code>
+        </dd>
+        <dt>Takes</dt>
+        <dd set:html={inline(setting.takes)} />
+        <dt>Default</dt>
+        <dd set:html={inline(setting.default)} />
+      </dl>
+      <p set:html={inline(setting.meaning)} />
+    </section>
+  ))
+}
+
+<style>
+  .setting dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.25rem 1rem;
+    margin-block: 0.5rem;
+  }
+  .setting dt {
+    font-weight: 600;
+  }
+  .setting dd {
+    margin: 0;
+  }
+</style>

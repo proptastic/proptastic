@@ -200,6 +200,11 @@ val docsTest by tasks.registering(Test::class) {
     inputs.dir("src/docs/java").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("docs.dir", file("docs/src/content/docs").path)
     systemProperty("docs.source", file("src/docs/java").path)
+    // What the generated pages render, such as settings.json from the Setting table. It's checked
+    // against the code, or with -Pdocs.write=true (`just docs-output`) written again from it.
+    inputs.files(fileTree("docs/src/data")).withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("docs.data", file("docs/src/data").path)
+    systemProperty("docs.write", providers.gradleProperty("docs.write").getOrElse("false"))
     // The frameworks' builds, and what scripts/frameworks.sh captured them printing.
     inputs
         .files(

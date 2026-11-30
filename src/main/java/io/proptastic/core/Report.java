@@ -25,13 +25,21 @@ public final class Report {
 
   public static final String RERUN = "rerun";
 
+  /** The width a line may reach unless {@code COLUMNS} says otherwise. */
+  public static final int WIDTH_BY_DEFAULT = 100;
+
+  /** The narrowest width {@code COLUMNS} can set. */
+  public static final int NARROWEST = 40;
+
   /** The width a line may reach before the block stacks: {@code COLUMNS}, else 100. */
   public static int width() {
     var columns = System.getenv("COLUMNS");
     try {
-      return columns == null ? 100 : Math.max(40, Integer.parseInt(columns.strip()));
+      return columns == null
+          ? WIDTH_BY_DEFAULT
+          : Math.max(NARROWEST, Integer.parseInt(columns.strip()));
     } catch (NumberFormatException e) {
-      return 100;
+      return WIDTH_BY_DEFAULT;
     }
   }
 
