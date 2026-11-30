@@ -28,5 +28,14 @@
       <scope>test</scope>
     </dependency>
     <!-- end snippet -->
+    <!-- For the Quickstart's AssertJ tabs: JUnit's assertions alone don't need it. -->
+    <!-- snippet: quickstart-maven-assertj -->
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <version>3.27.3</version>
+      <scope>test</scope>
+    </dependency>
+    <!-- end snippet -->
   </dependencies>
 </project>

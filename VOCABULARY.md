@@ -82,7 +82,7 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 
 Design: `~/Documents/Brain/Library/03 Resources/reports/Proptastic output design.md`.
 
-The user's assertion message comes first, untouched. Then a blank line, the header, and right-aligned facts. The counterexample key is always the longest, so its line keeps the two-space indent mutastic parses.
+The user's assertion message comes first, untouched but for the blank lines at its ends (AssertJ's starts with a line break). Then a blank line, the header, and right-aligned facts. The counterexample key is always the longest, so its line keeps the two-space indent mutastic parses.
 
 ```text
 expected: <2> but was: <1>

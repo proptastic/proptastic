@@ -35,6 +35,9 @@ class Sort {
 
 Its test checks one example, and the example passes. Beside it is a property:
 
+<Tabs syncKey="assertions">
+<TabItem label="JUnit assertions">
+
 {/* snippet: quickstart-test */}
 ```java title="src/test/java/SortTest.java"
 import static io.proptastic.Proptastic.forAll;
@@ -58,9 +61,40 @@ class SortTest {
 }
 ```
 
+</TabItem>
+<TabItem label="AssertJ">
+
+{/* snippet: quickstart-test-assertj */}
+```java title="src/test/java/SortTest.java"
+import static io.proptastic.Proptastic.forAll;
+import static io.proptastic.Proptastic.integers;
+import static io.proptastic.Proptastic.lists;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class SortTest {
+  @Test
+  void sortsThreeNumbers() {
+    assertThat(Sort.sort(List.of(3, 1, 2))).containsExactly(1, 2, 3);
+  }
+
+  @Test
+  void sortKeepsSize() {
+    forAll(lists(integers())).check(xs -> assertThat(Sort.sort(xs)).hasSize(xs.size()));
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
 `forAll(lists(integers()))` says which inputs to try: lists of integers. `.check(…)` says what must
 hold for every one of them: sorting a list keeps its size. The property is a plain JUnit `@Test`,
-and the lambda's parameter, `xs`, is the name a failure gives the input.
+and the lambda's parameter, `xs`, is the name a failure gives the input. Assert as your tests
+already do: the AssertJ tabs show each step with AssertJ, which the project has as a [test
+dependency](/install/#add-the-dependency).
 
 ## 2. Run it
 
@@ -70,6 +104,9 @@ and the lambda's parameter, `xs`, is the name a failure gives the input.
 ```sh
 ./gradlew test
 ```
+
+<Tabs syncKey="assertions">
+<TabItem label="JUnit assertions">
 
 {/* capture: quickstart/gradle.txt */}
 ```text title="./gradlew test"
@@ -86,11 +123,37 @@ SortTest > sortKeepsSize() FAILED
 ```
 
 </TabItem>
+<TabItem label="AssertJ">
+
+{/* capture: quickstart/assertj-gradle.txt */}
+```text title="./gradlew test"
+SortTest > sortKeepsSize() FAILED
+    io.proptastic.core.PropertyFailure: Expected size: 2 but was: 1 in:
+    [0]
+
+    sortKeepsSize failed after 3 tries (seed 0x5eed)
+      shrunk counterexample: xs = [0, 0]
+                     pin it: .example(List.of(0, 0))
+                      rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortTest.sortKeepsSize'
+
+        Caused by:
+        java.lang.AssertionError:
+        Expected size: 2 but was: 1 in:
+        [0]
+```
+
+</TabItem>
+</Tabs>
+
+</TabItem>
 <TabItem label="Maven">
 
 ```sh
 ./mvnw test
 ```
+
+<Tabs syncKey="assertions">
+<TabItem label="JUnit assertions">
 
 {/* capture: quickstart/maven.txt */}
 ```text title="./mvnw test"
@@ -102,6 +165,24 @@ sortKeepsSize failed after 3 tries (seed 0x5eed)
                  pin it: .example(List.of(0, 0))
                   rerun: PROPTASTIC_SEED=0x5eed ./mvnw test -Dtest='SortTest#sortKeepsSize'
 ```
+
+</TabItem>
+<TabItem label="AssertJ">
+
+{/* capture: quickstart/assertj-maven.txt */}
+```text title="./mvnw test"
+[ERROR] Failures:
+[ERROR]   SortTest.sortKeepsSize:21->lambda$sortKeepsSize$e36ab020$1:21 Expected size: 2 but was: 1 in:
+[0]
+
+sortKeepsSize failed after 3 tries (seed 0x5eed)
+  shrunk counterexample: xs = [0, 0]
+                 pin it: .example(List.of(0, 0))
+                  rerun: PROPTASTIC_SEED=0x5eed ./mvnw test -Dtest='SortTest#sortKeepsSize'
+```
+
+</TabItem>
+</Tabs>
 
 </TabItem>
 </Tabs>
@@ -125,6 +206,9 @@ different number of tries, with its own seed. This one is the run with `PROPTAST
 
 Paste the `pin it` line after `forAll(…)`:
 
+<Tabs syncKey="assertions">
+<TabItem label="JUnit assertions">
+
 {/* snippet: quickstart-pinned */}
 ```java title="src/test/java/SortTest.java" ins={4}
 @Test
@@ -135,10 +219,29 @@ void sortKeepsSize() {
 }
 ```
 
+</TabItem>
+<TabItem label="AssertJ">
+
+{/* snippet: quickstart-pinned-assertj */}
+```java title="src/test/java/SortTest.java" ins={4}
+@Test
+void sortKeepsSize() {
+  forAll(lists(integers()))
+      .example(List.of(0, 0))
+      .check(xs -> assertThat(Sort.sort(xs)).hasSize(xs.size()));
+}
+```
+
+</TabItem>
+</Tabs>
+
 Run the tests again:
 
 <Tabs syncKey="build">
 <TabItem label="Gradle">
+
+<Tabs syncKey="assertions">
+<TabItem label="JUnit assertions">
 
 {/* capture: quickstart/pinned-gradle.txt */}
 ```text title="./gradlew test"
@@ -153,7 +256,31 @@ SortTest > sortKeepsSize() FAILED
 ```
 
 </TabItem>
+<TabItem label="AssertJ">
+
+{/* capture: quickstart/pinned-assertj-gradle.txt */}
+```text title="./gradlew test"
+SortTest > sortKeepsSize() FAILED
+    io.proptastic.core.PropertyFailure: Expected size: 2 but was: 1 in:
+    [0]
+
+    sortKeepsSize failed on example 1 of 1
+      counterexample: xs = [0, 0]
+
+        Caused by:
+        java.lang.AssertionError:
+        Expected size: 2 but was: 1 in:
+        [0]
+```
+
+</TabItem>
+</Tabs>
+
+</TabItem>
 <TabItem label="Maven">
+
+<Tabs syncKey="assertions">
+<TabItem label="JUnit assertions">
 
 {/* capture: quickstart/pinned-maven.txt */}
 ```text title="./mvnw test"
@@ -163,6 +290,22 @@ SortTest > sortKeepsSize() FAILED
 sortKeepsSize failed on example 1 of 1
   counterexample: xs = [0, 0]
 ```
+
+</TabItem>
+<TabItem label="AssertJ">
+
+{/* capture: quickstart/pinned-assertj-maven.txt */}
+```text title="./mvnw test"
+[ERROR] Failures:
+[ERROR]   SortTest.sortKeepsSize:22->lambda$sortKeepsSize$e36ab020$1:22 Expected size: 2 but was: 1 in:
+[0]
+
+sortKeepsSize failed on example 1 of 1
+  counterexample: xs = [0, 0]
+```
+
+</TabItem>
+</Tabs>
 
 </TabItem>
 </Tabs>
