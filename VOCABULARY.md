@@ -98,7 +98,7 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
   - `shrunk counterexample` (or `counterexample` when shrinking is off, for a pinned example, or flaky);
   - `pin it`;
   - `failed at` (Rust only);
-  - `rerun`, printed only when proptastic knows the host's command, using the environment variable;
+  - `rerun`, printed only when proptastic knows the host's command, using the environment variable, and the task or goal that ran the test (Gradle's `docsTest`; Maven's Failsafe, `verify -Dit.test=…`);
   - `saved` (Rust only: a JSON file under `target/proptastic/`).
 - **Stacked layout:** when any value spans lines, or the counterexample or pin line passes the width (`COLUMNS`, else 100), every fact goes key-on-one-line, value indented four spaces below (Truth's rule). `rerun`, `saved` and `failed at` don't count toward the width: they're for copying, and a rerun line alone usually passes 100.
 - **Breaking a wide value:** stacked, a value still too wide for its line breaks as google-java-format breaks a call: each argument or element on a line of its own, four spaces further in, the closing bracket after the last; with several draws, each has a line of its own. The pin line breaks the same way and still compiles where it's pasted (golden tests hold both).
