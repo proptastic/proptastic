@@ -168,6 +168,14 @@ class DomainsTest {
 
   // ---- one of several
 
+  // snippet: any-order
+  @Test
+  void anyOrderNamesItsSymbol() {
+    forAll(any(Order.class)).check(order -> assertThat(order.describe()).contains(order.symbol()));
+  }
+
+  // end snippet
+
   // snippet: orders
   static Domain<Order> orders() {
     return oneOf(marketOrders(), limitOrders());
