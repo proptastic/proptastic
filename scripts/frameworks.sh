@@ -4,9 +4,10 @@
 # is written to <project>/gradle.txt and <project>/maven.txt, which the docs pages show: DocsTest
 # holds each block on a page to its file.
 #
-# The quickstart project runs twice more, for the Quickstart page's later steps: with its failure
-# pinned (src/pin), which writes pinned-gradle.txt and pinned-maven.txt, and with the sort fixed
-# as well (src/fix), which must pass.
+# The quickstart project runs again for the Quickstart page's later steps: with its failure pinned
+# (src/pin), which writes pinned-gradle.txt and pinned-maven.txt, and with the sort fixed as well
+# (src/fix), which must pass. Its AssertJ tabs run the same steps with the property asserted with
+# AssertJ (src/assertj, then src/assertj-pin), writing assertj-*.txt and pinned-assertj-*.txt.
 #
 #   scripts/frameworks.sh          write the files again; read the diff
 #   scripts/frameworks.sh check    and fail if any of them changed
@@ -136,7 +137,7 @@ quickstart=$root/sample-frameworks/quickstart
 cp -RL "$quickstart/." "$stage/"
 cp -R gradle "$stage/"
 cd "$stage"
-rm -rf .gradle src/pin src/fix ./*.txt
+rm -rf .gradle src/pin src/fix src/assertj src/assertj-pin ./*.txt
 
 echo "frameworks: quickstart, pinned"
 cp "$quickstart/src/pin/java/SortTest.java" src/test/java/
@@ -145,8 +146,26 @@ run quickstart "$quickstart/pinned-gradle.txt" 'failed on example' \
 run quickstart "$quickstart/pinned-maven.txt" 'failed on example' ./mvnw -B test
 same_report quickstart "$quickstart/pinned-gradle.txt" "$quickstart/pinned-maven.txt"
 
+echo "frameworks: quickstart, with AssertJ"
+cp "$quickstart/src/assertj/java/SortTest.java" src/test/java/
+run quickstart "$quickstart/assertj-gradle.txt" 'shrunk counterexample' \
+  ./gradlew test --console=plain --max-workers=2
+run quickstart "$quickstart/assertj-maven.txt" 'shrunk counterexample' ./mvnw -B test
+same_report quickstart "$quickstart/assertj-gradle.txt" "$quickstart/assertj-maven.txt"
+
+echo "frameworks: quickstart, with AssertJ, pinned"
+cp "$quickstart/src/assertj-pin/java/SortTest.java" src/test/java/
+run quickstart "$quickstart/pinned-assertj-gradle.txt" 'failed on example' \
+  ./gradlew test --console=plain --max-workers=2
+run quickstart "$quickstart/pinned-assertj-maven.txt" 'failed on example' ./mvnw -B test
+same_report quickstart "$quickstart/pinned-assertj-gradle.txt" \
+  "$quickstart/pinned-assertj-maven.txt"
+
 echo "frameworks: quickstart, fixed"
 cp "$quickstart/src/fix/java/Sort.java" src/main/java/
+passes quickstart ./gradlew test --console=plain --max-workers=2
+passes quickstart ./mvnw -B test
+cp "$quickstart/src/pin/java/SortTest.java" src/test/java/
 passes quickstart ./gradlew test --console=plain --max-workers=2
 passes quickstart ./mvnw -B test
 cd "$root/sample-frameworks"

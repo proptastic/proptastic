@@ -75,6 +75,13 @@ Central. Gradle prints only the type of a failed test's exception unless told ot
 proptastic's report is in its message, so `exceptionFormat = FULL` shows it. `showStackTraces =
 false` keeps the output to the message and its cause.
 
+To assert with AssertJ, as the Quickstart's AssertJ tabs do, add it beside JUnit:
+
+{/* snippet: quickstart-gradle-assertj */}
+```kotlin
+testImplementation("org.assertj:assertj-core:3.27.3")
+```
+
 </TabItem>
 <TabItem label="Maven">
 
@@ -98,6 +105,18 @@ Maven looks in your local repository first, so it finds what `just install` put 
 setting of its own. Surefire runs the classes whose names start with `Test` or end with `Test`,
 `Tests` or `TestCase`. Properties in a class named some other way, such as `SortProperties`, need
 an `<include>` in Surefire's configuration.
+
+To assert with AssertJ, as the Quickstart's AssertJ tabs do, add it beside JUnit:
+
+{/* snippet: quickstart-maven-assertj */}
+```xml
+<dependency>
+  <groupId>org.assertj</groupId>
+  <artifactId>assertj-core</artifactId>
+  <version>3.27.3</version>
+  <scope>test</scope>
+</dependency>
+```
 
 </TabItem>
 </Tabs>

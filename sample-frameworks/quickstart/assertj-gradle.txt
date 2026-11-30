@@ -1,0 +1,13 @@
+SortTest > sortKeepsSize() FAILED
+    io.proptastic.core.PropertyFailure: Expected size: 2 but was: 1 in:
+    [0]
+
+    sortKeepsSize failed after 3 tries (seed 0x5eed)
+      shrunk counterexample: xs = [0, 0]
+                     pin it: .example(List.of(0, 0))
+                      rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortTest.sortKeepsSize'
+
+        Caused by:
+        java.lang.AssertionError:
+        Expected size: 2 but was: 1 in:
+        [0]
