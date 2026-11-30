@@ -41,11 +41,21 @@ public abstract class Choices {
    * first values more. It is recorded as any choice is, so shrinking still lowers it.
    */
   public final long even(long max) {
-    return record(evenly(max), max);
+    return even(max, NONE, 0);
   }
 
-  /** The next choice, evenly in {@code [0, max]}; only a random source draws it so. */
-  protected long evenly(long max) {
+  /**
+   * A choice in {@code [0, max]} drawn evenly at random, except that with probability {@code p} it
+   * is one of {@code likely}: for any number in a range, and its ends.
+   */
+  public final long even(long max, long[] likely, double p) {
+    return record(evenly(max, likely, p), max);
+  }
+
+  private static final long[] NONE = {};
+
+  /** The next choice, evenly in {@code [0, max]} or one of {@code likely}; only at random. */
+  protected long evenly(long max, long[] likely, double p) {
     return raw(max, Double.NaN);
   }
 
@@ -111,7 +121,13 @@ public abstract class Choices {
     }
 
     @Override
-    protected long evenly(long max) {
+    protected long evenly(long max, long[] likely, double p) {
+      if (likely.length > 0 && random.nextDouble() < p) {
+        long pick = likely[random.nextInt(likely.length)];
+        if (Long.compareUnsigned(pick, max) <= 0) {
+          return pick;
+        }
+      }
       return uniform(random, max);
     }
 
