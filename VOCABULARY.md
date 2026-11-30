@@ -73,6 +73,7 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | upper, exclusive | `.lessThan(n)` | less than n |
 | size | `.ofSize(atLeast(1), atMost(50))`, `.ofSize(atMost(50))`, `.ofSize(n)` exact, `.nonEmpty()` | the same bound words, as arguments |
 | string length | `.ofLength(…)` | same pattern as size |
+| string alphabet | `strings().from("ACGT")` | its characters only, each as likely, the first the simplest; a character given twice is drawn twice as often |
 
 - **Not in 1.0:** `between`, `above`/`below`, `ofSizeAtMost`, `min`/`max` as builders.
 - **Range sugar:** range literals are accepted wherever a domain or a size goes, with their own language's meaning: Rust `1..=100` (closed) and `0..n` (half-open); Swift `1...100` and `0..<n`. Docs show the words first.

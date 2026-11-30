@@ -1,5 +1,7 @@
 package io.proptastic;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * Strings of Unicode code points, lengths counted in code points. The simplest character is {@code
  * a}; after the letters come digits, the rest of printable ASCII, controls, then the rest of
@@ -100,30 +102,57 @@ public final class StringDomain extends Domain<String> {
   private final int min;
   private final int max;
 
+  /** The code points a string is drawn from, in order, the first the simplest; none for all. */
+  private final int @Nullable [] alphabet;
+
   StringDomain(int min, int max) {
+    this(min, max, null);
+  }
+
+  private StringDomain(int min, int max, int @Nullable [] alphabet) {
     this.min = min;
     this.max = max;
+    this.alphabet = alphabet;
   }
 
   /** Exactly {@code n} code points. */
   public StringDomain ofLength(int n) {
-    return new StringDomain(n, n);
+    return new StringDomain(n, n, alphabet);
   }
 
   /** One or two bounds: {@code ofLength(atLeast(1), atMost(8))}. */
   public StringDomain ofLength(Bound... bounds) {
     int[] range = Bound.apply("ofLength", MAX, bounds);
-    return new StringDomain(range[0], range[1]);
+    return new StringDomain(range[0], range[1], alphabet);
   }
 
   /** At least one code point. */
   public StringDomain nonEmpty() {
-    return new StringDomain(Math.max(1, min), Math.max(1, max));
+    return new StringDomain(Math.max(1, min), Math.max(1, max), alphabet);
+  }
+
+  /**
+   * Strings of {@code alphabet}'s characters only: {@code strings().from("ACGT")}. Each is drawn as
+   * often as another, so one given twice is drawn twice as often, and the first is the simplest,
+   * the character a failure shrinks to. Its code points are its characters, a surrogate pair as
+   * one.
+   */
+  public StringDomain from(String alphabet) {
+    int[] points = alphabet.codePoints().toArray();
+    if (points.length == 0) {
+      throw new IllegalArgumentException("from() needs at least one character");
+    }
+    return new StringDomain(min, max, points);
   }
 
   @Override
   String shape() {
-    return "strings[" + min + "," + max + "]";
+    return "strings["
+        + min
+        + ","
+        + max
+        + (alphabet == null ? "" : "," + new String(alphabet, 0, alphabet.length))
+        + "]";
   }
 
   @Override
@@ -131,7 +160,8 @@ public final class StringDomain extends Domain<String> {
     var out = new StringBuilder();
     int length = 0;
     while (length < min || (length < max && d.flag(SizedDomain.MORE))) {
-      out.appendCodePoint(codePoint(d));
+      out.appendCodePoint(
+          alphabet == null ? codePoint(d) : alphabet[(int) d.even(alphabet.length - 1)]);
       length++;
     }
     return out.toString();
