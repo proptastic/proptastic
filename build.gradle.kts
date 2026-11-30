@@ -108,7 +108,7 @@ checkstyle {
 // The sample is a build of its own, but it's code people read: held to the same layout.
 spotless {
     java {
-        target("src/**/*.java", "sample/src/**/*.java", "sample-maven/src/**/*.java")
+        target("src/**/*.java", "sample/src/**/*.java", "sample-maven/src/**/*.java", "spikes/**/*.java")
         googleJavaFormat("1.36.1") // 1.35 turns a wrapped `///` comment into a dangling `//`
         removeUnusedImports()
         trimTrailingWhitespace()
@@ -212,4 +212,62 @@ tasks.register<Test>("failing") {
         showStackTraces = false
         showCauses = true
     }
+}
+
+// spikes/lean-oracle: the docs' bank checked against a Lean model of it (the README there). Its
+// own source set and tasks, outside `check`'s tests: the property needs Lean, which CI doesn't
+// install. `check` still compiles it and holds it to Checkstyle.
+val leanOracleTest: SourceSet by sourceSets.creating {
+    java.srcDir("spikes/lean-oracle/java")
+    compileClasspath += sourceSets.main.get().output
+    runtimeClasspath += sourceSets.main.get().output
+}
+configurations[leanOracleTest.implementationConfigurationName].extendsFrom(configurations.testImplementation.get())
+configurations[leanOracleTest.runtimeOnlyConfigurationName].extendsFrom(configurations.testRuntimeOnly.get())
+configurations[leanOracleTest.compileOnlyConfigurationName].extendsFrom(configurations.testCompileOnly.get())
+
+// `lake build` checks the theorem and compiles the model to a program.
+val leanModel by tasks.registering(Exec::class) {
+    description = "Checks the Lean model's proof and compiles it."
+    workingDir("spikes/lean-oracle/lean")
+    commandLine("lake", "build")
+    environment("PATH", System.getenv("PATH") + ":" + System.getProperty("user.home") + "/.elan/bin")
+}
+
+fun Test.againstTheLeanModel() {
+    group = "verification"
+    testClassesDirs = leanOracleTest.output.classesDirs
+    classpath = leanOracleTest.runtimeClasspath
+    dependsOn(leanModel)
+    systemProperty("lean.oracle", file("spikes/lean-oracle/lean/.lake/build/bin/bank-oracle").path)
+    systemProperty(
+        "proptastic.dir",
+        layout.buildDirectory
+            .dir("proptastic-lean-oracle")
+            .get()
+            .asFile.path,
+    )
+    proptasticProperties()
+    outputs.upToDateWhen { false }
+    testLogging {
+        events("passed", "failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        showStackTraces = false
+        showCauses = true
+        showStandardStreams = true
+    }
+}
+
+tasks.register<Test>("leanOracle") {
+    description = "Checks the docs' bank against the Lean model."
+    againstTheLeanModel()
+    useJUnitPlatform { excludeTags("failing") }
+}
+
+tasks.register<Test>("leanOracleFailing") {
+    description = "Checks the bank with a planted bug against the Lean model: it fails on purpose."
+    againstTheLeanModel()
+    useJUnitPlatform { includeTags("failing") }
+    ignoreFailures = true
+    systemProperty("proptastic.replay", "false")
 }

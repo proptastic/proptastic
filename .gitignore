@@ -5,3 +5,4 @@ sample/build/
 sample/.proptastic/
 .proptastic/
 sample-maven/target/
+spikes/lean-oracle/lean/.lake/

@@ -1,0 +1,11 @@
+name = "bank"
+defaultTargets = ["Bank", "bank-oracle"]
+
+# The model and its theorem. `lake build` checks the proof.
+[[lean_lib]]
+name = "Bank"
+
+# The model as a program: one JSON line in, one JSON line out.
+[[lean_exe]]
+name = "bank-oracle"
+root = "Main"
