@@ -39,7 +39,9 @@ class SameBugTest {
   /**
    * Two bugs: a list of three or more fails the assertion, and a list of one throws. A random list
    * is usually long, so the first is found; deleting elements reaches a list of one, smaller, which
-   * fails too, but as the second bug.
+   * fails too, but as the second bug. The seed is one whose first failure is the long list, which
+   * this test needs; under every seed tried, 0x5eed's list of one too, the shrinker keeps the bug
+   * found.
    */
   private static void twoBugs() {
     forAll(lists(integers()))
