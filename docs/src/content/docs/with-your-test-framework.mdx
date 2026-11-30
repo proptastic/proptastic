@@ -115,7 +115,7 @@ class SortTest {
 SortTest > sortKeepsSize() FAILED
     io.proptastic.core.PropertyFailure: expected: <2> but was: <1>
 
-    sortKeepsSize failed after 3 tries (seed 0x5eed)
+    sortKeepsSize failed after 1 try (seed 0x5eed)
       shrunk counterexample: xs = [0, 0]
                      pin it: .example(List.of(0, 0))
                       rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortTest.sortKeepsSize'
@@ -130,9 +130,9 @@ SortTest > sortKeepsSize() FAILED
 {/* capture: junit5/maven.txt */}
 ```text title="./mvnw test"
 [ERROR] Failures:
-[ERROR]   SortTest.sortKeepsSize:15->lambda$sortKeepsSize$e36ab020$1:15 expected: <2> but was: <1>
+[ERROR]   SortTest.sortKeepsSize:15 expected: <2> but was: <1>
 
-sortKeepsSize failed after 3 tries (seed 0x5eed)
+sortKeepsSize failed after 1 try (seed 0x5eed)
   shrunk counterexample: xs = [0, 0]
                  pin it: .example(List.of(0, 0))
                   rerun: PROPTASTIC_SEED=0x5eed ./mvnw test -Dtest='SortTest#sortKeepsSize'
@@ -232,7 +232,7 @@ public class SortTest {
 SortTest > sortKeepsSize FAILED
     io.proptastic.core.PropertyFailure: expected:<2> but was:<1>
 
-    sortKeepsSize failed after 3 tries (seed 0x5eed)
+    sortKeepsSize failed after 1 try (seed 0x5eed)
       shrunk counterexample: xs = [0, 0]
                      pin it: .example(List.of(0, 0))
                       rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortTest.sortKeepsSize'
@@ -247,9 +247,9 @@ SortTest > sortKeepsSize FAILED
 {/* capture: junit4/maven.txt */}
 ```text title="./mvnw test"
 [ERROR] Failures:
-[ERROR]   SortTest.sortKeepsSize:15->lambda$sortKeepsSize$e36ab020$1:15 expected:<2> but was:<1>
+[ERROR]   SortTest.sortKeepsSize:15 expected:<2> but was:<1>
 
-sortKeepsSize failed after 3 tries (seed 0x5eed)
+sortKeepsSize failed after 1 try (seed 0x5eed)
   shrunk counterexample: xs = [0, 0]
                  pin it: .example(List.of(0, 0))
                   rerun: PROPTASTIC_SEED=0x5eed ./mvnw test -Dtest='SortTest#sortKeepsSize'
@@ -345,7 +345,7 @@ public class SortTest {
 Gradle suite > Gradle test > SortTest > sortKeepsSize FAILED
     io.proptastic.core.PropertyFailure: expected [2] but found [1]
 
-    sortKeepsSize failed after 3 tries (seed 0x5eed)
+    sortKeepsSize failed after 1 try (seed 0x5eed)
       shrunk counterexample: xs = [0, 0]
                      pin it: .example(List.of(0, 0))
                       rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortTest.sortKeepsSize'
@@ -360,9 +360,9 @@ Gradle suite > Gradle test > SortTest > sortKeepsSize FAILED
 {/* capture: testng/maven.txt */}
 ```text title="./mvnw test"
 [ERROR] Failures:
-[ERROR]   SortTest.sortKeepsSize:15->lambda$sortKeepsSize$e36ab020$1:15 expected [2] but found [1]
+[ERROR]   SortTest.sortKeepsSize:15 expected [2] but found [1]
 
-sortKeepsSize failed after 3 tries (seed 0x5eed)
+sortKeepsSize failed after 1 try (seed 0x5eed)
   shrunk counterexample: xs = [0, 0]
                  pin it: .example(List.of(0, 0))
                   rerun: PROPTASTIC_SEED=0x5eed ./mvnw test -Dtest='SortTest#sortKeepsSize'
@@ -455,7 +455,7 @@ fun sort(xs: List<Int>): List<Int> = xs.toSortedSet().toList()
 SortTest > sortKeepsSize() FAILED
     io.proptastic.core.PropertyFailure: expected: <2> but was: <1>
 
-    sortKeepsSize failed after 3 tries (seed 0x5eed)
+    sortKeepsSize failed after 1 try (seed 0x5eed)
       shrunk counterexample: xs = [0, 0]
                      pin it: .example(List.of(0, 0))
                       rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortTest.sortKeepsSize'
@@ -470,9 +470,9 @@ SortTest > sortKeepsSize() FAILED
 {/* capture: kotlin/maven.txt */}
 ```text title="./mvnw test"
 [ERROR] Failures:
-[ERROR]   SortTest.sortKeepsSize:11->sortKeepsSize$lambda$0:11 expected: <2> but was: <1>
+[ERROR]   SortTest.sortKeepsSize:11 expected: <2> but was: <1>
 
-sortKeepsSize failed after 3 tries (seed 0x5eed)
+sortKeepsSize failed after 1 try (seed 0x5eed)
   shrunk counterexample: xs = [0, 0]
                  pin it: .example(List.of(0, 0))
                   rerun: PROPTASTIC_SEED=0x5eed ./mvnw test -Dtest='SortTest#sortKeepsSize'
@@ -483,8 +483,8 @@ sortKeepsSize failed after 3 tries (seed 0x5eed)
 
 ## Kotest
 
-Kotest runs on the JUnit Platform. proptastic finds the bug and shrinks it, but it can't tell
-which test it's in yet, so the names in its report are wrong: see [Not yet](#not-yet).
+Kotest runs on the JUnit Platform. A Kotest test's name isn't on the stack, so proptastic names
+the property by its spec's file and line, and reruns the whole spec.
 
 <Tabs syncKey="build">
 <TabItem label="Gradle">
@@ -576,10 +576,10 @@ fun sort(xs: List<Int>): List<Int> = xs.toSortedSet().toList()
 SortSpec > sort keeps the size FAILED
     io.proptastic.core.PropertyFailure: expected:<2> but was:<1>
 
-    invokeSuspend failed after 2 tries (seed 0x5eed)
+    SortSpec.kt:11 failed after 10 tries (seed 0x5eed)
       shrunk counterexample: xs = [0, 0]
                      pin it: .example(List.of(0, 0))
-                      rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortSpec$1$1.invokeSuspend'
+                      rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortSpec'
 
         Caused by:
         io.kotest.assertions.AssertionFailedError: expected:<2> but was:<1>
@@ -593,23 +593,23 @@ SortSpec > sort keeps the size FAILED
 [ERROR] Failures:
 [ERROR]   SortSpec expected:<2> but was:<1>
 
-invokeSuspend failed after 2 tries (seed 0x5eed)
+SortSpec.kt:11 failed after 10 tries (seed 0x5eed)
   shrunk counterexample: xs = [0, 0]
                  pin it: .example(List.of(0, 0))
-                  rerun: PROPTASTIC_SEED=0x5eed ./mvnw test -Dtest='SortSpec$1$1#invokeSuspend'
+                  rerun: PROPTASTIC_SEED=0x5eed ./mvnw test -Dtest='SortSpec'
 ```
 
 </TabItem>
 </Tabs>
 
 Gradle names the test by Kotest's own name, `sort keeps the size`. The report calls it
-`invokeSuspend`, the method Kotlin compiles a test's body into, and its rerun line finds no tests.
-Copy the seed from the header instead.
+`SortSpec.kt:11`, where the check is, and its rerun line runs `SortSpec`, every test in the spec,
+with the seed that found the failure.
 
 ## Spock
 
-Spock runs on the JUnit Platform too, with the same gap as Kotest, and one more: the
-counterexample has no name.
+Spock runs on the JUnit Platform too. The report names the property for the feature, as the spec
+does, and its rerun line runs that feature.
 
 <Tabs syncKey="build">
 <TabItem label="Gradle">
@@ -717,10 +717,10 @@ SortSpec > sort keeps the size FAILED
          [0, 0]     |  [0, 0]
                     false
 
-    fromCache failed after 2 tries (seed 0x5eed)
-      shrunk counterexample: [0, 0]
+    sort keeps the size failed after 1 try (seed 0x5eed)
+      shrunk counterexample: xs = [0, 0]
                      pin it: .example(List.of(0, 0))
-                      rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'IndyInterface.fromCache'
+                      rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortSpec.sort keeps the size'
 
         Caused by:
         Condition not satisfied:
@@ -738,7 +738,7 @@ SortSpec > sort keeps the size FAILED
 {/* capture: spock/maven.txt */}
 ```text title="./mvnw test"
 [ERROR] Failures:
-[ERROR]   SortSpec.sort keeps the size:11->sort keeps the size_closure1:11 Condition not satisfied:
+[ERROR]   SortSpec.sort keeps the size:11 Condition not satisfied:
 
 sort(xs).size() == xs.size()
 |    |   |      |  |  |
@@ -746,10 +746,10 @@ sort(xs).size() == xs.size()
      [0, 0]     |  [0, 0]
                 false
 
-fromCache failed after 2 tries (seed 0x5eed)
-  shrunk counterexample: [0, 0]
+sort keeps the size failed after 1 try (seed 0x5eed)
+  shrunk counterexample: xs = [0, 0]
                  pin it: .example(List.of(0, 0))
-                  rerun: PROPTASTIC_SEED=0x5eed ./mvnw test -Dtest='IndyInterface#fromCache'
+                  rerun: PROPTASTIC_SEED=0x5eed ./mvnw test -Dtest='SortSpec#sort keeps the size'
 ```
 
 </TabItem>
@@ -757,8 +757,8 @@ fromCache failed after 2 tries (seed 0x5eed)
 
 The check is a `setup:` block, not `expect:`. In `expect:`, Spock treats the call as a condition,
 and prints the whole failure, stack trace and all, inside its own report. Groovy's `assert` shows
-each part of the condition, then proptastic's report follows. A Groovy closure keeps no parameter
-names, so the counterexample is `[0, 0]`, not `xs = [0, 0]`.
+each part of the condition, then proptastic's report follows, with the closure's parameter name:
+`xs = [0, 0]`.
 
 ## A plain main
 
@@ -847,7 +847,7 @@ public class SortCheck {
 ```text title="./gradlew run"
 Exception in thread "main" io.proptastic.core.PropertyFailure: sorted [0, 0] into [0]
 
-main failed after 3 tries (seed 0x5eed)
+main (SortCheck.java:13) failed after 2 tries (seed 0x5eed)
   shrunk counterexample: xs = [0, 0]
                  pin it: .example(List.of(0, 0))
 ```
@@ -859,7 +859,7 @@ main failed after 3 tries (seed 0x5eed)
 ```text title="./mvnw compile exec:java"
 [ERROR] Failed to execute goal org.codehaus.mojo:exec-maven-plugin:3.5.1:java (default-cli) on project main: An exception occurred while executing the Java class. sorted [0, 0] into [0]
 [ERROR]
-[ERROR] main failed after 3 tries (seed 0x5eed)
+[ERROR] main (SortCheck.java:13) failed after 2 tries (seed 0x5eed)
 [ERROR]   shrunk counterexample: xs = [0, 0]
 [ERROR]                  pin it: .example(List.of(0, 0))
 ```
@@ -867,21 +867,18 @@ main failed after 3 tries (seed 0x5eed)
 </TabItem>
 </Tabs>
 
-Your own `AssertionError` gives the first line. The report has no rerun line: proptastic prints
-one only when a Gradle or Maven test run is running it. Rerun with the seed from the header.
+Your own `AssertionError` gives the first line. The report names the property for the method and
+the line, `main (SortCheck.java:13)`, so two checks in one `main` are told apart. It has no rerun
+line: proptastic prints one only when a Gradle or Maven test run is running it. Rerun with the seed
+from the header.
 
 ## Not yet
 
 These work, but with gaps that proptastic has still to fix:
 
-- **Kotest and Spock: the test's name.** The report calls the property by a name from inside
-  Kotlin or Groovy, `invokeSuspend` or `fromCache`, and its rerun line finds no tests. The
-  counterexample and the seed are right.
-- **Spock: one saved failure.** Every Spock feature is saved under the same name, so one
-  feature's failure replays first in the next feature that runs.
-- **Spock: the input's name.** A closure keeps no parameter names, so the counterexample prints
-  without one.
+- **Kotest: the whole spec.** A Kotest test's name isn't on the stack, so the rerun line runs
+  every test in its spec, not the one that failed.
 - **Spock: `expect:`.** A check in an `expect:` block is printed inside Spock's condition report,
   with its stack trace. Use `setup:`.
-- **A plain main: one name.** Every property run from `main` is called `main`, and there's no
-  rerun line.
+- **A plain main: no rerun line.** There's no test run to name, so rerun with the seed from the
+  header.

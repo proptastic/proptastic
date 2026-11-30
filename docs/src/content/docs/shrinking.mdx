@@ -18,7 +18,7 @@ Choice 0 is always the simplest value, so a failure shrinks toward these:
 | `elements(…)`, `oneOf(…)`, an enum | the first |
 | `booleans()` | `false` |
 | a list, set or map | as few elements as allowed, each shrunk too |
-| a string | as short as allowed, each character toward `a` |
+| a string | as short as allowed, each character toward `a`, or toward an alphabet's first |
 | `optionals(…)` | `Optional.empty()` |
 
 <Aside>

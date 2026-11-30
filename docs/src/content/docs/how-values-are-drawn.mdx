@@ -53,35 +53,55 @@ draws:
 | 10,000, the far end | one try in 16 |
 | 257 to 9,999 | the rest, evenly |
 
-`integers()` with no bounds draws 0 about 8% of the time, and a number between −128 and 128 about
-five times in eight. Its far end is `Integer.MIN_VALUE`, one try in 16. `Integer.MAX_VALUE` is
-almost never drawn: only the end farther from 0 is leaned to, and when both ends are as far, the
-lower one. `integers().atLeast(-100).atMost(100)` draws −100 one try in 16 and 100 less than one
-time in 100. `longs()` draws the same way.
+`integers()` with no bounds draws 0 about 8% of the time, and a number between −128 and 128 nearly
+three times in five. Both its ends are drawn one try in 16: `Integer.MIN_VALUE`, the far end, and
+`Integer.MAX_VALUE`, the near one. `integers().atLeast(-100).atMost(100)` draws −100 and 100 each
+one try in 16. `longs()` draws the same way.
 
-`doubles()` draws only finite numbers. A try draws one of three kinds, about a third each: a whole
+`doubles()` with no bounds draws `NaN`, `Infinity` and `-Infinity`, one try in 16 among them,
+where comparisons, `Math.max`, sorting and `equals` go wrong. This hand-written maximum skips a
+`NaN` that `Math.max` would keep:
+
+{/* snippet: a-nan-bug */}
+```java title="DrawingTest.java"
+static double largest(List<Double> numbers) {
+  double largest = Double.NEGATIVE_INFINITY;
+  for (double number : numbers) {
+    if (number > largest) {
+      largest = number;
+    }
+  }
+  return largest;
+}
+```
+
+Checked against the stream's `max()`, it fails with `numbers = [NaN]`, pinned as
+`List.of(Double.NaN)`. Each is drawn in place of a number drawn first, so a failure that number
+shares shrinks to it, and then as any number does; one only `NaN` or an infinity causes, as above,
+is reported as it is.
+`doubles().finite()` leaves them out, and so does any bound.
+
+Otherwise, a try draws one of three kinds, a third each: a whole
 number, drawn as `integers()` would draw it; a whole number and some sixteenths; or any number in
-range. So `doubles().atLeast(0).lessThan(1)` draws `0.0` about 38% of the time, and a multiple of
-1/16 about two times in three.
+range, each end of it one time in 16. A range with only one whole number in it, such as
+`doubles().atLeast(0).lessThan(1)`, draws no whole-number kind: half its tries are sixteenths and
+half any number. So it draws `0.0` about 6% of the time, a multiple of 1/16 about half the time,
+and the largest double below 1 about 3%.
 
-`booleans()` draws `true` a little more than half the time, 53%: it's a choice between two, and
-`true` is the larger.
+`booleans()` draws `true` half the time.
 
 ## A choice of values or kinds
 
 `elements(…)`, `oneOf(…)` and `any(…)` of an enum make one choice among the values or domains
-given, in the order given. With four or fewer, each comes up about as often, the last a little
-more, as the far end: `elements("AAPL", "MSFT", "NVDA")` draws each of the first two 31% of the
-time and `"NVDA"` 37.5%.
-
-With more than four, the first four count as small. `elements(1, 2, …, 10)` draws each of 1 to 4
-about 14% of the time, 5 to 9 about 6% each, and 10, the last, 12.5%. Put the values you most want
-checked first: that's also where a failure [shrinks to](/shrinking/).
+given, each as likely as the others: `elements("AAPL", "MSFT", "NVDA")` draws each a third of the
+time, and `elements(1, 2, …, 10)` each a tenth. The first is the simplest, so put the values you
+most want checked first: that's where a failure [shrinks to](/shrinking/).
 
 ## Collections and strings
 
 A list draws its minimum number of elements, then flips for each one more: another element seven
-times in eight. With no size given, a list is:
+times in eight, unless [an average size](#how-to-change-whats-drawn) is given. With no size given, a
+list is:
 
 - empty one time in 8;
 - about 7 long on average;
@@ -120,8 +140,8 @@ with `domain(…)` draws each part in turn, each by its own domain, and none dep
 
 ## How to change what's drawn
 
-**Bounds** move both ends: the value nearest 0 becomes the simplest, and the far end is drawn one
-try in 16. Bound a number to what can really happen, and the edges you care about are the ones
+**Bounds** move both ends: the value nearest 0 becomes the simplest, and each end is drawn one try
+in 16. Bound a number to what can really happen, and the edges you care about are the ones
 drawn.
 
 **`elements(…)`** draws exactly the values you list. Repeat one to draw it more often:
@@ -133,7 +153,33 @@ static Domain<String> sidesMostlyBuying() {
 }
 ```
 
-This draws `"BUY"` about 70% of the time, not 75%, because the last value is the far end.
+This draws `"BUY"` three times in four.
+
+**`weighted(…)`** says the same of whole domains, inside a `oneOf(…)`:
+
+{/* snippet: weighted-sides */}
+```java title="DrawingTest.java"
+static Domain<String> sidesWeighted() {
+  return oneOf(weighted(3, elements("BUY")), elements("SELL"));
+}
+```
+
+Each part is drawn in proportion to its weight, and a part without one weighs 1, so this too draws
+`"BUY"` three times in four. A failure still shrinks to the first part.
+
+**`.edges(…)`** gives a domain edge values of your own, drawn one try in 8 on top of the domain's
+own. A leap-year rule that forgets every 400th year passes 100 tries of `integers().atLeast(1)
+.atMost(3000)`, as only 7 of its 3,000 years catch it. With the century years as edges it fails:
+
+{/* snippet: century-edges */}
+```java title="DrawingTest.java"
+static Domain<Integer> years() {
+  return integers().atLeast(1).atMost(3000).edges(1600, 1700, 1800, 1900, 2000, 2100);
+}
+```
+
+A failure found at an edge value shrinks among the edges, toward the first, so this one reports
+`year = 1600`, not 400. Put the plainest first.
 
 **`oneOf(…)`** adds values of your own to a domain, such as both sides of a price break:
 
@@ -147,20 +193,34 @@ static Domain<Integer> quantitiesNearTheBreak() {
 About half the tries draw from the list. Put the domain that covers everything first: a failure
 shrinks toward the first, so here it still shrinks to 1.
 
-**A list of letters** makes strings from an alphabet:
+**`strings().from(…)`** draws strings from an alphabet, its characters only:
 
 {/* snippet: sequences */}
 ```java title="DrawingTest.java"
 static Domain<String> sequences() {
-  return lists(elements("A", "C", "G", "T"))
-      .ofSize(atLeast(1), atMost(12))
-      .map(bases -> String.join("", bases));
+  return strings().from("ACGT").ofLength(atLeast(1), atMost(12));
 }
 ```
 
-The [idempotence](/patterns/idempotence/) page draws names the same way, from words and spaces.
+Each character is drawn as often as another, so one given twice is drawn twice as often, and the
+first is the simplest: a failure shrinks to `"A"`. To draw from words rather than characters, join
+a list of them, as the [idempotence](/patterns/idempotence/) page does with names.
 
 **Sizes**: `.ofSize(…)`, `.ofLength(…)` and `.nonEmpty()` bound how many elements or characters.
+`.averageSize(n)`, and `.averageLength(n)` for a string, set how many there are on average, within
+those bounds:
+
+{/* snippet: longer-baskets */}
+```java title="DrawingTest.java"
+static Domain<List<Integer>> longerBaskets() {
+  return lists(integers().atLeast(1).atMost(99)).averageSize(20);
+}
+```
+
+These baskets hold 20 items on average, not 7. The chance of one more element is set to give that
+average, so the size still varies and the shortest is still the simplest, what a failure shrinks
+to. The longest bound still cuts a draw off, so an average near it comes out a little shorter, and a
+set or map of few distinct values comes out smaller, as above.
 
 **`.map(…)` rather than `.filter(…)`** keeps the shares you'd expect, as above.
 
@@ -183,18 +243,3 @@ void quantitiesReachBothEnds() {
 A failure prints the counts under it. Run with `PROPTASTIC_STATISTICS=on` and a pass prints them
 too.
 
-### Not yet
-
-Some things you might want have no way to do them yet:
-
-- **Weights.** `oneOf(…)` and `elements(…)` can't be told how often to pick each. Repeating one is
-  the only way.
-- **Edge values of your own.** A domain can't be given its own edges. `oneOf(…)` with a list, as
-  above, is the way for now.
-- **Strings from an alphabet.** `strings()` always draws from all of Unicode. Draw a list of
-  letters, as above.
-- **A longer or shorter average size.** Bounds set the shortest and longest, but a list's chance
-  of one more element is always seven in eight.
-- **Both ends of a range around 0.** Only the end farther from 0 is leaned to. Add the other with
-  `oneOf(…)`.
-- **`NaN` and the infinities.** `doubles()` never draws them.
