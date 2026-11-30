@@ -144,6 +144,20 @@ static Domain<String> sidesWeighted() {
 Each part is drawn in proportion to its weight, and a part without one weighs 1, so this too draws
 `"BUY"` three times in four. A failure still shrinks to the first part.
 
+**`.edges(…)`** gives a domain edge values of your own, drawn one try in 8 on top of the domain's
+own. A leap-year rule that forgets every 400th year passes 100 tries of `integers().atLeast(1)
+.atMost(3000)`, as only 7 of its 3,000 years catch it. With the century years as edges it fails:
+
+{/* snippet: century-edges */}
+```java title="DrawingTest.java"
+static Domain<Integer> years() {
+  return integers().atLeast(1).atMost(3000).edges(1600, 1700, 1800, 1900, 2000, 2100);
+}
+```
+
+A failure found at an edge value shrinks among the edges, toward the first, so this one reports
+`year = 1600`, not 400. Put the plainest first.
+
 **`oneOf(…)`** adds values of your own to a domain, such as both sides of a price break:
 
 {/* snippet: near-the-break */}
@@ -196,8 +210,6 @@ too.
 
 Some things you might want have no way to do them yet:
 
-- **Edge values of your own.** A domain can't be given its own edges. `oneOf(…)` with a list, as
-  above, is the way for now.
 - **Strings from an alphabet.** `strings()` always draws from all of Unicode. Draw a list of
   letters, as above.
 - **A longer or shorter average size.** Bounds set the shortest and longest, but a list's chance
