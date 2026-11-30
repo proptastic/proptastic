@@ -11,9 +11,12 @@ import java.util.function.LongPredicate;
  * budget is spent:
  *
  * <ol>
- *   <li>delete a span of choices (a list's element goes as its flag and its own choices);
+ *   <li>delete a span of choices, of each length from 8 to 1 (a list's element goes as its flag and
+ *       its own choices, two for a list of numbers, three for a map's entry);
  *   <li>set a span to 0;
- *   <li>lower each choice, to 0 or by binary search;
+ *   <li>lower each choice: to 0, by binary search, then by halving it again while that still fails,
+ *       as a failure can come and go along the way (1 to 9 cents in every hundred), where a binary
+ *       search lands wherever the last pass in its path was;
  *   <li>lower two equal choices of one bound together, as {@code [x, x]} needs both to stay equal;
  *   <li>swap two nearby choices of one bound when the later is lower, {@code [1, 0]} to {@code [0,
  *       1]}: no lowering of one choice gets there.
@@ -29,7 +32,8 @@ public final class Shrinker {
     Optional<TypedChoices> failing(TypedChoices candidate);
   }
 
-  private static final int[] SPANS = {8, 4, 2, 1};
+  /** Every span from 8 to 1: an element of any shape up to 8 choices goes in one deletion. */
+  private static final int[] SPANS = {8, 7, 6, 5, 4, 3, 2, 1};
 
   private final Test test;
   private final int budget;
@@ -112,6 +116,33 @@ public final class Shrinker {
       // 0 passes and value fails: find the least failing value between them
       int index = at;
       progress |= halve(value, mid -> tryAt(index, mid));
+      progress |= shiftDown(at);
+    }
+    return progress;
+  }
+
+  /**
+   * Halves the choice at {@code at} again and again, keeping each half that still fails: where a
+   * failure comes and goes between 0 and the choice, a binary search stops at the first pass in its
+   * path, and a value a power of two below can fail again.
+   */
+  private boolean shiftDown(int at) {
+    boolean progress = false;
+    boolean shifted = true;
+    while (shifted && at < best.length && runs < budget) {
+      shifted = false;
+      long value = best[at];
+      for (int bits = 1; bits < Long.SIZE && (value >>> bits) != 0 && runs < budget; bits++) {
+        if (tryAt(at, value >>> bits)) {
+          shifted = true;
+          progress = true;
+          break;
+        }
+      }
+      if (shifted) {
+        int index = at;
+        halve(best[at], mid -> tryAt(index, mid));
+      }
     }
     return progress;
   }

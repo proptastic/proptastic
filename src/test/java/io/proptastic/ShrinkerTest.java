@@ -43,6 +43,37 @@ class ShrinkerTest {
 
   private static final Domain<List<Integer>> LISTS = lists(integers()).ofSize(atMost(50));
 
+  /**
+   * A failure that comes and goes along the number line, as a round trip that drops a leading zero
+   * does (1 to 9 cents in every hundred), still shrinks to the least failing value from every seed:
+   * halving between 0 and a failing value lands wherever the last pass in its path was.
+   */
+  @Test
+  void aFailureThatComesAndGoesShrinksToTheLeastFailingValue() {
+    Predicate<Integer> dropsALeadingZero = cents -> cents % 100 > 0 && cents % 100 < 10;
+    for (long seed = 1; seed <= 200; seed++) {
+      assertEquals(
+          1,
+          shrunk(integers().atLeast(0).atMost(1_000_000), seed, dropsALeadingZero),
+          "seed " + seed);
+    }
+  }
+
+  /**
+   * A map whose one entry fails shrinks to that entry alone, from every seed: an entry is three
+   * choices (its flag, key and value), so only a span of three takes one out of the middle.
+   */
+  @Test
+  void aMapShrinksToTheOneEntryThatFails() {
+    var accounts = maps(integers(), integers());
+    for (long seed = 1; seed <= 100; seed++) {
+      assertEquals(
+          java.util.Map.of(0, 101),
+          shrunk(accounts, seed, map -> map.values().stream().anyMatch(cents -> cents > 100)),
+          "seed " + seed);
+    }
+  }
+
   @Test
   void aListWithASumOver100ShrinksToOneElement() {
     assertEquals(
