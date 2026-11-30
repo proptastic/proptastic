@@ -6,20 +6,74 @@ import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.RecordComponent;
 import java.lang.reflect.Type;
 import java.lang.reflect.WildcardType;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
+import org.jspecify.annotations.Nullable;
 
 /**
  * {@code any(T.class)}: a domain found from a type by reflection. Primitives and their boxes,
- * strings, enums, and records component by component, with {@code List}, {@code Set}, {@code Map}
- * and {@code Optional} components drawn from their type arguments.
+ * strings, enums, records component by component, and sealed interfaces and classes as a {@code
+ * oneOf} of the subtypes they permit, in the order they permit them, the first the simplest. {@code
+ * List}, {@code Set}, {@code Map} and {@code Optional} components are drawn from their type
+ * arguments.
+ *
+ * <p>A type may reach itself, as {@code record Add(Expr left, Expr right) implements Expr} does: it
+ * is then drawn through a back reference, which counts how deep the draw is. Past {@value #DEEP}
+ * levels a sealed type draws only the subtypes that can't reach it again, and a collection of it
+ * draws a quarter as many at each level, so every draw ends. A record that holds itself with no way
+ * to stop is refused when the domain is made.
  */
 final class ByType {
+  /** How deep a recursive draw goes before a sealed type picks only the subtypes that end it. */
+  static final int DEEP = 4;
+
+  /** The types being made, outermost first: one met again is drawn through a back reference. */
+  private final Map<Class<?>, BackReference> making = new LinkedHashMap<>();
+
+  /** How many back references the current draw is inside, on each thread. */
+  private final ThreadLocal<int[]> depth = ThreadLocal.withInitial(() -> new int[1]);
+
+  /** Whether a back reference was handed out while making the domain in hand. */
+  private boolean reachedBack;
+
   private ByType() {}
+
+  static Domain<?> of(Type type) {
+    return new ByType().domain(type);
+  }
+
+  /** A type met again while it is being made: drawn by its domain once that's made. */
+  private final class BackReference extends Domain<Object> {
+    private final Class<?> type;
+    private @Nullable Domain<?> made;
+
+    BackReference(Class<?> type) {
+      this.type = type;
+    }
+
+    @Override
+    Object drawFrom(Source source) {
+      var level = depth.get();
+      level[0]++;
+      try {
+        return source.draw(Objects.requireNonNull(made));
+      } finally {
+        level[0]--;
+      }
+    }
+
+    @Override
+    String shape() {
+      return "back(" + type.getName() + ")";
+    }
+  }
 
   /** The domain for each scalar type, primitive or boxed. */
   private static final Map<Class<?>, Supplier<Domain<?>>> SCALARS =
@@ -34,9 +88,9 @@ final class ByType {
           Boolean.class, Proptastic::booleans,
           String.class, Proptastic::strings);
 
-  static Domain<?> of(Type type) {
+  private Domain<?> domain(Type type) {
     if (type instanceof WildcardType wildcard) {
-      return of(wildcard.getUpperBounds()[0]);
+      return domain(wildcard.getUpperBounds()[0]);
     }
     if (type instanceof ParameterizedType parameterized) {
       return parameterized(parameterized);
@@ -48,25 +102,59 @@ final class ByType {
   }
 
   /** A collection or an optional, from its type arguments; any other generic type by its class. */
-  private static Domain<?> parameterized(ParameterizedType parameterized) {
+  private Domain<?> parameterized(ParameterizedType parameterized) {
     var raw = (Class<?>) parameterized.getRawType();
     Type[] args = parameterized.getActualTypeArguments();
-    if (raw == List.class) {
-      return Proptastic.lists(of(args[0]));
-    }
-    if (raw == Set.class) {
-      return Proptastic.sets(of(args[0]));
-    }
-    if (raw == Map.class) {
-      return Proptastic.maps(of(args[0]), of(args[1]));
-    }
     if (raw == Optional.class) {
-      return Proptastic.optionals(of(args[0]));
+      return Proptastic.optionals(domain(args[0]));
     }
-    return of(raw);
+    if (raw == List.class || raw == Set.class || raw == Map.class) {
+      var collection = tracked(() -> collection(raw, args));
+      return collection.reachesBack()
+          ? shortening((SizedDomain<?, ?>) collection.domain())
+          : collection.domain();
+    }
+    return domain(raw);
   }
 
-  private static Domain<?> ofClass(Class<?> raw) {
+  private SizedDomain<?, ?> collection(Class<?> raw, Type[] args) {
+    if (raw == List.class) {
+      return Proptastic.lists(domain(args[0]));
+    }
+    return raw == Set.class
+        ? Proptastic.sets(domain(args[0]))
+        : Proptastic.maps(domain(args[0]), domain(args[1]));
+  }
+
+  /** A domain, and whether making it handed out a back reference: whether it can reach itself. */
+  private record Made(Domain<?> domain, boolean reachesBack) {}
+
+  /** Makes a domain, noting whether it reached back, and keeps what was noted before. */
+  private Made tracked(Supplier<Domain<?>> make) {
+    boolean before = reachedBack;
+    reachedBack = false;
+    var domain = make.get();
+    boolean reached = reachedBack;
+    reachedBack = before || reached;
+    return new Made(domain, reached);
+  }
+
+  /**
+   * A collection of a type that reaches itself, a quarter as many on average at each level deep, so
+   * a tree's expected size is finite: 7 at the top, then under 2, then under 1.
+   */
+  private Domain<?> shortening(SizedDomain<?, ?> collection) {
+    var byLevel = new Domain<?>[DEEP];
+    for (int level = 0; level < DEEP; level++) {
+      byLevel[level] =
+          collection.averageSize((SizedDomain.MORE / (1 - SizedDomain.MORE)) / (1 << (2 * level)));
+    }
+    return Domain.of(
+        collection.shape() + "~deep",
+        source -> source.draw(byLevel[Math.min(depth.get()[0], DEEP - 1)]));
+  }
+
+  private Domain<?> ofClass(Class<?> raw) {
     var scalar = SCALARS.get(raw);
     if (scalar != null) {
       return scalar.get();
@@ -74,30 +162,53 @@ final class ByType {
     if (raw.isEnum()) {
       return Proptastic.elements(raw.getEnumConstants());
     }
-    if (raw.isRecord()) {
-      return record(raw.asSubclass(Record.class));
+    var back = making.get(raw);
+    if (back != null) {
+      reachedBack = true;
+      return back;
     }
+    if (raw.isRecord() || raw.isSealed()) {
+      return withBackReference(raw);
+    }
+    throw notDrawable(raw);
+  }
+
+  /** A record's or a sealed type's domain, made with a back reference for it to meet itself by. */
+  private Domain<?> withBackReference(Class<?> raw) {
+    var reference = new BackReference(raw);
+    making.put(raw, reference);
+    try {
+      var made = raw.isRecord() ? record(raw.asSubclass(Record.class)) : sealed(raw);
+      reference.made = made;
+      return made;
+    } finally {
+      making.remove(raw);
+    }
+  }
+
+  private static IllegalArgumentException notDrawable(Class<?> raw) {
     if (raw == List.class || raw == Set.class || raw == Map.class || raw == Optional.class) {
-      throw new IllegalArgumentException(
+      return new IllegalArgumentException(
           "a raw "
               + raw.getSimpleName()
               + " can't be drawn: say its element type, or use "
               + raw.getSimpleName().toLowerCase(Locale.ROOT)
               + "s(…)");
     }
-    throw new IllegalArgumentException(
+    return new IllegalArgumentException(
         "no domain for "
             + raw.getName()
-            + ": combine one with domain(…, constructor) or domain(source -> …)");
+            + ": a record, an enum or a sealed type can be drawn by type; for another, combine"
+            + " one with domain(…, constructor) or domain(source -> …)");
   }
 
   /** A record, each component drawn as its type says, in order. */
-  private static <R extends Record> Domain<R> record(Class<R> type) {
+  private <R extends Record> Domain<R> record(Class<R> type) {
     RecordComponent[] components = type.getRecordComponents();
     var domains = new Domain<?>[components.length];
     var types = new Class<?>[components.length];
     for (int i = 0; i < components.length; i++) {
-      domains[i] = of(components[i].getGenericType());
+      domains[i] = component(type, components[i]);
       types[i] = components[i].getType();
     }
     var constructor = canonical(type, types);
@@ -116,6 +227,55 @@ final class ByType {
           }
           return make(constructor, args);
         });
+  }
+
+  /** A record component's domain; refused if it is the record itself, with no way to stop. */
+  private Domain<?> component(Class<?> type, RecordComponent component) {
+    var domain = domain(component.getGenericType());
+    if (domain instanceof BackReference back && !back.type.isSealed()) {
+      throw new IllegalArgumentException(
+          type.getSimpleName()
+              + "."
+              + component.getName()
+              + " is a "
+              + back.type.getSimpleName()
+              + ", which holds itself with no way to stop: make it an Optional, a List, or a"
+              + " sealed type that permits one that doesn't");
+    }
+    return domain;
+  }
+
+  /**
+   * A sealed type: one of the subtypes it permits, each drawn as its type says, the first the
+   * simplest. Past {@link #DEEP} levels, only those that can't reach a type being drawn are picked.
+   */
+  private Domain<?> sealed(Class<?> type) {
+    var permitted = type.getPermittedSubclasses();
+    var all = new ArrayList<Domain<?>>();
+    var ending = new ArrayList<Domain<?>>();
+    for (var subtype : permitted) {
+      var each = tracked(() -> domain(subtype));
+      if (!each.reachesBack()) {
+        ending.add(each.domain());
+      }
+      all.add(each.domain());
+    }
+    if (ending.isEmpty()) {
+      throw new IllegalArgumentException(
+          type.getSimpleName()
+              + " permits no subtype that ends a draw: each holds a "
+              + type.getSimpleName()
+              + " again, so permit one that doesn't");
+    }
+    var any = oneOf(all);
+    var ends = oneOf(ending);
+    return Domain.of(
+        "sealed(" + type.getName() + ":" + any.shape() + ")",
+        source -> source.draw(depth.get()[0] >= DEEP ? ends : any));
+  }
+
+  private static Domain<Object> oneOf(List<Domain<?>> parts) {
+    return Proptastic.<Object>oneOf(parts.toArray(new Domain<?>[0]));
   }
 
   private static <R extends Record> Constructor<R> canonical(Class<R> type, Class<?>[] types) {

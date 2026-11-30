@@ -290,6 +290,26 @@ void anOrderNamesItsSymbol() {
 Like `elements(…)`, `oneOf(…)` counts its first choice as the simplest. Put the plainest kind
 first, and a failure shrinks toward it.
 
+`any(…)` does the same from the type. A sealed interface or class is a `oneOf(…)` of the subtypes it
+permits, in the order it permits them, and each record is drawn component by component:
+
+{/* snippet: any-order */}
+```java title="DomainsTest.java"
+@Test
+void anyOrderNamesItsSymbol() {
+  forAll(any(Order.class)).check(order -> assertThat(order.describe()).contains(order.symbol()));
+}
+```
+
+It draws each component as `any(…)` of its type would: any `String`, any `int`, negative ones and
+all. Where the values matter, build the domain from your own, as above.
+
+A type can hold itself: `record Add(Expr left, Expr right) implements Expr`, or a `Tree` with a
+`List<Tree>` of children. `any(…)` draws them too, and every draw ends: a few levels down, a sealed
+type draws only the subtypes that don't hold it again, and a list of it draws a quarter as many at
+each level. A record that holds itself with no way to stop, `record Loop(Loop next)`, is refused
+with what to change.
+
 ## Next
 
 [How values are drawn](/how-values-are-drawn/) says how often each domain draws what, and how to

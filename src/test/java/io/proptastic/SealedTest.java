@@ -1,0 +1,112 @@
+package io.proptastic;
+
+import static io.proptastic.DomainsTest.always;
+import static io.proptastic.DomainsTest.at;
+import static io.proptastic.Proptastic.any;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import io.proptastic.core.Choices;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.SplittableRandom;
+import org.junit.jupiter.api.Test;
+
+/** Sealed types by type, and types that reach themselves. */
+class SealedTest {
+  sealed interface Shape permits Circle, Square, Kind {}
+
+  record Circle(int radius) implements Shape {}
+
+  record Square(int side) implements Shape {}
+
+  enum Kind implements Shape {
+    POINT,
+    LINE
+  }
+
+  sealed interface Expr permits Num, Neg, Add {}
+
+  record Num(int value) implements Expr {}
+
+  record Neg(Expr inner) implements Expr {}
+
+  record Add(Expr left, Expr right) implements Expr {}
+
+  record Tree(int value, List<Tree> children) {}
+
+  record Chain(int value, Optional<Chain> next) {}
+
+  record Loop(int value, Loop next) {}
+
+  sealed interface Endless permits Twice {}
+
+  record Twice(Endless left, Endless right) implements Endless {}
+
+  @Test
+  void aSealedTypeIsOneOfItsSubtypesTheFirstTheSimplest() {
+    assertEquals(new Circle(0), at(any(Shape.class)));
+    var drawn = draws(any(Shape.class));
+    assertThat(share(drawn, Circle.class)).isCloseTo(1.0 / 3, within(0.02));
+    assertThat(share(drawn, Square.class)).isCloseTo(1.0 / 3, within(0.02));
+    assertThat(share(drawn, Kind.class)).isCloseTo(1.0 / 3, within(0.02));
+  }
+
+  @Test
+  void aRecursiveSealedTypeEndsAndShrinksToALeaf() {
+    assertEquals(new Num(0), at(any(Expr.class)));
+    var drawn = draws(any(Expr.class));
+    assertThat(drawn.stream().mapToInt(SealedTest::depth).max().orElseThrow())
+        .isLessThanOrEqualTo(ByType.DEEP + 1);
+    assertThat(drawn).anyMatch(expr -> depth(expr) >= 3);
+  }
+
+  @Test
+  void aTreeThroughAListEnds() {
+    var drawn = draws(any(Tree.class));
+    double meanSize = drawn.stream().mapToInt(SealedTest::size).average().orElseThrow();
+    assertThat(meanSize).isBetween(2.0, 40.0);
+    assertThat(drawn)
+        .anyMatch(tree -> tree.children().stream().anyMatch(child -> !child.children().isEmpty()));
+    always(any(Chain.class), chain -> chain != null);
+  }
+
+  @Test
+  void aTypeThatHoldsItselfWithNoWayToStopIsRefused() {
+    var loop = assertThrows(IllegalArgumentException.class, () -> any(Loop.class));
+    assertThat(loop.getMessage())
+        .contains("Loop.next is a Loop, which holds itself with no way to stop");
+    var endless = assertThrows(IllegalArgumentException.class, () -> any(Endless.class));
+    assertThat(endless.getMessage()).contains("Endless permits no subtype that ends a draw");
+  }
+
+  private static <T> List<T> draws(Domain<T> domain) {
+    var random = new SplittableRandom(7);
+    var out = new ArrayList<T>();
+    for (int i = 0; i < 4_000; i++) {
+      out.add(new Source(Choices.random(random.split())).draw(domain));
+    }
+    return out;
+  }
+
+  private static double share(List<?> drawn, Class<?> type) {
+    return (double) drawn.stream().filter(type::isInstance).count() / drawn.size();
+  }
+
+  private static int depth(Expr expr) {
+    if (expr instanceof Neg neg) {
+      return 1 + depth(neg.inner());
+    }
+    if (expr instanceof Add add) {
+      return 1 + Math.max(depth(add.left()), depth(add.right()));
+    }
+    return 1;
+  }
+
+  private static int size(Tree tree) {
+    return 1 + tree.children().stream().mapToInt(SealedTest::size).sum();
+  }
+}
