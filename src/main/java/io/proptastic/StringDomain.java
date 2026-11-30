@@ -105,30 +105,34 @@ public final class StringDomain extends Domain<String> {
   /** The code points a string is drawn from, in order, the first the simplest; none for all. */
   private final int @Nullable [] alphabet;
 
+  /** The average length asked for, or NaN for the minimum and about 7 more. */
+  private final double average;
+
   StringDomain(int min, int max) {
-    this(min, max, null);
+    this(min, max, null, Double.NaN);
   }
 
-  private StringDomain(int min, int max, int @Nullable [] alphabet) {
+  private StringDomain(int min, int max, int @Nullable [] alphabet, double average) {
     this.min = min;
     this.max = max;
     this.alphabet = alphabet;
+    this.average = average;
   }
 
   /** Exactly {@code n} code points. */
   public StringDomain ofLength(int n) {
-    return new StringDomain(n, n, alphabet);
+    return new StringDomain(n, n, alphabet, average);
   }
 
   /** One or two bounds: {@code ofLength(atLeast(1), atMost(8))}. */
   public StringDomain ofLength(Bound... bounds) {
     int[] range = Bound.apply("ofLength", MAX, bounds);
-    return new StringDomain(range[0], range[1], alphabet);
+    return new StringDomain(range[0], range[1], alphabet, average);
   }
 
   /** At least one code point. */
   public StringDomain nonEmpty() {
-    return new StringDomain(Math.max(1, min), Math.max(1, max), alphabet);
+    return new StringDomain(Math.max(1, min), Math.max(1, max), alphabet, average);
   }
 
   /**
@@ -142,7 +146,19 @@ public final class StringDomain extends Domain<String> {
     if (points.length == 0) {
       throw new IllegalArgumentException("from() needs at least one character");
     }
-    return new StringDomain(min, max, points);
+    return new StringDomain(min, max, points, average);
+  }
+
+  /**
+   * About {@code n} code points on average, within the bounds: {@code strings().averageLength(30)}.
+   * Without it, a string is its minimum and about 7 more. The longest bound still cuts a draw off,
+   * so an average near it comes out a little shorter.
+   */
+  public StringDomain averageLength(double n) {
+    if (!(n >= 0) || Double.isInfinite(n)) {
+      throw new IllegalArgumentException("averageLength() needs a length of 0 or more, not " + n);
+    }
+    return new StringDomain(min, max, alphabet, n);
   }
 
   @Override
@@ -152,14 +168,15 @@ public final class StringDomain extends Domain<String> {
         + ","
         + max
         + (alphabet == null ? "" : "," + new String(alphabet, 0, alphabet.length))
-        + "]";
+        + "]"
+        + SizedDomain.averaged(average);
   }
 
   @Override
   String drawFrom(Source d) {
     var out = new StringBuilder();
     int length = 0;
-    while (length < min || (length < max && d.flag(SizedDomain.MORE))) {
+    while (length < min || (length < max && d.flag(SizedDomain.more(average, min)))) {
       out.appendCodePoint(
           alphabet == null ? codePoint(d) : alphabet[(int) d.even(alphabet.length - 1)]);
       length++;

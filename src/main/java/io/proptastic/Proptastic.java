@@ -100,16 +100,20 @@ public final class Proptastic {
   }
 
   public static <T> ListDomain<T> lists(Domain<T> elements) {
-    return new ListDomain<>(Objects.requireNonNull(elements), 0, SizedDomain.MAX);
+    return new ListDomain<>(Objects.requireNonNull(elements), 0, SizedDomain.MAX, Double.NaN);
   }
 
   public static <T> SetDomain<T> sets(Domain<T> elements) {
-    return new SetDomain<>(Objects.requireNonNull(elements), 0, SizedDomain.MAX);
+    return new SetDomain<>(Objects.requireNonNull(elements), 0, SizedDomain.MAX, Double.NaN);
   }
 
   public static <K, V> MapDomain<K, V> maps(Domain<K> keys, Domain<V> values) {
     return new MapDomain<>(
-        Objects.requireNonNull(keys), Objects.requireNonNull(values), 0, SizedDomain.MAX);
+        Objects.requireNonNull(keys),
+        Objects.requireNonNull(values),
+        0,
+        SizedDomain.MAX,
+        Double.NaN);
   }
 
   /** Empty first, then a value. */
