@@ -59,10 +59,12 @@ three times in five. Both its ends are drawn one try in 16: `Integer.MIN_VALUE`,
 `Integer.MAX_VALUE`, the near one. `integers().atLeast(-100).atMost(100)` draws −100 and 100 each
 one try in 16. `longs()` draws the same way.
 
-`doubles()` draws only finite numbers. A try draws one of three kinds, about a third each: a whole
+`doubles()` draws only finite numbers. A try draws one of three kinds, a third each: a whole
 number, drawn as `integers()` would draw it; a whole number and some sixteenths; or any number in
-range. So `doubles().atLeast(0).lessThan(1)` draws `0.0` about 38% of the time, and a multiple of
-1/16 about two times in three.
+range, each end of it one time in 16. A range with only one whole number in it, such as
+`doubles().atLeast(0).lessThan(1)`, draws no whole-number kind: half its tries are sixteenths and
+half any number. So it draws `0.0` about 6% of the time, a multiple of 1/16 about half the time,
+and the largest double below 1 about 3%.
 
 `booleans()` draws `true` half the time.
 

@@ -199,9 +199,11 @@ class DrawingTest {
   void aDoubleIsOftenWholeOrInSixteenths() {
     var drawn = draws(doubles().atLeast(0).lessThan(1), 0x5eedL);
 
-    assertThat(share(drawn, number -> number == 0.0)).isCloseTo(0.38, within(POINT));
+    assertThat(share(drawn, number -> number == 0.0)).isCloseTo(0.06, within(POINT));
     assertThat(share(drawn, number -> number * 16 == Math.rint(number * 16)))
-        .isCloseTo(0.655, within(POINT));
+        .isCloseTo(0.53, within(POINT));
+    assertThat(share(drawn, number -> number == Math.nextDown(1.0))).isCloseTo(0.03, within(POINT));
+    assertThat(share(drawn, number -> number > 0 && number < 1e-9)).isZero();
   }
 
   @Test
