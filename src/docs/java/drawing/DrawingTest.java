@@ -1,0 +1,263 @@
+package drawing;
+
+import static io.proptastic.Proptastic.*;
+import static io.proptastic.bounds.Bounds.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import io.proptastic.Domain;
+import io.proptastic.core.PropertyFailure;
+import io.proptastic.core.Settings;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Predicate;
+import java.util.stream.IntStream;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+/**
+ * docs/how-values-are-drawn.mdx: each share the page states, measured over many draws. The shares
+ * come from the code (every choice is the largest one try in 16, among the four smallest five in
+ * 16, among the 256 smallest five in 16, and anywhere five in 16), so each is checked to within a
+ * point.
+ */
+class DrawingTest {
+  private static final int TRIES = 40_000;
+
+  private static final double POINT = 0.01;
+
+  @BeforeEach
+  void quietly() {
+    System.setProperty(Settings.REPLAY, "false");
+    System.setProperty(Settings.CORPUS, "off");
+  }
+
+  @AfterEach
+  void asBefore() {
+    System.clearProperty(Settings.REPLAY);
+    System.clearProperty(Settings.CORPUS);
+  }
+
+  // snippet: quantities
+  static Domain<Integer> quantities() {
+    return integers().atLeast(1).atMost(10_000);
+  }
+
+  // end snippet
+
+  @Test
+  void aBoundedNumberLeansToItsNearEndAndItsFarEnd() {
+    var drawn = draws(quantities(), 0x5eedL);
+
+    assertThat(share(drawn, quantity -> quantity == 1)).isCloseTo(0.08, within(POINT));
+    assertThat(share(drawn, quantity -> quantity == 10_000)).isCloseTo(0.0625, within(POINT));
+    assertThat(share(drawn, quantity -> quantity <= 4)).isCloseTo(0.32, within(POINT));
+    assertThat(share(drawn, quantity -> quantity <= 256)).isCloseTo(0.63, within(POINT));
+  }
+
+  @Test
+  void anUnboundedIntLeansToZeroAndTheLeastInt() {
+    var drawn = draws(integers(), 0x5eedL);
+
+    assertThat(share(drawn, number -> number == 0)).isCloseTo(0.08, within(POINT));
+    assertThat(share(drawn, number -> Math.abs((long) number) <= 128))
+        .isCloseTo(0.625, within(POINT));
+    assertThat(share(drawn, number -> number == Integer.MIN_VALUE))
+        .isCloseTo(0.0625, within(POINT));
+    assertThat(share(drawn, number -> number == Integer.MAX_VALUE)).isZero();
+  }
+
+  @Test
+  void aRangeAroundZeroLeansToItsLowerEndOnly() {
+    var drawn = draws(integers().atLeast(-100).atMost(100), 0x5eedL);
+
+    assertThat(share(drawn, number -> number == -100)).isCloseTo(0.065, within(POINT));
+    assertThat(share(drawn, number -> number == 100)).isLessThan(0.01);
+  }
+
+  @Test
+  void aChoiceOfFewIsAboutEvenTheLastALittleMore() {
+    var symbols = draws(elements("AAPL", "MSFT", "NVDA"), 0x5eedL);
+    var kinds = draws(oneOf(elements("market"), elements("limit")), 0x5eedL);
+    var booleans = draws(booleans(), 0x5eedL);
+
+    assertThat(share(symbols, "AAPL"::equals)).isCloseTo(0.3125, within(POINT));
+    assertThat(share(symbols, "MSFT"::equals)).isCloseTo(0.3125, within(POINT));
+    assertThat(share(symbols, "NVDA"::equals)).isCloseTo(0.375, within(POINT));
+    assertThat(share(kinds, "limit"::equals)).isCloseTo(0.53, within(POINT));
+    assertThat(share(booleans, Boolean::booleanValue)).isCloseTo(0.53, within(POINT));
+  }
+
+  @Test
+  void aChoiceOfManyFavoursTheFirstFourAndTheLast() {
+    var digits = draws(elements(IntStream.rangeClosed(1, 10).boxed().toList()), 0x5eedL);
+
+    assertThat(share(digits, digit -> digit == 1)).isCloseTo(0.14, within(POINT));
+    assertThat(share(digits, digit -> digit == 4)).isCloseTo(0.14, within(POINT));
+    assertThat(share(digits, digit -> digit == 5)).isCloseTo(0.0625, within(POINT));
+    assertThat(share(digits, digit -> digit == 10)).isCloseTo(0.125, within(POINT));
+  }
+
+  // snippet: mostly-buying
+  static Domain<String> sidesMostlyBuying() {
+    return elements("BUY", "BUY", "BUY", "SELL");
+  }
+
+  // end snippet
+
+  @Test
+  void aRepeatedValueIsDrawnMoreOften() {
+    var sides = draws(sidesMostlyBuying(), 0x5eedL);
+
+    assertThat(share(sides, "BUY"::equals)).isCloseTo(0.70, within(POINT));
+  }
+
+  // snippet: near-the-break
+  static Domain<Integer> quantitiesNearTheBreak() {
+    return oneOf(quantities(), elements(999, 1_000, 1_001));
+  }
+
+  // end snippet
+
+  @Test
+  void oneOfAddsYourOwnEdgeValues() {
+    var drawn = draws(quantitiesNearTheBreak(), 0x5eedL);
+
+    assertThat(share(drawn, quantity -> quantity >= 999 && quantity <= 1_001))
+        .isCloseTo(0.53, within(POINT));
+    assertThat(shrunk(quantitiesNearTheBreak())).contains("value = 1\n");
+  }
+
+  // snippet: sequences
+  static Domain<String> sequences() {
+    return lists(elements("A", "C", "G", "T"))
+        .ofSize(atLeast(1), atMost(12))
+        .map(bases -> String.join("", bases));
+  }
+
+  // end snippet
+
+  @Test
+  void aStringFromAnAlphabetIsAListOfItsLetters() {
+    var drawn = draws(sequences(), 0x5eedL);
+
+    assertThat(drawn).allSatisfy(sequence -> assertThat(sequence).matches("[ACGT]{1,12}"));
+  }
+
+  // snippet: see-the-draws
+  @Test
+  void quantitiesReachBothEnds() {
+    forAll(quantities())
+        .check(
+            quantity -> {
+              classify(quantity == 1, "the least");
+              classify(quantity == 10_000, "the most");
+              classify(quantity > 1 && quantity < 10_000, "between");
+            });
+  }
+
+  // end snippet
+
+  @Test
+  void collectionsAreUsuallyShort() {
+    var lists = draws(lists(integers()), 0x5eedL);
+    var capped = draws(lists(integers()).ofSize(atLeast(1), atMost(5)), 0x5eedL);
+    var strings = draws(strings(), 0x5eedL);
+
+    assertThat(share(lists, List::isEmpty)).isCloseTo(0.125, within(POINT));
+    assertThat(mean(lists.stream().map(List::size).toList())).isCloseTo(7, within(0.2));
+    assertThat(share(lists, list -> list.size() > 30)).isLessThan(0.02);
+    assertThat(share(capped, list -> list.size() == 5)).isCloseTo(0.59, within(POINT));
+    assertThat(mean(strings.stream().map(text -> text.codePointCount(0, text.length())).toList()))
+        .isCloseTo(7, within(0.2));
+  }
+
+  @Test
+  void charactersLeanToTheFirstLettersAndPastThePlane() {
+    var characters =
+        draws(strings(), 0x5eedL).stream().flatMap(text -> text.codePoints().boxed()).toList();
+
+    assertThat(share(characters, point -> point >= 'a' && point <= 'd'))
+        .isCloseTo(0.24, within(POINT));
+    assertThat(share(characters, point -> point > 0xFFFF)).isCloseTo(0.29, within(POINT));
+  }
+
+  @Test
+  void anOptionalIsEmptyOneTimeInFour() {
+    var drawn = draws(optionals(quantities()), 0x5eedL);
+
+    assertThat(share(drawn, Optional::isEmpty)).isCloseTo(0.25, within(POINT));
+  }
+
+  @Test
+  void aDoubleIsOftenWholeOrInSixteenths() {
+    var drawn = draws(doubles().atLeast(0).lessThan(1), 0x5eedL);
+
+    assertThat(share(drawn, number -> number == 0.0)).isCloseTo(0.38, within(POINT));
+    assertThat(share(drawn, number -> number * 16 == Math.rint(number * 16)))
+        .isCloseTo(0.655, within(POINT));
+  }
+
+  @Test
+  void aFilterKeepsTheLeanOfWhatItPasses() {
+    var mapped = draws(integers().atLeast(1).atMost(100).map(lots -> lots * 100), 0x5eedL);
+    var filtered = draws(quantities().filter(quantity -> quantity % 100 == 0), 0x5eedL);
+
+    assertThat(share(mapped, quantity -> quantity == 100)).isCloseTo(0.08, within(POINT));
+    assertThat(share(mapped, quantity -> quantity == 10_000)).isCloseTo(0.07, within(POINT));
+    assertThat(share(filtered, quantity -> quantity == 10_000)).isCloseTo(0.92, within(POINT));
+  }
+
+  @Test
+  void aSeedDrawsTheSameValues() {
+    assertEquals(draws(lists(strings()), 0x5eedL), draws(lists(strings()), 0x5eedL));
+    assertNotEquals(draws(lists(strings()), 0x5eedL), draws(lists(strings()), 0xfeedL));
+  }
+
+  @Test
+  void aFailureShrinksToTheSimplestValue() {
+    assertThat(shrunk(quantities())).contains("value = 1\n");
+    assertThat(shrunk(integers())).contains("value = 0\n");
+    assertThat(shrunk(doubles().atLeast(0.5).atMost(2.5))).contains("value = 1.0\n");
+    assertThat(shrunk(elements("AAPL", "MSFT", "NVDA"))).contains("value = \"AAPL\"\n");
+    assertThat(shrunk(booleans())).contains("value = false\n");
+    assertThat(shrunk(strings().nonEmpty())).contains("value = \"a\"\n");
+    assertThat(shrunk(lists(integers()).nonEmpty())).contains("value = [0]\n");
+    assertThat(shrunk(optionals(integers()))).contains("value = Optional.empty()\n");
+  }
+
+  /** What a property that fails for every value prints. */
+  private static String shrunk(Domain<?> domain) {
+    var failure =
+        assertThrows(
+            PropertyFailure.class,
+            () ->
+                forAll(domain)
+                    .check(
+                        value -> {
+                          throw new AssertionError("fails for " + value);
+                        }));
+    return failure.getMessage() + "\n";
+  }
+
+  /** The values {@code domain} draws in {@value #TRIES} tries from {@code seed}. */
+  private static <T> List<T> draws(Domain<T> domain, long seed) {
+    var drawn = new ArrayList<T>();
+    forAll(domain).tries(TRIES).seed(seed).check(drawn::add);
+    assertEquals(TRIES, drawn.size());
+    return drawn;
+  }
+
+  private static <T> double share(List<T> drawn, Predicate<? super T> holds) {
+    return (double) drawn.stream().filter(holds).count() / drawn.size();
+  }
+
+  private static double mean(List<Integer> sizes) {
+    return sizes.stream().mapToInt(Integer::intValue).average().orElseThrow();
+  }
+}

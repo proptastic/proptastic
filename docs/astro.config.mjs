@@ -51,6 +51,27 @@ export default defineConfig({
           label: 'Getting started',
           items: [{ label: 'Overview', link: '/' }, 'a-bank-account'],
         },
+        {
+          label: 'Writing properties',
+          items: ['domains', 'how-values-are-drawn'],
+        },
+        {
+          label: 'Patterns',
+          items: [
+            { label: 'All patterns', link: '/patterns/' },
+            'patterns/round-trip',
+            'patterns/idempotence',
+            'patterns/invariant',
+            'patterns/commutativity',
+            'patterns/conservation',
+            'patterns/compare-with-a-reference',
+            'patterns/metamorphic',
+          ],
+        },
+        {
+          label: 'Background',
+          items: ['references'],
+        },
       ],
     }),
   ],
