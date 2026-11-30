@@ -19,10 +19,11 @@ import java.util.stream.Collectors;
  *       value proptastic can't spell, or one holding such a value, has none.
  * </ul>
  *
- * Both use Java's literals: {@code "a\n"}, {@code 0L}, {@code Integer.MIN_VALUE}, {@code
- * Double.NaN}. A nested record or enum is named from its top-level class, {@code Trade.Side.BUY},
- * so the source compiles wherever that class is imported; {@link #in} names those nested in the
- * test's own class as the test itself would, {@code Side.BUY}.
+ * People read numbers as written: {@code 50}, {@code -2147483648}, {@code NaN}; source spells them
+ * as Java does, {@code 50L}, {@code Integer.MIN_VALUE}, {@code Double.NaN}. Both quote and escape
+ * strings, {@code "a\n"}. A nested record or enum is named from its top-level class, {@code
+ * Trade.Side.BUY}, so the source compiles wherever that class is imported; {@link #in} names those
+ * nested in the test's own class as the test itself would, {@code Side.BUY}.
  *
  * <p>Given a width, a value too wide for it breaks as google-java-format breaks a call: each
  * argument or element on a line of its own, four spaces further in, the closing bracket after the
@@ -43,7 +44,10 @@ public final class Show {
     return new Show(topLevel(test));
   }
 
-  /** For people: lists and sets in brackets, maps as {@code {k=v}}, the rest as source. */
+  /**
+   * For people: lists and sets in brackets, maps as {@code {k=v}}, numbers as written, the rest as
+   * source.
+   */
   public static String of(Object value) {
     return ANYWHERE.value(value);
   }
@@ -152,7 +156,19 @@ public final class Show {
           components(record).stream().map(this::shown).toList(),
           ")");
     }
-    return new Text(scalar(value).orElseGet(() -> String.valueOf(value)));
+    return new Text(
+        plainNumber(value).or(() -> scalar(value)).orElseGet(() -> String.valueOf(value)));
+  }
+
+  /** A number as people write it, {@code 50} for {@code 50L}, {@code NaN}: none for the rest. */
+  private static Optional<String> plainNumber(Object value) {
+    if (value instanceof Integer || value instanceof Long) {
+      return Optional.of(value.toString());
+    }
+    if (value instanceof Double number) {
+      return Optional.of(number.toString());
+    }
+    return Optional.empty();
   }
 
   private Optional<Node> spelled(Object value) {

@@ -43,11 +43,15 @@ class StoreAndShowTest {
     assertEquals("\"a\\\"b\\n\"", Show.of("a\"b\n"));
     // named as this test names them, and from their top-level class anywhere else
     var here = Show.in(StoreAndShowTest.class);
-    assertEquals("new Trade(\"|\", 0L, Side.BUY)", here.value(new Trade("|", 0, Side.BUY)));
+    assertEquals("new Trade(\"|\", 0, Side.BUY)", here.value(new Trade("|", 0, Side.BUY)));
     assertEquals(
-        "new StoreAndShowTest.Trade(\"|\", 0L, StoreAndShowTest.Side.BUY)",
+        "new StoreAndShowTest.Trade(\"|\", 0, StoreAndShowTest.Side.BUY)",
         Show.of(new Trade("|", 0, Side.BUY)));
-    assertEquals("[Integer.MIN_VALUE, 0L]", Show.of(List.of(Integer.MIN_VALUE, 0L)));
+    // numbers as people write them; the source form keeps Java's literals
+    assertEquals("[-2147483648, 0, NaN]", Show.of(List.of(Integer.MIN_VALUE, 0L, Double.NaN)));
+    assertEquals(
+        Optional.of("List.of(Integer.MIN_VALUE, 0L, Double.NaN)"),
+        Show.source(List.of(Integer.MIN_VALUE, 0L, Double.NaN)));
     assertEquals("\"\\udbff\\udfff\"", Show.of(new String(Character.toChars(0x10FFFF))));
     // invisible characters print as escapes, so a drawn string can't reorder what's read
     assertEquals("\"a\\u202eb\\u2028\"", Show.of("a\u202eb\u2028"));
