@@ -70,7 +70,7 @@ expected: <true> but was: <false>
 
 binarySearchAgreesWithAScan failed after 16 tries (seed 0xae5f9e93dfe082a7)
   shrunk counterexample: sorted = [0], target = 0
-                 pin it: .example(List.of(0), 0)
+                 pin it: .example(/* sorted */ List.of(0), /* target */ 0)
                   rerun: PROPTASTIC_SEED=0xae5f9e93dfe082a7 ./gradlew test --tests 'ReferenceTest.binarySearchAgreesWithAScan'
 ```
 
