@@ -81,26 +81,26 @@ class DrawingTest {
   }
 
   @Test
-  void aChoiceOfFewIsAboutEvenTheLastALittleMore() {
+  void aChoiceAmongValuesOrKindsIsEven() {
     var symbols = draws(elements("AAPL", "MSFT", "NVDA"), 0x5eedL);
     var kinds = draws(oneOf(elements("market"), elements("limit")), 0x5eedL);
     var booleans = draws(booleans(), 0x5eedL);
 
-    assertThat(share(symbols, "AAPL"::equals)).isCloseTo(0.3125, within(POINT));
-    assertThat(share(symbols, "MSFT"::equals)).isCloseTo(0.3125, within(POINT));
-    assertThat(share(symbols, "NVDA"::equals)).isCloseTo(0.375, within(POINT));
-    assertThat(share(kinds, "limit"::equals)).isCloseTo(0.53, within(POINT));
-    assertThat(share(booleans, Boolean::booleanValue)).isCloseTo(0.53, within(POINT));
+    assertThat(share(symbols, "AAPL"::equals)).isCloseTo(1.0 / 3, within(POINT));
+    assertThat(share(symbols, "MSFT"::equals)).isCloseTo(1.0 / 3, within(POINT));
+    assertThat(share(symbols, "NVDA"::equals)).isCloseTo(1.0 / 3, within(POINT));
+    assertThat(share(kinds, "limit"::equals)).isCloseTo(0.5, within(POINT));
+    assertThat(share(booleans, Boolean::booleanValue)).isCloseTo(0.5, within(POINT));
   }
 
   @Test
-  void aChoiceOfManyFavoursTheFirstFourAndTheLast() {
+  void aChoiceOfManyIsEvenToo() {
     var digits = draws(elements(IntStream.rangeClosed(1, 10).boxed().toList()), 0x5eedL);
 
-    assertThat(share(digits, digit -> digit == 1)).isCloseTo(0.14, within(POINT));
-    assertThat(share(digits, digit -> digit == 4)).isCloseTo(0.14, within(POINT));
-    assertThat(share(digits, digit -> digit == 5)).isCloseTo(0.0625, within(POINT));
-    assertThat(share(digits, digit -> digit == 10)).isCloseTo(0.125, within(POINT));
+    for (int digit = 1; digit <= 10; digit++) {
+      int each = digit;
+      assertThat(share(digits, drawn -> drawn == each)).isCloseTo(0.1, within(POINT));
+    }
   }
 
   // snippet: mostly-buying
@@ -114,7 +114,7 @@ class DrawingTest {
   void aRepeatedValueIsDrawnMoreOften() {
     var sides = draws(sidesMostlyBuying(), 0x5eedL);
 
-    assertThat(share(sides, "BUY"::equals)).isCloseTo(0.70, within(POINT));
+    assertThat(share(sides, "BUY"::equals)).isCloseTo(0.75, within(POINT));
   }
 
   // snippet: near-the-break
@@ -129,7 +129,7 @@ class DrawingTest {
     var drawn = draws(quantitiesNearTheBreak(), 0x5eedL);
 
     assertThat(share(drawn, quantity -> quantity >= 999 && quantity <= 1_001))
-        .isCloseTo(0.53, within(POINT));
+        .isCloseTo(0.5, within(POINT));
     assertThat(shrunk(quantitiesNearTheBreak())).contains("value = 1\n");
   }
 

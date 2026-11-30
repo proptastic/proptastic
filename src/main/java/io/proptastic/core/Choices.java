@@ -36,6 +36,20 @@ public abstract class Choices {
   }
 
   /**
+   * A choice in {@code [0, max]} that, drawn at random, is as likely to be any one as another: for
+   * picking among equals, as {@code elements} does, where leaning to the small ones would weigh the
+   * first values more. It is recorded as any choice is, so shrinking still lowers it.
+   */
+  public final long even(long max) {
+    return record(evenly(max), max);
+  }
+
+  /** The next choice, evenly in {@code [0, max]}; only a random source draws it so. */
+  protected long evenly(long max) {
+    return raw(max, Double.NaN);
+  }
+
+  /**
    * A choice in {@code [0, max]}, {@code max} unsigned, that when drawn at random is one of {@code
    * likely} with probability {@code p}: a domain's edge values. It is recorded as any choice is, so
    * a replay or a byte buffer reads it as {@link #choice(long)} would, and shrinking lowers it.
@@ -94,6 +108,11 @@ public abstract class Choices {
         }
       }
       return raw(max, Double.NaN);
+    }
+
+    @Override
+    protected long evenly(long max) {
+      return uniform(random, max);
     }
 
     @Override
