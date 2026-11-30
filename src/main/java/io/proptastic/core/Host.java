@@ -19,12 +19,14 @@ public final class Host {
     var simple = pkg.isEmpty() ? type.getName() : type.getName().substring(pkg.length() + 1);
     if (System.getProperty("org.gradle.test.worker") != null) {
       var gradle = Files.exists(Path.of("gradlew")) ? "./gradlew" : "gradle";
-      return Optional.of("%s test --tests '%s.%s'".formatted(gradle, simple, caller.name()));
+      var test = caller.selector().map(selector -> simple + "." + selector).orElse(simple);
+      return Optional.of("%s test --tests '%s'".formatted(gradle, test));
     }
     if (System.getProperty("surefire.real.class.path") != null
         || System.getProperty("surefire.test.class.path") != null) {
       var maven = Files.exists(Path.of("mvnw")) ? "./mvnw" : "mvn";
-      return Optional.of("%s test -Dtest='%s#%s'".formatted(maven, simple, caller.name()));
+      var test = caller.selector().map(selector -> simple + "#" + selector).orElse(simple);
+      return Optional.of("%s test -Dtest='%s'".formatted(maven, test));
     }
     return Optional.empty();
   }
