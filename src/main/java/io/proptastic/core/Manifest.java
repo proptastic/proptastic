@@ -58,7 +58,7 @@ public final class Manifest {
 
   /** Records {@code property}, its fields in {@link #FIELDS}' order, under {@code dir}. */
   public static void record(Path dir, Map<String, Object> property) {
-    if ("false".equals(System.getProperty(Events.SETTING))) {
+    if (!Events.on()) {
       return;
     }
     var line = Events.json(property);

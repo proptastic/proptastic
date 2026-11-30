@@ -99,6 +99,12 @@ failing *args:
 frameworks *args:
     sh scripts/frameworks.sh "$@"
 
+# Writes the files the generated docs pages render, such as the Settings page's table, again
+# from the code; read the diff
+[group('docs')]
+docs-output:
+    {{ gradle }} docsTest -Pdocs.write=true
+
 # Serves the docs site at localhost:4321, reloading as you edit
 [group('docs')]
 [working-directory('docs')]

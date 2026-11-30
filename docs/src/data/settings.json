@@ -1,0 +1,128 @@
+{
+  "source" : "Generated from io.proptastic.core.Setting by docs.SettingsPageTest: `just docs-output` writes it again.",
+  "settings" : [ {
+    "property" : "proptastic.seed",
+    "env" : "PROPTASTIC_SEED",
+    "group" : "RUN",
+    "takes" : "`0x` and up to 16 hex digits, as a failure prints it",
+    "default" : "a new seed each run",
+    "meaning" : "The seed every random try is drawn from, so a run can be repeated. A bare number such as `12345` is refused, with the hex form to use. A property's own `.seed(…)` wins over it."
+  }, {
+    "property" : "proptastic.tries",
+    "env" : "PROPTASTIC_TRIES",
+    "group" : "RUN",
+    "takes" : "a whole number",
+    "default" : "the property's `.tries(…)`, else 100",
+    "meaning" : "How many tries each property makes. It wins over every property's `.tries(…)`, and over what the profile would make."
+  }, {
+    "property" : "proptastic.shrink",
+    "env" : "PROPTASTIC_SHRINK",
+    "group" : "RUN",
+    "takes" : "`false` turns it off",
+    "default" : "on",
+    "meaning" : "Whether a failure is shrunk. Off, the first failing input is reported as it was found, under `counterexample:`."
+  }, {
+    "property" : "proptastic.profile",
+    "env" : "PROPTASTIC_PROFILE",
+    "group" : "RUN",
+    "takes" : "`local`, `pr` or `nightly`",
+    "default" : "`local`",
+    "meaning" : "How much a run spends. `local` makes each property's tries. `pr` runs every corpus entry, then 10 random tries, whatever the property says. `nightly` makes 10 times each property's tries, and adds each failure to the corpus."
+  }, {
+    "property" : "proptastic.budget",
+    "env" : "PROPTASTIC_BUDGET",
+    "group" : "RUN",
+    "takes" : "a duration: `500ms`, `2s`, `1m`, `1h`, or ISO-8601's `PT2S`",
+    "default" : "none",
+    "meaning" : "The most time a property may spend trying. When it runs out, the property passes, and prints how many tries it made."
+  }, {
+    "property" : "proptastic.replay",
+    "env" : "PROPTASTIC_REPLAY",
+    "group" : "FILES",
+    "takes" : "`false` turns it off",
+    "default" : "on",
+    "meaning" : "Whether the failure a property's last run saved is tried first. Off, failures are neither replayed nor saved."
+  }, {
+    "property" : "proptastic.dir",
+    "env" : "PROPTASTIC_DIR",
+    "group" : "FILES",
+    "takes" : "a directory",
+    "default" : "`build/proptastic`, or `target/proptastic` in a Maven project",
+    "meaning" : "Where saved failures, events and the run's `properties.json` go."
+  }, {
+    "property" : "proptastic.corpus",
+    "env" : "PROPTASTIC_CORPUS",
+    "group" : "FILES",
+    "takes" : "a directory, or `off`",
+    "default" : "`.proptastic/corpus`",
+    "meaning" : "The corpus: inputs kept from past failures, which run before the random tries. `off` runs none."
+  }, {
+    "property" : "proptastic.corpus.record",
+    "env" : "PROPTASTIC_CORPUS_RECORD",
+    "group" : "FILES",
+    "takes" : "`true` or `false`",
+    "default" : "`true` in the `nightly` profile, else `false`",
+    "meaning" : "Whether each failing input is added to the corpus."
+  }, {
+    "property" : "proptastic.statistics",
+    "env" : "PROPTASTIC_STATISTICS",
+    "group" : "OUTPUT",
+    "takes" : "`on`, `true` or `1`",
+    "default" : "off",
+    "meaning" : "Whether a passing property prints what `classify` counted. A failure always prints it."
+  }, {
+    "property" : "proptastic.agent",
+    "env" : "PROPTASTIC_AGENT",
+    "group" : "OUTPUT",
+    "takes" : "`1`, `true` or `on`",
+    "default" : "off",
+    "meaning" : "Prints a failure for a coding agent to read: the verdict and the rules first, then the report inside a fence that marks it as data."
+  }, {
+    "property" : "proptastic.events",
+    "env" : "PROPTASTIC_EVENTS",
+    "group" : "OUTPUT",
+    "takes" : "`false` turns it off",
+    "default" : "on",
+    "meaning" : "Whether each property writes its event file, `events/<property>.json`, and its line in `properties.json`. mutastic turns it off while it runs your properties against changed copies of your code (see For measuring), so those runs don't overwrite the results of yours."
+  }, {
+    "property" : "proptastic.log",
+    "env" : "PROPTASTIC_LOG",
+    "group" : "MEASURING",
+    "takes" : "a file",
+    "default" : "none",
+    "meaning" : "Appends a tab-separated line to the file for each property run."
+  }, {
+    "property" : "proptastic.mutant",
+    "env" : "PROPTASTIC_MUTANT",
+    "group" : "MEASURING",
+    "takes" : "a mutant's id",
+    "default" : "none",
+    "meaning" : "Which mutant this run is testing: the id of one deliberately changed copy of your code (see For measuring), for `proptastic.corpus.matrix`. mutastic sets it."
+  }, {
+    "property" : "proptastic.corpus.matrix",
+    "env" : "PROPTASTIC_CORPUS_MATRIX",
+    "group" : "MEASURING",
+    "takes" : "a file",
+    "default" : "none",
+    "meaning" : "When a run is testing a mutant, appends to the file whether each corpus entry caught it, so you can see which saved inputs find which bugs. mutastic sets it."
+  } ],
+  "limits" : [ {
+    "what" : "Tries a property makes unless it says",
+    "value" : 100
+  }, {
+    "what" : "Random tries in the `pr` profile, after the corpus",
+    "value" : 10
+  }, {
+    "what" : "Times each property's tries, in the `nightly` profile",
+    "value" : 10
+  }, {
+    "what" : "The most runs shrinking spends on one failure",
+    "value" : 2000
+  }, {
+    "what" : "Width a failure's line may reach, unless `COLUMNS` says",
+    "value" : 100
+  }, {
+    "what" : "The narrowest width `COLUMNS` can set",
+    "value" : 40
+  } ]
+}

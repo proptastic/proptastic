@@ -1,0 +1,25 @@
+---
+// The numbers behind the settings, which no setting changes, from data/settings.json: the
+// library's own constants, written there by SettingsPageTest.
+import settings from '../data/settings.json';
+import { inline } from './inline';
+---
+
+<table>
+  <thead>
+    <tr>
+      <th>What</th>
+      <th>How many</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      settings.limits.map((limit) => (
+        <tr>
+          <td set:html={inline(limit.what)} />
+          <td>{limit.value.toLocaleString('en')}</td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>

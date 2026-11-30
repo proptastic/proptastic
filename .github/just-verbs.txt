@@ -6,6 +6,7 @@ ci
 coverage
 docs
 docs-build
+docs-output
 failing
 fmt
 frameworks
