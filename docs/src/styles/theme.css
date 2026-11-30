@@ -1,0 +1,112 @@
+/* The family's fonts, as mutastic's docs have them, in proptastic's own colours: the pomegranate's.
+   Its garnet red carries links, the current page and buttons, and nothing larger; a seed pink
+   tints what's highlighted. The greys are warm, so the red sits in them, and the grounds stay near
+   neutral: a warm near-black, a warm off-white. Every pair of text and ground is at least 4.5:1 in
+   both themes, and links keep Starlight's underline, so they don't rely on colour alone. */
+:root {
+  --sl-font: 'Bricolage Grotesque Variable', 'Helvetica Neue', Arial, sans-serif;
+  --sl-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  /* Dark: a near-black with only a hint of warmth, the sidebar a step lifted. Links are a
+     pomegranate rose; the current page and the button are filled with garnet, under light text. */
+  --sl-color-accent-low: #5c1f2d;
+  --sl-color-accent: #b23a52;
+  --sl-color-accent-high: #e8909f;
+  --sl-color-white: #f7f5f4;
+  --sl-color-gray-1: #ebe7e6;
+  --sl-color-gray-2: #d4cecd;
+  --sl-color-gray-3: #a29b9c;
+  --sl-color-gray-4: #6b6466;
+  --sl-color-gray-5: #353031;
+  --sl-color-gray-6: #1d1a1b;
+  --sl-color-black: #141213;
+
+  /* The asides, each its own hue, none of them the accent's: a slate blue note, a leaf-sage tip,
+     an ochre caution, and a vermilion danger, more orange than the garnet so it can't pass for a
+     link. Each has its icon and title too. In dark their grounds are only a tint (13% of the
+     border's colour over the page), so the border and icon carry the hue. */
+  --sl-color-blue-low: #20242c;
+  --sl-color-blue: #6f9bd1;
+  --sl-color-blue-high: #bcd3ef;
+  --sl-color-green-low: #24251e;
+  --sl-color-green: #8fa36a;
+  --sl-color-green-high: #cbd7b1;
+  --sl-color-orange-low: #2e2519;
+  --sl-color-orange: #d9a441;
+  --sl-color-orange-high: #f0d39a;
+  --sl-color-red-low: #301d19;
+  --sl-color-red: #e8643f;
+  --sl-color-red-high: #f8bba6;
+}
+
+/* In dark, Starlight fills the current page and the button with the link colour under dark text,
+   which is loud in a rose. They take a garnet fill under light text instead. */
+:root:not([data-theme='light']) .sidebar-content [aria-current='page'],
+:root:not([data-theme='light']) .sidebar-content [aria-current='page']:hover,
+:root:not([data-theme='light']) .sidebar-content [aria-current='page']:focus {
+  color: var(--sl-color-white);
+  background-color: var(--sl-color-accent-low);
+}
+:root:not([data-theme='light']) .sl-link-button.primary,
+:root:not([data-theme='light']) .sl-link-button.primary:hover {
+  color: var(--sl-color-white);
+  background: #8c2a3f;
+  border-color: var(--sl-color-accent);
+}
+
+:root[data-theme='light'] {
+  /* Light: the rind's garnet on a warm off-white, the seed pink behind what's highlighted. */
+  --sl-color-accent-low: #f8e1e5;
+  --sl-color-accent: #9e1b34;
+  --sl-color-accent-high: #6b1022;
+  --sl-color-white: #191413;
+  --sl-color-gray-1: #28211f;
+  --sl-color-gray-2: #3d3532;
+  --sl-color-gray-3: #5f5651;
+  --sl-color-gray-4: #8f8580;
+  --sl-color-gray-5: #d4ccc7;
+  --sl-color-gray-6: #ebe5e1;
+  --sl-color-gray-7: #f4f0ed;
+  --sl-color-black: #fbf9f7;
+
+  --sl-color-blue-low: #e4ecf6;
+  --sl-color-blue: #3b6ea8;
+  --sl-color-blue-high: #1f4a7a;
+  --sl-color-green-low: #eaefdf;
+  --sl-color-green: #5d7136;
+  --sl-color-green-high: #3a4a1c;
+  --sl-color-orange-low: #fbeccc;
+  --sl-color-orange: #a8740f;
+  --sl-color-orange-high: #664405;
+  --sl-color-red-low: #fde5da;
+  --sl-color-red: #c2410c;
+  --sl-color-red-high: #87290a;
+}
+
+/* A tip takes the leaf's sage, not Starlight's purple: the one place the crown's green shows. */
+:root {
+  --sl-badge-tip-border: var(--sl-color-green);
+  --sl-badge-tip-bg: var(--sl-color-green-low);
+}
+:root[data-theme='light'] {
+  --sl-badge-tip-bg: var(--sl-color-green-high);
+}
+.starlight-aside--tip {
+  --sl-color-asides-text-accent: var(--sl-color-green-high);
+  --sl-color-asides-border: var(--sl-color-green);
+  background-color: var(--sl-color-green-low);
+}
+
+/* Selected text takes the seed pink too. */
+::selection {
+  background-color: var(--sl-color-accent-low);
+  color: var(--sl-color-white);
+}
+
+/* Code shows the characters you'd type: JetBrains Mono's ligatures would draw `>=` as one `≥`. */
+code,
+pre,
+kbd,
+.expressive-code {
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0, 'calt' 0;
+}

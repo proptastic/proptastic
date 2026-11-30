@@ -25,7 +25,13 @@ just test --tests '*OutputTest'  # one class's tests
 just coverage  # build/reports/jacoco/test/html
 just failing   # the showcase properties that fail on purpose: shrinking and the pin line
 just lock      # after changing a version: rewrites gradle.lockfile
+just docs      # the docs site at localhost:4321, reloading as you edit
+just docs-build  # the docs site into docs/dist, failing on a broken link
 ```
+
+The docs site is Astro Starlight, in `docs/` (`just setup` installs its packages). Its pages show
+code from `src/docs/java`, which `just check` compiles and runs; `DocsTest` fails when a page's
+code block or failure output drifts from that code.
 
 The library is built for JDK 17, the oldest a project using it can have, and its tests run on 17.
 It's compiled on 25 with `--release 17`, because Error Prone needs 21 or later; Gradle runs on 25
