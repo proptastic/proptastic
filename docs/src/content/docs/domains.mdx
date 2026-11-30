@@ -1,0 +1,298 @@
+---
+title: Domains
+description: Say which values a property draws, from bounded numbers to records and a choice of several kinds, and see why the bounds matter.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+A property checks a rule for every value it draws, so it's only as good as what it draws. Draw
+numbers that are too small and the bug at the edge never shows. Draw values that can't happen and
+the property fails for no reason. A *domain* says which values can be drawn. This page starts with
+numbers, then builds up to records, then to a value that can be one of several kinds.
+
+The examples are about trades. Each property is a method in a JUnit test class, with two static
+imports: `io.proptastic.Proptastic.*` and `io.proptastic.bounds.Bounds.*`.
+
+## Numbers
+
+`integers()` draws any `int`. Bound it to the values that make sense:
+
+{/* snippet: quantities-and-prices */}
+```java title="DomainsTest.java"
+static Domain<Integer> quantities() {
+  return integers().atLeast(1).atMost(10_000);
+}
+
+static Domain<Integer> pricesInCents() {
+  return integers().greaterThan(0).lessThan(1_000_000);
+}
+```
+
+| Bound | Means | So |
+|---|---|---|
+| `.atLeast(1)` | 1 or more | a quantity of 1 can be drawn |
+| `.atMost(10_000)` | 10,000 or less | so can 10,000 |
+| `.greaterThan(0)` | more than 0 | a price of 0 can't be drawn |
+| `.lessThan(1_000_000)` | less than 1,000,000 | nor can 1,000,000 |
+
+`longs()` and `doubles()` take the same four bounds. `booleans()` draws `true` or `false`.
+
+A domain goes into `forAll(…)`, and the lambda names what it draws:
+
+{/* snippet: two-lots */}
+```java title="DomainsTest.java"
+@Test
+void aQuantitySplitsIntoTwoLots() {
+  forAll(quantities())
+      .check(
+          quantity -> {
+            int firstLot = quantity / 2;
+            int secondLot = quantity - firstLot;
+
+            assertEquals(quantity, firstLot + secondLot);
+          });
+}
+```
+
+proptastic doesn't draw evenly. It leans to small values and to the far end of a range, because
+bugs live at the edges: here 1 and 10,000 come up far more often than an even draw would give them.
+[How values are drawn](/how-values-are-drawn/) says how often, for every domain.
+
+## One of a few values
+
+`elements(…)` draws one of the values you give it. `any(…)` draws any value of an enum:
+
+{/* snippet: symbols-and-sides */}
+```java title="DomainsTest.java"
+static Domain<String> symbols() {
+  return elements("AAPL", "MSFT", "NVDA");
+}
+
+static Domain<Side> sides() {
+  return any(Side.class);
+}
+```
+
+The first value is the simplest. When a property fails, proptastic shrinks toward `"AAPL"` and
+`BUY`.
+
+## Strings
+
+`strings()` draws text of any length up to 100 characters. `.ofLength(…)` takes the same bound
+words as a size:
+
+{/* snippet: notes */}
+```java title="DomainsTest.java"
+static Domain<String> notes() {
+  return strings().ofLength(atMost(20));
+}
+```
+
+<Aside title="Strings draw the awkward characters">
+Strings lean to the characters text handling gets wrong: a separator such as `|` or `,`, a tab or
+a line break, an emoji, a combining accent, a character that reverses the text around it. When a property fails, proptastic swaps them for plain letters wherever the failure
+allows, so what's left is the character that matters.
+</Aside>
+
+## Collections
+
+`lists(…)`, `sets(…)` and `maps(…)` draw Java's own collections, of values from the domains you
+give them. `.ofSize(…)` bounds how many:
+
+{/* snippet: collections */}
+```java title="DomainsTest.java"
+static Domain<List<String>> baskets() {
+  return lists(symbols()).ofSize(atLeast(1), atMost(5));
+}
+
+static Domain<Set<String>> watchlists() {
+  return sets(symbols());
+}
+
+static Domain<Map<String, Integer>> holdings() {
+  return maps(symbols(), quantities());
+}
+```
+
+`.ofSize(3)` is exactly three, and `.nonEmpty()` is at least one. Without a size, a collection
+holds 0 to 100 values, and usually only a few. `optionals(…)` draws an `Optional`, sometimes
+empty.
+
+## Change what's drawn: map and filter
+
+`.map(…)` turns each value into another. Shares often trade in round lots of 100:
+
+{/* snippet: round-lots */}
+```java title="DomainsTest.java"
+static Domain<Integer> roundLots() {
+  return integers().atLeast(1).atMost(100).map(lots -> lots * 100);
+}
+
+static Domain<Integer> roundLotsByFilter() {
+  return quantities().filter(quantity -> quantity % 100 == 0);
+}
+```
+
+{/* snippet: round-lot-property */}
+```java title="DomainsTest.java"
+@Test
+void aRoundLotIsAWholeNumberOfHundreds() {
+  forAll(roundLots()).check(quantity -> assertEquals(0, quantity % 100));
+}
+```
+
+`.filter(…)` keeps only the values that pass, and draws again for the rest. Both domains above
+draw round lots, but the filter throws most of its draws away to do it, and after 100 rejections
+in a row it gives up on that try. The two don't draw the same mix either:
+[map, filter and flatMap](/how-values-are-drawn/#map-filter-and-flatmap) shows how. Prefer
+`.map(…)`, and keep `.filter(…)` for rules that rarely say no.
+
+## Records
+
+A trade is a record:
+
+{/* snippet: trade-record */}
+```java title="Trade.java"
+record Trade(String symbol, Side side, int quantity, int priceInCents) {
+  int valueInCents() {
+    return quantity * priceInCents;
+  }
+}
+```
+
+`domain(…)` builds a record from the domains you already have. It draws a value from each, and
+passes them, in order, to the constructor:
+
+{/* snippet: trades */}
+```java title="DomainsTest.java"
+static Domain<Trade> trades() {
+  return domain(symbols(), sides(), quantities(), pricesInCents(), Trade::new);
+}
+```
+
+A trade's value is its quantity times its price. Check that:
+
+{/* snippet: trade-value */}
+```java title="DomainsTest.java"
+@Test
+void aTradesValueIsItsQuantityTimesItsPrice() {
+  forAll(trades())
+      .check(
+          trade -> {
+            long expected = (long) trade.quantity() * trade.priceInCents();
+
+            assertEquals(expected, trade.valueInCents());
+          });
+}
+```
+
+It fails:
+
+{/* output: domains.DomainsTest#aTradesValueIsItsQuantityTimesItsPrice */}
+```text
+expected: <2147484760> but was: <-2147482536>
+
+aTradesValueIsItsQuantityTimesItsPrice failed after 6 tries (seed 0xb6fa8422087bd6db)
+  shrunk counterexample: trade = new Trade("AAPL", Side.BUY, 5864, 366215)
+                 pin it: .example(new Trade("AAPL", Side.BUY, 5864, 366215))
+                  rerun: PROPTASTIC_SEED=0xb6fa8422087bd6db ./gradlew test --tests 'DomainsTest.aTradesValueIsItsQuantityTimesItsPrice'
+```
+
+`valueInCents()` multiplies two `int`s, and the answer is just past the largest `int`, 2,147,483,647.
+So it wraps around to a negative number. The counterexample shows why the bounds matter: with prices
+bounded by a few dollars, the product would never get that big, and the property would pass. A
+record prints as the constructor call that makes it, so the `pin it:` line pastes straight into
+your test.
+
+A trade like this isn't round, as a small list or a zero would be. proptastic made each number as
+small as it could while the product still overflowed. Make one smaller and the bug is gone.
+
+### Name each value as you draw it
+
+When a record has many fields, it can be easier to read with each one named where it's drawn.
+`domain(source -> …)` hands you a `source` to draw from:
+
+{/* snippet: trades-by-name */}
+```java title="DomainsTest.java"
+static Domain<Trade> tradesByName() {
+  return domain(
+      source ->
+          new Trade(
+              source.draw(symbols()),
+              source.draw(sides()),
+              source.draw(quantities()),
+              source.draw(pricesInCents())));
+}
+```
+
+Values are drawn in the order written. Use the first form when a constructor takes the values
+in order, and this one when you need to work something out between two draws.
+
+## One of several kinds
+
+An order is either a market order or a limit order:
+
+{/* snippet: order */}
+```java title="Order.java"
+/** An order to buy: at whatever the market asks, or at a limit or less. */
+sealed interface Order permits MarketOrder, LimitOrder {
+  String symbol();
+
+  String describe();
+}
+```
+
+{/* snippet: market-order */}
+```java title="MarketOrder.java"
+record MarketOrder(String symbol, int quantity) implements Order {
+  @Override
+  public String describe() {
+    return "buy %d %s at market".formatted(quantity, symbol);
+  }
+}
+```
+
+{/* snippet: limit-order */}
+```java title="LimitOrder.java"
+record LimitOrder(String symbol, int quantity, int limitInCents) implements Order {
+  @Override
+  public String describe() {
+    return "buy %d %s at %d cents or less".formatted(quantity, symbol, limitInCents);
+  }
+}
+```
+
+Build a domain for each kind, then `oneOf(…)` picks one of them and draws from it:
+
+{/* snippet: orders */}
+```java title="DomainsTest.java"
+static Domain<Order> orders() {
+  return oneOf(marketOrders(), limitOrders());
+}
+
+static Domain<MarketOrder> marketOrders() {
+  return domain(symbols(), quantities(), MarketOrder::new);
+}
+
+static Domain<LimitOrder> limitOrders() {
+  return domain(symbols(), quantities(), pricesInCents(), LimitOrder::new);
+}
+```
+
+{/* snippet: order-property */}
+```java title="DomainsTest.java"
+@Test
+void anOrderNamesItsSymbol() {
+  forAll(orders()).check(order -> assertThat(order.describe()).contains(order.symbol()));
+}
+```
+
+Like `elements(…)`, `oneOf(…)` counts its first choice as the simplest. Put the plainest kind
+first, and a failure shrinks toward it.
+
+## Next
+
+[How values are drawn](/how-values-are-drawn/) says how often each domain draws what, and how to
+change it. [A bank account](/a-bank-account/) puts these together: a list of operations, each one
+of three kinds, checked after every step. The [patterns](/patterns/) are the kinds of rule worth
+checking on what you draw.
