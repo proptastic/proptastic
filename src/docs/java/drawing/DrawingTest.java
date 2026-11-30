@@ -61,23 +61,24 @@ class DrawingTest {
   }
 
   @Test
-  void anUnboundedIntLeansToZeroAndTheLeastInt() {
+  void anUnboundedIntLeansToZeroAndBothEnds() {
     var drawn = draws(integers(), 0x5eedL);
 
     assertThat(share(drawn, number -> number == 0)).isCloseTo(0.08, within(POINT));
     assertThat(share(drawn, number -> Math.abs((long) number) <= 128))
-        .isCloseTo(0.625, within(POINT));
+        .isCloseTo(0.585, within(POINT));
     assertThat(share(drawn, number -> number == Integer.MIN_VALUE))
         .isCloseTo(0.0625, within(POINT));
-    assertThat(share(drawn, number -> number == Integer.MAX_VALUE)).isZero();
+    assertThat(share(drawn, number -> number == Integer.MAX_VALUE))
+        .isCloseTo(0.0625, within(POINT));
   }
 
   @Test
-  void aRangeAroundZeroLeansToItsLowerEndOnly() {
+  void aRangeAroundZeroLeansToBothEnds() {
     var drawn = draws(integers().atLeast(-100).atMost(100), 0x5eedL);
 
     assertThat(share(drawn, number -> number == -100)).isCloseTo(0.065, within(POINT));
-    assertThat(share(drawn, number -> number == 100)).isLessThan(0.01);
+    assertThat(share(drawn, number -> number == 100)).isCloseTo(0.065, within(POINT));
   }
 
   @Test
