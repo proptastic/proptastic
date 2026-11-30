@@ -33,6 +33,7 @@
     { "word": "optionals", "on": "function", "concept": "optional values, the language's native type" },
     { "word": "elements", "on": "function", "concept": "one of the values given" },
     { "word": "oneOf", "on": "function", "concept": "a value from one of the domains given" },
+    { "word": "weighted", "on": "function", "concept": "a domain weighing more or less in a oneOf: drawn in proportion to its weight, an unweighted part weighing 1" },
     { "word": "map", "on": "domain", "concept": "transform each value" },
     { "word": "filter", "on": "domain", "concept": "keep only the values that pass" },
     { "word": "flatMap", "on": "domain", "concept": "a dependent value: one value decides another's domain" },

@@ -111,6 +111,24 @@ class DrawingTest {
 
   // end snippet
 
+  // snippet: weighted-sides
+  static Domain<String> sidesWeighted() {
+    return oneOf(weighted(3, elements("BUY")), elements("SELL"));
+  }
+
+  // end snippet
+
+  @Test
+  void aWeightedPartIsDrawnInProportion() {
+    var sides = draws(sidesWeighted(), 0x5eedL);
+    var orders =
+        draws(oneOf(weighted(9, elements("limit")), weighted(1, elements("market"))), 0x5eedL);
+
+    assertThat(share(sides, "BUY"::equals)).isCloseTo(0.75, within(POINT));
+    assertThat(share(orders, "market"::equals)).isCloseTo(0.1, within(POINT));
+    assertThat(shrunk(sidesWeighted())).contains("value = \"BUY\"\n");
+  }
+
   @Test
   void aRepeatedValueIsDrawnMoreOften() {
     var sides = draws(sidesMostlyBuying(), 0x5eedL);
