@@ -170,18 +170,18 @@ static Domain<Integer> quantitiesNearTheBreak() {
 About half the tries draw from the list. Put the domain that covers everything first: a failure
 shrinks toward the first, so here it still shrinks to 1.
 
-**A list of letters** makes strings from an alphabet:
+**`strings().from(…)`** draws strings from an alphabet, its characters only:
 
 {/* snippet: sequences */}
 ```java title="DrawingTest.java"
 static Domain<String> sequences() {
-  return lists(elements("A", "C", "G", "T"))
-      .ofSize(atLeast(1), atMost(12))
-      .map(bases -> String.join("", bases));
+  return strings().from("ACGT").ofLength(atLeast(1), atMost(12));
 }
 ```
 
-The [idempotence](/patterns/idempotence/) page draws names the same way, from words and spaces.
+Each character is drawn as often as another, so one given twice is drawn twice as often, and the
+first is the simplest: a failure shrinks to `"A"`. To draw from words rather than characters, join
+a list of them, as the [idempotence](/patterns/idempotence/) page does with names.
 
 **Sizes**: `.ofSize(…)`, `.ofLength(…)` and `.nonEmpty()` bound how many elements or characters.
 
@@ -210,8 +210,6 @@ too.
 
 Some things you might want have no way to do them yet:
 
-- **Strings from an alphabet.** `strings()` always draws from all of Unicode. Draw a list of
-  letters, as above.
 - **A longer or shorter average size.** Bounds set the shortest and longest, but a list's chance
   of one more element is always seven in eight.
 - **`NaN` and the infinities.** `doubles()` never draws them.
