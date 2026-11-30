@@ -1,0 +1,201 @@
+---
+title: Quickstart
+description: Write a property, watch it find the input your example missed, pin that input and fix the code, in five minutes.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+A test that checks one example passes whenever the code is right for that example. This page has
+you add a property beside one, watch it find an input the example missed, and keep that input as
+a test that runs every time. It takes about five minutes, on `sample-frameworks/quickstart`, a
+small project in proptastic's repository. It needs proptastic in your local Maven repository: see
+[Install](/install/), then:
+
+```sh
+cd sample-frameworks/quickstart
+```
+
+## 1. Write a property
+
+`Sort.java` sorts a list of numbers:
+
+{/* snippet: quickstart-sort */}
+```java title="src/main/java/Sort.java"
+import java.util.ArrayList;
+import java.util.List;
+import java.util.TreeSet;
+
+class Sort {
+  /** The numbers, smallest first. */
+  static List<Integer> sort(List<Integer> numbers) {
+    return new ArrayList<>(new TreeSet<>(numbers));
+  }
+}
+```
+
+Its test checks one example, and the example passes. Beside it is a property:
+
+{/* snippet: quickstart-test */}
+```java title="src/test/java/SortTest.java"
+import static io.proptastic.Proptastic.forAll;
+import static io.proptastic.Proptastic.integers;
+import static io.proptastic.Proptastic.lists;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class SortTest {
+  @Test
+  void sortsThreeNumbers() {
+    assertEquals(List.of(1, 2, 3), Sort.sort(List.of(3, 1, 2)));
+  }
+
+  @Test
+  void sortKeepsSize() {
+    forAll(lists(integers())).check(xs -> assertEquals(xs.size(), Sort.sort(xs).size()));
+  }
+}
+```
+
+`forAll(lists(integers()))` says which inputs to try: lists of integers. `.check(…)` says what must
+hold for every one of them: sorting a list keeps its size. The property is a plain JUnit `@Test`,
+and the lambda's parameter, `xs`, is the name a failure gives the input.
+
+## 2. Run it
+
+<Tabs syncKey="build">
+<TabItem label="Gradle">
+
+```sh
+./gradlew test
+```
+
+{/* capture: quickstart/gradle.txt */}
+```text title="./gradlew test"
+SortTest > sortKeepsSize() FAILED
+    io.proptastic.core.PropertyFailure: expected: <2> but was: <1>
+
+    sortKeepsSize failed after 3 tries (seed 0x5eed)
+      shrunk counterexample: xs = [0, 0]
+                     pin it: .example(List.of(0, 0))
+                      rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortTest.sortKeepsSize'
+
+        Caused by:
+        org.opentest4j.AssertionFailedError: expected: <2> but was: <1>
+```
+
+</TabItem>
+<TabItem label="Maven">
+
+```sh
+./mvnw test
+```
+
+{/* capture: quickstart/maven.txt */}
+```text title="./mvnw test"
+[ERROR] Failures:
+[ERROR]   SortTest.sortKeepsSize:18->lambda$sortKeepsSize$e36ab020$1:18 expected: <2> but was: <1>
+
+sortKeepsSize failed after 3 tries (seed 0x5eed)
+  shrunk counterexample: xs = [0, 0]
+                 pin it: .example(List.of(0, 0))
+                  rerun: PROPTASTIC_SEED=0x5eed ./mvnw test -Dtest='SortTest#sortKeepsSize'
+```
+
+</TabItem>
+</Tabs>
+
+The example passes and the property fails. Each run draws new inputs, so yours may fail after a
+different number of tries, with its own seed. This one is the run with `PROPTASTIC_SEED=0x5eed`.
+
+## 3. Read it
+
+- **Your assertion's message** comes first: a list of 2 came back with 1 in it.
+- **The header** names the property, says how many tries it took to fail, and gives the seed,
+  which decides what's drawn.
+- **The shrunk counterexample** is the smallest input that still fails. proptastic found a failing
+  list among random ones, then made it smaller until it couldn't. `[0, 0]` has a number twice,
+  and the sort goes through a `TreeSet`, which keeps each number once. The example had no repeats,
+  so it couldn't see that.
+- **`pin it`** is a line to paste into the property, so this input runs every time.
+- **`rerun`** runs this one property again with the same seed, so it draws the same inputs.
+
+## 4. Pin it
+
+Paste the `pin it` line after `forAll(…)`:
+
+{/* snippet: quickstart-pinned */}
+```java title="src/test/java/SortTest.java" ins={4}
+@Test
+void sortKeepsSize() {
+  forAll(lists(integers()))
+      .example(List.of(0, 0))
+      .check(xs -> assertEquals(xs.size(), Sort.sort(xs).size()));
+}
+```
+
+Run the tests again:
+
+<Tabs syncKey="build">
+<TabItem label="Gradle">
+
+{/* capture: quickstart/pinned-gradle.txt */}
+```text title="./gradlew test"
+SortTest > sortKeepsSize() FAILED
+    io.proptastic.core.PropertyFailure: expected: <2> but was: <1>
+
+    sortKeepsSize failed on example 1 of 1
+      counterexample: xs = [0, 0]
+
+        Caused by:
+        org.opentest4j.AssertionFailedError: expected: <2> but was: <1>
+```
+
+</TabItem>
+<TabItem label="Maven">
+
+{/* capture: quickstart/pinned-maven.txt */}
+```text title="./mvnw test"
+[ERROR] Failures:
+[ERROR]   SortTest.sortKeepsSize:22->lambda$sortKeepsSize$e36ab020$1:22 expected: <2> but was: <1>
+
+sortKeepsSize failed on example 1 of 1
+  counterexample: xs = [0, 0]
+```
+
+</TabItem>
+</Tabs>
+
+It fails on the example, before any random input is drawn. An example runs first, every time,
+whatever the seed, and it isn't shrunk: it's already the input you chose. So there's no seed to
+copy and nothing to pin. The bug is now a test.
+
+## 5. Fix it
+
+Sort the list without a set, so a number that's there twice stays twice:
+
+{/* snippet: quickstart-sort-fixed */}
+```java title="src/main/java/Sort.java"
+import java.util.List;
+
+class Sort {
+  /** The numbers, smallest first. */
+  static List<Integer> sort(List<Integer> numbers) {
+    return numbers.stream().sorted().toList();
+  }
+}
+```
+
+Run the tests again, and both pass. Keep the example: if a later change brings the bug back, it
+fails on `[0, 0]` first, whatever the random inputs are.
+
+## Next
+
+- [With your test framework](/with-your-test-framework/): the same property in JUnit 4, TestNG,
+  Kotlin and others, and how each shows a failure.
+- [Domains](/domains/): the inputs you can draw, from numbers to your own records.
+- [A bank account](/a-bank-account/): one property built up in steps, until it checks a rule after
+  every operation.
+- [Shrinking](/shrinking/) and [Seeds and replay](/seeds-and-replay/): how proptastic gets from a
+  random failure to `[0, 0]`, and how a seed draws it again.

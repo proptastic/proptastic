@@ -9,6 +9,7 @@ docs-build
 failing
 fmt
 frameworks
+install
 justfile-check
 lint
 lock

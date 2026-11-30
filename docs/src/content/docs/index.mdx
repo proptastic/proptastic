@@ -5,9 +5,15 @@ template: splash
 hero:
   tagline: Property-based testing for Java. Say what must hold for every input, and proptastic finds the input where it doesn't, shrunk to the smallest one.
   actions:
+    - text: Quickstart
+      link: /quickstart/
+      icon: right-arrow
+    - text: Install
+      link: /install/
+      variant: minimal
     - text: A bank account
       link: /a-bank-account/
-      icon: right-arrow
+      variant: minimal
 ---
 
 import InputSpace from '../../components/InputSpace.astro';
@@ -69,6 +75,9 @@ covers every input, at the cost of writing one. Mutation testing adds no dots: i
 on purpose, and checks that the dots you have would notice the wrong answer.
 
 ## Next
+
+[Quickstart](/quickstart/) has you run a property in five minutes, read its failure and pin the
+input it found. [Install](/install/) adds proptastic to your own build.
 
 [A bank account](/a-bank-account/) builds one property up in steps, from a single transfer to a
 rule checked after every operation. On the way it catches the fee bug, and shows what proptastic
