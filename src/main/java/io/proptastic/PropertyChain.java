@@ -117,6 +117,11 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
     Object answer(Object[] values) throws Throwable;
   }
 
+  /** The outcomes said to be unreachable, and why. */
+  final java.util.Map<String, String> unreachable() {
+    return java.util.Collections.unmodifiableMap(unreachable);
+  }
+
   final void run(Serializable check, Runner.Body body) {
     Runner.check(new Runner.Spec(draws, List.copyOf(examples), tries, seed, id, check, body));
   }

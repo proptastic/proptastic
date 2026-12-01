@@ -1,0 +1,156 @@
+package io.proptastic;
+
+import static io.proptastic.Proptastic.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.proptastic.core.PropertyFailure;
+import io.proptastic.core.Settings;
+import io.proptastic.core.TlaValue;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** A stateful test that follows a TLA+ spec's state graph. */
+class SpecTest {
+  @TempDir Path dir;
+
+  @BeforeEach
+  void quietly() {
+    System.setProperty(Settings.REPLAY, "false");
+    System.setProperty(Settings.DIR, dir.toString());
+  }
+
+  @AfterEach
+  void asBefore() {
+    System.clearProperty(Settings.REPLAY);
+    System.clearProperty(Settings.DIR);
+  }
+
+  /** A count the steps raise. */
+  static final class Counter {
+    int value;
+  }
+
+  /** TLC's dump of a counter from 0 to 2: Inc, and Reset, which no step here takes. */
+  private Path graph(boolean last) throws IOException {
+    var history = last ? "\\n/\\\\ last = <<\\\"%s\\\">>" : "";
+    var lines =
+        List.of(
+            "strict digraph DiskGraph {",
+            "1 [label=\"/\\\\ x = 0" + history.formatted("Init") + "\",style = filled]",
+            "1 -> 2 [label=\"Inc\",color=\"black\",fontcolor=\"black\"];",
+            "2 [label=\"/\\\\ x = 1" + history.formatted("Inc") + "\"];",
+            "2 -> 3 [label=\"Inc\",color=\"black\",fontcolor=\"black\"];",
+            "3 [label=\"/\\\\ x = 2" + history.formatted("Inc") + "\"];",
+            "3 -> 4 [label=\"Reset\",color=\"black\",fontcolor=\"black\"];",
+            "4 [label=\"/\\\\ x = 0" + history.formatted("Reset") + "\"];",
+            "}");
+    var file = dir.resolve(last ? "counter.dot" : "no-last.dot");
+    Files.write(file, lines);
+    return file;
+  }
+
+  private Spec<Counter> counter() throws IOException {
+    return spec(
+        "Counter",
+        graph(true),
+        counter -> Map.of("x", counter.value),
+        counter -> counter.value <= 2);
+  }
+
+  private static Steps<Counter> raising(Steps.Step0<Counter> inc) {
+    return steps(Counter::new).step("inc", inc);
+  }
+
+  private static String printed(Runnable property) {
+    var was = System.out;
+    var bytes = new ByteArrayOutputStream();
+    System.setOut(new PrintStream(bytes, true, StandardCharsets.UTF_8));
+    try {
+      property.run();
+    } finally {
+      System.setOut(was);
+    }
+    return bytes.toString(StandardCharsets.UTF_8);
+  }
+
+  @Test
+  void stepsTheSpecAllowsPassAndPastItsConstantsLeaveTheModel() throws IOException {
+    var spec = counter();
+    var said =
+        printed(
+            () ->
+                forAll(raising(counter -> counter.value++))
+                    .unreachable("Reset", "no step resets the counter")
+                    .seed(1)
+                    .follows(spec));
+    assertTrue(
+        said.matches(
+            "(?s)followed spec Counter on 100 runs \\(TLC: 4 states, \\d of 3 edges reached\\) · actions"
+                + " Inc \\d+ · Reset unreachable \\(no step resets the counter\\) · left the model"
+                + " \\d+%.*"),
+        said);
+  }
+
+  @Test
+  void aStepThatSilentlyDoesNothingIsCaught() throws IOException {
+    var spec = counter();
+    var failure =
+        assertThrows(
+            PropertyFailure.class, () -> forAll(raising(counter -> {})).seed(1).follows(spec));
+    assertTrue(
+        failure
+            .getMessage()
+            .startsWith(
+                "step 1 is not one spec Counter allows: inc()\n  allowed x = 1\n  did     x = 0"),
+        failure.getMessage());
+  }
+
+  @Test
+  void anActionThatNeverComesUpFails() throws IOException {
+    var spec = counter();
+    var floor =
+        assertThrows(
+            AssertionError.class,
+            () -> forAll(raising(counter -> counter.value++)).seed(1).follows(spec));
+    assertTrue(
+        floor.getMessage().startsWith("spec Counter's action Reset never came up in 100 runs"),
+        floor.getMessage());
+  }
+
+  @Test
+  void aSpecWithoutAHistoryVariableIsRefused() throws IOException {
+    var graph = graph(false);
+    var refused =
+        assertThrows(
+            IllegalArgumentException.class,
+            () ->
+                spec(
+                    "Counter",
+                    graph,
+                    (Counter counter) -> Map.of("x", counter.value),
+                    counter -> true));
+    assertTrue(refused.getMessage().startsWith("spec Counter has no `last` history variable"));
+  }
+
+  @Test
+  void tlcsValuesAreReadAsJavasOwn() {
+    assertEquals(Map.of("A", "new", "B", 15L), TlaValue.read("(A :> \"new\" @@ B :> 15)"));
+    assertEquals(List.of("Reserve", "B"), TlaValue.read("<<\"Reserve\", B>>"));
+    assertEquals(Set.of(1L, 2L), TlaValue.read("{1, 2}"));
+    assertEquals(Map.of("held", -1L, "open", true), TlaValue.read("[held |-> -1, open |-> TRUE]"));
+    assertThrows(IllegalArgumentException.class, () -> TlaValue.read("<<1"));
+  }
+}
