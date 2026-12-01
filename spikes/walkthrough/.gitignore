@@ -1,0 +1,4 @@
+tla/states/
+lean/.lake/
+java/build/
+java/.gradle/

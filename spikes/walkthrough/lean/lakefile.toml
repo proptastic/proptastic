@@ -1,0 +1,11 @@
+name = "trading"
+defaultTargets = ["Trading", "trading-oracle"]
+
+# The calculation and its theorems. `lake build` checks every proof.
+[[lean_lib]]
+name = "Trading"
+
+# The model as a program: one JSON line in, one JSON line out.
+[[lean_exe]]
+name = "trading-oracle"
+root = "Main"
