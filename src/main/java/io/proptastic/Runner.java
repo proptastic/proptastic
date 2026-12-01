@@ -16,6 +16,8 @@ import io.proptastic.core.Show;
 import io.proptastic.core.Shrinker;
 import io.proptastic.core.Statistics;
 import io.proptastic.core.Store;
+import io.proptastic.core.Trace;
+import io.proptastic.core.Traced;
 import io.proptastic.core.TypedChoices;
 import java.io.IOException;
 import java.io.Serializable;
@@ -358,13 +360,14 @@ final class Runner {
 
     private PropertyFailure failedExample(
         int number, int examples, Example example, Throwable failure) {
-      var input = input(example.values());
+      var traced = failure instanceof Traced;
+      var input = traced ? ((Traced) failure).trace().steps(show()) : input(example.values());
       var via = example.via() == null ? "" : " (via %s)".formatted(Show.quoted(example.via()));
       var header =
           "%s failed on example %d of %d%s".formatted(caller.name(), number, examples, via);
       var report =
           Report.block(
-              header, List.of(new Fact("counterexample", input)), List.of(), Report.width());
+              header, List.of(new Fact(key(traced, false), input)), List.of(), Report.width());
       var event = Events.event("property-failed", property());
       event.put("example", number);
       event.put("shrunk", false);
@@ -413,6 +416,10 @@ final class Runner {
           spec.seed().isPresent()
               ? Optional.empty()
               : command.map(known -> Settings.SEED_ENV + "=" + Settings.hex(seed) + " " + known);
+      if (last.failure() instanceof Traced traced) {
+        var steps = traced.trace();
+        return new Shown(values, steps.steps(show()), steps.pin(show(), Integer.MAX_VALUE), rerun);
+      }
       return new Shown(values, input, pin(values), rerun);
     }
 
@@ -457,13 +464,12 @@ final class Runner {
               : "%s %s (seed %s)".formatted(caller.name(), found.how(), hex);
       var noSourceForm =
           ".seed(%s)  // no source form for this input".formatted(Settings.literal(found.seed()));
-      var key = outcome.shrunk() ? "shrunk counterexample" : "counterexample";
+      var traced = outcome.last().failure() instanceof Traced steps ? steps.trace() : null;
+      var key = key(traced != null, outcome.shrunk());
       int width = Report.width();
       var facts = facts(key, shown.input(), shown.pin().orElse(noSourceForm), shown.rerun());
       if (Report.stacks(facts, width)) {
-        // stacked, each value is four spaces in: a value too wide for that breaks over lines
-        var pin = show().example(shown.values(), drawNames(), width - 4).orElse(noSourceForm);
-        facts = facts(key, input(shown.values(), width - 4), pin, shown.rerun());
+        facts = stacked(key, shown, traced, noSourceForm);
       }
       var warnings = outcome.flaky() ? List.of(FLAKY) : List.<String>of();
       var report = Report.block(header, facts, warnings, width);
@@ -471,6 +477,22 @@ final class Runner {
         report += "\n\n" + Statistics.table(found.counts(), Math.max(1, found.tried()));
       }
       return report;
+    }
+
+    /**
+     * The facts stacked, each value four spaces in, so a value too wide for that breaks over lines:
+     * the pin, and a plain property's input, a stateful test's steps being a line each already.
+     */
+    private List<Fact> stacked(
+        String key, Shown shown, @Nullable Trace traced, String noSourceForm) {
+      int width = Report.width();
+      var pin =
+          (traced != null
+                  ? traced.pin(show(), width - 4)
+                  : show().example(shown.values(), drawNames(), width - 4))
+              .orElse(noSourceForm);
+      var input = traced != null ? shown.input() : input(shown.values(), width - 4);
+      return facts(key, input, pin, shown.rerun());
     }
 
     private Map<String, Object> failedEvent(
@@ -527,6 +549,15 @@ final class Runner {
     /** Values as the test's own class names their types. */
     private Show show() {
       return Show.in(caller.type());
+    }
+
+    /**
+     * The key of what failed: the counterexample, or a stateful test's steps; {@code shrunk} when
+     * shrinking made it smaller.
+     */
+    private static String key(boolean steps, boolean shrunk) {
+      var what = steps ? "steps" : "counterexample";
+      return shrunk ? "shrunk " + what : what;
     }
 
     private static List<Fact> facts(String key, String input, String pin, Optional<String> rerun) {

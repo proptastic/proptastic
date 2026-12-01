@@ -1,0 +1,304 @@
+---
+title: Stateful testing
+description: Test something you call many times, a bank or a cache, by its steps in any order, with what holds after every one, and get the fewest steps that break it.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+A property draws one input and checks one thing. Much code is a thing you call many times: a bank,
+a cache, a queue. Its bugs are in the order of the calls. A stateful test names the *steps* that can
+be taken, draws runs of them in any order, and checks what must hold after every one, its
+*invariants*. When one breaks, proptastic shrinks the run to the fewest, simplest steps that still
+break it, and gives you a line that replays them.
+
+This guide tests a bank with one bug that takes three steps in the right order to find: a deposit,
+a transfer out, then a withdrawal. Its withdrawal checks what was ever paid into the account, not
+what's in it:
+
+{/* snippet: stateful-leaky-bank */}
+```java
+/**
+ * A bank whose withdrawal checks what was ever paid in, not what's there: after a transfer out, a
+ * withdrawal can pay out money the account no longer has.
+ */
+final class LeakyBank {
+  private final Map<String, Long> balances = new LinkedHashMap<>();
+  private final Map<String, Long> paidIn = new LinkedHashMap<>();
+
+  void deposit(String to, long amount) {
+    balances.merge(to, amount, Long::sum);
+    paidIn.merge(to, amount, Long::sum);
+  }
+
+  void withdraw(String from, long amount) {
+    if (paidIn.getOrDefault(from, 0L) >= amount) {
+      balances.merge(from, -amount, Long::sum);
+      paidIn.merge(from, -amount, Long::sum);
+    }
+  }
+
+  void transfer(String from, String to, long amount) {
+    if (balance(from) >= amount) {
+      balances.merge(from, -amount, Long::sum);
+      balances.merge(to, amount, Long::sum);
+    }
+  }
+```
+
+## The state, and its model
+
+Each try starts a new *state*: the system under test, and a *model* that says what it should hold.
+The model is usually a few lines written by hand, here a map of what each balance should be:
+
+{/* snippet: stateful-accounts */}
+```java
+/** The bank under test, and what each balance should be. */
+final class Accounts {
+  final LeakyBank bank = new LeakyBank();
+  final Ledger model = new Ledger();
+
+  void deposit(String to, long amount) {
+    bank.deposit(to, amount);
+    model.deposit(to, amount);
+  }
+
+  void withdraw(String from, long amount) {
+    bank.withdraw(from, amount);
+    model.withdraw(from, amount);
+  }
+
+  void transfer(String from, String to, long amount) {
+    bank.transfer(from, to, amount);
+    model.transfer(from, to, amount);
+  }
+
+  /** The bank's balances, {@code alice = -1, bob = 1}: what a failure shows after its last step. */
+  @Override
+  public String toString() {
+    return bank.balances().entrySet().stream()
+        .map(account -> account.getKey() + " = " + account.getValue())
+        .collect(Collectors.joining(", "));
+  }
+}
+```
+
+The `Ledger` deposits, withdraws and transfers as a correct bank would, and `Accounts` does each
+on the bank and its model alike, so a step is one call. A `toString` of the state's own is
+optional: when the state's class defines one, a failure prints it after the step that broke it.
+
+## The steps, and what holds after every one
+
+{/* snippet: stateful-the-bank */}
+```java
+static Steps<Accounts> theBank() {
+  return steps(Accounts::new)
+      .step(
+          "deposit", people(), amounts(), (accounts, to, amount) -> accounts.deposit(to, amount))
+      .step(
+          "withdraw",
+          people(),
+          amounts(),
+          (accounts, from, amount) -> accounts.withdraw(from, amount))
+      .step(
+          "transfer",
+          people(),
+          people(),
+          amounts(),
+          (accounts, from, to, amount) -> accounts.transfer(from, to, amount))
+      .when(accounts -> accounts.bank.total() > 0)
+      .invariant(
+          "money is conserved", accounts -> accounts.bank.total() == accounts.model.total())
+      .invariant(
+          "no balance goes below zero",
+          accounts -> accounts.bank.balances().values().stream().allMatch(cents -> cents >= 0));
+}
+```
+
+- **`steps(Accounts::new)`** gives the state each try starts from.
+- **`.step(name, domains…, body)`** is one step: its name, a [domain](/domains/) for each of its
+  arguments, and what it does with them. Up to six domains, as `forAll` takes.
+- **`.when(…)`** is the precondition of the step before it. A transfer is only taken when the bank holds
+  money. A step whose precondition doesn't hold is skipped, and the run goes on.
+- **`.invariant(name, …)`** holds at the start and after every step, whatever ran. It's named, so a
+  failure can say which one broke.
+
+`people()` is `elements("alice", "bob")`, and `amounts()` is `longs().atLeast(1).atMost(100)`.
+
+## Run it
+
+{/* snippet: stateful-check */}
+```java
+@Test
+@Tag("failing")
+void theBankKeepsItsBooks() {
+  forAll(theBank()).check();
+}
+```
+
+`forAll(steps).check()` takes no lambda: the invariants are the check. `.tries`, `.seed`, `.id` and
+`.example` work as on any property. Each try draws a run of steps, eight on average and at most
+fifty, takes them one after another on a new state, and checks every invariant after each.
+
+## What a failure says
+
+{/* output: stateful.StatefulBankTest#theBankKeepsItsBooks */}
+```text
+invariant "money is conserved" broke after step 3: withdraw("alice", 1)
+
+theBankKeepsItsBooks failed after 5 tries (seed 0x5eed)
+  shrunk steps:
+    1. deposit("alice", 1)
+    2. transfer("alice", "bob", 1)
+    3. withdraw("alice", 1)    ← alice = -1, bob = 1
+  pin it:
+    .example(
+        step("deposit", "alice", 1L),
+        step("transfer", "alice", "bob", 1L),
+        step("withdraw", "alice", 1L))
+  rerun:
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'StatefulBankTest.theBankKeepsItsBooks'
+```
+
+Read it:
+
+- **The invariant that broke** comes first, and the step after which it broke.
+- **The shrunk steps** are the fewest, simplest steps that still break it, numbered, as they were
+  taken. Here: a deposit, a transfer out of that account, then a withdrawal from it, every amount
+  `1`. After the last comes the state, as its `toString` says it.
+- **The pin** replays exactly those steps: paste it before `.check()`.
+
+A step's own assertions check that one step: a failure in one says `step 3 failed: …` under its
+assertion's message, and a step that throws says `step 3 threw: …`. Shrinking keeps the failure it
+found: a smaller run that breaks some other invariant, or fails another way, isn't the same bug.
+
+## Pin the steps
+
+{/* snippet: stateful-pinned */}
+```java
+@Test
+@Tag("failing")
+void theBankKeepsItsBooksPinned() {
+  forAll(theBank())
+      .example(
+          step("deposit", "alice", 1L),
+          step("transfer", "alice", "bob", 1L),
+          step("withdraw", "alice", 1L))
+      .tries(0)
+      .check();
+}
+```
+
+Each `step(name, arguments…)` names a step and gives its arguments. A pinned run is taken as
+written, before the random tries, and never shrinks. It fails as the shrunk run did, its header
+saying `failed on example 1 of 1`.
+
+
+<Aside>
+A step is named by a string, so renaming a step breaks its pins at run time, with an error naming
+the step, not at compile time. Record steps, below, pin as records, which the compiler checks.
+</Aside>
+
+## Preconditions on a step's arguments
+
+`.when` sees the state. A precondition on a step's own arguments is an `assume(…)` at the start of
+its body: the step is skipped when it doesn't hold, as one whose `.when` doesn't, and the run goes
+on. Call it before the step changes anything.
+
+## Steps as records
+
+When the operations already exist as records, `steps(start, domain, apply)` takes them as they are.
+A sealed interface of records gives the steps' domain from its type with
+[`any(…)`](/domains/#one-of-several-kinds):
+
+{/* snippet: stateful-operation */}
+```java
+/** One thing a customer asks the bank to do, done on the bank and its model alike. */
+sealed interface Operation {
+  void applyTo(Accounts accounts);
+
+  record Deposit(String to, long amount) implements Operation {
+    @Override
+    public void applyTo(Accounts accounts) {
+      accounts.deposit(to, amount);
+    }
+  }
+
+  record Withdrawal(String from, long amount) implements Operation {
+    @Override
+    public void applyTo(Accounts accounts) {
+      accounts.withdraw(from, amount);
+    }
+  }
+
+  record Transfer(String from, String to, long amount) implements Operation {
+    @Override
+    public void applyTo(Accounts accounts) {
+      accounts.transfer(from, to, amount);
+    }
+  }
+}
+```
+
+{/* snippet: stateful-operations */}
+```java
+static Steps<Accounts> theBank() {
+  return steps(
+          Accounts::new,
+          any(Operation.class)
+              .with(Operation.Deposit::to, StatefulBankTest.people())
+              .with(Operation.Deposit::amount, StatefulBankTest.amounts())
+              .with(Operation.Withdrawal::from, StatefulBankTest.people())
+              .with(Operation.Withdrawal::amount, StatefulBankTest.amounts())
+              .with(Operation.Transfer::from, StatefulBankTest.people())
+              .with(Operation.Transfer::to, StatefulBankTest.people())
+              .with(Operation.Transfer::amount, StatefulBankTest.amounts()),
+          (accounts, operation) -> operation.applyTo(accounts))
+      .invariant(
+          "no balance goes below zero",
+          accounts -> accounts.bank.balances().values().stream().allMatch(cents -> cents >= 0));
+}
+
+@Test
+@Tag("failing")
+void everyOperationKeepsTheBooks() {
+  forAll(theBank()).check();
+}
+```
+
+A failure prints each step as its record, and the pin replays the records, so it compiles and
+refactors with them. A record step's precondition is its own: `assume(…)` in `apply`, or a check in
+the record.
+
+{/* output: stateful.OperationsTest#everyOperationKeepsTheBooks */}
+```text
+invariant "no balance goes below zero" broke after step 3: new Operation.Withdrawal("bob", 1)
+
+everyOperationKeepsTheBooks failed after 19 tries (seed 0x5eed)
+  shrunk steps:
+    1. new Operation.Deposit("bob", 1)
+    2. new Operation.Transfer("bob", "alice", 1)
+    3. new Operation.Withdrawal("bob", 1)    ← bob = -1, alice = 1
+  pin it:
+    .example(
+        new Operation.Deposit("bob", 1L),
+        new Operation.Transfer("bob", "alice", 1L),
+        new Operation.Withdrawal("bob", 1L))
+  rerun:
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'OperationsTest.everyOperationKeepsTheBooks'
+```
+
+## How a run shrinks
+
+Each step is drawn as a span of recorded choices: a flag for one more step, the pick of the step,
+then its arguments. So proptastic's [shrinker](/shrinking/) works on a run as on anything else: it
+deletes whole steps, ends the run sooner, and makes each argument simpler. A step whose
+precondition no longer holds once an earlier one is deleted is skipped, its choices still read, so
+the steps after it keep theirs. The run ends at the first invariant that breaks, so a shrunk run
+always ends at the step that broke it.
+
+## Not yet
+
+- **Values one step makes and a later one uses,** such as an account opened with an id that later
+  steps pay into. Name the accounts from a fixed list, as `people()` does here.
+- **Steps from several threads at once,** to check the result is one the steps could give in some
+  order.

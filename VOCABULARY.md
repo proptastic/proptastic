@@ -63,6 +63,12 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | weigh a pick | `oneOf(weighted(3, d1), d2)` | Drawn in proportion to its weight; a part without one weighs 1. A part, not a pair: no separate `frequency`. The first part is still the simplest. |
 | transform | `.map(f)`, `.filter(p)` | |
 | edge values of your own | `.edges(a, b, …)` | Drawn one try in 8, on top of the domain's own edges. On any domain, so it ends a chain: bounds go before it. A failure at an edge shrinks among the edges, toward the first. |
+| a stateful test | `steps(State::new)`, then `.step`, `.when`, `.invariant` | Its type is `Steps<S>`. Run as `forAll(steps).check()`, with `.tries`, `.seed`, `.id` and `.example` as on any property. The model goes in the state object (Brian, 30 Nov). |
+| one step | `.step("deposit", d1, d2, (state, a, b) -> …)` | A name, a domain for each argument, and what it does. Java: overloads up to 6 domains. A step's own assertions check that one step. |
+| a precondition | `.when(state -> …)` | On the step before it: skipped when it doesn't hold. A precondition on the step's arguments is `assume(…)` at the start of its body, which skips that step, not the try. |
+| an invariant | `.invariant("money is conserved", state -> …)` | Holds at the start and after every step; named, so a failure says which broke. |
+| steps as records | `steps(State::new, any(Operation.class), (state, op) -> op.applyTo(state))` | One step whose argument is the record: printed and pinned as the record. |
+| pin a run | `.example(step("deposit", "alice", 1L), …)` | `step(name, arguments…)`; for record steps, the records themselves. |
 
 ## Bounds (decided by Brian, 24 Nov 2026)
 
@@ -121,6 +127,7 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
 - **Later, behind a verbose setting:** values printed beside source lines, Hedgehog-style.
 - **Fuzz runner exits:** 130 on Ctrl-C, 0 when the budget is reached with nothing found, 1 on a counterexample.
 - **Seeds:** a bare number such as `12345` is refused, with a message saying seeds are `0x` and hex digits.
+- **Stateful tests** (Brian, 30 Nov 2026): a broken invariant leads, `invariant "no balance goes below zero" broke after step 3: withdraw("alice", 1)` (or `broke at the start`); a step's own failure leads with its message, `step 3 failed: withdraw("alice", 1)` under it (`threw` for anything but an assertion). The counterexample is `shrunk steps:`, stacked, one numbered step a line, the steps taken only; after the last, `← ` and the state's own `toString`, only when its type defines one. `pin it:` replays them: `.example(step("deposit", "alice", 1L), …)`, or the records for record steps. The bug is keyed on the invariant's name, so shrinking never trades one broken invariant for another. mutastic's parser doesn't read `shrunk steps:` yet: until its contract PR, it names no input for a stateful failure.
 - **mutastic:** its parser reads the stacked form, and mutastic-rs reads proptastic's lines. That's one contract PR, then its Rust PR.
 
 ## Run-time manifest

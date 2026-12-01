@@ -19,8 +19,19 @@ public record Bug(String type, String location, String shape) {
   private static final Pattern ANGLED = Pattern.compile("<[^<>]*(?:<[^<>]*>[^<>]*)*>");
   private static final Pattern NUMBER = Pattern.compile("-?\\d+(?:\\.\\d+)?");
 
-  /** The bug {@code failure} is, its place found in {@code test}, the test's class. */
+  /**
+   * The bug {@code failure} is, its place found in {@code test}, the test's class. A broken
+   * invariant is keyed on its name, as every invariant breaks from the same place with a message of
+   * the same shape; a failed step is its own failure's bug.
+   */
   public static Bug of(Throwable failure, Class<?> test) {
+    if (failure instanceof InvariantBroken broken) {
+      var key = "invariant " + broken.invariant();
+      return new Bug(failure.getClass().getName(), key, key);
+    }
+    if (failure instanceof StepFailed step) {
+      return of(step.failure(), test);
+    }
     return new Bug(
         failure.getClass().getName(), location(failure, test), shape(failure.getMessage()));
   }
