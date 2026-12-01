@@ -7,6 +7,7 @@ import io.proptastic.core.Trace;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
+import org.jspecify.annotations.Nullable;
 
 /**
  * How a stateful test's steps are drawn and taken. A try draws a {@link Run}: for each step, a flag
@@ -109,8 +110,23 @@ final class Script<S> {
 
   /** Takes {@code run}'s steps on a new state, checking every invariant at the start and after. */
   void play(Run run) throws Throwable {
+    play(run, null);
+  }
+
+  /** A check after every step taken, as a spec the steps follow makes: told when a run starts. */
+  interface After<S> {
+    void start(S state);
+
+    void step(S state, List<Step> taken);
+  }
+
+  /** {@link #play(Run)}, telling {@code after} of the start and of every step taken. */
+  void play(Run run, @Nullable After<S> after) throws Throwable {
     S state = start.get();
     var taken = new ArrayList<Step>();
+    if (after != null) {
+      after.start(state);
+    }
     holds(state, taken);
     for (var drawn : run.steps()) {
       var kind = kinds.get(drawn.kind());
@@ -120,6 +136,9 @@ final class Script<S> {
       var step = new Step(kind.name(), drawn.arguments());
       if (take(kind, state, step, taken)) {
         taken.add(step);
+        if (after != null) {
+          after.step(state, taken);
+        }
         holds(state, taken);
       }
     }

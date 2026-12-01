@@ -29,6 +29,10 @@ public record Bug(String type, String location, String shape) {
       var key = "invariant " + broken.invariant();
       return new Bug(failure.getClass().getName(), key, key);
     }
+    if (failure instanceof NotAllowed notAllowed) {
+      var key = "spec " + notAllowed.spec();
+      return new Bug(failure.getClass().getName(), key, key);
+    }
     if (failure instanceof StepFailed step) {
       return of(step.failure(), test);
     }

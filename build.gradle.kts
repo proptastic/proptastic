@@ -1,3 +1,4 @@
+import java.security.MessageDigest
 // proptastic, Java edition: forAll(…).example(…).check(…) inside plain @Test methods. The library
 // needs only opentest4j, for its failure type; the tests use JUnit Jupiter and AssertJ.
 //
@@ -309,3 +310,80 @@ tasks.register<Test>("failing") {
         showCauses = true
     }
 }
+
+// TLC, the TLA+ model checker, pinned by version and checksum: it checks the docs' spec and dumps
+// the state graph a stateful test follows (`spec(…)`). Gradle runs it only when the spec or its
+// config changes, and `check` fails when the graph the docs read isn't the one TLC dumps.
+val tlaToolsVersion = "1.7.4"
+val tlaToolsSha256 = "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
+val tlaTools = layout.buildDirectory.file("tools/tla2tools-$tlaToolsVersion.jar")
+
+val fetchTlaTools by tasks.registering {
+    description = "Fetches TLC, the TLA+ model checker, and checks its checksum."
+    outputs.file(tlaTools)
+    doLast {
+        val jar = tlaTools.get().asFile
+        if (!jar.exists()) {
+            jar.parentFile.mkdirs()
+            uri("https://github.com/tlaplus/tlaplus/releases/download/v$tlaToolsVersion/tla2tools.jar")
+                .toURL()
+                .openStream()
+                .use { input -> jar.outputStream().use { input.copyTo(it) } }
+        }
+        val sha256 =
+            MessageDigest
+                .getInstance("SHA-256")
+                .digest(jar.readBytes())
+                .joinToString("") { "%02x".format(it) }
+        check(sha256 == tlaToolsSha256) { "tla2tools.jar's sha256 is $sha256, not the pinned $tlaToolsSha256" }
+    }
+}
+
+val tlc by tasks.registering(JavaExec::class) {
+    description = "Model-checks the docs' TLA+ spec and dumps its state graph."
+    group = "verification"
+    dependsOn(fetchTlaTools)
+    val out = layout.buildDirectory.dir("tlc")
+    inputs.files("src/docs/tla/Trading.tla", "src/docs/tla/follows.cfg")
+    outputs.dir(out)
+    classpath(tlaTools)
+    mainClass.set("tlc2.TLC")
+    workingDir = file("src/docs/tla")
+    args(
+        "-deadlock",
+        "-workers",
+        "1",
+        "-fp",
+        "1",
+        "-metadir",
+        out
+            .get()
+            .dir("states")
+            .asFile.path,
+        "-config",
+        "follows.cfg",
+        "-dump",
+        "dot,actionlabels",
+        out
+            .get()
+            .file("trading")
+            .asFile.path,
+        "Trading",
+    )
+}
+
+val tlcCheck by tasks.registering {
+    description = "Fails when the state graph the docs read isn't the one TLC dumps."
+    group = "verification"
+    dependsOn(tlc)
+    val dumped = layout.buildDirectory.file("tlc/trading.dot")
+    val committed = file("src/docs/tla/trading.dot")
+    inputs.files(dumped, committed)
+    doLast {
+        val lines = { path: File -> path.readLines().sorted() }
+        check(lines(dumped.get().asFile) == lines(committed)) {
+            "src/docs/tla/trading.dot isn't what TLC dumps: copy build/tlc/trading.dot over it"
+        }
+    }
+}
+tasks.check { dependsOn(tlcCheck) }

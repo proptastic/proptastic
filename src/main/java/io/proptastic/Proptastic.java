@@ -74,6 +74,19 @@ public final class Proptastic {
     return Model.command(command);
   }
 
+  /**
+   * A TLA+ spec a stateful test follows: the state graph TLC dumped with {@code -dump
+   * dot,actionlabels}, the state's variables as the spec names them, and whether a state is within
+   * the constants TLC checked. The spec must keep a history variable, {@code last}.
+   */
+  public static <S> Spec<S> spec(
+      String name,
+      java.nio.file.Path graph,
+      Function<S, java.util.Map<String, ?>> variables,
+      java.util.function.Predicate<S> withinConstants) {
+    return Spec.read(name, graph, variables, withinConstants);
+  }
+
   // ---- stateful tests
 
   /**

@@ -119,3 +119,73 @@ forAll(smallOrders())
 The reason is printed with the pass, and the run fails if the outcome comes up after all. A pass
 prints one line saying what it followed: `followed model Desk.canExecute on 100 tries (command) ·
 outcomes fits N · breach N`, with each outcome's count, and the theorems a Lean model proved.
+
+## Follow a TLA+ spec
+
+A TLA+ spec says which steps a system may take, in any order: not one answer, but every next
+state it allows. `spec(…)` reads the state graph TLC checked, and a stateful test `.follows` it:
+after every step, the step the code took must be one the spec allows from the state before it.
+
+The spec must keep a history variable, `last`: each action records itself and its arguments,
+`last' = <<"Reserve", o>>`. Without it, a step the code silently drops would pass, as every TLA+
+spec allows a step that changes nothing; `spec(…)` refuses a spec without one.
+
+{/* snippet: spec-trading */}
+```java
+/** The desk as spec Trading names its state: the position, the reservations, each order's. */
+static Spec<ReservationDesk> trading() {
+  return spec(
+      "Trading",
+      Path.of("src/docs/tla/trading.dot"),
+      desk ->
+          Map.of(
+              "position", desk.position(),
+              "reserved", desk.reserved(),
+              "status",
+                  Map.of("A", status(desk, "A"), "B", status(desk, "B"), "C", status(desk, "C"))),
+      desk -> true);
+}
+
+static Steps<ReservationDesk> theDesk(Supplier<ReservationDesk> desk) {
+  return steps(desk)
+      .step("reserve", elements("A", "B", "C"), ReservationDesk::reserve)
+      .step("execute", elements("A", "B", "C"), ReservationDesk::execute)
+      .step("crash", elements("A", "B", "C"), ReservationDesk::crash)
+      .step("expire", elements("A", "B", "C"), ReservationDesk::expire);
+}
+```
+
+The map names the desk's state as the spec does, and the spec's other variables are left out.
+The last argument says whether a state is within the constants TLC checked; a run that leaves them
+is counted, not failed, and a pass says what share did. Every action of the spec must come up, or
+the pass fails, as an outcome of a model must.
+
+A desk whose check ignores what's already reserved approves two orders on the same position:
+
+{/* snippet: spec-race */}
+```java
+@Test
+@Tag("failing")
+void aCheckThenExecuteDeskDoesnt() {
+  forAll(theDesk(() -> new RaceDesk(80, 15, 100))).follows(trading());
+}
+```
+
+{/* output: spec.DeskFollowsTheSpecTest#aCheckThenExecuteDeskDoesnt */}
+```text
+step 2 is not one spec Trading allows: reserve("B")
+  allowed position = 80, reserved = 15, status = {A=approved, B=rejected, C=new}
+  did     position = 80, reserved = 30, status = {A=approved, B=approved, C=new}
+
+aCheckThenExecuteDeskDoesnt failed after 2 tries (seed 0x5eed)
+  shrunk steps:
+    1. reserve("A")
+    2. reserve("B")    ← position 80, reserved 30, {A=APPROVED, B=APPROVED}
+  pin it:
+    .example(step("reserve", "A"), step("reserve", "B"))
+  rerun:
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DeskFollowsTheSpecTest.aCheckThenExecuteDeskDoesnt'
+```
+
+A pass prints what it followed: `followed spec Trading on 100 runs (TLC: 154 states, … edges
+reached) · actions Reserve N · Execute N · Crash N · Expire N · left the model 0%`.

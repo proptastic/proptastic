@@ -23,6 +23,19 @@ public final class StatefulProperty<S> extends PropertyChain<StatefulProperty<S>
     return add(script.pinned(steps));
   }
 
+  /**
+   * Runs it now against {@code spec}: after every step, the step taken must be one the spec allows
+   * from the state before it. Then the floor: every action of the spec came up, or is {@code
+   * .unreachable}. A pass prints what was followed.
+   */
+  public void follows(Spec<S> spec) {
+    var following = spec.following(unreachable());
+    Property1.Check<Script.Run> run = script::play;
+    run(run, values -> script.play((Script.Run) values[0], following));
+    following.floor();
+    System.out.println(following.claim());
+  }
+
   /** Runs it now: throws with the shrunk steps if an invariant breaks or a step fails. */
   public void check() {
     Property1.Check<Script.Run> run = script::play;
