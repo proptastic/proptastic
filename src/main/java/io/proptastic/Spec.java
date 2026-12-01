@@ -27,11 +27,12 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A TLA+ spec a stateful test follows, from {@code spec(…)}: every state TLC reached and every step
- * between them, read from its {@code -dump dot,actionlabels} file. The spec keeps a history
+ * between them, read from its {@code -dump dot,actionlabels} file. The graph keeps a history
  * variable, {@code last = <<"Reserve", B>>}, so each step says which it is and for what: a step the
  * code takes must reach the state the spec's step for it reaches, and a step that changes nothing
- * is allowed only where the spec has no such step. A state outside the constants the spec was
- * checked with left the model: counted, and the rest of that run isn't checked.
+ * is allowed only where the spec has no such step. {@link io.proptastic.tla.Followed} adds it to a
+ * spec written without it. A state outside the constants the spec was checked with left the model:
+ * counted, and the rest of that run isn't checked.
  *
  * @param <S> the state the steps are taken on
  */
@@ -51,6 +52,10 @@ public final class Spec<S> {
   private final Map<String, Set<String>> next = new HashMap<>();
   private final Set<String> actions = new LinkedHashSet<>();
   private int edges;
+  private final List<Edge> raw = new ArrayList<>();
+
+  /** An edge as TLC dumped it: its states, and the label TLC gave its action. */
+  private record Edge(String from, String to, String label) {}
 
   private Spec(String name, Function<S, Map<String, ?>> projection, Predicate<S> within) {
     this.name = name;
@@ -73,22 +78,20 @@ public final class Spec<S> {
     }
     if (spec.states.values().stream().anyMatch(state -> !state.containsKey("last"))) {
       throw new IllegalArgumentException(
-          ("spec %s has no `last` history variable: each action must record itself and its"
-                  + " arguments, last' = <<\"Reserve\", o>>, or a step the code silently drops"
-                  + " would pass, as every spec allows a step that changes nothing")
+          ("spec %s's graph has no `last` history variable, which says which step each edge"
+                  + " is: dump it from the module io.proptastic.tla.Followed writes, which adds"
+                  + " it, or a step the code silently drops would pass, as every spec allows a"
+                  + " step that changes nothing")
               .formatted(name));
     }
+    spec.raw.forEach(spec::edge);
     return spec;
   }
 
   private void line(String line) {
     var edge = EDGE.matcher(line);
     if (edge.matches()) {
-      next.computeIfAbsent(
-              edge.group("from") + " " + edge.group("action"), any -> new LinkedHashSet<>())
-          .add(edge.group("to"));
-      actions.add(edge.group("action"));
-      edges++;
+      raw.add(new Edge(edge.group("from"), edge.group("to"), edge.group("action")));
       return;
     }
     var node = NODE.matcher(line);
@@ -98,6 +101,22 @@ public final class Spec<S> {
         initial.add(node.group("id"));
       }
     }
+  }
+
+  /**
+   * An edge, its action named by the {@code last} it reaches, {@code <<"Reserve", A>>}: a module
+   * proptastic wrote labels every edge with the relation's own name.
+   */
+  private void edge(Edge edge) {
+    var action =
+        state(edge.to()).get("last") instanceof List<?> last
+                && !last.isEmpty()
+                && last.get(0) instanceof String recorded
+            ? recorded
+            : edge.label();
+    next.computeIfAbsent(edge.from() + " " + action, any -> new LinkedHashSet<>()).add(edge.to());
+    actions.add(action);
+    edges++;
   }
 
   /** TLC's escapes in a label: {@code \\}, {@code \n} and {@code \"}. */

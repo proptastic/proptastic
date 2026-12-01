@@ -339,16 +339,35 @@ val fetchTlaTools by tasks.registering {
     }
 }
 
+// The module TLC checks for a stateful test to follow: the spec, with the history variable `last`
+// proptastic adds (io.proptastic.tla.Followed), so the spec is written for its design alone.
+val followedSpec by tasks.registering(JavaExec::class) {
+    description = "Writes the docs' spec with the history variable a stateful test follows it by."
+    group = "verification"
+    val out = layout.buildDirectory.dir("tlc-followed")
+    inputs.files("src/docs/tla/Trading.tla", "src/docs/tla/follows.cfg")
+    outputs.dir(out)
+    classpath(sourceSets.main.map { it.runtimeClasspath })
+    mainClass.set("io.proptastic.tla.Followed")
+    args("src/docs/tla/Trading.tla", "src/docs/tla/follows.cfg", out.get().asFile.path)
+}
+
 val tlc by tasks.registering(JavaExec::class) {
     description = "Model-checks the docs' TLA+ spec and dumps its state graph."
     group = "verification"
-    dependsOn(fetchTlaTools)
+    dependsOn(fetchTlaTools, followedSpec)
     val out = layout.buildDirectory.dir("tlc")
-    inputs.files("src/docs/tla/Trading.tla", "src/docs/tla/follows.cfg")
+    inputs.files(followedSpec)
     outputs.dir(out)
     classpath(tlaTools)
     mainClass.set("tlc2.TLC")
-    workingDir = file("src/docs/tla")
+    // The module EXTENDS the spec, which TLC finds on its library path.
+    jvmArgs("-DTLA-Library=" + file("src/docs/tla").path)
+    workingDir =
+        layout.buildDirectory
+            .dir("tlc-followed")
+            .get()
+            .asFile
     args(
         "-deadlock",
         "-workers",
@@ -361,14 +380,14 @@ val tlc by tasks.registering(JavaExec::class) {
             .dir("states")
             .asFile.path,
         "-config",
-        "follows.cfg",
+        "TradingFollowed.cfg",
         "-dump",
         "dot,actionlabels",
         out
             .get()
             .file("trading")
             .asFile.path,
-        "Trading",
+        "TradingFollowed",
     )
 }
 

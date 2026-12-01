@@ -142,7 +142,47 @@ class SpecTest {
                     graph,
                     (Counter counter) -> Map.of("x", counter.value),
                     counter -> true));
-    assertTrue(refused.getMessage().startsWith("spec Counter has no `last` history variable"));
+    assertTrue(
+        refused.getMessage().startsWith("spec Counter's graph has no `last` history variable"),
+        refused.getMessage());
+  }
+
+  /**
+   * The counter's graph as TLC dumps it from the module io.proptastic.tla.Followed writes: every
+   * edge labelled with that module's relation, each state's {@code last} naming its action.
+   */
+  private Path followedGraph() throws IOException {
+    var graph =
+        Files.readString(graph(true)).replaceAll("label=\"(Inc|Reset)\"", "label=\"FollowedNext\"");
+    return Files.writeString(dir.resolve("followed.dot"), graph);
+  }
+
+  @Test
+  void aGraphProptasticAddedLastToIsReadByItsLast() throws IOException {
+    var followed =
+        spec(
+            "Counter",
+            followedGraph(),
+            (Counter counter) -> Map.of("x", counter.value),
+            counter -> counter.value <= 2);
+    var printed =
+        printed(
+            () ->
+                forAll(raising(counter -> counter.value++))
+                    .unreachable("Reset", "no step here resets")
+                    .follows(followed));
+    assertTrue(printed.contains("actions Inc "), printed);
+    var dropped =
+        assertThrows(
+            PropertyFailure.class,
+            () ->
+                forAll(raising(counter -> {}))
+                    .seed(0x5eed)
+                    .unreachable("Reset", "no step here resets")
+                    .follows(followed));
+    assertTrue(
+        dropped.getMessage().startsWith("step 1 is not one spec Counter allows: inc()"),
+        dropped.getMessage());
   }
 
   @Test
