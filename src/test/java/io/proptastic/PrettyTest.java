@@ -52,6 +52,7 @@ class PrettyTest {
                   new Orders.Line("", 0, Orders.Status.OPEN),
                   new Orders.Line("", 0, Orders.Status.OPEN)],
               Optional.empty())
+          // Orders.Order(customer, lines, gift), Orders.Line(sku, quantity, status)
         pin it:
           .example(
               new Orders.Order(
@@ -72,8 +73,8 @@ class PrettyTest {
                     .seed(1)
                     .check(order -> assertTrue(order.lines().size() < 3)));
     var report = failed.report().lines().filter(line -> !line.contains("rerun")).toList();
-    assertEquals(THREE_LINES, String.join("\n", report.subList(0, 18)));
-    assertCompiles(String.join("\n", report.subList(11, 18)));
+    assertEquals(THREE_LINES, String.join("\n", report.subList(0, 19)));
+    assertCompiles(String.join("\n", report.subList(12, 19)));
   }
 
   @Test

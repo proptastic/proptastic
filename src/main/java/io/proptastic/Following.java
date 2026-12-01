@@ -26,7 +26,7 @@ final class Following {
     counts.merge(said.outcome(), 1, Integer::sum);
     if (!Objects.equals(said.value(), did)) {
       throw new AssertionError(
-          "model %s said %s, code did %s (outcome %s)"
+          "model %s said %s, code said %s (outcome %s)"
               .formatted(model.name, shown(said.value()), shown(did), said.outcome()));
     }
   }

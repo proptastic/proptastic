@@ -15,7 +15,7 @@ VARIABLES position, status, lock, reserved, seen, version, queue, last
 
 vars == <<position, status, lock, reserved, seen, version, queue, last>>
 
-\* snippet: walkthrough-tla-init
+\* snippet: trading-init
 Init == /\ position = Start
         /\ status = [o \in Orders |-> "new"]
         /\ lock = "free"
@@ -28,7 +28,7 @@ Init == /\ position = Start
 Fits(p) == p + Quantity <= Limit
 \* end snippet
 
-\* snippet: walkthrough-tla-check-then-execute
+\* snippet: trading-check-then-execute
 \* ---- check then execute: approve on the position the order sees, execute later
 Check(o) == /\ Design = "check-then-execute"
             /\ status[o] = "new"
@@ -62,7 +62,7 @@ LockedExecute(o) == /\ Design = "lock"
                     /\ UNCHANGED <<reserved, seen, version, queue>>
                     /\ last' = <<"LockedExecute", o>>
 
-\* snippet: walkthrough-tla-reserve
+\* snippet: trading-reserve
 \* ---- reserve capacity, then execute: deciding and reserving is one step
 Reserve(o) == /\ Design = "reserve"
               /\ status[o] = "new"
@@ -111,7 +111,7 @@ Commit(o) == /\ Design = "optimistic"
              /\ UNCHANGED <<lock, reserved, seen, queue>>
              /\ last' = <<"Commit", o>>
 
-\* snippet: walkthrough-tla-crash
+\* snippet: trading-crash
 \* ---- a fault: an order's worker stops mid-order, holding what it held
 Crash(o) == /\ Crashes
             /\ status[o] \in {"approved", "locked"}
@@ -138,7 +138,7 @@ Spec == Init /\ [][Next]_vars
 \* Every step that can be taken is taken in the end: nothing waits for ever.
 FairSpec == Spec /\ WF_vars(Next)
 
-\* snippet: walkthrough-tla-properties
+\* snippet: trading-properties
 \* The limit holds in every state.
 Within == position <= Limit
 
