@@ -1,0 +1,167 @@
+---
+// A TLC trace as a timeline: a column per state, a lane per order, and the desk's position and
+// reservations between them. It's drawn from the trace the build captured (`trace`, a file TLC's
+// verdict was written to, which DocsTest holds the page to), so the picture can't drift from what
+// TLC found. TLC prints only the variables a step changed, then the last state in full; a value
+// that changed is marked, and a position past `limit` is drawn as a breach.
+import fs from 'node:fs';
+import path from 'node:path';
+
+interface Props {
+  /** The captured trace, from the repository's root: `src/docs/tla/designs/lock-crash.txt`. */
+  trace: string;
+  /** The limit the position must stay within. */
+  limit: number;
+  /** What the picture shows, in words: its caption, and its text for screen readers. */
+  caption: string;
+}
+
+const { trace, limit, caption } = Astro.props;
+const text = fs.readFileSync(path.resolve(process.cwd(), '..', trace), 'utf8');
+
+type Values = Record<string, string>;
+interface Column {
+  action: string;
+  values: Values;
+  changed: Set<string>;
+  stutter: boolean;
+}
+
+/** Each state of the trace: its action, every variable's value so far, and what it changed. */
+function columns(source: string): Column[] {
+  const out: Column[] = [];
+  let current: Values = {};
+  for (const block of source.split(/\n(?=State \d+: )/)) {
+    const header = block.match(/^State \d+: (?:<(?<action>\w+)[^>]*>|(?<stutter>Stuttering))/);
+    if (!header?.groups) continue;
+    const changed = new Set<string>();
+    const values: Values = { ...current };
+    for (const line of block.split('\n').slice(1)) {
+      const variable = line.match(/^\/\\ (?<name>\w+) = (?<value>.*)$/);
+      if (variable?.groups && values[variable.groups.name] !== variable.groups.value) {
+        changed.add(variable.groups.name);
+        values[variable.groups.name] = variable.groups.value;
+      }
+    }
+    const action = header.groups.action === 'Initial' ? 'start' : (header.groups.action ?? '');
+    out.push({ action, values, changed, stutter: !!header.groups.stutter });
+    current = values;
+  }
+  return out;
+}
+
+/** `(A :> "new" @@ B :> "approved")`: each order's status. */
+function statuses(value: string | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const found of (value ?? '').matchAll(/(?<order>\w+) :> "(?<status>\w+)"/g)) {
+    out[found.groups!.order] = found.groups!.status;
+  }
+  return out;
+}
+
+const states = columns(text);
+const orders = Object.keys(statuses(states[0]?.values.status));
+const before = (index: number) => statuses(states[index - 1]?.values.status);
+/** The order a step moved: the one whose status it changed. */
+const moved = (index: number) =>
+  orders.find((order) => index > 0 && statuses(states[index].values.status)[order] !== before(index)[order]);
+
+const cell = 104;
+const label = 156;
+const row = 44;
+const lanes = [...orders.slice(0, 1), 'desk', ...orders.slice(1)];
+const width = label + cell * states.length;
+const height = 40 + row * lanes.length;
+---
+
+<figure class="timeline" role="img" aria-label={caption}>
+  <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} aria-hidden="true">
+    {lanes.map((lane, laneIndex) => (
+      <text class="lane" x="0" y={40 + row * laneIndex + row / 2} dominant-baseline="middle">
+        {lane === 'desk' ? 'position | reserved' : `order ${lane}`}
+      </text>
+    ))}
+    {states.map((state, index) => {
+      const x = label + cell * index;
+      const position = Number(state.values.position);
+      const reserved = Number(state.values.reserved ?? 0);
+      const now = statuses(state.values.status);
+      return (
+        <g>
+          <text class="action" x={x + cell / 2} y="20" text-anchor="middle">
+            {state.stutter ? 'then nothing' : index === 0 ? 'start' : `${state.action}(${moved(index) ?? ''})`}
+          </text>
+          {lanes.map((lane, laneIndex) => {
+            const y = 40 + row * laneIndex;
+            const isDesk = lane === 'desk';
+            const changed =
+              index > 0 &&
+              (isDesk
+                ? state.changed.has('position') || state.changed.has('reserved')
+                : now[lane] !== before(index)[lane]);
+            const breach = isDesk && position > limit;
+            return (
+              <g>
+                <rect
+                  class:list={['cell', { changed, breach, idle: state.stutter }]}
+                  x={x + 4}
+                  y={y + 4}
+                  width={cell - 8}
+                  height={row - 8}
+                  rx="6"
+                />
+                <text class="value" x={x + cell / 2} y={y + row / 2} text-anchor="middle" dominant-baseline="middle">
+                  {isDesk ? `${position} | ${reserved}` : now[lane]}
+                </text>
+              </g>
+            );
+          })}
+        </g>
+      );
+    })}
+  </svg>
+  <figcaption>{caption} The limit is {limit}.</figcaption>
+</figure>
+
+<style>
+  .timeline {
+    margin-block: 1.5rem;
+    overflow-x: auto;
+  }
+  svg {
+    display: block;
+    font-family: var(--sl-font-mono);
+    font-size: 13px;
+  }
+  .lane,
+  .action {
+    fill: var(--sl-color-gray-3);
+  }
+  .action {
+    font-size: 12px;
+  }
+  .value {
+    fill: var(--sl-color-white);
+  }
+  .cell {
+    fill: var(--sl-color-gray-6);
+    stroke: var(--sl-color-gray-5);
+  }
+  .cell.changed {
+    fill: var(--sl-color-accent-low);
+    stroke: var(--sl-color-accent);
+  }
+  .cell.breach {
+    fill: color-mix(in srgb, var(--sl-color-red-low, #5c1b1b), transparent 10%);
+    stroke: var(--sl-color-red, #e5484d);
+    stroke-width: 2;
+  }
+  .cell.idle {
+    stroke-dasharray: 4 3;
+  }
+  figcaption {
+    margin-top: 0.5rem;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-3);
+  }
+</style>
