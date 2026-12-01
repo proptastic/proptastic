@@ -12,7 +12,10 @@ import java.util.List;
  *                  pin it: .example(List.of(0, 0))
  * </pre>
  *
- * The counterexample key is always the longest, so its line keeps the two-space indent mutastic
+ * A counterexample holding a record ends with a note naming its components, {@code order = new
+ * Order(0, 1, 1) // Order(held, quantity, limit)}.
+ *
+ * <p>The counterexample key is always the longest, so its line keeps the two-space indent mutastic
  * reads. When a value spans lines, or a counterexample or pin line passes the width, every fact
  * stacks: the key on its own line, the value four spaces in below (Truth's rule). A rerun line is a
  * command to copy, so its length alone doesn't stack the block.
@@ -20,8 +23,16 @@ import java.util.List;
 public final class Report {
   private Report() {}
 
-  /** One fact: a fixed key and a value from this run. */
-  public record Fact(String key, String value) {}
+  /**
+   * One fact: a fixed key and a value from this run, and a note shown after it as a Java comment,
+   * {@code // Order(held, quantity, limit)}, or empty. The note is for reading, not pasting, so it
+   * doesn't count toward the width: the value alone decides whether the block stacks.
+   */
+  public record Fact(String key, String value, String note) {
+    public Fact(String key, String value) {
+      this(key, value, "");
+    }
+  }
 
   public static final String RERUN = "rerun";
 
@@ -66,21 +77,32 @@ public final class Report {
     boolean stacked = stacked(facts, key, width);
     var out = new StringBuilder(header);
     for (var fact : facts) {
-      out.append('\n');
-      if (stacked) {
-        out.append("  ").append(fact.key()).append(':');
-        fact.value().lines().forEach(line -> out.append("\n    ").append(line));
-      } else {
-        out.append("  ")
-            .append(" ".repeat(key - fact.key().length()))
-            .append(fact.key())
-            .append(": ")
-            .append(fact.value());
-      }
+      append(out, fact, key, stacked);
     }
     for (var warning : warnings) {
       out.append("\n  ! ").append(warning.replace("\n", "\n    "));
     }
     return out.toString();
+  }
+
+  /** One fact: stacked, its key on a line and its value below; else aligned on {@code key}. */
+  private static void append(StringBuilder out, Fact fact, int key, boolean stacked) {
+    out.append('\n');
+    if (stacked) {
+      out.append("  ").append(fact.key()).append(':');
+      fact.value().lines().forEach(line -> out.append("\n    ").append(line));
+      if (!fact.note().isEmpty()) {
+        out.append("\n    // ").append(fact.note());
+      }
+      return;
+    }
+    out.append("  ")
+        .append(" ".repeat(key - fact.key().length()))
+        .append(fact.key())
+        .append(": ")
+        .append(fact.value());
+    if (!fact.note().isEmpty()) {
+      out.append("  // ").append(fact.note());
+    }
   }
 }

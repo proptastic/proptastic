@@ -95,10 +95,10 @@ there.
 
 {/* output: follows.DeskFollowsTheModelTest#theDeskFollowsTheModel */}
 ```text
-model Desk.canExecute said true, code did false (outcome fits)
+model Desk.canExecute said true, code said false (outcome fits)
 
 theDeskFollowsTheModel failed after 5 tries (seed 0x5eed)
-  shrunk counterexample: order = new Order(0, 1, 1)
+  shrunk counterexample: order = new Order(0, 1, 1)  // Order(held, quantity, limit)
                  pin it: .example(new Order(0L, 1L, 1L))
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DeskFollowsTheModelTest.theDeskFollowsTheModel'
 ```
