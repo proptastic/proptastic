@@ -1,0 +1,13 @@
+codec    plainNs  encodeNs  decodeNs      runs
+json        2171       381       227   round 0
+cbor        2171       109        98   round 0
+proto       2171        76        47   round 0
+sbe         2171        55         6   round 0
+json        2188       369       227   round 1
+cbor        2188       141        55   round 1
+proto       2188        51         7   round 1
+sbe         2188        52         5   round 1
+json        2160       330       209   round 2
+cbor        2160       135        55   round 2
+proto       2160        51         7   round 2
+sbe         2160        50         5   round 2

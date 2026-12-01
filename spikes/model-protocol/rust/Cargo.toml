@@ -1,0 +1,19 @@
+# A trivial `command(…)` model: the same desk decision and position as the Lean model, with each
+# protocol from its usual Rust library (SBE by hand, as sbe-tool would generate it). Its work is
+# nanoseconds, so what's left of a call is the protocol and the pipe. `floor` answers without
+# decoding at all: the pipe's own cost.
+[package]
+name = "model-bench"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+serde = { version = "=1.0.228", features = ["derive"] }
+serde_json = "=1.0.145"
+ciborium = "=0.2.2"
+prost = "=0.14.4"
+
+[profile.release]
+codegen-units = 1
+lto = true

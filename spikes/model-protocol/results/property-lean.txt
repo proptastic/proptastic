@@ -1,0 +1,10 @@
+followed model Trading.reserve on 10,000 tries (command; proved reserve_keeps_within, reserve_rejects_only_breaches) · outcomes fits 4466 · fills 1882 · breach 3652
+run 0: follows 507.0 ms (50.70 us/try), check 11.2 ms (1.12 us/try)
+followed model Trading.reserve on 10,000 tries (command; proved reserve_keeps_within, reserve_rejects_only_breaches) · outcomes fits 4391 · fills 1900 · breach 3709
+run 1: follows 224.5 ms (22.45 us/try), check 8.0 ms (0.80 us/try)
+followed model Trading.reserve on 10,000 tries (command; proved reserve_keeps_within, reserve_rejects_only_breaches) · outcomes fits 4471 · fills 1845 · breach 3684
+run 2: follows 197.2 ms (19.72 us/try), check 6.8 ms (0.68 us/try)
+followed model Trading.reserve on 10,000 tries (command; proved reserve_keeps_within, reserve_rejects_only_breaches) · outcomes fits 4410 · fills 1886 · breach 3704
+run 3: follows 193.0 ms (19.30 us/try), check 5.6 ms (0.56 us/try)
+followed model Trading.reserve on 10,000 tries (command; proved reserve_keeps_within, reserve_rejects_only_breaches) · outcomes fits 4520 · fills 1853 · breach 3627
+run 4: follows 193.9 ms (19.39 us/try), check 5.4 ms (0.54 us/try)

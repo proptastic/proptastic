@@ -1,0 +1,14 @@
+# The walkthrough's trading model (Trading.lean, unchanged), served over JSON lines, CBOR,
+# Protobuf and SBE, with each binary codec written by hand in Wire/. Core Lean only.
+name = "protocol"
+defaultTargets = ["model-bench"]
+
+[[lean_lib]]
+name = "Trading"
+
+[[lean_lib]]
+name = "Wire"
+
+[[lean_exe]]
+name = "model-bench"
+root = "Main"
