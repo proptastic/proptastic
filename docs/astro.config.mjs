@@ -4,6 +4,17 @@
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 import starlightLinksValidator from 'starlight-links-validator';
+// TLA+, PlusCal and TLC configs, which Shiki doesn't know: vscode-tlaplus's grammars (MIT), named
+// for the fences the pages use. The TLA+ and PlusCal grammars include each other, so both load.
+import tlaplus from './src/grammars/tlaplus-grammar.json' with { type: 'json' };
+import pluscal from './src/grammars/pluscal-grammar.json' with { type: 'json' };
+import tlcConfig from './src/grammars/cfg-grammar.json' with { type: 'json' };
+
+const grammars = [
+  { ...tlaplus, name: 'tla', aliases: ['tlaplus'] },
+  { ...pluscal, name: 'pluscal' },
+  { ...tlcConfig, name: 'tlc-cfg' },
+];
 
 export default defineConfig({
   // Where the site is served, for its sitemap and canonical links. There's no domain yet: until
@@ -36,6 +47,7 @@ export default defineConfig({
         // What a run printed is shown as it was printed, so a long line wraps rather than scroll.
         // Code doesn't wrap: DocsTest holds every snippet to 80 columns, which the column fits.
         defaultProps: { overridesByLang: { text: { wrap: true } } },
+        shiki: { langs: grammars },
         styleOverrides: { textMarkers: { insHue: '120', delHue: '50' } },
         customizeTheme: (theme) => {
           theme.styleOverrides.textMarkers = {
