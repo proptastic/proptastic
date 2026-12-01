@@ -59,6 +59,21 @@ public final class Proptastic {
     return new StatefulProperty<>(steps.script());
   }
 
+  // ---- models a property follows
+
+  /**
+   * A Lean model, the executable Lake built in {@code project}: {@code lean(Path.of("lean"),
+   * "trading-oracle")}. Build it with {@code lake build} before the tests run.
+   */
+  public static Model lean(java.nio.file.Path project, String executable) {
+    return Model.lean(project, executable);
+  }
+
+  /** A model in any language: an executable that speaks the model protocol, with its arguments. */
+  public static Model command(String... command) {
+    return Model.command(command);
+  }
+
   // ---- stateful tests
 
   /**

@@ -25,4 +25,21 @@ public final class Property2<A, B> extends PropertyChain<Property2<A, B>> {
   public interface Check<A, B> extends java.io.Serializable {
     void check(A a, B b) throws Throwable;
   }
+
+  /**
+   * Runs the property against {@code model}: for each try, the code's {@code answer} must be the
+   * one the model allows, and every outcome the model names must come up, or be {@code
+   * .unreachable}. A pass prints what was followed.
+   */
+  @SuppressWarnings("unchecked")
+  public void follows(Model model, Answer<A, B> answer) {
+    follow(model, answer, values -> answer.answer((A) values[0], (B) values[1]));
+  }
+
+  /** The code's answer to a try's values, for {@code .follows}. Serializable, as a check is. */
+  @FunctionalInterface
+  public interface Answer<A, B> extends java.io.Serializable {
+    @org.jspecify.annotations.Nullable
+    Object answer(A a, B b) throws Throwable;
+  }
 }
