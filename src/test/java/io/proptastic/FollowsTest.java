@@ -91,7 +91,7 @@ class FollowsTest {
                         }));
     var message = failure.getMessage();
     assertTrue(message.startsWith("model Desk.reserve said "), message);
-    assertTrue(message.contains("code did "), message);
+    assertTrue(message.contains("code said "), message);
   }
 
   @Test
