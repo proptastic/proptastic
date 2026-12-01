@@ -33,6 +33,7 @@ public final class Steps<S> {
   private final Supplier<? extends S> start;
   private final List<Kind<S>> kinds = new ArrayList<>();
   private final List<Invariant<S>> invariants = new ArrayList<>();
+  private final List<Follows<S>> follows = new ArrayList<>();
   private final boolean records;
 
   Steps(Supplier<? extends S> start, boolean records) {
@@ -156,6 +157,28 @@ public final class Steps<S> {
     return this;
   }
 
+  /**
+   * Spike: checks after every step that the step taken is one {@code spec} allows from the state
+   * before it, {@code .follows(spec)}: membership in TLA+'s state graph, not equality.
+   */
+  public Steps<S> follows(Follows<S> spec) {
+    follows.add(spec);
+    return this;
+  }
+
+  /**
+   * Spike: a spec the steps follow. It sees the state before each step taken, then the step and the
+   * state after it, and throws {@link io.proptastic.core.NotAllowed} if the spec doesn't allow that
+   * step.
+   */
+  public interface Follows<S> {
+    /** What the spec needs of the state before a step. */
+    Object before(S state);
+
+    /** Throws if the spec doesn't allow the last of {@code taken} from {@code before}. */
+    void after(Object before, S state, List<io.proptastic.core.Step> taken);
+  }
+
   private Steps<S> add(String name, List<Domain<?>> domains, Body<S> body) {
     if (kinds.stream().anyMatch(kind -> kind.name().equals(name))) {
       throw new IllegalArgumentException(
@@ -170,7 +193,8 @@ public final class Steps<S> {
     if (kinds.isEmpty()) {
       throw new IllegalStateException("steps(…) needs at least one .step(…) to take");
     }
-    return new Script<>(start, List.copyOf(kinds), List.copyOf(invariants), records);
+    return new Script<>(
+        start, List.copyOf(kinds), List.copyOf(invariants), List.copyOf(follows), records);
   }
 
   /** A step's body, its arguments as drawn. */

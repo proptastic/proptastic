@@ -1,0 +1,19 @@
+step 3 is not one spec Bank allows: withdraw("alice", 1)
+  spec allows → /\ pending = <<<<bob, 1>>>> /\ balance = (alice :> 0 @@ bob :> 0)
+  code did    → /\ pending = <<<<bob, 1>>>> /\ balance = (alice :> -1 @@ bob :> 0)
+
+thePinsReplay failed on example 1 of 1
+  steps:
+    1. deposit("alice", 1)
+    2. transfer("alice", "bob", 1)
+    3. withdraw("alice", 1)
+
+step 3 is not one spec Bank allows: settle()
+  spec allows → /\ pending = <<>> /\ balance = (alice :> 1 @@ bob :> 0)
+  code did    → /\ pending = <<<<alice, 1>>>> /\ balance = (alice :> 1 @@ bob :> 0)
+
+thePinsReplay failed on example 1 of 1
+  steps:
+    1. deposit("bob", 1)
+    2. transfer("bob", "alice", 1)
+    3. settle()

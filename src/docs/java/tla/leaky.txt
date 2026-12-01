@@ -1,0 +1,14 @@
+step 3 is not one spec Bank allows: withdraw("alice", 1)
+  spec allows → /\ pending = <<<<bob, 1>>>> /\ balance = (alice :> 0 @@ bob :> 0)
+  code did    → /\ pending = <<<<bob, 1>>>> /\ balance = (alice :> -1 @@ bob :> 0)
+
+aLeakyBankIsCaught failed on its saved counterexample (seed 0x5eed)
+  shrunk steps:
+    1. deposit("alice", 1)
+    2. transfer("alice", "bob", 1)
+    3. withdraw("alice", 1)
+  pin it:
+    .example(
+        step("deposit", "alice", 1L),
+        step("transfer", "alice", "bob", 1L),
+        step("withdraw", "alice", 1L))

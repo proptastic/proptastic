@@ -1,0 +1,2 @@
+every step was one spec Bank allows, on 1,000 runs (4 of 4 actions, 184 of 852 edges reached, 736 of 2619 changing steps left the model); TLC checked Bank: 2 people, amounts 1–2, total ≤ 4, 2 pending, 99 states
+graph loaded in 10.4 ms; 1,000 runs in 176 ms; 5 settles the spec allowed in more than one order

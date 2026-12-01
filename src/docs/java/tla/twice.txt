@@ -1,0 +1,11 @@
+step 3 is not one spec Bank allows: settle()
+  spec allows → /\ pending = <<>> /\ balance = (alice :> 1 @@ bob :> 0)
+  code did    → /\ pending = <<<<alice, 1>>>> /\ balance = (alice :> 1 @@ bob :> 0)
+
+aBankThatSettlesTwiceIsCaught failed on its saved counterexample (seed 0x5eed)
+  shrunk steps:
+    1. deposit("bob", 1)
+    2. transfer("bob", "alice", 1)
+    3. settle()
+  pin it:
+    .example(step("deposit", "bob", 1L), step("transfer", "bob", "alice", 1L), step("settle"))

@@ -23,16 +23,19 @@ final class Script<S> {
   private final Supplier<? extends S> start;
   private final List<Steps.Kind<S>> kinds;
   private final List<Steps.Invariant<S>> invariants;
+  private final List<Steps.Follows<S>> follows;
   private final boolean records;
 
   Script(
       Supplier<? extends S> start,
       List<Steps.Kind<S>> kinds,
       List<Steps.Invariant<S>> invariants,
+      List<Steps.Follows<S>> follows,
       boolean records) {
     this.start = start;
     this.kinds = kinds;
     this.invariants = invariants;
+    this.follows = follows;
     this.records = records;
   }
 
@@ -118,8 +121,12 @@ final class Script<S> {
         continue;
       }
       var step = new Step(kind.name(), drawn.arguments());
+      var before = follows.stream().map(spec -> spec.before(state)).toList();
       if (take(kind, state, step, taken)) {
         taken.add(step);
+        for (int i = 0; i < follows.size(); i++) {
+          follows.get(i).after(before.get(i), state, taken);
+        }
         holds(state, taken);
       }
     }
