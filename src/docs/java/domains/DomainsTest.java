@@ -192,7 +192,12 @@ class DomainsTest {
   // snippet: any-order
   @Test
   void anyOrderNamesItsSymbol() {
-    forAll(any(Order.class)).check(order -> assertThat(order.describe()).contains(order.symbol()));
+    forAll(any(Order.class))
+        .check(
+            order -> {
+              var description = order.describe();
+              assertThat(description).contains(order.symbol());
+            });
   }
 
   // end snippet
@@ -215,7 +220,12 @@ class DomainsTest {
   // snippet: order-property
   @Test
   void anOrderNamesItsSymbol() {
-    forAll(orders()).check(order -> assertThat(order.describe()).contains(order.symbol()));
+    forAll(orders())
+        .check(
+            order -> {
+              var description = order.describe();
+              assertThat(description).contains(order.symbol());
+            });
   }
 
   // end snippet

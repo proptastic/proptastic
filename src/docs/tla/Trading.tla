@@ -29,17 +29,21 @@ Fits(p) == p + Quantity <= Limit
 \* end snippet
 
 \* snippet: trading-check-then-execute
-\* ---- check then execute: approve on the position the order sees, execute later
+\* ---- check then execute: approve on the position the order sees,
+\* execute later
 Check(o) == /\ Design = "check-then-execute"
             /\ status[o] = "new"
-            /\ status' = [status EXCEPT ![o] = IF Fits(position) THEN "approved" ELSE "rejected"]
+            /\ status' = [status EXCEPT ![o] = IF Fits(position)
+                                               THEN "approved"
+                                               ELSE "rejected"]
             /\ UNCHANGED <<position, lock, reserved, seen, version, queue>>
             /\ last' = <<"Check", o>>
 
 Execute(o) == /\ Design \in {"check-then-execute", "reserve"}
               /\ status[o] = "approved"
               /\ position' = position + Quantity
-              /\ reserved' = IF Design = "reserve" THEN reserved - Quantity ELSE reserved
+              /\ reserved' = IF Design = "reserve" THEN reserved - Quantity
+                                                 ELSE reserved
               /\ status' = [status EXCEPT ![o] = "done"]
               /\ UNCHANGED <<lock, seen, version, queue>>
               /\ last' = <<"Execute", o>>
@@ -119,7 +123,8 @@ Crash(o) == /\ Crashes
             /\ UNCHANGED <<position, lock, reserved, seen, version, queue>>
             /\ last' = <<"Crash", o>>
 
-\* ---- a reservation with a lease: a crashed order's runs out, and its capacity returns
+\* ---- a reservation with a lease: a crashed order's runs out, and its
+\* capacity returns
 Expire(o) == /\ Design = "reserve" /\ Leases
              /\ status[o] = "crashed"
              /\ reserved' = reserved - Quantity
@@ -145,18 +150,23 @@ Within == position <= Limit
 \* Every order is decided in the end: done or rejected.
 EventuallyDecided == <>(\A o \in Orders : status[o] \in {"done", "rejected"})
 
-\* Every order is settled in the end, a crashed one included: none waits for ever.
+\* Every order is settled in the end, a crashed one included: none waits
+\* for ever.
 EventuallySettled ==
-    <>(\A o \in Orders : status[o] \in {"done", "rejected", "crashed", "expired"})
+    <>(\A o \in Orders :
+          status[o] \in {"done", "rejected", "crashed", "expired"})
 
 \* What's reserved is what approved orders still hold.
-NoLostCapacity == reserved = Quantity * Cardinality({o \in Orders : status[o] = "approved"})
+NoLostCapacity ==
+    reserved = Quantity * Cardinality({o \in Orders : status[o] = "approved"})
 
 \* In the end, no capacity is held for an order that won't execute.
 EventuallyReleased == <>[]NoLostCapacity
 
-\* With leases, what's reserved is an approved order's, or a crashed one's not yet expired.
+\* With leases, what's reserved is an approved order's, or a crashed
+\* one's not yet expired.
 Accounted ==
-    reserved = Quantity * Cardinality({o \in Orders : status[o] \in {"approved", "crashed"}})
+    LET holding == {o \in Orders : status[o] \in {"approved", "crashed"}}
+    IN  reserved = Quantity * Cardinality(holding)
 \* end snippet
 =============================================================================

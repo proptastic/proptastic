@@ -58,17 +58,21 @@ later:
 
 {/* snippet: trading-check-then-execute */}
 ```text title="Trading.tla"
-\* ---- check then execute: approve on the position the order sees, execute later
+\* ---- check then execute: approve on the position the order sees,
+\* execute later
 Check(o) == /\ Design = "check-then-execute"
             /\ status[o] = "new"
-            /\ status' = [status EXCEPT ![o] = IF Fits(position) THEN "approved" ELSE "rejected"]
+            /\ status' = [status EXCEPT ![o] = IF Fits(position)
+                                               THEN "approved"
+                                               ELSE "rejected"]
             /\ UNCHANGED <<position, lock, reserved, seen, version, queue>>
             /\ last' = <<"Check", o>>
 
 Execute(o) == /\ Design \in {"check-then-execute", "reserve"}
               /\ status[o] = "approved"
               /\ position' = position + Quantity
-              /\ reserved' = IF Design = "reserve" THEN reserved - Quantity ELSE reserved
+              /\ reserved' = IF Design = "reserve" THEN reserved - Quantity
+                                                 ELSE reserved
               /\ status' = [status EXCEPT ![o] = "done"]
               /\ UNCHANGED <<lock, seen, version, queue>>
               /\ last' = <<"Execute", o>>
@@ -85,19 +89,24 @@ Within == position <= Limit
 \* Every order is decided in the end: done or rejected.
 EventuallyDecided == <>(\A o \in Orders : status[o] \in {"done", "rejected"})
 
-\* Every order is settled in the end, a crashed one included: none waits for ever.
+\* Every order is settled in the end, a crashed one included: none waits
+\* for ever.
 EventuallySettled ==
-    <>(\A o \in Orders : status[o] \in {"done", "rejected", "crashed", "expired"})
+    <>(\A o \in Orders :
+          status[o] \in {"done", "rejected", "crashed", "expired"})
 
 \* What's reserved is what approved orders still hold.
-NoLostCapacity == reserved = Quantity * Cardinality({o \in Orders : status[o] = "approved"})
+NoLostCapacity ==
+    reserved = Quantity * Cardinality({o \in Orders : status[o] = "approved"})
 
 \* In the end, no capacity is held for an order that won't execute.
 EventuallyReleased == <>[]NoLostCapacity
 
-\* With leases, what's reserved is an approved order's, or a crashed one's not yet expired.
+\* With leases, what's reserved is an approved order's, or a crashed
+\* one's not yet expired.
 Accounted ==
-    reserved = Quantity * Cardinality({o \in Orders : status[o] \in {"approved", "crashed"}})
+    LET holding == {o \in Orders : status[o] \in {"approved", "crashed"}}
+    IN  reserved = Quantity * Cardinality(holding)
 ```
 
 Each design is checked with a config: the constants, and which of those properties to check. Two
@@ -155,20 +164,20 @@ State 1: <Initial predicate>
 /\ version = 0
 /\ queue = <<>>
 
-State 2: <Check line 33, col 13 to line 37, col 37 of module Trading>
+State 2: <Check line 34, col 13 to line 40, col 37 of module Trading>
 /\ last = <<"Check", A>>
 /\ status = (A :> "approved" @@ B :> "new")
 
-State 3: <Check line 33, col 13 to line 37, col 37 of module Trading>
+State 3: <Check line 34, col 13 to line 40, col 37 of module Trading>
 /\ last = <<"Check", B>>
 /\ status = (A :> "approved" @@ B :> "approved")
 
-State 4: <Execute line 39, col 15 to line 45, col 41 of module Trading>
+State 4: <Execute line 42, col 15 to line 49, col 41 of module Trading>
 /\ position = 95
 /\ last = <<"Execute", A>>
 /\ status = (A :> "done" @@ B :> "approved")
 
-State 5: <Execute line 39, col 15 to line 45, col 41 of module Trading>
+State 5: <Execute line 42, col 15 to line 49, col 41 of module Trading>
 /\ seen = (A :> 0 @@ B :> 0)
 /\ position = 110
 /\ lock = "free"
@@ -198,7 +207,8 @@ Crash(o) == /\ Crashes
             /\ UNCHANGED <<position, lock, reserved, seen, version, queue>>
             /\ last' = <<"Crash", o>>
 
-\* ---- a reservation with a lease: a crashed order's runs out, and its capacity returns
+\* ---- a reservation with a lease: a crashed order's runs out, and its
+\* capacity returns
 Expire(o) == /\ Design = "reserve" /\ Leases
              /\ status[o] = "crashed"
              /\ reserved' = reserved - Quantity
@@ -226,12 +236,12 @@ State 1: <Initial predicate>
 /\ version = 0
 /\ queue = <<>>
 
-State 2: <Acquire line 49, col 15 to line 55, col 41 of module Trading>
+State 2: <Acquire line 53, col 15 to line 59, col 41 of module Trading>
 /\ lock = B
 /\ last = <<"Acquire", B>>
 /\ status = (A :> "new" @@ B :> "locked")
 
-State 3: <Crash line 116, col 13 to line 120, col 37 of module Trading>
+State 3: <Crash line 120, col 13 to line 124, col 37 of module Trading>
 /\ last = <<"Crash", B>>
 /\ status = (A :> "new" @@ B :> "crashed")
 
@@ -276,16 +286,16 @@ State 1: <Initial predicate>
 /\ version = 0
 /\ queue = <<>>
 
-State 2: <Reserve line 67, col 15 to line 75, col 41 of module Trading>
+State 2: <Reserve line 71, col 15 to line 79, col 41 of module Trading>
 /\ last = <<"Reserve", B>>
 /\ reserved = 15
 /\ status = (A :> "new" @@ B :> "approved")
 
-State 3: <Reserve line 67, col 15 to line 75, col 41 of module Trading>
+State 3: <Reserve line 71, col 15 to line 79, col 41 of module Trading>
 /\ last = <<"Reserve", A>>
 /\ status = (A :> "rejected" @@ B :> "approved")
 
-State 4: <Crash line 116, col 13 to line 120, col 37 of module Trading>
+State 4: <Crash line 120, col 13 to line 124, col 37 of module Trading>
 /\ last = <<"Crash", B>>
 /\ status = (A :> "rejected" @@ B :> "crashed")
 
@@ -325,13 +335,15 @@ The decision, and the guarantee the design needs from it:
 
 {/* snippet: walkthrough-lean-fits */}
 ```lean title="Trading.lean"
-/-- An order of `quantity` fits when what's held, plus it, stays within `limit`. -/
+/-- An order of `quantity` fits when what's held, plus it, stays within
+`limit`. -/
 def canExecute (held quantity limit : Nat) : Bool :=
   held + quantity ≤ limit
 
 /-- An order that fits keeps what's held within the limit. -/
 theorem execution_is_safe (held quantity limit : Nat)
-    (fits : canExecute held quantity limit = true) : held + quantity ≤ limit := by
+    (fits : canExecute held quantity limit = true) :
+    held + quantity ≤ limit := by
   simpa [canExecute] using fits
 ```
 
@@ -341,18 +353,22 @@ that keeps the limit by refusing everything:
 
 {/* snippet: walkthrough-lean-reserve */}
 ```lean title="Trading.lean"
-/-- What a reservation does: approved, with what's reserved after it, or rejected. -/
+/-- What a reservation does: approved, with what's reserved after it, or
+rejected. -/
 inductive Outcome where
   | approved (reserved : Nat)
   | rejected
   deriving Repr, DecidableEq
 
-/-- The desk's decision for one order: it fits beside the position and every reservation. -/
+/-- The desk's decision for one order: it fits beside the position and
+every reservation. -/
 def reserve (position reserved quantity limit : Nat) : Outcome :=
-  if canExecute (position + reserved) quantity limit then .approved (reserved + quantity)
+  if canExecute (position + reserved) quantity limit then
+    .approved (reserved + quantity)
   else .rejected
 
-/-- An approved order keeps the position and the reservations within the limit. -/
+/-- An approved order keeps the position and the reservations within the
+limit. -/
 theorem reserve_keeps_within (position reserved quantity limit after : Nat)
     (approved : reserve position reserved quantity limit = .approved after) :
     position + after ≤ limit := by
@@ -363,7 +379,8 @@ theorem reserve_keeps_within (position reserved quantity limit after : Nat)
     omega
   · cases approved
 
-/-- A rejected order is one that wouldn't fit: the desk refuses only what would breach. -/
+/-- A rejected order is one that wouldn't fit: the desk refuses only what
+would breach. -/
 theorem reserve_rejects_only_breaches (position reserved quantity limit : Nat)
     (rejected : reserve position reserved quantity limit = .rejected) :
     limit < position + reserved + quantity := by
@@ -378,15 +395,18 @@ them all up again gives, and the order the trades arrive in doesn't change it:
 
 {/* snippet: walkthrough-lean-position */}
 ```lean title="Trading.lean"
-/-- The position after `trades`, recalculated in full: the start plus their sum. -/
+/-- The position after `trades`, recalculated in full: the start plus
+their sum. -/
 def fullPosition (start : Nat) (trades : List Nat) : Nat :=
   start + trades.sum
 
-/-- The position after `trades`, kept as the desk keeps it: each trade added as it comes. -/
+/-- The position after `trades`, kept as the desk keeps it: each trade
+added as it comes. -/
 def incrementalPosition (start : Nat) (trades : List Nat) : Nat :=
   trades.foldl (· + ·) start
 
-/-- Keeping the position as trades come gives what a full recalculation gives. -/
+/-- Keeping the position as trades come gives what a full recalculation
+gives. -/
 theorem incremental_is_full (start : Nat) (trades : List Nat) :
     incrementalPosition start trades = fullPosition start trades := by
   induction trades generalizing start with
@@ -397,7 +417,8 @@ theorem incremental_is_full (start : Nat) (trades : List Nat) :
     simp [fullPosition, List.sum_cons]
     omega
 
-/-- Trades in another order have the same sum. Core Lean has no lemma for it, so it's here. -/
+/-- Trades in another order have the same sum. Core Lean has no lemma for
+it, so it's here. -/
 theorem sum_of_perm {trades other : List Nat} (same : trades.Perm other) :
     trades.sum = other.sum := by
   induction same with
@@ -408,7 +429,8 @@ theorem sum_of_perm {trades other : List Nat} (same : trades.Perm other) :
 
 /-- The position doesn't depend on the order trades arrive in. -/
 theorem order_independent (start : Nat) {trades other : List Nat}
-    (same : trades.Perm other) : fullPosition start trades = fullPosition start other := by
+    (same : trades.Perm other) :
+    fullPosition start trades = fullPosition start other := by
   simp [fullPosition, sum_of_perm same]
 ```
 
@@ -421,7 +443,10 @@ Here is the desk in Java, the design TLC chose. `canExecute` is the calculation 
 
 {/* snippet: desk */}
 ```java title="ReservationDesk.java"
-/** Whether an order of {@code amount} fits beside {@code held}, within the limit. */
+/**
+ * Whether an order of {@code amount} fits beside {@code held}, within
+ * the limit.
+ */
 public boolean canExecute(long held, long amount) {
   return held + amount <= limit;
 }
@@ -431,7 +456,10 @@ protected long held() {
   return position + reserved;
 }
 
-/** Decides a new order and reserves its quantity if it fits: one step, so no order slips by. */
+/**
+ * Decides a new order and reserves its quantity if it fits: one step,
+ * so no order slips by.
+ */
 public synchronized void reserve(String order) {
   if (status(order) == Status.NEW) {
     var fits = canExecute(held(), quantity);
@@ -449,7 +477,10 @@ public synchronized void execute(String order) {
   }
 }
 
-/** The worker handling an approved order stopped, still holding its reservation. */
+/**
+ * The worker handling an approved order stopped, still holding its
+ * reservation.
+ */
 public synchronized void crash(String order) {
   if (status(order) == Status.APPROVED) {
     statuses.put(order, Status.CRASHED);
@@ -480,7 +511,8 @@ reads is the graph of every state TLC reached for this design, with three orders
 private static final List<String> ORDERS = List.of("A", "B", "C");
 
 /**
- * Spec Trading, as TLC checked it with three orders: the desk's state named as the spec names it.
+ * Spec Trading, as TLC checked it with three orders: the desk's state
+ * named as the spec names it.
  */
 static Spec<ReservationDesk> trading() {
   return spec(
@@ -490,10 +522,17 @@ static Spec<ReservationDesk> trading() {
           Map.of(
               "position", desk.position(),
               "reserved", desk.reserved(),
-              "status",
-                  ORDERS.stream()
-                      .collect(toMap(Function.identity(), order -> desk.status(order).label()))),
+              "status", statuses(desk)),
       desk -> true);
+}
+
+/** Each order's status, as the spec spells it: {@code A :> "approved"}. */
+static Map<String, String> statuses(ReservationDesk desk) {
+  var statuses = new LinkedHashMap<String, String>();
+  for (var order : ORDERS) {
+    statuses.put(order, desk.status(order).label());
+  }
+  return statuses;
 }
 
 /** The desk's steps, on any of the three orders. */
@@ -531,7 +570,10 @@ A desk whose check forgets what's already reserved is check then execute again:
 
 {/* snippet: race-desk */}
 ```java
-/** Check then execute: the check forgets what's reserved, so two orders can pass it at once. */
+/**
+ * Check then execute: the check forgets what's reserved, so two orders
+ * can pass it at once.
+ */
 final class RaceDesk extends ReservationDesk {
   RaceDesk(long start, long quantity, long limit) {
     super(start, quantity, limit);
@@ -585,7 +627,8 @@ def outcomes : List (String × String) :=
    ("fills", "the order exactly fills the limit"),
    ("breach", "the order would take what's held past the limit")]
 
-/-- The theorems about `reserve`: a name that isn't a theorem here doesn't compile. -/
+/-- The theorems about `reserve`: a name that isn't a theorem here doesn't
+compile. -/
 def proved : List Lean.Name :=
   [``reserve_keeps_within, ``reserve_rejects_only_breaches]
 
@@ -597,7 +640,8 @@ def answer (line : String) : Except String Json := do
   let quantity ← order.getObjValAs? Nat "quantity"
   let limit ← order.getObjValAs? Nat "limit"
   let outcome := match reserve position reserved quantity limit with
-    | .approved _ => if position + reserved + quantity = limit then "fills" else "fits"
+    | .approved _ =>
+      if position + reserved + quantity = limit then "fills" else "fits"
     | .rejected => "breach"
   let approved := outcome != "breach"
   return Json.mkObj [("outcome", outcome), ("answer", approved)]
@@ -607,7 +651,10 @@ The property draws a reservation and asks both the model and the desk whether it
 
 {/* snippet: walkthrough-reservation, walkthrough-follows-lean */}
 ```java
-/** An order of {@code quantity} at a desk holding {@code position} and {@code reserved}. */
+/**
+ * An order of {@code quantity} at a desk holding {@code position} and
+ * {@code reserved}.
+ */
 record Reservation(long position, long reserved, long quantity, long limit) {
   /** What the order is checked beside: the position and every reservation. */
   long held() {
@@ -615,14 +662,18 @@ record Reservation(long position, long reserved, long quantity, long limit) {
   }
 }
 
-/** The Lean model of the desk's decision, the program {@code lake build} built. */
+/**
+ * The Lean model of the desk's decision, the program
+ * {@code lake build} built.
+ */
 static Model trading() {
   return lean(Path.of("src/docs/lean"), "trading-model");
 }
 
 /**
- * Reservations whose limit is drawn beside what they'd hold, so an order that exactly fills it
- * comes up often: drawn apart, four numbers seldom meet there.
+ * Reservations whose limit is drawn beside what they'd hold, so an
+ * order that exactly fills it comes up often: drawn apart, four numbers
+ * seldom meet there.
  */
 static Domain<Reservation> reservations() {
   return domain(
@@ -630,19 +681,32 @@ static Domain<Reservation> reservations() {
       longs().atLeast(0).atMost(100),
       longs().atLeast(1).atMost(100),
       longs().atLeast(-3).atMost(3),
-      (position, reserved, quantity, slack) ->
-          new Reservation(
-              position, reserved, quantity, Math.max(0, position + reserved + quantity + slack)));
+      (position, reserved, quantity, slack) -> {
+        var limit = Math.max(0, position + reserved + quantity + slack);
+        return new Reservation(position, reserved, quantity, limit);
+      });
 }
 
 @Test
 void theDeskFollowsTheModel() {
-  forAll(reservations())
-      .follows(
-          trading(),
-          order ->
-              new ReservationDesk(order.position(), order.quantity(), order.limit())
-                  .canExecute(order.held(), order.quantity()));
+  forAll(reservations()).follows(trading(), approvedBy(ReservationDesk::new));
+}
+
+/**
+ * The code's answer for an order: whether a desk, the design's or one
+ * with a bug, approves it.
+ */
+static Property1.Answer<Reservation> approvedBy(Desks desks) {
+  return order -> {
+    var desk = desks.open(order.position(), order.quantity(), order.limit());
+    return desk.canExecute(order.held(), order.quantity());
+  };
+}
+
+/** How a test opens a desk: its constructor. */
+@FunctionalInterface
+interface Desks extends java.io.Serializable {
+  ReservationDesk open(long start, long quantity, long limit);
 }
 ```
 
@@ -662,7 +726,10 @@ That edge is where an off-by-one lives:
 
 {/* snippet: walkthrough-off-by-one, walkthrough-off-by-one-check */}
 ```java
-/** The limit itself is refused: {@code <} where the calculation says {@code <=}. */
+/**
+ * The limit itself is refused: {@code <} where the calculation says
+ * {@code <=}.
+ */
 final class OffByOneDesk extends ReservationDesk {
   OffByOneDesk(long start, long quantity, long limit) {
     super(start, quantity, limit);
@@ -677,12 +744,7 @@ final class OffByOneDesk extends ReservationDesk {
 @Test
 @Tag("failing")
 void anOffByOneDeskDoesnt() {
-  forAll(reservations())
-      .follows(
-          trading(),
-          order ->
-              new OffByOneDesk(order.position(), order.quantity(), order.limit())
-                  .canExecute(order.held(), order.quantity()));
+  forAll(reservations()).follows(trading(), approvedBy(OffByOneDesk::new));
 }
 ```
 

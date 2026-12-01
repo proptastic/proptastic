@@ -63,6 +63,12 @@ class DocsTest {
   /** The directories a build writes, whose files are no page's source. */
   private static final Set<String> BUILT = Set.of("build", "target", ".gradle", ".kotlin", ".lake");
 
+  /** The widest a snippet's line may be: what a page's code column shows without scrolling. */
+  private static final int SNIPPET_WIDTH = 80;
+
+  /** The width past which an output line is listed. */
+  private static final int OUTPUT_WIDTH = 80;
+
   /** The seed a pass shown on a page runs with, so its counts are the same run after run. */
   private static final String PASSES_WITH = "0x5eed";
 
@@ -96,6 +102,59 @@ class DocsTest {
               .map(name -> Objects.requireNonNull(regions.get(name), "no snippet " + name))
               .collect(Collectors.joining("\n"));
       assertEquals(code, block.body(), "the page's block " + names);
+    }
+  }
+
+  /**
+   * A snippet fits the page's code column without scrolling: 80 columns, as the page shows it,
+   * moved left. The formatters wrap at 100 and don't read TLA+ or Lean, so this is the check.
+   */
+  @Test
+  void everySnippetFitsThePage() throws IOException {
+    var regions = sources();
+    var wide = new ArrayList<String>();
+    for (var block : blocks("snippet")) {
+      for (var name : List.of(block.names().split(",\\s*"))) {
+        var region = Objects.requireNonNull(regions.get(name), "no snippet " + name);
+        var lines = region.body().lines().toList();
+        for (int i = 0; i < lines.size(); i++) {
+          if (lines.get(i).length() > SNIPPET_WIDTH) {
+            wide.add(
+                "%s shows %s:%d, %d columns"
+                    .formatted(
+                        block.page(), region.file(), region.line() + i, lines.get(i).length()));
+          }
+        }
+      }
+    }
+    assertEquals(
+        List.of(), wide, "snippets wider than " + SNIPPET_WIDTH + " columns: wrap them by hand");
+  }
+
+  /**
+   * Output is what a run printed, so it isn't made to fit: a line past 80 columns is listed, not
+   * failed. The page wraps long lines rather than scroll.
+   */
+  @Test
+  void outputsWiderThanThePageAreListed() throws IOException {
+    var wide = new ArrayList<String>();
+    for (var kind : List.of("output", "passes", "capture")) {
+      for (var block : blocks(kind)) {
+        block
+            .body()
+            .lines()
+            .filter(line -> line.length() > OUTPUT_WIDTH)
+            .forEach(
+                line ->
+                    wide.add(
+                        "%s, %s %s: %d columns"
+                            .formatted(block.page(), kind, block.names(), line.length())));
+      }
+    }
+    if (!wide.isEmpty()) {
+      System.out.println(
+          "warning: output lines wider than " + OUTPUT_WIDTH + " columns, which the page wraps:");
+      wide.forEach(line -> System.out.println("  " + line));
     }
   }
 
@@ -172,7 +231,7 @@ class DocsTest {
   }
 
   /** A marked block on a page: its kind, the names after the kind, and the text inside. */
-  private record Block(String kind, String names, String body) {}
+  private record Block(String page, String kind, String names, String body) {}
 
   /** Every page's blocks of the kind given, in order. */
   private static List<Block> blocks(String kind) throws IOException {
@@ -181,7 +240,9 @@ class DocsTest {
       var block = BLOCK.matcher(Files.readString(page));
       while (block.find()) {
         if (block.group("kind").equals(kind)) {
-          found.add(new Block(kind, block.group("names"), block.group("body")));
+          found.add(
+              new Block(
+                  page.getFileName().toString(), kind, block.group("names"), block.group("body")));
         }
       }
     }
@@ -193,6 +254,16 @@ class DocsTest {
    * by name, its lines moved left as far as they all go.
    */
   private static Map<String, String> regions() throws IOException {
+    var bodies = new HashMap<String, String>();
+    sources().forEach((name, region) -> bodies.put(name, region.body()));
+    return bodies;
+  }
+
+  /** A snippet as a page shows it, and where it starts in its source. */
+  private record Region(String body, Path file, int line) {}
+
+  /** Each snippet by name, with its file and the line its body starts on. */
+  private static Map<String, Region> sources() throws IOException {
     var sources = new ArrayList<>(files(setting("docs.source"), ".java"));
     for (var extension : List.of(".java", ".kt", ".kts", ".groovy", ".xml")) {
       sources.addAll(files(setting("docs.samples"), extension));
@@ -200,12 +271,15 @@ class DocsTest {
     for (var extension : List.of(".tla", ".cfg", ".lean")) {
       sources.addAll(files(setting("docs.models"), extension));
     }
-    var regions = new HashMap<String, String>();
+    var regions = new HashMap<String, Region>();
     for (var source : sources) {
-      var region = REGION.matcher(Files.readString(source));
+      var text = Files.readString(source);
+      var region = REGION.matcher(text);
       while (region.find()) {
         var name = region.group("name");
-        var previous = regions.put(name, region.group("body").stripTrailing().stripIndent() + "\n");
+        var body = region.group("body").stripTrailing().stripIndent() + "\n";
+        int line = (int) text.substring(0, region.start("body")).lines().count() + 1;
+        var previous = regions.put(name, new Region(body, source, line));
         assertEquals(null, previous, "two snippets named " + name);
       }
     }

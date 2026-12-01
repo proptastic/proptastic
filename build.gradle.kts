@@ -121,7 +121,17 @@ spotless {
             "sample-maven/src/**/*.java",
             "sample-frameworks/*/src/**/*.java",
         )
+        targetExclude("src/docs/**/*.java")
         googleJavaFormat("1.36.1") // 1.35 turns a wrapped `///` comment into a dangling `//`
+        removeUnusedImports()
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+    // The docs' examples, the same but for javadoc: a page's code column fits 72 columns, which
+    // DocsTest holds the snippets to, and google-java-format would fill a comment out to 100.
+    format("docsJava", com.diffplug.gradle.spotless.JavaExtension::class.java) {
+        target("src/docs/**/*.java")
+        googleJavaFormat("1.36.1").formatJavadoc(false)
         removeUnusedImports()
         trimTrailingWhitespace()
         endWithNewline()
@@ -214,6 +224,8 @@ val docsTest by tasks.registering(Test::class) {
     systemProperty("docs.models", file("src/docs").path)
     // A capture is a file a real run wrote, named from the repository's root.
     systemProperty("docs.root", projectDir.path)
+    // Failures stack at 80 columns, as narrow as a page's code column allows, so fewer wrap.
+    environment("COLUMNS", "80")
     // What the generated pages render, such as settings.json from the Setting table. It's checked
     // against the code, or with -Pdocs.write=true (`just docs-output`) written again from it.
     inputs.files(fileTree("docs/src/data")).withPathSensitivity(PathSensitivity.RELATIVE)

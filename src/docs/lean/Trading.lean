@@ -8,29 +8,35 @@ tried.
 -/
 
 -- snippet: walkthrough-lean-fits
-/-- An order of `quantity` fits when what's held, plus it, stays within `limit`. -/
+/-- An order of `quantity` fits when what's held, plus it, stays within
+`limit`. -/
 def canExecute (held quantity limit : Nat) : Bool :=
   held + quantity ≤ limit
 
 /-- An order that fits keeps what's held within the limit. -/
 theorem execution_is_safe (held quantity limit : Nat)
-    (fits : canExecute held quantity limit = true) : held + quantity ≤ limit := by
+    (fits : canExecute held quantity limit = true) :
+    held + quantity ≤ limit := by
   simpa [canExecute] using fits
 -- end snippet
 
 -- snippet: walkthrough-lean-reserve
-/-- What a reservation does: approved, with what's reserved after it, or rejected. -/
+/-- What a reservation does: approved, with what's reserved after it, or
+rejected. -/
 inductive Outcome where
   | approved (reserved : Nat)
   | rejected
   deriving Repr, DecidableEq
 
-/-- The desk's decision for one order: it fits beside the position and every reservation. -/
+/-- The desk's decision for one order: it fits beside the position and
+every reservation. -/
 def reserve (position reserved quantity limit : Nat) : Outcome :=
-  if canExecute (position + reserved) quantity limit then .approved (reserved + quantity)
+  if canExecute (position + reserved) quantity limit then
+    .approved (reserved + quantity)
   else .rejected
 
-/-- An approved order keeps the position and the reservations within the limit. -/
+/-- An approved order keeps the position and the reservations within the
+limit. -/
 theorem reserve_keeps_within (position reserved quantity limit after : Nat)
     (approved : reserve position reserved quantity limit = .approved after) :
     position + after ≤ limit := by
@@ -41,7 +47,8 @@ theorem reserve_keeps_within (position reserved quantity limit after : Nat)
     omega
   · cases approved
 
-/-- A rejected order is one that wouldn't fit: the desk refuses only what would breach. -/
+/-- A rejected order is one that wouldn't fit: the desk refuses only what
+would breach. -/
 theorem reserve_rejects_only_breaches (position reserved quantity limit : Nat)
     (rejected : reserve position reserved quantity limit = .rejected) :
     limit < position + reserved + quantity := by
@@ -52,15 +59,18 @@ theorem reserve_rejects_only_breaches (position reserved quantity limit : Nat)
 -- end snippet
 
 -- snippet: walkthrough-lean-position
-/-- The position after `trades`, recalculated in full: the start plus their sum. -/
+/-- The position after `trades`, recalculated in full: the start plus
+their sum. -/
 def fullPosition (start : Nat) (trades : List Nat) : Nat :=
   start + trades.sum
 
-/-- The position after `trades`, kept as the desk keeps it: each trade added as it comes. -/
+/-- The position after `trades`, kept as the desk keeps it: each trade
+added as it comes. -/
 def incrementalPosition (start : Nat) (trades : List Nat) : Nat :=
   trades.foldl (· + ·) start
 
-/-- Keeping the position as trades come gives what a full recalculation gives. -/
+/-- Keeping the position as trades come gives what a full recalculation
+gives. -/
 theorem incremental_is_full (start : Nat) (trades : List Nat) :
     incrementalPosition start trades = fullPosition start trades := by
   induction trades generalizing start with
@@ -71,7 +81,8 @@ theorem incremental_is_full (start : Nat) (trades : List Nat) :
     simp [fullPosition, List.sum_cons]
     omega
 
-/-- Trades in another order have the same sum. Core Lean has no lemma for it, so it's here. -/
+/-- Trades in another order have the same sum. Core Lean has no lemma for
+it, so it's here. -/
 theorem sum_of_perm {trades other : List Nat} (same : trades.Perm other) :
     trades.sum = other.sum := by
   induction same with
@@ -82,6 +93,7 @@ theorem sum_of_perm {trades other : List Nat} (same : trades.Perm other) :
 
 /-- The position doesn't depend on the order trades arrive in. -/
 theorem order_independent (start : Nat) {trades other : List Nat}
-    (same : trades.Perm other) : fullPosition start trades = fullPosition start other := by
+    (same : trades.Perm other) :
+    fullPosition start trades = fullPosition start other := by
   simp [fullPosition, sum_of_perm same]
 -- end snippet

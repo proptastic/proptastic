@@ -97,7 +97,8 @@ import org.junit.jupiter.api.Test;
 class SortTest {
   @Test
   void sortKeepsSize() {
-    forAll(lists(integers())).check(xs -> assertEquals(xs.size(), sort(xs).size()));
+    var anyList = lists(integers());
+    forAll(anyList).check(xs -> assertEquals(xs.size(), sort(xs).size()));
   }
 
   /** A sort with a bug: a set drops repeated values. */
@@ -130,7 +131,7 @@ SortTest > sortKeepsSize() FAILED
 {/* capture: sample-frameworks/junit5/maven.txt */}
 ```text title="./mvnw test"
 [ERROR] Failures:
-[ERROR]   SortTest.sortKeepsSize:15 expected: <2> but was: <1>
+[ERROR]   SortTest.sortKeepsSize:16 expected: <2> but was: <1>
 
 sortKeepsSize failed after 1 try (seed 0x5eed)
   shrunk counterexample: xs = [0, 0]
@@ -214,7 +215,8 @@ import org.junit.Test;
 public class SortTest {
   @Test
   public void sortKeepsSize() {
-    forAll(lists(integers())).check(xs -> assertEquals(xs.size(), sort(xs).size()));
+    var anyList = lists(integers());
+    forAll(anyList).check(xs -> assertEquals(xs.size(), sort(xs).size()));
   }
 
   /** A sort with a bug: a set drops repeated values. */
@@ -247,7 +249,7 @@ SortTest > sortKeepsSize FAILED
 {/* capture: sample-frameworks/junit4/maven.txt */}
 ```text title="./mvnw test"
 [ERROR] Failures:
-[ERROR]   SortTest.sortKeepsSize:15 expected:<2> but was:<1>
+[ERROR]   SortTest.sortKeepsSize:16 expected:<2> but was:<1>
 
 sortKeepsSize failed after 1 try (seed 0x5eed)
   shrunk counterexample: xs = [0, 0]
@@ -327,7 +329,8 @@ import org.testng.annotations.Test;
 public class SortTest {
   @Test
   public void sortKeepsSize() {
-    forAll(lists(integers())).check(xs -> assertEquals(sort(xs).size(), xs.size()));
+    var anyList = lists(integers());
+    forAll(anyList).check(xs -> assertEquals(sort(xs).size(), xs.size()));
   }
 
   /** A sort with a bug: a set drops repeated values. */
@@ -360,7 +363,7 @@ Gradle suite > Gradle test > SortTest > sortKeepsSize FAILED
 {/* capture: sample-frameworks/testng/maven.txt */}
 ```text title="./mvnw test"
 [ERROR] Failures:
-[ERROR]   SortTest.sortKeepsSize:15 expected [2] but found [1]
+[ERROR]   SortTest.sortKeepsSize:16 expected [2] but found [1]
 
 sortKeepsSize failed after 1 try (seed 0x5eed)
   shrunk counterexample: xs = [0, 0]
@@ -439,7 +442,9 @@ import org.junit.jupiter.api.Test
 class SortTest {
     @Test
     fun sortKeepsSize() {
-        forAll(lists(integers())).check { xs -> assertEquals(xs.size, sort(xs).size) }
+        forAll(lists(integers())).check { xs ->
+            assertEquals(xs.size, sort(xs).size)
+        }
     }
 }
 
@@ -470,7 +475,7 @@ SortTest > sortKeepsSize() FAILED
 {/* capture: sample-frameworks/kotlin/maven.txt */}
 ```text title="./mvnw test"
 [ERROR] Failures:
-[ERROR]   SortTest.sortKeepsSize:11 expected: <2> but was: <1>
+[ERROR]   SortTest.sortKeepsSize:12 expected: <2> but was: <1>
 
 sortKeepsSize failed after 1 try (seed 0x5eed)
   shrunk counterexample: xs = [0, 0]
@@ -560,7 +565,9 @@ import io.proptastic.Proptastic.lists
 class SortSpec :
     StringSpec({
         "sort keeps the size" {
-            forAll(lists(integers())).check { xs -> sort(xs).size shouldBe xs.size }
+            forAll(lists(integers())).check { xs ->
+                sort(xs).size shouldBe xs.size
+            }
         }
     })
 
@@ -693,7 +700,9 @@ import spock.lang.Specification
 class SortSpec extends Specification {
   def "sort keeps the size"() {
     setup:
-    forAll(lists(integers())).check { xs -> assert sort(xs).size() == xs.size() }
+    forAll(lists(integers())).check { xs ->
+      assert sort(xs).size() == xs.size()
+    }
   }
 
   /** A sort with a bug: a set drops repeated values. */
@@ -738,7 +747,7 @@ SortSpec > sort keeps the size FAILED
 {/* capture: sample-frameworks/spock/maven.txt */}
 ```text title="./mvnw test"
 [ERROR] Failures:
-[ERROR]   SortSpec.sort keeps the size:11 Condition not satisfied:
+[ERROR]   SortSpec.sort keeps the size:12 Condition not satisfied:
 
 sort(xs).size() == xs.size()
 |    |   |      |  |  |

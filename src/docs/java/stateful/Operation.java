@@ -1,7 +1,10 @@
 package stateful;
 
 // snippet: stateful-operation
-/** One thing a customer asks the bank to do, done on the bank and its model alike. */
+/**
+ * One thing a customer asks the bank to do, done on the bank and its
+ * model alike.
+ */
 sealed interface Operation {
   void applyTo(Accounts accounts);
 
