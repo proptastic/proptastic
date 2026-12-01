@@ -1,14 +1,31 @@
 ---
 title: Follow a model
-description: Check code against a model of what it should do, in any language, a Lean model with its proofs among them, and fail a run that never tried each of the model's cases.
+description: Check code against a simpler version of it that you trust, a model, and against a TLA+ spec of the steps it may take, and fail any run that never tried each case.
 ---
 
-A property says what must hold. A *model* says what the code should answer: a small, plain, perhaps
-proved version of the calculation. `.follows(model, …)` asks the model for every try's answer and
-fails where the code's differs, shrinking to the smallest input where they part.
+import { Aside } from '@astrojs/starlight/components';
 
-This guide checks a trading desk's decision, whether an order fits beside what's held, within the
-limit. The desk has a bug at the edge:
+A trading desk decides whether an order fits: what it holds, plus the order, must stay within its
+limit. A property can check part of that, say that an approved order never breaches the limit. But
+a desk that refuses every order passes that property too. What you want to say is simpler: on every
+order, the desk answers what the rule says it should.
+
+That rule, written down plainly enough to trust, is a *model*. This page checks the desk against a
+model of its decision, then checks the desk's steps against a TLA+ spec of the order they may come
+in. Both use `.follows`, and both fail a run that never tried each case.
+
+## The desk
+
+An *order* is what the desk holds, the order's quantity and the limit:
+
+{/* snippet: follows-order */}
+```java
+/** An order of {@code quantity} at a desk holding {@code held}, with its {@code limit}. */
+record Order(long held, long quantity, long limit) {}
+```
+
+The desk has a bug at the edge. An order that exactly fills the limit should fit; this desk refuses
+it:
 
 {/* snippet: follows-desk */}
 ```java
@@ -20,55 +37,89 @@ final class Desk {
 }
 ```
 
-## The model
+## A model
 
-A model is a program in any language that speaks one line of JSON per line. Its first line names it
-and its *outcomes*, the cases it tells apart; then, for each line of values in, it says which
-outcome they are and the answer the code should give. Here it's Java, so this page's build can run
-it:
+A model is a program, in any language, that proptastic runs as a process of its own and talks to
+in lines of JSON. Its first line names it and its *outcomes*, the cases it tells apart. Then, for
+each line in, one try's values, it answers with the outcome and what the code should say.
+
+Here the model is a Java class, so this page's build can run it. `decide` is the rule, written to be
+obviously right. `process()` is how a test names the model: this same class, run as its own
+process.
 
 {/* snippet: follows-model */}
 ```java
 /**
- * The model of the desk's decision, as a program: its first line names it and its outcomes, then
- * for each line of values in, an order, it says the outcome and the answer the code should give.
+ * The model of the desk's decision: a program that says, for each order, whether it fits. A
+ * property follows it through {@link #process()}, which runs this class's {@code main} as a process
+ * of its own.
  */
 final class DeskModel {
-  public static void main(String[] arguments) throws Exception {
-    System.out.println(
-        "{\"model\":\"Desk.canExecute\",\"outcomes\":["
-            + "{\"name\":\"fits\",\"about\":\"the order fits within the limit\"},"
-            + "{\"name\":\"breach\",\"about\":\"the order would breach the limit\"}]}");
-    var in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
-    for (var line = in.readLine(); line != null; line = in.readLine()) {
-      var order = (Map<?, ?>) ((List<?>) Objects.requireNonNull(Json.read(line))).get(0);
-      long held = number(order, "held");
-      long quantity = number(order, "quantity");
-      long limit = number(order, "limit");
-      boolean fits = held + quantity <= limit;
-      System.out.println(
-          "{\"outcome\":\"%s\",\"answer\":%s}".formatted(fits ? "fits" : "breach", fits));
+  /**
+   * The cases the model tells apart, each with what it means and the answer the code should give.
+   */
+  enum Outcome {
+    FITS("the order fits within the limit", true),
+    BREACH("the order would breach the limit", false);
+
+    final String about;
+    final boolean approved;
+
+    Outcome(String about, boolean approved) {
+      this.about = about;
+      this.approved = approved;
+    }
+
+    String label() {
+      return name().toLowerCase(Locale.ROOT);
     }
   }
 
-  private static long number(Map<?, ?> order, String name) {
-    return (Long) Objects.requireNonNull(order.get(name), name);
+  /** The decision, written to be obviously right. */
+  static Outcome decide(Order order) {
+    return order.held() + order.quantity() <= order.limit() ? Outcome.FITS : Outcome.BREACH;
   }
-}
+
+  /** This class, run as its own process with this build's Java: what {@code .follows} asks. */
+  static Model process() {
+    var java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
+    return command(java, "-cp", System.getProperty("java.class.path"), DeskModel.class.getName());
+  }
+
+  /** First the model's name and outcomes, then one answer for each order in. */
+  public static void main(String[] arguments) throws IOException {
+    System.out.println(
+        """
+        {"model":"Desk.canExecute","outcomes":[\
+        {"name":"fits","about":"%s"},{"name":"breach","about":"%s"}]}"""
+            .formatted(Outcome.FITS.about, Outcome.BREACH.about));
+    var in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
+    for (var line = in.readLine(); line != null; line = in.readLine()) {
+      var outcome = decide(order(line));
+      System.out.printf("{\"outcome\":\"%s\",\"answer\":%s}%n", outcome.label(), outcome.approved);
+    }
+  }
 ```
 
-`command(…)` starts any such program. A Lean model, built with `lake build`, is
-`lean(Path.of("lean"), "desk-model")`; its first line can also name the theorems it proved, and a
-pass says so.
+The model can be any executable that speaks those lines: `command(…)` runs one with its arguments.
+
+<Aside title="A model written in Lean">
+[Lean](https://lean-lang.org) is a programming language whose compiler also checks proofs: you can
+write the rule and prove things about it, such as "an order that fits never breaches the limit",
+for every number. [Lake](https://lean-lang.org/doc/reference/latest/Build-Tools-and-Distribution/Lake/)
+is Lean's build tool; `lake build` checks the proofs and builds the program. Point a property at
+that program with `lean(Path.of("lean"), "desk-model")`. Its first line can also name the theorems
+it proved, and a pass says so.
+</Aside>
 
 ## Follow it
 
-{/* snippet: follows-order, follows-check */}
-```java
-/** An order of {@code quantity} at a desk holding {@code held}, with its {@code limit}. */
-record Order(long held, long quantity, long limit) {}
+The orders are drawn with their limit near what they'd hold, so an order that exactly fills the
+limit comes up often. Drawn apart, three numbers seldom meet there.
 
-/** Orders whose limit is near what they'd hold, so an order that exactly fills it comes up. */
+{/* snippet: follows-orders */}
+```java
+/** Orders whose limit is drawn near what they'd hold, so one that exactly fills it comes up. */
 static Domain<Order> orders() {
   return domain(
       longs().atLeast(0).atMost(100),
@@ -76,63 +127,163 @@ static Domain<Order> orders() {
       longs().atLeast(-2).atMost(2),
       (held, quantity, slack) -> new Order(held, quantity, held + quantity + slack));
 }
+```
 
+`.follows(model, answer)` takes the place of `.check`. For each try it asks the model, asks the code
+through `answer`, and fails where they differ:
+
+{/* snippet: follows-check */}
+```java
 @Test
 @Tag("failing")
 void theDeskFollowsTheModel() {
   forAll(orders())
       .follows(
-          deskModel(), order -> Desk.canExecute(order.held(), order.quantity(), order.limit()));
+          DeskModel.process(),
+          order -> Desk.canExecute(order.held(), order.quantity(), order.limit()));
 }
 ```
 
-`.follows(model, answer)` takes the place of `.check`: `answer` gives the code's answer for a try's
-values, and the model gives its own. The orders are drawn with their limit near what they'd hold,
-so an order that exactly fills the limit comes up. Drawn apart, three numbers almost never meet
-there.
-
-## What a failure says
-
 {/* output: follows.DeskFollowsTheModelTest#theDeskFollowsTheModel */}
 ```text
-model Desk.canExecute said true, code did false (outcome fits)
+model Desk.canExecute said true, code said false (outcome fits)
 
 theDeskFollowsTheModel failed after 5 tries (seed 0x5eed)
-  shrunk counterexample: order = new Order(0, 1, 1)
+  shrunk counterexample: order = new Order(0, 1, 1)  // Order(held, quantity, limit)
                  pin it: .example(new Order(0L, 1L, 1L))
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DeskFollowsTheModelTest.theDeskFollowsTheModel'
 ```
 
-The model said the order fits, the code refused it: an order that exactly fills the limit.
+The model said the order fits; the desk said it doesn't. proptastic shrank the order to the
+smallest that shows it: nothing held, an order of 1, a limit of 1. The comment after it names the
+record's components, so you needn't count; the line is still Java to paste.
 
 ## Every outcome, or why not
 
-A run that never reached one of the model's outcomes said nothing about that case, so it fails, naming
-the outcome and what it means. When an outcome truly can't come up for what's drawn, say why:
+A run that never reached one of the model's outcomes said nothing about that case, so the run
+fails, naming the outcome and what it means. When an outcome truly can't come up for what's drawn,
+say why with `.unreachable`:
 
+{/* snippet: follows-unreachable */}
 ```java
-forAll(smallOrders())
-    .unreachable("breach", "these orders are all far below the limit")
-    .follows(deskModel(), order -> Desk.canExecute(order.held(), order.quantity(), order.limit()));
+/** Orders far below their limit: none can breach it. */
+static Domain<Order> smallOrders() {
+  return domain(
+      longs().atLeast(0).atMost(10),
+      longs().atLeast(1).atMost(10),
+      (held, quantity) -> new Order(held, quantity, 1_000));
+}
+
+@Test
+void smallOrdersAllFit() {
+  forAll(smallOrders())
+      .unreachable("breach", "these orders are all far below the limit")
+      .follows(
+          DeskModel.process(),
+          order -> Desk.canExecute(order.held(), order.quantity(), order.limit()));
+}
 ```
 
-The reason is printed with the pass, and the run fails if the outcome comes up after all. A pass
-prints one line saying what it followed: `followed model Desk.canExecute on 100 tries (command) ·
-outcomes fits N · breach N`, with each outcome's count, and the theorems a Lean model proved.
+A pass prints what it followed, how many tries each outcome got, and why one was left out:
+
+{/* passes: follows.DeskFollowsTheModelTest#smallOrdersAllFit */}
+```text
+followed model Desk.canExecute on 100 tries (command) · outcomes fits 100 · breach unreachable (these orders are all far below the limit)
+```
+
+If an outcome said to be unreachable comes up after all, the run fails.
 
 ## Follow a TLA+ spec
 
-A TLA+ spec says which steps a system may take, in any order: not one answer, but every next
-state it allows. `spec(…)` reads the state graph TLC checked, and a stateful test `.follows` it:
-after every step, the step the code took must be one the spec allows from the state before it.
+The desk doesn't only decide; it takes steps. An order is reserved, then executed, and a worker can
+crash halfway. Bugs live in the order of those steps: two orders checked against the same position,
+say, before either is executed. A model of one answer can't say which orders of steps are allowed.
+A spec can.
 
-The spec must keep a history variable, `last`: each action records itself and its arguments,
-`last' = <<"Reserve", o>>`. Without it, a step the code silently drops would pass, as every TLA+
-spec allows a step that changes nothing; `spec(…)` refuses a spec without one.
+[TLA+](https://lamport.azurewebsites.net/tla/tla.html) is a language for describing a system as a
+*state*, the values of some variables, and the *steps* that change it; that description is a
+*spec*. [TLC](https://github.com/tlaplus/tlaplus) is TLA+'s model checker: it takes every step in
+every order from the first state, and checks what the spec says must hold in each state it reaches.
+Here the spec is `Trading.tla`, and its `Reserve` step decides an order and reserves its capacity
+in one go:
+
+{/* snippet: trading-reserve */}
+```text title="Trading.tla"
+\* ---- reserve capacity, then execute: deciding and reserving is one step
+Reserve(o) == /\ Design = "reserve"
+              /\ status[o] = "new"
+              /\ IF Fits(position + reserved)
+                 THEN /\ reserved' = reserved + Quantity
+                      /\ status' = [status EXCEPT ![o] = "approved"]
+                 ELSE /\ status' = [status EXCEPT ![o] = "rejected"]
+                      /\ UNCHANGED reserved
+              /\ UNCHANGED <<position, lock, seen, version, queue>>
+              /\ last' = <<"Reserve", o>>
+```
+
+TLC can also write down every state it reached and every step between them, the spec's *state
+graph*. `spec(…)` reads that graph, and a [stateful test](/stateful-testing/) `.follows` it: after
+every step the code takes, the step must be one the spec allows from the state before it.
+
+The desk, in Java:
+
+{/* snippet: desk */}
+```java
+/** Whether an order of {@code amount} fits beside {@code held}, within the limit. */
+public boolean canExecute(long held, long amount) {
+  return held + amount <= limit;
+}
+
+/** What an order is checked beside: the position and every reservation. */
+protected long held() {
+  return position + reserved;
+}
+
+/** Decides a new order and reserves its quantity if it fits: one step, so no order slips by. */
+public synchronized void reserve(String order) {
+  if (status(order) == Status.NEW) {
+    var fits = canExecute(held(), quantity);
+    reserved += fits ? quantity : 0;
+    statuses.put(order, fits ? Status.APPROVED : Status.REJECTED);
+  }
+}
+
+/** Executes an approved order: its reservation becomes position. */
+public synchronized void execute(String order) {
+  if (status(order) == Status.APPROVED) {
+    position += quantity;
+    reserved -= quantity;
+    statuses.put(order, Status.DONE);
+  }
+}
+
+/** The worker handling an approved order stopped, still holding its reservation. */
+public synchronized void crash(String order) {
+  if (status(order) == Status.APPROVED) {
+    statuses.put(order, Status.CRASHED);
+  }
+}
+
+/** A crashed order's lease ran out: its capacity returns. */
+public synchronized void expire(String order) {
+  if (status(order) == Status.CRASHED) {
+    reserved -= quantity;
+    statuses.put(order, Status.EXPIRED);
+  }
+}
+```
+
+`spec(…)` takes the graph, the desk's state named as the spec names it, and whether a state is
+within the constants TLC checked (here every state is). The steps are the desk's methods, on any of
+three orders:
 
 {/* snippet: spec-trading */}
 ```java
-/** The desk as spec Trading names its state: the position, the reservations, each order's. */
+private static final List<String> ORDERS = List.of("A", "B", "C");
+
+/**
+ * Spec Trading, as TLC checked it with three orders: the desk's state named as the spec names it.
+ */
 static Spec<ReservationDesk> trading() {
   return spec(
       "Trading",
@@ -142,25 +293,57 @@ static Spec<ReservationDesk> trading() {
               "position", desk.position(),
               "reserved", desk.reserved(),
               "status",
-                  Map.of("A", status(desk, "A"), "B", status(desk, "B"), "C", status(desk, "C"))),
+                  ORDERS.stream()
+                      .collect(toMap(Function.identity(), order -> desk.status(order).label()))),
       desk -> true);
 }
 
+/** The desk's steps, on any of the three orders. */
 static Steps<ReservationDesk> theDesk(Supplier<ReservationDesk> desk) {
+  var orders = elements(ORDERS);
   return steps(desk)
-      .step("reserve", elements("A", "B", "C"), ReservationDesk::reserve)
-      .step("execute", elements("A", "B", "C"), ReservationDesk::execute)
-      .step("crash", elements("A", "B", "C"), ReservationDesk::crash)
-      .step("expire", elements("A", "B", "C"), ReservationDesk::expire);
+      .step("reserve", orders, ReservationDesk::reserve)
+      .step("execute", orders, ReservationDesk::execute)
+      .step("crash", orders, ReservationDesk::crash)
+      .step("expire", orders, ReservationDesk::expire);
 }
 ```
 
-The map names the desk's state as the spec does, and the spec's other variables are left out.
-The last argument says whether a state is within the constants TLC checked; a run that leaves them
-is counted, not failed, and a pass says what share did. Every action of the spec must come up, or
-the pass fails, as an outcome of a model must.
+{/* snippet: spec-follows */}
+```java
+@Test
+void theDeskFollowsTheSpec() {
+  forAll(theDesk(() -> new ReservationDesk(80, 15, 100))).follows(trading());
+}
+```
 
-A desk whose check ignores what's already reserved approves two orders on the same position:
+{/* passes: spec.DeskFollowsTheSpecTest#theDeskFollowsTheSpec */}
+```text
+followed spec Trading on 100 runs (TLC: 154 states, 50 of 204 edges reached) · actions Reserve 121 · Execute 18 · Crash 17 · Expire 6 · left the model 0%
+```
+
+Every action of the spec must come up, or the pass fails, as every outcome of a model must. A state
+outside the constants is counted as having *left the model*, not failed, and the pass says what
+share did.
+
+### A planted race
+
+A desk whose check forgets what's already reserved approves two orders against the same position:
+
+{/* snippet: race-desk */}
+```java
+/** Check then execute: the check forgets what's reserved, so two orders can pass it at once. */
+final class RaceDesk extends ReservationDesk {
+  RaceDesk(long start, long quantity, long limit) {
+    super(start, quantity, limit);
+  }
+
+  @Override
+  protected long held() {
+    return position();
+  }
+}
+```
 
 {/* snippet: spec-race */}
 ```java
@@ -187,5 +370,25 @@ aCheckThenExecuteDeskDoesnt failed after 2 tries (seed 0x5eed)
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DeskFollowsTheSpecTest.aCheckThenExecuteDeskDoesnt'
 ```
 
-A pass prints what it followed: `followed spec Trading on 100 runs (TLC: 154 states, … edges
-reached) · actions Reserve N · Execute N · Crash N · Expire N · left the model 0%`.
+From A approved and B new, the spec allows only B rejected, with 15 reserved; the desk approved B
+and reserved 30. proptastic shrank the run to the two steps that show it.
+
+### Why the spec needs `last`
+
+Every TLA+ spec allows a step that changes nothing, a *stutter*, so that it can sit inside a larger
+system that takes steps of its own. That breaks a naive check. Suppose the desk's `execute` silently
+did nothing: the state after it equals the state before, which is a stutter, which the spec allows.
+A dropped step would look exactly like a correct refusal.
+
+So `spec(…)` needs a *history variable*, `last`, that every action sets to its own name and
+arguments, as `Reserve` does above with `last' = <<"Reserve", o>>`. Now each action that can be
+taken makes a state of its own, and `Reserve("A")` and `Reserve("B")` reach different states even
+when they'd otherwise change the same things. A step that changes nothing passes only where the
+spec has no such step for those arguments. A spec without `last` is refused, saying why.
+
+Adding a history variable doesn't change what a spec allows: Lamport and Merz show it in
+[Auxiliary Variables in TLA+](https://arxiv.org/abs/1703.05121). Quint, another TLA language, adds
+the same thing itself for model-based testing: `quint run --mbt` records
+[`mbt::actionTaken` and `mbt::nondetPicks`](https://quint.sh/docs/model-based-testing) in every
+state. The cost is a line in each action, and a bigger state graph: up to one copy of each state
+for every action and argument that reaches it.

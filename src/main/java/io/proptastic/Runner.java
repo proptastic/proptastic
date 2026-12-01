@@ -365,9 +365,8 @@ final class Runner {
       var via = example.via() == null ? "" : " (via %s)".formatted(Show.quoted(example.via()));
       var header =
           "%s failed on example %d of %d%s".formatted(caller.name(), number, examples, via);
-      var report =
-          Report.block(
-              header, List.of(new Fact(key(traced, false), input)), List.of(), Report.width());
+      var fact = fact(key(traced, false), input, example.values());
+      var report = Report.block(header, List.of(fact), List.of(), Report.width());
       var event = Events.event("property-failed", property());
       event.put("example", number);
       event.put("shrunk", false);
@@ -467,7 +466,7 @@ final class Runner {
       var traced = outcome.last().failure() instanceof Traced steps ? steps.trace() : null;
       var key = key(traced != null, outcome.shrunk());
       int width = Report.width();
-      var facts = facts(key, shown.input(), shown.pin().orElse(noSourceForm), shown.rerun());
+      var facts = facts(key, shown, shown.input(), shown.pin().orElse(noSourceForm));
       if (Report.stacks(facts, width)) {
         facts = stacked(key, shown, traced, noSourceForm);
       }
@@ -492,7 +491,7 @@ final class Runner {
                   : show().example(shown.values(), drawNames(), width - 4))
               .orElse(noSourceForm);
       var input = traced != null ? shown.input() : input(shown.values(), width - 4);
-      return facts(key, input, pin, shown.rerun());
+      return facts(key, shown, input, pin);
     }
 
     private Map<String, Object> failedEvent(
@@ -560,12 +559,21 @@ final class Runner {
       return shrunk ? "shrunk " + what : what;
     }
 
-    private static List<Fact> facts(String key, String input, String pin, Optional<String> rerun) {
+    private List<Fact> facts(String key, Shown shown, String input, String pin) {
       var facts = new ArrayList<Fact>();
-      facts.add(new Fact(key, input));
+      facts.add(fact(key, input, shown.values()));
       facts.add(new Fact("pin it", pin));
-      rerun.ifPresent(line -> facts.add(new Fact(Report.RERUN, line)));
+      shown.rerun().ifPresent(line -> facts.add(new Fact(Report.RERUN, line)));
       return facts;
+    }
+
+    /**
+     * What failed, as {@code key} names it, noting the components of each record in a
+     * counterexample; a stateful test's steps have no note.
+     */
+    private Fact fact(String key, String input, Object[] values) {
+      var note = key.endsWith("steps") ? "" : show().recordShapes(values).orElse("");
+      return new Fact(key, input, note);
     }
 
     /** The values by name, {@code a = 1, b = "x"}, or bare if javac kept no names. */

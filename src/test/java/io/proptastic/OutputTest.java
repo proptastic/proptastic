@@ -436,4 +436,85 @@ class OutputTest {
     event.put("b", java.util.Arrays.asList(1, true, null));
     assertEquals("{\"a\":\"x\\\"\\n\\u202e\",\"b\":[1,true,null]}", Events.json(event));
   }
+
+  /** An order at a desk, for the counterexample's note on its components. */
+  record Order(long held, long quantity, long limit) {}
+
+  /** A basket of orders, so a record inside a record and a list is named too. */
+  record Basket(String owner, List<Order> orders) {}
+
+  private static Domain<Order> orders() {
+    return domain(
+        longs().atLeast(0).atMost(9),
+        longs().atLeast(1).atMost(9),
+        longs().atLeast(0).atMost(9),
+        Order::new);
+  }
+
+  @Test
+  void aRecordCounterexampleNamesItsComponents() {
+    var failed =
+        failure(
+            () ->
+                forAll(orders())
+                    .seed(0x5eed)
+                    .check(order -> assertTrue(order.held() + order.quantity() <= order.limit())));
+    assertEquals(
+        "  shrunk counterexample: order = new Order(0, 1, 0)  // Order(held, quantity, limit)",
+        failed.report().lines().toList().get(1));
+    // the pin is still source, with no note
+    assertEquals(
+        "                 pin it: .example(new Order(0L, 1L, 0L))",
+        failed.report().lines().toList().get(2));
+  }
+
+  @Test
+  void eachRecordTypeIsNamedOnceInTheOrderItAppears() {
+    var failed =
+        failure(
+            () ->
+                forAll(domain(strings().ofLength(1), lists(orders()).ofSize(1), Basket::new))
+                    .seed(0x5eed)
+                    .check(basket -> assertTrue(basket.orders().isEmpty())));
+    var line = failed.report().lines().toList().get(1);
+    assertTrue(line.endsWith("  // Basket(owner, orders), Order(held, quantity, limit)"), line);
+  }
+
+  @Test
+  void aValueWithNoRecordHasNoNote() {
+    var failed = failure(() -> sortBySetKeepsSize(0x5eed));
+    assertFalse(failed.report().contains("//"), failed.report());
+  }
+
+  /** A record whose components' names make a long note. */
+  record Wide(long firstComponentName, long secondComponentName, long thirdComponentName) {}
+
+  @Test
+  void theNoteDoesntCountTowardTheWidth() {
+    var failed =
+        failure(
+            () ->
+                forAll(domain(longs(), longs(), longs(), Wide::new))
+                    .seed(0x5eed)
+                    .check(wide -> assertTrue(wide.thirdComponentName() == 0)));
+    var line = failed.report().lines().toList().get(1);
+    // past 100 with its note, but the value alone fits: the block doesn't stack
+    assertTrue(line.length() > 100, line);
+    assertTrue(line.startsWith("  shrunk counterexample: wide = new Wide("), line);
+  }
+
+  @Test
+  void stackedTheNoteIsALineUnderTheValue() {
+    var failed =
+        failure(
+            () ->
+                forAll(orders(), strings().ofLength(90))
+                    .seed(0x5eed)
+                    .check((order, text) -> assertTrue(order.quantity() <= order.limit())));
+    var lines = failed.report().lines().toList();
+    assertEquals("  shrunk counterexample:", lines.get(1));
+    assertTrue(lines.get(2).startsWith("    order = new Order("), lines.get(2));
+    assertTrue(lines.get(3).startsWith("    text = \""), lines.get(3));
+    assertEquals("    // Order(held, quantity, limit)", lines.get(4));
+  }
 }

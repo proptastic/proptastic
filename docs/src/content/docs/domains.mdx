@@ -193,7 +193,7 @@ It fails:
 expected: <2147484480> but was: <-2147482816>
 
 aTradesValueIsItsQuantityTimesItsPrice failed after 2 tries (seed 0xb6fa8422087bd6db)
-  shrunk counterexample: trade = new Trade("AAPL", Side.BUY, 2148, 999760)
+  shrunk counterexample: trade = new Trade("AAPL", Side.BUY, 2148, 999760)  // Trade(symbol, side, quantity, priceInCents)
                  pin it: .example(new Trade("AAPL", Side.BUY, 2148, 999760))
                   rerun: PROPTASTIC_SEED=0xb6fa8422087bd6db ./gradlew test --tests 'DomainsTest.aTradesValueIsItsQuantityTimesItsPrice'
 ```

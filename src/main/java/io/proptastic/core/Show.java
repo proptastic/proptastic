@@ -312,6 +312,45 @@ public final class Show {
     return new Call("Map.ofEntries(", entries, ")");
   }
 
+  /**
+   * Each record type in {@code values}, at any depth, with its components' names, in the order they
+   * first appear: {@code Order(held, quantity, limit)}. A counterexample's {@code new Order(0, 1,
+   * 1)} stays source to paste, and this, as a comment after it, says which number is which. Empty
+   * when no value is or holds a record: a number, a string or a list of them says what it is.
+   */
+  public Optional<String> recordShapes(Object[] values) {
+    var types = new java.util.LinkedHashSet<Class<?>>();
+    for (var value : values) {
+      collectRecords(value, types);
+    }
+    return types.isEmpty()
+        ? Optional.empty()
+        : Optional.of(types.stream().map(this::shape).collect(Collectors.joining(", ")));
+  }
+
+  private String shape(Class<?> type) {
+    return Arrays.stream(type.getRecordComponents())
+        .map(RecordComponent::getName)
+        .collect(Collectors.joining(", ", name(type) + "(", ")"));
+  }
+
+  private static void collectRecords(Object value, Set<Class<?>> types) {
+    if (value instanceof Record record) {
+      types.add(record.getClass());
+      components(record).forEach(component -> collectRecords(component, types));
+    } else if (value instanceof Collection<?> items) {
+      items.forEach(item -> collectRecords(item, types));
+    } else if (value instanceof Map<?, ?> map) {
+      map.forEach(
+          (key, entry) -> {
+            collectRecords(key, types);
+            collectRecords(entry, types);
+          });
+    } else if (value instanceof Optional<?> optional) {
+      optional.ifPresent(inner -> collectRecords(inner, types));
+    }
+  }
+
   private String constructor(Record record) {
     var type = record.getClass();
     return name(type) + (type.getTypeParameters().length > 0 ? "<>" : "");
