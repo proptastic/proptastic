@@ -71,7 +71,7 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | pin a run | `.example(step("deposit", "alice", 1L), …)` | `step(name, arguments…)`; for record steps, the records themselves. |
 | follow a model | `.follows(model, (a, b) -> answer)` | In place of `.check`: the code's answer must be the one the model allows. One word for every kind of model (Brian, 30 Nov): a function model allows one answer, a spec a set. The type is `Model`. |
 | a model | `lean(Path.of("lean"), "desk-model")`, `command("python3", "model.py")` | Any process that speaks the model protocol (decision 33); `spec(…)` for a TLA+ spec (decision 34); `bend(…)` later. |
-| a TLA+ spec | `forAll(steps).follows(spec("Trading", Path.of("trading.dot"), state -> Map.of(…), state -> within))` | Its type is `Spec<S>`. The graph TLC dumped; the spec must keep a `last` history variable (decision 34). Every action must come up; a state outside the constants left the model, counted, not failed. |
+| a TLA+ spec | `forAll(steps).follows(spec("Trading", Path.of("trading.dot"), state -> Map.of(…), state -> within))` | Its type is `Spec<S>`. The graph TLC dumped, with a `last` history variable, which `io.proptastic.tla.Followed` adds to a spec written without it (decision 34). Every action must come up; a state outside the constants left the model, counted, not failed. |
 | an outcome the draws can't reach | `.unreachable("breach", "why")` | Every outcome the model names must come up, or a pass fails; this excuses one, printed with the pass, and fails if it comes up after all. |
 
 ## Bounds (decided by Brian, 24 Nov 2026)
