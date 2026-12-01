@@ -14,7 +14,7 @@ import spec.ReservationDesk;
 
 class ReserveFollowsTheModelTest {
   // snippet: walkthrough-follows-lean
-  /** The Lean model of the desk's decision, as {@code lake build} built it. */
+  /** The Lean model of the desk's decision, the program {@code lake build} built. */
   static Model trading() {
     return lean(Path.of("src/docs/lean"), "trading-model");
   }
@@ -34,15 +34,14 @@ class ReserveFollowsTheModelTest {
                 position, reserved, quantity, Math.max(0, position + reserved + quantity + slack)));
   }
 
-  /** Whether the desk approves the order, beside its position and what's reserved. */
-  static boolean approves(Desks desks, Reservation order) {
-    var desk = desks.open(order.position(), order.quantity(), order.limit());
-    return desk.canExecute(order.position() + order.reserved(), order.quantity());
-  }
-
   @Test
   void theDeskFollowsTheModel() {
-    forAll(reservations()).follows(trading(), order -> approves(ReservationDesk::new, order));
+    forAll(reservations())
+        .follows(
+            trading(),
+            order ->
+                new ReservationDesk(order.position(), order.quantity(), order.limit())
+                    .canExecute(order.held(), order.quantity()));
   }
 
   // end snippet
@@ -51,14 +50,12 @@ class ReserveFollowsTheModelTest {
   @Test
   @Tag("failing")
   void anOffByOneDeskDoesnt() {
-    forAll(reservations()).follows(trading(), order -> approves(OffByOneDesk::new, order));
+    forAll(reservations())
+        .follows(
+            trading(),
+            order ->
+                new OffByOneDesk(order.position(), order.quantity(), order.limit())
+                    .canExecute(order.held(), order.quantity()));
   }
-
   // end snippet
-
-  /** How a test opens a desk: the design's, or one with a bug planted. */
-  @FunctionalInterface
-  interface Desks extends java.io.Serializable {
-    ReservationDesk open(long start, long quantity, long limit);
-  }
 }
