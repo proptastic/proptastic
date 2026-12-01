@@ -1,6 +1,6 @@
 # The build on every push to main, pull request and merge queue entry: the format (Spotless),
-# Error Prone and NullAway, Checkstyle, every compiler and javadoc warning, the tests on JDK 17
-# and the branch-coverage floor.
+# Error Prone and NullAway, Checkstyle, every compiler and javadoc warning, the tests on JDK 17,
+# the branch-coverage floor, and the docs' TLA+ spec and Lean proofs, checked by TLC and Lean.
 # Actions are pinned to a commit: a tag can be moved.
 name: CI
 
@@ -41,6 +41,33 @@ jobs:
       - uses: taiki-e/install-action@68a389c788b2cd04016ce8c80ee23b80d2ab3d68 # v2.88.1
         with:
           tool: just@1.59.0
+      # The walkthrough guide's Lean model, which `lake build` checks and builds only when its
+      # sources change: a .lake restored here is one built from these sources, so the build skips
+      # it (leanModel's stamp) and needs no Lean.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: lean
+        with:
+          path: src/docs/lean/.lake
+          key: lean-${{ runner.os }}-${{ hashFiles('src/docs/lean/*.lean', 'src/docs/lean/lakefile.toml', 'src/docs/lean/lean-toolchain', 'src/docs/lean/lake-manifest.json') }}
+      # Otherwise the Lean that lean-toolchain names, pinned by checksum: a new version there needs
+      # its checksum here, from the release's assets.
+      - if: steps.lean.outputs.cache-hit != 'true'
+        env:
+          LEAN_VERSION: 4.36.0
+          LEAN_SHA256: 2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb
+        run: |
+          if [ "$(cat src/docs/lean/lean-toolchain)" != "leanprover/lean4:v$LEAN_VERSION" ]; then
+            echo "src/docs/lean/lean-toolchain isn't v$LEAN_VERSION: pin its version and checksum here" >&2
+            exit 1
+          fi
+          archive="$RUNNER_TEMP/lean.tar.zst"
+          curl -fsSL -o "$archive" \
+            "https://github.com/leanprover/lean4/releases/download/v$LEAN_VERSION/lean-$LEAN_VERSION-linux.tar.zst"
+          echo "$LEAN_SHA256  $archive" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/lean"
+          tar --zstd -xf "$archive" -C "$RUNNER_TEMP/lean" --strip-components=1
+          rm "$archive"
+          echo "$RUNNER_TEMP/lean/bin" >> "$GITHUB_PATH"
       - run: just ci
       # The reports, kept when the build fails too. Named for the attempt: a rerun can't replace an
       # artifact, and a rerun's reports are the ones wanted when it fails.

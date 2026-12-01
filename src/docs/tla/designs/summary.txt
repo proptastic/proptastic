@@ -1,0 +1,8 @@
+check-then-execute: Error: Invariant Within is violated.
+lock:               Model checking completed. No error has been found.
+lock-crash:         Error: Temporal properties were violated.
+optimistic:         Model checking completed. No error has been found.
+reserve:            Model checking completed. No error has been found.
+reserve-crash:      Error: Temporal properties were violated.
+reserve-leases:     Model checking completed. No error has been found.
+single-writer:      Model checking completed. No error has been found.

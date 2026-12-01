@@ -35,9 +35,11 @@ import org.junit.jupiter.api.io.TempDir;
  * either, run the property and paste what it prints.
  *
  * <p>sample-frameworks holds a build for each test framework, which only its own build tool can
- * run. Its snippets are marked the same way, with {@code <!-- snippet: name -->} in a pom. {@code
- * capture: path} is a file there that scripts/frameworks.sh writes from a real run, such as {@code
- * junit5/gradle.txt}: the block must be the file.
+ * run. Its snippets are marked the same way, with {@code <!-- snippet: name -->} in a pom, and the
+ * walkthrough's TLA+ spec and Lean model with {@code \* snippet: name} and {@code -- snippet:
+ * name}. {@code capture: path} is a file, named from the repository's root, that a real run wrote:
+ * scripts/frameworks.sh, such as {@code sample-frameworks/junit5/gradle.txt}, or TLC, such as
+ * {@code src/docs/tla/designs/lock.txt}. The block must be the file.
  */
 class DocsTest {
   private static final Pattern BLOCK =
@@ -48,12 +50,12 @@ class DocsTest {
 
   private static final Pattern REGION =
       Pattern.compile(
-          "^[ \\t]*(?://|<!--) snippet: (?<name>\\S+)(?: -->)?\\n(?<body>.*?)"
-              + "^[ \\t]*(?://|<!--) end snippet(?: -->)?$",
+          "^[ \\t]*(?<marker>//|<!--|--|\\\\\\*) snippet: (?<name>\\S+)(?: -->)?\\n(?<body>.*?)"
+              + "^[ \\t]*\\k<marker> end snippet(?: -->)?$",
           Pattern.MULTILINE | Pattern.DOTALL);
 
   /** The directories a build writes, whose files are no page's source. */
-  private static final Set<String> BUILT = Set.of("build", "target", ".gradle", ".kotlin");
+  private static final Set<String> BUILT = Set.of("build", "target", ".gradle", ".kotlin", ".lake");
 
   private static final Pattern SEED = Pattern.compile("\\(seed (?<seed>0x[0-9a-f]+)\\)");
 
@@ -106,7 +108,7 @@ class DocsTest {
     var blocks = blocks("capture");
     assertFalse(blocks.isEmpty(), "no page marks a capture");
     for (var block : blocks) {
-      var file = setting("docs.samples").resolve(block.names());
+      var file = setting("docs.root").resolve(block.names());
       assertEquals(Files.readString(file), block.body(), "the page's capture of " + block.names());
     }
   }
@@ -146,13 +148,16 @@ class DocsTest {
   }
 
   /**
-   * Each snippet in src/docs/java and sample-frameworks by name, its lines moved left as far as
-   * they all go.
+   * Each snippet in src/docs/java, sample-frameworks and the walkthrough's TLA+ spec and Lean model
+   * by name, its lines moved left as far as they all go.
    */
   private static Map<String, String> regions() throws IOException {
     var sources = new ArrayList<>(files(setting("docs.source"), ".java"));
     for (var extension : List.of(".java", ".kt", ".kts", ".groovy", ".xml")) {
       sources.addAll(files(setting("docs.samples"), extension));
+    }
+    for (var extension : List.of(".tla", ".cfg", ".lean")) {
+      sources.addAll(files(setting("docs.models"), extension));
     }
     var regions = new HashMap<String, String>();
     for (var source : sources) {
