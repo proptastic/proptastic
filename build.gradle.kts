@@ -205,6 +205,13 @@ val docsTest by tasks.registering(Test::class) {
     inputs.dir("src/docs/java").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("docs.dir", file("docs/src/content/docs").path)
     systemProperty("docs.source", file("src/docs/java").path)
+    // The TLA+ spec and the Lean model the walkthrough shows, its graph and the verdicts TLC found.
+    inputs
+        .files(fileTree("src/docs/tla"), fileTree("src/docs/lean") { exclude(".lake/**") })
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("docs.models", file("src/docs").path)
+    // A capture is a file a real run wrote, named from the repository's root.
+    systemProperty("docs.root", projectDir.path)
     // What the generated pages render, such as settings.json from the Setting table. It's checked
     // against the code, or with -Pdocs.write=true (`just docs-output`) written again from it.
     inputs.files(fileTree("docs/src/data")).withPathSensitivity(PathSensitivity.RELATIVE)
