@@ -17,6 +17,7 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
   private int tries = Settings.TRIES_BY_DEFAULT;
   private OptionalLong seed = OptionalLong.empty();
   private java.util.Optional<String> id = java.util.Optional.empty();
+  private final java.util.Map<String, String> unreachable = new java.util.LinkedHashMap<>();
 
   PropertyChain(Domain<?>... draws) {
     this.draws = List.of(draws);
@@ -74,6 +75,46 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
     }
     id = java.util.Optional.of(name);
     return self();
+  }
+
+  /**
+   * An outcome of the model the property follows that these draws can't reach, and why: the run
+   * doesn't ask for it, and the reason is printed. It fails if the outcome comes up after all.
+   */
+  public final S unreachable(String outcome, String reason) {
+    unreachable.put(outcome, reason);
+    return self();
+  }
+
+  /**
+   * Runs the property against {@code model}: each try's values to the model, and to {@code answer},
+   * the code's answer, which must be the one the model allows. Then the floor: every outcome the
+   * model names came up, or is {@link #unreachable}.
+   */
+  final void follow(Model model, Serializable check, Answering answer) {
+    try (var running = model.start()) {
+      var named = running.outcomes.stream().map(Model.Outcome::name).toList();
+      unreachable.keySet().stream()
+          .filter(outcome -> !named.contains(outcome))
+          .findFirst()
+          .ifPresent(
+              outcome -> {
+                throw new IllegalArgumentException(
+                    "the model %s has no outcome \"%s\": it has %s"
+                        .formatted(running.name, outcome, named));
+              });
+      var counts = new java.util.LinkedHashMap<String, Integer>();
+      run(check, values -> Following.oneTry(running, answer, values, counts));
+      Following.floor(running, counts, unreachable);
+      System.out.println(Following.claim(running, counts, unreachable));
+    }
+  }
+
+  /** The code's answer to a try's values, for {@link #follow}. */
+  @FunctionalInterface
+  interface Answering {
+    @org.jspecify.annotations.Nullable
+    Object answer(Object[] values) throws Throwable;
   }
 
   final void run(Serializable check, Runner.Body body) {
