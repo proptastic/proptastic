@@ -16,13 +16,15 @@ import java.util.regex.Pattern;
 
 // snippet: follows-model
 /**
- * The model of the desk's decision: a program that says, for each order, whether it fits. A
- * property follows it through {@link #process()}, which runs this class's {@code main} as a process
- * of its own.
+ * The model of the desk's decision: a program that says, for each
+ * order, whether it fits. A property follows it through
+ * {@link #process()}, which runs this class's {@code main} as a
+ * process of its own.
  */
 final class DeskModel {
   /**
-   * The cases the model tells apart, each with what it means and the answer the code should give.
+   * The cases the model tells apart, each with what it means and the
+   * answer the code should give.
    */
   enum Outcome {
     FITS("the order fits within the limit", true),
@@ -39,17 +41,28 @@ final class DeskModel {
     String label() {
       return name().toLowerCase(Locale.ROOT);
     }
+
+    /** The model's answer, as a line of the protocol. */
+    String json() {
+      return "{\"outcome\":\"%s\",\"answer\":%s}".formatted(label(), approved);
+    }
   }
 
   /** The decision, written to be obviously right. */
   static Outcome decide(Order order) {
-    return order.held() + order.quantity() <= order.limit() ? Outcome.FITS : Outcome.BREACH;
+    var fits = order.held() + order.quantity() <= order.limit();
+    return fits ? Outcome.FITS : Outcome.BREACH;
   }
 
-  /** This class, run as its own process with this build's Java: what {@code .follows} asks. */
+  /**
+   * This class, run as its own process with this build's Java: what
+   * {@code .follows} asks.
+   */
   static Model process() {
-    var java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
-    return command(java, "-cp", System.getProperty("java.class.path"), DeskModel.class.getName());
+    var java = Path.of(System.getProperty("java.home"), "bin", "java");
+    var classPath = System.getProperty("java.class.path");
+    var main = DeskModel.class.getName();
+    return command(java.toString(), "-cp", classPath, main);
   }
 
   /** First the model's name and outcomes, then one answer for each order in. */
@@ -59,10 +72,11 @@ final class DeskModel {
         {"model":"Desk.canExecute","outcomes":[\
         {"name":"fits","about":"%s"},{"name":"breach","about":"%s"}]}"""
             .formatted(Outcome.FITS.about, Outcome.BREACH.about));
-    var in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
+    var stdin = new InputStreamReader(System.in, StandardCharsets.UTF_8);
+    var in = new BufferedReader(stdin);
     for (var line = in.readLine(); line != null; line = in.readLine()) {
       var outcome = decide(order(line));
-      System.out.printf("{\"outcome\":\"%s\",\"answer\":%s}%n", outcome.label(), outcome.approved);
+      System.out.println(outcome.json());
     }
   }
 

@@ -1,5 +1,5 @@
 [ERROR] Failures:
-[ERROR]   SortSpec.sort keeps the size:11 Condition not satisfied:
+[ERROR]   SortSpec.sort keeps the size:12 Condition not satisfied:
 
 sort(xs).size() == xs.size()
 |    |   |      |  |  |

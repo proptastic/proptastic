@@ -23,7 +23,20 @@ final class Accounts {
     model.transfer(from, to, amount);
   }
 
-  /** The bank's balances, {@code alice = -1, bob = 1}: what a failure shows after its last step. */
+  /** Whether the bank holds as much money as the model says. */
+  boolean moneyIsConserved() {
+    return bank.total() == model.total();
+  }
+
+  /** Whether every balance in the bank is zero or more. */
+  boolean noneBelowZero() {
+    return bank.balances().values().stream().allMatch(cents -> cents >= 0);
+  }
+
+  /**
+   * The bank's balances, {@code alice = -1, bob = 1}: what a failure
+   * shows after its last step.
+   */
   @Override
   public String toString() {
     return bank.balances().entrySet().stream()

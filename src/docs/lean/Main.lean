@@ -17,7 +17,8 @@ def outcomes : List (String × String) :=
    ("fills", "the order exactly fills the limit"),
    ("breach", "the order would take what's held past the limit")]
 
-/-- The theorems about `reserve`: a name that isn't a theorem here doesn't compile. -/
+/-- The theorems about `reserve`: a name that isn't a theorem here doesn't
+compile. -/
 def proved : List Lean.Name :=
   [``reserve_keeps_within, ``reserve_rejects_only_breaches]
 
@@ -29,7 +30,8 @@ def answer (line : String) : Except String Json := do
   let quantity ← order.getObjValAs? Nat "quantity"
   let limit ← order.getObjValAs? Nat "limit"
   let outcome := match reserve position reserved quantity limit with
-    | .approved _ => if position + reserved + quantity = limit then "fills" else "fits"
+    | .approved _ =>
+      if position + reserved + quantity = limit then "fills" else "fits"
     | .rejected => "breach"
   let approved := outcome != "breach"
   return Json.mkObj [("outcome", outcome), ("answer", approved)]

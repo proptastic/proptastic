@@ -38,7 +38,10 @@ public class ReservationDesk {
   }
 
   // snippet: desk
-  /** Whether an order of {@code amount} fits beside {@code held}, within the limit. */
+  /**
+   * Whether an order of {@code amount} fits beside {@code held}, within
+   * the limit.
+   */
   public boolean canExecute(long held, long amount) {
     return held + amount <= limit;
   }
@@ -48,7 +51,10 @@ public class ReservationDesk {
     return position + reserved;
   }
 
-  /** Decides a new order and reserves its quantity if it fits: one step, so no order slips by. */
+  /**
+   * Decides a new order and reserves its quantity if it fits: one step,
+   * so no order slips by.
+   */
   public synchronized void reserve(String order) {
     if (status(order) == Status.NEW) {
       var fits = canExecute(held(), quantity);
@@ -66,7 +72,10 @@ public class ReservationDesk {
     }
   }
 
-  /** The worker handling an approved order stopped, still holding its reservation. */
+  /**
+   * The worker handling an approved order stopped, still holding its
+   * reservation.
+   */
   public synchronized void crash(String order) {
     if (status(order) == Status.APPROVED) {
       statuses.put(order, Status.CRASHED);
