@@ -1,0 +1,150 @@
+package io.proptastic;
+
+import io.proptastic.core.Events;
+import io.proptastic.core.Json;
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * A model the code follows, from {@code lean(…)} or {@code command(…)}: a process that says, for
+ * each try's values, what the code should answer, and which of the model's outcomes that is. It
+ * speaks one JSON line per line: first {@code {"model": "Trading.reserve", "outcomes": [{"name":
+ * "approved", "about": "…"}, …], "proved": ["reserve_keeps_within"]}}, then, for each line of
+ * values in, {@code {"outcome": "approved", "answer": …}} out.
+ */
+public final class Model {
+  private final String kind;
+  private final List<String> command;
+  private final Optional<String> howToBuild;
+
+  private Model(String kind, List<String> command, Optional<String> howToBuild) {
+    this.kind = kind;
+    this.command = List.copyOf(command);
+    this.howToBuild = howToBuild;
+  }
+
+  /** A Lake project's executable: {@code lean(Path.of("lean"), "trading-oracle")}. */
+  static Model lean(Path project, String executable) {
+    var built = project.resolve(".lake/build/bin").resolve(executable);
+    return new Model(
+        "Lean", List.of(built.toString()), Optional.of("run `lake build` in " + project));
+  }
+
+  /** Any executable speaking the protocol, with its arguments. */
+  static Model command(String... command) {
+    if (command.length == 0) {
+      throw new IllegalArgumentException("command(…) needs the executable to run");
+    }
+    return new Model("command", Arrays.asList(command), Optional.empty());
+  }
+
+  /** One of the model's outcomes, and what it means, as the model says. */
+  record Outcome(String name, String about) {}
+
+  /** The model's answer to one try: its outcome, and what the code should answer. */
+  record Answer(String outcome, @Nullable Object value) {}
+
+  /** The model, started: once for a property's every try. */
+  Running start() {
+    Process process;
+    try {
+      process = new ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.INHERIT).start();
+    } catch (IOException e) {
+      throw new IllegalStateException(
+          "couldn't start the model "
+              + String.join(" ", command)
+              + howToBuild.map(how -> ": " + how).orElse(""),
+          e);
+    }
+    return new Running(kind, process);
+  }
+
+  /** A running model: its name, its outcomes, what it proved, and its answers. */
+  static final class Running implements AutoCloseable {
+    final String kind;
+    final String name;
+    final List<Outcome> outcomes = new ArrayList<>();
+    final List<String> proved = new ArrayList<>();
+    private final Process process;
+    private final BufferedWriter toModel;
+    private final BufferedReader fromModel;
+
+    @SuppressWarnings("unchecked")
+    private Running(String kind, Process process) {
+      this.kind = kind;
+      this.process = process;
+      this.toModel =
+          new BufferedWriter(
+              new OutputStreamWriter(process.getOutputStream(), StandardCharsets.UTF_8));
+      this.fromModel =
+          new BufferedReader(
+              new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8));
+      var hello = object(line(), "its first line, naming the model and its outcomes");
+      this.name = String.valueOf(hello.get("model"));
+      for (var outcome : (List<Object>) hello.getOrDefault("outcomes", List.of())) {
+        var said = (Map<String, Object>) outcome;
+        outcomes.add(
+            new Outcome(String.valueOf(said.get("name")), String.valueOf(said.get("about"))));
+      }
+      ((List<Object>) hello.getOrDefault("proved", List.of()))
+          .forEach(theorem -> proved.add(String.valueOf(theorem)));
+    }
+
+    /** The model's answer for {@code values}, a try's draws in order. */
+    Answer ask(Object[] values) {
+      var plain = new ArrayList<@Nullable Object>();
+      for (var value : values) {
+        plain.add(Json.plain(value));
+      }
+      try {
+        toModel.write(Events.json(plain));
+        toModel.newLine();
+        toModel.flush();
+      } catch (IOException e) {
+        throw new UncheckedIOException("the model " + name + " stopped", e);
+      }
+      var answer = object(line(), "an answer");
+      if (answer.containsKey("error")) {
+        throw new IllegalStateException("the model " + name + " said: " + answer.get("error"));
+      }
+      return new Answer(String.valueOf(answer.get("outcome")), answer.get("answer"));
+    }
+
+    private String line() {
+      try {
+        var line = fromModel.readLine();
+        if (line == null) {
+          throw new IllegalStateException("the model stopped without a word");
+        }
+        return line;
+      } catch (IOException e) {
+        throw new UncheckedIOException(e);
+      }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> object(String line, String what) {
+      if (!(Json.read(line) instanceof Map<?, ?> map)) {
+        throw new IllegalStateException("the model's " + what + " isn't a JSON object: " + line);
+      }
+      return (Map<String, Object>) map;
+    }
+
+    @Override
+    public void close() {
+      process.destroy();
+    }
+  }
+}

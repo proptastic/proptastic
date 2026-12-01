@@ -28,4 +28,26 @@ public final class Property5<A, B, C, D, E> extends PropertyChain<Property5<A, B
   public interface Check<A, B, C, D, E> extends java.io.Serializable {
     void check(A a, B b, C c, D d, E e) throws Throwable;
   }
+
+  /**
+   * Runs the property against {@code model}: for each try, the code's {@code answer} must be the
+   * one the model allows, and every outcome the model names must come up, or be {@code
+   * .unreachable}. A pass prints what was followed.
+   */
+  @SuppressWarnings("unchecked")
+  public void follows(Model model, Answer<A, B, C, D, E> answer) {
+    follow(
+        model,
+        answer,
+        values ->
+            answer.answer(
+                (A) values[0], (B) values[1], (C) values[2], (D) values[3], (E) values[4]));
+  }
+
+  /** The code's answer to a try's values, for {@code .follows}. Serializable, as a check is. */
+  @FunctionalInterface
+  public interface Answer<A, B, C, D, E> extends java.io.Serializable {
+    @org.jspecify.annotations.Nullable
+    Object answer(A a, B b, C c, D d, E e) throws Throwable;
+  }
 }

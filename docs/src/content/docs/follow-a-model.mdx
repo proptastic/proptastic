@@ -1,0 +1,121 @@
+---
+title: Follow a model
+description: Check code against a model of what it should do, in any language, a Lean model with its proofs among them, and fail a run that never tried each of the model's cases.
+---
+
+A property says what must hold. A *model* says what the code should answer: a small, plain, perhaps
+proved version of the calculation. `.follows(model, …)` asks the model for every try's answer and
+fails where the code's differs, shrinking to the smallest input where they part.
+
+This guide checks a trading desk's decision, whether an order fits beside what's held, within the
+limit. The desk has a bug at the edge:
+
+{/* snippet: follows-desk */}
+```java
+/** A trading desk's decision: whether an order fits beside what's held, within the limit. */
+final class Desk {
+  static boolean canExecute(long held, long quantity, long limit) {
+    return held + quantity < limit;
+  }
+}
+```
+
+## The model
+
+A model is a program in any language that speaks one line of JSON per line. Its first line names it
+and its *outcomes*, the cases it tells apart; then, for each line of values in, it says which
+outcome they are and the answer the code should give. Here it's Java, so this page's build can run
+it:
+
+{/* snippet: follows-model */}
+```java
+/**
+ * The model of the desk's decision, as a program: its first line names it and its outcomes, then
+ * for each line of values in, an order, it says the outcome and the answer the code should give.
+ */
+final class DeskModel {
+  public static void main(String[] arguments) throws Exception {
+    System.out.println(
+        "{\"model\":\"Desk.canExecute\",\"outcomes\":["
+            + "{\"name\":\"fits\",\"about\":\"the order fits within the limit\"},"
+            + "{\"name\":\"breach\",\"about\":\"the order would breach the limit\"}]}");
+    var in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
+    for (var line = in.readLine(); line != null; line = in.readLine()) {
+      var order = (Map<?, ?>) ((List<?>) Objects.requireNonNull(Json.read(line))).get(0);
+      long held = number(order, "held");
+      long quantity = number(order, "quantity");
+      long limit = number(order, "limit");
+      boolean fits = held + quantity <= limit;
+      System.out.println(
+          "{\"outcome\":\"%s\",\"answer\":%s}".formatted(fits ? "fits" : "breach", fits));
+    }
+  }
+
+  private static long number(Map<?, ?> order, String name) {
+    return (Long) Objects.requireNonNull(order.get(name), name);
+  }
+}
+```
+
+`command(…)` starts any such program. A Lean model, built with `lake build`, is
+`lean(Path.of("lean"), "desk-model")`; its first line can also name the theorems it proved, and a
+pass says so.
+
+## Follow it
+
+{/* snippet: follows-order, follows-check */}
+```java
+/** An order of {@code quantity} at a desk holding {@code held}, with its {@code limit}. */
+record Order(long held, long quantity, long limit) {}
+
+/** Orders whose limit is near what they'd hold, so an order that exactly fills it comes up. */
+static Domain<Order> orders() {
+  return domain(
+      longs().atLeast(0).atMost(100),
+      longs().atLeast(1).atMost(20),
+      longs().atLeast(-2).atMost(2),
+      (held, quantity, slack) -> new Order(held, quantity, held + quantity + slack));
+}
+
+@Test
+@Tag("failing")
+void theDeskFollowsTheModel() {
+  forAll(orders())
+      .follows(
+          deskModel(), order -> Desk.canExecute(order.held(), order.quantity(), order.limit()));
+}
+```
+
+`.follows(model, answer)` takes the place of `.check`: `answer` gives the code's answer for a try's
+values, and the model gives its own. The orders are drawn with their limit near what they'd hold,
+so an order that exactly fills the limit comes up. Drawn apart, three numbers almost never meet
+there.
+
+## What a failure says
+
+{/* output: follows.DeskFollowsTheModelTest#theDeskFollowsTheModel */}
+```text
+model Desk.canExecute said true, code did false (outcome fits)
+
+theDeskFollowsTheModel failed after 5 tries (seed 0x5eed)
+  shrunk counterexample: order = new Order(0, 1, 1)
+                 pin it: .example(new Order(0L, 1L, 1L))
+                  rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DeskFollowsTheModelTest.theDeskFollowsTheModel'
+```
+
+The model said the order fits, the code refused it: an order that exactly fills the limit.
+
+## Every outcome, or why not
+
+A run that never reached one of the model's outcomes said nothing about that case, so it fails, naming
+the outcome and what it means. When an outcome truly can't come up for what's drawn, say why:
+
+```java
+forAll(smallOrders())
+    .unreachable("breach", "these orders are all far below the limit")
+    .follows(deskModel(), order -> Desk.canExecute(order.held(), order.quantity(), order.limit()));
+```
+
+The reason is printed with the pass, and the run fails if the outcome comes up after all. A pass
+prints one line saying what it followed: `followed model Desk.canExecute on 100 tries (command) ·
+outcomes fits N · breach N`, with each outcome's count, and the theorems a Lean model proved.
