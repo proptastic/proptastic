@@ -32,6 +32,7 @@ public class ReservationDesk {
     this.limit = limit;
   }
 
+  // snippet: walkthrough-desk
   /**
    * The calculation Lean proves: an order fits when what's held, plus it, stays within the limit
    * ({@code canExecute}, with {@code execution_is_safe} proved).
@@ -85,6 +86,8 @@ public class ReservationDesk {
       statuses.put(order, Status.EXPIRED);
     }
   }
+
+  // end snippet
 
   public synchronized Status status(String order) {
     return statuses.getOrDefault(order, Status.NEW);
