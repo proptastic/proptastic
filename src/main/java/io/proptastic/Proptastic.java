@@ -1,11 +1,13 @@
 package io.proptastic;
 
+import io.proptastic.core.Step;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * Everything a property says, behind one static import: {@code import static
@@ -50,6 +52,41 @@ public final class Proptastic {
   public static <A, B, C, D, E, F> Property6<A, B, C, D, E, F> forAll(
       Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Domain<E> e, Domain<F> f) {
     return new Property6<>(a, b, c, d, e, f);
+  }
+
+  /** A stateful test: runs of {@code steps}, every invariant checked after each step. */
+  public static <S> StatefulProperty<S> forAll(Steps<S> steps) {
+    return new StatefulProperty<>(steps.script());
+  }
+
+  // ---- stateful tests
+
+  /**
+   * Steps to take on a state, each try on a new one from {@code start}: {@code
+   * steps(Accounts::new)}, then {@code .step}, {@code .when} and {@code .invariant}.
+   */
+  public static <S> Steps<S> steps(Supplier<? extends S> start) {
+    return new Steps<>(start, false);
+  }
+
+  /**
+   * Steps as records: each step one value drawn from {@code steps}, such as {@code
+   * any(Operation.class)} for a sealed interface of records, taken by {@code apply}. A failure
+   * prints each record as source, and its pin replays them: {@code .example(new Deposit("alice",
+   * 1L), …)}. A precondition is the record's own: skip the step with {@code assume(…)} in {@code
+   * apply}.
+   */
+  public static <S, T> Steps<S> steps(
+      Supplier<? extends S> start, Domain<T> steps, Steps.Step1<S, T> apply) {
+    return new Steps<S>(start, true).step("step", steps, apply);
+  }
+
+  /**
+   * One step for {@code .example(…)} on a stateful test, by its name and its arguments: {@code
+   * step("deposit", "alice", 1L)}, as a failure's {@code pin it:} line writes it.
+   */
+  public static Step step(String name, Object... arguments) {
+    return new Step(name, java.util.Arrays.asList(arguments));
   }
 
   // ---- inside the check

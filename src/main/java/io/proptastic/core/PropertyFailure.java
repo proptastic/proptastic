@@ -60,14 +60,12 @@ public final class PropertyFailure extends AssertionFailedError {
    * when an agent reads it.
    */
   public static PropertyFailure of(
-      Throwable original, String report, String verdict, Counterexample counterexample) {
-    var said = original.getMessage();
-    @Nullable String lead;
-    if (original instanceof AssertionError) {
-      lead = said == null || said.isBlank() ? null : withoutLeadingBlankLines(said).stripTrailing();
-    } else {
-      lead =
-          original.getClass().getSimpleName() + (said == null ? "" : ": " + said.stripTrailing());
+      Throwable failed, String report, String verdict, Counterexample counterexample) {
+    // a step's own failure leads, with the line naming the step under it
+    var original = failed instanceof StepFailed step ? step.failure() : failed;
+    var lead = lead(original);
+    if (failed instanceof StepFailed step) {
+      lead = lead == null ? step.line() : lead + "\n" + step.line();
     }
     var message = lead == null ? report : lead + "\n\n" + report;
     if (Agent.on()) {
@@ -81,6 +79,18 @@ public final class PropertyFailure extends AssertionFailedError {
             : new PropertyFailure(message, original, counterexample, report);
     failure.setStackTrace(TestFrames.asTheTest(original.getStackTrace()));
     return failure;
+  }
+
+  /**
+   * What leads the message: an assertion's own message, or anything else's type and message, {@code
+   * NullPointerException: …}; none for an assertion that says nothing.
+   */
+  private static @Nullable String lead(Throwable original) {
+    var said = original.getMessage();
+    if (original instanceof AssertionError) {
+      return said == null || said.isBlank() ? null : withoutLeadingBlankLines(said).stripTrailing();
+    }
+    return original.getClass().getSimpleName() + (said == null ? "" : ": " + said.stripTrailing());
   }
 
   /**

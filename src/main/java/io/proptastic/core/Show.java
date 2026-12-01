@@ -32,6 +32,11 @@ import java.util.stream.Collectors;
 public final class Show {
   private static final Show ANYWHERE = new Show(Object.class);
 
+  /** Values as written anywhere, each type named from its top-level class. */
+  public static Show anywhere() {
+    return ANYWHERE;
+  }
+
   /** The test's top-level class, whose nested types go by their names inside it. */
   private final Class<?> home;
 
@@ -155,15 +160,14 @@ public final class Show {
   }
 
   private Node shown(Object value) {
+    if (value instanceof Step step) {
+      return new Call(step.name() + "(", step.arguments().stream().map(this::shown).toList(), ")");
+    }
     if (value instanceof List<?> || value instanceof Set<?>) {
       return new Call("[", ((Collection<?>) value).stream().map(this::shown).toList(), "]");
     }
     if (value instanceof Map<?, ?> map) {
-      var entries = new ArrayList<Node>();
-      map.forEach(
-          (key, entryValue) ->
-              entries.add(new Call(value(key) + "=", List.of(shown(entryValue)), "")));
-      return new Call("{", entries, "}");
+      return shownMap(map);
     }
     if (value instanceof Optional<?> optional) {
       return optional
@@ -180,6 +184,15 @@ public final class Show {
         plainNumber(value).or(() -> scalar(value)).orElseGet(() -> String.valueOf(value)));
   }
 
+  /** {@code {k=v, …}}, each value broken over lines as its own node. */
+  private Node shownMap(Map<?, ?> map) {
+    var entries = new ArrayList<Node>();
+    map.forEach(
+        (key, entryValue) ->
+            entries.add(new Call(value(key) + "=", List.of(shown(entryValue)), "")));
+    return new Call("{", entries, "}");
+  }
+
   /** A number as people write it, {@code 50} for {@code 50L}, {@code NaN}: none for the rest. */
   private static Optional<String> plainNumber(Object value) {
     if (value instanceof Integer || value instanceof Long) {
@@ -192,6 +205,9 @@ public final class Show {
   }
 
   private Optional<Node> spelled(Object value) {
+    if (value instanceof Step step) {
+      return spelledStep(step);
+    }
     if (value instanceof List<?> list) {
       return all(list).map(items -> new Call("List.of(", items, ")"));
     }
@@ -211,6 +227,18 @@ public final class Show {
           .map(items -> new Call("new " + constructor(record) + "(", items, ")"));
     }
     return scalar(value).map(Text::new);
+  }
+
+  /** {@code step("withdraw", "alice", 1L)}: a step as {@code .example(…)} pins it. */
+  private Optional<Node> spelledStep(Step step) {
+    return all(step.arguments())
+        .map(
+            items -> {
+              var named = new ArrayList<Node>();
+              named.add(new Text(quoted(step.name())));
+              named.addAll(items);
+              return new Call("step(", named, ")");
+            });
   }
 
   /** {@code Map.of(k1, v1, …)}, or {@code Map.ofEntries(…)} past the ten pairs Map.of takes. */
@@ -331,6 +359,25 @@ public final class Show {
     var out = new StringBuilder("\"");
     text.codePoints().forEach(point -> append(out, point));
     return out.append('"').toString();
+  }
+
+  /**
+   * {@code text} with what can't be seen escaped, as {@link #quoted} escapes it, but neither quoted
+   * nor its quotes and backslashes escaped: a value's own words, such as a state's {@code
+   * toString}, as it would print them.
+   */
+  public static String visible(String text) {
+    var out = new StringBuilder();
+    text.codePoints()
+        .forEach(
+            point -> {
+              if (point == '"' || point == '\\') {
+                out.appendCodePoint(point);
+              } else {
+                append(out, point);
+              }
+            });
+    return out.toString();
   }
 
   private static void append(StringBuilder out, int point) {

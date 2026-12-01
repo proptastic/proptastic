@@ -14,9 +14,11 @@
        own type (Domain<A>, Domain<B> → Property2<A, B>). Varargs would lose those types, and a
        record would change what a property reads like, so the DSL's public fluent classes
        (Proptastic and every PropertyN) are left out of ParameterNumber, whatever arities they
-       gain. Approved by Brian, 26 Nov 2026. Every other method is held to 4. -->
+       gain. Approved by Brian, 26 Nov 2026. Steps is the same: .step(name, d1, …, d6, body) and
+       each StepN.take take one parameter per argument, typed, as Brian approved stateful steps
+       with up to six domains (30 Nov 2026). Every other method is held to 4. -->
   <module name="SuppressionSingleFilter">
-    <property name="files" value="[/\\]io[/\\]proptastic[/\\](Proptastic|Property[0-9]+)\.java$"/>
+    <property name="files" value="[/\\]io[/\\]proptastic[/\\](Proptastic|Property[0-9]+|Steps)\.java$"/>
     <property name="checks" value="ParameterNumber"/>
   </module>
   <module name="TreeWalker">
