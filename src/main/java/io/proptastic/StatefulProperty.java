@@ -1,0 +1,31 @@
+package io.proptastic;
+
+/**
+ * A stateful test, from {@code forAll(steps)}: {@code .tries}, {@code .seed}, {@code .id} and
+ * {@code .example} as on any property, then {@code .check()}, whose check is the invariants and the
+ * steps' own assertions.
+ *
+ * @param <S> the state the steps are taken on
+ */
+public final class StatefulProperty<S> extends PropertyChain<StatefulProperty<S>> {
+  private final Script<S> script;
+
+  StatefulProperty(Script<S> script) {
+    super(script.runs());
+    this.script = script;
+  }
+
+  /**
+   * Steps to take, in order, before the random tries: each {@code step("deposit", "alice", 1L)}, or
+   * for record steps a record, as a failure's {@code pin it:} line gives them.
+   */
+  public StatefulProperty<S> example(Object... steps) {
+    return add(script.pinned(steps));
+  }
+
+  /** Runs it now: throws with the shrunk steps if an invariant breaks or a step fails. */
+  public void check() {
+    Property1.Check<Script.Run> run = script::play;
+    run(run, values -> script.play((Script.Run) values[0]));
+  }
+}

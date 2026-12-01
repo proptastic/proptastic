@@ -41,6 +41,10 @@
     { "word": "map", "on": "domain", "concept": "transform each value" },
     { "word": "filter", "on": "domain", "concept": "keep only the values that pass" },
     { "word": "flatMap", "on": "domain", "concept": "a dependent value: one value decides another's domain" },
+    { "word": "steps", "on": "function", "concept": "start a stateful test: the state each try starts from, then its steps; or steps as records, each a value of one domain taken by one function" },
+    { "word": "step", "on": "steps", "concept": "one step, by name, with a domain for each of its arguments and what it does with them; as a function, step(name, arguments…) pins one step for .example" },
+    { "word": "when", "on": "steps", "concept": "the precondition of the step before it: a step whose precondition doesn't hold is skipped, and the run goes on" },
+    { "word": "invariant", "on": "steps", "concept": "what holds at the start and after every step, by name, so a failure can say which broke" },
     { "word": "atLeast", "on": "bound", "concept": "lower bound, inclusive" },
     { "word": "atMost", "on": "bound", "concept": "upper bound, inclusive" },
     { "word": "greaterThan", "on": "bound", "concept": "lower bound, exclusive" },
@@ -53,7 +57,8 @@
   ],
   "types": [
     { "type": "Domain", "concept": "what produces values; every domain is one" },
-    { "type": "Source", "concept": "the handle a named domain draws from" }
+    { "type": "Source", "concept": "the handle a named domain draws from" },
+    { "type": "Steps", "concept": "a stateful test's steps, preconditions and invariants, run by forAll(steps).check()" }
   ],
   "notInV1": ["between", "above", "below", "ofSizeAtMost", "min", "max"],
   "decisions": [
@@ -87,7 +92,8 @@
     { "id": 26, "rule": "The fuzz runner exits 130 on Ctrl-C, 0 when the budget is reached with nothing found, and 1 on a counterexample. Glyphs and pills belong to it." },
     { "id": 27, "rule": "mutastic's parser reads the stacked form, and mutastic-rs reads proptastic's lines. A change to what a failure prints is one contract pull request, then its Rust one." },
     { "id": 30, "rule": "The counterexample line shows values for people: numbers as written (`50`, `-2147483648`, `NaN`), strings quoted and escaped. The pin line spells them as the language's source does (Java `50L`, `Integer.MIN_VALUE`, `Double.NaN`), so it compiles where it's pasted." },
-    { "id": 31, "rule": "With two or more draws, each value in the pin line follows a block comment naming its draw, so a reader needn't count positions: Java `.example(/* low */ 1, /* high */ 0L)`. The comment is valid source in each language, so the line still compiles." }
+    { "id": 31, "rule": "With two or more draws, each value in the pin line follows a block comment naming its draw, so a reader needn't count positions: Java `.example(/* low */ 1, /* high */ 0L)`. The comment is valid source in each language, so the line still compiles." },
+    { "id": 32, "rule": "A stateful test (decided by Brian, 30 Nov 2026) draws a run of steps, each a span of recorded choices: a flag for one more step, the pick of the step, then its arguments, at most 50 steps, so shrinking deletes steps and simplifies arguments as it does anything. A step whose precondition doesn't hold, or that rejects its arguments with `assume`, is skipped, its choices still read. Every invariant is checked at the start and after each step; the first to break, or step to fail, ends the run. A broken invariant is keyed on its name, so shrinking can't trade it for another; a step's own failure is that failure's bug. A failure leads with `invariant \"<name>\" broke after step N: <step>` (or `at the start`), or with the step's own failure and `step N failed: <step>` (`threw` for anything but an assertion) under it; then the header, `shrunk steps:` numbered, the state's own `toString` after the last step only when its type defines one, and `pin it:` replaying the steps: `step(name, arguments…)`, or the records for record steps. Each check after a step sees the step's name and arguments, so a check that the step is one a spec allows can be one more of them." }
   ],
   "manifest": {
     "schema": "proptastic.manifest/v1",

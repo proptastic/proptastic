@@ -11,7 +11,7 @@ import java.util.OptionalLong;
  * {@code .seed}. The typed parts, {@code .example} and {@code .check}, are on each arity's class.
  */
 public abstract sealed class PropertyChain<S extends PropertyChain<S>>
-    permits Property1, Property2, Property3, Property4, Property5, Property6 {
+    permits Property1, Property2, Property3, Property4, Property5, Property6, StatefulProperty {
   private final List<Domain<?>> draws;
   private final List<Runner.Example> examples = new ArrayList<>();
   private int tries = Settings.TRIES_BY_DEFAULT;
