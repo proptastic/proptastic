@@ -1,3 +1,5 @@
+books:              Error: Deadlock reached.
+books-ordered:      Model checking completed. No error has been found.
 check-then-execute: Error: Invariant Within is violated.
 lock:               Model checking completed. No error has been found.
 lock-crash:         Error: Temporal properties were violated.
