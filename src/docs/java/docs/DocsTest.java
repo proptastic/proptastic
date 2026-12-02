@@ -8,8 +8,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Settings;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.PrintStream;
 import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -31,29 +35,36 @@ import org.junit.jupiter.api.io.TempDir;
  * docs/src/content/docs marks a code block with an MDX comment just above it. {@code snippet: name}
  * is the code between {@code // snippet: name} and {@code // end snippet} in src/docs/java, or
  * several names, joined by a blank line. {@code output: class#method} is a failure: the method runs
- * with the seed the block's header shows, and must print the block exactly. When a change moves
- * either, run the property and paste what it prints.
+ * with the seed the block's header shows, and must print the block exactly. {@code passes:
+ * class#method} is what a property prints when it passes, the line saying what it checked: the
+ * method runs with seed {@code 0x5eed} and must pass, printing the block exactly. When a change
+ * moves any of them, run the property and paste what it prints.
  *
  * <p>sample-frameworks holds a build for each test framework, which only its own build tool can
- * run. Its snippets are marked the same way, with {@code <!-- snippet: name -->} in a pom. {@code
- * capture: path} is a file there that scripts/frameworks.sh writes from a real run, such as {@code
- * junit5/gradle.txt}: the block must be the file.
+ * run. Its snippets are marked the same way, with {@code <!-- snippet: name -->} in a pom, and the
+ * walkthrough's TLA+ spec and Lean model with {@code \* snippet: name} and {@code -- snippet:
+ * name}. {@code capture: path} is a file, named from the repository's root, that a real run wrote:
+ * scripts/frameworks.sh, such as {@code sample-frameworks/junit5/gradle.txt}, or TLC, such as
+ * {@code src/docs/tla/designs/lock.txt}. The block must be the file.
  */
 class DocsTest {
   private static final Pattern BLOCK =
       Pattern.compile(
-          "\\{/\\* (?<kind>snippet|output|capture): (?<names>[^*]+?) \\*/}\\n"
+          "\\{/\\* (?<kind>snippet|output|passes|capture): (?<names>[^*]+?) \\*/}\\n"
               + "```(?<language>\\w*)[^\\n]*\\n(?<body>.*?)```",
           Pattern.DOTALL);
 
   private static final Pattern REGION =
       Pattern.compile(
-          "^[ \\t]*(?://|<!--) snippet: (?<name>\\S+)(?: -->)?\\n(?<body>.*?)"
-              + "^[ \\t]*(?://|<!--) end snippet(?: -->)?$",
+          "^[ \\t]*(?<marker>//|<!--|--|\\\\\\*) snippet: (?<name>\\S+)(?: -->)?\\n(?<body>.*?)"
+              + "^[ \\t]*\\k<marker> end snippet(?: -->)?$",
           Pattern.MULTILINE | Pattern.DOTALL);
 
   /** The directories a build writes, whose files are no page's source. */
-  private static final Set<String> BUILT = Set.of("build", "target", ".gradle", ".kotlin");
+  private static final Set<String> BUILT = Set.of("build", "target", ".gradle", ".kotlin", ".lake");
+
+  /** The seed a pass shown on a page runs with, so its counts are the same run after run. */
+  private static final String PASSES_WITH = "0x5eed";
 
   private static final Pattern SEED = Pattern.compile("\\(seed (?<seed>0x[0-9a-f]+)\\)");
 
@@ -102,30 +113,62 @@ class DocsTest {
   }
 
   @Test
+  void everyPassShownIsWhatTheBuildPrints() throws IOException, ReflectiveOperationException {
+    var blocks = blocks("passes");
+    assertFalse(blocks.isEmpty(), "no page marks a pass");
+    System.setProperty(Settings.SEED, PASSES_WITH);
+    for (var block : blocks) {
+      assertEquals(block.body().stripTrailing(), passed(block.names()), "the page's pass");
+    }
+  }
+
+  @Test
   void everyCaptureShownIsWhatARunPrinted() throws IOException {
     var blocks = blocks("capture");
     assertFalse(blocks.isEmpty(), "no page marks a capture");
     for (var block : blocks) {
-      var file = setting("docs.samples").resolve(block.names());
+      var file = setting("docs.root").resolve(block.names());
       assertEquals(Files.readString(file), block.body(), "the page's capture of " + block.names());
     }
   }
 
   /** What the property {@code class#method} prints when it fails. */
   private static String printed(String property) throws ReflectiveOperationException {
+    var test = instance(property);
+    var thrown =
+        assertThrows(InvocationTargetException.class, () -> test.method().invoke(test.instance()));
+    var failure = assertInstanceOf(PropertyFailure.class, thrown.getCause());
+    // These run under this build's docsTest task, and a rerun line names the task that ran it; a
+    // reader's own runs under test, as the page shows.
+    return Objects.requireNonNull(failure.getMessage())
+        .replace(" ./gradlew docsTest --tests ", " ./gradlew test --tests ");
+  }
+
+  /** What the property {@code class#method} prints when it passes. */
+  private static String passed(String property) throws ReflectiveOperationException {
+    var test = instance(property);
+    var printed = new ByteArrayOutputStream();
+    var out = System.out;
+    System.setOut(new PrintStream(printed, true, StandardCharsets.UTF_8));
+    try {
+      test.method().invoke(test.instance());
+    } finally {
+      System.setOut(out);
+    }
+    return printed.toString(StandardCharsets.UTF_8).stripTrailing();
+  }
+
+  /** A test class's method, and an instance of the class to call it on. */
+  private record Instance(Object instance, Method method) {}
+
+  private static Instance instance(String property) throws ReflectiveOperationException {
     var parts = property.split("#", 2);
     var type = Class.forName(parts[0]);
     var method = type.getDeclaredMethod(parts[1]);
     var constructor = type.getDeclaredConstructor();
     constructor.setAccessible(true);
     method.setAccessible(true);
-    var test = constructor.newInstance();
-    var thrown = assertThrows(InvocationTargetException.class, () -> method.invoke(test));
-    var failure = assertInstanceOf(PropertyFailure.class, thrown.getCause());
-    // These run under this build's docsTest task, and a rerun line names the task that ran it; a
-    // reader's own runs under test, as the page shows.
-    return Objects.requireNonNull(failure.getMessage())
-        .replace(" ./gradlew docsTest --tests ", " ./gradlew test --tests ");
+    return new Instance(constructor.newInstance(), method);
   }
 
   /** A marked block on a page: its kind, the names after the kind, and the text inside. */
@@ -146,13 +189,16 @@ class DocsTest {
   }
 
   /**
-   * Each snippet in src/docs/java and sample-frameworks by name, its lines moved left as far as
-   * they all go.
+   * Each snippet in src/docs/java, sample-frameworks and the walkthrough's TLA+ spec and Lean model
+   * by name, its lines moved left as far as they all go.
    */
   private static Map<String, String> regions() throws IOException {
     var sources = new ArrayList<>(files(setting("docs.source"), ".java"));
     for (var extension : List.of(".java", ".kt", ".kts", ".groovy", ".xml")) {
       sources.addAll(files(setting("docs.samples"), extension));
+    }
+    for (var extension : List.of(".tla", ".cfg", ".lean")) {
+      sources.addAll(files(setting("docs.models"), extension));
     }
     var regions = new HashMap<String, String>();
     for (var source : sources) {

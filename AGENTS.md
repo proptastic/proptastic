@@ -38,6 +38,14 @@ code block or failure output drifts from that code. The Settings page is generat
 never as a `System.getProperty` of its own, so it gets its environment variable and its line on
 the page.
 
+The guide "From design to code" shows a TLA+ spec (`src/docs/tla`) and Lean proofs
+(`src/docs/lean`), and `check` runs both, each only when its sources change. TLC is fetched by the
+build, pinned by checksum; `tlcDesigns` checks each design's config, and `check` fails until
+`src/docs/tla/designs/*.txt` is what TLC found (copy `build/tlc-designs/*.txt` over it and read the
+diff). Lean needs [elan](https://lean-lang.org/install), so `lake` is on the PATH: it installs the
+Lean `lean-toolchain` names, and `leanModel` runs `lake build`, which checks every proof and builds
+the model the guide's property follows. CI pins the same Lean by checksum and caches the build.
+
 The library is built for JDK 17, the oldest a project using it can have, and its tests run on 17.
 It's compiled on 25 with `--release 17`, because Error Prone needs 21 or later; Gradle runs on 25
 too (`gradle/gradle-daemon-jvm.properties`). Gradle downloads both JDKs.
