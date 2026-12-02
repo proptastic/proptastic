@@ -1,4 +1,5 @@
 -------------------------------- MODULE Books --------------------------------
+\* version: 1
 \* Two books, each behind its own lock, and two workers moving shares between
 \* them in opposite directions: the inherited desk's move, one lock at a time.
 EXTENDS Naturals

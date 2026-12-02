@@ -175,17 +175,17 @@ State 1: <Initial predicate>
 /\ position = 80
 /\ status = (A :> "new" @@ B :> "new")
 
-State 2: <Check line 11, col 3 to line 14, col 23 of module CheckThenExecute>
+State 2: <Check line 12, col 3 to line 15, col 23 of module CheckThenExecute>
 /\ status = (A :> "approved" @@ B :> "new")
 
-State 3: <Check line 11, col 3 to line 14, col 23 of module CheckThenExecute>
+State 3: <Check line 12, col 3 to line 15, col 23 of module CheckThenExecute>
 /\ status = (A :> "approved" @@ B :> "approved")
 
-State 4: <Execute line 17, col 3 to line 19, col 44 of module CheckThenExecute>
+State 4: <Execute line 18, col 3 to line 20, col 44 of module CheckThenExecute>
 /\ position = 95
 /\ status = (A :> "done" @@ B :> "approved")
 
-State 5: <Execute line 17, col 3 to line 19, col 44 of module CheckThenExecute>
+State 5: <Execute line 18, col 3 to line 20, col 44 of module CheckThenExecute>
 /\ position = 110
 /\ status = (A :> "done" @@ B :> "done")
 
@@ -266,11 +266,11 @@ State 1: <Initial predicate>
 /\ lock = "free"
 /\ status = (A :> "new" @@ B :> "new")
 
-State 2: <Acquire line 13, col 3 to line 17, col 23 of module Lock>
+State 2: <Acquire line 14, col 3 to line 18, col 23 of module Lock>
 /\ lock = A
 /\ status = (A :> "locked" @@ B :> "new")
 
-State 3: <Crash line 29, col 3 to line 32, col 33 of module Lock>
+State 3: <Crash line 30, col 3 to line 33, col 33 of module Lock>
 /\ status = (A :> "crashed" @@ B :> "new")
 
 State 4: Stuttering
@@ -366,14 +366,14 @@ State 1: <Initial predicate>
 /\ reserved = 0
 /\ status = (A :> "new" @@ B :> "new")
 
-State 2: <Reserve line 18, col 3 to line 24, col 23 of module Reserve>
+State 2: <Reserve line 19, col 3 to line 25, col 23 of module Reserve>
 /\ reserved = 15
 /\ status = (A :> "approved" @@ B :> "new")
 
-State 3: <Crash line 37, col 3 to line 40, col 37 of module Reserve>
+State 3: <Crash line 38, col 3 to line 41, col 37 of module Reserve>
 /\ status = (A :> "crashed" @@ B :> "new")
 
-State 4: <Reserve line 18, col 3 to line 24, col 23 of module Reserve>
+State 4: <Reserve line 19, col 3 to line 25, col 23 of module Reserve>
 /\ status = (A :> "crashed" @@ B :> "rejected")
 
 State 5: Stuttering
@@ -771,7 +771,7 @@ It passes, and says what it covered:
 
 {/* passes: spec.DeskFollowsTheSpecTest#theDeskFollowsTheSpec */}
 ```text
-followed spec Reserve sha256:a125e337 on 100 runs (TLC: 154 states, 50 of 204 edges reached) · actions Reserve 121 · Execute 18 · Crash 17 · Expire 6 · left the model 0%
+followed spec Reserve 1 on 100 runs (TLC: 154 states, 50 of 204 edges reached) · actions Reserve 121 · Execute 18 · Crash 17 · Expire 6 · left the model 0%
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
 ```
 
@@ -816,7 +816,7 @@ void aCheckThenExecuteDeskDoesnt() {
 
 {/* output: spec.DeskFollowsTheSpecTest#aCheckThenExecuteDeskDoesnt */}
 ```text
-does not follow spec Reserve sha256:a125e337 (TLA+)
+does not follow spec Reserve 1 (TLA+)
 step 2 is not one spec Reserve allows: reserve("B")
   allowed position = 80, reserved = 15, status = {A=approved, B=rejected, C=new}
   did     position = 80, reserved = 30, status = {A=approved, B=approved, C=new}

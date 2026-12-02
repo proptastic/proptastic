@@ -1,4 +1,5 @@
 ---------------------------- MODULE SingleWriter ----------------------------
+\* version: 1
 \* A single writer takes orders from a queue, one at a time.
 EXTENDS Desk, Sequences
 

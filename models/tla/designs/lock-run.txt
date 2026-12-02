@@ -5,20 +5,20 @@ State 1: <Initial predicate>
 /\ lock = "free"
 /\ status = (A :> "new" @@ B :> "new")
 
-State 2: <Acquire line 13, col 3 to line 17, col 23 of module Lock>
+State 2: <Acquire line 14, col 3 to line 18, col 23 of module Lock>
 /\ lock = A
 /\ status = (A :> "locked" @@ B :> "new")
 
-State 3: <Decide line 20, col 3 to line 26, col 19 of module Lock>
+State 3: <Decide line 21, col 3 to line 27, col 19 of module Lock>
 /\ position = 95
 /\ lock = "free"
 /\ status = (A :> "done" @@ B :> "new")
 
-State 4: <Acquire line 13, col 3 to line 17, col 23 of module Lock>
+State 4: <Acquire line 14, col 3 to line 18, col 23 of module Lock>
 /\ lock = B
 /\ status = (A :> "done" @@ B :> "locked")
 
-State 5: <Decide line 20, col 3 to line 26, col 19 of module Lock>
+State 5: <Decide line 21, col 3 to line 27, col 19 of module Lock>
 /\ position = 95
 /\ lock = "free"
 /\ status = (A :> "done" @@ B :> "rejected")

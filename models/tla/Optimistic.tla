@@ -1,4 +1,5 @@
 ----------------------------- MODULE Optimistic -----------------------------
+\* version: 1
 \* Optimistic retries: check against the version read, commit only if it
 \* hasn't moved since, and read again if it has.
 EXTENDS Desk

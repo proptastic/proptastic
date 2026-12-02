@@ -3,7 +3,7 @@ title: Stateful testing
 description: Test something you call many times, a bank or a cache, by its steps in any order, with what holds after every one, and get the fewest steps that break it.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
+import { Aside, TabItem, Tabs } from '@astrojs/starlight/components';
 
 A property draws one input and checks one thing. Much code is a thing you call many times: a bank,
 a cache, a queue. Its bugs are in the order of the calls. A stateful test names the *steps* that can
@@ -54,21 +54,24 @@ The model is usually a few lines written by hand, here a map of what each balanc
 {/* snippet: stateful-accounts */}
 ```java
 /** The bank under test, and what each balance should be. */
-final class Accounts {
+final class Accounts implements Banking {
   final LeakyBank bank = new LeakyBank();
   final Ledger model = new Ledger();
 
-  void deposit(String to, long amount) {
+  @Override
+  public void deposit(String to, long amount) {
     bank.deposit(to, amount);
     model.deposit(to, amount);
   }
 
-  void withdraw(String from, long amount) {
+  @Override
+  public void withdraw(String from, long amount) {
     bank.withdraw(from, amount);
     model.withdraw(from, amount);
   }
 
-  void transfer(String from, String to, long amount) {
+  @Override
+  public void transfer(String from, String to, long amount) {
     bank.transfer(from, to, amount);
     model.transfer(from, to, amount);
   }
@@ -99,6 +102,8 @@ final class Accounts {
 The `Ledger` deposits, withdraws and transfers as a correct bank would, and `Accounts` does each
 on the bank and its model alike, so a step is one call. A `toString` of the state's own is
 optional: when the state's class defines one, a failure prints it after the step that broke it.
+It implements `Banking`, an interface of the three steps; the steps below don't need it, and
+[Steps from an interface](#steps-from-an-interface) shows what it gives.
 
 ## The steps, and what holds after every one
 
@@ -196,7 +201,8 @@ saying `failed on example 1 of 1`.
 
 <Aside>
 A step is named by a string, so renaming a step breaks its pins at run time, with an error naming
-the step, not at compile time. Record steps, below, pin as records, which the compiler checks.
+the step, not at compile time. Record steps and steps from an interface, below, pin in code the
+compiler checks.
 </Aside>
 
 ## Preconditions on a step's arguments
@@ -288,6 +294,137 @@ everyOperationKeepsTheBooks failed after 19 tries (seed 0x5eed)
   rerun:
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'OperationsTest.everyOperationKeepsTheBooks'
 ```
+
+## Steps from an interface
+
+Written by hand, a step's name is a string beside the method it calls: `.step("deposit", …,
+Accounts::deposit)`. Nothing holds the two together. Rename the method and the step keeps its old
+name; give it another argument and the domains no longer line up, which you find out when the test
+runs. The pins have the same gap: `step("deposit", "alice", 1L)` is checked when it's replayed,
+not when it's compiled.
+
+When the steps are a fixed set of calls on the state, say so once, as an interface, and mark it
+`@StepBuilder`. Each abstract method is a step, named by the method:
+
+{/* snippet: stateful-banking */}
+```java
+/** The steps a bank takes: each method is one, named as it is. */
+@StepBuilder
+interface Banking {
+  void deposit(String to, long amount);
+
+  void withdraw(String from, long amount);
+
+  void transfer(String from, String to, long amount);
+}
+```
+
+proptastic's annotation processor writes two classes beside it as the test code compiles.
+`BankingSteps` is the steps, with a method for each, its domains typed by the method's parameters.
+`.when` and `.invariant` work as on any steps:
+
+{/* snippet: stateful-built */}
+```java
+static BankingSteps<Accounts> theBank() {
+  return BankingSteps.steps(Accounts::new)
+      .deposit(people(), amounts())
+      .withdraw(people(), amounts())
+      .transfer(people(), people(), amounts())
+      .when(accounts -> accounts.bank.total() > 0)
+      .invariant("money is conserved", Accounts::moneyIsConserved)
+      .invariant("no balance goes below zero", Accounts::noneBelowZero);
+}
+```
+
+`BankingStep` is one step, for a pin, and a failure's `pin it:` line now writes it. The run is the
+one the hand-written steps found, as the steps and their domains are the same:
+
+{/* output: stateful.BuiltStepsTest#theBankKeepsItsBooks */}
+```text
+invariant "money is conserved" broke after step 3: withdraw("alice", 1)
+
+theBankKeepsItsBooks failed after 5 tries (seed 0x5eed)
+  shrunk steps:
+    1. deposit("alice", 1)
+    2. transfer("alice", "bob", 1)
+    3. withdraw("alice", 1)    ← alice = -1, bob = 1
+  pin it:
+    .example(
+        BankingStep.deposit("alice", 1L),
+        BankingStep.transfer("alice", "bob", 1L),
+        BankingStep.withdraw("alice", 1L))
+  rerun:
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'BuiltStepsTest.theBankKeepsItsBooks'
+```
+
+{/* snippet: stateful-built-pinned */}
+```java
+@Test
+@Tag("failing")
+void theBankKeepsItsBooksPinned() {
+  forAll(theBank())
+      .example(
+          BankingStep.deposit("alice", 1L),
+          BankingStep.transfer("alice", "bob", 1L),
+          BankingStep.withdraw("alice", 1L))
+      .tries(0)
+      .check();
+}
+```
+
+Rename `deposit` in the interface and `.deposit(…)` and `BankingStep.deposit(…)` stop compiling,
+each at the line that uses it. Change its arguments and the domains and pins that no longer fit
+are compile errors too.
+
+The processor runs only when proptastic is on the annotation processor path, as well as the test
+classpath:
+
+<Tabs syncKey="build">
+<TabItem label="Gradle">
+
+```kotlin
+dependencies {
+    testImplementation("io.proptastic:proptastic:0.1.0")
+    testAnnotationProcessor("io.proptastic:proptastic:0.1.0")
+}
+```
+
+</TabItem>
+<TabItem label="Maven">
+
+```xml
+<plugin>
+  <artifactId>maven-compiler-plugin</artifactId>
+  <configuration>
+    <annotationProcessorPaths>
+      <path>
+        <groupId>io.proptastic</groupId>
+        <artifactId>proptastic</artifactId>
+        <version>0.1.0</version>
+      </path>
+    </annotationProcessorPaths>
+  </configuration>
+</plugin>
+```
+
+</TabItem>
+</Tabs>
+
+A build that compiles with `-Xlint:all -Werror` also needs `-Xlint:-processing`: once any
+processor runs, javac warns of every annotation none of them claims, JUnit's `@Test` included.
+
+### Which to use
+
+Both run on the same engine, draw and shrink the same way, and can be mixed: a hand-written
+`.step(…)` can follow the generated ones. Generated steps are not required.
+
+- **Write the steps by hand** when a step isn't one call: it draws its arguments with a precondition
+  of its own (`assume(…)`), calls several things, or exists only in the test. It's also the form
+  with no build setup.
+- **Generate them** when the steps are the state's own methods and you'd rather the compiler kept
+  the names, the arguments and the pins in step with them. The interface is also a list of what the
+  test can do, in one place.
+- **Use records** when the operations already exist as records, as data your code passes around.
 
 ## How a run shrinks
 

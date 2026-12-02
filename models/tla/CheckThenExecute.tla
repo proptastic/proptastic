@@ -1,4 +1,5 @@
 --------------------------- MODULE CheckThenExecute ---------------------------
+\* version: 1
 \* Check an order against the position, and execute it later.
 EXTENDS Desk
 

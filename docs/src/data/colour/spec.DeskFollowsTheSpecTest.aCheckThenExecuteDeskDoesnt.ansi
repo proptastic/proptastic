@@ -1,4 +1,4 @@
-[1;31mdoes not follow[0m spec [1mReserve[0m [36msha256:a125e337[0m (TLA+)
+[1;31mdoes not follow[0m spec [1mReserve[0m [36m1[0m (TLA+)
 step 2 is not one spec Reserve allows: reserve("B")
   [2mallowed[0m position = 80, reserved = 15, status = {A=approved, B=rejected, C=new}
   [2mdid[0m     position = 80, reserved = 30, status = {A=approved, B=approved, C=new}
