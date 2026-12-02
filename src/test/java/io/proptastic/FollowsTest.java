@@ -15,6 +15,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.TreeMap;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -171,5 +173,35 @@ class FollowsTest {
     assertEquals(Map.of("left", 1L, "right", "x"), Json.plain(new Pair(1, "x")));
     assertEquals(2.5, Json.read("2.5"));
     assertThrows(IllegalArgumentException.class, () -> Json.read("{"));
+  }
+
+  /** A sum type, as a sealed interface of records. */
+  sealed interface Move permits Deposit, Withdraw {}
+
+  record Deposit(long amount) implements Move {}
+
+  record Withdraw(long amount) implements Move {}
+
+  enum Side {
+    BUY
+  }
+
+  /** What decision 33 pins of a model's JSON, so two editions that follow one model agree. */
+  @Test
+  void theContractPinsTheModelsJson() {
+    // a sum type's value is its variant's object, untagged
+    assertEquals(Map.of("amount", 5L), Json.plain(new Deposit(5)));
+    assertEquals(Json.plain(new Deposit(5)), Json.plain(new Withdraw(5)));
+    // an optional value is its value, or null
+    assertEquals(5L, Json.plain(Optional.of(5)));
+    assertEquals(null, Json.plain(Optional.empty()));
+    // a map's keys are strings: numbers in decimal, enums by name
+    var keyed = new TreeMap<Object, Object>(Map.of(1, "a"));
+    assertEquals(Map.of("1", "a"), Json.plain(keyed));
+    assertEquals(Map.of("BUY", 1L), Json.plain(Map.of(Side.BUY, 1)));
+    // whole numbers are exact to 64 bits, past a double's 2^53
+    assertEquals(9_007_199_254_740_993L, Json.read("9007199254740993"));
+    assertEquals(Long.MIN_VALUE, Json.plain(Long.MIN_VALUE));
+    assertThrows(NumberFormatException.class, () -> Json.read("9223372036854775808"));
   }
 }

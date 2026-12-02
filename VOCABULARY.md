@@ -103,6 +103,17 @@ path is looked for there, in every edition (decision 36).
   its own name beside it is followed, so TLC checks it and dumps `<Name>.dot`; a Lake project in
   `models/lean` is built.
 
+## A model's JSON (decision 33)
+
+A model is followed from any edition, so each writes the try's values and reads the answers the same way, pinned as Java writes them:
+
+- **Numbers:** whole numbers are one type, exact to signed 64 bits, so a model prints every digit; others are 64-bit floating point.
+- **Records and structs** are objects of their components; an enum without data is its name.
+- **A sum type** (a sealed interface's records, a Rust enum carrying data) is its variant's own object, untagged.
+- **An optional value** is its value, or `null`.
+- **Lists, sets and tuples** are arrays, in order.
+- **A map** is an object, its keys strings: a number in decimal, an enum by name.
+
 ## Bounds (decided by Brian, 24 Nov 2026)
 
 | Bound | Word | Meaning |
