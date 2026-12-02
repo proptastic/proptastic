@@ -359,4 +359,61 @@ class ThreadsTest {
     assertThrows(UnsupportedOperationException.class, () -> lock("account").newCondition());
     record("heard by nobody");
   }
+
+  /** Steps as a step builder generates them: pinned by {@code pins}'s static methods. */
+  private static <S> Steps<S> generated(java.util.function.Supplier<S> start, String pins) {
+    return new Steps<>(start, pins);
+  }
+
+  @Test
+  void aDeadlockOfGeneratedStepsPinsThemTyped() {
+    var books = elements("London", "NewYork");
+    var message =
+        failureOf(
+            () ->
+                forAll(generated(Books::new, "BooksStep").step("move", books, books, Books::move))
+                    .threads(2)
+                    .seed(1)
+                    .tries(50)
+                    .check());
+    assertTrue(message.startsWith("deadlock: "), message);
+    assertTrue(message.contains("thread(BooksStep.move(\"London\", \"NewYork\"))"), message);
+    assertTrue(message.contains("thread(BooksStep.move(\"NewYork\", \"London\"))"), message);
+  }
+
+  @Test
+  void answersThatFitNoOrderPinGeneratedStepsTyped() {
+    var message =
+        failureOf(
+            () ->
+                forAll(
+                        generated(() -> new Account(100, lock("account")), "AccountStep")
+                            .step(
+                                "withdraw",
+                                longs().atLeast(1).atMost(100),
+                                (account, amount) -> record(account.withdrawInTwo(amount))))
+                    .threads(2)
+                    .seed(1)
+                    .tries(30)
+                    .check());
+    assertTrue(message.startsWith("no order of the threads' steps"), message);
+    assertTrue(message.contains("thread(AccountStep.withdraw("), message);
+    assertFalse(message.contains("step(\"withdraw\""), message);
+  }
+
+  @Test
+  void aBrokenInvariantPinsGeneratedStepsTyped() {
+    var message =
+        failureOf(
+            () ->
+                forAll(
+                        generated(Count::new, "CountStep")
+                            .step("increment", Count::increment)
+                            .invariant("counts every increment", count -> count.value != 1))
+                    .threads(2)
+                    .seed(1)
+                    .check());
+    assertTrue(message.startsWith("invariant \"counts every increment\" broke"), message);
+    assertTrue(message.contains("thread(CountStep.increment())"), message);
+  }
 }
