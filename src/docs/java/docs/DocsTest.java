@@ -37,8 +37,9 @@ import org.junit.jupiter.api.io.TempDir;
  * several names, joined by a blank line. {@code output: class#method} is a failure: the method runs
  * with the seed the block's header shows, and must print the block exactly. {@code passes:
  * class#method} is what a property prints when it passes, the line saying what it checked: the
- * method runs with seed {@code 0x5eed} and must pass, printing the block exactly. When a change
- * moves any of them, run the property and paste what it prints.
+ * method runs with seed {@code 0x5eed} and must pass, printing the block exactly. {@code fails:
+ * class#method} is a plain test that fails, such as one that forces a deadlock: the block is the
+ * message it fails with. When a change moves any of them, run the test and paste what it prints.
  *
  * <p>sample-frameworks holds a build for each test framework, which only its own build tool can
  * run. Its snippets are marked the same way, with {@code <!-- snippet: name -->} in a pom, and the
@@ -50,7 +51,7 @@ import org.junit.jupiter.api.io.TempDir;
 class DocsTest {
   private static final Pattern BLOCK =
       Pattern.compile(
-          "\\{/\\* (?<kind>snippet|output|passes|capture): (?<names>[^*]+?) \\*/}\\n"
+          "\\{/\\* (?<kind>snippet|output|passes|fails|capture): (?<names>[^*]+?) \\*/}\\n"
               + "```(?<language>\\w*)[^\\n]*\\n(?<body>.*?)```",
           Pattern.DOTALL);
 
@@ -138,7 +139,7 @@ class DocsTest {
   @Test
   void outputsWiderThanThePageAreListed() throws IOException {
     var wide = new ArrayList<String>();
-    for (var kind : List.of("output", "passes", "capture")) {
+    for (var kind : List.of("output", "passes", "fails", "capture")) {
       for (var block : blocks(kind)) {
         block
             .body()
@@ -178,6 +179,21 @@ class DocsTest {
     System.setProperty(Settings.SEED, PASSES_WITH);
     for (var block : blocks) {
       assertEquals(block.body().stripTrailing(), passed(block.names()), "the page's pass");
+    }
+  }
+
+  @Test
+  void everyTestFailureShownIsWhatItThrows() throws ReflectiveOperationException, IOException {
+    var blocks = blocks("fails");
+    assertFalse(blocks.isEmpty(), "no page marks a test that fails");
+    for (var block : blocks) {
+      var test = instance(block.names());
+      var thrown =
+          assertThrows(
+              InvocationTargetException.class, () -> test.method().invoke(test.instance()));
+      var cause = Objects.requireNonNull(thrown.getCause(), block.names());
+      var message = String.valueOf(cause.getMessage());
+      assertEquals(block.body().stripTrailing(), message, "the page's test failure");
     }
   }
 
