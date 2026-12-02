@@ -10,8 +10,10 @@ import tlaplus from './src/grammars/tlaplus-grammar.json' with { type: 'json' };
 import pluscal from './src/grammars/pluscal-grammar.json' with { type: 'json' };
 import tlcConfig from './src/grammars/cfg-grammar.json' with { type: 'json' };
 
+// The TLA+ grammar matches only inside a `---- MODULE … ----` block, and a page shows parts of a
+// module, so its top level takes the patterns a module's body has (which still match a module).
 const grammars = [
-  { ...tlaplus, name: 'tla', aliases: ['tlaplus'] },
+  { ...tlaplus, name: 'tla', aliases: ['tlaplus'], patterns: tlaplus.repository.module.patterns },
   { ...pluscal, name: 'pluscal' },
   { ...tlcConfig, name: 'tlc-cfg' },
 ];
