@@ -12,7 +12,7 @@ class KeepTheFixTest {
   // snippet: keep-the-fix
   @Test
   void theFixKeepsTheRaceOut() {
-    var steps = theDesk(() -> new ReservationDesk(80, 15, 100));
+    var steps = theDesk(clock -> new ReservationDesk(80, 15, 100, clock));
     var race = forAll(steps).example(step("reserve", "A"), step("reserve", "B"));
     race.follows(reserveSpec());
   }
