@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.proptastic.core.Json;
 import io.proptastic.core.PropertyFailure;
+import io.proptastic.core.Setting;
 import io.proptastic.core.Settings;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
@@ -74,6 +75,32 @@ class FollowsTest {
             "(?s)followed model Desk.reserve on 100 tries \\(command; proved reserve_keeps_within\\)"
                 + " · outcomes approved \\d+ · rejected \\d+\\n"),
         said);
+  }
+
+  @Test
+  void aLeanModelNamedWithoutAPathIsTheProgramLakeBuiltWhereModelsGo() {
+    System.setProperty(Setting.MODELS.property(), dir.resolve("models").toString());
+    try {
+      var unbuilt =
+          assertThrows(
+              IllegalStateException.class,
+              () -> desks().follows(lean("TradingDesk"), (held, quantity, slack) -> true));
+      var lean = dir.resolve("models").resolve("lean");
+      assertEquals(
+          "couldn't start the model %s: run `lake build` in %s"
+              .formatted(lean.resolve(".lake/build/bin/trading-desk"), lean),
+          unbuilt.getMessage());
+    } finally {
+      System.clearProperty(Setting.MODELS.property());
+    }
+  }
+
+  @Test
+  void aModelsProgramIsItsNameInLowerCaseWithHyphens() {
+    assertEquals("trading", Model.executableFor("Trading"));
+    assertEquals("trading-desk", Model.executableFor("TradingDesk"));
+    assertEquals("desk2-model", Model.executableFor("Desk2Model"));
+    assertEquals("trading-model", Model.executableFor("trading-model"));
   }
 
   @Test

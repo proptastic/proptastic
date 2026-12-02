@@ -53,8 +53,8 @@ public final class Followed {
 
   /**
    * Writes {@code <Module>Followed.tla} and {@code .cfg} into a directory: {@code Followed
-   * Trading.tla follows.cfg build/tlc}. TLC finds the spec it extends with {@code
-   * -DTLA-Library=<the spec's directory>}.
+   * models/tla/Reserve.tla models/tla/Reserve.cfg build/tlc}. TLC finds the spec it extends with
+   * {@code -DTLA-Library=<the spec's directory>}.
    */
   public static void main(String[] arguments) throws IOException {
     if (arguments.length != 3) {

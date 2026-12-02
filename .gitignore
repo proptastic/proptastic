@@ -16,4 +16,4 @@ docs/node_modules/
 docs/dist/
 docs/.astro/
 # The walkthrough's Lean model, as Lake builds it.
-src/docs/lean/.lake/
+models/lean/.lake/

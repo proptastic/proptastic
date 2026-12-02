@@ -36,7 +36,7 @@ This guide builds the desk four times over, one tool per question:
 | Would the tests notice if the Java were wrong? | mutastic |
 
 <Aside title="Every block on this page is checked">
-The specs, proofs and Java are in proptastic's repository (`src/docs/tla`, `src/docs/lean`,
+The specs, proofs and Java are in proptastic's repository (`models/tla`, `models/lean`,
 `src/docs/java`), and its build checks this page against them: each block of TLA+, Lean and Java
 below is the file, and each output is what the tool printed. TLA+ tools 1.7.4 (TLC 2.19), Lean 4.36.0 with no libraries,
 and proptastic as built from the repository.
@@ -162,12 +162,12 @@ TLC's verdict, and the run it found. TLC prints only the variables each step cha
 last state in full:
 
 <Timeline
-  trace="src/docs/tla/designs/check-then-execute.txt"
+  trace="models/tla/designs/check-then-execute.txt"
   limit={100}
   caption="Check then execute: A and B are both approved at 80, then both execute, and the position ends at 110."
 />
 
-{/* capture: src/docs/tla/designs/check-then-execute.txt */}
+{/* capture: models/tla/designs/check-then-execute.txt */}
 ```text
 Error: Invariant Within is violated.
 Error: The behavior up to this point is:
@@ -232,7 +232,7 @@ lock stops, and never lets it go. It happens only when the config sets `Crashes`
 Here is a run TLC found of the lock at work, A then B:
 
 <Timeline
-  trace="src/docs/tla/designs/lock-run.txt"
+  trace="models/tla/designs/lock-run.txt"
   limit={100}
   caption="A lock: A takes the lock and executes, then B takes it and is rejected at 95."
 />
@@ -246,12 +246,12 @@ No. A crashed worker never lets the lock go, so the other order waits for ever.
 </details>
 
 <Timeline
-  trace="src/docs/tla/designs/lock-crash.txt"
+  trace="models/tla/designs/lock-crash.txt"
   limit={100}
   caption="A lock with a crash: B takes the lock and crashes; A waits for ever."
 />
 
-{/* capture: src/docs/tla/designs/lock-crash.txt */}
+{/* capture: models/tla/designs/lock-crash.txt */}
 ```text
 Error: Temporal properties were violated.
 
@@ -343,12 +343,12 @@ Accounted ==
 Without leases, a crash leaves the 15 reserved for ever:
 
 <Timeline
-  trace="src/docs/tla/designs/reserve-crash.txt"
+  trace="models/tla/designs/reserve-crash.txt"
   limit={100}
   caption="Reserve without leases: B reserves 15, A is rejected because of it, then B crashes; the 15 stay reserved for ever."
 />
 
-{/* capture: src/docs/tla/designs/reserve-crash.txt */}
+{/* capture: models/tla/designs/reserve-crash.txt */}
 ```text
 Error: Temporal properties were violated.
 
@@ -382,7 +382,7 @@ The same design with `Leases` on. Every property holds, crashes included (`reser
 Here is TLC's run of a lease at work:
 
 <Timeline
-  trace="src/docs/tla/designs/reserve-leases-run.txt"
+  trace="models/tla/designs/reserve-leases-run.txt"
   limit={100}
   caption="Reserve with leases: A reserves 15 and crashes; its lease runs out and the 15 return."
 />
@@ -416,7 +416,7 @@ Next == (\E o \in Orders : Submit(o)) \/ Write
 fits and rejects it if not. Only the writer touches the position, so there's no race.
 
 <Timeline
-  trace="src/docs/tla/designs/single-writer-run.txt"
+  trace="models/tla/designs/single-writer-run.txt"
   limit={100}
   caption="A single writer: A and B are queued; the writer executes A, then rejects B at 95."
 />
@@ -461,7 +461,7 @@ Next == \E o \in Orders : Read(o) \/ Commit(o) \/ Crash(o)
 commit goes through only if the version hasn't moved; otherwise the order retries from the read.
 
 <Timeline
-  trace="src/docs/tla/designs/optimistic-run.txt"
+  trace="models/tla/designs/optimistic-run.txt"
   limit={100}
   caption="Optimistic retries: A and B both read at version 0; A commits, so B's commit fails and B must read again."
 />
@@ -665,7 +665,6 @@ private static final List<String> ORDERS = List.of("A", "B", "C");
 static Spec<ReservationDesk> reserveSpec() {
   return spec(
       "Reserve",
-      Path.of("src/docs/tla/reserve.dot"),
       desk ->
           Map.of(
               "position", desk.position(),
@@ -817,10 +816,10 @@ record Reservation(long position, long reserved, long quantity, long limit) {
 
 /**
  * The Lean model of the desk's decision, the program
- * {@code lake build} built.
+ * {@code lake build} built in models/lean.
  */
 static Model trading() {
-  return lean(Path.of("src/docs/lean"), "trading-model");
+  return lean("Trading");
 }
 
 /**
@@ -932,12 +931,12 @@ In proptastic's repository:
 
 ```sh
 ./gradlew tlcDesigns                 # TLC on each design, into build/tlc-designs
-(cd src/docs/lean && lake build)     # the proofs, and the model
+(cd models/lean && lake build)       # the proofs, and the model
 ./gradlew docsTest --tests 'spec.*' --tests 'walkthrough.*'   # the properties
 ```
 
 `lake` comes with [elan](https://lean-lang.org/install), which installs the Lean that
-`src/docs/lean/lean-toolchain` names. `./gradlew check` runs all three.
+`models/lean/lean-toolchain` names. `./gradlew check` runs all three.
 
 ## What this shows, and what it doesn't
 

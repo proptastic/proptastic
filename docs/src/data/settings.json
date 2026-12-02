@@ -64,6 +64,13 @@
     "default" : "`true` in the `nightly` profile, else `false`",
     "meaning" : "Whether each failing input is added to the corpus."
   }, {
+    "property" : "proptastic.models",
+    "env" : "PROPTASTIC_MODELS",
+    "group" : "FILES",
+    "takes" : "a directory",
+    "default" : "`models`",
+    "meaning" : "Where a model named without a path is found: `spec(\"Reserve\", …)` reads the graph `tla/Reserve.dot` under it, and `lean(\"Trading\")` runs the program Lake built in `lean`, named `trading`."
+  }, {
     "property" : "proptastic.statistics",
     "env" : "PROPTASTIC_STATISTICS",
     "group" : "OUTPUT",
