@@ -96,6 +96,7 @@ export default defineConfig({
             'stateful-testing',
             'follow-a-model',
             'from-design-to-code',
+            'from-code-to-design',
             'with-your-test-framework',
           ],
         },
