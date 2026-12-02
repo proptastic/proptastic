@@ -439,5 +439,6 @@ always ends at the step that broke it.
 
 - **Values one step makes and a later one uses,** such as an account opened with an id that later
   steps pay into. Name the accounts from a fixed list, as `people()` does here.
-- **Steps from several threads at once,** to check the result is one the steps could give in some
-  order.
+
+The same steps can run on several threads at once, sharing one state:
+[Concurrency](/concurrency/) shows how.

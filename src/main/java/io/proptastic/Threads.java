@@ -1,0 +1,191 @@
+package io.proptastic;
+
+import io.proptastic.core.Interleaved;
+import io.proptastic.core.Interleaving;
+import io.proptastic.core.Show;
+import io.proptastic.core.ThreadSteps;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/**
+ * How steps run on threads: each try draws every thread's steps, then runs them on every schedule
+ * with at most {@link #BOUND} preemptions, fewest first, up to {@link #MOST_SCHEDULES}. Each
+ * schedule must end with every thread done, every invariant holding, and answers some order of the
+ * steps, one at a time, gives ({@link Linearizer}). Only one thread runs at a time, and the
+ * schedules come in a fixed order, so a seed gives the same runs and the same report every time.
+ */
+final class Threads<S> {
+  /** The most preemptions a schedule makes. */
+  static final int BOUND = 2;
+
+  /** The most schedules a try runs. */
+  static final int MOST_SCHEDULES = 1_000;
+
+  /** How likely another step is on a thread, each time: 2 on average, at most {@link #LONGEST}. */
+  private static final double ANOTHER = 2.0 / 3;
+
+  /** The most steps a thread takes. */
+  static final int LONGEST = 5;
+
+  /** The most threads: every step of a try is a bit of a {@code long} while it's checked. */
+  static final int MOST = 8;
+
+  private final Script<S> script;
+  private final int count;
+
+  Threads(Script<S> script, int count) {
+    if (count < 1 || count > MOST) {
+      throw new IllegalArgumentException(
+          ".threads(n) takes 1 to %d threads: %d".formatted(MOST, count));
+    }
+    this.script = script;
+    this.count = count;
+  }
+
+  /** A try's steps on each thread, as drawn: the value steps on threads draw. */
+  record Run(List<List<Script.Drawn>> threads) {
+    Run {
+      threads = threads.stream().map(List::copyOf).toList();
+    }
+
+    @Override
+    public String toString() {
+      return threads.stream()
+          .map(steps -> String.valueOf(steps.size()))
+          .collect(Collectors.joining(" and ", "", " steps"));
+    }
+  }
+
+  /** The runs: each thread's steps drawn one after another, as a stateful run's are. */
+  Domain<Run> runs() {
+    return Proptastic.domain(
+        source -> {
+          var threads = new ArrayList<List<Script.Drawn>>();
+          for (int thread = 0; thread < count; thread++) {
+            var steps = new ArrayList<Script.Drawn>();
+            while (steps.size() < LONGEST && source.flag(ANOTHER)) {
+              steps.add(script.draw(source));
+            }
+            threads.add(steps);
+          }
+          return new Run(threads);
+        });
+  }
+
+  /** The run {@code .example(…)} pins: a {@code thread(…)} for each thread. */
+  Run pinned(Object... threads) {
+    if (threads.length != count) {
+      throw new IllegalArgumentException(
+          "an example of steps on %d threads is %d thread(…)s: %d given"
+              .formatted(count, count, threads.length));
+    }
+    var pinned = new ArrayList<List<Script.Drawn>>();
+    for (var thread : threads) {
+      if (!(thread instanceof ThreadSteps steps)) {
+        throw new IllegalArgumentException(
+            "an example of steps on threads is a thread(…) for each, such as"
+                + " thread(step(\"withdraw\", 60L)): "
+                + thread);
+      }
+      pinned.add(script.pinned(steps.steps().toArray()).steps());
+    }
+    return new Run(pinned);
+  }
+
+  /** Runs {@code run} on every schedule within the bound, failing on the first that goes wrong. */
+  void play(Run run) throws Throwable {
+    var checked = new HashSet<String>();
+    int schedules = 0;
+    for (int bound = 0; bound <= BOUND; bound++) {
+      var explorer = new Explorer(bound);
+      do {
+        if (++schedules > MOST_SCHEDULES) {
+          return;
+        }
+        judge(run, new Schedule<>(script, run.threads(), explorer).run(), checked);
+      } while (explorer.next());
+    }
+  }
+
+  private void judge(Run run, Schedule.Result<S> result, Set<String> checked) throws Throwable {
+    var trace = interleaving(run, result);
+    var ended = result.ended();
+    if (ended != null) {
+      throw failure(ended, trace);
+    }
+    holds(result.state(), trace);
+    var linearizer = new Linearizer<>(script, result.calls(), result.state());
+    if (checked.add(history(result.calls(), linearizer))) {
+      var closest = linearizer.check();
+      if (closest.isPresent()) {
+        throw new Interleaved(noOrder(linearizer, closest.get()), "no order", trace);
+      }
+    }
+  }
+
+  /** The failure for a schedule that ended before every thread was done. */
+  private static Throwable failure(Schedule.Ended ended, Interleaving trace) {
+    var cause = ended.cause();
+    if (cause != null && "error".equals(ended.bug())) {
+      return cause;
+    }
+    return cause != null
+        ? new Interleaved(ended.message(), cause, trace)
+        : new Interleaved(ended.message(), String.valueOf(ended.bug()), trace);
+  }
+
+  /** Every invariant, on the state the threads left. */
+  private void holds(S state, Interleaving trace) {
+    for (var invariant : script.invariants()) {
+      if (!invariant.holds().holds(state)) {
+        throw new Interleaved(
+            "invariant %s broke after the threads' steps".formatted(Show.quoted(invariant.name())),
+            "invariant " + invariant.name(),
+            trace);
+      }
+    }
+  }
+
+  /** What makes two schedules' checks the same: when each call started and ended, and how. */
+  private static String history(List<Schedule.Call> calls, Linearizer<?> linearizer) {
+    return calls.stream()
+            .map(
+                call ->
+                    "%d:%d-%d=%s"
+                        .formatted(call.thread(), call.start(), call.end(), call.outcome()))
+            .collect(Collectors.joining(" "))
+        + " | "
+        + linearizer.shared().orElse("");
+  }
+
+  /**
+   * {@code no order of the threads' steps, one at a time, gives what they saw}, then the closest
+   * order, and what the thread saw where it stopped fitting.
+   */
+  private String noOrder(Linearizer<S> linearizer, Linearizer.Closest closest) {
+    var lines = new ArrayList<String>();
+    lines.add("no order of the threads' steps, one at a time, gives what they saw");
+    var fitted = new ArrayList<>(closest.fitted());
+    var call = closest.call();
+    if (call != null) {
+      var step = Show.anywhere().value(linearizer.shown(call));
+      fitted.add(step + " → " + closest.got());
+      lines.add("  one at a time: " + String.join(", ", fitted));
+      lines.add("  thread %d saw:  %s".formatted(call.thread() + 1, linearizer.said(call)));
+    } else {
+      lines.add("  one at a time:      " + String.join(", ", fitted));
+      lines.add("  the state ends as:  " + closest.got());
+      lines.add("  the threads left:   " + linearizer.shared().orElse(""));
+    }
+    return String.join("\n", lines);
+  }
+
+  private Interleaving interleaving(Run run, Schedule.Result<S> result) {
+    var steps =
+        run.threads().stream().map(thread -> thread.stream().map(script::step).toList()).toList();
+    return new Interleaving(result.events(), steps, script.records());
+  }
+}

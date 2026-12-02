@@ -1,6 +1,6 @@
 ---
 title: Finding a deadlock
-description: A desk that hangs now and then, tests that pass, and nobody who can reproduce it. Back a TLA+ spec out of the code, let TLC find the deadlock and draw its trace, fix the lock order, and pin the fix with what can hold it, including a test that forces the trace on real threads.
+description: A desk that hangs now and then, tests that pass, and nobody who can reproduce it. Back a TLA+ spec out of the code, let TLC find the deadlock and draw its trace, fix the lock order, and pin the fix with TLC on every build and the moves run on two threads, every interleaving of their locks tried.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -22,7 +22,7 @@ on one trading desk, after ["From design to code"](/from-design-to-code/) and
 | 1. Write down what the code does, as a spec | TLA+ |
 | 2. Ask whether any order of events gets stuck | TLC, TLA+'s model checker |
 | 3. Fix the code, and check the fixed spec | TLA+ and TLC |
-| 4. Pin the fix | TLC in the build, and a test that forces the trace |
+| 4. Pin the fix | TLC in the build, and proptastic, the moves on two threads |
 
 <Aside title="Every block on this page is checked">
 The spec and Java are in proptastic's repository (`models/tla` and `src/docs/java`), and its
@@ -317,19 +317,9 @@ run; in your code, the fix replaces the old `move`.
 
 ## 4. Pin the fix
 
-A hang that came every few weeks can't be shown gone by waiting a few weeks. Three things hold
-this fix, and it's worth being exact about what each can see.
-
-### What a stateful test can't see
-
-In the other guides, a [stateful test](/stateful-testing/) followed the spec with
-[`.follows(spec(…))`](/follow-a-model/#follow-a-tla-spec), checking every step the code took. It
-can't do that here. A stateful test takes one step at a time, on one thread, and a step is a whole
-call: it can call `move`, but it can't stop between `move`'s two lock calls, which is the only
-place this bug lives. Run one call at a time, the inherited desk never deadlocks, so a stateful
-test of whole moves would pass on it. proptastic has no way today to run steps on several
-threads and choose where they interleave; until it does, this part of the pinning is done by
-hand.
+A hang that came every few weeks can't be shown gone by waiting a few weeks. Two things hold this
+fix: TLC on the spec, and a test that runs the real desk's moves on two threads, trying every way
+their locks can interleave.
 
 ### TLC, on every build
 
@@ -338,80 +328,105 @@ and fails unless what it finds is the verdict above. A change to the spec that l
 stuck again fails the build with TLC's trace. TLC checks the spec, though, not the Java: what ties
 them is the mapping above, and the next test.
 
-### A test that forces the trace
+### The moves, on two threads
 
-The trace says exactly which interleaving deadlocks: each worker takes its first lock before
-either takes its second. A test can force that on real threads. Each book gets a lock from an
-`Interleaving`, a test helper that pauses a worker after its first lock until the other worker
-has taken a lock too, or is waiting for one. With the inherited desk that's TLC's trace, every
-run; with the fix, the second worker is waiting for London, so the first goes on.
+In the other guides, a [stateful test](/stateful-testing/) took the desk's steps one at a time, on
+one thread. A step is a whole call, so one at a time, `move` never stops between its two lock calls,
+which is the only place this bug lives. [Steps on threads](/concurrency/) can stop there. Each book
+gets its lock from `lock(…)`, a lock proptastic schedules: where it runs steps on threads, taking
+one is a point where it may stop one thread and run the other, and a thread that asks for a lock
+the other holds waits for it.
 
-{/* snippet: deadlock-regression */}
-```java title="DeadlockTest.java"
-/**
- * TLC's trace on real threads: w1 moves London to New York while w2
- * moves New York to London, each pausing after its first lock.
- */
-static void twoMovesAtOnce(Transfers desk) throws InterruptedException {
-  var interleaving = new Interleaving();
-  var london = new Book("London", 80, 100, interleaving.lockFor("London"));
-  var newYork = new Book("NewYork", 80, 100, interleaving.lockFor("NewYork"));
-  var w1 = worker("w1", () -> desk.move(london, newYork, 15));
-  var w2 = worker("w2", () -> desk.move(newYork, london, 15));
-  w1.join(LIMIT.toMillis());
-  w2.join(LIMIT.toMillis());
-  if (w1.isAlive() || w2.isAlive()) {
-    assertTrue(deadlocked(), "the moves are stuck, but not deadlocked");
-    var stuck = interleaving.whatHolds(w1) + "; " + interleaving.whatHolds(w2);
-    fail("deadlock: " + stuck);
-  }
+{/* snippet: deadlock-steps */}
+```java
+/** Moves between the two books, on whichever desk is given. */
+static Steps<Books> moves(Transfers desk) {
+  return steps(() -> new Books(desk))
+      .step("move", books(), books(), quantities(), Books::move)
+      .invariant("no book passes its limit", Books::withinLimits);
 }
 
-@Test
-void theFixFinishes() throws InterruptedException {
-  twoMovesAtOnce(new OrderedTransferDesk());
+static Domain<String> books() {
+  return elements("London", "NewYork");
 }
 
+static Domain<Long> quantities() {
+  return longs().atLeast(1).atMost(20);
+}
+```
+
+`Books` opens London and New York at 80 of 100, each on a lock from `lock("London")` and
+`lock("NewYork")`, through the `Book` constructor that takes a lock: the one seam the test needs.
+Its `move` names the books and calls the desk's, whose own code doesn't know it's being tested.
+The invariant is the spec's `Within`, checked on the books the threads leave.
+
+{/* snippet: deadlock-threads */}
+```java
 @Test
 @Tag("failing")
-void theInheritedDeskDeadlocks() throws InterruptedException {
-  twoMovesAtOnce(new TransferDesk());
+void theInheritedDeskNeverDeadlocks() {
+  forAll(moves(new TransferDesk())).threads(2).check();
 }
 
-/** A started worker: a daemon, so a stuck one can't keep the JVM running. */
-private static Thread worker(String name, Runnable work) {
-  var thread = new Thread(work, name);
-  thread.setDaemon(true);
-  thread.start();
-  return thread;
-}
-
-/** Whether the JVM finds threads waiting on each other's locks. */
-private static boolean deadlocked() {
-  return ManagementFactory.getThreadMXBean().findDeadlockedThreads() != null;
+@Test
+void theFixNeverDeadlocks() {
+  forAll(moves(new OrderedTransferDesk())).threads(2).check();
 }
 ```
 
-`LIMIT` is two seconds: a move takes microseconds, so a worker still running after that is stuck,
-and the JVM's own deadlock detector confirms it's a deadlock, not a slow move. On the inherited
-desk the test fails, every time:
+Each try draws a few moves for each thread, and runs them on every schedule with up to two
+preemptions: every way of stopping one thread and running the other, at up to two of its lock
+calls. On the inherited desk it fails, the same way every run:
 
-{/* fails: deadlock.DeadlockTest#theInheritedDeskDeadlocks */}
+{/* output: deadlock.MovesAtOnceTest#theInheritedDeskNeverDeadlocks */}
 ```text
-deadlock: w1 holds London, waits for NewYork; w2 holds NewYork, waits for London
+deadlock: thread 1 holds "NewYork", waits for "London"; thread 2 holds "London", waits for "NewYork"
+
+theInheritedDeskNeverDeadlocks failed after 5 tries (seed 0x5eed)
+  shrunk steps:
+    thread 1                          thread 2
+    1. move("NewYork", "London", 1)
+         locks "NewYork"
+                                      1. move("London", "NewYork", 1)
+                                           locks "London"
+                                           waits for "NewYork"
+         waits for "London"
+  pin it:
+    .example(
+        thread(step("move", "NewYork", "London", 1L)),
+        thread(step("move", "London", "NewYork", 1L)))
+  rerun:
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'MovesAtOnceTest.theInheritedDeskNeverDeadlocks'
 ```
 
-That's TLC's last state, in Java, from a test that ran in two seconds instead of a few weeks. On
-the fix it passes. The `Book` constructor that takes a lock is the one seam the test needs; the
-desk's own code doesn't know it's being tested.
+That's TLC's last state, in Java: each thread holds the book it locked first and waits for the
+other's. Shrinking took it to one move each way; the columns show the interleaving that does it,
+the same one TLC's trace drew. On the fix, the second thread waits for London, which the first
+holds, and the first goes on: the test passes.
 
-The test pins one interleaving, the one TLC found. TLC checked them all, for the spec. Together
-they cover what each misses alone: TLC every order of events, for a description of the code; the
-test the real code, for the order that broke it.
+The trace TLC found is kept as an example, so the fix is held to it by name as well:
+
+{/* snippet: deadlock-pinned */}
+```java
+@Test
+void theTraceTlcFoundStaysFixed() {
+  forAll(moves(new OrderedTransferDesk()))
+      .threads(2)
+      .example(
+          thread(step("move", "London", "NewYork", 15L)),
+          thread(step("move", "NewYork", "London", 15L)))
+      .check();
+}
+```
+
+A pin holds each thread's moves, not a schedule: every schedule is tried for it too. TLC checks
+every order of events, for the spec; the test checks the real desk's lock calls, for the moves it
+draws and the one TLC found. Together they cover what each misses alone.
 
 <Aside title="And mutastic?">
 [mutastic](https://mutastic.io) checks whether tests would notice the code changing. Here it
-would ask, among other things, whether the regression test notices the lock order going wrong.
+would ask, among other things, whether the test notices the lock order going wrong. The test runs
+the same schedules in the same order for a seed, so it says the same about a mutant on every run.
 Some changes it could make to the fix are harmless: locking New York first instead of London is
 still one order, and doesn't deadlock. A change that survives is worth reading for that reason.
 </Aside>
@@ -422,18 +437,18 @@ In proptastic's repository:
 
 ```sh
 ./gradlew tlcDesigns        # TLC on each config, Books among them, into build/tlc-designs
-./gradlew docsTest --tests 'deadlock.*'   # the example and regression tests
+./gradlew docsTest --tests 'deadlock.*'   # the examples, and the moves on two threads
 ```
 
 ## What this shows, and what it doesn't
 
 TLC found every way two opposite moves can interleave at the level of lock calls, and one of them
-never ends. With one lock order, none gets stuck, for two books and two workers. The regression
-test forced the deadlocking order on the real desk, saw it hang, and sees the fix finish.
+never ends. With one lock order, none gets stuck, for two books and two workers. The test on two
+threads tried every interleaving of the real desk's lock calls, up to two preemptions, for the
+moves it drew and the one TLC found: the inherited desk deadlocks, the fix doesn't.
 
 It doesn't show the desk can't deadlock elsewhere. The spec has two books, two workers and one
 move each; a third lock somewhere else, or a lock held across a call to another service, is
-outside it. The spec was read out of the code, not checked against it step by step, so a
-difference between them is found only where the regression test reaches. And no proptastic test
-here runs more than one thread: for this bug, the pinning that matters is the TLC check and the
-test that forces the trace.
+outside it. The test sees only the locks proptastic made: a `synchronized` block or a lock the desk
+made for itself isn't a point it can stop at. The spec was read out of the code, not checked
+against it step by step, so a difference between them is found only where the test reaches.

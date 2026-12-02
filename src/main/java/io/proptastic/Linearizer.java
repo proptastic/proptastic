@@ -1,0 +1,154 @@
+package io.proptastic;
+
+import io.proptastic.core.Show;
+import io.proptastic.core.Trace;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Whether the calls of one schedule could have happened one at a time: some order of them that
+ * keeps real time (a call that returned before another started comes first) where, taken one at a
+ * time on a new state, every step ends as it did on its thread, every invariant holds, and the
+ * state ends saying what the shared one says, when it says anything. The search is Wing and Gong's
+ * (1993), with Lowe's cache of what's done and the state it left (2017), when the state has a
+ * {@code toString}.
+ */
+final class Linearizer<S> {
+  /** The most steps taken one at a time while searching, before giving up. */
+  private static final int BUDGET = 200_000;
+
+  private final Script<S> script;
+  private final List<Schedule.Call> calls;
+  private final Optional<String> shared;
+  private final Set<String> seen = new HashSet<>();
+  private int taken;
+  private Closest closest = new Closest(List.of(), null, "");
+
+  /**
+   * The furthest the search got: the order that fitted, then the call that didn't fit after it and
+   * how it ended one at a time; no call when every one fitted but the state ended otherwise.
+   */
+  record Closest(List<String> fitted, Schedule.@Nullable Call call, String got) {}
+
+  Linearizer(Script<S> script, List<Schedule.Call> calls, Object state) {
+    this.script = script;
+    this.calls = calls;
+    this.shared = Trace.stateOf(state);
+  }
+
+  /** The state the threads left, as it says it, when it does. */
+  Optional<String> shared() {
+    return shared;
+  }
+
+  /** None if some order fits; else the closest the search came. */
+  Optional<Closest> check() throws Throwable {
+    var order = new ArrayList<Schedule.Call>();
+    return search(0L, order) ? Optional.empty() : Optional.of(closest);
+  }
+
+  private boolean search(long done, List<Schedule.Call> order) throws Throwable {
+    if (order.size() == calls.size()) {
+      return endsTheSame(order);
+    }
+    for (int i = 0; i < calls.size(); i++) {
+      if ((done & (1L << i)) == 0 && mayGoNext(i, done) && fits(i, done, order)) {
+        order.add(calls.get(i));
+        if (search(done | (1L << i), order)) {
+          return true;
+        }
+        order.remove(order.size() - 1);
+      }
+    }
+    return false;
+  }
+
+  /** Whether no call still to place returned before call {@code i} started. */
+  private boolean mayGoNext(int i, long done) {
+    for (int other = 0; other < calls.size(); other++) {
+      if ((done & (1L << other)) == 0 && calls.get(other).end() < calls.get(i).start()) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * Whether call {@code i}, after {@code order}, ends one at a time as it did on its thread, with
+   * every invariant holding, and leaves a state not already searched from.
+   */
+  private boolean fits(int i, long done, List<Schedule.Call> order) throws Throwable {
+    var call = calls.get(i);
+    var state = replay(order);
+    String got;
+    try {
+      var outcome = Outcome.take(script, call.drawn(), state);
+      got = outcome.equals(call.outcome()) ? broken(state) : outcome.shown();
+    } catch (AssertionError failed) {
+      got = "failed: " + failed.getMessage();
+    }
+    if (got != null) {
+      note(order, call, got);
+      return false;
+    }
+    var key = Trace.stateOf(state);
+    return key.isEmpty() || seen.add((done | (1L << i)) + " " + key.get());
+  }
+
+  /** The name of an invariant {@code state} breaks, as a failure says it; else none. */
+  private @Nullable String broken(S state) {
+    for (var invariant : script.invariants()) {
+      if (!invariant.holds().holds(state)) {
+        return "broke invariant " + Show.quoted(invariant.name());
+      }
+    }
+    return null;
+  }
+
+  private boolean endsTheSame(List<Schedule.Call> order) throws Throwable {
+    if (shared.isEmpty()) {
+      return true;
+    }
+    var ended = Trace.stateOf(replay(order));
+    if (ended.isEmpty() || ended.equals(shared)) {
+      return true;
+    }
+    note(order, null, ended.get());
+    return false;
+  }
+
+  /** A new state with {@code order}'s steps taken on it, one at a time. */
+  private S replay(List<Schedule.Call> order) throws Throwable {
+    var state = script.start();
+    for (var call : order) {
+      if (++taken > BUDGET) {
+        throw new IllegalStateException(
+            "too many orders of the threads' steps to search: fewer threads or steps would do");
+      }
+      Outcome.take(script, call.drawn(), state);
+    }
+    return state;
+  }
+
+  private void note(List<Schedule.Call> order, Schedule.@Nullable Call call, String got) {
+    if (closest.got().isEmpty() || order.size() > closest.fitted().size()) {
+      var fitted = order.stream().map(this::said).toList();
+      closest = new Closest(fitted, call, got);
+    }
+  }
+
+  /** {@code withdraw(60) → true}: a call as it ended. */
+  String said(Schedule.Call call) {
+    return call.outcome().after(Show.anywhere().value(shown(call)));
+  }
+
+  /** The call's step as it's printed: by name, or a record step's record. */
+  Object shown(Schedule.Call call) {
+    var step = script.step(call.drawn());
+    return script.records() ? step.arguments().get(0) : step;
+  }
+}

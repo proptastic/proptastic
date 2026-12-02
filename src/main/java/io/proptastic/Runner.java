@@ -8,6 +8,7 @@ import io.proptastic.core.Events;
 import io.proptastic.core.Host;
 import io.proptastic.core.Manifest;
 import io.proptastic.core.Names;
+import io.proptastic.core.Played;
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Report;
 import io.proptastic.core.Report.Fact;
@@ -16,7 +17,6 @@ import io.proptastic.core.Show;
 import io.proptastic.core.Shrinker;
 import io.proptastic.core.Statistics;
 import io.proptastic.core.Store;
-import io.proptastic.core.Trace;
 import io.proptastic.core.Traced;
 import io.proptastic.core.TypedChoices;
 import java.io.IOException;
@@ -489,7 +489,7 @@ final class Runner {
      * the pin, and a plain property's input, a stateful test's steps being a line each already.
      */
     private List<Fact> stacked(
-        String key, Shown shown, @Nullable Trace traced, String noSourceForm) {
+        String key, Shown shown, @Nullable Played traced, String noSourceForm) {
       int width = Report.width();
       var pin =
           (traced != null

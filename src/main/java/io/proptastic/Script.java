@@ -67,15 +67,45 @@ final class Script<S> {
         source -> {
           var drawn = new ArrayList<Drawn>();
           while (drawn.size() < Steps.LONGEST && source.flag(ANOTHER)) {
-            var kind = (int) source.choice(kinds.size() - 1L);
-            var arguments = new ArrayList<Object>();
-            for (var domain : kinds.get(kind).domains()) {
-              arguments.add(source.draw(domain));
-            }
-            drawn.add(new Drawn(kind, arguments));
+            drawn.add(draw(source));
           }
           return new Run(drawn);
         });
+  }
+
+  /** One step: its pick, then its arguments, each from its domain. */
+  Drawn draw(Source source) {
+    var kind = (int) source.choice(kinds.size() - 1L);
+    var arguments = new ArrayList<Object>();
+    for (var domain : kinds.get(kind).domains()) {
+      arguments.add(source.draw(domain));
+    }
+    return new Drawn(kind, arguments);
+  }
+
+  /** A new state, as a try starts with. */
+  S start() {
+    return start.get();
+  }
+
+  /** The step {@code drawn} is, as {@code .step} gave it. */
+  Steps.Kind<S> kind(Drawn drawn) {
+    return kinds.get(drawn.kind());
+  }
+
+  /** The step {@code drawn}, by name, as a failure prints and pins it. */
+  Step step(Drawn drawn) {
+    return new Step(kind(drawn).name(), drawn.arguments());
+  }
+
+  /** The invariants, in the order they were given. */
+  List<Steps.Invariant<S>> invariants() {
+    return invariants;
+  }
+
+  /** Whether the steps are records, printed and pinned as themselves. */
+  boolean records() {
+    return records;
   }
 
   /**
@@ -185,7 +215,7 @@ final class Script<S> {
    * What a step's failure isn't wrapped as: an aborted test, which the host skips, and the JVM's
    * own errors.
    */
-  private static boolean unwrapped(Throwable thrown) {
+  static boolean unwrapped(Throwable thrown) {
     var name = thrown.getClass().getName();
     return thrown instanceof VirtualMachineError
         || name.equals("org.opentest4j.TestAbortedException")

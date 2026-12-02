@@ -2,6 +2,7 @@ package io.proptastic;
 
 import io.proptastic.core.Settings;
 import io.proptastic.core.Step;
+import io.proptastic.core.ThreadSteps;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -9,6 +10,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Everything a property says, behind one static import: {@code import static
@@ -142,7 +144,34 @@ public final class Proptastic {
     return new Step(name, java.util.Arrays.asList(arguments));
   }
 
+  /**
+   * One thread's steps for {@code .example(…)} on steps run on threads, as a failure's {@code pin
+   * it:} line writes them: {@code thread(step("withdraw", 60L), step("deposit", 10L))}.
+   */
+  public static ThreadSteps thread(Object... steps) {
+    return new ThreadSteps(java.util.Arrays.asList(steps));
+  }
+
+  /**
+   * A lock proptastic schedules, named for what it guards, for the state of steps run on threads:
+   * {@code new Account(100, lock("account"))}. Where proptastic runs steps on threads, taking it is
+   * a point where another thread may run, and a thread that asks for it while another holds it
+   * waits; a deadlock is found and named. Anywhere else it's a plain {@link
+   * java.util.concurrent.locks.ReentrantLock}.
+   */
+  public static java.util.concurrent.locks.ReentrantLock lock(String name) {
+    return new ScheduledLock(name);
+  }
+
   // ---- inside the check
+
+  /**
+   * What this step saw, {@code answer(account.withdraw(amount))}: on threads, the steps one at a
+   * time must give the same answer in some order. Anywhere else it does nothing.
+   */
+  public static void answer(@Nullable Object value) {
+    Answers.give(value);
+  }
 
   /** Skips this try unless {@code condition} holds: it neither passes nor fails. */
   public static void assume(boolean condition) {
