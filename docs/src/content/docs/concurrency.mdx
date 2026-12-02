@@ -289,7 +289,7 @@ test catches a removed `unlock()`, as a deadlock, every run, and that it misses 
 always pays, which only the one-thread tests can catch.
 
 A deadlock is found and named, lock by lock, as two threads that each hold one lock and wait for
-the other's. For races that only
+the other's: [Finding a deadlock](/finding-a-deadlock/) finds one in a real desk's moves. For races that only
 bytecode-level scheduling can reach, between plain reads and writes, the JVM's model checkers
 (Lincheck, Fray) instrument the code under test; proptastic doesn't, so its tests need no agent and
 no dependency.

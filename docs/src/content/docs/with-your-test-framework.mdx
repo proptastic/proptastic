@@ -9,6 +9,7 @@ import invariant from '../../data/colour/stateful.StatefulBankTest.theBankKeepsI
 import model from '../../data/colour/follows.DeskFollowsTheModelTest.theDeskFollowsTheModel.ansi?raw';
 import passed from '../../data/colour/follows.DeskFollowsTheModelTest.smallOrdersAllFit.ansi?raw';
 import spec from '../../data/colour/spec.DeskFollowsTheSpecTest.aCheckThenExecuteDeskDoesnt.ansi?raw';
+import threads from '../../data/colour/deadlock.MovesAtOnceTest.theInheritedDeskNeverDeadlocks.ansi?raw';
 
 You already have a test framework, and you don't want a second one. proptastic isn't one.
 `forAll(…).check(…)` is a call you make inside a test you already write. When the check fails,
@@ -910,13 +911,15 @@ off everywhere. Both are on the [settings page](/reference/settings/).
 The colours are [mutastic's](https://mutastic.io), so the two read as one family. Red is only on
 the word that says something failed; the input is bold; cyan is what you copy (the seed, the pin
 line, the rerun command, a model's version); labels are dim; green is what passed and amber a
-warning. These are the failures and passes from the other pages, as a terminal shows them:
+warning. On threads, the columns' headings and the locks' names are bold, and what a step did with
+a lock is dim. These are the failures and passes from the other pages, as a terminal shows them:
 
 <Tabs>
 <TabItem label="A counterexample"><Code code={bank} lang="ansi" /></TabItem>
 <TabItem label="A broken invariant"><Code code={invariant} lang="ansi" /></TabItem>
 <TabItem label="A model"><Code code={model} lang="ansi" /></TabItem>
 <TabItem label="A spec"><Code code={spec} lang="ansi" /></TabItem>
+<TabItem label="On threads"><Code code={threads} lang="ansi" /></TabItem>
 <TabItem label="A pass"><Code code={passed} lang="ansi" /></TabItem>
 </Tabs>
 

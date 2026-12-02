@@ -414,12 +414,40 @@ can. On the inherited desk it fails, the same way every run:
 
 {/* output: deadlock.MovesAtOnceTest#theInheritedDeskNeverDeadlocks */}
 ```text
+deadlock: thread 1 holds "NewYork", waits for "London"; thread 2 holds "London", waits for "NewYork"
+
 theInheritedDeskNeverDeadlocks failed after 5 tries (seed 0x5eed)
+  shrunk steps:
+    thread 1                          thread 2
+    1. move("NewYork", "London", 1)
+         locks "NewYork"
+                                      1. move("London", "NewYork", 1)
+                                           locks "London"
+                                           waits for "NewYork"
+         waits for "London"
+  pin it:
+    .example(
+        thread(BookingStep.move("NewYork", "London", 1L)),
+        thread(BookingStep.move("London", "NewYork", 1L)))
+  rerun:
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'MovesAtOnceTest.theInheritedDeskNeverDeadlocks'
 ```
 
 ### Read the failure
 
-PLACEHOLDER-READ
+- **The first line says what went wrong:** a deadlock, named lock by lock. Thread 1 holds New York
+  and waits for London; thread 2 holds London and waits for New York. That's TLC's last state, in
+  Java.
+- **`shrunk steps:` is the interleaving,** a column for each thread, time going down. Shrinking took
+  the moves down to one each way, of 1 share. Thread 1, moving New York to London, locks New York.
+  Then thread 2, moving the other way, locks London and asks for New York, which thread 1 holds.
+  Then thread 1 asks for London. It's the order TLC's trace drew, with the workers' names swapped:
+  each takes its first lock before either takes its second.
+- **`pin it:`** is each thread's moves, a `thread(…)` for each, written with `BookingStep`, the
+  class generated from `Booking`. Paste it on a test and it replays those moves, on every schedule.
+
+It took 5 tries, not a few weeks, and it fails the same way on every run: the
+schedules come in a fixed order, and the moves come from the seed.
 
 ### The fix, on two threads
 
@@ -433,10 +461,13 @@ void theFixNeverDeadlocks() {
 }
 ```
 
-It passes. Each schedule is checked three ways: both threads finished, so no deadlock; no book
-passed its limit; and some order of the moves, one at a time on new books, leaves them where the
-threads left them, as `Books`'s `toString` says, so a move lost between the threads would show too.
-A pass prints nothing, as any `.check()` does.
+It passes, and like any `.check()` that passes, it prints nothing. What the pass means: for each of
+its tries, 100 unless said, every schedule with up to two preemptions was run, and each was checked three ways.
+Both threads finished, so no deadlock; no book passed its limit; and some order of the moves, one
+at a time on new books, leaves them where the threads left them, as `Books`'s `toString` says, so a
+move lost between the threads would show too. It doesn't say the desk can't deadlock with more
+preemptions or more threads: [what this shows](#what-this-shows-and-what-it-doesnt), below, says
+where its edges are.
 
 The trace TLC found is pinned beside it, so the fix is held to it by name, whatever the seed draws.
 The pin is the one the failure printed, `BookingStep.move(…)` in a `thread(…)` for each thread,
