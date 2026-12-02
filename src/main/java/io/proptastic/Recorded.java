@@ -3,16 +3,16 @@ package io.proptastic;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Where {@code answer(…)} puts a step's answer: a slot for the step running on this thread, open
+ * Where {@code record(…)} puts what a step saw: a slot for the step running on this thread, open
  * while it runs. Outside a step on threads, or one at a time while a run is checked, nothing hears
  * it.
  */
-final class Answers {
+final class Recorded {
   private static final ThreadLocal<@Nullable Slot> CURRENT = new ThreadLocal<>();
 
-  private Answers() {}
+  private Recorded() {}
 
-  /** The answer of one step, once it gives one. */
+  /** What one step recorded, once it records something. */
   static final class Slot {
     boolean given;
     @Nullable Object value;
@@ -30,7 +30,7 @@ final class Answers {
     CURRENT.remove();
   }
 
-  /** The running step's answer is {@code value}; the last given wins. */
+  /** The running step saw {@code value}; the last recorded wins. */
   static void give(@Nullable Object value) {
     var slot = CURRENT.get();
     if (slot != null) {

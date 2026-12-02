@@ -166,11 +166,11 @@ public final class Proptastic {
   // ---- inside the check
 
   /**
-   * What this step saw, {@code answer(account.withdraw(amount))}: on threads, the steps one at a
+   * What this step saw, {@code record(account.withdraw(amount))}: on threads, the steps one at a
    * time must give the same answer in some order. Anywhere else it does nothing.
    */
-  public static void answer(@Nullable Object value) {
-    Answers.give(value);
+  public static void record(@Nullable Object value) {
+    Recorded.give(value);
   }
 
   /** Skips this try unless {@code condition} holds: it neither passes nor fails. */

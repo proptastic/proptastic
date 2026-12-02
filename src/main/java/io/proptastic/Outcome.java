@@ -6,7 +6,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * How a step on a thread ended, which the steps one at a time must end the same way: the answer it
- * gave with {@code answer(…)}, skipped, threw, or done with nothing to say.
+ * recorded with {@code record(…)}, skipped, threw, or done with nothing to say.
  *
  * @param how {@code answer}, {@code skipped}, {@code threw} or {@code done}
  * @param value the answer, or the type of what it threw
@@ -48,7 +48,7 @@ record Outcome(String how, @Nullable Object value) {
     if (kind.when() != null && !kind.when().holds(state)) {
       return SKIPPED;
     }
-    var slot = Answers.open();
+    var slot = Recorded.open();
     try {
       kind.body().take(state, drawn.arguments().toArray());
       return slot.given ? answer(slot.value) : DONE;
@@ -63,7 +63,7 @@ record Outcome(String how, @Nullable Object value) {
       }
       return threw(thrown);
     } finally {
-      Answers.close();
+      Recorded.close();
     }
   }
 }

@@ -1,9 +1,9 @@
 package concurrency;
 
-import static io.proptastic.Proptastic.answer;
 import static io.proptastic.Proptastic.forAll;
 import static io.proptastic.Proptastic.lock;
 import static io.proptastic.Proptastic.longs;
+import static io.proptastic.Proptastic.record;
 import static io.proptastic.Proptastic.step;
 import static io.proptastic.Proptastic.steps;
 import static io.proptastic.Proptastic.thread;
@@ -24,9 +24,9 @@ class SharedAccountTest {
         .step("withdraw", amounts(), SharedAccountTest::withdraw);
   }
 
-  /** A withdrawal, whose answer is whether the account paid it. */
+  /** A withdrawal, recording whether the account paid it. */
   static void withdraw(Account account, long amount) {
-    answer(account.withdraw(amount));
+    record(account.withdraw(amount));
   }
 
   // end snippet
