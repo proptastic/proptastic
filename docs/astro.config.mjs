@@ -33,6 +33,9 @@ export default defineConfig({
       expressiveCode: {
         themes: ['rose-pine', 'rose-pine-dawn'],
         useStarlightUiThemeColors: true,
+        // What a run printed is shown as it was printed, so a long line wraps rather than scroll.
+        // Code doesn't wrap: DocsTest holds every snippet to 80 columns, which the column fits.
+        defaultProps: { overridesByLang: { text: { wrap: true } } },
         styleOverrides: { textMarkers: { insHue: '120', delHue: '50' } },
         customizeTheme: (theme) => {
           theme.styleOverrides.textMarkers = {
@@ -74,7 +77,13 @@ export default defineConfig({
         },
         {
           label: 'Guides',
-          items: ['a-bank-account', 'stateful-testing', 'follow-a-model', 'with-your-test-framework'],
+          items: [
+            'a-bank-account',
+            'stateful-testing',
+            'follow-a-model',
+            'from-design-to-code',
+            'with-your-test-framework',
+          ],
         },
         {
           label: 'Reference',

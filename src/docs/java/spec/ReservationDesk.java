@@ -1,23 +1,28 @@
 package spec;
 
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /**
- * The design TLC chose, from Trading.tla's "reserve" with leases: an order reserves capacity first,
- * and only a reserved order executes. Deciding and reserving is one atomic step, so two orders
- * can't both pass the check on the same position. A crashed order's reservation expires, and its
- * capacity returns. The tests plant the walkthrough's bugs in subclasses.
+ * A trading desk that reserves capacity before it executes: Trading.tla's "reserve" design, with
+ * leases. Deciding and reserving is one step, so two orders can't both pass the check on the same
+ * position; a crashed order's reservation expires, and its capacity returns. The tests plant bugs
+ * in subclasses.
  */
 public class ReservationDesk {
-  /** An order's state, as the spec names it. */
+  /** An order's state, as the spec names it: {@code label()} is the spec's string. */
   public enum Status {
     NEW,
     APPROVED,
     REJECTED,
     DONE,
     CRASHED,
-    EXPIRED
+    EXPIRED;
+
+    public String label() {
+      return name().toLowerCase(Locale.ROOT);
+    }
   }
 
   private final long quantity;
@@ -32,9 +37,10 @@ public class ReservationDesk {
     this.limit = limit;
   }
 
+  // snippet: desk
   /**
-   * The calculation Lean proves: an order fits when what's held, plus it, stays within the limit
-   * ({@code canExecute}, with {@code execution_is_safe} proved).
+   * Whether an order of {@code amount} fits beside {@code held}, within
+   * the limit.
    */
   public boolean canExecute(long held, long amount) {
     return held + amount <= limit;
@@ -45,24 +51,19 @@ public class ReservationDesk {
     return position + reserved;
   }
 
-  protected long limit() {
-    return limit;
-  }
-
-  /** Reserves the order's quantity if it fits beside what's held and reserved: one atomic step. */
+  /**
+   * Decides a new order and reserves its quantity if it fits: one step,
+   * so no order slips by.
+   */
   public synchronized void reserve(String order) {
-    if (status(order) != Status.NEW) {
-      return;
-    }
-    if (canExecute(held(), quantity)) {
-      reserved += quantity;
-      statuses.put(order, Status.APPROVED);
-    } else {
-      statuses.put(order, Status.REJECTED);
+    if (status(order) == Status.NEW) {
+      var fits = canExecute(held(), quantity);
+      reserved += fits ? quantity : 0;
+      statuses.put(order, fits ? Status.APPROVED : Status.REJECTED);
     }
   }
 
-  /** Executes a reserved order: its reservation becomes position. */
+  /** Executes an approved order: its reservation becomes position. */
   public synchronized void execute(String order) {
     if (status(order) == Status.APPROVED) {
       position += quantity;
@@ -71,7 +72,10 @@ public class ReservationDesk {
     }
   }
 
-  /** The order's worker stopped mid-flight, holding its reservation. */
+  /**
+   * The worker handling an approved order stopped, still holding its
+   * reservation.
+   */
   public synchronized void crash(String order) {
     if (status(order) == Status.APPROVED) {
       statuses.put(order, Status.CRASHED);
@@ -86,6 +90,8 @@ public class ReservationDesk {
     }
   }
 
+  // end snippet
+
   public synchronized Status status(String order) {
     return statuses.getOrDefault(order, Status.NEW);
   }
@@ -96,6 +102,11 @@ public class ReservationDesk {
 
   public synchronized long reserved() {
     return reserved;
+  }
+
+  /** The limit, for a subclass that plants a bug in the check. */
+  protected long limit() {
+    return limit;
   }
 
   @Override

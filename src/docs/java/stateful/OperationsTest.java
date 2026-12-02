@@ -22,9 +22,7 @@ class OperationsTest {
                 .with(Operation.Transfer::to, StatefulBankTest.people())
                 .with(Operation.Transfer::amount, StatefulBankTest.amounts()),
             (accounts, operation) -> operation.applyTo(accounts))
-        .invariant(
-            "no balance goes below zero",
-            accounts -> accounts.bank.balances().values().stream().allMatch(cents -> cents >= 0));
+        .invariant("no balance goes below zero", Accounts::noneBelowZero);
   }
 
   @Test

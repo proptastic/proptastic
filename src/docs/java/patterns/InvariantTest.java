@@ -22,7 +22,8 @@ class InvariantTest {
               for (var change : changes) {
                 change.applyTo(playlist);
 
-                assertTrue(playlist.size() <= 5, "the playlist holds " + playlist.size());
+                var size = playlist.size();
+                assertTrue(size <= 5, "the playlist holds " + size);
               }
             });
   }

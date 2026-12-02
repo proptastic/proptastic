@@ -8,8 +8,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Settings;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.PrintStream;
 import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -31,29 +35,42 @@ import org.junit.jupiter.api.io.TempDir;
  * docs/src/content/docs marks a code block with an MDX comment just above it. {@code snippet: name}
  * is the code between {@code // snippet: name} and {@code // end snippet} in src/docs/java, or
  * several names, joined by a blank line. {@code output: class#method} is a failure: the method runs
- * with the seed the block's header shows, and must print the block exactly. When a change moves
- * either, run the property and paste what it prints.
+ * with the seed the block's header shows, and must print the block exactly. {@code passes:
+ * class#method} is what a property prints when it passes, the line saying what it checked: the
+ * method runs with seed {@code 0x5eed} and must pass, printing the block exactly. When a change
+ * moves any of them, run the property and paste what it prints.
  *
  * <p>sample-frameworks holds a build for each test framework, which only its own build tool can
- * run. Its snippets are marked the same way, with {@code <!-- snippet: name -->} in a pom. {@code
- * capture: path} is a file there that scripts/frameworks.sh writes from a real run, such as {@code
- * junit5/gradle.txt}: the block must be the file.
+ * run. Its snippets are marked the same way, with {@code <!-- snippet: name -->} in a pom, and the
+ * walkthrough's TLA+ spec and Lean model with {@code \* snippet: name} and {@code -- snippet:
+ * name}. {@code capture: path} is a file, named from the repository's root, that a real run wrote:
+ * scripts/frameworks.sh, such as {@code sample-frameworks/junit5/gradle.txt}, or TLC, such as
+ * {@code src/docs/tla/designs/lock.txt}. The block must be the file.
  */
 class DocsTest {
   private static final Pattern BLOCK =
       Pattern.compile(
-          "\\{/\\* (?<kind>snippet|output|capture): (?<names>[^*]+?) \\*/}\\n"
+          "\\{/\\* (?<kind>snippet|output|passes|capture): (?<names>[^*]+?) \\*/}\\n"
               + "```(?<language>\\w*)[^\\n]*\\n(?<body>.*?)```",
           Pattern.DOTALL);
 
   private static final Pattern REGION =
       Pattern.compile(
-          "^[ \\t]*(?://|<!--) snippet: (?<name>\\S+)(?: -->)?\\n(?<body>.*?)"
-              + "^[ \\t]*(?://|<!--) end snippet(?: -->)?$",
+          "^[ \\t]*(?<marker>//|<!--|--|\\\\\\*) snippet: (?<name>\\S+)(?: -->)?\\n(?<body>.*?)"
+              + "^[ \\t]*\\k<marker> end snippet(?: -->)?$",
           Pattern.MULTILINE | Pattern.DOTALL);
 
   /** The directories a build writes, whose files are no page's source. */
-  private static final Set<String> BUILT = Set.of("build", "target", ".gradle", ".kotlin");
+  private static final Set<String> BUILT = Set.of("build", "target", ".gradle", ".kotlin", ".lake");
+
+  /** The widest a snippet's line may be: what a page's code column shows without scrolling. */
+  private static final int SNIPPET_WIDTH = 80;
+
+  /** The width past which an output line is listed. */
+  private static final int OUTPUT_WIDTH = 80;
+
+  /** The seed a pass shown on a page runs with, so its counts are the same run after run. */
+  private static final String PASSES_WITH = "0x5eed";
 
   private static final Pattern SEED = Pattern.compile("\\(seed (?<seed>0x[0-9a-f]+)\\)");
 
@@ -88,6 +105,59 @@ class DocsTest {
     }
   }
 
+  /**
+   * A snippet fits the page's code column without scrolling: 80 columns, as the page shows it,
+   * moved left. The formatters wrap at 100 and don't read TLA+ or Lean, so this is the check.
+   */
+  @Test
+  void everySnippetFitsThePage() throws IOException {
+    var regions = sources();
+    var wide = new ArrayList<String>();
+    for (var block : blocks("snippet")) {
+      for (var name : List.of(block.names().split(",\\s*"))) {
+        var region = Objects.requireNonNull(regions.get(name), "no snippet " + name);
+        var lines = region.body().lines().toList();
+        for (int i = 0; i < lines.size(); i++) {
+          if (lines.get(i).length() > SNIPPET_WIDTH) {
+            wide.add(
+                "%s shows %s:%d, %d columns"
+                    .formatted(
+                        block.page(), region.file(), region.line() + i, lines.get(i).length()));
+          }
+        }
+      }
+    }
+    assertEquals(
+        List.of(), wide, "snippets wider than " + SNIPPET_WIDTH + " columns: wrap them by hand");
+  }
+
+  /**
+   * Output is what a run printed, so it isn't made to fit: a line past 80 columns is listed, not
+   * failed. The page wraps long lines rather than scroll.
+   */
+  @Test
+  void outputsWiderThanThePageAreListed() throws IOException {
+    var wide = new ArrayList<String>();
+    for (var kind : List.of("output", "passes", "capture")) {
+      for (var block : blocks(kind)) {
+        block
+            .body()
+            .lines()
+            .filter(line -> line.length() > OUTPUT_WIDTH)
+            .forEach(
+                line ->
+                    wide.add(
+                        "%s, %s %s: %d columns"
+                            .formatted(block.page(), kind, block.names(), line.length())));
+      }
+    }
+    if (!wide.isEmpty()) {
+      System.out.println(
+          "warning: output lines wider than " + OUTPUT_WIDTH + " columns, which the page wraps:");
+      wide.forEach(line -> System.out.println("  " + line));
+    }
+  }
+
   @Test
   void everyFailureShownIsWhatTheBuildPrints() throws IOException, ReflectiveOperationException {
     var blocks = blocks("output");
@@ -102,25 +172,30 @@ class DocsTest {
   }
 
   @Test
+  void everyPassShownIsWhatTheBuildPrints() throws IOException, ReflectiveOperationException {
+    var blocks = blocks("passes");
+    assertFalse(blocks.isEmpty(), "no page marks a pass");
+    System.setProperty(Settings.SEED, PASSES_WITH);
+    for (var block : blocks) {
+      assertEquals(block.body().stripTrailing(), passed(block.names()), "the page's pass");
+    }
+  }
+
+  @Test
   void everyCaptureShownIsWhatARunPrinted() throws IOException {
     var blocks = blocks("capture");
     assertFalse(blocks.isEmpty(), "no page marks a capture");
     for (var block : blocks) {
-      var file = setting("docs.samples").resolve(block.names());
+      var file = setting("docs.root").resolve(block.names());
       assertEquals(Files.readString(file), block.body(), "the page's capture of " + block.names());
     }
   }
 
   /** What the property {@code class#method} prints when it fails. */
   private static String printed(String property) throws ReflectiveOperationException {
-    var parts = property.split("#", 2);
-    var type = Class.forName(parts[0]);
-    var method = type.getDeclaredMethod(parts[1]);
-    var constructor = type.getDeclaredConstructor();
-    constructor.setAccessible(true);
-    method.setAccessible(true);
-    var test = constructor.newInstance();
-    var thrown = assertThrows(InvocationTargetException.class, () -> method.invoke(test));
+    var test = instance(property);
+    var thrown =
+        assertThrows(InvocationTargetException.class, () -> test.method().invoke(test.instance()));
     var failure = assertInstanceOf(PropertyFailure.class, thrown.getCause());
     // These run under this build's docsTest task, and a rerun line names the task that ran it; a
     // reader's own runs under test, as the page shows.
@@ -128,8 +203,35 @@ class DocsTest {
         .replace(" ./gradlew docsTest --tests ", " ./gradlew test --tests ");
   }
 
+  /** What the property {@code class#method} prints when it passes. */
+  private static String passed(String property) throws ReflectiveOperationException {
+    var test = instance(property);
+    var printed = new ByteArrayOutputStream();
+    var out = System.out;
+    System.setOut(new PrintStream(printed, true, StandardCharsets.UTF_8));
+    try {
+      test.method().invoke(test.instance());
+    } finally {
+      System.setOut(out);
+    }
+    return printed.toString(StandardCharsets.UTF_8).stripTrailing();
+  }
+
+  /** A test class's method, and an instance of the class to call it on. */
+  private record Instance(Object instance, Method method) {}
+
+  private static Instance instance(String property) throws ReflectiveOperationException {
+    var parts = property.split("#", 2);
+    var type = Class.forName(parts[0]);
+    var method = type.getDeclaredMethod(parts[1]);
+    var constructor = type.getDeclaredConstructor();
+    constructor.setAccessible(true);
+    method.setAccessible(true);
+    return new Instance(constructor.newInstance(), method);
+  }
+
   /** A marked block on a page: its kind, the names after the kind, and the text inside. */
-  private record Block(String kind, String names, String body) {}
+  private record Block(String page, String kind, String names, String body) {}
 
   /** Every page's blocks of the kind given, in order. */
   private static List<Block> blocks(String kind) throws IOException {
@@ -138,7 +240,9 @@ class DocsTest {
       var block = BLOCK.matcher(Files.readString(page));
       while (block.find()) {
         if (block.group("kind").equals(kind)) {
-          found.add(new Block(kind, block.group("names"), block.group("body")));
+          found.add(
+              new Block(
+                  page.getFileName().toString(), kind, block.group("names"), block.group("body")));
         }
       }
     }
@@ -146,20 +250,36 @@ class DocsTest {
   }
 
   /**
-   * Each snippet in src/docs/java and sample-frameworks by name, its lines moved left as far as
-   * they all go.
+   * Each snippet in src/docs/java, sample-frameworks and the walkthrough's TLA+ spec and Lean model
+   * by name, its lines moved left as far as they all go.
    */
   private static Map<String, String> regions() throws IOException {
+    var bodies = new HashMap<String, String>();
+    sources().forEach((name, region) -> bodies.put(name, region.body()));
+    return bodies;
+  }
+
+  /** A snippet as a page shows it, and where it starts in its source. */
+  private record Region(String body, Path file, int line) {}
+
+  /** Each snippet by name, with its file and the line its body starts on. */
+  private static Map<String, Region> sources() throws IOException {
     var sources = new ArrayList<>(files(setting("docs.source"), ".java"));
     for (var extension : List.of(".java", ".kt", ".kts", ".groovy", ".xml")) {
       sources.addAll(files(setting("docs.samples"), extension));
     }
-    var regions = new HashMap<String, String>();
+    for (var extension : List.of(".tla", ".cfg", ".lean")) {
+      sources.addAll(files(setting("docs.models"), extension));
+    }
+    var regions = new HashMap<String, Region>();
     for (var source : sources) {
-      var region = REGION.matcher(Files.readString(source));
+      var text = Files.readString(source);
+      var region = REGION.matcher(text);
       while (region.find()) {
         var name = region.group("name");
-        var previous = regions.put(name, region.group("body").stripTrailing().stripIndent() + "\n");
+        var body = region.group("body").stripTrailing().stripIndent() + "\n";
+        int line = (int) text.substring(0, region.start("body")).lines().count() + 1;
+        var previous = regions.put(name, new Region(body, source, line));
         assertEquals(null, previous, "two snippets named " + name);
       }
     }

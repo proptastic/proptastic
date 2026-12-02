@@ -8,7 +8,8 @@ import static io.proptastic.Proptastic.steps;
 import io.proptastic.Spec;
 import io.proptastic.Steps;
 import java.nio.file.Path;
-import java.util.Locale;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Tag;
@@ -16,7 +17,12 @@ import org.junit.jupiter.api.Test;
 
 class DeskFollowsTheSpecTest {
   // snippet: spec-trading
-  /** The desk as spec Trading names its state: the position, the reservations, each order's. */
+  private static final List<String> ORDERS = List.of("A", "B", "C");
+
+  /**
+   * Spec Trading, as TLC checked it with three orders: the desk's state
+   * named as the spec names it.
+   */
   static Spec<ReservationDesk> trading() {
     return spec(
         "Trading",
@@ -25,29 +31,38 @@ class DeskFollowsTheSpecTest {
             Map.of(
                 "position", desk.position(),
                 "reserved", desk.reserved(),
-                "status",
-                    Map.of("A", status(desk, "A"), "B", status(desk, "B"), "C", status(desk, "C"))),
+                "status", statuses(desk)),
         desk -> true);
   }
 
+  /** Each order's status, as the spec spells it: {@code A :> "approved"}. */
+  static Map<String, String> statuses(ReservationDesk desk) {
+    var statuses = new LinkedHashMap<String, String>();
+    for (var order : ORDERS) {
+      statuses.put(order, desk.status(order).label());
+    }
+    return statuses;
+  }
+
+  /** The desk's steps, on any of the three orders. */
   static Steps<ReservationDesk> theDesk(Supplier<ReservationDesk> desk) {
+    var orders = elements(ORDERS);
     return steps(desk)
-        .step("reserve", elements("A", "B", "C"), ReservationDesk::reserve)
-        .step("execute", elements("A", "B", "C"), ReservationDesk::execute)
-        .step("crash", elements("A", "B", "C"), ReservationDesk::crash)
-        .step("expire", elements("A", "B", "C"), ReservationDesk::expire);
+        .step("reserve", orders, ReservationDesk::reserve)
+        .step("execute", orders, ReservationDesk::execute)
+        .step("crash", orders, ReservationDesk::crash)
+        .step("expire", orders, ReservationDesk::expire);
   }
 
   // end snippet
 
-  static String status(ReservationDesk desk, String order) {
-    return desk.status(order).name().toLowerCase(Locale.ROOT);
-  }
-
+  // snippet: spec-follows
   @Test
   void theDeskFollowsTheSpec() {
     forAll(theDesk(() -> new ReservationDesk(80, 15, 100))).follows(trading());
   }
+
+  // end snippet
 
   // snippet: spec-race
   @Test

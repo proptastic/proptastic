@@ -1,10 +1,15 @@
 package domains;
 
 // snippet: limit-order
-record LimitOrder(String symbol, int quantity, int limitInCents) implements Order {
+record LimitOrder(
+    String symbol, // what to buy
+    int quantity, // how many shares
+    int limitInCents) // the most it pays a share
+    implements Order {
   @Override
   public String describe() {
-    return "buy %d %s at %d cents or less".formatted(quantity, symbol, limitInCents);
+    var shares = quantity + " " + symbol;
+    return "buy " + shares + " at " + limitInCents + " cents or less";
   }
 }
 // end snippet

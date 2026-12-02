@@ -6,8 +6,9 @@ import java.util.Map;
 
 // snippet: stateful-leaky-bank
 /**
- * A bank whose withdrawal checks what was ever paid in, not what's there: after a transfer out, a
- * withdrawal can pay out money the account no longer has.
+ * A bank whose withdrawal checks what was ever paid in, not what's
+ * there: after a transfer out, a withdrawal can pay out money the
+ * account no longer has.
  */
 final class LeakyBank {
   private final Map<String, Long> balances = new LinkedHashMap<>();

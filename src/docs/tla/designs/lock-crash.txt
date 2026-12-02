@@ -1,0 +1,25 @@
+Error: Temporal properties were violated.
+
+Error: The following behavior constitutes a counter-example:
+
+State 1: <Initial predicate>
+/\ seen = (A :> 0 @@ B :> 0)
+/\ position = 80
+/\ lock = "free"
+/\ last = <<"Init">>
+/\ reserved = 0
+/\ status = (A :> "new" @@ B :> "new")
+/\ version = 0
+/\ queue = <<>>
+
+State 2: <Acquire line 53, col 15 to line 59, col 41 of module Trading>
+/\ lock = B
+/\ last = <<"Acquire", B>>
+/\ status = (A :> "new" @@ B :> "locked")
+
+State 3: <Crash line 120, col 13 to line 124, col 37 of module Trading>
+/\ last = <<"Crash", B>>
+/\ status = (A :> "new" @@ B :> "crashed")
+
+State 4: Stuttering
+13 states generated, 13 distinct states found, 0 states left on queue.

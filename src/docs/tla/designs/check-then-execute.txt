@@ -1,0 +1,36 @@
+Error: Invariant Within is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ seen = (A :> 0 @@ B :> 0)
+/\ position = 80
+/\ lock = "free"
+/\ last = <<"Init">>
+/\ reserved = 0
+/\ status = (A :> "new" @@ B :> "new")
+/\ version = 0
+/\ queue = <<>>
+
+State 2: <Check line 34, col 13 to line 40, col 37 of module Trading>
+/\ last = <<"Check", A>>
+/\ status = (A :> "approved" @@ B :> "new")
+
+State 3: <Check line 34, col 13 to line 40, col 37 of module Trading>
+/\ last = <<"Check", B>>
+/\ status = (A :> "approved" @@ B :> "approved")
+
+State 4: <Execute line 42, col 15 to line 49, col 41 of module Trading>
+/\ position = 95
+/\ last = <<"Execute", A>>
+/\ status = (A :> "done" @@ B :> "approved")
+
+State 5: <Execute line 42, col 15 to line 49, col 41 of module Trading>
+/\ seen = (A :> 0 @@ B :> 0)
+/\ position = 110
+/\ lock = "free"
+/\ last = <<"Execute", B>>
+/\ reserved = 0
+/\ status = (A :> "done" @@ B :> "done")
+/\ version = 0
+/\ queue = <<>>
+
+14 states generated, 12 distinct states found, 2 states left on queue.

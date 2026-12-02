@@ -132,7 +132,8 @@ class DrawingTest {
 
   // snippet: century-edges
   static Domain<Integer> years() {
-    return integers().atLeast(1).atMost(3000).edges(1600, 1700, 1800, 1900, 2000, 2100);
+    var years = integers().atLeast(1).atMost(3000);
+    return years.edges(1600, 1700, 1800, 1900, 2000, 2100);
   }
 
   // end snippet

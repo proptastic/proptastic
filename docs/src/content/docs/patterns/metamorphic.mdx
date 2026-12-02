@@ -39,7 +39,8 @@ void aHeavierParcelNeverCostsLess() {
             int lighter = Shipping.costInCents(weightInGrams);
             int heavier = Shipping.costInCents(weightInGrams + extraGrams);
 
-            assertTrue(heavier >= lighter, "the heavier parcel costs " + heavier);
+            var message = "the heavier parcel costs " + heavier;
+            assertTrue(heavier >= lighter, message);
           });
 }
 ```
@@ -51,9 +52,12 @@ void aHeavierParcelNeverCostsLess() {
 the heavier parcel costs 650 ==> expected: <true> but was: <false>
 
 aHeavierParcelNeverCostsLess failed after 11 tries (seed 0x562255fd672f7917)
-  shrunk counterexample: weightInGrams = 1001, extraGrams = 4000
-                 pin it: .example(/* weightInGrams */ 1001, /* extraGrams */ 4000)
-                  rerun: PROPTASTIC_SEED=0x562255fd672f7917 ./gradlew test --tests 'MetamorphicTest.aHeavierParcelNeverCostsLess'
+  shrunk counterexample:
+    weightInGrams = 1001, extraGrams = 4000
+  pin it:
+    .example(/* weightInGrams */ 1001, /* extraGrams */ 4000)
+  rerun:
+    PROPTASTIC_SEED=0x562255fd672f7917 ./gradlew test --tests 'MetamorphicTest.aHeavierParcelNeverCostsLess'
 ```
 
 A parcel of 1,001 grams costs 900 cents. Add 4,000 grams and it weighs 5,001, which costs

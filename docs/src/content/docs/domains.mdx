@@ -254,10 +254,15 @@ record MarketOrder(String symbol, int quantity) implements Order {
 
 {/* snippet: limit-order */}
 ```java title="LimitOrder.java"
-record LimitOrder(String symbol, int quantity, int limitInCents) implements Order {
+record LimitOrder(
+    String symbol, // what to buy
+    int quantity, // how many shares
+    int limitInCents) // the most it pays a share
+    implements Order {
   @Override
   public String describe() {
-    return "buy %d %s at %d cents or less".formatted(quantity, symbol, limitInCents);
+    var shares = quantity + " " + symbol;
+    return "buy " + shares + " at " + limitInCents + " cents or less";
   }
 }
 ```
@@ -283,7 +288,12 @@ static Domain<LimitOrder> limitOrders() {
 ```java title="DomainsTest.java"
 @Test
 void anOrderNamesItsSymbol() {
-  forAll(orders()).check(order -> assertThat(order.describe()).contains(order.symbol()));
+  forAll(orders())
+      .check(
+          order -> {
+            var description = order.describe();
+            assertThat(description).contains(order.symbol());
+          });
 }
 ```
 
@@ -299,7 +309,12 @@ one instance, and a `sealed class` or `sealed interface` is its subtypes:
 ```java title="DomainsTest.java"
 @Test
 void anyOrderNamesItsSymbol() {
-  forAll(any(Order.class)).check(order -> assertThat(order.describe()).contains(order.symbol()));
+  forAll(any(Order.class))
+      .check(
+          order -> {
+            var description = order.describe();
+            assertThat(description).contains(order.symbol());
+          });
 }
 ```
 
