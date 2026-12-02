@@ -77,7 +77,7 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | steps on threads | `forAll(steps).threads(2).check()` | The same `Steps`, run on n threads sharing one state. Each try draws every thread's steps and runs them on every schedule with at most 2 preemptions, fewest first; only one thread runs at a time, switching at points proptastic sees (decision 39). Names confirmed by Brian (2 Dec). |
 | what a step saw | `record(account.withdraw(amount))` inside a step | On threads, the steps one at a time must give the same values, in some order that keeps real time (linearizability). A static call, so steps stay `void`. Anywhere else it does nothing. |
 | a lock proptastic schedules | `lock("account")` | A `ReentrantLock` for the state: taking it is a point where another thread may run; a thread asking for it while another holds it waits, and a deadlock is named. Plain off a schedule. No conditions yet. |
-| pin steps on threads | `.example(thread(step("withdraw", 60L)), thread(step("withdraw", 60L)))` | One `thread(…)` per thread. Every schedule is tried for a pin, so it holds no schedule. |
+| pin steps on threads | `.example(thread(step("withdraw", 60L)), thread(step("withdraw", 60L)))` | One `thread(…)` per thread, each step pinned as on one thread: by name, or typed for generated steps, `thread(BankingStep.withdraw(60L))`. Every schedule is tried for a pin, so it holds no schedule. |
 
 ## Where models go (decided by Brian, 1 Dec 2026)
 
@@ -206,6 +206,8 @@ Every setting is an environment variable, `PROPTASTIC_` and its name in capitals
 - **Random stream:** keyed on the test's signature or name only, never its class, so mutastic's renamed test copies draw the same inputs.
 
 ## Allowed differences
+
+Some rules every edition keeps in its own form: how a test is named, the rerun line, where files go, colour, literals, escapes, draw names, the state's text and equality, `threw`, the step builder, sharing a state across threads, and the lock. Each is an `each` difference in the contract (E1–E14), and each edition's form is its binding, in the contract's `editions`: Java's is kept, Rust's is pending, Swift's is planned. The differences below are the rest.
 
 - Java `longs()`: Java has no generic numeric `integers<T>`. (`doubles()` is shared.)
 - Rust tuples for several draws, several-draw examples, and two size bounds (`of_size((at_least(1), at_most(50)))`): Rust has no variadics or overloads.
