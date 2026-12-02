@@ -1,0 +1,26 @@
+Error: Invariant NoRetry is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ seen = (A :> 0 @@ B :> 0)
+/\ position = 80
+/\ status = (A :> "new" @@ B :> "new")
+/\ version = 0
+
+State 2: <Read line 14, col 3 to line 18, col 36 of module Optimistic>
+/\ status = (A :> "approved" @@ B :> "new")
+
+State 3: <Read line 14, col 3 to line 18, col 36 of module Optimistic>
+/\ status = (A :> "approved" @@ B :> "approved")
+
+State 4: <Commit line 21, col 3 to line 28, col 19 of module Optimistic>
+/\ position = 95
+/\ status = (A :> "done" @@ B :> "approved")
+/\ version = 1
+
+State 5: <Commit line 21, col 3 to line 28, col 19 of module Optimistic>
+/\ seen = (A :> 0 @@ B :> 0)
+/\ position = 95
+/\ status = (A :> "done" @@ B :> "retrying")
+/\ version = 1
+
+12 states generated, 11 distinct states found, 2 states left on queue.

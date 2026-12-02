@@ -20,13 +20,13 @@ class DeskFollowsTheSpecTest {
   private static final List<String> ORDERS = List.of("A", "B", "C");
 
   /**
-   * Spec Trading, as TLC checked it with three orders: the desk's state
+   * Spec Reserve, as TLC checked it with three orders: the desk's state
    * named as the spec names it.
    */
-  static Spec<ReservationDesk> trading() {
+  static Spec<ReservationDesk> reserveSpec() {
     return spec(
-        "Trading",
-        Path.of("src/docs/tla/trading.dot"),
+        "Reserve",
+        Path.of("src/docs/tla/reserve.dot"),
         desk ->
             Map.of(
                 "position", desk.position(),
@@ -59,7 +59,8 @@ class DeskFollowsTheSpecTest {
   // snippet: spec-follows
   @Test
   void theDeskFollowsTheSpec() {
-    forAll(theDesk(() -> new ReservationDesk(80, 15, 100))).follows(trading());
+    var steps = theDesk(() -> new ReservationDesk(80, 15, 100));
+    forAll(steps).follows(reserveSpec());
   }
 
   // end snippet
@@ -68,7 +69,7 @@ class DeskFollowsTheSpecTest {
   @Test
   @Tag("failing")
   void aCheckThenExecuteDeskDoesnt() {
-    forAll(theDesk(() -> new RaceDesk(80, 15, 100))).follows(trading());
+    forAll(theDesk(() -> new RaceDesk(80, 15, 100))).follows(reserveSpec());
   }
   // end snippet
 }
