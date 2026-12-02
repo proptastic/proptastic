@@ -1,4 +1,5 @@
 -------------------------------- MODULE Reserve --------------------------------
+\* version: 1
 \* Reserve capacity first: deciding and reserving is one step. With leases,
 \* a crashed order's reservation runs out and its capacity returns.
 EXTENDS Desk

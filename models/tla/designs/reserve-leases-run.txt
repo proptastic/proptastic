@@ -5,14 +5,14 @@ State 1: <Initial predicate>
 /\ reserved = 0
 /\ status = (A :> "new" @@ B :> "new")
 
-State 2: <Reserve line 18, col 3 to line 24, col 23 of module Reserve>
+State 2: <Reserve line 19, col 3 to line 25, col 23 of module Reserve>
 /\ reserved = 15
 /\ status = (A :> "approved" @@ B :> "new")
 
-State 3: <Crash line 37, col 3 to line 40, col 37 of module Reserve>
+State 3: <Crash line 38, col 3 to line 41, col 37 of module Reserve>
 /\ status = (A :> "crashed" @@ B :> "new")
 
-State 4: <Expire line 43, col 3 to line 47, col 23 of module Reserve>
+State 4: <Expire line 44, col 3 to line 48, col 23 of module Reserve>
 /\ position = 80
 /\ reserved = 0
 /\ status = (A :> "expired" @@ B :> "new")
