@@ -1,0 +1,119 @@
+package io.proptastic.core;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+/** Where proptastic colours what it prints, and that colour is only ever added. */
+class ColourTest {
+  private static final String FAILURE =
+      """
+      expected: <2> but was: <1>
+
+      sortKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
+        shrunk counterexample: order = new Order(0, 1, 1)  // Order(held, quantity, limit)
+                       pin it: .example(new Order(0L, 1L, 1L))
+                        rerun: PROPTASTIC_SEED=0x1ba2e4772f7cf8cc ./gradlew test --tests 'T.t'""";
+
+  private static final String STATEFUL =
+      """
+      does not follow spec Reserve sha256:a125e337 (TLA+)
+      step 2 is not one spec Reserve allows: reserve("B")
+        allowed position = 80, reserved = 15
+        did     position = 80, reserved = 30
+
+      aCheckThenExecuteDeskDoesnt failed after 2 tries (seed 0x5eed)
+        shrunk steps:
+          1. reserve("A")
+          2. reserve("B")    ← position 80, reserved 30
+        pin it:
+          .example(step("reserve", "A"), step("reserve", "B"))
+        rerun:
+          PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'T.t'""";
+
+  private static final String PASS =
+      """
+      followed model Trading.reserve 0.1.0 on 100 tries (Lean; proved x) · outcomes fits 42
+        how sure: 0 of 100 tries failed, so under 3% of inputs drawn this way fail it (95% confidence)
+      ! most steps left the model: widen the constants TLC checked""";
+
+  private static final String INVARIANT =
+      """
+      invariant "no balance goes below zero" broke after step 3: withdraw("alice", 1)
+
+      t failed after 1 try (seed 0x1)
+        shrunk counterexample:
+          xs = [0, 0]
+          // Order(held, quantity, limit)""";
+
+  private static Map<String, String> env(String... pairs) {
+    var env = new java.util.HashMap<String, String>();
+    for (int i = 0; i < pairs.length; i += 2) {
+      env.put(pairs[i], pairs[i + 1]);
+    }
+    return env;
+  }
+
+  @Test
+  void colourIsOnlyEverAdded() {
+    for (var text : List.of(FAILURE, STATEFUL, PASS, INVARIANT, "a line of no shape")) {
+      var painted = Colour.paint(text);
+      assertEquals(text, Colour.stripped(painted), "stripped of its colour, it's the plain text");
+    }
+    for (var text : List.of(FAILURE, STATEFUL, PASS, INVARIANT)) {
+      assertNotEquals(text, Colour.paint(text), "each of these shapes has colour");
+    }
+    assertEquals("expected: <2> but was: <1>", Colour.paint("expected: <2> but was: <1>"));
+  }
+
+  @Test
+  void theRolesAreMutastics() {
+    var failure = Colour.paint(FAILURE);
+    assertTrue(failure.contains("\u001b[1;31mfailed\u001b[0m"), "red only on the word: " + failure);
+    assertTrue(failure.contains("\u001b[36m0x1ba2e4772f7cf8cc\u001b[0m"), "the seed to copy");
+    assertTrue(failure.contains("\u001b[2mpin it:\u001b[0m"), "a label, dim");
+    assertTrue(failure.contains("\u001b[36m.example(new Order(0L, 1L, 1L))\u001b[0m"));
+    assertTrue(failure.contains("\u001b[2m  // Order(held, quantity, limit)\u001b[0m"));
+    var pass = Colour.paint(PASS);
+    assertTrue(pass.startsWith("\u001b[32mfollowed\u001b[0m model \u001b[1mTrading.reserve"));
+    assertTrue(pass.contains("\u001b[36m0.1.0\u001b[0m"), pass);
+    assertTrue(pass.contains("\u001b[33m! most steps"), pass);
+    var stateful = Colour.paint(STATEFUL);
+    assertTrue(stateful.startsWith("\u001b[1;31mdoes not follow\u001b[0m spec"), stateful);
+    assertTrue(
+        stateful.contains("\u001b[2m2.\u001b[0m \u001b[1mreserve(\"B\")\u001b[0m"), stateful);
+  }
+
+  @Test
+  void autoColoursWhereColourIsRenderedAndNowhereElse() {
+    assertFalse(Colour.on(env(), false, false), "a build tool's pipe: plain");
+    assertTrue(Colour.on(env(), true, false), "the test's own terminal");
+    assertTrue(Colour.on(env(), false, true), "IntelliJ's test runner");
+    assertFalse(Colour.on(env("GITHUB_ACTIONS", "true"), false, false), "its reports are files");
+    assertTrue(Colour.on(env("FORCE_COLOR", "1"), false, false));
+    assertFalse(Colour.on(env("FORCE_COLOR", "0"), true, false));
+    assertFalse(Colour.on(env("NO_COLOR", "1"), true, true));
+    assertFalse(Colour.on(env("TERM", "dumb"), true, false));
+    assertFalse(Colour.on(env("NO_COLOR", "1", "FORCE_COLOR", "1"), true, false));
+    assertFalse(Colour.on(env("PROPTASTIC_AGENT", "1"), true, false), "an agent reads it plain");
+    assertFalse(Colour.on(env("PROPTASTIC_MUTANT", "m1"), true, false), "so does mutastic");
+  }
+
+  @Test
+  void theSettingWins() {
+    assertTrue(Colour.on(env("PROPTASTIC_COLOR", "always", "NO_COLOR", "1"), false, false));
+    assertFalse(Colour.on(env("PROPTASTIC_COLOR", "never", "FORCE_COLOR", "1"), true, true));
+    assertTrue(Colour.on(env("PROPTASTIC_COLOR", "AUTO"), true, false));
+    var refused =
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> Colour.on(env("PROPTASTIC_COLOR", "yes"), true, false));
+    assertEquals("PROPTASTIC_COLOR is yes: it takes auto, always or never", refused.getMessage());
+  }
+}

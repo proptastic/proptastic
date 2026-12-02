@@ -178,6 +178,9 @@ fun Test.proptasticProperties() {
 tasks.withType<Test>().configureEach {
     // On 17, the oldest JDK a project using proptastic can have: what the library promises.
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
+    // The goldens are plain text, whatever FORCE_COLOR the shell running the build has. The tests
+    // of colour say where it's on themselves.
+    environment("NO_COLOR", "1")
 }
 
 tasks.test {

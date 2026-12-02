@@ -33,7 +33,7 @@ public final class StatefulProperty<S> extends PropertyChain<StatefulProperty<S>
     Property1.Check<Script.Run> run = script::play;
     int passed = run(run, values -> script.play((Script.Run) values[0], following));
     following.floor();
-    System.out.println(following.claim(passed));
+    System.out.println(io.proptastic.core.Colour.painted(following.claim(passed)));
   }
 
   /** Runs it now: throws with the shrunk steps if an invariant breaks or a step fails. */

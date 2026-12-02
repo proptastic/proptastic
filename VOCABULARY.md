@@ -151,7 +151,14 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
 - **Rust:** a failing pinned example also prints `failed at` and `saved`.
 - **Mutant runs:** mutastic passes `0x`-hex seeds and `proptastic.events=false`, so a mutant's run doesn't overwrite the person's event files.
 - **Java:** `PropertyFailure extends org.opentest4j.AssertionFailedError`. Message = original + blank line + report; expected/actual copied from the original; cause = the original; the stack trace copied from the original.
-- **Colour:** plain text by default. Only an explicit proptastic setting colours a failure message; `FORCE_COLOR` doesn't apply there. It does apply to the heartbeat and the fuzz runner.
+- **Colour** (decision 22, amended 1 Dec 2026, proposed): `proptastic.color`, `auto` by default,
+  or `always` / `never`. `auto` colours only where colour is rendered and kept out of files: the
+  test's own terminal, the IDE's own test runner, or anywhere `FORCE_COLOR` is set; never with
+  `NO_COLOR` or `TERM=dumb`, nor for an agent or mutastic. Gradle and Maven write a test's output
+  into their reports, so they stay plain unless asked. Colour is only added, so stripping it gives
+  the plain text exactly, and the palette is mutastic's: red only on `failed` and its kin, bold
+  input and names, cyan for what to copy, dim labels, green `followed`, amber `!`. No glyph or
+  pill inside a host's message.
 - **`classify`:** prints on failure and on request, never on a pass. A missed coverage target prints one `!` warning.
 - **Later, behind a verbose setting:** values printed beside source lines, Hedgehog-style.
 - **Fuzz runner exits:** 130 on Ctrl-C, 0 when the budget is reached with nothing found, 1 on a counterexample.
