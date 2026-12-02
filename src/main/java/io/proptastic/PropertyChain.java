@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import io.proptastic.core.Colour;
 import io.proptastic.core.Settings;
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -106,7 +107,7 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
       var counts = new java.util.LinkedHashMap<String, Integer>();
       int passed = run(check, values -> Following.oneTry(running, answer, values, counts));
       Following.floor(running, counts, unreachable);
-      System.out.println(Following.claim(running, counts, unreachable, passed));
+      System.out.println(Colour.painted(Following.claim(running, counts, unreachable, passed)));
     }
   }
 

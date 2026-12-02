@@ -70,6 +70,8 @@ public final class PropertyFailure extends AssertionFailedError {
     var message = lead == null ? report : lead + "\n\n" + report;
     if (Agent.on()) {
       message = Agent.wrap(verdict, message);
+    } else {
+      message = Colour.painted(message);
     }
     var compared = compared(original);
     var failure =
