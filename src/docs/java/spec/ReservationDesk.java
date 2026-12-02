@@ -1,23 +1,29 @@
 package spec;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.time.InstantSource;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 
 /**
- * A trading desk that reserves capacity before it executes: Trading.tla's "reserve" design, with
- * leases. Deciding and reserving is one step, so two orders can't both pass the check on the same
- * position; a crashed order's reservation expires, and its capacity returns. The tests plant bugs
- * in subclasses.
+ * A trading desk that reserves capacity before it executes: Reserve.tla's design, with leases.
+ * Deciding and reserving is one step, so two orders can't both pass the check on the same
+ * position. A reservation is a lease: a worker that dies before executing never comes back, and
+ * when its lease runs out, by the desk's clock, the capacity returns. The tests plant bugs in
+ * subclasses.
  */
 public class ReservationDesk {
+  /** How long a reservation holds its capacity unless it's executed. */
+  public static final Duration LEASE = Duration.ofSeconds(30);
+
   /** An order's state, as the spec names it: {@code label()} is the spec's string. */
   public enum Status {
     NEW,
     APPROVED,
     REJECTED,
     DONE,
-    CRASHED,
     EXPIRED;
 
     public String label() {
@@ -27,14 +33,22 @@ public class ReservationDesk {
 
   private final long quantity;
   private final long limit;
+  private final InstantSource clock;
   private long position;
-  private long reserved;
   private final Map<String, Status> statuses = new LinkedHashMap<>();
+  private final Map<String, Instant> leases = new LinkedHashMap<>();
 
+  /** A desk on the system's clock. */
   public ReservationDesk(long start, long quantity, long limit) {
+    this(start, quantity, limit, InstantSource.system());
+  }
+
+  /** A desk whose leases run out by {@code clock}: a test's, which it moves on. */
+  public ReservationDesk(long start, long quantity, long limit, InstantSource clock) {
     this.position = start;
     this.quantity = quantity;
     this.limit = limit;
+    this.clock = clock;
   }
 
   // snippet: desk
@@ -48,17 +62,19 @@ public class ReservationDesk {
 
   /** What an order is checked beside: the position and every reservation. */
   protected long held() {
-    return position + reserved;
+    return position + reserved();
   }
 
   /**
-   * Decides a new order and reserves its quantity if it fits: one step,
-   * so no order slips by.
+   * Decides a new order and, if it fits, reserves its quantity for one
+   * lease: one step, so no order slips by.
    */
   public synchronized void reserve(String order) {
     if (status(order) == Status.NEW) {
       var fits = canExecute(held(), quantity);
-      reserved += fits ? quantity : 0;
+      if (fits) {
+        leases.put(order, clock.instant().plus(LEASE));
+      }
       statuses.put(order, fits ? Status.APPROVED : Status.REJECTED);
     }
   }
@@ -67,41 +83,32 @@ public class ReservationDesk {
   public synchronized void execute(String order) {
     if (status(order) == Status.APPROVED) {
       position += quantity;
-      reserved -= quantity;
+      leases.remove(order);
       statuses.put(order, Status.DONE);
     }
   }
 
-  /**
-   * The worker handling an approved order stopped, still holding its
-   * reservation.
-   */
-  public synchronized void crash(String order) {
-    if (status(order) == Status.APPROVED) {
-      statuses.put(order, Status.CRASHED);
-    }
+  /** What's reserved: the quantity of every lease still running. */
+  public synchronized long reserved() {
+    var running = leases.keySet().stream().filter(order -> !ranOut(order));
+    return quantity * running.count();
   }
 
-  /** A crashed order's lease ran out: its capacity returns. */
-  public synchronized void expire(String order) {
-    if (status(order) == Status.CRASHED) {
-      reserved -= quantity;
-      statuses.put(order, Status.EXPIRED);
-    }
+  /** An approved order whose lease ran out is expired: it can't execute. */
+  public synchronized Status status(String order) {
+    var status = statuses.getOrDefault(order, Status.NEW);
+    return status == Status.APPROVED && ranOut(order) ? Status.EXPIRED : status;
+  }
+
+  private boolean ranOut(String order) {
+    var ends = leases.get(order);
+    return ends != null && !clock.instant().isBefore(ends);
   }
 
   // end snippet
 
-  public synchronized Status status(String order) {
-    return statuses.getOrDefault(order, Status.NEW);
-  }
-
   public synchronized long position() {
     return position;
-  }
-
-  public synchronized long reserved() {
-    return reserved;
   }
 
   /** The limit, for a subclass that plants a bug in the check. */
@@ -111,6 +118,8 @@ public class ReservationDesk {
 
   @Override
   public synchronized String toString() {
-    return "position " + position + ", reserved " + reserved + ", " + statuses;
+    var shown = new LinkedHashMap<String, Status>();
+    statuses.keySet().forEach(order -> shown.put(order, status(order)));
+    return "position " + position + ", reserved " + reserved() + ", " + shown;
   }
 }

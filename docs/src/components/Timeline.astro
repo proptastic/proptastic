@@ -70,6 +70,8 @@ const cell = 104;
 const label = 156;
 const row = 44;
 const lanes = [...orders.slice(0, 1), 'desk', ...orders.slice(1)];
+// The reserve designs keep reservations beside the position; the others have none to show.
+const reserving = states.some((state) => 'reserved' in state.values);
 const width = label + cell * states.length;
 const height = 40 + row * lanes.length;
 ---
@@ -78,7 +80,7 @@ const height = 40 + row * lanes.length;
   <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} aria-hidden="true">
     {lanes.map((lane, laneIndex) => (
       <text class="lane" x="0" y={40 + row * laneIndex + row / 2} dominant-baseline="middle">
-        {lane === 'desk' ? 'position | reserved' : `order ${lane}`}
+        {lane === 'desk' ? (reserving ? 'position | reserved' : 'position') : `order ${lane}`}
       </text>
     ))}
     {states.map((state, index) => {
@@ -111,7 +113,7 @@ const height = 40 + row * lanes.length;
                   rx="6"
                 />
                 <text class="value" x={x + cell / 2} y={y + row / 2} text-anchor="middle" dominant-baseline="middle">
-                  {isDesk ? `${position} | ${reserved}` : now[lane]}
+                  {isDesk ? (reserving ? `${position} | ${reserved}` : `${position}`) : now[lane]}
                 </text>
               </g>
             );
