@@ -617,7 +617,9 @@ and that the race found stays out.
 None of that makes the desk right everywhere. A step is a whole `synchronized` method, so a race
 *inside* one, between two lines no lock covers, isn't a step any test or spec here can see. The
 tests take one step at a time on one thread: they check the order of steps, not that the locking
-is sound. The spec was checked with two orders and the tests with three; more orders, other
+is sound. [Steps on threads](/concurrency/) check the locking too, by stopping a thread between
+two lock calls, but only at locks proptastic made: a `synchronized` method like this desk's is
+one step to them as well. The spec was checked with two orders and the tests with three; more orders, other
 quantities or a different limit are a new config for TLC and a new graph for the tests. And
 choosing reserve with leases, and how long a lease should be, are judgements the tools inform but
 don't make.

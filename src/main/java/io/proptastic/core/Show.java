@@ -160,8 +160,8 @@ public final class Show {
   }
 
   private Node shown(Object value) {
-    if (value instanceof Step step) {
-      return new Call(step.name() + "(", step.arguments().stream().map(this::shown).toList(), ")");
+    if (value instanceof ThreadSteps || value instanceof Step) {
+      return shownStep(value);
     }
     if (value instanceof List<?> || value instanceof Set<?>) {
       return new Call("[", ((Collection<?>) value).stream().map(this::shown).toList(), "]");
@@ -182,6 +182,15 @@ public final class Show {
     }
     return new Text(
         plainNumber(value).or(() -> scalar(value)).orElseGet(() -> String.valueOf(value)));
+  }
+
+  /** {@code withdraw(60)}, a step as it's read; {@code thread(…)}, a thread's steps. */
+  private Node shownStep(Object value) {
+    if (value instanceof ThreadSteps thread) {
+      return new Call("thread(", thread.steps().stream().map(this::shown).toList(), ")");
+    }
+    var step = (Step) value;
+    return new Call(step.name() + "(", step.arguments().stream().map(this::shown).toList(), ")");
   }
 
   /** {@code {k=v, …}}, each value broken over lines as its own node. */
@@ -205,9 +214,17 @@ public final class Show {
   }
 
   private Optional<Node> spelled(Object value) {
+    if (value instanceof ThreadSteps thread) {
+      return all(thread.steps()).map(items -> new Call("thread(", items, ")"));
+    }
     if (value instanceof Step step) {
       return spelledStep(step);
     }
+    return spelledValue(value);
+  }
+
+  /** A value but a step as source: a collection, an optional, a record or a scalar. */
+  private Optional<Node> spelledValue(Object value) {
     if (value instanceof List<?> list) {
       return all(list).map(items -> new Call("List.of(", items, ")"));
     }
