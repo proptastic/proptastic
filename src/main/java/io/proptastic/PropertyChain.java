@@ -55,7 +55,7 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
     return self();
   }
 
-  /** Random tries after the examples; 100 unless said, and {@code proptastic.tries} wins. */
+  /** Random tries after the examples; 100 unless said, and {@code PROPTASTIC_TRIES} wins. */
   public final S tries(int n) {
     if (n < 0) {
       throw new IllegalArgumentException("tries can't be negative: " + n);
@@ -64,7 +64,7 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
     return self();
   }
 
-  /** The seed of the random tries, over {@code proptastic.seed}: {@code .seed(0x5eed)}. */
+  /** The seed of the random tries, over {@code PROPTASTIC_SEED}: {@code .seed(0x5eed)}. */
   public final S seed(long n) {
     seed = OptionalLong.of(n);
     return self();

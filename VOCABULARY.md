@@ -45,7 +45,7 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | pin one example | `.example(v)`, or `.example(a, b)` with several draws | Rust: a tuple `.example((a, b))`. Examples run first, don't count toward tries, never shrink. |
 | pin many | `.examples(collection)` | The same typed list can feed `@FieldSource`. |
 | number of tries | `.tries(n)` | |
-| seed | `.seed(n)` | Also read from outside: Java `proptastic.seed`, env `PROPTASTIC_SEED`. |
+| seed | `.seed(n)` | Also read from outside: `PROPTASTIC_SEED`. |
 | skip an input | `assume(condition)` inside the closure | Discards the try. |
 | label a try | `classify(condition, "label")` inside the closure | Distribution report. |
 | provenance of an example | `.via("text")` after `.example(…)` | `mutastic:` prefix reserved. |
@@ -97,7 +97,7 @@ path is looked for there, in every edition (decision 36).
   meets a capital: `lean("Trading")` runs `trading`, `lean("TradingDesk")` `trading-desk`, as
   `lake new` names a program.
 - **The directory** is the one the tests run in: the project's, or the module's in a build of
-  several. `proptastic.models` (`PROPTASTIC_MODELS`) moves it.
+  several. `PROPTASTIC_MODELS` moves it.
 - **A path still works:** `spec(name, graph, …)` and `lean(project, executable)`.
 - **A build that checks models** finds them there with no list of its own: a spec with a config of
   its own name beside it is followed, so TLC checks it and dumps `<Name>.dot`; a Lake project in
@@ -154,9 +154,9 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
 - **Escaping:** every edition escapes control, format and bidi characters itself (e.g. U+202E prints as `\u202E`) in values, pin lines and events. A language's default printing isn't trusted.
 - **Flaky:** a failing input is replayed once before shrinking. If it passes, the report says `counterexample:` with a `! flaky:` line and doesn't shrink.
 - **Rust:** a failing pinned example also prints `failed at` and `saved`.
-- **Mutant runs:** mutastic passes `0x`-hex seeds and `proptastic.events=false`, so a mutant's run doesn't overwrite the person's event files.
+- **Mutant runs:** mutastic passes `0x`-hex seeds and `PROPTASTIC_EVENTS=false`, so a mutant's run doesn't overwrite the person's event files.
 - **Java:** `PropertyFailure extends org.opentest4j.AssertionFailedError`. Message = original + blank line + report; expected/actual copied from the original; cause = the original; the stack trace copied from the original.
-- **Colour** (decision 22, amended 1 Dec 2026, proposed): `proptastic.color`, `auto` by default,
+- **Colour** (decision 22, amended 1 Dec 2026, proposed): `PROPTASTIC_COLOR`, `auto` by default,
   or `always` / `never`. `auto` colours only where colour is rendered and kept out of files: the
   test's own terminal, the IDE's own test runner, or anywhere `FORCE_COLOR` is set; never with
   `NO_COLOR` or `TERM=dumb`, nor for an agent or mutastic. Gradle and Maven write a test's output
@@ -169,7 +169,8 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
 - **Fuzz runner exits:** 130 on Ctrl-C, 0 when the budget is reached with nothing found, 1 on a counterexample.
 - **Seeds:** a bare number such as `12345` is refused, with a message saying seeds are `0x` and hex digits.
 - **Stateful tests** (Brian, 30 Nov 2026): a broken invariant leads, `invariant "no balance goes below zero" broke after step 3: withdraw("alice", 1)` (or `broke at the start`); a step's own failure leads with its message, `step 3 failed: withdraw("alice", 1)` under it (`threw` for anything but an assertion). The counterexample is `shrunk steps:`, stacked, one numbered step a line, the steps taken only; after the last, `← ` and the state's own `toString`, only when its type defines one. `pin it:` replays them: `.example(step("deposit", "alice", 1L), …)`, or the records for record steps. The bug is keyed on the invariant's name, so shrinking never trades one broken invariant for another. mutastic's parser doesn't read `shrunk steps:` yet: until its contract PR, it names no input for a stateful failure.
-- **Steps on threads** (decision 39, names confirmed by Brian, 2 Dec 2026): the failure leads with what went wrong: `deadlock: thread 1 holds "London", waits for "NewYork"; thread 2 holds "NewYork", waits for "London"`, `invariant "…" broke after the threads' steps`, a step's own message then `step 1 of thread 2 failed: withdraw(60)`, or `no order of the threads' steps, one at a time, gives what they saw` with the closest order (`one at a time: withdraw(60) → true, withdraw(60) → false`) and what the thread saw (`thread 1 saw:  withdraw(60) → true`). `shrunk steps:` is the interleaving: a column per thread headed `thread 1`, its steps numbered, time going down, under each step `locks`, `unlocks` and `waits for` with the lock's name, and `→ answer` when it returned. `pin it:` is a `thread(…)` per thread. The same seed prints the same report, byte for byte.
+- **Steps on threads** (decision 39, names confirmed by Brian, 2 Dec 2026): the failure leads with what went wrong: `deadlock: thread 1 holds "London", waits for "NewYork"; thread 2 holds "NewYork", waits for "London"`, `invariant "…" broke after the threads' steps`, a step's own message then `step 1 of thread 2 failed: withdraw(60)`, or `no order of the threads' steps, one at a time, gives what they saw` with the closest order (`one at a time: withdraw(60) → true, withdraw(60) → false`) and what the thread saw (`thread 1 saw:  withdraw(60) → true`). `shrunk steps:` is the interleaving: a column per thread headed `thread 1`, its steps numbered, time going down, under each step `locks`, `unlocks` and `waits for` with the lock's name, and `→ answer` when it returned. `pin it:` is a `thread(…)` per thread, each step pinned as on one thread (`BankingStep.withdraw(60L)` for generated steps). The same seed prints the same report, byte for byte.
+- **A pass on threads** (decision 40, agreed by Brian, 2 Dec 2026): it says what it searched, and claims no more. `passed on 2 threads, 100 runs (every schedule with up to 2 preemptions: 4,812) · no deadlock · held "never overdrawn" · each fits an order of its steps, one at a time`, then the `how sure:` line over the random runs: `0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)`. The schedules aren't drawn at random, so the bound is over runs, never schedules. A run that reached the cap on schedules claims only the bounds it searched in full: `every schedule with up to 2 preemptions on 97 runs, up to 1 on 3 runs`, or `the first 1,000 schedules` where it finished none.
 - **Following a model** (decision 37): a failure leads with the verdict and the model's version,
   `does not follow model Trading.reserve 0.1.0 (Lean)` or `does not follow spec Reserve
   sha256:a125e337 (TLA+)`, then the line that says where. A pass names the same, then how sure it
@@ -188,7 +189,11 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
 
 ## Run-time manifest
 
-No host can tell a property from a plain test by looking at it, so each `check` records its own as it starts, in `properties.json` beside the failures and events (Java: `build/proptastic`, or `target/proptastic` under Maven). One JSON line per property, in order of its id, each run replacing the line it had: `id`, `class`, `method`, `signature`, `key`, `domains`, `seed`, `seeded` (`chain`, `setting` or `random`), `tries`, `budget` and `profile`. It's for mutastic and the CLI to read. A mutant's run (`proptastic.events=false`) writes none.
+No host can tell a property from a plain test by looking at it, so each `check` records its own as it starts, in `properties.json` beside the failures and events (Java: `build/proptastic`, or `target/proptastic` under Maven). One JSON line per property, in order of its id, each run replacing the line it had: `id`, `class`, `method`, `signature`, `key`, `domains`, `seed`, `seeded` (`chain`, `setting` or `random`), `tries`, `budget` and `profile`. It's for mutastic and the CLI to read. A mutant's run (`PROPTASTIC_EVENTS=false`) writes none.
+
+## Settings
+
+Every setting is an environment variable, `PROPTASTIC_` and its name in capitals: `PROPTASTIC_SEED`, `PROPTASTIC_TRIES`, `PROPTASTIC_EVENTS`. It's the same name in every edition, and the contract's `settings` lists each with what it takes and its default. A blank one counts as not set. Java also reads each as a system property, the variable in lower case with dots for underscores (`proptastic.tries`), which wins over the variable; no other edition has system properties.
 
 ## Contract rules (decided 24 Nov 2026)
 
@@ -197,7 +202,7 @@ No host can tell a property from a plain test by looking at it, so each `check` 
   - when a pinned example fails: `<test> failed on example N of M (via "…")`, then `counterexample: …`, with no pin line;
   - when a value has no source form: `pin it: .seed(0x…)  // no source form for this input`.
 - **Counts:** "1 try" / "N tries".
-- **Seed:** `.seed(n)` in code beats the environment (`proptastic.seed`, `PROPTASTIC_SEED`). Seeds print and parse as `0x` hex.
+- **Seed:** `.seed(n)` in code beats the environment (`PROPTASTIC_SEED`). Seeds print and parse as `0x` hex.
 - **Random stream:** keyed on the test's signature or name only, never its class, so mutastic's renamed test copies draw the same inputs.
 
 ## Allowed differences

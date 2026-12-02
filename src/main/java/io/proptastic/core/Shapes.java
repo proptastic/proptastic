@@ -6,9 +6,11 @@ import static io.proptastic.core.Colour.CYAN;
 import static io.proptastic.core.Colour.DIM;
 import static io.proptastic.core.Colour.GREEN;
 import static io.proptastic.core.Colour.RED;
+import static io.proptastic.core.Colour.code;
 import static io.proptastic.core.Colour.painted;
 
 import java.util.List;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -45,18 +47,50 @@ final class Shapes {
           "^(?<followed>followed) (?:model|spec) (?<name>\\S+)(?: (?<version>(?:graph )?\\S+))?"
               + " on [\\d,]+ (?:tr(?:y|ies)|runs?) .*$");
 
+  /** {@code passed on 2 threads, 100 runs (every schedule with up to 2 preemptions: 4,812) · …}. */
+  private static final Pattern PASSED_ON_THREADS =
+      Pattern.compile(
+          "^(?<passed>passed) on (?<threads>[\\d,]+ threads?), [\\d,]+ runs? \\((?<searched>.*?)\\)"
+              + " · .*$");
+
   /** {@code how sure: 0 of 100 tries failed, so under 3% of inputs drawn this way fail it …}. */
   private static final Pattern HOW_SURE =
       Pattern.compile("^  (?<key>how sure:) 0 of .*? so under (?<bound>[\\d.]+%) .*$");
 
-  /** {@code invariant "no balance goes below zero" broke after step 3: withdraw("alice", 1)}. */
+  /**
+   * {@code invariant "no balance goes below zero" broke after step 3: withdraw("alice", 1)}, or
+   * {@code broke after the threads' steps}.
+   */
   private static final Pattern INVARIANT =
       Pattern.compile(
-          "^invariant (?<name>\".*\") (?<broke>broke) (?:after step \\d+|at the start).*$");
+          "^invariant (?<name>\".*\") (?<broke>broke)"
+              + " (?:after step \\d+|after the threads' steps|at the start).*$");
 
-  /** {@code step 3 failed: withdraw("alice", 1)}, or {@code threw}. */
+  /** {@code step 3 failed: withdraw("alice", 1)}, {@code step 1 of thread 2 failed}, or threw. */
   private static final Pattern STEP_FAILED =
-      Pattern.compile("^step \\d+ (?<failed>failed|threw): .*$");
+      Pattern.compile("^step \\d+(?: of thread \\d+)? (?<failed>failed|threw): .*$");
+
+  /** {@code deadlock: thread 1 holds "London", waits for "NewYork"; thread 2 …}. */
+  private static final Pattern DEADLOCK = Pattern.compile("^(?<deadlock>deadlock): .*$");
+
+  /** {@code no order of the threads' steps, one at a time, gives what they saw}. */
+  private static final Pattern NO_ORDER =
+      Pattern.compile("^(?<noOrder>no order) of the threads' steps, .*$");
+
+  /** {@code one at a time: …}, {@code thread 1 saw: …} and the state's lines under them. */
+  private static final Pattern ORDER_LINE =
+      Pattern.compile(
+          "^  (?<key>one at a time:|thread \\d+ saw:|the state ends as:|the threads left:) .*$");
+
+  /** {@code thread 1 thread 2}: the interleaving's column headings. */
+  private static final Pattern COLUMNS = Pattern.compile("^ *thread \\d+(?: +thread \\d+)*$");
+
+  /** {@code thread 1}, one column's heading. */
+  private static final Pattern COLUMN = Pattern.compile("thread \\d+");
+
+  /** {@code locks "London"}, {@code unlocks …} or {@code waits for …}, under a thread's step. */
+  private static final Pattern LOCK_EVENT =
+      Pattern.compile("^(?<indent> *)(?<event>locks|unlocks|waits for) (?<lock>\".*\")$");
 
   /** {@code allowed position = 80, …} and {@code did position = 80, …}. */
   private static final Pattern ALLOWED_OR_DID = Pattern.compile("^  (?<key>allowed|did) .*$");
@@ -81,9 +115,13 @@ final class Shapes {
           new Shape(HEADER, "test", BOLD, "failed", RED, "seed", CYAN),
           new Shape(VERDICT, "verdict", RED, "name", BOLD, "version", CYAN),
           new Shape(FOLLOWED, "followed", GREEN, "name", BOLD, "version", CYAN),
+          new Shape(PASSED_ON_THREADS, "passed", GREEN, "threads", BOLD, "searched", BOLD),
           new Shape(HOW_SURE, "key", DIM, "bound", BOLD),
           new Shape(INVARIANT, "name", BOLD, "broke", RED),
           new Shape(STEP_FAILED, "failed", RED),
+          new Shape(DEADLOCK, "deadlock", RED),
+          new Shape(NO_ORDER, "noOrder", RED),
+          new Shape(ORDER_LINE, "key", DIM),
           new Shape(ALLOWED_OR_DID, "key", DIM),
           new Shape(WARNING, "warning", AMBER));
 
@@ -98,9 +136,21 @@ final class Shapes {
     return line;
   }
 
-  /** A shrunk step under {@code shrunk steps:}: its number dim, the step bold, the state dim. */
+  /**
+   * A line under {@code shrunk steps:}: a step, its number dim, the step bold, the state dim; on
+   * threads, the columns' headings bold, and a lock's event dim and its name bold.
+   */
   static String step(String line) {
     var step = STEP.matcher(line);
-    return step.matches() ? painted(step, "number", DIM, "step", BOLD, "state", DIM) : line;
+    if (step.matches()) {
+      return painted(step, "number", DIM, "step", BOLD, "state", DIM);
+    }
+    if (COLUMNS.matcher(line).matches()) {
+      return COLUMN
+          .matcher(line)
+          .replaceAll(heading -> Matcher.quoteReplacement(code(BOLD, heading.group())));
+    }
+    var event = LOCK_EVENT.matcher(line);
+    return event.matches() ? painted(event, "event", DIM, "lock", BOLD) : line;
   }
 }

@@ -67,7 +67,7 @@ public final class Proptastic {
   /**
    * A Lean model where models go, {@code models/lean}: {@code lean("Trading")} runs the program
    * Lake built there for it, {@code trading}, its name in lower case with a hyphen between words
-   * ({@code TradingDesk} is {@code trading-desk}). {@code proptastic.models} moves the directory.
+   * ({@code TradingDesk} is {@code trading-desk}). {@code PROPTASTIC_MODELS} moves the directory.
    * Build it with {@code lake build} before the tests run.
    */
   public static Model lean(String name) {
@@ -92,7 +92,7 @@ public final class Proptastic {
    * state graph TLC dumped with {@code -dump dot,actionlabels} from {@code models/tla/Reserve.dot},
    * beside {@code Reserve.tla} and the {@code Reserve.cfg} TLC checked it by. Then the state's
    * variables as the spec names them, and whether a state is within the constants TLC checked. The
-   * spec must keep a history variable, {@code last}. {@code proptastic.models} moves the directory.
+   * spec must keep a history variable, {@code last}. {@code PROPTASTIC_MODELS} moves the directory.
    */
   public static <S> Spec<S> spec(
       String name,

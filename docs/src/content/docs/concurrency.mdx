@@ -263,6 +263,22 @@ void theFixKeepsTheBooks() {
 }
 ```
 
+A pass says what it searched:
+
+{/* passes: concurrency.SharedAccountTest#theFixKeepsTheBooks */}
+```text
+passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 2,085) · no deadlock · each fits an order of its steps, one at a time
+  how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
+```
+
+The first line is exact. Each of the 101 runs, the pinned one and 100 drawn, ran every schedule
+with up to two preemptions, 2,085 in all, and each schedule finished with every withdrawal fitting
+some order of them one at a time. The schedules come in a fixed order, not at random, so there's no
+estimate over them: a schedule within the bound was run, or the line doesn't say it was. A run with
+more than 1,000 schedules within the bound stops there, and the line then claims only the bounds it
+searched in full: `up to 1 on 3 runs`. The second line is over the runs, whose steps are drawn: with
+no failure in 100, fewer than 3% of runs drawn this way would fail.
+
 ## What it sees, and what it doesn't
 
 proptastic switches threads only at the points it sees, so it finds a bug that needs another

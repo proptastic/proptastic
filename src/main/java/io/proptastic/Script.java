@@ -93,9 +93,12 @@ final class Script<S> {
     return kinds.get(drawn.kind());
   }
 
-  /** The step {@code drawn}, by name, as a failure prints and pins it. */
+  /**
+   * The step {@code drawn}, as a failure prints and pins it: by name, or by the generated class of
+   * one step, {@code BankingStep}, for steps a step builder generated.
+   */
   Step step(Drawn drawn) {
-    return new Step(kind(drawn).name(), drawn.arguments());
+    return new Step(kind(drawn).name(), drawn.arguments(), pins);
   }
 
   /** The invariants, in the order they were given. */

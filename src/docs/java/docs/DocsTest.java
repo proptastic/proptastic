@@ -196,7 +196,7 @@ class DocsTest {
 
   /**
    * The pages' captures in colour, docs/src/data/colour/{@code class.method}.ansi, each what that
-   * property prints with {@code proptastic.color=always} and seed {@code 0x5eed}: its failure, or
+   * property prints with {@code PROPTASTIC_COLOR=always} and seed {@code 0x5eed}: its failure, or
    * what it prints when it passes. A page shows one with Expressive Code's {@code ansi} language.
    * {@code -Pdocs.write=true} writes them again from the build.
    */
