@@ -50,6 +50,17 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
         <version>3.14.0</version>
+        <configuration>
+          <!-- proptastic's annotation processor, for the steps @StepBuilder generates
+               (CounterProperties): the setup "Stateful testing" shows. -->
+          <annotationProcessorPaths>
+            <path>
+              <groupId>io.proptastic</groupId>
+              <artifactId>proptastic</artifactId>
+              <version>${proptastic.version}</version>
+            </path>
+          </annotationProcessorPaths>
+        </configuration>
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
