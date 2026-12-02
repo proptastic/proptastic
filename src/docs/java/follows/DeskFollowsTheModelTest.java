@@ -1,25 +1,16 @@
 package follows;
 
-import static io.proptastic.Proptastic.command;
 import static io.proptastic.Proptastic.domain;
 import static io.proptastic.Proptastic.forAll;
 import static io.proptastic.Proptastic.longs;
 
 import io.proptastic.Domain;
-import io.proptastic.Model;
-import java.nio.file.Path;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 class DeskFollowsTheModelTest {
-  /** The model, started with this build's own Java: a Lean model is {@code lean(…)} instead. */
-  static Model deskModel() {
-    var java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
-    return command(java, "-cp", System.getProperty("java.class.path"), DeskModel.class.getName());
-  }
-
-  // snippet: follows-check
-  /** Orders whose limit is near what they'd hold, so an order that exactly fills it comes up. */
+  // snippet: follows-orders
+  /** Orders whose limit is drawn near what they'd hold, so one that exactly fills it comes up. */
   static Domain<Order> orders() {
     return domain(
         longs().atLeast(0).atMost(100),
@@ -28,12 +19,36 @@ class DeskFollowsTheModelTest {
         (held, quantity, slack) -> new Order(held, quantity, held + quantity + slack));
   }
 
+  // end snippet
+
+  // snippet: follows-check
   @Test
   @Tag("failing")
   void theDeskFollowsTheModel() {
     forAll(orders())
         .follows(
-            deskModel(), order -> Desk.canExecute(order.held(), order.quantity(), order.limit()));
+            DeskModel.process(),
+            order -> Desk.canExecute(order.held(), order.quantity(), order.limit()));
+  }
+
+  // end snippet
+
+  // snippet: follows-unreachable
+  /** Orders far below their limit: none can breach it. */
+  static Domain<Order> smallOrders() {
+    return domain(
+        longs().atLeast(0).atMost(10),
+        longs().atLeast(1).atMost(10),
+        (held, quantity) -> new Order(held, quantity, 1_000));
+  }
+
+  @Test
+  void smallOrdersAllFit() {
+    forAll(smallOrders())
+        .unreachable("breach", "these orders are all far below the limit")
+        .follows(
+            DeskModel.process(),
+            order -> Desk.canExecute(order.held(), order.quantity(), order.limit()));
   }
   // end snippet
 }

@@ -1,0 +1,2 @@
+Model checking completed. No error has been found.
+15 states generated, 13 distinct states found, 0 states left on queue.
