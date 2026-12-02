@@ -530,8 +530,10 @@ private boolean ranOut(String order) {
 The desk has no method for a crash: the spec's `Crash` and `Expire` are what the world does, a
 worker dying and time passing. The test takes them on a
 [`TradingFloor`](/from-design-to-code/#follow-the-spec) around the desk, whose steps `crash` and
-`expire` abandon an order and move a test clock past its lease. The same check against the
-design, now with all four steps:
+`expire` abandon an order and move a test clock past its lease. Its four steps come from
+`Reserve`, an interface of the spec's actions marked `@StepBuilder`, so each is named for its
+action by the compiler, not by a string. The same check against the design, now with all four
+steps:
 
 {/* snippet: spec-follows */}
 ```java
@@ -555,15 +557,19 @@ taken each step the design allows.
 
 ### Pin the race
 
-The failure above ended with a `pin it:` line. Put it on the test of the fixed desk:
+The failure above ended with a `pin it:` line, `step("reserve", "A")` and `step("reserve", "B")`:
+the inherited desk's steps are written by hand, because each is named for a spec action but calls
+a desk method of another name. The fixed desk's steps come from `Reserve`, so on its test the same
+two steps are `ReserveStep.reserve(…)`, a pin the compiler checks against the interface:
 
 {/* snippet: keep-the-fix */}
 ```java title="KeepTheFixTest.java"
 @Test
 void theFixKeepsTheRaceOut() {
   var steps = theDesk(clock -> new ReservationDesk(80, 15, 100, clock));
-  var race = forAll(steps).example(step("reserve", "A"), step("reserve", "B"));
-  race.follows(reserveSpec());
+  forAll(steps)
+      .example(ReserveStep.reserve("A"), ReserveStep.reserve("B"))
+      .follows(reserveSpec());
 }
 ```
 
