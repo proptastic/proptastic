@@ -7,7 +7,6 @@ import static io.proptastic.Proptastic.steps;
 
 import io.proptastic.Spec;
 import io.proptastic.Steps;
-import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,7 +25,6 @@ class DeskFollowsTheSpecTest {
   static Spec<ReservationDesk> reserveSpec() {
     return spec(
         "Reserve",
-        Path.of("src/docs/tla/reserve.dot"),
         desk ->
             Map.of(
                 "position", desk.position(),

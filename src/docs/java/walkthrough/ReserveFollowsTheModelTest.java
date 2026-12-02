@@ -8,7 +8,6 @@ import static io.proptastic.Proptastic.longs;
 import io.proptastic.Domain;
 import io.proptastic.Model;
 import io.proptastic.Property1;
-import java.nio.file.Path;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import spec.ReservationDesk;
@@ -17,10 +16,10 @@ class ReserveFollowsTheModelTest {
   // snippet: walkthrough-follows-lean
   /**
    * The Lean model of the desk's decision, the program
-   * {@code lake build} built.
+   * {@code lake build} built in models/lean.
    */
   static Model trading() {
-    return lean(Path.of("src/docs/lean"), "trading-model");
+    return lean("Trading");
   }
 
   /**
