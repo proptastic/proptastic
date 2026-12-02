@@ -109,6 +109,102 @@ class ThreadsTest {
     forAll(anAccount()).threads(2).seed(1).tries(30).check();
   }
 
+  /** What {@code property} printed while it ran. */
+  private static String printed(Runnable property) {
+    var was = System.out;
+    var bytes = new java.io.ByteArrayOutputStream();
+    System.setOut(new java.io.PrintStream(bytes, true, java.nio.charset.StandardCharsets.UTF_8));
+    try {
+      property.run();
+    } finally {
+      System.setOut(was);
+    }
+    return bytes.toString(java.nio.charset.StandardCharsets.UTF_8);
+  }
+
+  @Test
+  void aPassSaysWhatItSearchedAndHowSure() {
+    var steps =
+        anAccount().invariant("never overdrawn", account -> !account.toString().contains("-"));
+    var claim = printed(() -> forAll(steps).threads(2).seed(1).tries(30).check());
+    assertTrue(
+        claim.matches(
+            "passed on 2 threads, 30 runs \\(every schedule with up to 2 preemptions: [\\d,]+\\)"
+                + " · no deadlock · held \"never overdrawn\""
+                + " · each fits an order of its steps, one at a time\n"
+                + "  how sure: 0 of 30 runs failed, so under 9.6% of runs drawn this way fail it"
+                + " \\(95% confidence\\)\n"),
+        claim);
+  }
+
+  @Test
+  void aPinnedPassClaimsNoMoreThanItsExample() {
+    var claim =
+        printed(
+            () ->
+                forAll(anAccount())
+                    .threads(2)
+                    .example(thread(step("withdraw", 60L)), thread(step("withdraw", 60L)))
+                    .tries(0)
+                    .check());
+    assertTrue(
+        claim.startsWith("passed on 2 threads, 1 run (every schedule with up to 2 preemptions: "),
+        claim);
+    assertFalse(claim.contains("how sure"), claim);
+  }
+
+  @Test
+  void aRunCutShortClaimsOnlyTheBoundsItFinished() {
+    var searched = new Searched();
+    searched.add(new Searched.Run(2, 40));
+    searched.add(new Searched.Run(2, 60));
+    searched.add(new Searched.Run(1, 900));
+    assertEquals(
+        "every schedule with up to 2 preemptions on 2 runs, up to 1 on 1 run: 1,000",
+        searched.said());
+    var cut = new Searched();
+    cut.add(new Searched.Run(-1, 1_000));
+    assertEquals("the first 1,000 schedules: 1,000", cut.said());
+    var one = new Searched();
+    one.add(new Searched.Run(1, 7));
+    assertEquals("every schedule with up to 1 preemption: 7", one.said());
+  }
+
+  /** A lock taken and let go, again and again: many points, so many schedules. */
+  static final class Busy {
+    private final ReentrantLock lock = lock("busy");
+
+    void churn() {
+      for (int i = 0; i < 10; i++) {
+        lock.lock();
+        try {
+          // a point where proptastic may switch threads
+        } finally {
+          lock.unlock();
+        }
+      }
+    }
+
+    @Override
+    public String toString() {
+      return "busy";
+    }
+  }
+
+  @Test
+  void aRunPastTheCapClaimsOnlyTheBoundsItFinished() {
+    var churn = step("churn");
+    var claim =
+        printed(
+            () ->
+                forAll(steps(Busy::new).step("churn", Busy::churn))
+                    .threads(2)
+                    .example(thread(churn, churn, churn), thread(churn, churn, churn))
+                    .tries(0)
+                    .check());
+    assertTrue(claim.startsWith("passed on 2 threads, 1 run (every schedule with up to 1 "), claim);
+  }
+
   @Test
   void checkThenActIsFoundAndShrunkToTwoWithdrawals() {
     var failure =

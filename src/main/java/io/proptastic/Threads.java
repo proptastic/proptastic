@@ -97,17 +97,61 @@ final class Threads<S> {
 
   /** Runs {@code run} on every schedule within the bound, failing on the first that goes wrong. */
   void play(Run run) throws Throwable {
+    play(run, new Searched());
+  }
+
+  /**
+   * {@link #play(Run)}, telling {@code searched} what it searched. Each bound's search runs every
+   * schedule within it, the fewer preemptions' among them, so a run that reaches the cap partway
+   * through a bound has searched in full only the bound before it.
+   */
+  void play(Run run, Searched searched) throws Throwable {
     var checked = new HashSet<String>();
     int schedules = 0;
+    var full = Searched.Run.NONE;
     for (int bound = 0; bound <= BOUND; bound++) {
       var explorer = new Explorer(bound);
+      int inBound = 0;
       do {
         if (++schedules > MOST_SCHEDULES) {
+          searched.add(full.bound() < 0 ? new Searched.Run(-1, inBound) : full);
           return;
         }
         judge(run, new Schedule<>(script, run.threads(), explorer).run(), checked);
+        inBound++;
       } while (explorer.next());
+      full = new Searched.Run(bound, inBound);
     }
+    searched.add(full);
+  }
+
+  /**
+   * {@code passed on 2 threads, 100 runs (every schedule with up to 2 preemptions: 4,812) · no
+   * deadlock · held "…" · each fits an order of its steps, one at a time}: what a pass searched and
+   * checked, then how sure it is of runs drawn as these were.
+   */
+  String claim(Searched searched, int passed) {
+    var checks = new ArrayList<String>();
+    checks.add("no deadlock");
+    var invariants = script.invariants();
+    if (!invariants.isEmpty()) {
+      checks.add(
+          "held "
+              + invariants.stream()
+                  .map(invariant -> Show.quoted(invariant.name()))
+                  .collect(Collectors.joining(", ")));
+    }
+    checks.add("each fits an order of its steps, one at a time");
+    var claim =
+        "passed on %d %s, %,d %s (%s) · %s"
+            .formatted(
+                count,
+                count == 1 ? "thread" : "threads",
+                searched.runs(),
+                searched.runs() == 1 ? "run" : "runs",
+                searched.said(),
+                String.join(" · ", checks));
+    return claim + HowSure.line(passed, "run", "runs", "runs").map(line -> "\n" + line).orElse("");
   }
 
   private void judge(Run run, Schedule.Result<S> result, Set<String> checked) throws Throwable {

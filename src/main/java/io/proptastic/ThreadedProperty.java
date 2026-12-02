@@ -31,9 +31,14 @@ public final class ThreadedProperty<S> extends PropertyChain<ThreadedProperty<S>
     return add(this.threads.pinned(threads));
   }
 
-  /** Runs it now: throws with the shrunk steps and their interleaving if a schedule goes wrong. */
+  /**
+   * Runs it now: throws with the shrunk steps and their interleaving if a schedule goes wrong. A
+   * pass prints what it searched and checked, and how sure it is.
+   */
   public void check() {
     Property1.Check<Threads.Run> run = threads::play;
-    run(run, values -> threads.play((Threads.Run) values[0]));
+    var searched = new Searched();
+    int passed = run(run, values -> threads.play((Threads.Run) values[0], searched));
+    System.out.println(io.proptastic.core.Colour.painted(threads.claim(searched, passed)));
   }
 }
