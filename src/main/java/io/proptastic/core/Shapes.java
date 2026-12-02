@@ -47,6 +47,12 @@ final class Shapes {
           "^(?<followed>followed) (?:model|spec) (?<name>\\S+)(?: (?<version>(?:graph )?\\S+))?"
               + " on [\\d,]+ (?:tr(?:y|ies)|runs?) .*$");
 
+  /** {@code passed on 2 threads, 100 runs (every schedule with up to 2 preemptions: 4,812) · …}. */
+  private static final Pattern PASSED_ON_THREADS =
+      Pattern.compile(
+          "^(?<passed>passed) on (?<threads>[\\d,]+ threads?), [\\d,]+ runs? \\((?<searched>.*?)\\)"
+              + " · .*$");
+
   /** {@code how sure: 0 of 100 tries failed, so under 3% of inputs drawn this way fail it …}. */
   private static final Pattern HOW_SURE =
       Pattern.compile("^  (?<key>how sure:) 0 of .*? so under (?<bound>[\\d.]+%) .*$");
@@ -109,6 +115,7 @@ final class Shapes {
           new Shape(HEADER, "test", BOLD, "failed", RED, "seed", CYAN),
           new Shape(VERDICT, "verdict", RED, "name", BOLD, "version", CYAN),
           new Shape(FOLLOWED, "followed", GREEN, "name", BOLD, "version", CYAN),
+          new Shape(PASSED_ON_THREADS, "passed", GREEN, "threads", BOLD, "searched", BOLD),
           new Shape(HOW_SURE, "key", DIM, "bound", BOLD),
           new Shape(INVARIANT, "name", BOLD, "broke", RED),
           new Shape(STEP_FAILED, "failed", RED),
