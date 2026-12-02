@@ -26,7 +26,9 @@ import org.jspecify.annotations.Nullable;
  *
  * @param <S> the state: the system under test, and the model it's checked against
  */
-public final class Steps<S> {
+// Not final: a step builder's generated class extends it, its steps typed methods, and narrows
+// .when and .invariant to return itself.
+public class Steps<S> {
   /** The most steps a try takes. */
   static final int LONGEST = 50;
 
@@ -34,10 +36,24 @@ public final class Steps<S> {
   private final List<Kind<S>> kinds = new ArrayList<>();
   private final List<Invariant<S>> invariants = new ArrayList<>();
   private final boolean records;
+  private final String pins;
 
   Steps(Supplier<? extends S> start, boolean records) {
+    this(start, records, "");
+  }
+
+  /**
+   * For the class a {@code @StepBuilder} generates: steps on a state from {@code start}, pinned by
+   * the static methods of {@code pins}, the generated class of one step, {@code BankingStep}.
+   */
+  protected Steps(Supplier<? extends S> start, String pins) {
+    this(start, false, pins);
+  }
+
+  private Steps(Supplier<? extends S> start, boolean records, String pins) {
     this.start = start;
     this.records = records;
+    this.pins = pins;
   }
 
   /** A step with nothing to draw. */
@@ -170,7 +186,7 @@ public final class Steps<S> {
     if (kinds.isEmpty()) {
       throw new IllegalStateException("steps(…) needs at least one .step(…) to take");
     }
-    return new Script<>(start, List.copyOf(kinds), List.copyOf(invariants), records);
+    return new Script<>(start, List.copyOf(kinds), List.copyOf(invariants), records, pins);
   }
 
   /** A step's body, its arguments as drawn. */
