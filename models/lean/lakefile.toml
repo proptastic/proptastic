@@ -2,6 +2,8 @@
 # only, no Mathlib: `lake build` checks every proof and builds `trading`, the program
 # `lean("Trading")` runs: Lake's name for it, the model's in lower case.
 name = "trading"
+# The version a property that follows the model names, beside its verdict.
+version = "0.1.0"
 defaultTargets = ["Trading", "trading"]
 
 # The calculation and its theorems.

@@ -45,6 +45,7 @@ public final class Spec<S> {
       Pattern.compile("^(?:/\\\\ )?(?<name>\\w+) = (?<value>.*)$", Pattern.DOTALL);
 
   private final String name;
+  private final String version;
   private final Function<S, Map<String, ?>> projection;
   private final Predicate<S> within;
   private final Map<String, Map<String, Object>> states = new HashMap<>();
@@ -57,25 +58,27 @@ public final class Spec<S> {
   /** An edge as TLC dumped it: its states, and the label TLC gave its action. */
   private record Edge(String from, String to, String label) {}
 
-  private Spec(String name, Function<S, Map<String, ?>> projection, Predicate<S> within) {
+  private Spec(
+      String name, String version, Function<S, Map<String, ?>> projection, Predicate<S> within) {
     this.name = name;
+    this.version = version;
     this.projection = projection;
     this.within = within;
   }
 
   static <S> Spec<S> read(
       String name, Path graph, Function<S, Map<String, ?>> projection, Predicate<S> within) {
-    var spec = new Spec<>(name, projection, within);
+    List<String> lines;
     try {
-      for (var line : Files.readAllLines(graph)) {
-        spec.line(line);
-      }
+      lines = Files.readAllLines(graph);
     } catch (IOException e) {
       throw new UncheckedIOException(
           "couldn't read spec %s's graph %s: run TLC with -dump dot,actionlabels"
               .formatted(name, graph),
           e);
     }
+    var spec = new Spec<>(name, ModelVersion.tla(name, graph), projection, within);
+    lines.forEach(spec::line);
     if (spec.states.values().stream().anyMatch(state -> !state.containsKey("last"))) {
       throw new IllegalArgumentException(
           ("spec %s's graph has no `last` history variable, which says which step each edge"
@@ -216,6 +219,7 @@ public final class Spec<S> {
       }
       throw new NotAllowed(
           name,
+          named() + " (TLA+)",
           "  allowed %s\n  did     %s".formatted(said(allowed, state), variables(projected(state))),
           new Trace(steps, Trace.stateOf(state), false));
     }
@@ -277,11 +281,11 @@ public final class Spec<S> {
     }
 
     /**
-     * {@code followed spec Trading on 100 runs (TLC: 154 states, 129 of 153 edges reached) ·
-     * actions Reserve 412 · … · left the model 0%}, and a warning when over half the changing steps
-     * left it.
+     * {@code followed spec Reserve sha256:1a2b3c4d on 100 runs (TLC: 154 states, 129 of 153 edges
+     * reached) · actions Reserve 412 · … · left the model 0%}, a warning when over half the
+     * changing steps left it, then how sure it is of runs drawn as these were.
      */
-    String claim() {
+    String claim(int passed) {
       int steps = changed + left;
       long share = steps == 0 ? 0 : Math.round(100.0 * left / steps);
       var counted =
@@ -293,14 +297,20 @@ public final class Spec<S> {
                           : action + " " + taken.getOrDefault(action, 0))
               .collect(Collectors.joining(" · "));
       var claim =
-          "followed spec %s on %,d runs (TLC: %d states, %d of %d edges reached) · actions %s · left the model %d%%"
-              .formatted(name, runs, states.size(), reached.size(), edges, counted, share);
+          "followed %s on %,d runs (TLC: %d states, %d of %d edges reached) · actions %s · left the model %d%%"
+                  .formatted(named(), runs, states.size(), reached.size(), edges, counted, share)
+              + HowSure.line(passed, "run", "runs", "runs").map(line -> "\n" + line).orElse("");
       return share > 50
           ? claim
               + "\n! most steps left the model: widen the constants TLC checked, or draw steps"
               + " within them"
           : claim;
     }
+  }
+
+  /** {@code spec Reserve sha256:1a2b3c4d}: the spec, and which version of it was followed. */
+  private String named() {
+    return "spec " + name + " " + version;
   }
 
   private Map<String, @Nullable Object> projected(S state) {
