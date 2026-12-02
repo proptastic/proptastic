@@ -28,7 +28,7 @@ It's ["From design to code"](/from-design-to-code/) run backwards: the same desk
 and the same numbers, starting from code that exists rather than a design that doesn't.
 
 <Aside title="Every block on this page is checked">
-The specs and Java are in proptastic's repository (`src/docs/tla` and `src/docs/java`), and its
+The specs and Java are in proptastic's repository (`models/tla` and `src/docs/java`), and its
 build checks this page against them: each block of TLA+ and Java below is the file, and each
 output is what the tool printed. TLA+ tools 1.7.4 (TLC 2.19), and proptastic as built from the
 repository.
@@ -215,10 +215,11 @@ A [stateful test](/stateful-testing/) draws runs of steps, here `check` and `exe
 B and C in any order, and takes them on a new desk each run.
 [`.follows(spec(…))`](/follow-a-model/#follow-a-tla-spec) checks, after every step, that what the
 desk did is a step the spec allows from the state before it. It reads the graph of every state TLC
-can reach, which the build has TLC dump for this config:
+can reach, which the build has TLC dump for the config of the spec's own name beside it, where
+[models go](/follow-a-model/#where-models-go):
 
 {/* snippet: follows-check-then-execute */}
-```tlc-cfg title="follows-check-then-execute.cfg"
+```tlc-cfg title="CheckThenExecute.cfg"
 \* No invariant: the graph is every state the code can reach, a breach
 \* included, so the code can be followed past it.
 CONSTANTS
@@ -239,7 +240,6 @@ The test names the desk's state as the spec names it, and its steps as the spec'
 static Spec<TradingDesk> checkThenExecute() {
   return spec(
       "CheckThenExecute",
-      Path.of("src/docs/tla/check-then-execute.dot"),
       desk -> Map.of("position", desk.position(), "status", statuses(desk)),
       desk -> true);
 }
@@ -312,12 +312,12 @@ Yes. Nothing stops both orders being checked before either executes.
 TLC prints only the variables each step changes:
 
 <Timeline
-  trace="src/docs/tla/designs/check-then-execute.txt"
+  trace="models/tla/designs/check-then-execute.txt"
   limit={100}
   caption="The inherited desk: A and B are both approved at 80, then both execute, and the position ends at 110."
 />
 
-{/* capture: src/docs/tla/designs/check-then-execute.txt */}
+{/* capture: models/tla/designs/check-then-execute.txt */}
 ```text
 Error: Invariant Within is violated.
 Error: The behavior up to this point is:
@@ -385,7 +385,7 @@ can die holding a reservation, and time passes until its lease runs out
 
 The spec changed before the code did. TLC checks it, with crashes and leases on:
 
-{/* capture: src/docs/tla/designs/reserve-leases.txt */}
+{/* capture: models/tla/designs/reserve-leases.txt */}
 ```text
 Model checking completed. No error has been found.
 29 states generated, 24 distinct states found, 0 states left on queue.
@@ -418,7 +418,6 @@ static long reserved(TradingDesk desk) {
 static Spec<TradingDesk> reserveSpec() {
   return spec(
       "Reserve",
-      Path.of("src/docs/tla/reserve.dot"),
       desk ->
           Map.of(
               "position", desk.position(),

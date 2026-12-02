@@ -1,7 +1,8 @@
 # The trading desk's calculation, proved, and run as a model the desk's tests follow. Core Lean
-# only, no Mathlib: `lake build` checks every proof and builds trading-model.
+# only, no Mathlib: `lake build` checks every proof and builds `trading`, the program
+# `lean("Trading")` runs: Lake's name for it, the model's in lower case.
 name = "trading"
-defaultTargets = ["Trading", "trading-model"]
+defaultTargets = ["Trading", "trading"]
 
 # The calculation and its theorems.
 [[lean_lib]]
@@ -9,5 +10,5 @@ name = "Trading"
 
 # The model as a program that speaks proptastic's model protocol: one JSON line in, one out.
 [[lean_exe]]
-name = "trading-model"
+name = "trading"
 root = "Main"
