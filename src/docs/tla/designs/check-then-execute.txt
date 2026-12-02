@@ -10,20 +10,20 @@ State 1: <Initial predicate>
 /\ version = 0
 /\ queue = <<>>
 
-State 2: <Check line 33, col 13 to line 37, col 37 of module Trading>
+State 2: <Check line 34, col 13 to line 40, col 37 of module Trading>
 /\ last = <<"Check", A>>
 /\ status = (A :> "approved" @@ B :> "new")
 
-State 3: <Check line 33, col 13 to line 37, col 37 of module Trading>
+State 3: <Check line 34, col 13 to line 40, col 37 of module Trading>
 /\ last = <<"Check", B>>
 /\ status = (A :> "approved" @@ B :> "approved")
 
-State 4: <Execute line 39, col 15 to line 45, col 41 of module Trading>
+State 4: <Execute line 42, col 15 to line 49, col 41 of module Trading>
 /\ position = 95
 /\ last = <<"Execute", A>>
 /\ status = (A :> "done" @@ B :> "approved")
 
-State 5: <Execute line 39, col 15 to line 45, col 41 of module Trading>
+State 5: <Execute line 42, col 15 to line 49, col 41 of module Trading>
 /\ seen = (A :> 0 @@ B :> 0)
 /\ position = 110
 /\ lock = "free"

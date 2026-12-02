@@ -17,8 +17,9 @@ class SortTest {
   // snippet: quickstart-pinned
   @Test
   void sortKeepsSize() {
-    forAll(lists(integers()))
-        .example(List.of(0, 0))
+    var anyList = lists(integers());
+    forAll(anyList)
+        .example(List.of(0, 0)) // the input proptastic found
         .check(xs -> assertEquals(xs.size(), Sort.sort(xs).size()));
   }
   // end snippet

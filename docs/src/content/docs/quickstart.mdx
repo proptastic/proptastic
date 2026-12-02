@@ -56,7 +56,8 @@ class SortTest {
 
   @Test
   void sortKeepsSize() {
-    forAll(lists(integers())).check(xs -> assertEquals(xs.size(), Sort.sort(xs).size()));
+    var anyList = lists(integers());
+    forAll(anyList).check(xs -> assertEquals(xs.size(), Sort.sort(xs).size()));
   }
 }
 ```
@@ -82,7 +83,8 @@ class SortTest {
 
   @Test
   void sortKeepsSize() {
-    forAll(lists(integers())).check(xs -> assertThat(Sort.sort(xs)).hasSize(xs.size()));
+    var anyList = lists(integers());
+    forAll(anyList).check(xs -> assertThat(Sort.sort(xs)).hasSize(xs.size()));
   }
 }
 ```
@@ -90,8 +92,8 @@ class SortTest {
 </TabItem>
 </Tabs>
 
-`forAll(lists(integers()))` says which inputs to try: lists of integers. `.check(…)` says what must
-hold for every one of them: sorting a list keeps its size. The property is a plain JUnit `@Test`,
+`lists(integers())` says which inputs to try: lists of integers, here `anyList`. `.check(…)` says
+what must hold for every one of them: sorting a list keeps its size. The property is a plain JUnit `@Test`,
 and the lambda's parameter, `xs`, is the name a failure gives the input. Assert as your tests
 already do: the AssertJ tabs show each step with AssertJ, which the project has as a [test
 dependency](/install/#add-the-dependency).
@@ -158,7 +160,7 @@ SortTest > sortKeepsSize() FAILED
 {/* capture: sample-frameworks/quickstart/maven.txt */}
 ```text title="./mvnw test"
 [ERROR] Failures:
-[ERROR]   SortTest.sortKeepsSize:18 expected: <2> but was: <1>
+[ERROR]   SortTest.sortKeepsSize:19 expected: <2> but was: <1>
 
 sortKeepsSize failed after 1 try (seed 0x5eed)
   shrunk counterexample: xs = [0, 0]
@@ -172,7 +174,7 @@ sortKeepsSize failed after 1 try (seed 0x5eed)
 {/* capture: sample-frameworks/quickstart/assertj-maven.txt */}
 ```text title="./mvnw test"
 [ERROR] Failures:
-[ERROR]   SortTest.sortKeepsSize:21 Expected size: 2 but was: 1 in:
+[ERROR]   SortTest.sortKeepsSize:22 Expected size: 2 but was: 1 in:
 [0]
 
 sortKeepsSize failed after 1 try (seed 0x5eed)
@@ -210,11 +212,12 @@ Paste the `pin it` line after `forAll(…)`:
 <TabItem label="JUnit assertions">
 
 {/* snippet: quickstart-pinned */}
-```java title="src/test/java/SortTest.java" ins={4}
+```java title="src/test/java/SortTest.java" ins={5}
 @Test
 void sortKeepsSize() {
-  forAll(lists(integers()))
-      .example(List.of(0, 0))
+  var anyList = lists(integers());
+  forAll(anyList)
+      .example(List.of(0, 0)) // the input proptastic found
       .check(xs -> assertEquals(xs.size(), Sort.sort(xs).size()));
 }
 ```
@@ -223,11 +226,12 @@ void sortKeepsSize() {
 <TabItem label="AssertJ">
 
 {/* snippet: quickstart-pinned-assertj */}
-```java title="src/test/java/SortTest.java" ins={4}
+```java title="src/test/java/SortTest.java" ins={5}
 @Test
 void sortKeepsSize() {
-  forAll(lists(integers()))
-      .example(List.of(0, 0))
+  var anyList = lists(integers());
+  forAll(anyList)
+      .example(List.of(0, 0)) // the input proptastic found
       .check(xs -> assertThat(Sort.sort(xs)).hasSize(xs.size()));
 }
 ```
@@ -285,7 +289,7 @@ SortTest > sortKeepsSize() FAILED
 {/* capture: sample-frameworks/quickstart/pinned-maven.txt */}
 ```text title="./mvnw test"
 [ERROR] Failures:
-[ERROR]   SortTest.sortKeepsSize:22 expected: <2> but was: <1>
+[ERROR]   SortTest.sortKeepsSize:23 expected: <2> but was: <1>
 
 sortKeepsSize failed on example 1 of 1
   counterexample: xs = [0, 0]
@@ -297,7 +301,7 @@ sortKeepsSize failed on example 1 of 1
 {/* capture: sample-frameworks/quickstart/pinned-assertj-maven.txt */}
 ```text title="./mvnw test"
 [ERROR] Failures:
-[ERROR]   SortTest.sortKeepsSize:22 Expected size: 2 but was: 1 in:
+[ERROR]   SortTest.sortKeepsSize:23 Expected size: 2 but was: 1 in:
 [0]
 
 sortKeepsSize failed on example 1 of 1

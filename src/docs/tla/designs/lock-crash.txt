@@ -12,12 +12,12 @@ State 1: <Initial predicate>
 /\ version = 0
 /\ queue = <<>>
 
-State 2: <Acquire line 49, col 15 to line 55, col 41 of module Trading>
+State 2: <Acquire line 53, col 15 to line 59, col 41 of module Trading>
 /\ lock = B
 /\ last = <<"Acquire", B>>
 /\ status = (A :> "new" @@ B :> "locked")
 
-State 3: <Crash line 116, col 13 to line 120, col 37 of module Trading>
+State 3: <Crash line 120, col 13 to line 124, col 37 of module Trading>
 /\ last = <<"Crash", B>>
 /\ status = (A :> "new" @@ B :> "crashed")
 

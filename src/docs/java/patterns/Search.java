@@ -7,7 +7,10 @@ final class Search {
   private Search() {}
 
   // snippet: binary-search
-  /** Whether {@code sorted} holds {@code target}, halving the range it looks in each time. */
+  /**
+   * Whether {@code sorted} holds {@code target}, halving the range it
+   * looks in each time.
+   */
   static boolean contains(List<Integer> sorted, int target) {
     int low = 0;
     int high = sorted.size() - 1;

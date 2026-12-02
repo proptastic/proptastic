@@ -18,8 +18,9 @@ what's in it:
 {/* snippet: stateful-leaky-bank */}
 ```java
 /**
- * A bank whose withdrawal checks what was ever paid in, not what's there: after a transfer out, a
- * withdrawal can pay out money the account no longer has.
+ * A bank whose withdrawal checks what was ever paid in, not what's
+ * there: after a transfer out, a withdrawal can pay out money the
+ * account no longer has.
  */
 final class LeakyBank {
   private final Map<String, Long> balances = new LinkedHashMap<>();
@@ -72,7 +73,20 @@ final class Accounts {
     model.transfer(from, to, amount);
   }
 
-  /** The bank's balances, {@code alice = -1, bob = 1}: what a failure shows after its last step. */
+  /** Whether the bank holds as much money as the model says. */
+  boolean moneyIsConserved() {
+    return bank.total() == model.total();
+  }
+
+  /** Whether every balance in the bank is zero or more. */
+  boolean noneBelowZero() {
+    return bank.balances().values().stream().allMatch(cents -> cents >= 0);
+  }
+
+  /**
+   * The bank's balances, {@code alice = -1, bob = 1}: what a failure
+   * shows after its last step.
+   */
   @Override
   public String toString() {
     return bank.balances().entrySet().stream()
@@ -92,25 +106,12 @@ optional: when the state's class defines one, a failure prints it after the step
 ```java
 static Steps<Accounts> theBank() {
   return steps(Accounts::new)
-      .step(
-          "deposit", people(), amounts(), (accounts, to, amount) -> accounts.deposit(to, amount))
-      .step(
-          "withdraw",
-          people(),
-          amounts(),
-          (accounts, from, amount) -> accounts.withdraw(from, amount))
-      .step(
-          "transfer",
-          people(),
-          people(),
-          amounts(),
-          (accounts, from, to, amount) -> accounts.transfer(from, to, amount))
+      .step("deposit", people(), amounts(), Accounts::deposit)
+      .step("withdraw", people(), amounts(), Accounts::withdraw)
+      .step("transfer", people(), people(), amounts(), Accounts::transfer)
       .when(accounts -> accounts.bank.total() > 0)
-      .invariant(
-          "money is conserved", accounts -> accounts.bank.total() == accounts.model.total())
-      .invariant(
-          "no balance goes below zero",
-          accounts -> accounts.bank.balances().values().stream().allMatch(cents -> cents >= 0));
+      .invariant("money is conserved", Accounts::moneyIsConserved)
+      .invariant("no balance goes below zero", Accounts::noneBelowZero);
 }
 ```
 
@@ -212,7 +213,10 @@ A sealed interface of records gives the steps' domain from its type with
 
 {/* snippet: stateful-operation */}
 ```java
-/** One thing a customer asks the bank to do, done on the bank and its model alike. */
+/**
+ * One thing a customer asks the bank to do, done on the bank and its
+ * model alike.
+ */
 sealed interface Operation {
   void applyTo(Accounts accounts);
 
@@ -253,9 +257,7 @@ static Steps<Accounts> theBank() {
               .with(Operation.Transfer::to, StatefulBankTest.people())
               .with(Operation.Transfer::amount, StatefulBankTest.amounts()),
           (accounts, operation) -> operation.applyTo(accounts))
-      .invariant(
-          "no balance goes below zero",
-          accounts -> accounts.bank.balances().values().stream().allMatch(cents -> cents >= 0));
+      .invariant("no balance goes below zero", Accounts::noneBelowZero);
 }
 
 @Test

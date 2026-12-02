@@ -174,7 +174,8 @@ own. A leap-year rule that forgets every 400th year passes 100 tries of `integer
 {/* snippet: century-edges */}
 ```java title="DrawingTest.java"
 static Domain<Integer> years() {
-  return integers().atLeast(1).atMost(3000).edges(1600, 1700, 1800, 1900, 2000, 2100);
+  var years = integers().atLeast(1).atMost(3000);
+  return years.edges(1600, 1700, 1800, 1900, 2000, 2100);
 }
 ```
 

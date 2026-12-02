@@ -19,7 +19,8 @@ class MetamorphicTest {
               int lighter = Shipping.costInCents(weightInGrams);
               int heavier = Shipping.costInCents(weightInGrams + extraGrams);
 
-              assertTrue(heavier >= lighter, "the heavier parcel costs " + heavier);
+              var message = "the heavier parcel costs " + heavier;
+              assertTrue(heavier >= lighter, message);
             });
   }
 
