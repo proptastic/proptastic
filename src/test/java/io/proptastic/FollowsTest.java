@@ -73,7 +73,8 @@ class FollowsTest {
     assertTrue(
         said.matches(
             "(?s)followed model Desk.reserve on 100 tries \\(command; proved reserve_keeps_within\\)"
-                + " · outcomes approved \\d+ · rejected \\d+\\n"),
+                + " · outcomes approved \\d+ · rejected \\d+\\n  how sure: 0 of 100 tries failed,"
+                + " so under 3% of inputs drawn this way fail it \\(95% confidence\\)\\n"),
         said);
   }
 
@@ -117,7 +118,8 @@ class FollowsTest {
                           return held + quantity < held + quantity + slack;
                         }));
     var message = failure.getMessage();
-    assertTrue(message.startsWith("model Desk.reserve said "), message);
+    assertTrue(message.startsWith("does not follow model Desk.reserve (command)\n"), message);
+    assertTrue(message.contains("\nmodel Desk.reserve said "), message);
     assertTrue(message.contains("code said "), message);
   }
 

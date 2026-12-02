@@ -92,14 +92,18 @@ final class Runner {
   /** The labels {@code classify} marks in the try that's running, if one is. */
   static final ThreadLocal<Map<String, Boolean>> LABELS = new ThreadLocal<>();
 
-  static void check(Spec spec) {
+  /**
+   * Runs the property, and on a pass says how many random tries it passed: what a pass may claim
+   * about the inputs drawn, the examples and corpus entries left out.
+   */
+  static int check(Spec spec) {
     var caller = Caller.find();
     var command = Host.command(caller);
     var settings = Settings.fromSystem(spec.tries(), spec.seed(), command);
     var names = Names.of(spec.check(), spec.draws().size());
     var shape = String.join(",", spec.draws().stream().map(Domain::shape).toList());
     var key = Corpus.key(caller.type().getName(), caller.signature(), spec.id());
-    new Run(
+    return new Run(
             caller,
             command,
             settings,
@@ -154,7 +158,8 @@ final class Runner {
       return caller.type().getSimpleName() + "#" + caller.name();
     }
 
-    void go() {
+    /** Every try; on a pass, the random tries it passed. */
+    int go() {
       examples();
       var store = new Store(settings.dir());
       if (settings.replay()) {
@@ -170,6 +175,7 @@ final class Runner {
       var tries = new Tries(this, entries, random);
       tries.run(store, corpus, seed);
       passed(tries, seed);
+      return tries.tried - 1 - tries.fromCorpus;
     }
 
     /** The property's line in the run's manifest, its fields in {@link Manifest#FIELDS}' order. */

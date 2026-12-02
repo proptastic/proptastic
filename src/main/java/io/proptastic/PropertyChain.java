@@ -104,9 +104,9 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
                         .formatted(running.name, outcome, named));
               });
       var counts = new java.util.LinkedHashMap<String, Integer>();
-      run(check, values -> Following.oneTry(running, answer, values, counts));
+      int passed = run(check, values -> Following.oneTry(running, answer, values, counts));
       Following.floor(running, counts, unreachable);
-      System.out.println(Following.claim(running, counts, unreachable));
+      System.out.println(Following.claim(running, counts, unreachable, passed));
     }
   }
 
@@ -122,7 +122,9 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
     return java.util.Collections.unmodifiableMap(unreachable);
   }
 
-  final void run(Serializable check, Runner.Body body) {
-    Runner.check(new Runner.Spec(draws, List.copyOf(examples), tries, seed, id, check, body));
+  /** Runs the property; on a pass, how many random tries it passed. */
+  final int run(Serializable check, Runner.Body body) {
+    return Runner.check(
+        new Runner.Spec(draws, List.copyOf(examples), tries, seed, id, check, body));
   }
 }

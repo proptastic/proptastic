@@ -26,8 +26,14 @@ final class Following {
     counts.merge(said.outcome(), 1, Integer::sum);
     if (!Objects.equals(said.value(), did)) {
       throw new AssertionError(
-          "model %s said %s, code said %s (outcome %s)"
-              .formatted(model.name, shown(said.value()), shown(did), said.outcome()));
+          "does not follow %s (%s)\nmodel %s said %s, code said %s (outcome %s)"
+              .formatted(
+                  named(model),
+                  model.kind,
+                  model.name,
+                  shown(said.value()),
+                  shown(did),
+                  said.outcome()));
     }
   }
 
@@ -57,11 +63,15 @@ final class Following {
   }
 
   /**
-   * {@code followed model Trading.reserve on 1,000 tries (Lean; proved reserve_keeps_within) ·
-   * outcomes approved 640 · rejected 360}: what a pass checked.
+   * {@code followed model Trading.reserve 0.1.0 on 1,000 tries (Lean; proved reserve_keeps_within)
+   * · outcomes approved 640 · rejected 360}: what a pass checked, and which version of the model.
+   * Then how sure it is of inputs drawn as these were, from the random tries it passed.
    */
   static String claim(
-      Model.Running model, Map<String, Integer> counts, Map<String, String> unreachable) {
+      Model.Running model,
+      Map<String, Integer> counts,
+      Map<String, String> unreachable,
+      int passed) {
     int tries = counts.values().stream().mapToInt(Integer::intValue).sum();
     var proved = model.proved.isEmpty() ? "" : "; proved " + String.join(", ", model.proved);
     var outcomes =
@@ -72,8 +82,16 @@ final class Following {
                         ? outcome.name() + " unreachable (" + unreachable.get(outcome.name()) + ")"
                         : outcome.name() + " " + counts.getOrDefault(outcome.name(), 0))
             .collect(Collectors.joining(" · "));
-    return "followed model %s on %,d tries (%s%s) · outcomes %s"
-        .formatted(model.name, tries, model.kind, proved, outcomes);
+    var claim =
+        "followed %s on %,d tries (%s%s) · outcomes %s"
+            .formatted(named(model), tries, model.kind, proved, outcomes);
+    return claim
+        + HowSure.line(passed, "try", "tries", "inputs").map(line -> "\n" + line).orElse("");
+  }
+
+  /** {@code model Trading.reserve 0.1.0}: the model, and its version when it has one. */
+  static String named(Model.Running model) {
+    return "model " + model.name + model.version.map(version -> " " + version).orElse("");
   }
 
   private static String shown(@Nullable Object value) {

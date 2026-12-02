@@ -16,31 +16,42 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
 /**
  * A model the code follows, from {@code lean(…)} or {@code command(…)}: a process that says, for
  * each try's values, what the code should answer, and which of the model's outcomes that is. It
  * speaks one JSON line per line: first {@code {"model": "Trading.reserve", "outcomes": [{"name":
- * "approved", "about": "…"}, …], "proved": ["reserve_keeps_within"]}}, then, for each line of
- * values in, {@code {"outcome": "approved", "answer": …}} out.
+ * "approved", "about": "…"}, …], "proved": ["reserve_keeps_within"], "version": "0.1.0"}}, then,
+ * for each line of values in, {@code {"outcome": "approved", "answer": …}} out. {@code version} is
+ * optional: without it, a Lean model's is its Lake package's, or a hash of its sources.
  */
 public final class Model {
   private final String kind;
   private final List<String> command;
   private final Optional<String> howToBuild;
+  private final Supplier<Optional<String>> version;
 
-  private Model(String kind, List<String> command, Optional<String> howToBuild) {
+  private Model(
+      String kind,
+      List<String> command,
+      Optional<String> howToBuild,
+      Supplier<Optional<String>> version) {
     this.kind = kind;
     this.command = List.copyOf(command);
     this.howToBuild = howToBuild;
+    this.version = version;
   }
 
   /** A Lake project's executable: {@code lean(Path.of("lean"), "trading-oracle")}. */
   static Model lean(Path project, String executable) {
     var built = project.resolve(".lake/build/bin").resolve(executable);
     return new Model(
-        "Lean", List.of(built.toString()), Optional.of("run `lake build` in " + project));
+        "Lean",
+        List.of(built.toString()),
+        Optional.of("run `lake build` in " + project),
+        () -> ModelVersion.lake(project));
   }
 
   /**
@@ -56,7 +67,7 @@ public final class Model {
     if (command.length == 0) {
       throw new IllegalArgumentException("command(…) needs the executable to run");
     }
-    return new Model("command", Arrays.asList(command), Optional.empty());
+    return new Model("command", Arrays.asList(command), Optional.empty(), Optional::empty);
   }
 
   /** One of the model's outcomes, and what it means, as the model says. */
@@ -77,13 +88,14 @@ public final class Model {
               + howToBuild.map(how -> ": " + how).orElse(""),
           e);
     }
-    return new Running(kind, process);
+    return new Running(kind, process, version);
   }
 
-  /** A running model: its name, its outcomes, what it proved, and its answers. */
+  /** A running model: its name and version, its outcomes, what it proved, and its answers. */
   static final class Running implements AutoCloseable {
     final String kind;
     final String name;
+    final Optional<String> version;
     final List<Outcome> outcomes = new ArrayList<>();
     final List<String> proved = new ArrayList<>();
     private final Process process;
@@ -91,7 +103,7 @@ public final class Model {
     private final BufferedReader fromModel;
 
     @SuppressWarnings("unchecked")
-    private Running(String kind, Process process) {
+    private Running(String kind, Process process, Supplier<Optional<String>> version) {
       this.kind = kind;
       this.process = process;
       this.toModel =
@@ -102,6 +114,8 @@ public final class Model {
               new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8));
       var hello = object(line(), "its first line, naming the model and its outcomes");
       this.name = String.valueOf(hello.get("model"));
+      var given = hello.get("version");
+      this.version = given == null ? version.get() : Optional.of(String.valueOf(given));
       for (var outcome : (List<Object>) hello.getOrDefault("outcomes", List.of())) {
         var said = (Map<String, Object>) outcome;
         outcomes.add(

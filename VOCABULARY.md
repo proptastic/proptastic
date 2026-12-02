@@ -157,6 +157,20 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
 - **Fuzz runner exits:** 130 on Ctrl-C, 0 when the budget is reached with nothing found, 1 on a counterexample.
 - **Seeds:** a bare number such as `12345` is refused, with a message saying seeds are `0x` and hex digits.
 - **Stateful tests** (Brian, 30 Nov 2026): a broken invariant leads, `invariant "no balance goes below zero" broke after step 3: withdraw("alice", 1)` (or `broke at the start`); a step's own failure leads with its message, `step 3 failed: withdraw("alice", 1)` under it (`threw` for anything but an assertion). The counterexample is `shrunk steps:`, stacked, one numbered step a line, the steps taken only; after the last, `← ` and the state's own `toString`, only when its type defines one. `pin it:` replays them: `.example(step("deposit", "alice", 1L), …)`, or the records for record steps. The bug is keyed on the invariant's name, so shrinking never trades one broken invariant for another. mutastic's parser doesn't read `shrunk steps:` yet: until its contract PR, it names no input for a stateful failure.
+- **Following a model** (decision 37): a failure leads with the verdict and the model's version,
+  `does not follow model Trading.reserve 0.1.0 (Lean)` or `does not follow spec Reserve
+  sha256:981d9c3f (TLA+)`, then the line that says where. A pass names the same, then how sure it
+  is of what was drawn, under the outcome or action counts:
+
+  ```text
+  followed model Trading.reserve 0.1.0 on 100 tries (Lean; proved …) · outcomes fits 42 · …
+    how sure: 0 of 100 tries failed, so under 3% of inputs drawn this way fail it (95% confidence)
+  ```
+
+  The version is the model's own (a protocol `"version"`, a Lake package's `version`, a spec's
+  `\* version:` comment), else `sha256:` and 8 hex digits of its sources. The bound is the exact
+  `1 - 0.05^(1/n)` over the random tries passed (about 3/n, the rule of three), rounded up; it's
+  about the domains' distribution only, so it always says "drawn this way".
 - **mutastic:** its parser reads the stacked form, and mutastic-rs reads proptastic's lines. That's one contract PR, then its Rust PR.
 
 ## Run-time manifest
