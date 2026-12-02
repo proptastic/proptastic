@@ -223,7 +223,7 @@ If an outcome said to be unreachable comes up after all, the run fails.
 ## Follow a TLA+ spec
 
 The desk doesn't only decide; it takes steps. An order is reserved, then executed, and a worker can
-crash halfway. Bugs live in the order of those steps: two orders checked against the same position,
+die halfway. Bugs live in the order of those steps: two orders checked against the same position,
 say, before either is executed. A model of one answer can't say which orders of steps are allowed.
 A spec can.
 
@@ -256,7 +256,7 @@ TLC can also write down every state it reached and every step between them, the 
 graph*. `spec(…)` reads that graph, and a [stateful test](/stateful-testing/) `.follows` it: after
 every step the code takes, the step must be one the spec allows from the state before it.
 
-The desk, in Java:
+The desk, in Java. A reservation is a lease, timed by the clock the desk is given:
 
 {/* snippet: desk */}
 ```java
@@ -270,17 +270,19 @@ public boolean canExecute(long held, long amount) {
 
 /** What an order is checked beside: the position and every reservation. */
 protected long held() {
-  return position + reserved;
+  return position + reserved();
 }
 
 /**
- * Decides a new order and reserves its quantity if it fits: one step,
- * so no order slips by.
+ * Decides a new order and, if it fits, reserves its quantity for one
+ * lease: one step, so no order slips by.
  */
 public synchronized void reserve(String order) {
   if (status(order) == Status.NEW) {
     var fits = canExecute(held(), quantity);
-    reserved += fits ? quantity : 0;
+    if (fits) {
+      leases.put(order, clock.instant().plus(LEASE));
+    }
     statuses.put(order, fits ? Status.APPROVED : Status.REJECTED);
   }
 }
@@ -289,71 +291,119 @@ public synchronized void reserve(String order) {
 public synchronized void execute(String order) {
   if (status(order) == Status.APPROVED) {
     position += quantity;
-    reserved -= quantity;
+    leases.remove(order);
     statuses.put(order, Status.DONE);
   }
 }
 
-/**
- * The worker handling an approved order stopped, still holding its
- * reservation.
- */
-public synchronized void crash(String order) {
-  if (status(order) == Status.APPROVED) {
-    statuses.put(order, Status.CRASHED);
+/** What's reserved: the quantity of every lease still running. */
+public synchronized long reserved() {
+  var running = leases.keySet().stream().filter(order -> !ranOut(order));
+  return quantity * running.count();
+}
+
+/** An approved order whose lease ran out is expired: it can't execute. */
+public synchronized Status status(String order) {
+  var status = statuses.getOrDefault(order, Status.NEW);
+  return status == Status.APPROVED && ranOut(order) ? Status.EXPIRED : status;
+}
+
+private boolean ranOut(String order) {
+  var ends = leases.get(order);
+  return ends != null && !clock.instant().isBefore(ends);
+}
+```
+
+The spec has two steps the desk has no code for: `Crash`, a worker dying while it holds a
+reservation, and `Expire`, time passing until that reservation runs out. They're what the world
+does to the desk, so the test takes them on a world around it, `TradingFloor`, which holds the
+desk, the workers that died and a clock the test moves on:
+
+{/* snippet: trading-floor */}
+```java
+/** A worker places an order: the desk reserves it, or rejects it. */
+void reserve(String order) {
+  desk.reserve(order);
+}
+
+/** The worker executes its order. */
+void execute(String order) {
+  if (!abandoned.contains(order)) {
+    desk.execute(order);
   }
 }
 
-/** A crashed order's lease ran out: its capacity returns. */
-public synchronized void expire(String order) {
-  if (status(order) == Status.CRASHED) {
-    reserved -= quantity;
-    statuses.put(order, Status.EXPIRED);
+/**
+ * The worker holding an approved order dies: nothing calls the desk
+ * for that order again.
+ */
+void abandon(String order) {
+  if (desk.status(order) == Status.APPROVED) {
+    abandoned.add(order);
+  }
+}
+
+/** Time passes until a dead worker's lease has run out. */
+void waitOutLease(String order) {
+  if (abandoned.contains(order) && desk.status(order) == Status.APPROVED) {
+    clock.advance(ReservationDesk.LEASE);
   }
 }
 ```
 
-`spec(…)` takes the graph, the desk's state named as the spec names it, and whether a state is
-within the constants TLC checked (here every state is). The steps are the desk's methods, on any of
-three orders:
+A step is matched to the spec's action of the same name, capitalized, so each step is named for
+the action it is:
+
+| Test step | What happens | Spec action |
+|---|---|---|
+| `reserve` | a worker places an order: `desk.reserve(o)` | `Reserve(o)` |
+| `execute` | the worker executes it: `desk.execute(o)` | `Execute(o)` |
+| `crash` | the worker dies: nothing calls the desk for `o` again | `Crash(o)` |
+| `expire` | time passes, until a dead worker's lease has run out | `Expire(o)` |
+
+`spec(…)` takes the graph, the state named as the spec names it, and whether a state is within the
+constants TLC checked (here every state is):
 
 {/* snippet: spec-trading */}
 ```java
 private static final List<String> ORDERS = List.of("A", "B", "C");
 
 /**
- * Spec Reserve, as TLC checked it with three orders: the desk's state
+ * Spec Reserve, as TLC checked it with three orders: the floor's state
  * named as the spec names it.
  */
-static Spec<ReservationDesk> reserveSpec() {
+static Spec<TradingFloor> reserveSpec() {
   return spec(
       "Reserve",
       Path.of("src/docs/tla/reserve.dot"),
-      desk ->
+      floor ->
           Map.of(
-              "position", desk.position(),
-              "reserved", desk.reserved(),
-              "status", statuses(desk)),
-      desk -> true);
+              "position", floor.desk().position(),
+              "reserved", floor.desk().reserved(),
+              "status", statuses(floor)),
+      floor -> true);
 }
 
-/** Each order's status, as the spec spells it: {@code A :> "approved"}. */
-static Map<String, String> statuses(ReservationDesk desk) {
+/** Each order's status, as the spec spells it: {@code A :> "crashed"}. */
+static Map<String, String> statuses(TradingFloor floor) {
   var statuses = new LinkedHashMap<String, String>();
   for (var order : ORDERS) {
-    statuses.put(order, desk.status(order).label());
+    statuses.put(order, floor.status(order));
   }
   return statuses;
 }
 
-/** The desk's steps, on any of the three orders. */
-static Steps<ReservationDesk> theDesk(Supplier<ReservationDesk> desk) {
+/**
+ * What the world does to a desk, on any of the three orders: each step
+ * named for the spec's action it is.
+ */
+static Steps<TradingFloor> theDesk(Desks desks) {
   var orders = elements(ORDERS);
-  return steps(desk)
-      .step("reserve", orders, ReservationDesk::reserve)
-      .step("execute", orders, ReservationDesk::execute)
-      .step("crash", orders, ReservationDesk::crash)
-      .step("expire", orders, ReservationDesk::expire);
+  return steps(() -> new TradingFloor(desks))
+      .step("reserve", orders, TradingFloor::reserve)
+      .step("execute", orders, TradingFloor::execute)
+      .step("crash", orders, TradingFloor::abandon)
+      .step("expire", orders, TradingFloor::waitOutLease);
 }
 ```
 
@@ -361,7 +411,7 @@ static Steps<ReservationDesk> theDesk(Supplier<ReservationDesk> desk) {
 ```java
 @Test
 void theDeskFollowsTheSpec() {
-  var steps = theDesk(() -> new ReservationDesk(80, 15, 100));
+  var steps = theDesk(clock -> new ReservationDesk(80, 15, 100, clock));
   forAll(steps).follows(reserveSpec());
 }
 ```
@@ -386,8 +436,8 @@ A desk whose check forgets what's already reserved approves two orders against t
  * can pass it at once.
  */
 final class RaceDesk extends ReservationDesk {
-  RaceDesk(long start, long quantity, long limit) {
-    super(start, quantity, limit);
+  RaceDesk(long start, long quantity, long limit, InstantSource clock) {
+    super(start, quantity, limit, clock);
   }
 
   @Override
@@ -402,7 +452,8 @@ final class RaceDesk extends ReservationDesk {
 @Test
 @Tag("failing")
 void aCheckThenExecuteDeskDoesnt() {
-  forAll(theDesk(() -> new RaceDesk(80, 15, 100))).follows(reserveSpec());
+  var steps = theDesk(clock -> new RaceDesk(80, 15, 100, clock));
+  forAll(steps).follows(reserveSpec());
 }
 ```
 
