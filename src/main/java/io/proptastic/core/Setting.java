@@ -94,6 +94,17 @@ public enum Setting {
       "`on`, `true` or `1`",
       "off",
       "Whether a passing property prints what `classify` counted. A failure always prints it."),
+  COLOR(
+      "proptastic.color",
+      Group.OUTPUT,
+      "`auto`, `always` or `never`",
+      "`auto`",
+      "Whether what proptastic prints is in colour. `auto` colours it where colour is rendered"
+          + " and kept out of files: the test's own terminal and IntelliJ IDEA's test runner, and"
+          + " anywhere `FORCE_COLOR` is set. Never with `NO_COLOR` set or `TERM=dumb`, nor for an"
+          + " agent or mutastic. Gradle and Maven write a test's output into their reports too,"
+          + " where colour shows as `?[1;31m`, so `auto` leaves them plain: `always` colours"
+          + " their console, and their reports with it."),
   AGENT(
       "proptastic.agent",
       Group.OUTPUT,

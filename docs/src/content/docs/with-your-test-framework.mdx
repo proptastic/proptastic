@@ -3,7 +3,12 @@ title: With your test framework
 description: The setup, the smallest property and what a failure looks like, for each test framework proptastic runs in.
 ---
 
-import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+import { Aside, Code, Tabs, TabItem } from '@astrojs/starlight/components';
+import bank from '../../data/colour/bank.BankAccountTest.aTransferWithAFeeKeepsTheTotal.ansi?raw';
+import invariant from '../../data/colour/stateful.StatefulBankTest.theBankKeepsItsBooks.ansi?raw';
+import model from '../../data/colour/follows.DeskFollowsTheModelTest.theDeskFollowsTheModel.ansi?raw';
+import passed from '../../data/colour/follows.DeskFollowsTheModelTest.smallOrdersAllFit.ansi?raw';
+import spec from '../../data/colour/spec.DeskFollowsTheSpecTest.aCheckThenExecuteDeskDoesnt.ansi?raw';
 
 You already have a test framework, and you don't want a second one. proptastic isn't one.
 `forAll(…).check(…)` is a call you make inside a test you already write. When the check fails,
@@ -880,6 +885,43 @@ Your own `AssertionError` gives the first line. The report names the property fo
 the line, `main (SortCheck.java:13)`, so two checks in one `main` are told apart. It has no rerun
 line: proptastic prints one only when a Gradle or Maven test run is running it. Rerun with the seed
 from the header.
+
+## In colour
+
+A failure is read in a hurry: which test, what input, what to paste. Colour makes those findable
+at a glance, where it's rendered. But the same text also lands in files and panes that show colour
+as noise, and a reader who doesn't see colour must lose nothing. So proptastic only ever adds
+colour to what it prints plain, and only where it knows colour will be rendered:
+
+- **On the test's own terminal**, such as [a plain main](#a-plain-main) run from a shell.
+- **In IntelliJ IDEA's own JUnit runner**, whose test pane renders it. A run IntelliJ hands to
+  Gradle is Gradle's, below.
+- **Anywhere `FORCE_COLOR` is set**, the convention for asking for colour where it can't be detected.
+
+It never colours with `NO_COLOR` set or `TERM=dumb`, nor for a coding agent (`PROPTASTIC_AGENT`) or
+[mutastic](https://mutastic.io), which read the plain text.
+
+Gradle and Maven run your tests in a process of their own and pipe what it prints to their
+console, so the test can't see the terminal. They also write the same text into their XML and HTML
+test reports, where colour shows as `?[1;31m`. So they get plain text unless you ask:
+`PROPTASTIC_COLOR=always` colours their console, and their reports with it. `never` turns colour
+off everywhere. Both are on the [settings page](/reference/settings/).
+
+The colours are [mutastic's](https://mutastic.io), so the two read as one family. Red is only on
+the word that says something failed; the input is bold; cyan is what you copy (the seed, the pin
+line, the rerun command, a model's version); labels are dim; green is what passed and amber a
+warning. These are the failures and passes from the other pages, as a terminal shows them:
+
+<Tabs>
+<TabItem label="A counterexample"><Code code={bank} lang="ansi" /></TabItem>
+<TabItem label="A broken invariant"><Code code={invariant} lang="ansi" /></TabItem>
+<TabItem label="A model"><Code code={model} lang="ansi" /></TabItem>
+<TabItem label="A spec"><Code code={spec} lang="ansi" /></TabItem>
+<TabItem label="A pass"><Code code={passed} lang="ansi" /></TabItem>
+</Tabs>
+
+Strip the colour and each is the plain text proptastic prints elsewhere, character for character:
+the build checks it.
 
 ## Not yet
 

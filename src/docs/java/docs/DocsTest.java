@@ -3,10 +3,13 @@ package docs;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.proptastic.core.Colour;
 import io.proptastic.core.PropertyFailure;
+import io.proptastic.core.Setting;
 import io.proptastic.core.Settings;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -204,6 +207,49 @@ class DocsTest {
     for (var block : blocks) {
       var file = setting("docs.root").resolve(block.names());
       assertEquals(Files.readString(file), block.body(), "the page's capture of " + block.names());
+    }
+  }
+
+  /**
+   * The pages' captures in colour, docs/src/data/colour/{@code class.method}.ansi, each what that
+   * property prints with {@code proptastic.color=always} and seed {@code 0x5eed}: its failure, or
+   * what it prints when it passes. A page shows one with Expressive Code's {@code ansi} language.
+   * {@code -Pdocs.write=true} writes them again from the build.
+   */
+  @Test
+  void everyColouredCaptureIsWhatTheBuildPrints() throws IOException, ReflectiveOperationException {
+    var colour = setting("docs.data").resolve("colour");
+    var captures = files(colour, ".ansi");
+    assertFalse(captures.isEmpty(), "no coloured capture in " + colour);
+    System.setProperty(Setting.COLOR.property(), "always");
+    System.setProperty(Settings.SEED, PASSES_WITH);
+    try {
+      for (var capture : captures) {
+        var name = capture.getFileName().toString().replaceFirst("\\.ansi$", "");
+        var property =
+            name.substring(0, name.lastIndexOf('.'))
+                + "#"
+                + name.substring(name.lastIndexOf('.') + 1);
+        var printed = printedOrPassed(property) + "\n";
+        assertNotEquals(Colour.stripped(printed), printed, property + " prints no colour");
+        if (Boolean.getBoolean("docs.write")) {
+          Files.writeString(capture, printed);
+        }
+        assertEquals(Files.readString(capture), printed, "the coloured capture " + capture);
+      }
+    } finally {
+      System.clearProperty(Setting.COLOR.property());
+    }
+  }
+
+  /** What {@code class#method} prints: its failure, or the lines it prints as it passes. */
+  private static String printedOrPassed(String property) throws ReflectiveOperationException {
+    try {
+      return passed(property);
+    } catch (InvocationTargetException thrown) {
+      var failure = assertInstanceOf(PropertyFailure.class, thrown.getCause(), property);
+      return Objects.requireNonNull(failure.getMessage())
+          .replace(" ./gradlew docsTest --tests ", " ./gradlew test --tests ");
     }
   }
 
