@@ -502,13 +502,14 @@ abstract class TlcDesigns
                     mainClass.set("tlc2.TLC")
                     jvmArgs("-XX:+UseParallelGC")
                     workingDir = specs.get().asFile
+                    // TLC checks for deadlock unless told not to: a config that asks for the
+                    // check, `\\* check: deadlock`, gets it, and the others don't.
+                    val deadlock = config.readText().contains("\\* check: deadlock")
                     args(
-                        "-deadlock",
-                        "-workers",
-                        "1",
-                        "-fp",
-                        "1",
-                        "-difftrace",
+                        listOfNotNull(if (deadlock) null else "-deadlock") +
+                            listOf("-workers", "1", "-fp", "1", "-difftrace"),
+                    )
+                    args(
                         "-metadir",
                         File(temporaryDir, config.nameWithoutExtension).path,
                         "-config",
@@ -518,9 +519,10 @@ abstract class TlcDesigns
                     standardOutput = printed
                     isIgnoreExitValue = true
                 }
-            // 0: no error found; 12: an invariant violated; 13: a temporal property violated. Any
-            // other exit is TLC failing to check at all, such as a spec that doesn't parse.
-            check(result.exitValue in setOf(0, 12, 13)) {
+            // 0: no error found; 11: a deadlock reached; 12: an invariant violated; 13: a temporal
+            // property violated. Any other exit is TLC failing to check at all, such as a spec
+            // that doesn't parse.
+            check(result.exitValue in setOf(0, 11, 12, 13)) {
                 "TLC couldn't check ${config.name} (exit ${result.exitValue}):\n$printed"
             }
             return printed.toString()

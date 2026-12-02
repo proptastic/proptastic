@@ -1,0 +1,439 @@
+---
+title: Finding a deadlock
+description: A desk that hangs now and then, tests that pass, and nobody who can reproduce it. Back a TLA+ spec out of the code, let TLC find the deadlock and draw its trace, fix the lock order, and pin the fix with what can hold it, including a test that forces the trace on real threads.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Timeline from '../../components/Timeline.astro';
+
+Every few weeks, the desk's transfer service stops answering. Nothing is logged, the CPU is idle,
+and a restart fixes it. By the time anyone takes a thread dump, it's been restarted. Its tests
+pass. Nobody has made it hang on purpose, so nobody can say whether a change fixed it or the
+hangs just haven't come back yet.
+
+A bug that shows itself once in a few million calls won't be found by running the calls again.
+This guide finds it by reading the code into a spec and letting a model checker try every order
+of events, then fixes it and pins the fix with the checks that can hold it. It's the third guide
+on one trading desk, after ["From design to code"](/from-design-to-code/) and
+["From code to design"](/from-code-to-design/), with the same tools:
+
+| Step | Tool |
+|---|---|
+| 1. Write down what the code does, as a spec | TLA+ |
+| 2. Ask whether any order of events gets stuck | TLC, TLA+'s model checker |
+| 3. Fix the code, and check the fixed spec | TLA+ and TLC |
+| 4. Pin the fix | TLC in the build, and a test that forces the trace |
+
+<Aside title="Every block on this page is checked">
+The spec and Java are in proptastic's repository (`src/docs/tla` and `src/docs/java`), and its
+build checks this page against them: each block of TLA+ and Java below is the file, and each
+output is what the tool printed or the test failed with. TLA+ tools 1.7.4 (TLC 2.19).
+</Aside>
+
+## The code you inherited
+
+The desk keeps a book for each office, London and New York, each with a position in one stock and
+a limit. A *move* shifts shares from one book to the other. Each book has a lock, and a move holds
+both while it works, so no one sees a book half moved:
+
+{/* snippet: deadlock-book */}
+```java title="Book.java"
+/** Runs {@code work} holding this book's lock, waiting for it if need be. */
+public void whileLocked(Runnable work) {
+  lock.lock();
+  try {
+    work.run();
+  } finally {
+    lock.unlock();
+  }
+}
+
+/** Moves {@code quantity} to {@code other}, if it fits within its limit. */
+public void giveTo(Book other, long quantity) {
+  if (other.position + quantity <= other.limit) {
+    position -= quantity;
+    other.position += quantity;
+  }
+}
+```
+
+{/* snippet: deadlock-desk */}
+```java title="TransferDesk.java"
+/** Moves {@code quantity} from one book to the other, holding both. */
+@Override
+public void move(Book from, Book to, long quantity) {
+  from.whileLocked(() -> to.whileLocked(() -> from.giveTo(to, quantity)));
+}
+```
+
+Its tests move shares one way, the other way, and past the limit:
+
+{/* snippet: deadlock-tests */}
+```java title="TransferDeskTest.java"
+@Test
+void aMoveTakesFromOneBookAndGivesToTheOther() {
+  var london = new Book("London", 80, 100);
+  var newYork = new Book("NewYork", 80, 100);
+  new TransferDesk().move(london, newYork, 15);
+  assertEquals(65, london.position());
+  assertEquals(95, newYork.position());
+}
+
+@Test
+void aMoveThatWouldPassTheLimitDoesNothing() {
+  var london = new Book("London", 80, 100);
+  var newYork = new Book("NewYork", 90, 100);
+  new TransferDesk().move(london, newYork, 15);
+  assertEquals(80, london.position());
+  assertEquals(90, newYork.position());
+}
+
+@Test
+void movesGoBothWays() {
+  var london = new Book("London", 80, 100);
+  var newYork = new Book("NewYork", 80, 100);
+  var desk = new TransferDesk();
+  desk.move(london, newYork, 15);
+  desk.move(newYork, london, 15);
+  assertEquals(80, london.position());
+  assertEquals(80, newYork.position());
+}
+```
+
+They pass. The last one even moves both ways, but one move after the other, on one thread.
+
+## 1. Back a spec out of the code
+
+[TLA+](https://lamport.azurewebsites.net/tla/tla.html) describes a system as a *state*, the values
+of some variables, and the *steps* that change it. That description is a *spec*.
+[TLC](https://github.com/tlaplus/tlaplus), TLA+'s model checker, takes every step that can be
+taken, in every order, from the first state, and checks every state it reaches. One thing it
+checks without being asked is *deadlock*: a state from which no step can be taken at all.
+
+The symbols this guide uses:
+
+| TLA+ | Read it as |
+|---|---|
+| `x' = x + 1` | the value of `x` after the step is `x + 1` |
+| `/\` and `\/` | and, or; a column of them is a list |
+| `UNCHANGED x` | `x` stays the same in this step |
+| `[holder EXCEPT ![b] = w]` | `holder`, with `b`'s entry now `w` |
+| `[w1 \|-> "London", w2 \|-> "NewYork"]` | a function, or record: `w1` maps to `"London"` |
+| `\E w \in Workers : …` | for some worker `w`, … |
+| `\A w \in Workers : …` | for every worker `w`, … |
+
+### Choose what to model
+
+**What is one step?** A step is what happens without anything else happening in the middle. In
+["From code to design"](/from-code-to-design/), each `synchronized` method was one. Here a
+method isn't: `move` takes one lock, then another, and another thread can run between the two.
+So a move is three steps: lock the first book, lock the second, and move the shares and let both
+locks go. A lock that's held can't be taken, so a step that needs it waits.
+
+**What is the state?** Each book's position, who holds each book's lock, and how far each worker
+has got.
+
+**How big is the world?** Two books and two workers, moving 15 in opposite directions: w1 from
+London to New York, w2 from New York to London. One worker can't deadlock, and two moving the same
+way take the locks in the same order, so this is the smallest world where the question has an
+interesting answer.
+
+Left out: the thread pool, the service around the desk, any other books, and the amounts, beyond
+one move of 15 each. A spec that translated every line would bury the two lock calls under
+everything else. Hillel Wayne found a model could "sometimes convert Python into a passable spec",
+but "wasn't good at recognizing abstraction"
+([Computer Things, 2025](https://buttondown.com/hillelwayne/archive/ai-is-a-gamechanger-for-tla-users)),
+and abstraction is most of the work here. [Specula](https://github.com/specula-org/specula), which
+won the TLA+ Foundation's 2025 GenAI challenge, drafts specs from system code and then checks them
+against the code's runs; either way, a draft is a claim about the code to check.
+
+| In the code | In the spec |
+|---|---|
+| a `Book`'s position | `position[b]` |
+| a `Book`'s `ReentrantLock` | `holder[b]`: a worker, or `"nobody"` |
+| `from.whileLocked(…)`, the outer call | the step `LockFirst(w)` |
+| `to.whileLocked(…)`, the inner call | the step `LockSecond(w)` |
+| `from.giveTo(to, quantity)`, then both locks let go | the step `Move(w)` |
+| two threads, each calling `move` | the workers `w1` and `w2`, each with a `status` |
+
+### Write it
+
+The books and workers, and which lock each worker takes first. `Ordered` is off for now: the
+inherited desk locks `from`, then `to`. It's there for the fix.
+
+{/* snippet: books-setup */}
+```tla title="Books.tla"
+Books == {"London", "NewYork"}
+Workers == {"w1", "w2"}
+
+\* w1 moves London to New York; w2 moves New York to London.
+From == [w1 |-> "London", w2 |-> "NewYork"]
+To == [w1 |-> "NewYork", w2 |-> "London"]
+
+\* The order the fix locks books in: by name, as the Java compares them.
+Rank == [London |-> 1, NewYork |-> 2]
+
+\* The book a worker locks first, and second.
+First(w) == IF Ordered /\ Rank[To[w]] < Rank[From[w]] THEN To[w] ELSE From[w]
+Second(w) == IF First(w) = From[w] THEN To[w] ELSE From[w]
+```
+
+The steps:
+
+{/* snippet: books-steps */}
+```tla title="Books.tla"
+LockFirst(w) ==
+  /\ status[w] = "new"
+  /\ holder[First(w)] = "nobody"
+  /\ holder' = [holder EXCEPT ![First(w)] = w]
+  /\ status' = [status EXCEPT ![w] = "has one"]
+  /\ UNCHANGED position
+
+LockSecond(w) ==
+  /\ status[w] = "has one"
+  /\ holder[Second(w)] = "nobody"
+  /\ holder' = [holder EXCEPT ![Second(w)] = w]
+  /\ status' = [status EXCEPT ![w] = "has both"]
+  /\ UNCHANGED position
+
+Move(w) ==
+  /\ status[w] = "has both"
+  /\ IF position[To[w]] + Quantity <= Limit
+       THEN position' = [position EXCEPT ![From[w]] = @ - Quantity,
+                                         ![To[w]] = @ + Quantity]
+       ELSE UNCHANGED position
+  /\ holder' = [b \in Books |-> IF holder[b] = w THEN "nobody" ELSE holder[b]]
+  /\ status' = [status EXCEPT ![w] = "done"]
+
+\* Both moves are over: the desk is idle, which isn't a deadlock.
+Finished ==
+  /\ \A w \in Workers : status[w] = "done"
+  /\ UNCHANGED vars
+
+Next == (\E w \in Workers : LockFirst(w) \/ LockSecond(w) \/ Move(w))
+        \/ Finished
+```
+
+*In words:* a new worker takes its first book's lock if nobody holds it. Holding one, it takes
+its second the same way. Holding both, it moves 15 if the other book has room (`@` is the old
+value), lets both locks go, and is done. If a lock it needs is held, none of its steps can be
+taken: that's waiting. `Finished` says that once both moves are over, the desk may sit idle; without
+it, TLC would call the end of the work a deadlock too.
+
+## 2. Ask TLC for a deadlock
+
+The config sets the numbers and leaves `Ordered` off. TLC checks for deadlock by default, and a
+comment above these lines, `\* check: deadlock`, tells the build's TLC task to leave that check on:
+
+{/* snippet: books-config */}
+```tlc-cfg title="designs/books.cfg"
+CONSTANTS
+    Quantity = 15
+    Start = 80
+    Limit = 100
+    Ordered = FALSE
+SPECIFICATION Spec
+INVARIANT Within
+```
+
+<details>
+<summary>Before reading on: can the two moves get stuck?</summary>
+
+Yes. Each can take its first lock before the other takes its second.
+</details>
+
+TLC prints only the variables each step changes, then the last state in full:
+
+<Timeline
+  trace="src/docs/tla/designs/books.txt"
+  locks
+  caption="The inherited desk: w1 locks London, w2 locks New York, and each now needs the lock the other holds."
+/>
+
+{/* capture: src/docs/tla/designs/books.txt */}
+```text
+Error: Deadlock reached.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ holder = [London |-> "nobody", NewYork |-> "nobody"]
+/\ position = [London |-> 80, NewYork |-> 80]
+/\ status = [w1 |-> "new", w2 |-> "new"]
+
+State 2: <LockFirst line 36, col 3 to line 40, col 23 of module Books>
+/\ holder = [London |-> "w1", NewYork |-> "nobody"]
+/\ status = [w1 |-> "has one", w2 |-> "new"]
+
+State 3: <LockFirst line 36, col 3 to line 40, col 23 of module Books>
+/\ holder = [London |-> "w1", NewYork |-> "w2"]
+/\ position = [London |-> 80, NewYork |-> 80]
+/\ status = [w1 |-> "has one", w2 |-> "has one"]
+
+8 states generated, 7 distinct states found, 2 states left on queue.
+```
+
+Two steps, and no step after them can be taken. In the code's terms:
+
+1. Thread w1 calls `move(london, newYork, 15)`. The outer `whileLocked` takes London's lock.
+2. Thread w2 calls `move(newYork, london, 15)`. Its outer `whileLocked` takes New York's lock.
+3. w1's inner `whileLocked` asks for New York's lock, which w2 holds, and waits.
+4. w2's inner `whileLocked` asks for London's lock, which w1 holds, and waits.
+
+Neither lock is ever let go, because each is let go only after the other is taken. That's the
+hang: idle CPU, nothing logged, two threads parked for ever. It needs two moves in opposite
+directions to arrive within the moment between one move's two lock calls, which is why it
+happens every few weeks and never in a test.
+
+## 3. Fix the code
+
+The textbook fix is one lock order: whichever way a move goes, take the locks in the same order,
+here by the books' names. Then the second worker to arrive waits for its *first* lock, holding
+nothing, and the first finishes. The spec says it first, with `Ordered` on:
+
+{/* capture: src/docs/tla/designs/books-ordered.txt */}
+```text
+Model checking completed. No error has been found.
+14 states generated, 12 distinct states found, 0 states left on queue.
+```
+
+No order of events gets stuck, and no book passes its limit. The code, changed to match:
+
+{/* snippet: deadlock-fix */}
+```java title="OrderedTransferDesk.java"
+/**
+ * Moves {@code quantity} from one book to the other, holding both, and
+ * always locking the book whose name comes first first.
+ */
+@Override
+public void move(Book from, Book to, long quantity) {
+  var inOrder = from.name().compareTo(to.name()) < 0;
+  var first = inOrder ? from : to;
+  var second = inOrder ? to : from;
+  first.whileLocked(() -> second.whileLocked(() -> from.giveTo(to, quantity)));
+}
+```
+
+`compareTo` is the spec's `Rank`: London before New York. The docs keep both desks, so both can be
+run; in your code, the fix replaces the old `move`.
+
+## 4. Pin the fix
+
+A hang that came every few weeks can't be shown gone by waiting a few weeks. Three things hold
+this fix, and it's worth being exact about what each can see.
+
+### What a stateful test can't see
+
+In the other guides, a [stateful test](/stateful-testing/) followed the spec with
+[`.follows(spec(…))`](/follow-a-model/#follow-a-tla-spec), checking every step the code took. It
+can't do that here. A stateful test takes one step at a time, on one thread, and a step is a whole
+call: it can call `move`, but it can't stop between `move`'s two lock calls, which is the only
+place this bug lives. Run one call at a time, the inherited desk never deadlocks, so a stateful
+test of whole moves would pass on it. proptastic has no way today to run steps on several
+threads and choose where they interleave; until it does, this part of the pinning is done by
+hand.
+
+### TLC, on every build
+
+The fixed spec is checked on every build: `./gradlew check` runs TLC on `designs/books-ordered.cfg`
+and fails unless what it finds is the verdict above. A change to the spec that lets the moves get
+stuck again fails the build with TLC's trace. TLC checks the spec, though, not the Java: what ties
+them is the mapping above, and the next test.
+
+### A test that forces the trace
+
+The trace says exactly which interleaving deadlocks: each worker takes its first lock before
+either takes its second. A test can force that on real threads. Each book gets a lock from an
+`Interleaving`, a test helper that pauses a worker after its first lock until the other worker
+has taken a lock too, or is waiting for one. With the inherited desk that's TLC's trace, every
+run; with the fix, the second worker is waiting for London, so the first goes on.
+
+{/* snippet: deadlock-regression */}
+```java title="DeadlockTest.java"
+/**
+ * TLC's trace on real threads: w1 moves London to New York while w2
+ * moves New York to London, each pausing after its first lock.
+ */
+static void twoMovesAtOnce(Transfers desk) throws InterruptedException {
+  var interleaving = new Interleaving();
+  var london = new Book("London", 80, 100, interleaving.lockFor("London"));
+  var newYork = new Book("NewYork", 80, 100, interleaving.lockFor("NewYork"));
+  var w1 = worker("w1", () -> desk.move(london, newYork, 15));
+  var w2 = worker("w2", () -> desk.move(newYork, london, 15));
+  w1.join(LIMIT.toMillis());
+  w2.join(LIMIT.toMillis());
+  if (w1.isAlive() || w2.isAlive()) {
+    assertTrue(deadlocked(), "the moves are stuck, but not deadlocked");
+    var stuck = interleaving.whatHolds(w1) + "; " + interleaving.whatHolds(w2);
+    fail("deadlock: " + stuck);
+  }
+}
+
+@Test
+void theFixFinishes() throws InterruptedException {
+  twoMovesAtOnce(new OrderedTransferDesk());
+}
+
+@Test
+@Tag("failing")
+void theInheritedDeskDeadlocks() throws InterruptedException {
+  twoMovesAtOnce(new TransferDesk());
+}
+
+/** A started worker: a daemon, so a stuck one can't keep the JVM running. */
+private static Thread worker(String name, Runnable work) {
+  var thread = new Thread(work, name);
+  thread.setDaemon(true);
+  thread.start();
+  return thread;
+}
+
+/** Whether the JVM finds threads waiting on each other's locks. */
+private static boolean deadlocked() {
+  return ManagementFactory.getThreadMXBean().findDeadlockedThreads() != null;
+}
+```
+
+`LIMIT` is two seconds: a move takes microseconds, so a worker still running after that is stuck,
+and the JVM's own deadlock detector confirms it's a deadlock, not a slow move. On the inherited
+desk the test fails, every time:
+
+{/* fails: deadlock.DeadlockTest#theInheritedDeskDeadlocks */}
+```text
+deadlock: w1 holds London, waits for NewYork; w2 holds NewYork, waits for London
+```
+
+That's TLC's last state, in Java, from a test that ran in two seconds instead of a few weeks. On
+the fix it passes. The `Book` constructor that takes a lock is the one seam the test needs; the
+desk's own code doesn't know it's being tested.
+
+The test pins one interleaving, the one TLC found. TLC checked them all, for the spec. Together
+they cover what each misses alone: TLC every order of events, for a description of the code; the
+test the real code, for the order that broke it.
+
+<Aside title="And mutastic?">
+[mutastic](https://mutastic.io) checks whether tests would notice the code changing. Here it
+would ask, among other things, whether the regression test notices the lock order going wrong.
+Some changes it could make to the fix are harmless: locking New York first instead of London is
+still one order, and doesn't deadlock. A change that survives is worth reading for that reason.
+</Aside>
+
+## Run it yourself
+
+In proptastic's repository:
+
+```sh
+./gradlew tlcDesigns        # TLC on each config, Books among them, into build/tlc-designs
+./gradlew docsTest --tests 'deadlock.*'   # the example and regression tests
+```
+
+## What this shows, and what it doesn't
+
+TLC found every way two opposite moves can interleave at the level of lock calls, and one of them
+never ends. With one lock order, none gets stuck, for two books and two workers. The regression
+test forced the deadlocking order on the real desk, saw it hang, and sees the fix finish.
+
+It doesn't show the desk can't deadlock elsewhere. The spec has two books, two workers and one
+move each; a third lock somewhere else, or a lock held across a call to another service, is
+outside it. The spec was read out of the code, not checked against it step by step, so a
+difference between them is found only where the regression test reaches. And no proptastic test
+here runs more than one thread: for this bug, the pinning that matters is the TLC check and the
+test that forces the trace.
