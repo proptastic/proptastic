@@ -360,73 +360,97 @@ val fetchTlaTools by tasks.registering {
     }
 }
 
+// The specs the docs' stateful tests follow, each with the config TLC checks it by and the state
+// graph it dumps: Reserve.tla, the design the guides build, and CheckThenExecute.tla, the spec
+// "From code to design" backs out of the code it inherits.
+val followedSpecs =
+    mapOf(
+        "Reserve" to ("follows.cfg" to "reserve"),
+        "CheckThenExecute" to ("follows-check-then-execute.cfg" to "check-then-execute"),
+    )
+
 // The module TLC checks for a stateful test to follow: the spec, with the history variable `last`
 // proptastic adds (io.proptastic.tla.Followed), so the spec is written for its design alone.
-val followedSpec by tasks.registering(JavaExec::class) {
-    description = "Writes the docs' spec with the history variable a stateful test follows it by."
+val followedSpec by tasks.registering {
+    description = "Writes each docs spec with the history variable a stateful test follows it by."
     group = "verification"
-    val out = layout.buildDirectory.dir("tlc-followed")
-    inputs.files(fileTree("src/docs/tla") { include("*.tla", "follows.cfg") })
-    outputs.dir(out)
-    classpath(sourceSets.main.map { it.runtimeClasspath })
-    mainClass.set("io.proptastic.tla.Followed")
-    args("src/docs/tla/Reserve.tla", "src/docs/tla/follows.cfg", out.get().asFile.path)
 }
 
-val tlc by tasks.registering(JavaExec::class) {
-    description = "Model-checks the docs' TLA+ spec and dumps its state graph."
+val tlc by tasks.registering {
+    description = "Model-checks each docs spec a stateful test follows, and dumps its state graph."
     group = "verification"
-    dependsOn(fetchTlaTools, followedSpec)
-    val out = layout.buildDirectory.dir("tlc")
-    inputs.files(followedSpec)
-    outputs.dir(out)
-    classpath(tlaTools)
-    mainClass.set("tlc2.TLC")
-    // The module EXTENDS the spec, which TLC finds on its library path.
-    jvmArgs("-DTLA-Library=" + file("src/docs/tla").path)
-    workingDir =
-        layout.buildDirectory
-            .dir("tlc-followed")
-            .get()
-            .asFile
-    args(
-        "-deadlock",
-        "-workers",
-        "1",
-        "-fp",
-        "1",
-        "-metadir",
-        out
-            .get()
-            .dir("states")
-            .asFile.path,
-        "-config",
-        "ReserveFollowed.cfg",
-        "-dump",
-        "dot,actionlabels",
-        out
-            .get()
-            .file("reserve")
-            .asFile.path,
-        "ReserveFollowed",
-    )
 }
 
 val tlcCheck by tasks.registering {
-    description = "Fails when the state graph the docs read isn't the one TLC dumps."
+    description = "Fails when a state graph the docs read isn't the one TLC dumps."
     group = "verification"
-    dependsOn(tlc)
-    val dumped = layout.buildDirectory.file("tlc/reserve.dot")
-    val committed = file("src/docs/tla/reserve.dot")
-    inputs.files(dumped, committed)
-    doLast {
-        val lines = { path: File -> path.readLines().sorted() }
-        check(lines(dumped.get().asFile) == lines(committed)) {
-            "src/docs/tla/reserve.dot isn't what TLC dumps: copy build/tlc/reserve.dot over it"
-        }
-    }
 }
 tasks.check { dependsOn(tlcCheck) }
+
+followedSpecs.forEach { (module, configAndGraph) ->
+    val (config, graph) = configAndGraph
+    val followed = layout.buildDirectory.dir("tlc-followed/$module")
+    val written =
+        tasks.register<JavaExec>("followedSpec$module") {
+            description = "Writes $module.tla with the history variable a stateful test follows it by."
+            inputs.files(fileTree("src/docs/tla") { include("*.tla", config) })
+            outputs.dir(followed)
+            classpath(sourceSets.main.map { it.runtimeClasspath })
+            mainClass.set("io.proptastic.tla.Followed")
+            args("src/docs/tla/$module.tla", "src/docs/tla/$config", followed.get().asFile.path)
+        }
+    followedSpec { dependsOn(written) }
+    val out = layout.buildDirectory.dir("tlc/$module")
+    val checked =
+        tasks.register<JavaExec>("tlc$module") {
+            description = "Model-checks $module.tla, as a stateful test follows it, and dumps its graph."
+            dependsOn(fetchTlaTools)
+            inputs.files(written)
+            outputs.dir(out)
+            classpath(tlaTools)
+            mainClass.set("tlc2.TLC")
+            // The module EXTENDS the spec, which TLC finds on its library path.
+            jvmArgs("-DTLA-Library=" + file("src/docs/tla").path)
+            workingDir = followed.get().asFile
+            args(
+                "-deadlock",
+                "-workers",
+                "1",
+                "-fp",
+                "1",
+                "-metadir",
+                out
+                    .get()
+                    .dir("states")
+                    .asFile.path,
+                "-config",
+                "${module}Followed.cfg",
+                "-dump",
+                "dot,actionlabels",
+                out
+                    .get()
+                    .file(graph)
+                    .asFile.path,
+                "${module}Followed",
+            )
+        }
+    tlc { dependsOn(checked) }
+    val compared =
+        tasks.register("tlcCheck$module") {
+            description = "Fails when src/docs/tla/$graph.dot isn't the graph TLC dumps."
+            dependsOn(checked)
+            val dumped = out.map { it.file("$graph.dot") }
+            val committed = file("src/docs/tla/$graph.dot")
+            inputs.files(dumped, committed)
+            doLast {
+                val lines = { path: File -> path.readLines().sorted() }
+                check(lines(dumped.get().asFile) == lines(committed)) {
+                    "src/docs/tla/$graph.dot isn't what TLC dumps: copy build/tlc/$module/$graph.dot over it"
+                }
+            }
+        }
+    tlcCheck { dependsOn(compared) }
+}
 
 // The designs the walkthrough guide compares, each a config of the same spec (src/docs/tla/designs):
 // TLC checks each, and keeps what it found without its timings, the verdict and, when a check
