@@ -331,6 +331,7 @@ class ThreadsTest {
             "thread(step(\"move\", \"London\", \"NewYork\")), thread(step(\"move\", \"NewYork\","
                 + " \"London\"))"),
         message);
+    assertTrue(message.contains(")\n    // typed pins come from @StepBuilder"), message);
   }
 
   /** A count whose increment reads and writes under separate holds of its lock. */
@@ -475,6 +476,7 @@ class ThreadsTest {
     assertTrue(message.startsWith("deadlock: "), message);
     assertTrue(message.contains("thread(BooksStep.move(\"London\", \"NewYork\"))"), message);
     assertTrue(message.contains("thread(BooksStep.move(\"NewYork\", \"London\"))"), message);
+    assertFalse(message.contains("typed pins come from"), message);
   }
 
   @Test

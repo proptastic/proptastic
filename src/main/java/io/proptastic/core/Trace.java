@@ -55,6 +55,11 @@ public record Trace(List<Step> taken, Optional<String> state, boolean asItself) 
     return show.example(taken.stream().map(this::shown).toArray(), width);
   }
 
+  @Override
+  public boolean byName() {
+    return !asItself && taken.stream().anyMatch(step -> step.pins().isEmpty());
+  }
+
   /** The step as it's printed and pinned: itself, or a record step's record. */
   private Object shown(Step step) {
     return asItself ? java.util.Objects.requireNonNull(step.arguments().get(0)) : step;

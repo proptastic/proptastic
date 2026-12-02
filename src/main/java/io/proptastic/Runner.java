@@ -142,6 +142,11 @@ final class Runner {
       "flaky: the same input passed and failed, so the result depends on more than the input:\n"
           + "time, shared state, threads or iteration order. A pinned example will be flaky too.";
 
+  /**
+   * The note under a pin that names its steps by name: where a pin the compiler checks comes from.
+   */
+  static final String TYPED_PINS = "typed pins come from @StepBuilder";
+
   private record Run(
       Caller caller,
       Optional<String> command,
@@ -472,7 +477,7 @@ final class Runner {
       var traced = outcome.last().failure() instanceof Traced steps ? steps.trace() : null;
       var key = key(traced != null, outcome.shrunk());
       int width = Report.width();
-      var facts = facts(key, shown, shown.input(), shown.pin().orElse(noSourceForm));
+      var facts = facts(key, shown, shown.input(), pinned(shown.pin(), traced, noSourceForm));
       if (Report.stacks(facts, width)) {
         facts = stacked(key, shown, traced, noSourceForm);
       }
@@ -492,10 +497,12 @@ final class Runner {
         String key, Shown shown, @Nullable Played traced, String noSourceForm) {
       int width = Report.width();
       var pin =
-          (traced != null
+          pinned(
+              traced != null
                   ? traced.pin(show(), width - 4)
-                  : show().example(shown.values(), drawNames(), width - 4))
-              .orElse(noSourceForm);
+                  : show().example(shown.values(), drawNames(), width - 4),
+              traced,
+              noSourceForm);
       var input = traced != null ? shown.input() : input(shown.values(), width - 4);
       return facts(key, shown, input, pin);
     }
@@ -565,10 +572,19 @@ final class Runner {
       return shrunk ? "shrunk " + what : what;
     }
 
-    private List<Fact> facts(String key, Shown shown, String input, String pin) {
+    /**
+     * The pin line's fact: the pin, or the seed when there's no source form. A pin that names its
+     * steps by name notes that typed pins come from a step builder.
+     */
+    private static Fact pinned(Optional<String> pin, @Nullable Played traced, String noSourceForm) {
+      var note = pin.isPresent() && traced != null && traced.byName() ? TYPED_PINS : "";
+      return new Fact("pin it", pin.orElse(noSourceForm), note);
+    }
+
+    private List<Fact> facts(String key, Shown shown, String input, Fact pin) {
       var facts = new ArrayList<Fact>();
       facts.add(fact(key, input, shown.values()));
-      facts.add(new Fact("pin it", pin));
+      facts.add(pin);
       shown.rerun().ifPresent(line -> facts.add(new Fact(Report.RERUN, line)));
       return facts;
     }

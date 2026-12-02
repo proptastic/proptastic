@@ -161,8 +161,17 @@ class DocsTest {
     }
   }
 
+  /**
+   * Each page's failure, an {@code output} block, is what its property prints with the seed its
+   * header names. {@code -Pdocs.write=true} writes them again from the build.
+   */
   @Test
   void everyFailureShownIsWhatTheBuildPrints() throws IOException, ReflectiveOperationException {
+    if (Boolean.getBoolean("docs.write")) {
+      for (var page : files(setting("docs.dir"), ".mdx")) {
+        writeFailures(page);
+      }
+    }
     var blocks = blocks("output");
     assertFalse(blocks.isEmpty(), "no page marks an output");
     for (var block : blocks) {
@@ -274,6 +283,28 @@ class DocsTest {
     constructor.setAccessible(true);
     method.setAccessible(true);
     return new Instance(constructor.newInstance(), method);
+  }
+
+  /** {@code page} with each failure it shows printed again, from the seed in its header. */
+  private static void writeFailures(Path page) throws IOException, ReflectiveOperationException {
+    var text = Files.readString(page);
+    var out = new StringBuilder();
+    var block = BLOCK.matcher(text);
+    int done = 0;
+    while (block.find()) {
+      if (!block.group("kind").equals("output")) {
+        continue;
+      }
+      var seed = SEED.matcher(block.group("body"));
+      assertTrue(seed.find(), "no seed in the header of " + block.group("names"));
+      System.setProperty(Settings.SEED, seed.group("seed"));
+      out.append(text, done, block.start("body"))
+          .append(printed(block.group("names")))
+          .append('\n');
+      done = block.end("body");
+    }
+    out.append(text, done, text.length());
+    Files.writeString(page, out.toString());
   }
 
   /** A marked block on a page: its kind, the names after the kind, and the text inside. */

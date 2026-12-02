@@ -155,6 +155,7 @@ withdrawalsAtOnceKeepTheBooks failed after 2 tries (seed 0x5eed)
     .example(
         thread(step("withdraw", 2L)),
         thread(step("withdraw", 24L), step("withdraw", 75L)))
+    // typed pins come from @StepBuilder
   rerun:
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SharedAccountTest.withdrawalsAtOnceKeepTheBooks'
 ```

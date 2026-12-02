@@ -58,6 +58,30 @@ class StepsTest {
     // a state with no toString of its own says nothing after the last step
     assertFalse(message.contains("←"), message);
     assertTrue(message.contains("step(\"add\", "), message);
+    // a pin by name says where a pin the compiler checks comes from, dim, on a line of its own
+    assertTrue(message.contains(")\n    // typed pins come from @StepBuilder"), message);
+  }
+
+  /** A step of a count, as a record. */
+  record Add(int amount) {}
+
+  @Test
+  void recordStepsPinAsTheirRecordsWithNoNote() {
+    var failure =
+        assertThrows(
+            PropertyFailure.class,
+            () ->
+                forAll(
+                        steps(
+                                Counter::new,
+                                domain(integers().atLeast(0).atMost(10), Add::new),
+                                (counter, add) -> counter.value += add.amount())
+                            .invariant("stays below 15", counter -> counter.value < 15))
+                    .seed(1)
+                    .check());
+    var message = failure.getMessage();
+    assertTrue(message.contains("new Add("), message);
+    assertFalse(message.contains("typed pins come from"), message);
   }
 
   @Test
