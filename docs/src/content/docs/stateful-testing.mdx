@@ -419,11 +419,16 @@ Both run on the same engine, draw and shrink the same way, and can be mixed: a h
 `.step(…)` can follow the generated ones. Generated steps are not required.
 
 - **Write the steps by hand** when a step isn't one call: it draws its arguments with a precondition
-  of its own (`assume(…)`), calls several things, or exists only in the test. It's also the form
-  with no build setup.
+  of its own (`assume(…)`), calls several things, or exists only in the test. Or when its name isn't
+  a method of the state: ["From code to design"](/from-code-to-design/) names the inherited desk's
+  steps for a spec's actions, and calls its `check` where the spec says `reserve`. It's also the
+  form with no build setup.
 - **Generate them** when the steps are the state's own methods and you'd rather the compiler kept
   the names, the arguments and the pins in step with them. The interface is also a list of what the
-  test can do, in one place.
+  test can do, in one place. That counts most where something else reads the names, as a spec does
+  when a test [follows it](/follow-a-model/#follow-a-tla-spec), or where the pins are long-lived:
+  the guides' tests of the fixed trading desk and of [a deadlock](/finding-a-deadlock/) generate
+  theirs.
 - **Use records** when the operations already exist as records, as data your code passes around.
 
 ## How a run shrinks

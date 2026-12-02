@@ -670,15 +670,44 @@ was one the spec allows from the state before it. Two of the spec's steps are th
 test needs a world to take them: `TradingFloor` holds the desk, the workers that have died, and a
 clock that moves only when the test moves it.
 
+`.follows` matches a step to the spec by its name: the step `crash` is checked as `Crash`. So the
+steps are the spec's actions, written down once as an interface marked `@StepBuilder`.
+proptastic's annotation processor writes two classes from it as the test code compiles:
+`ReserveSteps`, the steps, and `ReserveStep`, one step, for a pin
+([Steps from an interface](/stateful-testing/#steps-from-an-interface) sets it up). A step can't
+then be named for an action the interface doesn't have, and a pin that names one doesn't compile:
+
+{/* snippet: spec-actions */}
+```java title="Reserve.java"
+/**
+ * Spec Reserve's actions, as the test takes them: each method is one,
+ * named for it, on an order.
+ */
+@StepBuilder
+interface Reserve {
+  void reserve(String order);
+
+  void execute(String order);
+
+  void crash(String order);
+
+  void expire(String order);
+}
+```
+
+The floor takes each action, on the desk or on the world around it:
+
 {/* snippet: trading-floor */}
 ```java title="TradingFloor.java"
 /** A worker places an order: the desk reserves it, or rejects it. */
-void reserve(String order) {
+@Override
+public void reserve(String order) {
   desk.reserve(order);
 }
 
 /** The worker executes its order. */
-void execute(String order) {
+@Override
+public void execute(String order) {
   if (!abandoned.contains(order)) {
     desk.execute(order);
   }
@@ -688,24 +717,25 @@ void execute(String order) {
  * The worker holding an approved order dies: nothing calls the desk
  * for that order again.
  */
-void abandon(String order) {
+@Override
+public void crash(String order) {
   if (desk.status(order) == Status.APPROVED) {
     abandoned.add(order);
   }
 }
 
 /** Time passes until a dead worker's lease has run out. */
-void waitOutLease(String order) {
+@Override
+public void expire(String order) {
   if (abandoned.contains(order) && desk.status(order) == Status.APPROVED) {
     clock.advance(ReservationDesk.LEASE);
   }
 }
 ```
 
-Each step the test draws is something the world does. `.follows` matches a step to the spec by
-its name, so each is named for the action it is: the step `crash` is checked as `Crash`.
+Each step the test draws is something the world does:
 
-| Test step | What happens | Spec action |
+| Step | What happens | Spec action |
 |---|---|---|
 | `reserve` | a worker places an order: `desk.reserve(o)` | `Reserve(o)` |
 | `execute` | the worker executes it: `desk.execute(o)` | `Execute(o)` |
@@ -744,17 +774,14 @@ static Map<String, String> statuses(TradingFloor floor) {
   return statuses;
 }
 
-/**
- * What the world does to a desk, on any of the three orders: each step
- * named for the spec's action it is.
- */
-static Steps<TradingFloor> theDesk(Desks desks) {
+/** What the world does to a desk: the spec's actions, on any order. */
+static ReserveSteps<TradingFloor> theDesk(Desks desks) {
   var orders = elements(ORDERS);
-  return steps(() -> new TradingFloor(desks))
-      .step("reserve", orders, TradingFloor::reserve)
-      .step("execute", orders, TradingFloor::execute)
-      .step("crash", orders, TradingFloor::abandon)
-      .step("expire", orders, TradingFloor::waitOutLease);
+  return ReserveSteps.steps(() -> new TradingFloor(desks))
+      .reserve(orders)
+      .execute(orders)
+      .crash(orders)
+      .expire(orders);
 }
 ```
 
@@ -826,7 +853,7 @@ aCheckThenExecuteDeskDoesnt failed after 2 tries (seed 0x5eed)
     1. reserve("A")
     2. reserve("B")    ← position 80, reserved 30, {A=APPROVED, B=APPROVED}
   pin it:
-    .example(step("reserve", "A"), step("reserve", "B"))
+    .example(ReserveStep.reserve("A"), ReserveStep.reserve("B"))
   rerun:
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DeskFollowsTheSpecTest.aCheckThenExecuteDeskDoesnt'
 ```

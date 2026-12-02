@@ -1,7 +1,6 @@
 package spec;
 
 import static io.proptastic.Proptastic.forAll;
-import static io.proptastic.Proptastic.step;
 import static spec.DeskFollowsTheSpecTest.reserveSpec;
 import static spec.DeskFollowsTheSpecTest.theDesk;
 
@@ -13,8 +12,9 @@ class KeepTheFixTest {
   @Test
   void theFixKeepsTheRaceOut() {
     var steps = theDesk(clock -> new ReservationDesk(80, 15, 100, clock));
-    var race = forAll(steps).example(step("reserve", "A"), step("reserve", "B"));
-    race.follows(reserveSpec());
+    forAll(steps)
+        .example(ReserveStep.reserve("A"), ReserveStep.reserve("B"))
+        .follows(reserveSpec());
   }
   // end snippet
 }
