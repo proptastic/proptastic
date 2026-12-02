@@ -1,0 +1,132 @@
+package io.proptastic.core;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * What steps run on threads did, in the order they did it: a column for each thread, its steps
+ * numbered, time going down, and under each step the locks it took or waited for and its answer.
+ * The columns side by side are the interleaving; read down one, they're that thread's steps.
+ *
+ * <pre>
+ * thread 1                         thread 2
+ * 1. move("London", "NewYork", 1)
+ *      locks "London"
+ *                                  1. move("NewYork", "London", 1)
+ *                                       locks "NewYork"
+ *      waits for "NewYork"
+ *                                       waits for "London"
+ * </pre>
+ *
+ * @param events what happened, in order
+ * @param threads each thread's steps, as its pin replays them
+ * @param asItself whether a step is printed and pinned as its record, a record step's, rather than
+ *     as its name and arguments
+ */
+public record Interleaving(List<Event> events, List<List<Step>> threads, boolean asItself)
+    implements Played {
+  /** Between one column and the next. */
+  private static final String GAP = "   ";
+
+  /** A detail, a lock taken or waited for, under its step's text. */
+  private static final String DETAIL = "     ";
+
+  /** An answer, under its step's text. */
+  private static final String ANSWER = "   ";
+
+  public Interleaving {
+    events = List.copyOf(events);
+    threads = threads.stream().map(List::copyOf).toList();
+  }
+
+  /**
+   * One thing a thread did: started its {@code number}th step, {@code step}; or, with no step, a
+   * detail of the step it's in, {@code locks "London"}, or its answer, {@code → true}.
+   *
+   * @param thread which thread, from 0
+   * @param number the step's number in its thread, from 1, for a step
+   * @param step the step it started, or none for a detail or an answer
+   * @param text the detail or answer, or empty for a step
+   */
+  public record Event(int thread, int number, @Nullable Step step, String text) {
+    /** The thread started its {@code number}th step. */
+    public static Event started(int thread, int number, Step step) {
+      return new Event(thread, number, step, "");
+    }
+
+    /** A detail of the step the thread is in: {@code locks "London"}. */
+    public static Event detail(int thread, String text) {
+      return new Event(thread, 0, null, DETAIL + text);
+    }
+
+    /** What the thread's step answered: {@code → true}. */
+    public static Event answered(int thread, String text) {
+      return new Event(thread, 0, null, ANSWER + "→ " + text);
+    }
+  }
+
+  @Override
+  public String steps(Show show) {
+    var cells = events.stream().map(event -> cell(event, show)).toList();
+    var widths = new int[threads.size()];
+    for (int thread = 0; thread < widths.length; thread++) {
+      widths[thread] = header(thread).length();
+    }
+    for (int i = 0; i < cells.size(); i++) {
+      int thread = events.get(i).thread();
+      widths[thread] = Math.max(widths[thread], cells.get(i).length());
+    }
+    var lines = new ArrayList<String>();
+    lines.add(headers(widths));
+    for (int i = 0; i < cells.size(); i++) {
+      lines.add(indent(widths, events.get(i).thread()) + cells.get(i));
+    }
+    return String.join("\n", lines);
+  }
+
+  @Override
+  public Optional<String> pin(Show show, int width) {
+    var pinned = threads.stream().map(steps -> new ThreadSteps(shown(steps))).toArray();
+    return show.example(pinned, width);
+  }
+
+  /** A thread's steps as they're pinned: each a step, or a record step's record. */
+  private List<Object> shown(List<Step> steps) {
+    return steps.stream().map(step -> asItself ? step.arguments().get(0) : (Object) step).toList();
+  }
+
+  private String cell(Event event, Show show) {
+    var step = event.step();
+    if (step == null) {
+      return event.text();
+    }
+    return event.number() + ". " + show.value(asItself ? step.arguments().get(0) : step);
+  }
+
+  private static String header(int thread) {
+    return "thread " + (thread + 1);
+  }
+
+  private static String headers(int[] widths) {
+    var line = new StringBuilder();
+    for (int thread = 0; thread < widths.length; thread++) {
+      var header = header(thread);
+      line.append(header);
+      if (thread < widths.length - 1) {
+        line.append(" ".repeat(widths[thread] - header.length())).append(GAP);
+      }
+    }
+    return line.toString();
+  }
+
+  /** The spaces before a cell in {@code thread}'s column. */
+  private static String indent(int[] widths, int thread) {
+    int columns = 0;
+    for (int before = 0; before < thread; before++) {
+      columns += widths[before] + GAP.length();
+    }
+    return " ".repeat(columns);
+  }
+}
