@@ -43,7 +43,7 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | start a property | `forAll(d1, d2, …)` | Java: overloads up to 6 draws. Rust: one draw, or a tuple `for_all((a, b))`. Swift: parameter packs. |
 | run it | `.check(closure)` | Runs now. Throws or panics with the shrunk counterexample. |
 | pin one example | `.example(v)`, or `.example(a, b)` with several draws | Rust: a tuple `.example((a, b))`. Examples run first, don't count toward tries, never shrink. |
-| pin many | `.examples(collection)` | The same typed list can feed `@FieldSource`. |
+| pin many | `.examples(collection)` | The same typed list can feed a test framework's own source (Java: `@FieldSource`). |
 | number of tries | `.tries(n)` | |
 | seed | `.seed(n)` | Also read from outside: `PROPTASTIC_SEED`. |
 | skip an input | `assume(condition)` inside the closure | Discards the try. |
@@ -72,11 +72,11 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | steps from an interface | `@StepBuilder interface Banking { void deposit(String to, long amount); … }` | The type is `StepBuilder`. Generates `BankingSteps.steps(Accounts::new).deposit(people(), amounts())`, a `Steps` with a typed method per step, and `BankingStep.deposit("alice", 1L)` to pin one, so a renamed step or changed argument breaks at compile time (decision 38). Optional: hand-written steps stay first-class. Java: an annotation processor in the jar, on the annotation processor path. |
 | follow a model | `.follows(model, (a, b) -> answer)` | In place of `.check`: the code's answer must be the one the model allows. One word for every kind of model (Brian, 30 Nov): a function model allows one answer, a spec a set. The type is `Model`. |
 | a model | `lean("Trading")`, `command("python3", "model.py")` | Any process that speaks the model protocol (decision 33); `spec(…)` for a TLA+ spec (decision 34); `bend(…)` later. Named without a path, found where models go (decision 36); `lean(Path.of("lean"), "desk-model")` names a project. |
-| a TLA+ spec | `forAll(steps).follows(spec("Reserve", state -> Map.of(…), state -> within))` | Its type is `Spec<S>`. The graph TLC dumped, `models/tla/Reserve.dot` (decision 36), or one at a path, `spec("Reserve", Path.of("reserve.dot"), …)`, with a `last` history variable, which `io.proptastic.tla.Followed` adds to a spec written without it (decision 34). Every action must come up; a state outside the constants left the model, counted, not failed. |
+| a TLA+ spec | `forAll(steps).follows(spec("Reserve", state -> Map.of(…), state -> within))` | Its type is `Spec<S>`. The graph TLC dumped, `models/tla/Reserve.dot` (decision 36), or one at a path, `spec("Reserve", Path.of("reserve.dot"), …)`, with a `last` history variable, which proptastic's `Followed` tool (Java: `io.proptastic.tla.Followed`) adds to a spec written without it (decision 34). Every action must come up; a state outside the constants left the model, counted, not failed. |
 | an outcome the draws can't reach | `.unreachable("breach", "why")` | Every outcome the model names must come up, or a pass fails; this excuses one, printed with the pass, and fails if it comes up after all. |
 | steps on threads | `forAll(steps).threads(2).check()` | The same `Steps`, run on n threads sharing one state. Each try draws every thread's steps and runs them on every schedule with at most 2 preemptions, fewest first; only one thread runs at a time, switching at points proptastic sees (decision 39). Names confirmed by Brian (2 Dec). |
 | what a step saw | `record(account.withdraw(amount))` inside a step | On threads, the steps one at a time must give the same values, in some order that keeps real time (linearizability). A static call, so steps stay `void`. Anywhere else it does nothing. |
-| a lock proptastic schedules | `lock("account")` | A `ReentrantLock` for the state: taking it is a point where another thread may run; a thread asking for it while another holds it waits, and a deadlock is named. Plain off a schedule. No conditions yet. |
+| a lock proptastic schedules | `lock("account")` | A lock for the state (Java: a `ReentrantLock`): taking it is a point where another thread may run; a thread asking for it while another holds it waits, and a deadlock is named. Plain off a schedule. No conditions yet. |
 | pin steps on threads | `.example(thread(step("withdraw", 60L)), thread(step("withdraw", 60L)))` | One `thread(…)` per thread, each step pinned as on one thread: by name, or typed for generated steps, `thread(BankingStep.withdraw(60L))`. Every schedule is tried for a pin, so it holds no schedule. |
 
 ## Where models go (decided by Brian, 1 Dec 2026)
@@ -153,11 +153,11 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
   - `shrunk counterexample` (or `counterexample` when shrinking is off, for a pinned example, or flaky);
   - `pin it`;
   - `failed at` (Rust only);
-  - `rerun`, printed only when proptastic knows the host's command, using the environment variable, and the task or goal that ran the test (Gradle's `docsTest`; Maven's Failsafe, `verify -Dit.test=…`);
+  - `rerun`, printed only when proptastic knows the host's command, using the environment variable, and the task or command that ran the test, as the edition's `rerun` binding gives it (Java: Gradle's `docsTest`; Maven's Failsafe, `verify -Dit.test=…`);
   - `saved` (Rust only: a JSON file under `target/proptastic/`).
 - **Stacked layout:** when any value spans lines, or the counterexample or pin line passes the width (`COLUMNS`, else 100), every fact goes key-on-one-line, value indented four spaces below (Truth's rule). `rerun`, `saved` and `failed at` don't count toward the width: they're for copying, and a rerun line alone usually passes 100.
-- **Breaking a wide value:** stacked, a value still too wide for its line breaks as google-java-format breaks a call: each argument or element on a line of its own, four spaces further in, the closing bracket after the last; with several draws, each has a line of its own. The pin line breaks the same way and still compiles where it's pasted (golden tests hold both).
-- **Type names in source:** a nested record or enum is named from its top-level class, `Trade.Side.BUY`, so it compiles wherever that class is imported; one nested in the test's own class goes by the name the test uses, `Side.BUY`.
+- **Breaking a wide value:** stacked, a value still too wide for its line breaks as the language's formatter breaks a call (Java: google-java-format): each argument or element on a line of its own, four spaces further in, the closing bracket after the last; with several draws, each has a line of its own. The pin line breaks the same way and still compiles where it's pasted (golden tests hold both).
+- **Type names in source:** a type is named so the pin compiles where the test's names are in scope. Java: a nested record or enum is named from its top-level class, `Trade.Side.BUY`, so it compiles wherever that class is imported; one nested in the test's own class goes by the name the test uses, `Side.BUY`.
 - **A rerun selects exactly one test,** as typed: quote it, and anchor a regex filter (Swift: `--filter 'Suite/test\('`). Run the printed command once in each edition's tests.
 - **A pin names its values:** with two or more draws, when the edition knows the draws' names (Java: when javac kept them), each value in the pin line follows a block comment naming its draw, so a reader needn't count positions: `.example(/* low */ 1, /* high */ 0L)`. The comment is valid source in each language, so the line still compiles. Without the names, the pin line and the counterexample line show the values alone, as with one draw.
 - **A counterexample names its records' components** (Brian, 1 Dec 2026): a counterexample holding a record ends with a comment naming each record type's components, in the order they first appear, at any depth: `order = new Order(0, 1, 1)  // Order(held, quantity, limit)`. The line stays source to paste; the comment says which number is which. Stacked, the comment is a line of its own under the value, four spaces in. It doesn't count toward the width, and a value holding no record (numbers, strings, lists of them) has none. mutastic reads the whole line, comment included, as the input it names.
@@ -170,8 +170,8 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
 - **Colour** (decision 22, amended 1 Dec 2026, proposed): `PROPTASTIC_COLOR`, `auto` by default,
   or `always` / `never`. `auto` colours only where colour is rendered and kept out of files: the
   test's own terminal, the IDE's own test runner, or anywhere `FORCE_COLOR` is set; never with
-  `NO_COLOR` or `TERM=dumb`, nor for an agent or mutastic. Gradle and Maven write a test's output
-  into their reports, so they stay plain unless asked. Colour is only added, so stripping it gives
+  `NO_COLOR` or `TERM=dumb`, nor for an agent or mutastic. A build tool that writes a test's output
+  into reports (Java: Gradle and Maven) stays plain unless asked. Colour is only added, so stripping it gives
   the plain text exactly, and the palette is mutastic's: red only on `failed` and its kin, bold
   input and names, cyan for what to copy, dim labels, green `followed`, amber `!`. No glyph or
   pill inside a host's message.
