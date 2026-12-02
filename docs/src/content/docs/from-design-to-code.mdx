@@ -226,8 +226,12 @@ Next == \E o \in Orders : Acquire(o) \/ Decide(o) \/ Crash(o)
 ```
 
 *In words:* a new order takes the lock if it's free. Holding the lock, it executes if it fits and
-is rejected if not, and lets the lock go either way. `Crash` is a fault: the worker holding the
-lock stops, and never lets it go. It happens only when the config sets `Crashes`.
+is rejected if not, and lets the lock go either way.
+
+`Crash` is different: no code runs it. A spec has to say what the world can do to the system as
+well as what the system does, and a worker dying mid-order is one of those things. So `Crash` is
+a step the world takes: the worker holding the lock stops, and never lets it go. It happens only
+when the config sets `Crashes`.
 
 Here is a run TLC found of the lock at work, A then B:
 
@@ -307,6 +311,8 @@ The limit holds (`reserve` above). A crash and a lease:
 
 {/* snippet: design-reserve-crash */}
 ```tla title="Reserve.tla"
+\* Crash and Expire aren't code the desk runs: they're what the world
+\* does to it. A worker can die holding a reservation, and time passes.
 Crash(o) ==
   /\ Crashes
   /\ status[o] = "approved"
@@ -321,9 +327,10 @@ Expire(o) ==
   /\ UNCHANGED position
 ```
 
-*In words:* an approved order's worker can crash, holding its reservation. With `Leases`, a
-crashed order's reservation runs out: its 15 return and it's expired. What reserving must keep
-true:
+*In words:* an approved order's worker can die, holding its reservation. With `Leases`, time
+passes and a dead worker's reservation runs out: its 15 return and the order is expired. Neither
+is something the desk does; the spec says the world can do them, and the design must survive it.
+What reserving must keep true:
 
 {/* snippet: design-reserve-properties */}
 ```tla title="Reserve.tla"
@@ -363,7 +370,7 @@ State 2: <Reserve line 18, col 3 to line 24, col 23 of module Reserve>
 /\ reserved = 15
 /\ status = (A :> "approved" @@ B :> "new")
 
-State 3: <Crash line 35, col 3 to line 38, col 37 of module Reserve>
+State 3: <Crash line 37, col 3 to line 40, col 37 of module Reserve>
 /\ status = (A :> "crashed" @@ B :> "new")
 
 State 4: <Reserve line 18, col 3 to line 24, col 23 of module Reserve>
@@ -587,7 +594,9 @@ is the step up for proofs about real mathematics; a desk's arithmetic doesn't ne
 
 ## 3. Test the code against both
 
-Here is the desk in Java, the design TLC chose. `canExecute` is the calculation Lean proved:
+Here is the desk in Java, the design TLC chose. `canExecute` is the calculation Lean proved. A
+reservation is a lease, timed by a clock the desk is given (`java.time.InstantSource`): an order
+not executed before its lease runs out stops counting against the limit, and is expired.
 
 {/* snippet: desk */}
 ```java title="ReservationDesk.java"
@@ -601,17 +610,19 @@ public boolean canExecute(long held, long amount) {
 
 /** What an order is checked beside: the position and every reservation. */
 protected long held() {
-  return position + reserved;
+  return position + reserved();
 }
 
 /**
- * Decides a new order and reserves its quantity if it fits: one step,
- * so no order slips by.
+ * Decides a new order and, if it fits, reserves its quantity for one
+ * lease: one step, so no order slips by.
  */
 public synchronized void reserve(String order) {
   if (status(order) == Status.NEW) {
     var fits = canExecute(held(), quantity);
-    reserved += fits ? quantity : 0;
+    if (fits) {
+      leases.put(order, clock.instant().plus(LEASE));
+    }
     statuses.put(order, fits ? Status.APPROVED : Status.REJECTED);
   }
 }
@@ -620,38 +631,89 @@ public synchronized void reserve(String order) {
 public synchronized void execute(String order) {
   if (status(order) == Status.APPROVED) {
     position += quantity;
-    reserved -= quantity;
+    leases.remove(order);
     statuses.put(order, Status.DONE);
   }
 }
 
-/**
- * The worker handling an approved order stopped, still holding its
- * reservation.
- */
-public synchronized void crash(String order) {
-  if (status(order) == Status.APPROVED) {
-    statuses.put(order, Status.CRASHED);
-  }
+/** What's reserved: the quantity of every lease still running. */
+public synchronized long reserved() {
+  var running = leases.keySet().stream().filter(order -> !ranOut(order));
+  return quantity * running.count();
 }
 
-/** A crashed order's lease ran out: its capacity returns. */
-public synchronized void expire(String order) {
-  if (status(order) == Status.CRASHED) {
-    reserved -= quantity;
-    statuses.put(order, Status.EXPIRED);
-  }
+/** An approved order whose lease ran out is expired: it can't execute. */
+public synchronized Status status(String order) {
+  var status = statuses.getOrDefault(order, Status.NEW);
+  return status == Status.APPROVED && ranOut(order) ? Status.EXPIRED : status;
+}
+
+private boolean ranOut(String order) {
+  var ends = leases.get(order);
+  return ends != null && !clock.instant().isBefore(ends);
 }
 ```
+
+There's no `crash` method, and no `expire`. A worker that dies doesn't tell anyone: it just never
+calls `execute` again. And a lease runs out because time passes, not because something calls a
+method. The spec's `Crash` and `Expire` are the world's steps; all the code has for them is the
+lease.
 
 The spec and the proofs don't make this code right: they're about the design and the
 calculation, and the Java was written by hand. Two properties tie it to them.
 
 ### Follow the spec
 
-A [stateful test](/stateful-testing/) draws runs of steps, `reserve`, `execute`, `crash` and
-`expire`, on orders A, B and C. [`.follows(spec(…))`](/follow-a-model/#follow-a-tla-spec) checks,
-after every step, that the step was one the spec allows from the state before it. It reads the
+A [stateful test](/stateful-testing/) draws runs of steps on orders A, B and C.
+[`.follows(spec(…))`](/follow-a-model/#follow-a-tla-spec) checks, after every step, that the step
+was one the spec allows from the state before it. Two of the spec's steps are the world's, so the
+test needs a world to take them: `TradingFloor` holds the desk, the workers that have died, and a
+clock that moves only when the test moves it.
+
+{/* snippet: trading-floor */}
+```java title="TradingFloor.java"
+/** A worker places an order: the desk reserves it, or rejects it. */
+void reserve(String order) {
+  desk.reserve(order);
+}
+
+/** The worker executes its order. */
+void execute(String order) {
+  if (!abandoned.contains(order)) {
+    desk.execute(order);
+  }
+}
+
+/**
+ * The worker holding an approved order dies: nothing calls the desk
+ * for that order again.
+ */
+void abandon(String order) {
+  if (desk.status(order) == Status.APPROVED) {
+    abandoned.add(order);
+  }
+}
+
+/** Time passes until a dead worker's lease has run out. */
+void waitOutLease(String order) {
+  if (abandoned.contains(order) && desk.status(order) == Status.APPROVED) {
+    clock.advance(ReservationDesk.LEASE);
+  }
+}
+```
+
+Each step the test draws is something the world does. `.follows` matches a step to the spec by
+its name, so each is named for the action it is: the step `crash` is checked as `Crash`.
+
+| Test step | What happens | Spec action |
+|---|---|---|
+| `reserve` | a worker places an order: `desk.reserve(o)` | `Reserve(o)` |
+| `execute` | the worker executes it: `desk.execute(o)` | `Execute(o)` |
+| `crash` | the worker dies: nothing calls the desk for `o` again | `Crash(o)` |
+| `expire` | time passes, until a dead worker's lease has run out | `Expire(o)` |
+
+The desk can't tell an order whose worker died from one still being worked on: both are approved,
+both hold 15. The floor can, so it calls the first `crashed`, as the spec does. The test reads the
 graph of every state TLC reached for `Reserve.tla` with leases and three orders:
 
 {/* snippet: spec-trading */}
@@ -659,37 +721,40 @@ graph of every state TLC reached for `Reserve.tla` with leases and three orders:
 private static final List<String> ORDERS = List.of("A", "B", "C");
 
 /**
- * Spec Reserve, as TLC checked it with three orders: the desk's state
+ * Spec Reserve, as TLC checked it with three orders: the floor's state
  * named as the spec names it.
  */
-static Spec<ReservationDesk> reserveSpec() {
+static Spec<TradingFloor> reserveSpec() {
   return spec(
       "Reserve",
-      desk ->
+      floor ->
           Map.of(
-              "position", desk.position(),
-              "reserved", desk.reserved(),
-              "status", statuses(desk)),
-      desk -> true);
+              "position", floor.desk().position(),
+              "reserved", floor.desk().reserved(),
+              "status", statuses(floor)),
+      floor -> true);
 }
 
-/** Each order's status, as the spec spells it: {@code A :> "approved"}. */
-static Map<String, String> statuses(ReservationDesk desk) {
+/** Each order's status, as the spec spells it: {@code A :> "crashed"}. */
+static Map<String, String> statuses(TradingFloor floor) {
   var statuses = new LinkedHashMap<String, String>();
   for (var order : ORDERS) {
-    statuses.put(order, desk.status(order).label());
+    statuses.put(order, floor.status(order));
   }
   return statuses;
 }
 
-/** The desk's steps, on any of the three orders. */
-static Steps<ReservationDesk> theDesk(Supplier<ReservationDesk> desk) {
+/**
+ * What the world does to a desk, on any of the three orders: each step
+ * named for the spec's action it is.
+ */
+static Steps<TradingFloor> theDesk(Desks desks) {
   var orders = elements(ORDERS);
-  return steps(desk)
-      .step("reserve", orders, ReservationDesk::reserve)
-      .step("execute", orders, ReservationDesk::execute)
-      .step("crash", orders, ReservationDesk::crash)
-      .step("expire", orders, ReservationDesk::expire);
+  return steps(() -> new TradingFloor(desks))
+      .step("reserve", orders, TradingFloor::reserve)
+      .step("execute", orders, TradingFloor::execute)
+      .step("crash", orders, TradingFloor::abandon)
+      .step("expire", orders, TradingFloor::waitOutLease);
 }
 ```
 
@@ -697,7 +762,7 @@ static Steps<ReservationDesk> theDesk(Supplier<ReservationDesk> desk) {
 ```java
 @Test
 void theDeskFollowsTheSpec() {
-  var steps = theDesk(() -> new ReservationDesk(80, 15, 100));
+  var steps = theDesk(clock -> new ReservationDesk(80, 15, 100, clock));
   forAll(steps).follows(reserveSpec());
 }
 ```
@@ -728,8 +793,8 @@ A desk whose check forgets what's already reserved is check then execute again:
  * can pass it at once.
  */
 final class RaceDesk extends ReservationDesk {
-  RaceDesk(long start, long quantity, long limit) {
-    super(start, quantity, limit);
+  RaceDesk(long start, long quantity, long limit, InstantSource clock) {
+    super(start, quantity, limit, clock);
   }
 
   @Override
@@ -744,7 +809,8 @@ final class RaceDesk extends ReservationDesk {
 @Test
 @Tag("failing")
 void aCheckThenExecuteDeskDoesnt() {
-  forAll(theDesk(() -> new RaceDesk(80, 15, 100))).follows(reserveSpec());
+  var steps = theDesk(clock -> new RaceDesk(80, 15, 100, clock));
+  forAll(steps).follows(reserveSpec());
 }
 ```
 
@@ -920,9 +986,9 @@ shrank it to the smallest such order: nothing held, an order of 1, a limit of 1.
 
 The tests pass, and they caught the two bugs planted in them. Would they catch one nobody planted?
 [mutastic](https://mutastic.io) answers that. It makes small changes to the desk, one at a time,
-such as `<=` to `<`, or an `expire` that no longer gives back what was reserved, and runs the tests
-on each. A change the tests still pass on is a bug they wouldn't notice: a step they never take,
-an edge they never draw, or a check too weak to see it.
+such as `<=` to `<`, or a lease that never runs out, and runs the tests on each. A change the
+tests still pass on is a bug they wouldn't notice: a step they never take, an edge they never
+draw, or a check too weak to see it.
 
 Two parts of the tests above are there because changes like these slipped past the first version
 of this walkthrough. A step that did nothing passed the spec check, which `last` now prevents. The
