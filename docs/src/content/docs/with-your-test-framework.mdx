@@ -10,6 +10,7 @@ import model from '../../data/colour/follows.DeskFollowsTheModelTest.theDeskFoll
 import passed from '../../data/colour/follows.DeskFollowsTheModelTest.smallOrdersAllFit.ansi?raw';
 import spec from '../../data/colour/spec.DeskFollowsTheSpecTest.aCheckThenExecuteDeskDoesnt.ansi?raw';
 import threads from '../../data/colour/deadlock.MovesAtOnceTest.theInheritedDeskNeverDeadlocks.ansi?raw';
+import threadsPassed from '../../data/colour/deadlock.MovesAtOnceTest.theFixNeverDeadlocks.ansi?raw';
 
 You already have a test framework, and you don't want a second one. proptastic isn't one.
 `forAll(…).check(…)` is a call you make inside a test you already write. When the check fails,
@@ -921,6 +922,7 @@ a lock is dim. These are the failures and passes from the other pages, as a term
 <TabItem label="A spec"><Code code={spec} lang="ansi" /></TabItem>
 <TabItem label="On threads"><Code code={threads} lang="ansi" /></TabItem>
 <TabItem label="A pass"><Code code={passed} lang="ansi" /></TabItem>
+<TabItem label="A pass on threads"><Code code={threadsPassed} lang="ansi" /></TabItem>
 </Tabs>
 
 Strip the colour and each is the plain text proptastic prints elsewhere, character for character:

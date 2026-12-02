@@ -8,6 +8,6 @@ step 2 is not one spec Reserve allows: reserve("B")
     [2m1.[0m [1mreserve("A")[0m
     [2m2.[0m [1mreserve("B")[0m[2m    ← position 80, reserved 30, {A=APPROVED, B=APPROVED}[0m
   [2mpin it:[0m
-    [36m.example(step("reserve", "A"), step("reserve", "B"))[0m
+    [36m.example(ReserveStep.reserve("A"), ReserveStep.reserve("B"))[0m
   [2mrerun:[0m
     [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DeskFollowsTheSpecTest.aCheckThenExecuteDeskDoesnt'[0m

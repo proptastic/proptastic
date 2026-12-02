@@ -367,17 +367,20 @@ public void move(String from, String to, long quantity) {
 
 /** Whether both books are within their limits: the spec's Within. */
 boolean withinLimits() {
-  return london.position() <= london.limit()
-      && newYork.position() <= newYork.limit();
+  return fits(london) && fits(newYork);
+}
+
+private static boolean fits(Book book) {
+  return book.position() <= book.limit();
 }
 ```
 
 The desk's own code doesn't know it's being tested: `move` names the books and calls it.
 
 **The steps, drawn.** `moves` gives the steps on whichever desk it's handed, so the inherited desk
-and the fix are tested alike. `BookingSteps.steps(…)` starts each try on new books, `.move(…)` is
-the interface's step with a [domain](/domains/) for each of its arguments, and the invariant is the
-spec's `Within`:
+and the fix are tested alike. `BookingSteps.steps(…)` starts each try on new books, `.move(…)`
+is the interface's step with a [domain](/domains/) for each of its arguments, and the invariant is
+the spec's `Within`:
 
 {/* snippet: deadlock-steps */}
 ```java title="MovesAtOnceTest.java"
@@ -461,17 +464,27 @@ void theFixNeverDeadlocks() {
 }
 ```
 
-It passes, and like any `.check()` that passes, it prints nothing. What the pass means: for each of
-its tries, 100 unless said, every schedule with up to two preemptions was run, and each was checked three ways.
-Both threads finished, so no deadlock; no book passed its limit; and some order of the moves, one
-at a time on new books, leaves them where the threads left them, as `Books`'s `toString` says, so a
-move lost between the threads would show too. It doesn't say the desk can't deadlock with more
-preemptions or more threads: [what this shows](#what-this-shows-and-what-it-doesnt), below, says
-where its edges are.
+It passes, and says what it searched:
+
+{/* passes: deadlock.MovesAtOnceTest#theFixNeverDeadlocks */}
+```text
+passed on 2 threads, 100 runs (every schedule with up to 2 preemptions: 4,587) · no deadlock · held "no book passes its limit" · each fits an order of its steps, one at a time
+  how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
+```
+
+The first line is exact. Each of the 100 runs drew a few moves for each thread, and proptastic ran
+them on every schedule with up to two preemptions, 4,587 schedules in all. On each, both threads
+finished, so no deadlock; no book passed its limit; and some order of the moves, one at a time on
+new books, left them where the threads left them, as `Books`'s `toString` says, so a move lost
+between the threads would show too. The schedules come in a fixed order, not at random, so the line
+doesn't estimate over them: a schedule within the bound was run. The second line is over the runs,
+whose moves are drawn: with no failure in 100, fewer than 3% of runs drawn this way would fail.
+Neither says the desk can't deadlock with more preemptions or more threads:
+[what this shows](#what-this-shows-and-what-it-doesnt), below, says where the edges are.
 
 The trace TLC found is pinned beside it, so the fix is held to it by name, whatever the seed draws.
-The pin is the one the failure printed, `BookingStep.move(…)` in a `thread(…)` for each thread,
-with TLC's 15 for the quantity:
+It's written as the failure's pin was, `BookingStep.move(…)` in a `thread(…)` for each thread, with
+TLC's moves: w1 London to New York, w2 back, 15 each:
 
 {/* snippet: deadlock-pinned */}
 ```java title="MovesAtOnceTest.java"

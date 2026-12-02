@@ -24,8 +24,11 @@ final class Books implements Booking {
 
   /** Whether both books are within their limits: the spec's Within. */
   boolean withinLimits() {
-    return london.position() <= london.limit()
-        && newYork.position() <= newYork.limit();
+    return fits(london) && fits(newYork);
+  }
+
+  private static boolean fits(Book book) {
+    return book.position() <= book.limit();
   }
 
   // end snippet
