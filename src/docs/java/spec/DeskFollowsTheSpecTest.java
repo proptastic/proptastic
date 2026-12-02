@@ -10,7 +10,6 @@ import io.proptastic.Steps;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Supplier;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -19,37 +18,40 @@ class DeskFollowsTheSpecTest {
   private static final List<String> ORDERS = List.of("A", "B", "C");
 
   /**
-   * Spec Reserve, as TLC checked it with three orders: the desk's state
+   * Spec Reserve, as TLC checked it with three orders: the floor's state
    * named as the spec names it.
    */
-  static Spec<ReservationDesk> reserveSpec() {
+  static Spec<TradingFloor> reserveSpec() {
     return spec(
         "Reserve",
-        desk ->
+        floor ->
             Map.of(
-                "position", desk.position(),
-                "reserved", desk.reserved(),
-                "status", statuses(desk)),
-        desk -> true);
+                "position", floor.desk().position(),
+                "reserved", floor.desk().reserved(),
+                "status", statuses(floor)),
+        floor -> true);
   }
 
-  /** Each order's status, as the spec spells it: {@code A :> "approved"}. */
-  static Map<String, String> statuses(ReservationDesk desk) {
+  /** Each order's status, as the spec spells it: {@code A :> "crashed"}. */
+  static Map<String, String> statuses(TradingFloor floor) {
     var statuses = new LinkedHashMap<String, String>();
     for (var order : ORDERS) {
-      statuses.put(order, desk.status(order).label());
+      statuses.put(order, floor.status(order));
     }
     return statuses;
   }
 
-  /** The desk's steps, on any of the three orders. */
-  static Steps<ReservationDesk> theDesk(Supplier<ReservationDesk> desk) {
+  /**
+   * What the world does to a desk, on any of the three orders: each step
+   * named for the spec's action it is.
+   */
+  static Steps<TradingFloor> theDesk(Desks desks) {
     var orders = elements(ORDERS);
-    return steps(desk)
-        .step("reserve", orders, ReservationDesk::reserve)
-        .step("execute", orders, ReservationDesk::execute)
-        .step("crash", orders, ReservationDesk::crash)
-        .step("expire", orders, ReservationDesk::expire);
+    return steps(() -> new TradingFloor(desks))
+        .step("reserve", orders, TradingFloor::reserve)
+        .step("execute", orders, TradingFloor::execute)
+        .step("crash", orders, TradingFloor::abandon)
+        .step("expire", orders, TradingFloor::waitOutLease);
   }
 
   // end snippet
@@ -57,7 +59,7 @@ class DeskFollowsTheSpecTest {
   // snippet: spec-follows
   @Test
   void theDeskFollowsTheSpec() {
-    var steps = theDesk(() -> new ReservationDesk(80, 15, 100));
+    var steps = theDesk(clock -> new ReservationDesk(80, 15, 100, clock));
     forAll(steps).follows(reserveSpec());
   }
 
@@ -67,7 +69,8 @@ class DeskFollowsTheSpecTest {
   @Test
   @Tag("failing")
   void aCheckThenExecuteDeskDoesnt() {
-    forAll(theDesk(() -> new RaceDesk(80, 15, 100))).follows(reserveSpec());
+    var steps = theDesk(clock -> new RaceDesk(80, 15, 100, clock));
+    forAll(steps).follows(reserveSpec());
   }
   // end snippet
 }
