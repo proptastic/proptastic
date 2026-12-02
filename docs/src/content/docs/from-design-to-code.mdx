@@ -3,6 +3,8 @@ title: From design to code
 description: Check a design with TLA+ before writing it, prove its calculation with Lean, then test the code against both with proptastic, and the tests with mutastic. A trading desk, from five candidate designs to tested Java.
 ---
 
+import Timeline from '../../components/Timeline.astro';
+
 A trading desk holds 80 shares of a stock against a limit of 100. Two orders to buy 15 arrive at
 the same moment. Each one checks the limit, sees 80 + 15 = 95, and is approved. Both execute, and
 the desk holds 110. The calculation was right both times; what broke was running it twice at once.
@@ -37,7 +39,7 @@ if nothing changed since the order looked. `Trading.tla` describes all five, and
 `Design` picks one. Its state:
 
 {/* snippet: trading-init */}
-```text title="Trading.tla"
+```tla title="Trading.tla"
 Init == /\ position = Start
         /\ status = [o \in Orders |-> "new"]
         /\ lock = "free"
@@ -57,7 +59,7 @@ Check then execute is two steps. An order is checked against the position it see
 later:
 
 {/* snippet: trading-check-then-execute */}
-```text title="Trading.tla"
+```tla title="Trading.tla"
 \* ---- check then execute: approve on the position the order sees,
 \* execute later
 Check(o) == /\ Design = "check-then-execute"
@@ -82,7 +84,7 @@ The spec says what must hold. An *invariant* must hold in every state. A propert
 "eventually", must come true in the end, whatever order the steps are taken in:
 
 {/* snippet: trading-properties */}
-```text title="Trading.tla"
+```tla title="Trading.tla"
 \* The limit holds in every state.
 Within == position <= Limit
 
@@ -113,7 +115,7 @@ Each design is checked with a config: the constants, and which of those properti
 orders of 15, a position of 80 and a limit of 100, as the story has it:
 
 {/* snippet: walkthrough-tla-config */}
-```text title="designs/check-then-execute.cfg"
+```tlc-cfg title="designs/check-then-execute.cfg"
 CONSTANTS
     Orders = {A, B}
     Quantity = 15
@@ -149,6 +151,12 @@ single-writer:      Model checking completed. No error has been found.
 
 Check then execute breaks the limit. TLC's trace shows only the variables each step changes, then
 the last state in full:
+
+<Timeline
+  trace="src/docs/tla/designs/check-then-execute.txt"
+  limit={100}
+  caption="Check then execute: both orders are approved at 80, then both execute, and the position ends at 110."
+/>
 
 {/* capture: src/docs/tla/designs/check-then-execute.txt */}
 ```text
@@ -199,7 +207,7 @@ reserve design's way back with `Expire`, a *lease*: a reservation that runs out 
 executes.
 
 {/* snippet: trading-crash */}
-```text title="Trading.tla"
+```tla title="Trading.tla"
 \* ---- a fault: an order's worker stops mid-order, holding what it held
 Crash(o) == /\ Crashes
             /\ status[o] \in {"approved", "locked"}
@@ -219,6 +227,12 @@ Expire(o) == /\ Design = "reserve" /\ Leases
 
 With a lock, an order that crashes holding the lock leaves every other order waiting for ever.
 `Stuttering` is TLC's word for a state in which nothing more happens:
+
+<Timeline
+  trace="src/docs/tla/designs/lock-crash.txt"
+  limit={100}
+  caption="A lock: B takes the lock and crashes, and A waits for ever."
+/>
 
 {/* capture: src/docs/tla/designs/lock-crash.txt */}
 ```text
@@ -253,7 +267,7 @@ Reserving capacity first makes deciding and reserving one step, so two orders ca
 approved against the same position:
 
 {/* snippet: trading-reserve */}
-```text title="Trading.tla"
+```tla title="Trading.tla"
 \* ---- reserve capacity, then execute: deciding and reserving is one step
 Reserve(o) == /\ Design = "reserve"
               /\ status[o] = "new"
@@ -269,6 +283,12 @@ Reserve(o) == /\ Design = "reserve"
 Without leases, an order that crashes after reserving keeps its 15 shares reserved for ever. Here
 B reserves, A is rejected because B holds the room, then B crashes. The desk sits at 80 with 15
 reserved for an order that will never execute, and turns away every order that needs that room:
+
+<Timeline
+  trace="src/docs/tla/designs/reserve-crash.txt"
+  limit={100}
+  caption="Reserve without leases: B reserves 15 and crashes; the 15 stay reserved for ever."
+/>
 
 {/* capture: src/docs/tla/designs/reserve-crash.txt */}
 ```text
