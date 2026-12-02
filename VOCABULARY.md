@@ -45,7 +45,7 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | pin one example | `.example(v)`, or `.example(a, b)` with several draws | Rust: a tuple `.example((a, b))`. Examples run first, don't count toward tries, never shrink. |
 | pin many | `.examples(collection)` | The same typed list can feed `@FieldSource`. |
 | number of tries | `.tries(n)` | |
-| seed | `.seed(n)` | Also read from outside: Java `proptastic.seed`, env `PROPTASTIC_SEED`. |
+| seed | `.seed(n)` | Also read from outside: `PROPTASTIC_SEED`. |
 | skip an input | `assume(condition)` inside the closure | Discards the try. |
 | label a try | `classify(condition, "label")` inside the closure | Distribution report. |
 | provenance of an example | `.via("text")` after `.example(…)` | `mutastic:` prefix reserved. |
@@ -97,7 +97,7 @@ path is looked for there, in every edition (decision 36).
   meets a capital: `lean("Trading")` runs `trading`, `lean("TradingDesk")` `trading-desk`, as
   `lake new` names a program.
 - **The directory** is the one the tests run in: the project's, or the module's in a build of
-  several. `proptastic.models` (`PROPTASTIC_MODELS`) moves it.
+  several. `PROPTASTIC_MODELS` moves it.
 - **A path still works:** `spec(name, graph, …)` and `lean(project, executable)`.
 - **A build that checks models** finds them there with no list of its own: a spec with a config of
   its own name beside it is followed, so TLC checks it and dumps `<Name>.dot`; a Lake project in
@@ -154,9 +154,9 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
 - **Escaping:** every edition escapes control, format and bidi characters itself (e.g. U+202E prints as `\u202E`) in values, pin lines and events. A language's default printing isn't trusted.
 - **Flaky:** a failing input is replayed once before shrinking. If it passes, the report says `counterexample:` with a `! flaky:` line and doesn't shrink.
 - **Rust:** a failing pinned example also prints `failed at` and `saved`.
-- **Mutant runs:** mutastic passes `0x`-hex seeds and `proptastic.events=false`, so a mutant's run doesn't overwrite the person's event files.
+- **Mutant runs:** mutastic passes `0x`-hex seeds and `PROPTASTIC_EVENTS=false`, so a mutant's run doesn't overwrite the person's event files.
 - **Java:** `PropertyFailure extends org.opentest4j.AssertionFailedError`. Message = original + blank line + report; expected/actual copied from the original; cause = the original; the stack trace copied from the original.
-- **Colour** (decision 22, amended 1 Dec 2026, proposed): `proptastic.color`, `auto` by default,
+- **Colour** (decision 22, amended 1 Dec 2026, proposed): `PROPTASTIC_COLOR`, `auto` by default,
   or `always` / `never`. `auto` colours only where colour is rendered and kept out of files: the
   test's own terminal, the IDE's own test runner, or anywhere `FORCE_COLOR` is set; never with
   `NO_COLOR` or `TERM=dumb`, nor for an agent or mutastic. Gradle and Maven write a test's output
@@ -188,7 +188,11 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
 
 ## Run-time manifest
 
-No host can tell a property from a plain test by looking at it, so each `check` records its own as it starts, in `properties.json` beside the failures and events (Java: `build/proptastic`, or `target/proptastic` under Maven). One JSON line per property, in order of its id, each run replacing the line it had: `id`, `class`, `method`, `signature`, `key`, `domains`, `seed`, `seeded` (`chain`, `setting` or `random`), `tries`, `budget` and `profile`. It's for mutastic and the CLI to read. A mutant's run (`proptastic.events=false`) writes none.
+No host can tell a property from a plain test by looking at it, so each `check` records its own as it starts, in `properties.json` beside the failures and events (Java: `build/proptastic`, or `target/proptastic` under Maven). One JSON line per property, in order of its id, each run replacing the line it had: `id`, `class`, `method`, `signature`, `key`, `domains`, `seed`, `seeded` (`chain`, `setting` or `random`), `tries`, `budget` and `profile`. It's for mutastic and the CLI to read. A mutant's run (`PROPTASTIC_EVENTS=false`) writes none.
+
+## Settings
+
+Every setting is an environment variable, `PROPTASTIC_` and its name in capitals: `PROPTASTIC_SEED`, `PROPTASTIC_TRIES`, `PROPTASTIC_EVENTS`. It's the same name in every edition, and the contract's `settings` lists each with what it takes and its default. A blank one counts as not set. Java also reads each as a system property, the variable in lower case with dots for underscores (`proptastic.tries`), which wins over the variable; no other edition has system properties.
 
 ## Contract rules (decided 24 Nov 2026)
 
@@ -197,7 +201,7 @@ No host can tell a property from a plain test by looking at it, so each `check` 
   - when a pinned example fails: `<test> failed on example N of M (via "…")`, then `counterexample: …`, with no pin line;
   - when a value has no source form: `pin it: .seed(0x…)  // no source form for this input`.
 - **Counts:** "1 try" / "N tries".
-- **Seed:** `.seed(n)` in code beats the environment (`proptastic.seed`, `PROPTASTIC_SEED`). Seeds print and parse as `0x` hex.
+- **Seed:** `.seed(n)` in code beats the environment (`PROPTASTIC_SEED`). Seeds print and parse as `0x` hex.
 - **Random stream:** keyed on the test's signature or name only, never its class, so mutastic's renamed test copies draw the same inputs.
 
 ## Allowed differences

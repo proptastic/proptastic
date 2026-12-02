@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 
 /**
  * The properties a run found, for a tool to read: {@code <dir>/properties.json}, where {@code dir}
- * is {@code proptastic.dir}. No host can tell a property from a plain test by looking at it, so
+ * is {@code PROPTASTIC_DIR}. No host can tell a property from a plain test by looking at it, so
  * each {@code check} records its own, as it starts:
  *
  * <pre>
@@ -26,7 +26,7 @@ import java.util.regex.Pattern;
  * One property a line, in order of {@code id}, each replacing the line its {@code id} had: so the
  * file is every property any run since the build directory was made has started, the newest run of
  * each. Test JVMs running at once take turns, under a lock on {@code properties.lock}. {@code
- * -Dproptastic.events=false}, as on a mutant's run, writes nothing. A write that fails never fails
+ * PROPTASTIC_EVENTS=false}, as on a mutant's run, writes nothing. A write that fails never fails
  * the test.
  */
 public final class Manifest {

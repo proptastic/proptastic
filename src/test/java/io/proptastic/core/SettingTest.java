@@ -16,9 +16,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * Every setting is read from its system property, else its environment variable. Each test hands
- * the library an environment of its own, with no system property set, so the build's own settings
- * (Gradle passes {@code proptastic.dir}) can't stand in for the variable under test.
+ * Every setting is an environment variable, which Java also reads as a system property that wins
+ * over it. Each test hands the library an environment of its own, with no system property set, so
+ * the build's own settings (Gradle passes {@code proptastic.dir}) can't stand in for the variable
+ * under test.
  */
 class SettingTest {
   private final Map<Setting, String> before = new HashMap<>();
@@ -47,20 +48,20 @@ class SettingTest {
   }
 
   @Test
-  void eachVariableIsItsPropertyInCapitals() {
+  void eachPropertyIsItsVariableInLowerCase() {
     var variables = new HashSet<String>();
     for (var setting : Setting.values()) {
-      assertThat(setting.property()).startsWith("proptastic.");
-      assertThat(setting.env())
+      assertThat(setting.env()).matches("PROPTASTIC_[A-Z]+(?:_[A-Z]+)*");
+      assertThat(setting.property())
           .isEqualTo(
-              "PROPTASTIC_"
-                  + setting.property().substring(11).toUpperCase(Locale.ROOT).replace('.', '_'));
+              "proptastic."
+                  + setting.env().substring(11).toLowerCase(Locale.ROOT).replace('_', '.'));
       assertThat(variables.add(setting.env())).as("two settings named %s", setting.env()).isTrue();
       assertThat(setting.takes()).isNotBlank();
       assertThat(setting.byDefault()).isNotBlank();
       assertThat(setting.meaning()).isNotBlank();
     }
-    assertThat(Setting.CORPUS_RECORD.env()).isEqualTo("PROPTASTIC_CORPUS_RECORD");
+    assertThat(Setting.CORPUS_RECORD.property()).isEqualTo("proptastic.corpus.record");
   }
 
   @Test

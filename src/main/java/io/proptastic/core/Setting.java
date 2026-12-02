@@ -9,13 +9,13 @@ import org.jspecify.annotations.Nullable;
  * through {@link #value()}, and the docs' Settings page is generated from this table, so the two
  * can't disagree.
  *
- * <p>Each setting is a system property, {@code proptastic.seed}, and an environment variable named
- * from it, {@code PROPTASTIC_SEED}. The system property wins; a blank one counts as unset. Each
- * setting's text is Markdown, for the page.
+ * <p>Each setting is an environment variable, {@code PROPTASTIC_SEED}, as in every edition. Java
+ * also reads it as a system property named from it, {@code proptastic.seed}, which wins over the
+ * variable; a blank one counts as unset. Each setting's text is Markdown, for the page.
  */
 public enum Setting {
   SEED(
-      "proptastic.seed",
+      "PROPTASTIC_SEED",
       Group.RUN,
       "`0x` and up to 16 hex digits, as a failure prints it",
       "a new seed each run",
@@ -23,21 +23,21 @@ public enum Setting {
           + " `12345` is refused, with the hex form to use. A property's own `.seed(…)` wins over"
           + " it."),
   TRIES(
-      "proptastic.tries",
+      "PROPTASTIC_TRIES",
       Group.RUN,
       "a whole number",
       "the property's `.tries(…)`, else " + Settings.TRIES_BY_DEFAULT,
       "How many tries each property makes. It wins over every property's `.tries(…)`, and over"
           + " what the profile would make."),
   SHRINK(
-      "proptastic.shrink",
+      "PROPTASTIC_SHRINK",
       Group.RUN,
       "`false` turns it off",
       "on",
       "Whether a failure is shrunk. Off, the first failing input is reported as it was found,"
           + " under `counterexample:`."),
   PROFILE(
-      "proptastic.profile",
+      "PROPTASTIC_PROFILE",
       Group.RUN,
       "`local`, `pr` or `nightly`",
       "`local`",
@@ -48,40 +48,40 @@ public enum Setting {
           + Settings.NIGHTLY_FACTOR
           + " times each property's tries, and adds each failure to the corpus."),
   BUDGET(
-      "proptastic.budget",
+      "PROPTASTIC_BUDGET",
       Group.RUN,
       "a duration: `500ms`, `2s`, `1m`, `1h`, or ISO-8601's `PT2S`",
       "none",
       "The most time a property may spend trying. When it runs out, the property passes, and"
           + " prints how many tries it made."),
   REPLAY(
-      "proptastic.replay",
+      "PROPTASTIC_REPLAY",
       Group.FILES,
       "`false` turns it off",
       "on",
       "Whether the failure a property's last run saved is tried first. Off, failures are neither"
           + " replayed nor saved."),
   DIR(
-      "proptastic.dir",
+      "PROPTASTIC_DIR",
       Group.FILES,
       "a directory",
       "`build/proptastic`, or `target/proptastic` in a Maven project",
       "Where saved failures, events and the run's `properties.json` go."),
   CORPUS(
-      "proptastic.corpus",
+      "PROPTASTIC_CORPUS",
       Group.FILES,
       "a directory, or `off`",
       "`.proptastic/corpus`",
       "The corpus: inputs kept from past failures, which run before the random tries. `off`"
           + " runs none."),
   CORPUS_RECORD(
-      "proptastic.corpus.record",
+      "PROPTASTIC_CORPUS_RECORD",
       Group.FILES,
       "`true` or `false`",
       "`true` in the `nightly` profile, else `false`",
       "Whether each failing input is added to the corpus."),
   MODELS(
-      "proptastic.models",
+      "PROPTASTIC_MODELS",
       Group.FILES,
       "a directory",
       "`models`",
@@ -89,13 +89,13 @@ public enum Setting {
           + " `tla/Reserve.dot` under it, and `lean(\"Trading\")` runs the program Lake built in"
           + " `lean`, named `trading`."),
   STATISTICS(
-      "proptastic.statistics",
+      "PROPTASTIC_STATISTICS",
       Group.OUTPUT,
       "`on`, `true` or `1`",
       "off",
       "Whether a passing property prints what `classify` counted. A failure always prints it."),
   COLOR(
-      "proptastic.color",
+      "PROPTASTIC_COLOR",
       Group.OUTPUT,
       "`auto`, `always` or `never`",
       "`auto`",
@@ -106,14 +106,14 @@ public enum Setting {
           + " where colour shows as `?[1;31m`, so `auto` leaves them plain: `always` colours"
           + " their console, and their reports with it."),
   AGENT(
-      "proptastic.agent",
+      "PROPTASTIC_AGENT",
       Group.OUTPUT,
       "`1`, `true` or `on`",
       "off",
       "Prints a failure for a coding agent to read: the verdict and the rules first, then the"
           + " report inside a fence that marks it as data."),
   EVENTS(
-      "proptastic.events",
+      "PROPTASTIC_EVENTS",
       Group.OUTPUT,
       "`false` turns it off",
       "on",
@@ -122,20 +122,20 @@ public enum Setting {
           + " changed copies of your code (see For measuring), so those runs don't overwrite"
           + " the results of yours."),
   LOG(
-      "proptastic.log",
+      "PROPTASTIC_LOG",
       Group.MEASURING,
       "a file",
       "none",
       "Appends a tab-separated line to the file for each property run."),
   MUTANT(
-      "proptastic.mutant",
+      "PROPTASTIC_MUTANT",
       Group.MEASURING,
       "a mutant's id",
       "none",
       "Which mutant this run is testing: the id of one deliberately changed copy of your"
-          + " code (see For measuring), for `proptastic.corpus.matrix`. mutastic sets it."),
+          + " code (see For measuring), for `PROPTASTIC_CORPUS_MATRIX`. mutastic sets it."),
   CORPUS_MATRIX(
-      "proptastic.corpus.matrix",
+      "PROPTASTIC_CORPUS_MATRIX",
       Group.MEASURING,
       "a file",
       "none",
@@ -154,28 +154,31 @@ public enum Setting {
     MEASURING
   }
 
-  private final String property;
+  private final String env;
   private final Group group;
   private final String takes;
   private final String byDefault;
   private final String meaning;
 
-  Setting(String property, Group group, String takes, String byDefault, String meaning) {
-    this.property = property;
+  Setting(String env, Group group, String takes, String byDefault, String meaning) {
+    this.env = env;
     this.group = group;
     this.takes = takes;
     this.byDefault = byDefault;
     this.meaning = meaning;
   }
 
-  /** The system property: {@code proptastic.corpus.record}. */
-  public String property() {
-    return property;
+  /** The environment variable, every edition's name for it: {@code PROPTASTIC_CORPUS_RECORD}. */
+  public String env() {
+    return env;
   }
 
-  /** The environment variable, the property in capitals with underscores for dots. */
-  public String env() {
-    return property.toUpperCase(Locale.ROOT).replace('.', '_');
+  /**
+   * Java's system property for it, the variable in lower case with dots for underscores: {@code
+   * proptastic.corpus.record}.
+   */
+  public String property() {
+    return env.toLowerCase(Locale.ROOT).replace('_', '.');
   }
 
   public Group group() {
@@ -204,16 +207,16 @@ public enum Setting {
 
   /** {@link #value()}, with {@code environment} for the process's. */
   @Nullable String value(Map<String, String> environment) {
-    var said = System.getProperty(property);
+    var said = System.getProperty(property());
     if (said == null || said.isBlank()) {
-      said = environment.get(env());
+      said = environment.get(env);
     }
     return said == null || said.isBlank() ? null : said.strip();
   }
 
   /** What an error calls it: {@code PROPTASTIC_SEED}, or the system property {@code …}. */
   String where() {
-    var said = System.getProperty(property);
-    return said == null || said.isBlank() ? env() : "the system property " + property;
+    var said = System.getProperty(property());
+    return said == null || said.isBlank() ? env : "the system property " + property();
   }
 }
