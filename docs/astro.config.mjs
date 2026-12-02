@@ -60,6 +60,7 @@ export default defineConfig({
           items: [
             'a-bank-account',
             'stateful-testing',
+            'concurrency',
             'follow-a-model',
             'from-design-to-code',
             'from-code-to-design',

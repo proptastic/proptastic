@@ -36,6 +36,14 @@ public record Bug(String type, String location, String shape) {
     if (failure instanceof StepFailed step) {
       return of(step.failure(), test);
     }
+    if (failure instanceof Interleaved interleaved) {
+      var bug = interleaved.bug();
+      if (bug == null) {
+        return of(java.util.Objects.requireNonNull(interleaved.getCause()), test);
+      }
+      var key = "threads " + bug;
+      return new Bug(failure.getClass().getName(), key, key);
+    }
     return new Bug(
         failure.getClass().getName(), location(failure, test), shape(failure.getMessage()));
   }

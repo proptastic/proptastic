@@ -36,6 +36,15 @@ public final class StatefulProperty<S> extends PropertyChain<StatefulProperty<S>
     System.out.println(io.proptastic.core.Colour.painted(following.claim(passed)));
   }
 
+  /**
+   * The steps on {@code count} threads at once, sharing one state: each try draws every thread's
+   * steps and runs them on every schedule proptastic tries, checking that the threads' answers fit
+   * some order of the steps one at a time. Before {@code .example}.
+   */
+  public ThreadedProperty<S> threads(int count) {
+    return settingsTo(new ThreadedProperty<>(new Threads<>(script, count)));
+  }
+
   /** Runs it now: throws with the shrunk steps if an invariant breaks or a step fails. */
   public void check() {
     Property1.Check<Script.Run> run = script::play;
