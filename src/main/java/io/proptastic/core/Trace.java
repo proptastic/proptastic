@@ -15,7 +15,7 @@ import org.jspecify.annotations.Nullable;
  * @param asItself whether each step is printed and pinned as its argument alone, a record step's
  *     record, rather than as its name and arguments
  */
-public record Trace(List<Step> taken, Optional<String> state, boolean asItself) {
+public record Trace(List<Step> taken, Optional<String> state, boolean asItself) implements Played {
   public Trace {
     taken = List.copyOf(taken);
   }
@@ -29,6 +29,7 @@ public record Trace(List<Step> taken, Optional<String> state, boolean asItself) 
    * The steps numbered, a line each, the state after the last when it says what it is: what a
    * failure shows under {@code shrunk steps:}.
    */
+  @Override
   public String steps(Show show) {
     var lines = new ArrayList<String>();
     for (int i = 0; i < taken.size(); i++) {
@@ -49,6 +50,7 @@ public record Trace(List<Step> taken, Optional<String> state, boolean asItself) 
    * record step's records, broken over lines past {@code width}; empty if an argument has no source
    * form.
    */
+  @Override
   public Optional<String> pin(Show show, int width) {
     return show.example(taken.stream().map(this::shown).toArray(), width);
   }

@@ -1,0 +1,362 @@
+package io.proptastic;
+
+import static io.proptastic.Proptastic.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.proptastic.core.PropertyFailure;
+import io.proptastic.core.Setting;
+import io.proptastic.core.Settings;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.locks.ReentrantLock;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** Steps on threads: the schedules tried, what fails, what a failure says, and that it repeats. */
+class ThreadsTest {
+  @TempDir Path dir;
+
+  @BeforeEach
+  void quietly() {
+    System.setProperty(Settings.REPLAY, "false");
+    System.setProperty(Settings.DIR, dir.toString());
+  }
+
+  @AfterEach
+  void asBefore() {
+    System.clearProperty(Settings.REPLAY);
+    System.clearProperty(Settings.DIR);
+    System.clearProperty(Settings.SHRINK);
+    System.clearProperty(Settings.SEED);
+    System.clearProperty(Setting.EVENTS.property());
+    Schedule.stuckAfter = Schedule.STUCK;
+  }
+
+  /** An account guarded by a lock: {@code withdraw} holds it throughout; {@code check} doesn't. */
+  static final class Account {
+    private final ReentrantLock lock;
+    private long balance;
+
+    Account(long balance, ReentrantLock lock) {
+      this.balance = balance;
+      this.lock = lock;
+    }
+
+    boolean withdraw(long amount) {
+      lock.lock();
+      try {
+        if (balance < amount) {
+          return false;
+        }
+        balance -= amount;
+        return true;
+      } finally {
+        lock.unlock();
+      }
+    }
+
+    /** Check then act: the balance is checked under the lock, then taken under it again. */
+    boolean withdrawInTwo(long amount) {
+      boolean enough;
+      lock.lock();
+      try {
+        enough = balance >= amount;
+      } finally {
+        lock.unlock();
+      }
+      if (!enough) {
+        return false;
+      }
+      lock.lock();
+      try {
+        balance -= amount;
+      } finally {
+        lock.unlock();
+      }
+      return true;
+    }
+
+    @Override
+    public String toString() {
+      return "balance " + balance;
+    }
+  }
+
+  private static Steps<Account> anAccount() {
+    return steps(() -> new Account(100, lock("account")))
+        .step(
+            "withdraw",
+            longs().atLeast(1).atMost(100),
+            (account, amount) -> record(account.withdraw(amount)));
+  }
+
+  private static Steps<Account> aCheckThenAct() {
+    return steps(() -> new Account(100, lock("account")))
+        .step(
+            "withdraw",
+            longs().atLeast(1).atMost(100),
+            (account, amount) -> record(account.withdrawInTwo(amount)));
+  }
+
+  @Test
+  void anAccountThatHoldsItsLockPasses() {
+    forAll(anAccount()).threads(2).seed(1).tries(30).check();
+  }
+
+  @Test
+  void checkThenActIsFoundAndShrunkToTwoWithdrawals() {
+    var failure =
+        assertThrows(
+            PropertyFailure.class,
+            () -> forAll(aCheckThenAct()).threads(2).seed(1).tries(30).check());
+    var message = failure.getMessage();
+    assertTrue(
+        message.startsWith("no order of the threads' steps, one at a time, gives what they saw\n"),
+        message);
+    assertTrue(message.contains("\n  shrunk steps:\n    thread 1"), message);
+    assertTrue(message.contains("thread 2"), message);
+    assertTrue(message.contains("→ true"), message);
+    assertTrue(message.contains("thread(step(\"withdraw\", "), message);
+    assertFalse(message.contains("2. withdraw"), message);
+  }
+
+  @Test
+  void aSeedGivesTheSameReportEveryTime() {
+    var first = failureOf(() -> forAll(aCheckThenAct()).threads(2).seed(7).tries(30).check());
+    for (int again = 0; again < 4; again++) {
+      assertEquals(
+          first, failureOf(() -> forAll(aCheckThenAct()).threads(2).seed(7).tries(30).check()));
+    }
+  }
+
+  /**
+   * As mutastic runs a property against a mutant (contract decision 25): the seed from outside,
+   * events off. Every run of the same mutant must say the same, or mutastic's verdict would be
+   * luck.
+   */
+  @Test
+  void aMutantsRunRepeatsExactly() {
+    System.setProperty(Settings.SEED, "0x5eed");
+    System.setProperty(Setting.EVENTS.property(), "false");
+    var first = failureOf(() -> forAll(aCheckThenAct()).threads(2).check());
+    for (int again = 0; again < 4; again++) {
+      assertEquals(first, failureOf(() -> forAll(aCheckThenAct()).threads(2).check()));
+    }
+  }
+
+  private static String failureOf(org.junit.jupiter.api.function.Executable run) {
+    return assertThrows(PropertyFailure.class, run).getMessage();
+  }
+
+  @Test
+  void aPinnedExampleTriesEveryScheduleAndPrintsTheInterleaving() {
+    var message =
+        failureOf(
+            () ->
+                forAll(aCheckThenAct())
+                    .threads(2)
+                    .example(thread(step("withdraw", 60L)), thread(step("withdraw", 60L)))
+                    .tries(0)
+                    .check());
+    assertEquals(
+        """
+        no order of the threads' steps, one at a time, gives what they saw
+          one at a time: withdraw(60) → true, withdraw(60) → false
+          thread 1 saw:  withdraw(60) → true
+
+        aPinnedExampleTriesEveryScheduleAndPrintsTheInterleaving failed on example 1 of 1
+          steps:
+            thread 1                 thread 2
+            1. withdraw(60)
+                 locks "account"
+                 unlocks "account"
+                                     1. withdraw(60)
+                                          locks "account"
+                                          unlocks "account"
+                                          locks "account"
+                                          unlocks "account"
+                                        → true
+                 locks "account"
+                 unlocks "account"
+               → true""",
+        message.strip());
+  }
+
+  /** Two books, each guarded by a lock of its own. */
+  static final class Books {
+    final ReentrantLock london = lock("London");
+    final ReentrantLock newYork = lock("NewYork");
+
+    ReentrantLock of(String book) {
+      return book.equals("London") ? london : newYork;
+    }
+
+    /** Locks the two books in the order given: two moves the opposite way deadlock. */
+    void move(String from, String to) {
+      of(from).lock();
+      try {
+        of(to).lock();
+        try {
+          // both held: the move itself would go here
+        } finally {
+          of(to).unlock();
+        }
+      } finally {
+        of(from).unlock();
+      }
+    }
+  }
+
+  @Test
+  void aDeadlockIsNamedLockByLock() {
+    var books = elements("London", "NewYork");
+    var message =
+        failureOf(
+            () ->
+                forAll(steps(Books::new).step("move", books, books, Books::move))
+                    .threads(2)
+                    .seed(1)
+                    .tries(50)
+                    .check());
+    assertTrue(
+        message.startsWith(
+            "deadlock: thread 1 holds \"London\", waits for \"NewYork\"; thread 2 holds"
+                + " \"NewYork\", waits for \"London\"\n"),
+        message);
+    assertTrue(message.contains("waits for \"London\""), message);
+    assertTrue(
+        message.contains(
+            "thread(step(\"move\", \"London\", \"NewYork\")), thread(step(\"move\", \"NewYork\","
+                + " \"London\"))"),
+        message);
+  }
+
+  /** A count whose increment reads and writes under separate holds of its lock. */
+  static final class Count {
+    private final ReentrantLock lock = lock("count");
+    private int value;
+
+    void increment() {
+      int read;
+      lock.lock();
+      try {
+        read = value;
+      } finally {
+        lock.unlock();
+      }
+      lock.lock();
+      try {
+        value = read + 1;
+      } finally {
+        lock.unlock();
+      }
+    }
+
+    @Override
+    public String toString() {
+      return "count " + value;
+    }
+  }
+
+  @Test
+  void aLostUpdateShowsInTheStateEvenWithNoAnswers() {
+    var message =
+        failureOf(
+            () ->
+                forAll(steps(Count::new).step("increment", Count::increment))
+                    .threads(2)
+                    .seed(1)
+                    .check());
+    assertTrue(
+        message.startsWith(
+            """
+            no order of the threads' steps, one at a time, gives what they saw
+              one at a time:      increment(), increment()
+              the state ends as:  count 2
+              the threads left:   count 1"""),
+        message);
+  }
+
+  @Test
+  void anInvariantIsCheckedAfterTheThreadsSteps() {
+    var message =
+        failureOf(
+            () ->
+                forAll(
+                        aCheckThenAct()
+                            .invariant(
+                                "no overdraft", account -> !account.toString().contains("-")))
+                    .threads(2)
+                    .seed(1)
+                    .tries(30)
+                    .check());
+    assertTrue(
+        message.startsWith("invariant \"no overdraft\" broke after the threads' steps\n"), message);
+  }
+
+  @Test
+  void aStepsOwnFailureNamesItsThread() {
+    var message =
+        failureOf(
+            () ->
+                forAll(
+                        steps(() -> new Account(100, lock("account")))
+                            .step(
+                                "withdraw",
+                                longs().atLeast(1).atMost(100),
+                                (account, amount) -> assertTrue(amount < 50, "too much")))
+                    .threads(2)
+                    .seed(1)
+                    .check());
+    assertTrue(
+        message.startsWith("too much ==> expected: <true> but was: <false>\nstep 1 of thread"),
+        message);
+  }
+
+  @Test
+  void aThreadStuckWhereProptasticCantSeeFailsSayingSo() {
+    Schedule.stuckAfter = Duration.ofMillis(300);
+    // each stuck run leaves its thread waiting for ever: one is enough
+    System.setProperty(Settings.SHRINK, "false");
+    var message =
+        failureOf(
+            () ->
+                forAll(steps(Count::new).step("wait", count -> new CountDownLatch(1).await()))
+                    .threads(2)
+                    .example(thread(step("wait")), thread())
+                    .tries(0)
+                    .check());
+    assertTrue(
+        message.startsWith("thread 1 didn't come back to proptastic in 300 ms: it's waiting"),
+        message);
+  }
+
+  @Test
+  void aPinIsAThreadForEachThread() {
+    var threaded = forAll(anAccount()).threads(2);
+    var oneThread = thread(step("withdraw", 1L));
+    assertThrows(IllegalArgumentException.class, () -> threaded.example(oneThread));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> threaded.example(step("withdraw", 1L), step("withdraw", 1L)));
+    assertThrows(
+        IllegalStateException.class,
+        () -> forAll(anAccount()).example(step("withdraw", 1L)).threads(2));
+    assertThrows(IllegalArgumentException.class, () -> forAll(anAccount()).threads(0));
+  }
+
+  @Test
+  void aLockOffAScheduleIsAPlainLock() {
+    var account = new Account(100, lock("account"));
+    assertTrue(account.withdraw(60));
+    assertFalse(account.withdrawInTwo(60));
+    assertThrows(UnsupportedOperationException.class, () -> lock("account").newCondition());
+    record("heard by nobody");
+  }
+}

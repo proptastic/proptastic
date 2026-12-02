@@ -12,7 +12,14 @@ import java.util.OptionalLong;
  * {@code .seed}. The typed parts, {@code .example} and {@code .check}, are on each arity's class.
  */
 public abstract sealed class PropertyChain<S extends PropertyChain<S>>
-    permits Property1, Property2, Property3, Property4, Property5, Property6, StatefulProperty {
+    permits Property1,
+        Property2,
+        Property3,
+        Property4,
+        Property5,
+        Property6,
+        StatefulProperty,
+        ThreadedProperty {
   private final List<Domain<?>> draws;
   private final List<Runner.Example> examples = new ArrayList<>();
   private int tries = Settings.TRIES_BY_DEFAULT;
@@ -116,6 +123,22 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
   interface Answering {
     @org.jspecify.annotations.Nullable
     Object answer(Object[] values) throws Throwable;
+  }
+
+  /**
+   * Gives {@code other} this chain's tries, seed and id, as {@code .threads(n)} does; examples
+   * stay, since they're of steps on one thread.
+   */
+  final <T extends PropertyChain<T>> T settingsTo(T other) {
+    if (!examples.isEmpty()) {
+      throw new IllegalStateException(
+          "put .threads(n) before .example(…): an example of steps on threads is a thread(…)"
+              + " for each");
+    }
+    other.tries(tries);
+    seed.ifPresent(other::seed);
+    id.ifPresent(other::id);
+    return other;
   }
 
   /** The outcomes said to be unreachable, and why. */

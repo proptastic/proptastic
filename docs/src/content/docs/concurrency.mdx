@@ -1,0 +1,301 @@
+---
+title: Concurrency
+description: Test a class many threads share by running its steps on two threads at once, every interleaving of its locks tried, and get the fewest steps and the one interleaving that break it.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+A class that several threads share can be right one call at a time and wrong when two calls
+overlap. Its tests call it one call at a time, so they pass. A test that starts two threads
+overlaps the calls only when the timing happens to: it passes for weeks, fails once in CI, and
+never fails again for anyone who looks. This guide runs a [stateful test](/stateful-testing/)'s
+steps on two threads at once instead. proptastic decides where the threads interleave, tries every
+interleaving that matters, and when one breaks the class, shows the fewest steps and that
+interleaving, the same on every run.
+
+It needs the stateful guide's steps; it builds on them with three things: a lock proptastic can
+schedule, a way for a step to say what it saw, and `.threads(2)`.
+
+## The account
+
+An account is shared by the threads that pay out of it. Every read and write of its balance holds
+its lock, and a withdrawal checks the balance covers it before taking it:
+
+{/* snippet: concurrency-account */}
+```java
+@Override
+public boolean withdraw(long amount) {
+  if (!covers(amount)) {
+    return false;
+  }
+  take(amount);
+  return true;
+}
+
+private boolean covers(long amount) {
+  lock.lock();
+  try {
+    return balance >= amount;
+  } finally {
+    lock.unlock();
+  }
+}
+
+private void take(long amount) {
+  lock.lock();
+  try {
+    balance -= amount;
+  } finally {
+    lock.unlock();
+  }
+}
+```
+
+Its tests pass:
+
+{/* snippet: concurrency-tests */}
+```java
+@Test
+void aWithdrawalTheBalanceCoversIsTaken() {
+  var account = new SharedAccount(100);
+  assertTrue(account.withdraw(60));
+  assertEquals(40, account.balance());
+}
+
+@Test
+void aWithdrawalPastTheBalanceIsRefused() {
+  var account = new SharedAccount(100);
+  assertTrue(account.withdraw(60));
+  assertFalse(account.withdraw(60));
+  assertEquals(40, account.balance());
+}
+```
+
+The second even makes two withdrawals that can't both be covered, but one after the other, on one
+thread.
+
+## Three tools
+
+**A lock proptastic schedules.** `lock("account")` is a `ReentrantLock`. Where proptastic runs steps
+on threads, taking it is a point where proptastic may stop one thread and run another, and a thread
+that asks for it while another holds it waits for it. Anywhere else, it's a plain lock. The account
+takes its lock in a constructor the test can call: that constructor is the one seam the test
+needs.
+
+**What a step saw.** On one thread, a step checks itself with assertions. On two, what a withdrawal
+should return depends on what the other thread did, so the step records what it saw instead, with
+`record(…)`. proptastic then asks whether some order of the steps, taken one at a time, would have
+given everything the threads saw. If none does, the threads saw something no one-at-a-time use of
+the account can produce. That's *linearizability*, the usual meaning of "safe to share".
+
+**Steps on threads.** `forAll(steps).threads(2)` runs each try's steps on two threads sharing one
+account.
+
+## Test it on two threads
+
+The steps are the stateful guide's kind. The account is opened on a scheduled lock, through a
+function, so the fix can be tested with the same steps later; a withdrawal records its result:
+
+{/* snippet: concurrency-steps */}
+```java
+/** Steps on an account that {@code open} makes, guarded by {@code lock}. */
+static Steps<Account> anAccount(Function<ReentrantLock, Account> open) {
+  return steps(() -> open.apply(lock("account")))
+      .step("deposit", amounts(), Account::deposit)
+      .step("withdraw", amounts(), SharedAccountTest::withdraw);
+}
+
+/** A withdrawal, recording whether the account paid it. */
+static void withdraw(Account account, long amount) {
+  record(account.withdraw(amount));
+}
+```
+
+`amounts()` is `longs().atLeast(1).atMost(100)`, and every account opens with 100 in it.
+
+{/* snippet: concurrency-check */}
+```java
+@Test
+@Tag("failing")
+void withdrawalsAtOnceKeepTheBooks() {
+  forAll(anAccount(lock -> new SharedAccount(100, lock))).threads(2).check();
+}
+```
+
+Each try draws two lists of steps, one for each thread, two steps a thread on average. It fails:
+
+{/* output: concurrency.SharedAccountTest#withdrawalsAtOnceKeepTheBooks */}
+```text
+no order of the threads' steps, one at a time, gives what they saw
+  one at a time: withdraw(24) → true, withdraw(75) → true, withdraw(2) → false
+  thread 1 saw:  withdraw(2) → true
+
+withdrawalsAtOnceKeepTheBooks failed after 2 tries (seed 0x5eed)
+  shrunk steps:
+    thread 1                 thread 2
+    1. withdraw(2)
+         locks "account"
+         unlocks "account"
+                             1. withdraw(24)
+                                  locks "account"
+                                  unlocks "account"
+                                  locks "account"
+                                  unlocks "account"
+                                → true
+                             2. withdraw(75)
+                                  locks "account"
+                                  unlocks "account"
+                                  locks "account"
+                                  unlocks "account"
+                                → true
+         locks "account"
+         unlocks "account"
+       → true
+  pin it:
+    .example(
+        thread(step("withdraw", 2L)),
+        thread(step("withdraw", 24L), step("withdraw", 75L)))
+  rerun:
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SharedAccountTest.withdrawalsAtOnceKeepTheBooks'
+```
+
+## Read the failure
+
+- **The first line says what went wrong:** no order of the steps, one at a time, gives what
+  the threads saw. Under it is the closest order proptastic found. Taken one at a time, the
+  withdrawals of 24 and 75 leave 1 in the account, so a withdrawal of 2 is refused. Thread 1's
+  withdrawal of 2 said it was paid.
+- **`shrunk steps:` is the interleaving,** a column for each thread, time going down. Thread 1
+  checked the balance (it took the lock, and let it go), then thread 2 checked and took 24, and
+  checked and took 75, while thread 1 waited between its check and its take. Then thread 1 took its
+  2, from an account that no longer had it. Each `→` is what a step recorded, written where it
+  returned.
+- **`pin it:`** is each thread's steps, a `thread(…)` for each.
+
+The bug is the gap between `covers` and `take`. Each holds the lock, but nothing holds it from one
+to the other, so another withdrawal can take the money in between.
+
+Shrinking left three withdrawals, not two. It makes each value simpler on its own, and no single
+change here keeps the overdraft: drop any one withdrawal and the other two fit in 100. Any two
+withdrawals that come to more than 100 show the same bug, and the pin is the place to say so.
+
+## How it finds the interleaving
+
+proptastic doesn't start two threads and hope they collide. It runs one thread at a time, and
+switches threads only at *points* it can see: before each step, and before each `lock(…)` is
+taken. At every point it can let the running thread go on, or stop it and run another. Stopping a
+thread that could have gone on is a *preemption*.
+
+For every try, proptastic runs the steps on every schedule with no preemptions, then every
+schedule with one, then every schedule with two: up to a thousand schedules a try. A thread that
+asks for a lock another holds waits, and another runs; that isn't a preemption. Most concurrency
+bugs need two preemptions or fewer, so the bad interleaving comes up whenever the steps that need
+it are drawn, and the first one found has the fewest switches. Here it needed one: stop thread 1
+between its check and its take.
+
+Each schedule is checked three ways:
+
+- every thread finished, so no deadlock;
+- every [invariant](/stateful-testing/#the-steps-and-what-holds-after-every-one) holds on the state the threads left;
+- some order of the steps, one at a time on a new account, gives everything the threads saw.
+  The order must keep real time: a step that returned before another started stays first. And
+  when the state has a `toString`, that order must leave the state saying what the threads left
+  it saying, so a lost update is found even in steps that record nothing.
+
+Only one thread runs at a time, the schedules come in a fixed order, and the steps come from the
+seed. So the same seed gives the same report, byte for byte: the `rerun:` line reproduces it, and
+[mutastic](https://mutastic.io) judges a property on threads as it judges any other, the same way
+on every run of a mutant.
+
+## Pin it
+
+The pin replays each thread's steps. It holds no schedule: a pinned example runs every schedule
+too, so it keeps finding the interleaving after the code changes how it locks. The pin can be made
+plainer by hand, to the two withdrawals the bug needs:
+
+{/* snippet: concurrency-pinned */}
+```java
+@Test
+@Tag("failing")
+void withdrawalsAtOnceKeepTheBooksPinned() {
+  forAll(anAccount(lock -> new SharedAccount(100, lock)))
+      .threads(2)
+      .example(thread(step("withdraw", 60L)), thread(step("withdraw", 60L)))
+      .tries(0)
+      .check();
+}
+```
+
+It fails as the shrunk run did, the header saying `failed on example 1 of 1`: both withdrawals of
+60 record `true`.
+
+## Fix it
+
+Hold the lock from the check to the take:
+
+{/* snippet: concurrency-fix */}
+```java
+@Override
+public boolean withdraw(long amount) {
+  lock.lock();
+  try {
+    if (balance < amount) {
+      return false;
+    }
+    balance -= amount;
+    return true;
+  } finally {
+    lock.unlock();
+  }
+}
+```
+
+The same steps pass on the fix, with the pin kept as an example:
+
+{/* snippet: concurrency-fixed */}
+```java
+@Test
+void theFixKeepsTheBooks() {
+  forAll(anAccount(lock -> new HeldAccount(100, lock)))
+      .threads(2)
+      .example(thread(step("withdraw", 60L)), thread(step("withdraw", 60L)))
+      .check();
+}
+```
+
+## What it sees, and what it doesn't
+
+proptastic switches threads only at the points it sees, so it finds a bug that needs another
+thread to run *between two points*. Between two `lock(…)` calls, as here, or between two steps, it
+does. Between two lines that nothing separates, it doesn't:
+
+- **A lock proptastic didn't make** (`synchronized`, a `ReentrantLock` of the class's own, an
+  atomic, a concurrent collection) isn't a point. Give the class its lock through a constructor,
+  as this account does, to make it one.
+- **A thread that waits on something proptastic doesn't schedule,** such as a monitor another
+  thread holds, a sleep, or a future from another thread, never comes back to a point. After ten
+  seconds the run fails, saying which thread and where it was.
+- **A condition** (`lock(…).newCondition()`) is refused, saying so: a thread waiting on one would
+  hang the schedule.
+- **Steps that start threads of their own** or depend on the time run differently on the same
+  schedule, and the run fails saying so.
+
+It also checks only that sharing the account changes nothing. The steps taken one at a time are
+the model, so a withdrawal that's wrong on one thread, such as one that always pays, is wrong the
+same way one at a time, and this test passes on it. Keep the one-thread tests, or a stateful test
+with a model, for what the account should do; an invariant, such as "never overdrawn", checks
+both. [mutastic](https://mutastic.io) shows the split: on the fixed account, it finds that this
+test catches a removed `unlock()`, as a deadlock, every run, and that it misses a withdrawal that
+always pays, which only the one-thread tests can catch.
+
+A deadlock is found and named, lock by lock, as two threads that each hold one lock and wait for
+the other's. For races that only
+bytecode-level scheduling can reach, between plain reads and writes, the JVM's model checkers
+(Lincheck, Fray) instrument the code under test; proptastic doesn't, so its tests need no agent and
+no dependency.
+
+<Aside title="A model in the state">
+The [stateful guide](/stateful-testing/) keeps a model beside the bank in its state, updated by
+each step. On threads, don't: the threads would update it at once. The steps taken one at a time
+are the model here, and `record(…)` says what to compare.
+</Aside>
