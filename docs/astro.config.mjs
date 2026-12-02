@@ -97,6 +97,7 @@ export default defineConfig({
             'follow-a-model',
             'from-design-to-code',
             'from-code-to-design',
+            'finding-a-deadlock',
             'with-your-test-framework',
           ],
         },
