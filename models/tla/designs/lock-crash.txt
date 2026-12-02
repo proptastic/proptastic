@@ -7,11 +7,11 @@ State 1: <Initial predicate>
 /\ lock = "free"
 /\ status = (A :> "new" @@ B :> "new")
 
-State 2: <Acquire line 13, col 3 to line 17, col 23 of module Lock>
+State 2: <Acquire line 14, col 3 to line 18, col 23 of module Lock>
 /\ lock = A
 /\ status = (A :> "locked" @@ B :> "new")
 
-State 3: <Crash line 29, col 3 to line 32, col 33 of module Lock>
+State 3: <Crash line 30, col 3 to line 33, col 33 of module Lock>
 /\ status = (A :> "crashed" @@ B :> "new")
 
 State 4: Stuttering

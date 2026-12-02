@@ -4,17 +4,17 @@ State 1: <Initial predicate>
 /\ position = 80
 /\ status = (A :> "new" @@ B :> "new")
 
-State 2: <Check line 11, col 3 to line 14, col 23 of module CheckThenExecute>
+State 2: <Check line 12, col 3 to line 15, col 23 of module CheckThenExecute>
 /\ status = (A :> "approved" @@ B :> "new")
 
-State 3: <Check line 11, col 3 to line 14, col 23 of module CheckThenExecute>
+State 3: <Check line 12, col 3 to line 15, col 23 of module CheckThenExecute>
 /\ status = (A :> "approved" @@ B :> "approved")
 
-State 4: <Execute line 17, col 3 to line 19, col 44 of module CheckThenExecute>
+State 4: <Execute line 18, col 3 to line 20, col 44 of module CheckThenExecute>
 /\ position = 95
 /\ status = (A :> "done" @@ B :> "approved")
 
-State 5: <Execute line 17, col 3 to line 19, col 44 of module CheckThenExecute>
+State 5: <Execute line 18, col 3 to line 20, col 44 of module CheckThenExecute>
 /\ position = 110
 /\ status = (A :> "done" @@ B :> "done")
 

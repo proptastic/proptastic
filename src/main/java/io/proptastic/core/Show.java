@@ -229,8 +229,15 @@ public final class Show {
     return scalar(value).map(Text::new);
   }
 
-  /** {@code step("withdraw", "alice", 1L)}: a step as {@code .example(…)} pins it. */
+  /**
+   * {@code step("withdraw", "alice", 1L)}: a step as {@code .example(…)} pins it; or, when a step
+   * builder generated it, {@code BankingStep.withdraw("alice", 1L)}.
+   */
   private Optional<Node> spelledStep(Step step) {
+    if (!step.pins().isEmpty()) {
+      return all(step.arguments())
+          .map(items -> new Call(step.pins() + "." + step.name() + "(", items, ")"));
+    }
     return all(step.arguments())
         .map(
             items -> {

@@ -5,20 +5,20 @@ State 1: <Initial predicate>
 /\ status = (A :> "new" @@ B :> "new")
 /\ queue = <<>>
 
-State 2: <Submit line 13, col 3 to line 16, col 23 of module SingleWriter>
+State 2: <Submit line 14, col 3 to line 17, col 23 of module SingleWriter>
 /\ status = (A :> "queued" @@ B :> "new")
 /\ queue = <<A>>
 
-State 3: <Submit line 13, col 3 to line 16, col 23 of module SingleWriter>
+State 3: <Submit line 14, col 3 to line 17, col 23 of module SingleWriter>
 /\ status = (A :> "queued" @@ B :> "queued")
 /\ queue = <<A, B>>
 
-State 4: <Write line 19, col 3 to line 26, col 25 of module SingleWriter>
+State 4: <Write line 20, col 3 to line 27, col 25 of module SingleWriter>
 /\ position = 95
 /\ status = (A :> "done" @@ B :> "queued")
 /\ queue = <<B>>
 
-State 5: <Write line 19, col 3 to line 26, col 25 of module SingleWriter>
+State 5: <Write line 20, col 3 to line 27, col 25 of module SingleWriter>
 /\ position = 95
 /\ status = (A :> "done" @@ B :> "rejected")
 /\ queue = <<>>

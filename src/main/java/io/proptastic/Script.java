@@ -25,16 +25,19 @@ final class Script<S> {
   private final List<Steps.Kind<S>> kinds;
   private final List<Steps.Invariant<S>> invariants;
   private final boolean records;
+  private final String pins;
 
   Script(
       Supplier<? extends S> start,
       List<Steps.Kind<S>> kinds,
       List<Steps.Invariant<S>> invariants,
-      boolean records) {
+      boolean records,
+      String pins) {
     this.start = start;
     this.kinds = kinds;
     this.invariants = invariants;
     this.records = records;
+    this.pins = pins;
   }
 
   /** One step as drawn: which step, and its arguments. */
@@ -133,7 +136,7 @@ final class Script<S> {
       if (kind.when() != null && !kind.when().holds(state)) {
         continue;
       }
-      var step = new Step(kind.name(), drawn.arguments());
+      var step = new Step(kind.name(), drawn.arguments(), pins);
       if (take(kind, state, step, taken)) {
         taken.add(step);
         if (after != null) {

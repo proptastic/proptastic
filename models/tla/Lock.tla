@@ -1,4 +1,5 @@
 --------------------------------- MODULE Lock ---------------------------------
+\* version: 1
 \* A lock around check and execute: one order at a time.
 EXTENDS Desk
 
