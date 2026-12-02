@@ -235,7 +235,7 @@ Here the spec is `Trading.tla`, and its `Reserve` step decides an order and rese
 in one go:
 
 {/* snippet: trading-reserve */}
-```text title="Trading.tla"
+```tla title="Trading.tla"
 \* ---- reserve capacity, then execute: deciding and reserving is one step
 Reserve(o) == /\ Design = "reserve"
               /\ status[o] = "new"
