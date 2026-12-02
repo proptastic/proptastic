@@ -11,7 +11,7 @@ State 2: <Reserve line 18, col 3 to line 24, col 23 of module Reserve>
 /\ reserved = 15
 /\ status = (A :> "approved" @@ B :> "new")
 
-State 3: <Crash line 35, col 3 to line 38, col 37 of module Reserve>
+State 3: <Crash line 37, col 3 to line 40, col 37 of module Reserve>
 /\ status = (A :> "crashed" @@ B :> "new")
 
 State 4: <Reserve line 18, col 3 to line 24, col 23 of module Reserve>

@@ -379,8 +379,9 @@ Execute(o) ==
 
 *In words:* a new order fits if the position *and everything already reserved* leave room for 15;
 then its 15 are reserved and it's approved, or else it's rejected. An approved order executes: its
-reservation becomes position. `Reserve.tla` also has the crash and the lease that expires,
-[shown in the other guide](/from-design-to-code/#reserve-first).
+reservation becomes position. `Reserve.tla` also says what the world can do to the desk: a worker
+can die holding a reservation, and time passes until its lease runs out
+([shown in the other guide](/from-design-to-code/#reserve-first)).
 
 The spec changed before the code did. TLC checks it, with crashes and leases on:
 
@@ -464,8 +465,9 @@ pass.
 ### The fix
 
 The fixed desk is the design: `check` becomes `reserve`, which counts what's reserved and takes
-its 15 in the same `synchronized` step, and a crashed order's lease gives its 15 back. It's
-`ReservationDesk` in "From design to code":
+its 15 in the same `synchronized` step. A reservation is a lease on an injected clock: if no one
+executes the order in time, as when its worker died, the 15 return. It's `ReservationDesk` in
+"From design to code":
 
 {/* snippet: desk */}
 ```java title="ReservationDesk.java"
@@ -479,17 +481,19 @@ public boolean canExecute(long held, long amount) {
 
 /** What an order is checked beside: the position and every reservation. */
 protected long held() {
-  return position + reserved;
+  return position + reserved();
 }
 
 /**
- * Decides a new order and reserves its quantity if it fits: one step,
- * so no order slips by.
+ * Decides a new order and, if it fits, reserves its quantity for one
+ * lease: one step, so no order slips by.
  */
 public synchronized void reserve(String order) {
   if (status(order) == Status.NEW) {
     var fits = canExecute(held(), quantity);
-    reserved += fits ? quantity : 0;
+    if (fits) {
+      leases.put(order, clock.instant().plus(LEASE));
+    }
     statuses.put(order, fits ? Status.APPROVED : Status.REJECTED);
   }
 }
@@ -498,38 +502,40 @@ public synchronized void reserve(String order) {
 public synchronized void execute(String order) {
   if (status(order) == Status.APPROVED) {
     position += quantity;
-    reserved -= quantity;
+    leases.remove(order);
     statuses.put(order, Status.DONE);
   }
 }
 
-/**
- * The worker handling an approved order stopped, still holding its
- * reservation.
- */
-public synchronized void crash(String order) {
-  if (status(order) == Status.APPROVED) {
-    statuses.put(order, Status.CRASHED);
-  }
+/** What's reserved: the quantity of every lease still running. */
+public synchronized long reserved() {
+  var running = leases.keySet().stream().filter(order -> !ranOut(order));
+  return quantity * running.count();
 }
 
-/** A crashed order's lease ran out: its capacity returns. */
-public synchronized void expire(String order) {
-  if (status(order) == Status.CRASHED) {
-    reserved -= quantity;
-    statuses.put(order, Status.EXPIRED);
-  }
+/** An approved order whose lease ran out is expired: it can't execute. */
+public synchronized Status status(String order) {
+  var status = statuses.getOrDefault(order, Status.NEW);
+  return status == Status.APPROVED && ranOut(order) ? Status.EXPIRED : status;
+}
+
+private boolean ranOut(String order) {
+  var ends = leases.get(order);
+  return ends != null && !clock.instant().isBefore(ends);
 }
 ```
 
-`crash` stands in for a worker dying, so a test can make it happen; `expire` is the lease running
-out. The same check against the design, now with all four steps:
+The desk has no method for a crash: the spec's `Crash` and `Expire` are what the world does, a
+worker dying and time passing. The test takes them on a
+[`TradingFloor`](/from-design-to-code/#follow-the-spec) around the desk, whose steps `crash` and
+`expire` abandon an order and move a test clock past its lease. The same check against the
+design, now with all four steps:
 
 {/* snippet: spec-follows */}
 ```java
 @Test
 void theDeskFollowsTheSpec() {
-  var steps = theDesk(() -> new ReservationDesk(80, 15, 100));
+  var steps = theDesk(clock -> new ReservationDesk(80, 15, 100, clock));
   forAll(steps).follows(reserveSpec());
 }
 ```
@@ -552,7 +558,7 @@ The failure above ended with a `pin it:` line. Put it on the test of the fixed d
 ```java title="KeepTheFixTest.java"
 @Test
 void theFixKeepsTheRaceOut() {
-  var steps = theDesk(() -> new ReservationDesk(80, 15, 100));
+  var steps = theDesk(clock -> new ReservationDesk(80, 15, 100, clock));
   var race = forAll(steps).example(step("reserve", "A"), step("reserve", "B"));
   race.follows(reserveSpec());
 }
@@ -572,10 +578,10 @@ that approves without reserving.
 
 A test that passes on the fix and failed on the bug is a good start. Would it fail on the *next*
 bug? [mutastic](https://mutastic.io) answers that. It makes small changes to the fixed desk, one
-at a time, such as `<=` to `<`, or an `expire` that gives nothing back, and runs the tests on
-each. A change the tests still pass on is a bug they wouldn't notice. The ones to read first are
-in the lines the fix added: a change there that survives is part of the fix that could go without
-a test failing.
+at a time, such as `<=` to `<`, or a lease that never runs out, and runs the tests on each. A
+change the tests still pass on is a bug they wouldn't notice. The ones to read first are in the
+lines the fix added: a change there that survives is part of the fix that could go without a test
+failing.
 
 <Aside title="Where's Lean?">
 "From design to code" also proves the desk's calculation, whether an order fits, with
