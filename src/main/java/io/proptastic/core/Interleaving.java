@@ -87,6 +87,12 @@ public record Interleaving(List<Event> events, List<List<Step>> threads, boolean
   }
 
   @Override
+  public boolean byName() {
+    return !asItself
+        && threads.stream().flatMap(List::stream).anyMatch(step -> step.pins().isEmpty());
+  }
+
+  @Override
   public Optional<String> pin(Show show, int width) {
     var pinned = threads.stream().map(steps -> new ThreadSteps(shown(steps))).toArray();
     return show.example(pinned, width);

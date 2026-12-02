@@ -161,6 +161,7 @@ theBankKeepsItsBooks failed after 5 tries (seed 0x5eed)
         step("deposit", "alice", 1L),
         step("transfer", "alice", "bob", 1L),
         step("withdraw", "alice", 1L))
+    // typed pins come from @StepBuilder
   rerun:
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'StatefulBankTest.theBankKeepsItsBooks'
 ```

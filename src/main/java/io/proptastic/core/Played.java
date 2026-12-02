@@ -12,4 +12,11 @@ public sealed interface Played permits Trace, Interleaving {
 
   /** The pin line that replays the steps, broken past {@code width}; empty without source form. */
   Optional<String> pin(Show show, int width);
+
+  /**
+   * Whether the pin names a step by its name, {@code step("withdraw", 60L)}, rather than as a step
+   * builder's typed call or a record step's record: its failure then says where typed pins come
+   * from.
+   */
+  boolean byName();
 }
