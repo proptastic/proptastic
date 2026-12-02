@@ -1,4 +1,5 @@
 ------------------------------- MODULE Desk -------------------------------
+\* version: 1
 \* What every design of the trading desk shares: the orders and the
 \* numbers, each order's status and the desk's position, and what must hold.
 EXTENDS Naturals, FiniteSets
