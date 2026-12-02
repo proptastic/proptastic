@@ -3,7 +3,8 @@
 // reservations between them. It's drawn from the trace the build captured (`trace`, a file TLC's
 // verdict was written to, which DocsTest holds the page to), so the picture can't drift from what
 // TLC found. TLC prints only the variables a step changed, then the last state in full; a value
-// that changed is marked, and a position past `limit` is drawn as a breach.
+// that changed is marked, and a position past `limit` is drawn as a breach. With `locks`, the lanes
+// are workers and the middle row says who holds each book's lock, for a trace of locks taken.
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -11,12 +12,14 @@ interface Props {
   /** The captured trace, from the repository's root: `models/tla/designs/lock-crash.txt`. */
   trace: string;
   /** The limit the position must stay within. */
-  limit: number;
+  limit?: number;
+  /** A trace of workers taking locks: the middle row is `holder`, each book's lock's holder. */
+  locks?: boolean;
   /** What the picture shows, in words: its caption, and its text for screen readers. */
   caption: string;
 }
 
-const { trace, limit, caption } = Astro.props;
+const { trace, limit, locks = false, caption } = Astro.props;
 const text = fs.readFileSync(path.resolve(process.cwd(), '..', trace), 'utf8');
 
 type Values = Record<string, string>;
@@ -50,13 +53,24 @@ function columns(source: string): Column[] {
   return out;
 }
 
-/** `(A :> "new" @@ B :> "approved")`: each order's status. */
+/**
+ * `(A :> "new" @@ B :> "approved")` or `[w1 |-> "has one", w2 |-> "new"]`: a function's value for
+ * each of its keys, as TLC prints functions and records.
+ */
 function statuses(value: string | undefined): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const found of (value ?? '').matchAll(/(?<order>\w+) :> "(?<status>\w+)"/g)) {
-    out[found.groups!.order] = found.groups!.status;
+  for (const found of (value ?? '').matchAll(/(?<key>\w+) (?::>|\|->) "?(?<value>[^",)\]]*)"?/g)) {
+    out[found.groups!.key] = found.groups!.value;
   }
   return out;
+}
+
+/** Who holds each book's lock, `w1 | —`, or the books' names, `London | NewYork`. */
+function holders(value: string | undefined, names = false): string {
+  const held = statuses(value);
+  return Object.entries(held)
+    .map(([book, holder]) => (names ? book : holder === 'nobody' ? '—' : holder))
+    .join(' | ');
 }
 
 const states = columns(text);
@@ -80,7 +94,13 @@ const height = 40 + row * lanes.length;
   <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} aria-hidden="true">
     {lanes.map((lane, laneIndex) => (
       <text class="lane" x="0" y={40 + row * laneIndex + row / 2} dominant-baseline="middle">
-        {lane === 'desk' ? (reserving ? 'position | reserved' : 'position') : `order ${lane}`}
+        {lane === 'desk'
+          ? locks
+            ? holders(states[0]?.values.holder, true)
+            : reserving
+              ? 'position | reserved'
+              : 'position'
+          : `${locks ? 'worker' : 'order'} ${lane}`}
       </text>
     ))}
     {states.map((state, index) => {
@@ -99,9 +119,9 @@ const height = 40 + row * lanes.length;
             const changed =
               index > 0 &&
               (isDesk
-                ? state.changed.has('position') || state.changed.has('reserved')
+                ? state.changed.has(locks ? 'holder' : 'position') || state.changed.has('reserved')
                 : now[lane] !== before(index)[lane]);
-            const breach = isDesk && position > limit;
+            const breach = isDesk && limit !== undefined && position > limit;
             return (
               <g>
                 <rect
@@ -113,7 +133,13 @@ const height = 40 + row * lanes.length;
                   rx="6"
                 />
                 <text class="value" x={x + cell / 2} y={y + row / 2} text-anchor="middle" dominant-baseline="middle">
-                  {isDesk ? (reserving ? `${position} | ${reserved}` : `${position}`) : now[lane]}
+                  {isDesk
+                    ? locks
+                      ? holders(state.values.holder)
+                      : reserving
+                        ? `${position} | ${reserved}`
+                        : `${position}`
+                    : now[lane]}
                 </text>
               </g>
             );
@@ -122,7 +148,7 @@ const height = 40 + row * lanes.length;
       );
     })}
   </svg>
-  <figcaption>{caption} The limit is {limit}.</figcaption>
+  <figcaption>{caption}{limit !== undefined && ` The limit is ${limit}.`}</figcaption>
 </figure>
 
 <style>
