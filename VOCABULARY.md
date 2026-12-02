@@ -159,7 +159,7 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
 - **Stateful tests** (Brian, 30 Nov 2026): a broken invariant leads, `invariant "no balance goes below zero" broke after step 3: withdraw("alice", 1)` (or `broke at the start`); a step's own failure leads with its message, `step 3 failed: withdraw("alice", 1)` under it (`threw` for anything but an assertion). The counterexample is `shrunk steps:`, stacked, one numbered step a line, the steps taken only; after the last, `← ` and the state's own `toString`, only when its type defines one. `pin it:` replays them: `.example(step("deposit", "alice", 1L), …)`, or the records for record steps. The bug is keyed on the invariant's name, so shrinking never trades one broken invariant for another. mutastic's parser doesn't read `shrunk steps:` yet: until its contract PR, it names no input for a stateful failure.
 - **Following a model** (decision 37): a failure leads with the verdict and the model's version,
   `does not follow model Trading.reserve 0.1.0 (Lean)` or `does not follow spec Reserve
-  sha256:981d9c3f (TLA+)`, then the line that says where. A pass names the same, then how sure it
+  sha256:a125e337 (TLA+)`, then the line that says where. A pass names the same, then how sure it
   is of what was drawn, under the outcome or action counts:
 
   ```text
