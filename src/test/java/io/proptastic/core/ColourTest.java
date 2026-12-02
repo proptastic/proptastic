@@ -52,6 +52,30 @@ class ColourTest {
           xs = [0, 0]
           // Order(held, quantity, limit)""";
 
+  private static final String THREADS =
+      """
+      deadlock: thread 1 holds "NewYork", waits for "London"; thread 2 holds "London", waits for x
+
+      t failed after 5 tries (seed 0x5eed)
+        shrunk steps:
+          thread 1                          thread 2
+          1. move("NewYork", "London", 1)
+               locks "NewYork"
+                                            1. move("London", "NewYork", 1)
+                                                 waits for "NewYork"
+               unlocks "NewYork"
+               → true
+        pin it:
+          .example(thread(BooksStep.move("NewYork", "London", 1L)), thread())""";
+
+  private static final String NO_ORDER =
+      """
+      no order of the threads' steps, one at a time, gives what they saw
+        one at a time: withdraw(24) → true, withdraw(2) → false
+        thread 1 saw:  withdraw(2) → true
+      invariant "no overdraft" broke after the threads' steps
+      step 1 of thread 2 failed: withdraw(60)""";
+
   private static Map<String, String> env(String... pairs) {
     var env = new java.util.HashMap<String, String>();
     for (int i = 0; i < pairs.length; i += 2) {
@@ -62,11 +86,12 @@ class ColourTest {
 
   @Test
   void colourIsOnlyEverAdded() {
-    for (var text : List.of(FAILURE, STATEFUL, PASS, INVARIANT, "a line of no shape")) {
+    for (var text :
+        List.of(FAILURE, STATEFUL, PASS, INVARIANT, THREADS, NO_ORDER, "a line of no shape")) {
       var painted = Colour.paint(text);
       assertEquals(text, Colour.stripped(painted), "stripped of its colour, it's the plain text");
     }
-    for (var text : List.of(FAILURE, STATEFUL, PASS, INVARIANT)) {
+    for (var text : List.of(FAILURE, STATEFUL, PASS, INVARIANT, THREADS, NO_ORDER)) {
       assertNotEquals(text, Colour.paint(text), "each of these shapes has colour");
     }
     assertEquals("expected: <2> but was: <1>", Colour.paint("expected: <2> but was: <1>"));
@@ -88,6 +113,26 @@ class ColourTest {
     assertTrue(stateful.startsWith("\u001b[1;31mdoes not follow\u001b[0m spec"), stateful);
     assertTrue(
         stateful.contains("\u001b[2m2.\u001b[0m \u001b[1mreserve(\"B\")\u001b[0m"), stateful);
+  }
+
+  @Test
+  void threadsShowTheirColumnsAndLocks() {
+    var threads = Colour.paint(THREADS);
+    assertTrue(threads.startsWith("\u001b[1;31mdeadlock\u001b[0m: thread 1"), threads);
+    assertTrue(
+        threads.contains(
+            "    \u001b[1mthread 1\u001b[0m                          \u001b[1mthread 2\u001b[0m\n"),
+        threads);
+    assertTrue(threads.contains("\u001b[2mlocks\u001b[0m \u001b[1m\"NewYork\"\u001b[0m"), threads);
+    assertTrue(threads.contains("\u001b[2mwaits for\u001b[0m \u001b[1m\"NewYork\"\u001b[0m"));
+    assertTrue(threads.contains("\u001b[2munlocks\u001b[0m \u001b[1m\"NewYork\"\u001b[0m"));
+    assertTrue(threads.contains("\u001b[36m.example(thread(BooksStep.move(\"NewYork\""), threads);
+    var noOrder = Colour.paint(NO_ORDER);
+    assertTrue(noOrder.startsWith("\u001b[1;31mno order\u001b[0m of the threads'"), noOrder);
+    assertTrue(noOrder.contains("  \u001b[2mone at a time:\u001b[0m withdraw(24)"), noOrder);
+    assertTrue(noOrder.contains("  \u001b[2mthread 1 saw:\u001b[0m  withdraw(2)"), noOrder);
+    assertTrue(noOrder.contains("\u001b[1;31mbroke\u001b[0m after the threads'"), noOrder);
+    assertTrue(noOrder.contains("of thread 2 \u001b[1;31mfailed\u001b[0m: withdraw"), noOrder);
   }
 
   @Test
