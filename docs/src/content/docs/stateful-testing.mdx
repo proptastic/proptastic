@@ -410,6 +410,9 @@ dependencies {
 </TabItem>
 </Tabs>
 
+A build that compiles with `-Xlint:all -Werror` also needs `-Xlint:-processing`: once any
+processor runs, javac warns of every annotation none of them claims, JUnit's `@Test` included.
+
 ### Which to use
 
 Both run on the same engine, draw and shrink the same way, and can be mixed: a hand-written
