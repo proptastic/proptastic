@@ -15,25 +15,12 @@ class StatefulBankTest {
   // snippet: stateful-the-bank
   static Steps<Accounts> theBank() {
     return steps(Accounts::new)
-        .step(
-            "deposit", people(), amounts(), (accounts, to, amount) -> accounts.deposit(to, amount))
-        .step(
-            "withdraw",
-            people(),
-            amounts(),
-            (accounts, from, amount) -> accounts.withdraw(from, amount))
-        .step(
-            "transfer",
-            people(),
-            people(),
-            amounts(),
-            (accounts, from, to, amount) -> accounts.transfer(from, to, amount))
+        .step("deposit", people(), amounts(), Accounts::deposit)
+        .step("withdraw", people(), amounts(), Accounts::withdraw)
+        .step("transfer", people(), people(), amounts(), Accounts::transfer)
         .when(accounts -> accounts.bank.total() > 0)
-        .invariant(
-            "money is conserved", accounts -> accounts.bank.total() == accounts.model.total())
-        .invariant(
-            "no balance goes below zero",
-            accounts -> accounts.bank.balances().values().stream().allMatch(cents -> cents >= 0));
+        .invariant("money is conserved", Accounts::moneyIsConserved)
+        .invariant("no balance goes below zero", Accounts::noneBelowZero);
   }
 
   // end snippet

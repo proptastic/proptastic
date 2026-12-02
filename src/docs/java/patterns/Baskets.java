@@ -9,10 +9,13 @@ final class Baskets {
 
   // snippet: combine
   /** Everything in both baskets. */
-  static Map<String, Integer> combine(Map<String, Integer> left, Map<String, Integer> right) {
-    var both = new HashMap<>(left);
-    both.putAll(right);
-    return both;
+  @SafeVarargs
+  static Map<String, Integer> combine(Map<String, Integer>... baskets) {
+    var all = new HashMap<String, Integer>();
+    for (var basket : baskets) {
+      all.putAll(basket);
+    }
+    return all;
   }
 
   // end snippet

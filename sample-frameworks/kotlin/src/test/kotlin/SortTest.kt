@@ -8,7 +8,9 @@ import org.junit.jupiter.api.Test
 class SortTest {
     @Test
     fun sortKeepsSize() {
-        forAll(lists(integers())).check { xs -> assertEquals(xs.size, sort(xs).size) }
+        forAll(lists(integers())).check { xs ->
+            assertEquals(xs.size, sort(xs).size)
+        }
     }
 }
 

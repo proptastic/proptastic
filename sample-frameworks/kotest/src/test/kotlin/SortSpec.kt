@@ -8,7 +8,9 @@ import io.proptastic.Proptastic.lists
 class SortSpec :
     StringSpec({
         "sort keeps the size" {
-            forAll(lists(integers())).check { xs -> sort(xs).size shouldBe xs.size }
+            forAll(lists(integers())).check { xs ->
+                sort(xs).size shouldBe xs.size
+            }
         }
     })
 

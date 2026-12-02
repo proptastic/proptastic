@@ -4,14 +4,13 @@ import static io.proptastic.Proptastic.elements;
 import static io.proptastic.Proptastic.forAll;
 import static io.proptastic.Proptastic.spec;
 import static io.proptastic.Proptastic.steps;
-import static java.util.stream.Collectors.toMap;
 
 import io.proptastic.Spec;
 import io.proptastic.Steps;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -21,7 +20,8 @@ class DeskFollowsTheSpecTest {
   private static final List<String> ORDERS = List.of("A", "B", "C");
 
   /**
-   * Spec Trading, as TLC checked it with three orders: the desk's state named as the spec names it.
+   * Spec Trading, as TLC checked it with three orders: the desk's state
+   * named as the spec names it.
    */
   static Spec<ReservationDesk> trading() {
     return spec(
@@ -31,10 +31,17 @@ class DeskFollowsTheSpecTest {
             Map.of(
                 "position", desk.position(),
                 "reserved", desk.reserved(),
-                "status",
-                    ORDERS.stream()
-                        .collect(toMap(Function.identity(), order -> desk.status(order).label()))),
+                "status", statuses(desk)),
         desk -> true);
+  }
+
+  /** Each order's status, as the spec spells it: {@code A :> "approved"}. */
+  static Map<String, String> statuses(ReservationDesk desk) {
+    var statuses = new LinkedHashMap<String, String>();
+    for (var order : ORDERS) {
+      statuses.put(order, desk.status(order).label());
+    }
+    return statuses;
   }
 
   /** The desk's steps, on any of the three orders. */

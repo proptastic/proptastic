@@ -8,7 +8,9 @@ import spock.lang.Specification
 class SortSpec extends Specification {
   def "sort keeps the size"() {
     setup:
-    forAll(lists(integers())).check { xs -> assert sort(xs).size() == xs.size() }
+    forAll(lists(integers())).check { xs ->
+      assert sort(xs).size() == xs.size()
+    }
   }
 
   /** A sort with a bug: a set drops repeated values. */

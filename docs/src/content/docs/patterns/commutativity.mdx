@@ -16,10 +16,13 @@ give everything in both:
 {/* snippet: combine */}
 ```java title="Baskets.java"
 /** Everything in both baskets. */
-static Map<String, Integer> combine(Map<String, Integer> left, Map<String, Integer> right) {
-  var both = new HashMap<>(left);
-  both.putAll(right);
-  return both;
+@SafeVarargs
+static Map<String, Integer> combine(Map<String, Integer>... baskets) {
+  var all = new HashMap<String, Integer>();
+  for (var basket : baskets) {
+    all.putAll(basket);
+  }
+  return all;
 }
 ```
 
@@ -31,8 +34,11 @@ Whichever basket comes first, the combined basket should be the same:
 void combiningBasketsInEitherOrderAgrees() {
   forAll(baskets(), baskets())
       .check(
-          (mine, yours) ->
-              assertEquals(Baskets.combine(mine, yours), Baskets.combine(yours, mine)));
+          (mine, yours) -> {
+            var oneWay = Baskets.combine(mine, yours);
+            var otherWay = Baskets.combine(yours, mine);
+            assertEquals(oneWay, otherWay);
+          });
 }
 
 static Domain<Map<String, Integer>> baskets() {
@@ -50,9 +56,12 @@ matters.
 expected: <{apple=2}> but was: <{apple=1}>
 
 combiningBasketsInEitherOrderAgrees failed after 2 tries (seed 0x73cb82e6abd602f4)
-  shrunk counterexample: mine = {"apple"=1}, yours = {"apple"=2}
-                 pin it: .example(/* mine */ Map.of("apple", 1), /* yours */ Map.of("apple", 2))
-                  rerun: PROPTASTIC_SEED=0x73cb82e6abd602f4 ./gradlew test --tests 'CommutativityTest.combiningBasketsInEitherOrderAgrees'
+  shrunk counterexample:
+    mine = {"apple"=1}, yours = {"apple"=2}
+  pin it:
+    .example(/* mine */ Map.of("apple", 1), /* yours */ Map.of("apple", 2))
+  rerun:
+    PROPTASTIC_SEED=0x73cb82e6abd602f4 ./gradlew test --tests 'CommutativityTest.combiningBasketsInEitherOrderAgrees'
 ```
 
 My basket has one apple and yours has two. `putAll` doesn't add the counts: the second basket's

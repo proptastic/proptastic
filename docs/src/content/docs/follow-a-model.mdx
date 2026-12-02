@@ -20,7 +20,10 @@ An *order* is what the desk holds, the order's quantity and the limit:
 
 {/* snippet: follows-order */}
 ```java
-/** An order of {@code quantity} at a desk holding {@code held}, with its {@code limit}. */
+/**
+ * An order of {@code quantity} at a desk holding {@code held}, with its
+ * {@code limit}.
+ */
 record Order(long held, long quantity, long limit) {}
 ```
 
@@ -29,7 +32,10 @@ it:
 
 {/* snippet: follows-desk */}
 ```java
-/** A trading desk's decision: whether an order fits beside what's held, within the limit. */
+/**
+ * A trading desk's decision: whether an order fits beside what's held,
+ * within the limit.
+ */
 final class Desk {
   static boolean canExecute(long held, long quantity, long limit) {
     return held + quantity < limit;
@@ -50,13 +56,15 @@ process.
 {/* snippet: follows-model */}
 ```java
 /**
- * The model of the desk's decision: a program that says, for each order, whether it fits. A
- * property follows it through {@link #process()}, which runs this class's {@code main} as a process
- * of its own.
+ * The model of the desk's decision: a program that says, for each
+ * order, whether it fits. A property follows it through
+ * {@link #process()}, which runs this class's {@code main} as a
+ * process of its own.
  */
 final class DeskModel {
   /**
-   * The cases the model tells apart, each with what it means and the answer the code should give.
+   * The cases the model tells apart, each with what it means and the
+   * answer the code should give.
    */
   enum Outcome {
     FITS("the order fits within the limit", true),
@@ -73,17 +81,28 @@ final class DeskModel {
     String label() {
       return name().toLowerCase(Locale.ROOT);
     }
+
+    /** The model's answer, as a line of the protocol. */
+    String json() {
+      return "{\"outcome\":\"%s\",\"answer\":%s}".formatted(label(), approved);
+    }
   }
 
   /** The decision, written to be obviously right. */
   static Outcome decide(Order order) {
-    return order.held() + order.quantity() <= order.limit() ? Outcome.FITS : Outcome.BREACH;
+    var fits = order.held() + order.quantity() <= order.limit();
+    return fits ? Outcome.FITS : Outcome.BREACH;
   }
 
-  /** This class, run as its own process with this build's Java: what {@code .follows} asks. */
+  /**
+   * This class, run as its own process with this build's Java: what
+   * {@code .follows} asks.
+   */
   static Model process() {
-    var java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
-    return command(java, "-cp", System.getProperty("java.class.path"), DeskModel.class.getName());
+    var java = Path.of(System.getProperty("java.home"), "bin", "java");
+    var classPath = System.getProperty("java.class.path");
+    var main = DeskModel.class.getName();
+    return command(java.toString(), "-cp", classPath, main);
   }
 
   /** First the model's name and outcomes, then one answer for each order in. */
@@ -93,10 +112,11 @@ final class DeskModel {
         {"model":"Desk.canExecute","outcomes":[\
         {"name":"fits","about":"%s"},{"name":"breach","about":"%s"}]}"""
             .formatted(Outcome.FITS.about, Outcome.BREACH.about));
-    var in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
+    var stdin = new InputStreamReader(System.in, StandardCharsets.UTF_8);
+    var in = new BufferedReader(stdin);
     for (var line = in.readLine(); line != null; line = in.readLine()) {
       var outcome = decide(order(line));
-      System.out.printf("{\"outcome\":\"%s\",\"answer\":%s}%n", outcome.label(), outcome.approved);
+      System.out.println(outcome.json());
     }
   }
 ```
@@ -119,13 +139,19 @@ limit comes up often. Drawn apart, three numbers seldom meet there.
 
 {/* snippet: follows-orders */}
 ```java
-/** Orders whose limit is drawn near what they'd hold, so one that exactly fills it comes up. */
+/**
+ * Orders whose limit is drawn near what they'd hold, so one that
+ * exactly fills it comes up.
+ */
 static Domain<Order> orders() {
   return domain(
       longs().atLeast(0).atMost(100),
       longs().atLeast(1).atMost(20),
       longs().atLeast(-2).atMost(2),
-      (held, quantity, slack) -> new Order(held, quantity, held + quantity + slack));
+      (held, quantity, slack) -> {
+        var limit = held + quantity + slack;
+        return new Order(held, quantity, limit);
+      });
 }
 ```
 
@@ -137,10 +163,13 @@ through `answer`, and fails where they differ:
 @Test
 @Tag("failing")
 void theDeskFollowsTheModel() {
-  forAll(orders())
-      .follows(
-          DeskModel.process(),
-          order -> Desk.canExecute(order.held(), order.quantity(), order.limit()));
+  var model = DeskModel.process();
+  forAll(orders()).follows(model, DeskFollowsTheModelTest::approves);
+}
+
+/** What the desk says of an order: the answer the model is asked for. */
+static boolean approves(Order order) {
+  return Desk.canExecute(order.held(), order.quantity(), order.limit());
 }
 ```
 
@@ -178,9 +207,7 @@ static Domain<Order> smallOrders() {
 void smallOrdersAllFit() {
   forAll(smallOrders())
       .unreachable("breach", "these orders are all far below the limit")
-      .follows(
-          DeskModel.process(),
-          order -> Desk.canExecute(order.held(), order.quantity(), order.limit()));
+      .follows(DeskModel.process(), DeskFollowsTheModelTest::approves);
 }
 ```
 
@@ -229,7 +256,10 @@ The desk, in Java:
 
 {/* snippet: desk */}
 ```java
-/** Whether an order of {@code amount} fits beside {@code held}, within the limit. */
+/**
+ * Whether an order of {@code amount} fits beside {@code held}, within
+ * the limit.
+ */
 public boolean canExecute(long held, long amount) {
   return held + amount <= limit;
 }
@@ -239,7 +269,10 @@ protected long held() {
   return position + reserved;
 }
 
-/** Decides a new order and reserves its quantity if it fits: one step, so no order slips by. */
+/**
+ * Decides a new order and reserves its quantity if it fits: one step,
+ * so no order slips by.
+ */
 public synchronized void reserve(String order) {
   if (status(order) == Status.NEW) {
     var fits = canExecute(held(), quantity);
@@ -257,7 +290,10 @@ public synchronized void execute(String order) {
   }
 }
 
-/** The worker handling an approved order stopped, still holding its reservation. */
+/**
+ * The worker handling an approved order stopped, still holding its
+ * reservation.
+ */
 public synchronized void crash(String order) {
   if (status(order) == Status.APPROVED) {
     statuses.put(order, Status.CRASHED);
@@ -282,7 +318,8 @@ three orders:
 private static final List<String> ORDERS = List.of("A", "B", "C");
 
 /**
- * Spec Trading, as TLC checked it with three orders: the desk's state named as the spec names it.
+ * Spec Trading, as TLC checked it with three orders: the desk's state
+ * named as the spec names it.
  */
 static Spec<ReservationDesk> trading() {
   return spec(
@@ -292,10 +329,17 @@ static Spec<ReservationDesk> trading() {
           Map.of(
               "position", desk.position(),
               "reserved", desk.reserved(),
-              "status",
-                  ORDERS.stream()
-                      .collect(toMap(Function.identity(), order -> desk.status(order).label()))),
+              "status", statuses(desk)),
       desk -> true);
+}
+
+/** Each order's status, as the spec spells it: {@code A :> "approved"}. */
+static Map<String, String> statuses(ReservationDesk desk) {
+  var statuses = new LinkedHashMap<String, String>();
+  for (var order : ORDERS) {
+    statuses.put(order, desk.status(order).label());
+  }
+  return statuses;
 }
 
 /** The desk's steps, on any of the three orders. */
@@ -332,7 +376,10 @@ A desk whose check forgets what's already reserved approves two orders against t
 
 {/* snippet: race-desk */}
 ```java
-/** Check then execute: the check forgets what's reserved, so two orders can pass it at once. */
+/**
+ * Check then execute: the check forgets what's reserved, so two orders
+ * can pass it at once.
+ */
 final class RaceDesk extends ReservationDesk {
   RaceDesk(long start, long quantity, long limit) {
     super(start, quantity, limit);
