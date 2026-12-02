@@ -1,161 +1,170 @@
 ---
 title: From design to code
-description: Check a design with TLA+ before writing it, prove its calculation with Lean, then test the code against both with proptastic, and the tests with mutastic. A trading desk, from five candidate designs to tested Java.
+description: Find a race in a design before writing it, with TLA+; prove the calculation it needs, with Lean; then test the Java against both with proptastic, and the tests with mutastic. One trading desk, six designs, one bug found at every stage.
 ---
 
+import { Aside } from '@astrojs/starlight/components';
 import Timeline from '../../components/Timeline.astro';
 
-A trading desk holds 80 shares of a stock against a limit of 100. Two orders to buy 15 arrive at
-the same moment. Each one checks the limit, sees 80 + 15 = 95, and is approved. Both execute, and
-the desk holds 110. The calculation was right both times; what broke was running it twice at once.
-Example tests rarely find this: the bug needs two orders in one particular order, and a test tries
-the orders its author thought of.
+A trading desk holds 80 shares of a stock and may never hold more than 100. Its check looks
+obviously right:
 
-This guide builds that desk from design to code, with one tool for each question:
+```java
+if (position + quantity <= limit) {
+  position += quantity;
+}
+```
+
+Two orders to buy 15 arrive at the same moment, A and B:
+
+1. A checks: 80 + 15 = 95, within 100. Approved.
+2. B checks: the position is still 80, so 95 again. Approved.
+3. A executes: the desk holds 95.
+4. B executes: the desk holds 110.
+
+The sum was right both times. What broke is that two orders ran the check before either
+executed. Example tests rarely find this: it needs two orders, in one order, at one moment, and
+a test tries the cases its author thought of.
+
+This guide builds the desk four times over, one tool per question:
 
 | Question | Tool |
 |---|---|
 | Can any order of events break the design? | TLA+, and its model checker, TLC |
 | Is the calculation right for every number? | Lean |
-| Does the code do what the design and the calculation say? | proptastic |
-| Would the tests notice if the code were wrong? | mutastic |
+| Does the Java do what the design and the calculation say? | proptastic |
+| Would the tests notice if the Java were wrong? | mutastic |
 
-Every code block and output on this page is checked by proptastic's build: the TLA+ spec in
-`src/docs/tla`, the Lean proofs in `src/docs/lean`, the Java in `src/docs/java`, and what TLC and
-proptastic printed.
+<Aside title="Every block on this page is checked">
+The specs, proofs and Java are in proptastic's repository (`src/docs/tla`, `src/docs/lean`,
+`src/docs/java`), and its build checks this page against them: each block of TLA+, Lean and Java
+below is the file, and each output is what the tool printed. TLA+ tools 1.7.4 (TLC 2.19), Lean 4.36.0 with no libraries,
+and proptastic as built from the repository.
+</Aside>
+
+## The verdicts at a glance
+
+TLC checked six designs with two orders of 15, a start of 80 and a limit of 100. Each is a
+section below.
+
+| Design | The limit | A worker crashes mid-order | What TLC can't weigh |
+|---|---|---|---|
+| [Check then execute](#check-then-execute) | **broken**: 80 → 95 → 110 (11 states) | not checked | it's wrong |
+| [A lock](#a-lock) | holds (9 states) | every other order waits for ever (13 states) | orders wait their turn |
+| [Reserve first](#reserve-first) | holds (9 states) | the 15 stay reserved for ever (13 states) | |
+| [Reserve, with leases](#reserve-with-leases) | holds | the lease runs out, the 15 return (24 states) | how long a lease is |
+| [A single writer](#a-single-writer) | holds (11 states) | not modelled | one writer's speed |
+| [Optimistic retries](#optimistic-retries) | holds | harmless: nothing is held (19 states) | retries under load |
+
+A *state* is one snapshot of the desk; the counts are how many TLC visited. Reserve with leases
+is the design the rest of the guide builds.
 
 ## 1. Compare the designs with TLA+
 
-[TLA+](https://lamport.azurewebsites.net/tla/tla.html) is a language for describing a system as a
-*state*, the values of some variables, and the *steps* that change it. Such a description is a
-*spec*, and you write one before the code, to find out whether a design works at all.
+[TLA+](https://lamport.azurewebsites.net/tla/tla.html) describes a system as a *state*, the values
+of some variables, and the *steps* that change it. That description is a *spec*.
 [TLC](https://github.com/tlaplus/tlaplus), TLA+'s model checker, starts from the first state, takes
-every step that can be taken in every order, and checks each state it reaches. When something the
-spec says must hold doesn't, TLC prints a *trace*: the states, one step at a time, that lead there.
+every step that can be taken, in every order, and checks every state it reaches. When something
+the spec says must hold doesn't, TLC prints a *trace*: the states, one step at a time, that get
+there. You write the spec before the code, so a design that can't work is found before it's
+built.
 
-There are five ways to build the desk: check then execute; a lock around both; reserve capacity
-first; a single writer that takes orders one at a time; and optimistic retries, which commit only
-if nothing changed since the order looked. `Trading.tla` describes all five, and its constant
-`Design` picks one. Its state:
+TLA+ reads like mathematics. The few symbols this guide uses:
 
-{/* snippet: trading-init */}
-```tla title="Trading.tla"
-Init == /\ position = Start
-        /\ status = [o \in Orders |-> "new"]
-        /\ lock = "free"
-        /\ reserved = 0
-        /\ seen = [o \in Orders |-> 0]   \* the version an order read
-        /\ version = 0
-        /\ queue = <<>>
-        /\ last = <<"Init">>   \* the step taken last, and for which order
+| TLA+ | Read it as |
+|---|---|
+| `x' = x + 1` | the value of `x` after the step is `x + 1` |
+| `/\` and `\/` | and, or; a column of them is a list |
+| `UNCHANGED x` | `x` stays the same in this step |
+| `[status EXCEPT ![o] = "done"]` | `status`, with `o`'s entry now `"done"` |
+| `\E o \in Orders : …` | for some order `o`, … |
+| `\A o \in Orders : …` | for every order `o`, … |
+| `<>P` | eventually, `P` is true |
+| `[]P` | `P` is true from then on, always |
 
+Every design shares one module, `Desk.tla`: the orders, the numbers, and what must hold.
+
+{/* snippet: desk-base */}
+```tla title="Desk.tla"
+\* The desk starts at Start, every order new.
+DeskInit == /\ position = Start
+            /\ status = [o \in Orders |-> "new"]
+
+\* An order fits beside what's held, p, if p + Quantity stays in the limit.
 Fits(p) == p + Quantity <= Limit
-```
 
-`last` records the step taken last, and for which order. TLC doesn't need it; proptastic does, in
-step 3.
-
-Check then execute is two steps. An order is checked against the position it sees, and executed
-later:
-
-{/* snippet: trading-check-then-execute */}
-```tla title="Trading.tla"
-\* ---- check then execute: approve on the position the order sees,
-\* execute later
-Check(o) == /\ Design = "check-then-execute"
-            /\ status[o] = "new"
-            /\ status' = [status EXCEPT ![o] = IF Fits(position)
-                                               THEN "approved"
-                                               ELSE "rejected"]
-            /\ UNCHANGED <<position, lock, reserved, seen, version, queue>>
-            /\ last' = <<"Check", o>>
-
-Execute(o) == /\ Design \in {"check-then-execute", "reserve"}
-              /\ status[o] = "approved"
-              /\ position' = position + Quantity
-              /\ reserved' = IF Design = "reserve" THEN reserved - Quantity
-                                                 ELSE reserved
-              /\ status' = [status EXCEPT ![o] = "done"]
-              /\ UNCHANGED <<lock, seen, version, queue>>
-              /\ last' = <<"Execute", o>>
-```
-
-The spec says what must hold. An *invariant* must hold in every state. A property with `<>`, read
-"eventually", must come true in the end, whatever order the steps are taken in:
-
-{/* snippet: trading-properties */}
-```tla title="Trading.tla"
-\* The limit holds in every state.
+\* The position never passes the limit.
 Within == position <= Limit
 
-\* Every order is decided in the end: done or rejected.
-EventuallyDecided == <>(\A o \in Orders : status[o] \in {"done", "rejected"})
+\* In the end, every order is done or rejected.
+EventuallyDecided ==
+  <>(\A o \in Orders : status[o] \in {"done", "rejected"})
 
-\* Every order is settled in the end, a crashed one included: none waits
-\* for ever.
+\* In the end, every order is settled; a crashed one counts.
 EventuallySettled ==
-    <>(\A o \in Orders :
-          status[o] \in {"done", "rejected", "crashed", "expired"})
-
-\* What's reserved is what approved orders still hold.
-NoLostCapacity ==
-    reserved = Quantity * Cardinality({o \in Orders : status[o] = "approved"})
-
-\* In the end, no capacity is held for an order that won't execute.
-EventuallyReleased == <>[]NoLostCapacity
-
-\* With leases, what's reserved is an approved order's, or a crashed
-\* one's not yet expired.
-Accounted ==
-    LET holding == {o \in Orders : status[o] \in {"approved", "crashed"}}
-    IN  reserved = Quantity * Cardinality(holding)
+  <>(\A o \in Orders :
+       status[o] \in {"done", "rejected", "crashed", "expired"})
 ```
 
-Each design is checked with a config: the constants, and which of those properties to check. Two
-orders of 15, a position of 80 and a limit of 100, as the story has it:
+*In words:* the desk starts at 80 with every order new. An order fits if what's held plus 15 is at
+most 100. `Within` must be true in every state TLC reaches: it's an *invariant*. The last two are
+promises about the end of every run: each order is decided, or, when workers can crash, settled.
 
-{/* snippet: walkthrough-tla-config */}
+Each design is a module that extends `Desk`, and a config says what to check it with:
+
+{/* snippet: design-config */}
 ```tlc-cfg title="designs/check-then-execute.cfg"
 CONSTANTS
     Orders = {A, B}
     Quantity = 15
     Start = 80
     Limit = 100
-    Design = "check-then-execute"
     Crashes = FALSE
-    Leases = FALSE
 SPECIFICATION FairSpec
 INVARIANT Within
 PROPERTY EventuallyDecided
 ```
 
-`FairSpec` adds one assumption: a step that can be taken is, in the end, taken. Without it, any
-design could simply stop, and nothing "eventually" could ever hold.
+`FairSpec` adds one assumption: a step that can be taken is, in the end, taken. Without it, a desk
+could simply stop, and nothing promised "eventually" could ever hold.
 
-### What TLC found
+### Check then execute
 
-Eight configs check the five designs, some with `Crashes = TRUE`: a worker can stop part way
-through an order. TLC's verdict for each:
+The obvious design: check an order against the position, execute it later.
 
-{/* capture: src/docs/tla/designs/summary.txt */}
-```text
-check-then-execute: Error: Invariant Within is violated.
-lock:               Model checking completed. No error has been found.
-lock-crash:         Error: Temporal properties were violated.
-optimistic:         Model checking completed. No error has been found.
-reserve:            Model checking completed. No error has been found.
-reserve-crash:      Error: Temporal properties were violated.
-reserve-leases:     Model checking completed. No error has been found.
-single-writer:      Model checking completed. No error has been found.
+{/* snippet: design-check-then-execute */}
+```tla title="CheckThenExecute.tla"
+Check(o) ==
+  /\ status[o] = "new"
+  /\ status' = [status EXCEPT ![o] =
+                  IF Fits(position) THEN "approved" ELSE "rejected"]
+  /\ UNCHANGED position
+
+Execute(o) ==
+  /\ status[o] = "approved"
+  /\ position' = position + Quantity
+  /\ status' = [status EXCEPT ![o] = "done"]
+
+Next == \E o \in Orders : Check(o) \/ Execute(o)
 ```
 
-Check then execute breaks the limit. TLC's trace shows only the variables each step changes, then
-the last state in full:
+*In words:* a new order is checked against the position as it is now, and becomes approved if it
+fits, rejected if not; the position doesn't move. An approved order executes: 15 is added, and
+it's done. `Next` says each step is one order doing one of those two things.
+
+<details>
+<summary>Before reading on: will TLC find a way past the limit?</summary>
+
+Yes. Nothing stops both orders being checked before either executes.
+</details>
+
+TLC's verdict, and the run it found. TLC prints only the variables each step changes, then the
+last state in full:
 
 <Timeline
   trace="src/docs/tla/designs/check-then-execute.txt"
   limit={100}
-  caption="Check then execute: both orders are approved at 80, then both execute, and the position ends at 110."
+  caption="Check then execute: A and B are both approved at 80, then both execute, and the position ends at 110."
 />
 
 {/* capture: src/docs/tla/designs/check-then-execute.txt */}
@@ -163,75 +172,83 @@ the last state in full:
 Error: Invariant Within is violated.
 Error: The behavior up to this point is:
 State 1: <Initial predicate>
-/\ seen = (A :> 0 @@ B :> 0)
 /\ position = 80
-/\ lock = "free"
-/\ last = <<"Init">>
-/\ reserved = 0
 /\ status = (A :> "new" @@ B :> "new")
-/\ version = 0
-/\ queue = <<>>
 
-State 2: <Check line 34, col 13 to line 40, col 37 of module Trading>
-/\ last = <<"Check", A>>
+State 2: <Check line 11, col 3 to line 14, col 23 of module CheckThenExecute>
 /\ status = (A :> "approved" @@ B :> "new")
 
-State 3: <Check line 34, col 13 to line 40, col 37 of module Trading>
-/\ last = <<"Check", B>>
+State 3: <Check line 11, col 3 to line 14, col 23 of module CheckThenExecute>
 /\ status = (A :> "approved" @@ B :> "approved")
 
-State 4: <Execute line 42, col 15 to line 49, col 41 of module Trading>
+State 4: <Execute line 17, col 3 to line 19, col 44 of module CheckThenExecute>
 /\ position = 95
-/\ last = <<"Execute", A>>
 /\ status = (A :> "done" @@ B :> "approved")
 
-State 5: <Execute line 42, col 15 to line 49, col 41 of module Trading>
-/\ seen = (A :> 0 @@ B :> 0)
+State 5: <Execute line 17, col 3 to line 19, col 44 of module CheckThenExecute>
 /\ position = 110
-/\ lock = "free"
-/\ last = <<"Execute", B>>
-/\ reserved = 0
 /\ status = (A :> "done" @@ B :> "done")
-/\ version = 0
-/\ queue = <<>>
 
-14 states generated, 12 distinct states found, 2 states left on queue.
+12 states generated, 11 distinct states found, 2 states left on queue.
 ```
 
-That's the story from the top of this page, found by TLC without being told it: A is approved at
-80, B is approved at 80, A executes to 95, B executes to 110.
+That is the story from the top of the page, found by TLC without being told it.
 
-The other four designs keep the limit. What tells them apart is a fault: the worker handling an
-order stops part way through, holding whatever it held. The spec models that with `Crash`, and the
-reserve design's way back with `Expire`, a *lease*: a reservation that runs out if its order never
-executes.
+### A lock
 
-{/* snippet: trading-crash */}
-```tla title="Trading.tla"
-\* ---- a fault: an order's worker stops mid-order, holding what it held
-Crash(o) == /\ Crashes
-            /\ status[o] \in {"approved", "locked"}
-            /\ status' = [status EXCEPT ![o] = "crashed"]
-            /\ UNCHANGED <<position, lock, reserved, seen, version, queue>>
-            /\ last' = <<"Crash", o>>
+Take a lock before checking, and let it go after executing: one order at a time.
 
-\* ---- a reservation with a lease: a crashed order's runs out, and its
-\* capacity returns
-Expire(o) == /\ Design = "reserve" /\ Leases
-             /\ status[o] = "crashed"
-             /\ reserved' = reserved - Quantity
-             /\ status' = [status EXCEPT ![o] = "expired"]
-             /\ UNCHANGED <<position, lock, seen, version, queue>>
-             /\ last' = <<"Expire", o>>
+{/* snippet: design-lock */}
+```tla title="Lock.tla"
+Acquire(o) ==
+  /\ status[o] = "new"
+  /\ lock = "free"
+  /\ lock' = o
+  /\ status' = [status EXCEPT ![o] = "locked"]
+  /\ UNCHANGED position
+
+Decide(o) ==
+  /\ status[o] = "locked"
+  /\ IF Fits(position)
+       THEN /\ position' = position + Quantity
+            /\ status' = [status EXCEPT ![o] = "done"]
+       ELSE /\ status' = [status EXCEPT ![o] = "rejected"]
+            /\ UNCHANGED position
+  /\ lock' = "free"
+
+Crash(o) ==
+  /\ Crashes
+  /\ status[o] = "locked"
+  /\ status' = [status EXCEPT ![o] = "crashed"]
+  /\ UNCHANGED <<position, lock>>
+
+Next == \E o \in Orders : Acquire(o) \/ Decide(o) \/ Crash(o)
 ```
 
-With a lock, an order that crashes holding the lock leaves every other order waiting for ever.
-`Stuttering` is TLC's word for a state in which nothing more happens:
+*In words:* a new order takes the lock if it's free. Holding the lock, it executes if it fits and
+is rejected if not, and lets the lock go either way. `Crash` is a fault: the worker holding the
+lock stops, and never lets it go. It happens only when the config sets `Crashes`.
+
+Here is a run TLC found of the lock at work, A then B:
+
+<Timeline
+  trace="src/docs/tla/designs/lock-run.txt"
+  limit={100}
+  caption="A lock: A takes the lock and executes, then B takes it and is rejected at 95."
+/>
+
+The limit holds, and every order is decided (`lock` in the verdicts above). But let a worker crash:
+
+<details>
+<summary>Will every order still be settled in the end?</summary>
+
+No. A crashed worker never lets the lock go, so the other order waits for ever.
+</details>
 
 <Timeline
   trace="src/docs/tla/designs/lock-crash.txt"
   limit={100}
-  caption="A lock: B takes the lock and crashes, and A waits for ever."
+  caption="A lock with a crash: B takes the lock and crashes; A waits for ever."
 />
 
 {/* capture: src/docs/tla/designs/lock-crash.txt */}
@@ -241,53 +258,94 @@ Error: Temporal properties were violated.
 Error: The following behavior constitutes a counter-example:
 
 State 1: <Initial predicate>
-/\ seen = (A :> 0 @@ B :> 0)
 /\ position = 80
 /\ lock = "free"
-/\ last = <<"Init">>
-/\ reserved = 0
 /\ status = (A :> "new" @@ B :> "new")
-/\ version = 0
-/\ queue = <<>>
 
-State 2: <Acquire line 53, col 15 to line 59, col 41 of module Trading>
-/\ lock = B
-/\ last = <<"Acquire", B>>
-/\ status = (A :> "new" @@ B :> "locked")
+State 2: <Acquire line 13, col 3 to line 17, col 23 of module Lock>
+/\ lock = A
+/\ status = (A :> "locked" @@ B :> "new")
 
-State 3: <Crash line 120, col 13 to line 124, col 37 of module Trading>
-/\ last = <<"Crash", B>>
-/\ status = (A :> "new" @@ B :> "crashed")
+State 3: <Crash line 29, col 3 to line 32, col 33 of module Lock>
+/\ status = (A :> "crashed" @@ B :> "new")
 
 State 4: Stuttering
 13 states generated, 13 distinct states found, 0 states left on queue.
 ```
 
-Reserving capacity first makes deciding and reserving one step, so two orders can't both be
-approved against the same position:
+`Stuttering` is TLC's word for a state from which nothing more happens: A is new for ever.
 
-{/* snippet: trading-reserve */}
-```tla title="Trading.tla"
-\* ---- reserve capacity, then execute: deciding and reserving is one step
-Reserve(o) == /\ Design = "reserve"
-              /\ status[o] = "new"
-              /\ IF Fits(position + reserved)
-                 THEN /\ reserved' = reserved + Quantity
-                      /\ status' = [status EXCEPT ![o] = "approved"]
-                 ELSE /\ status' = [status EXCEPT ![o] = "rejected"]
-                      /\ UNCHANGED reserved
-              /\ UNCHANGED <<position, lock, seen, version, queue>>
-              /\ last' = <<"Reserve", o>>
+### Reserve first
+
+Decide and reserve in one step: an order that fits takes its 15 from the room left at once, so the
+next order sees it.
+
+{/* snippet: design-reserve */}
+```tla title="Reserve.tla"
+Reserve(o) ==
+  /\ status[o] = "new"
+  /\ IF Fits(position + reserved)
+       THEN /\ reserved' = reserved + Quantity
+            /\ status' = [status EXCEPT ![o] = "approved"]
+       ELSE /\ status' = [status EXCEPT ![o] = "rejected"]
+            /\ UNCHANGED reserved
+  /\ UNCHANGED position
+
+Execute(o) ==
+  /\ status[o] = "approved"
+  /\ position' = position + Quantity
+  /\ reserved' = reserved - Quantity
+  /\ status' = [status EXCEPT ![o] = "done"]
 ```
 
-Without leases, an order that crashes after reserving keeps its 15 shares reserved for ever. Here
-B reserves, A is rejected because B holds the room, then B crashes. The desk sits at 80 with 15
-reserved for an order that will never execute, and turns away every order that needs that room:
+*In words:* a new order fits if the position *and everything already reserved* leave room for 15;
+then its 15 are reserved and it's approved, or else it's rejected. An approved order executes: its
+reservation becomes position. Two orders can't both pass the check at 80, because the first one's
+15 are counted before the second checks.
+
+The limit holds (`reserve` above). A crash and a lease:
+
+{/* snippet: design-reserve-crash */}
+```tla title="Reserve.tla"
+Crash(o) ==
+  /\ Crashes
+  /\ status[o] = "approved"
+  /\ status' = [status EXCEPT ![o] = "crashed"]
+  /\ UNCHANGED <<position, reserved>>
+
+Expire(o) ==
+  /\ Leases
+  /\ status[o] = "crashed"
+  /\ reserved' = reserved - Quantity
+  /\ status' = [status EXCEPT ![o] = "expired"]
+  /\ UNCHANGED position
+```
+
+*In words:* an approved order's worker can crash, holding its reservation. With `Leases`, a
+crashed order's reservation runs out: its 15 return and it's expired. What reserving must keep
+true:
+
+{/* snippet: design-reserve-properties */}
+```tla title="Reserve.tla"
+\* What's reserved is what approved orders still hold.
+NoLostCapacity ==
+  reserved = Quantity * Cardinality({o \in Orders : status[o] = "approved"})
+
+\* In the end, nothing stays reserved for an order that won't execute.
+EventuallyReleased == <>[]NoLostCapacity
+
+\* With leases, a crashed order holds its share until the lease runs out.
+Accounted ==
+  LET holding == {o \in Orders : status[o] \in {"approved", "crashed"}}
+  IN  reserved = Quantity * Cardinality(holding)
+```
+
+Without leases, a crash leaves the 15 reserved for ever:
 
 <Timeline
   trace="src/docs/tla/designs/reserve-crash.txt"
   limit={100}
-  caption="Reserve without leases: B reserves 15 and crashes; the 15 stay reserved for ever."
+  caption="Reserve without leases: B reserves 15, A is rejected because of it, then B crashes; the 15 stay reserved for ever."
 />
 
 {/* capture: src/docs/tla/designs/reserve-crash.txt */}
@@ -297,61 +355,137 @@ Error: Temporal properties were violated.
 Error: The following behavior constitutes a counter-example:
 
 State 1: <Initial predicate>
-/\ seen = (A :> 0 @@ B :> 0)
 /\ position = 80
-/\ lock = "free"
-/\ last = <<"Init">>
 /\ reserved = 0
 /\ status = (A :> "new" @@ B :> "new")
-/\ version = 0
-/\ queue = <<>>
 
-State 2: <Reserve line 71, col 15 to line 79, col 41 of module Trading>
-/\ last = <<"Reserve", B>>
+State 2: <Reserve line 18, col 3 to line 24, col 23 of module Reserve>
 /\ reserved = 15
-/\ status = (A :> "new" @@ B :> "approved")
+/\ status = (A :> "approved" @@ B :> "new")
 
-State 3: <Reserve line 71, col 15 to line 79, col 41 of module Trading>
-/\ last = <<"Reserve", A>>
-/\ status = (A :> "rejected" @@ B :> "approved")
+State 3: <Crash line 35, col 3 to line 38, col 37 of module Reserve>
+/\ status = (A :> "crashed" @@ B :> "new")
 
-State 4: <Crash line 120, col 13 to line 124, col 37 of module Trading>
-/\ last = <<"Crash", B>>
-/\ status = (A :> "rejected" @@ B :> "crashed")
+State 4: <Reserve line 18, col 3 to line 24, col 23 of module Reserve>
+/\ status = (A :> "crashed" @@ B :> "rejected")
 
 State 5: Stuttering
-17 states generated, 17 distinct states found, 0 states left on queue.
+17 states generated, 13 distinct states found, 0 states left on queue.
 ```
 
-With leases, every property holds, crashes included (`reserve-leases` above).
+The desk sits at 80 with 15 reserved for an order that will never execute, and turns away every
+order that needs that room.
 
-| Design | The limit | A worker crashes mid-order |
-|---|---|---|
-| Check then execute | broken: 80 → 95 → 110 | not checked: it's already broken |
-| A lock | holds | every other order waits for ever |
-| Reserve capacity first | holds | its capacity is reserved for ever |
-| Reserve, with leases | holds | the lease runs out, and the capacity returns |
-| A single writer | holds | not modelled: when the one writer stops, every order stops |
-| Optimistic retries | holds | harmless, as nothing is held; but under load, orders retry |
+### Reserve, with leases
 
-Reserve with leases is the design this guide builds. It keeps the limit, recovers from a crash, and
-decides each order as it arrives without waiting on another. A single writer and optimistic retries
-are safe too; what they cost, one worker's throughput and retries under load, is outside what this
-spec measures, and is a judgement TLC can't make for you.
+The same design with `Leases` on. Every property holds, crashes included (`reserve-leases` above).
+Here is TLC's run of a lease at work:
 
-TLC checked two orders of 15, a position of 80 and a limit of 100. That found every bug above, but
-it says nothing about other numbers. That's the next step's job.
+<Timeline
+  trace="src/docs/tla/designs/reserve-leases-run.txt"
+  limit={100}
+  caption="Reserve with leases: A reserves 15 and crashes; its lease runs out and the 15 return."
+/>
+
+### A single writer
+
+Every order goes into a queue, and one writer takes them in turn.
+
+{/* snippet: design-single-writer */}
+```tla title="SingleWriter.tla"
+Submit(o) ==
+  /\ status[o] = "new"
+  /\ queue' = Append(queue, o)
+  /\ status' = [status EXCEPT ![o] = "queued"]
+  /\ UNCHANGED position
+
+Write ==
+  /\ queue # <<>>
+  /\ LET o == Head(queue) IN
+       IF Fits(position)
+         THEN /\ position' = position + Quantity
+              /\ status' = [status EXCEPT ![o] = "done"]
+         ELSE /\ status' = [status EXCEPT ![o] = "rejected"]
+              /\ UNCHANGED position
+  /\ queue' = Tail(queue)
+
+Next == (\E o \in Orders : Submit(o)) \/ Write
+```
+
+*In words:* a new order joins the queue. The writer takes the order at the head, executes it if it
+fits and rejects it if not. Only the writer touches the position, so there's no race.
+
+<Timeline
+  trace="src/docs/tla/designs/single-writer-run.txt"
+  limit={100}
+  caption="A single writer: A and B are queued; the writer executes A, then rejects B at 95."
+/>
+
+The limit holds. This spec doesn't model the writer crashing: when the one writer stops, every
+order stops.
+
+### Optimistic retries
+
+Read a version with the position, check against it, and commit only if nothing moved since; if it
+did, read again.
+
+{/* snippet: design-optimistic */}
+```tla title="Optimistic.tla"
+Read(o) ==
+  /\ status[o] \in {"new", "retrying"}
+  /\ seen' = [seen EXCEPT ![o] = version]
+  /\ status' = [status EXCEPT ![o] =
+                  IF Fits(position) THEN "approved" ELSE "rejected"]
+  /\ UNCHANGED <<position, version>>
+
+Commit(o) ==
+  /\ status[o] = "approved"
+  /\ IF seen[o] = version
+       THEN /\ position' = position + Quantity
+            /\ version' = version + 1
+            /\ status' = [status EXCEPT ![o] = "done"]
+       ELSE /\ status' = [status EXCEPT ![o] = "retrying"]
+            /\ UNCHANGED <<position, version>>
+  /\ UNCHANGED seen
+
+Crash(o) ==
+  /\ Crashes
+  /\ status[o] = "approved"
+  /\ status' = [status EXCEPT ![o] = "crashed"]
+  /\ UNCHANGED <<position, version, seen>>
+
+Next == \E o \in Orders : Read(o) \/ Commit(o) \/ Crash(o)
+```
+
+*In words:* reading records the version an order saw and checks it against the position then. A
+commit goes through only if the version hasn't moved; otherwise the order retries from the read.
+
+<Timeline
+  trace="src/docs/tla/designs/optimistic-run.txt"
+  limit={100}
+  caption="Optimistic retries: A and B both read at version 0; A commits, so B's commit fails and B must read again."
+/>
+
+The limit holds, and a crash is harmless, since a reading order holds nothing.
+
+### Choosing
+
+Four designs keep the limit. Reserve with leases also survives a crash, and decides each order as
+it arrives without waiting on another's lock. A single writer and optimistic retries are safe too;
+what they cost, one writer's speed and retries under load, isn't in this spec, and is a judgement
+TLC can't make for you. TLC checked two orders and these numbers. That found every bug above, but
+says nothing of other numbers. That's the next step's job.
 
 ## 2. Prove the calculation with Lean
 
-The design keeps the limit as long as one decision is right: whether an order fits beside what's
-held and what's reserved. TLC tried it on a few numbers. [Lean](https://lean-lang.org) is a
-programming language whose compiler checks proofs. A *theorem* states something about a function,
-for every input, and its proof is checked as it compiles: a wrong one is a build that fails.
-[Lake](https://lean-lang.org/doc/reference/latest/Build-Tools-and-Distribution/Lake/) is Lean's
-build tool: `lake build` checks every proof in a project and builds its programs.
+The chosen design keeps the limit as long as one decision is right: whether an order fits beside
+the position and what's reserved. TLC tried it with a handful of numbers.
+[Lean](https://lean-lang.org) is a programming language whose compiler checks proofs. A *theorem*
+states something about a function for every input, and its proof is checked as it compiles: a
+wrong one is a build that fails. [Lake](https://lean-lang.org/doc/reference/latest/Build-Tools-and-Distribution/Lake/)
+is Lean's build tool, and `lake build` checks every proof in a project.
 
-The decision, and the guarantee the design needs from it:
+The decision, as Lean sees it:
 
 {/* snippet: walkthrough-lean-fits */}
 ```lean title="Trading.lean"
@@ -360,58 +494,66 @@ The decision, and the guarantee the design needs from it:
 def canExecute (held quantity limit : Nat) : Bool :=
   held + quantity ≤ limit
 
-/-- An order that fits keeps what's held within the limit. -/
-theorem execution_is_safe (held quantity limit : Nat)
-    (fits : canExecute held quantity limit = true) :
-    held + quantity ≤ limit := by
-  simpa [canExecute] using fits
-```
-
-`reserve` is the whole decision, as the desk will make it. The first theorem is the invariant TLC
-relied on, now for every position, reservation, quantity and limit. The second rules out a desk
-that keeps the limit by refusing everything:
-
-{/* snippet: walkthrough-lean-reserve */}
-```lean title="Trading.lean"
-/-- What a reservation does: approved, with what's reserved after it, or
-rejected. -/
+/-- What a reservation does: approved, with what's reserved after it,
+or rejected. -/
 inductive Outcome where
   | approved (reserved : Nat)
   | rejected
   deriving Repr, DecidableEq
 
-/-- The desk's decision for one order: it fits beside the position and
-every reservation. -/
+/-- The desk's decision for one order: does it fit beside the position
+and every reservation? -/
 def reserve (position reserved quantity limit : Nat) : Outcome :=
   if canExecute (position + reserved) quantity limit then
     .approved (reserved + quantity)
   else .rejected
+```
 
+The design relies on one theorem: an approved order keeps the position and the reservations within
+the limit, for every number. Its proof, one step at a time. Each `show` states what's left to
+prove at that point, and Lean checks it is:
+
+{/* snippet: walkthrough-lean-keeps-within */}
+```lean title="Trading.lean"
 /-- An approved order keeps the position and the reservations within the
-limit. -/
+limit. Each `show` states the goal at that point, and Lean checks it. -/
 theorem reserve_keeps_within (position reserved quantity limit after : Nat)
     (approved : reserve position reserved quantity limit = .approved after) :
     position + after ≤ limit := by
   unfold reserve canExecute at approved
   split at approved
-  · cases approved
-    simp_all
+  · -- the order fit: `approved` says `after` is the new reservations
+    rename_i fits
+    show position + after ≤ limit
+    cases approved
+    show position + (reserved + quantity) ≤ limit
+    simp at fits
     omega
-  · cases approved
+  · -- the order didn't fit: `.rejected = .approved after` is impossible
+    cases approved
+```
 
+`unfold` replaces `reserve` and `canExecute` by what they mean, and `split` takes the `if` apart:
+either the order fit, or it didn't. In the first case, `cases` puts the new reservations,
+`reserved + quantity`, in place of `after`, and `omega`, Lean's arithmetic solver, finishes it
+from the fact that the order fit. In the second, `approved` claims a rejection is an approval,
+which can't be, and `cases` says so.
+
+The next theorem rules out a desk that keeps the limit by refusing everything. `grind`, a solver
+in core Lean, finds the proof itself:
+
+{/* snippet: walkthrough-lean-rejects */}
+```lean title="Trading.lean"
 /-- A rejected order is one that wouldn't fit: the desk refuses only what
 would breach. -/
 theorem reserve_rejects_only_breaches (position reserved quantity limit : Nat)
     (rejected : reserve position reserved quantity limit = .rejected) :
     limit < position + reserved + quantity := by
-  unfold reserve canExecute at rejected
-  split at rejected
-  · cases rejected
-  · simp_all
+  grind [reserve, canExecute]
 ```
 
 Two more say the position itself is computed right: keeping it as trades arrive gives what adding
-them all up again gives, and the order the trades arrive in doesn't change it:
+them all up gives, and the order trades arrive in doesn't change it.
 
 {/* snippet: walkthrough-lean-position */}
 ```lean title="Trading.lean"
@@ -429,33 +571,19 @@ def incrementalPosition (start : Nat) (trades : List Nat) : Nat :=
 gives. -/
 theorem incremental_is_full (start : Nat) (trades : List Nat) :
     incrementalPosition start trades = fullPosition start trades := by
-  induction trades generalizing start with
-  | nil => simp [incrementalPosition, fullPosition]
-  | cons trade rest ih =>
-    simp only [incrementalPosition, List.foldl_cons] at *
-    rw [ih]
-    simp [fullPosition, List.sum_cons]
-    omega
+  induction trades generalizing start <;>
+    simp_all [incrementalPosition, fullPosition] <;> omega
 
-/-- Trades in another order have the same sum. Core Lean has no lemma for
-it, so it's here. -/
-theorem sum_of_perm {trades other : List Nat} (same : trades.Perm other) :
-    trades.sum = other.sum := by
-  induction same with
-  | nil => rfl
-  | cons trade _ ih => simp [List.sum_cons, ih]
-  | swap first second rest => simp [List.sum_cons]; omega
-  | trans _ _ before after => exact before.trans after
-
-/-- The position doesn't depend on the order trades arrive in. -/
+/-- The position doesn't depend on the order trades arrive in: core Lean
+knows a permutation keeps a sum (`List.Perm.sum_nat`). -/
 theorem order_independent (start : Nat) {trades other : List Nat}
     (same : trades.Perm other) :
     fullPosition start trades = fullPosition start other := by
-  simp [fullPosition, sum_of_perm same]
+  simp [fullPosition, same.sum_nat]
 ```
 
-`lake build`, in `src/docs/lean`, checks every proof. proptastic's build runs it whenever the Lean
-files change.
+All of this is core Lean, with no library to download. [Mathlib](https://leanprover-community.github.io/)
+is the step up for proofs about real mathematics; a desk's arithmetic doesn't need it.
 
 ## 3. Test the code against both
 
@@ -516,28 +644,28 @@ public synchronized void expire(String order) {
 }
 ```
 
-The spec and the proofs don't make this code right; they're about the design and the calculation,
-and the Java was written by hand. Two properties tie it to them.
+The spec and the proofs don't make this code right: they're about the design and the
+calculation, and the Java was written by hand. Two properties tie it to them.
 
 ### Follow the spec
 
 A [stateful test](/stateful-testing/) draws runs of steps, `reserve`, `execute`, `crash` and
-`expire` on orders A, B and C. [`.follows(spec(…))`](/follow-a-model/#follow-a-tla-spec) checks,
-after every step, that the step was one the spec allows from the state before it. The spec it
-reads is the graph of every state TLC reached for this design, with three orders:
+`expire`, on orders A, B and C. [`.follows(spec(…))`](/follow-a-model/#follow-a-tla-spec) checks,
+after every step, that the step was one the spec allows from the state before it. It reads the
+graph of every state TLC reached for `Reserve.tla` with leases and three orders:
 
 {/* snippet: spec-trading */}
 ```java
 private static final List<String> ORDERS = List.of("A", "B", "C");
 
 /**
- * Spec Trading, as TLC checked it with three orders: the desk's state
+ * Spec Reserve, as TLC checked it with three orders: the desk's state
  * named as the spec names it.
  */
-static Spec<ReservationDesk> trading() {
+static Spec<ReservationDesk> reserveSpec() {
   return spec(
-      "Trading",
-      Path.of("src/docs/tla/trading.dot"),
+      "Reserve",
+      Path.of("src/docs/tla/reserve.dot"),
       desk ->
           Map.of(
               "position", desk.position(),
@@ -570,7 +698,8 @@ static Steps<ReservationDesk> theDesk(Supplier<ReservationDesk> desk) {
 ```java
 @Test
 void theDeskFollowsTheSpec() {
-  forAll(theDesk(() -> new ReservationDesk(80, 15, 100))).follows(trading());
+  var steps = theDesk(() -> new ReservationDesk(80, 15, 100));
+  forAll(steps).follows(reserveSpec());
 }
 ```
 
@@ -578,12 +707,16 @@ It passes, and says what it covered:
 
 {/* passes: spec.DeskFollowsTheSpecTest#theDeskFollowsTheSpec */}
 ```text
-followed spec Trading on 100 runs (TLC: 154 states, 50 of 204 edges reached) · actions Reserve 121 · Execute 18 · Crash 17 · Expire 6 · left the model 0%
+followed spec Reserve on 100 runs (TLC: 154 states, 50 of 204 edges reached) · actions Reserve 121 · Execute 18 · Crash 17 · Expire 6 · left the model 0%
 ```
 
-This is where `last` earns its place. A step that changes nothing is always allowed by a TLA+
-spec, so without `last` a desk whose `execute` silently did nothing would pass. With it, each step
-in the graph says which step it was, and for which order: ["Why the spec needs
+To check a step, proptastic needs to know which step each edge of TLC's graph is, and for which
+order. A spec doesn't say: TLC labels an edge only with the action's name, and every spec allows a
+step that changes nothing, so a desk whose `execute` silently did nothing would pass. So the build
+checks the spec through a module proptastic writes, which extends `Reserve.tla` and adds a
+*history variable*, `last`: each step records itself, as in
+`(Reserve(o) /\ last' = <<"Reserve", o>>)`. It only records the past, so the design is unchanged,
+and `Reserve.tla` stays as it was designed. ["Why the spec needs
 `last`"](/follow-a-model/#why-the-spec-needs-last) says more.
 
 A desk whose check forgets what's already reserved is check then execute again:
@@ -611,13 +744,13 @@ final class RaceDesk extends ReservationDesk {
 @Test
 @Tag("failing")
 void aCheckThenExecuteDeskDoesnt() {
-  forAll(theDesk(() -> new RaceDesk(80, 15, 100))).follows(trading());
+  forAll(theDesk(() -> new RaceDesk(80, 15, 100))).follows(reserveSpec());
 }
 ```
 
 {/* output: spec.DeskFollowsTheSpecTest#aCheckThenExecuteDeskDoesnt */}
 ```text
-step 2 is not one spec Trading allows: reserve("B")
+step 2 is not one spec Reserve allows: reserve("B")
   allowed position = 80, reserved = 15, status = {A=approved, B=rejected, C=new}
   did     position = 80, reserved = 30, status = {A=approved, B=approved, C=new}
 
@@ -738,9 +871,8 @@ followed model Trading.reserve on 100 tries (Lean; proved reserve_keeps_within, 
 ```
 
 A run fails unless every outcome came up at least once, so a pass has tried each case the model
-tells apart; one that never did fails, naming the outcome. The limit is drawn beside what the
-order would hold, so `fills`, an order that exactly fills the limit, comes up often. Drawn apart,
-four numbers seldom meet there.
+tells apart. The limit is drawn beside what the order would hold, so `fills`, an order that
+exactly fills the limit, comes up often. Drawn apart, four numbers seldom meet there.
 
 That edge is where an off-by-one lives:
 
@@ -790,13 +922,13 @@ on each. A change the tests still pass on is a bug they wouldn't notice: a step 
 an edge they never draw, or a check too weak to see it.
 
 Two parts of the tests above are there because changes like these slipped past the first version
-of this walkthrough. A step that did nothing passed the spec check, so `.follows(spec(…))` now
-refuses a spec without `last`. The off-by-one passed when the edge was seldom drawn, so a run now
-fails until every outcome has come up.
+of this walkthrough. A step that did nothing passed the spec check, which `last` now prevents. The
+off-by-one passed when the edge was seldom drawn, so a run now fails until every outcome has come
+up.
 
 ## Run it yourself
 
-In proptastic's repository, where this page's spec, proofs and tests live:
+In proptastic's repository:
 
 ```sh
 ./gradlew tlcDesigns                 # TLC on each design, into build/tlc-designs
@@ -809,8 +941,8 @@ In proptastic's repository, where this page's spec, proofs and tests live:
 
 ## What this shows, and what it doesn't
 
-TLC checked every order of events for the design, with small numbers. Lean proved the calculation
-for every number. The properties checked the Java against both, on the runs they drew, and mutastic
-checks that the properties would notice a wrong desk. None of them makes the code right on its own:
-the properties are what tie the spec and the proofs to the code. Writing down what the desk must do,
-before any of this, is a step of its own.
+TLC checked every order of events for each design, with two orders and these numbers. Lean proved
+the calculation for every number a `Nat` can hold. The properties checked the Java against both,
+on the runs they drew, and mutastic checks that the properties would notice a wrong desk. None of
+them makes the code right on its own: the properties are what tie the spec and the proofs to the
+code. Writing down what the desk must do, before any of this, is a step of its own.

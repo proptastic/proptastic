@@ -366,11 +366,11 @@ val followedSpec by tasks.registering(JavaExec::class) {
     description = "Writes the docs' spec with the history variable a stateful test follows it by."
     group = "verification"
     val out = layout.buildDirectory.dir("tlc-followed")
-    inputs.files("src/docs/tla/Trading.tla", "src/docs/tla/follows.cfg")
+    inputs.files(fileTree("src/docs/tla") { include("*.tla", "follows.cfg") })
     outputs.dir(out)
     classpath(sourceSets.main.map { it.runtimeClasspath })
     mainClass.set("io.proptastic.tla.Followed")
-    args("src/docs/tla/Trading.tla", "src/docs/tla/follows.cfg", out.get().asFile.path)
+    args("src/docs/tla/Reserve.tla", "src/docs/tla/follows.cfg", out.get().asFile.path)
 }
 
 val tlc by tasks.registering(JavaExec::class) {
@@ -401,14 +401,14 @@ val tlc by tasks.registering(JavaExec::class) {
             .dir("states")
             .asFile.path,
         "-config",
-        "TradingFollowed.cfg",
+        "ReserveFollowed.cfg",
         "-dump",
         "dot,actionlabels",
         out
             .get()
-            .file("trading")
+            .file("reserve")
             .asFile.path,
-        "TradingFollowed",
+        "ReserveFollowed",
     )
 }
 
@@ -416,13 +416,13 @@ val tlcCheck by tasks.registering {
     description = "Fails when the state graph the docs read isn't the one TLC dumps."
     group = "verification"
     dependsOn(tlc)
-    val dumped = layout.buildDirectory.file("tlc/trading.dot")
-    val committed = file("src/docs/tla/trading.dot")
+    val dumped = layout.buildDirectory.file("tlc/reserve.dot")
+    val committed = file("src/docs/tla/reserve.dot")
     inputs.files(dumped, committed)
     doLast {
         val lines = { path: File -> path.readLines().sorted() }
         check(lines(dumped.get().asFile) == lines(committed)) {
-            "src/docs/tla/trading.dot isn't what TLC dumps: copy build/tlc/trading.dot over it"
+            "src/docs/tla/reserve.dot isn't what TLC dumps: copy build/tlc/reserve.dot over it"
         }
     }
 }
@@ -437,9 +437,10 @@ abstract class TlcDesigns
     constructor(
         private val exec: ExecOperations,
     ) : DefaultTask() {
-        @get:InputFile
+        /** The specs' directory: each config's first line names its module, `\* module: Lock`. */
+        @get:InputDirectory
         @get:PathSensitive(PathSensitivity.RELATIVE)
-        abstract val spec: RegularFileProperty
+        abstract val specs: DirectoryProperty
 
         @get:InputFiles
         @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -459,7 +460,12 @@ abstract class TlcDesigns
                 configs.files.sortedBy { it.nameWithoutExtension }.joinToString("") { config ->
                     val verdict = verdict(config, run(config))
                     File(out, config.nameWithoutExtension + ".txt").writeText(verdict)
-                    "%-19s %s\n".format(config.nameWithoutExtension + ":", verdict.lineSequence().first())
+                    // A run, `-run.cfg`, asks TLC for an example of the design at work: no verdict.
+                    if (config.nameWithoutExtension.endsWith("-run")) {
+                        ""
+                    } else {
+                        "%-19s %s\n".format(config.nameWithoutExtension + ":", verdict.lineSequence().first())
+                    }
                 }
             File(out, "summary.txt").writeText(summary)
         }
@@ -471,7 +477,7 @@ abstract class TlcDesigns
                     classpath(tools)
                     mainClass.set("tlc2.TLC")
                     jvmArgs("-XX:+UseParallelGC")
-                    workingDir = spec.get().asFile.parentFile
+                    workingDir = specs.get().asFile
                     args(
                         "-deadlock",
                         "-workers",
@@ -483,7 +489,7 @@ abstract class TlcDesigns
                         File(temporaryDir, config.nameWithoutExtension).path,
                         "-config",
                         config.path,
-                        spec.get().asFile.nameWithoutExtension,
+                        module(config),
                     )
                     standardOutput = printed
                     isIgnoreExitValue = true
@@ -495,6 +501,10 @@ abstract class TlcDesigns
             }
             return printed.toString()
         }
+
+        private fun module(config: File): String =
+            Regex("""^\\\* module: (\w+)""").find(config.readText())?.groupValues?.get(1)
+                ?: throw GradleException("${config.name} doesn't name its module: \\* module: Lock")
 
         /**
          * What TLC found, from its verdict to the count of states it checked, without the lines
@@ -521,7 +531,7 @@ val tlcDesigns by tasks.registering(TlcDesigns::class) {
     description = "Model-checks each design the walkthrough compares, keeping what TLC found."
     group = "verification"
     dependsOn(fetchTlaTools)
-    spec = file("src/docs/tla/Trading.tla")
+    specs = layout.projectDirectory.dir("src/docs/tla")
     configs.from(fileTree("src/docs/tla/designs") { include("*.cfg") })
     tools.from(tlaTools)
     verdicts = layout.buildDirectory.dir("tlc-designs")

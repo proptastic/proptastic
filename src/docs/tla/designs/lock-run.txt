@@ -1,0 +1,26 @@
+Error: Invariant Unsettled is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ position = 80
+/\ lock = "free"
+/\ status = (A :> "new" @@ B :> "new")
+
+State 2: <Acquire line 13, col 3 to line 17, col 23 of module Lock>
+/\ lock = A
+/\ status = (A :> "locked" @@ B :> "new")
+
+State 3: <Decide line 20, col 3 to line 26, col 19 of module Lock>
+/\ position = 95
+/\ lock = "free"
+/\ status = (A :> "done" @@ B :> "new")
+
+State 4: <Acquire line 13, col 3 to line 17, col 23 of module Lock>
+/\ lock = B
+/\ status = (A :> "done" @@ B :> "locked")
+
+State 5: <Decide line 20, col 3 to line 26, col 19 of module Lock>
+/\ position = 95
+/\ lock = "free"
+/\ status = (A :> "done" @@ B :> "rejected")
+
+8 states generated, 8 distinct states found, 1 states left on queue.

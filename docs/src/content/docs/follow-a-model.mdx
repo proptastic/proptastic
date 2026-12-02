@@ -231,21 +231,25 @@ A spec can.
 *state*, the values of some variables, and the *steps* that change it; that description is a
 *spec*. [TLC](https://github.com/tlaplus/tlaplus) is TLA+'s model checker: it takes every step in
 every order from the first state, and checks what the spec says must hold in each state it reaches.
-Here the spec is `Trading.tla`, and its `Reserve` step decides an order and reserves its capacity
-in one go:
+Here the spec is `Reserve.tla`, the desk's design, and its `Reserve` step decides an order and
+reserves its capacity in one go:
 
-{/* snippet: trading-reserve */}
-```tla title="Trading.tla"
-\* ---- reserve capacity, then execute: deciding and reserving is one step
-Reserve(o) == /\ Design = "reserve"
-              /\ status[o] = "new"
-              /\ IF Fits(position + reserved)
-                 THEN /\ reserved' = reserved + Quantity
-                      /\ status' = [status EXCEPT ![o] = "approved"]
-                 ELSE /\ status' = [status EXCEPT ![o] = "rejected"]
-                      /\ UNCHANGED reserved
-              /\ UNCHANGED <<position, lock, seen, version, queue>>
-              /\ last' = <<"Reserve", o>>
+{/* snippet: design-reserve */}
+```tla title="Reserve.tla"
+Reserve(o) ==
+  /\ status[o] = "new"
+  /\ IF Fits(position + reserved)
+       THEN /\ reserved' = reserved + Quantity
+            /\ status' = [status EXCEPT ![o] = "approved"]
+       ELSE /\ status' = [status EXCEPT ![o] = "rejected"]
+            /\ UNCHANGED reserved
+  /\ UNCHANGED position
+
+Execute(o) ==
+  /\ status[o] = "approved"
+  /\ position' = position + Quantity
+  /\ reserved' = reserved - Quantity
+  /\ status' = [status EXCEPT ![o] = "done"]
 ```
 
 TLC can also write down every state it reached and every step between them, the spec's *state
@@ -318,13 +322,13 @@ three orders:
 private static final List<String> ORDERS = List.of("A", "B", "C");
 
 /**
- * Spec Trading, as TLC checked it with three orders: the desk's state
+ * Spec Reserve, as TLC checked it with three orders: the desk's state
  * named as the spec names it.
  */
-static Spec<ReservationDesk> trading() {
+static Spec<ReservationDesk> reserveSpec() {
   return spec(
-      "Trading",
-      Path.of("src/docs/tla/trading.dot"),
+      "Reserve",
+      Path.of("src/docs/tla/reserve.dot"),
       desk ->
           Map.of(
               "position", desk.position(),
@@ -357,13 +361,14 @@ static Steps<ReservationDesk> theDesk(Supplier<ReservationDesk> desk) {
 ```java
 @Test
 void theDeskFollowsTheSpec() {
-  forAll(theDesk(() -> new ReservationDesk(80, 15, 100))).follows(trading());
+  var steps = theDesk(() -> new ReservationDesk(80, 15, 100));
+  forAll(steps).follows(reserveSpec());
 }
 ```
 
 {/* passes: spec.DeskFollowsTheSpecTest#theDeskFollowsTheSpec */}
 ```text
-followed spec Trading on 100 runs (TLC: 154 states, 50 of 204 edges reached) · actions Reserve 121 · Execute 18 · Crash 17 · Expire 6 · left the model 0%
+followed spec Reserve on 100 runs (TLC: 154 states, 50 of 204 edges reached) · actions Reserve 121 · Execute 18 · Crash 17 · Expire 6 · left the model 0%
 ```
 
 Every action of the spec must come up, or the pass fails, as every outcome of a model must. A state
@@ -397,13 +402,13 @@ final class RaceDesk extends ReservationDesk {
 @Test
 @Tag("failing")
 void aCheckThenExecuteDeskDoesnt() {
-  forAll(theDesk(() -> new RaceDesk(80, 15, 100))).follows(trading());
+  forAll(theDesk(() -> new RaceDesk(80, 15, 100))).follows(reserveSpec());
 }
 ```
 
 {/* output: spec.DeskFollowsTheSpecTest#aCheckThenExecuteDeskDoesnt */}
 ```text
-step 2 is not one spec Trading allows: reserve("B")
+step 2 is not one spec Reserve allows: reserve("B")
   allowed position = 80, reserved = 15, status = {A=approved, B=rejected, C=new}
   did     position = 80, reserved = 30, status = {A=approved, B=approved, C=new}
 
@@ -425,17 +430,24 @@ and reserved 30. proptastic shrank the run to the two steps that show it.
 Every TLA+ spec allows a step that changes nothing, a *stutter*, so that it can sit inside a larger
 system that takes steps of its own. That breaks a naive check. Suppose the desk's `execute` silently
 did nothing: the state after it equals the state before, which is a stutter, which the spec allows.
-A dropped step would look exactly like a correct refusal.
+A dropped step would look exactly like a correct refusal. And TLC's graph labels an edge with the
+action's name only, never its arguments, so `Reserve("A")` and `Reserve("B")` can't be told apart
+where they reach the same state.
 
-So `spec(…)` needs a *history variable*, `last`, that every action sets to its own name and
-arguments, as `Reserve` does above with `last' = <<"Reserve", o>>`. Now each action that can be
-taken makes a state of its own, and `Reserve("A")` and `Reserve("B")` reach different states even
-when they'd otherwise change the same things. A step that changes nothing passes only where the
-spec has no such step for those arguments. A spec without `last` is refused, saying why.
+So the graph needs a *history variable*, `last`, that every action sets to its own name and
+arguments: `last' = <<"Reserve", o>>`. Then each action that can be taken makes a state of its own,
+and a step that changes nothing passes only where the spec has no such step for those arguments.
+
+You don't write it. `io.proptastic.tla.Followed` writes a module that extends your spec, declares
+`last` and records it in each action of `Next`, and you run TLC on that module instead: `Followed
+Reserve.tla follows.cfg build/tlc` writes `ReserveFollowed.tla` and its config. Your spec stays as
+you designed it. Its `Next` must be actions joined by `\/`, each perhaps under `\E`, as here; a
+`Next` of any other shape is refused, saying where, and then you add `last` to the spec yourself,
+which `spec(…)` reads the same way. A graph without `last` is refused.
 
 Adding a history variable doesn't change what a spec allows: Lamport and Merz show it in
 [Auxiliary Variables in TLA+](https://arxiv.org/abs/1703.05121). Quint, another TLA language, adds
 the same thing itself for model-based testing: `quint run --mbt` records
 [`mbt::actionTaken` and `mbt::nondetPicks`](https://quint.sh/docs/model-based-testing) in every
-state. The cost is a line in each action, and a bigger state graph: up to one copy of each state
-for every action and argument that reaches it.
+state. The cost is a bigger state graph: up to one copy of each state for every action and argument
+that reaches it.

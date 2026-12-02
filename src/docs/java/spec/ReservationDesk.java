@@ -5,7 +5,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * A trading desk that reserves capacity before it executes: Trading.tla's "reserve" design, with
+ * A trading desk that reserves capacity before it executes: Reserve.tla's design, with
  * leases. Deciding and reserving is one step, so two orders can't both pass the check on the same
  * position; a crashed order's reservation expires, and its capacity returns. The tests plant bugs
  * in subclasses.
