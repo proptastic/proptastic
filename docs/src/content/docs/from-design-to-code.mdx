@@ -771,7 +771,7 @@ It passes, and says what it covered:
 
 {/* passes: spec.DeskFollowsTheSpecTest#theDeskFollowsTheSpec */}
 ```text
-followed spec Reserve sha256:981d9c3f on 100 runs (TLC: 154 states, 50 of 204 edges reached) · actions Reserve 121 · Execute 18 · Crash 17 · Expire 6 · left the model 0%
+followed spec Reserve sha256:a125e337 on 100 runs (TLC: 154 states, 50 of 204 edges reached) · actions Reserve 121 · Execute 18 · Crash 17 · Expire 6 · left the model 0%
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
 ```
 
@@ -816,7 +816,7 @@ void aCheckThenExecuteDeskDoesnt() {
 
 {/* output: spec.DeskFollowsTheSpecTest#aCheckThenExecuteDeskDoesnt */}
 ```text
-does not follow spec Reserve sha256:981d9c3f (TLA+)
+does not follow spec Reserve sha256:a125e337 (TLA+)
 step 2 is not one spec Reserve allows: reserve("B")
   allowed position = 80, reserved = 15, status = {A=approved, B=rejected, C=new}
   did     position = 80, reserved = 30, status = {A=approved, B=approved, C=new}
