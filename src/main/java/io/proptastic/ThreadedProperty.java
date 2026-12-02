@@ -9,8 +9,8 @@ package io.proptastic;
  * each step, and where a thread takes a {@link Proptastic#lock(String)}. Each try runs every
  * schedule with at most two preemptions, fewest first. It fails on a deadlock, on an invariant
  * broken after the threads' steps, on a step's own failure, and when no order of the steps, one at
- * a time on a new state, gives the answers the threads saw ({@link Proptastic#answer(Object)}) and
- * leaves the state saying what the threads left it saying.
+ * a time on a new state, gives what the threads saw ({@link Proptastic#record(Object)}) and leaves
+ * the state saying what the threads left it saying.
  *
  * @param <S> the state the threads share
  */

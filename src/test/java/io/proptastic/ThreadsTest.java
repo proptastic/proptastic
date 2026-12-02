@@ -93,7 +93,7 @@ class ThreadsTest {
         .step(
             "withdraw",
             longs().atLeast(1).atMost(100),
-            (account, amount) -> answer(account.withdraw(amount)));
+            (account, amount) -> record(account.withdraw(amount)));
   }
 
   private static Steps<Account> aCheckThenAct() {
@@ -101,7 +101,7 @@ class ThreadsTest {
         .step(
             "withdraw",
             longs().atLeast(1).atMost(100),
-            (account, amount) -> answer(account.withdrawInTwo(amount)));
+            (account, amount) -> record(account.withdrawInTwo(amount)));
   }
 
   @Test
@@ -357,6 +357,6 @@ class ThreadsTest {
     assertTrue(account.withdraw(60));
     assertFalse(account.withdrawInTwo(60));
     assertThrows(UnsupportedOperationException.class, () -> lock("account").newCondition());
-    answer("heard by nobody");
+    record("heard by nobody");
   }
 }

@@ -83,9 +83,9 @@ takes its lock in a constructor the test can call: that constructor is the one s
 needs.
 
 **What a step saw.** On one thread, a step checks itself with assertions. On two, what a withdrawal
-should return depends on what the other thread did, so the step says what it saw instead, with
-`answer(…)`. proptastic then asks whether some order of the steps, taken one at a time, would have
-given every answer the threads saw. If none does, the threads saw something no one-at-a-time use of
+should return depends on what the other thread did, so the step records what it saw instead, with
+`record(…)`. proptastic then asks whether some order of the steps, taken one at a time, would have
+given everything the threads saw. If none does, the threads saw something no one-at-a-time use of
 the account can produce. That's *linearizability*, the usual meaning of "safe to share".
 
 **Steps on threads.** `forAll(steps).threads(2)` runs each try's steps on two threads sharing one
@@ -94,7 +94,7 @@ account.
 ## Test it on two threads
 
 The steps are the stateful guide's kind. The account is opened on a scheduled lock, through a
-function, so the fix can be tested with the same steps later; a withdrawal's result is its answer:
+function, so the fix can be tested with the same steps later; a withdrawal records its result:
 
 {/* snippet: concurrency-steps */}
 ```java
@@ -105,9 +105,9 @@ static Steps<Account> anAccount(Function<ReentrantLock, Account> open) {
       .step("withdraw", amounts(), SharedAccountTest::withdraw);
 }
 
-/** A withdrawal, whose answer is whether the account paid it. */
+/** A withdrawal, recording whether the account paid it. */
 static void withdraw(Account account, long amount) {
-  answer(account.withdraw(amount));
+  record(account.withdraw(amount));
 }
 ```
 
@@ -161,14 +161,14 @@ withdrawalsAtOnceKeepTheBooks failed after 2 tries (seed 0x5eed)
 
 ## Read the failure
 
-- **The first line says what went wrong:** no order of the steps, one at a time, gives the answers
+- **The first line says what went wrong:** no order of the steps, one at a time, gives what
   the threads saw. Under it is the closest order proptastic found. Taken one at a time, the
   withdrawals of 24 and 75 leave 1 in the account, so a withdrawal of 2 is refused. Thread 1's
   withdrawal of 2 said it was paid.
 - **`shrunk steps:` is the interleaving,** a column for each thread, time going down. Thread 1
   checked the balance (it took the lock, and let it go), then thread 2 checked and took 24, and
   checked and took 75, while thread 1 waited between its check and its take. Then thread 1 took its
-  2, from an account that no longer had it. Each `→` is a step's answer, written where it
+  2, from an account that no longer had it. Each `→` is what a step recorded, written where it
   returned.
 - **`pin it:`** is each thread's steps, a `thread(…)` for each.
 
@@ -197,10 +197,10 @@ Each schedule is checked three ways:
 
 - every thread finished, so no deadlock;
 - every [invariant](/stateful-testing/#the-steps-and-what-holds-after-every-one) holds on the state the threads left;
-- some order of the steps, one at a time on a new account, gives every answer the threads saw.
+- some order of the steps, one at a time on a new account, gives everything the threads saw.
   The order must keep real time: a step that returned before another started stays first. And
   when the state has a `toString`, that order must leave the state saying what the threads left
-  it saying, so a lost update is found even in steps that answer nothing.
+  it saying, so a lost update is found even in steps that record nothing.
 
 Only one thread runs at a time, the schedules come in a fixed order, and the steps come from the
 seed. So the same seed gives the same report, byte for byte: the `rerun:` line reproduces it, and
@@ -227,7 +227,7 @@ void withdrawalsAtOnceKeepTheBooksPinned() {
 ```
 
 It fails as the shrunk run did, the header saying `failed on example 1 of 1`: both withdrawals of
-60 answer `true`.
+60 record `true`.
 
 ## Fix it
 
@@ -297,5 +297,5 @@ no dependency.
 <Aside title="A model in the state">
 The [stateful guide](/stateful-testing/) keeps a model beside the bank in its state, updated by
 each step. On threads, don't: the threads would update it at once. The steps taken one at a time
-are the model here, and `answer(…)` says what to compare.
+are the model here, and `record(…)` says what to compare.
 </Aside>
