@@ -70,9 +70,33 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | steps as records | `steps(State::new, any(Operation.class), (state, op) -> op.applyTo(state))` | One step whose argument is the record: printed and pinned as the record. |
 | pin a run | `.example(step("deposit", "alice", 1L), …)` | `step(name, arguments…)`; for record steps, the records themselves. |
 | follow a model | `.follows(model, (a, b) -> answer)` | In place of `.check`: the code's answer must be the one the model allows. One word for every kind of model (Brian, 30 Nov): a function model allows one answer, a spec a set. The type is `Model`. |
-| a model | `lean(Path.of("lean"), "desk-model")`, `command("python3", "model.py")` | Any process that speaks the model protocol (decision 33); `spec(…)` for a TLA+ spec (decision 34); `bend(…)` later. |
-| a TLA+ spec | `forAll(steps).follows(spec("Trading", Path.of("trading.dot"), state -> Map.of(…), state -> within))` | Its type is `Spec<S>`. The graph TLC dumped, with a `last` history variable, which `io.proptastic.tla.Followed` adds to a spec written without it (decision 34). Every action must come up; a state outside the constants left the model, counted, not failed. |
+| a model | `lean("Trading")`, `command("python3", "model.py")` | Any process that speaks the model protocol (decision 33); `spec(…)` for a TLA+ spec (decision 34); `bend(…)` later. Named without a path, found where models go (decision 36); `lean(Path.of("lean"), "desk-model")` names a project. |
+| a TLA+ spec | `forAll(steps).follows(spec("Reserve", state -> Map.of(…), state -> within))` | Its type is `Spec<S>`. The graph TLC dumped, `models/tla/Reserve.dot` (decision 36), or one at a path, `spec("Reserve", Path.of("reserve.dot"), …)`, with a `last` history variable, which `io.proptastic.tla.Followed` adds to a spec written without it (decision 34). Every action must come up; a state outside the constants left the model, counted, not failed. |
 | an outcome the draws can't reach | `.unreachable("breach", "why")` | Every outcome the model names must come up, or a pass fails; this excuses one, printed with the pass, and fails if it comes up after all. |
+
+## Where models go (decided by Brian, 1 Dec 2026)
+
+Models live at the top of the project, beside `src`: a model is a design document people read, and
+more than one test can follow it, so it isn't kept in a test source set. A model named without a
+path is looked for there, in every edition (decision 36).
+
+| Path | What's there | Named by |
+|---|---|---|
+| `models/tla/<Name>.tla` | a TLA+ spec | |
+| `models/tla/<Name>.cfg` | the config TLC checks it by, its own name, as TLC reads by default | |
+| `models/tla/<Name>.dot` | the state graph TLC dumped from it | `spec("<Name>", …)` |
+| `models/lean/` | a Lake project | |
+| `models/lean/.lake/build/bin/<program>` | a model's program, as `lake build` leaves it | `lean("<Name>")` |
+
+- **The program's name** is the model's in lower case, a hyphen where a lower-case letter or digit
+  meets a capital: `lean("Trading")` runs `trading`, `lean("TradingDesk")` `trading-desk`, as
+  `lake new` names a program.
+- **The directory** is the one the tests run in: the project's, or the module's in a build of
+  several. `proptastic.models` (`PROPTASTIC_MODELS`) moves it.
+- **A path still works:** `spec(name, graph, …)` and `lean(project, executable)`.
+- **A build that checks models** finds them there with no list of its own: a spec with a config of
+  its own name beside it is followed, so TLC checks it and dumps `<Name>.dot`; a Lake project in
+  `models/lean` is built.
 
 ## Bounds (decided by Brian, 24 Nov 2026)
 

@@ -25,7 +25,7 @@ on one trading desk, after ["From design to code"](/from-design-to-code/) and
 | 4. Pin the fix | TLC in the build, and a test that forces the trace |
 
 <Aside title="Every block on this page is checked">
-The spec and Java are in proptastic's repository (`src/docs/tla` and `src/docs/java`), and its
+The spec and Java are in proptastic's repository (`models/tla` and `src/docs/java`), and its
 build checks this page against them: each block of TLA+ and Java below is the file, and each
 output is what the tool printed or the test failed with. TLA+ tools 1.7.4 (TLC 2.19).
 </Aside>
@@ -245,12 +245,12 @@ Yes. Each can take its first lock before the other takes its second.
 TLC prints only the variables each step changes, then the last state in full:
 
 <Timeline
-  trace="src/docs/tla/designs/books.txt"
+  trace="models/tla/designs/books.txt"
   locks
   caption="The inherited desk: w1 locks London, w2 locks New York, and each now needs the lock the other holds."
 />
 
-{/* capture: src/docs/tla/designs/books.txt */}
+{/* capture: models/tla/designs/books.txt */}
 ```text
 Error: Deadlock reached.
 Error: The behavior up to this point is:
@@ -289,7 +289,7 @@ The textbook fix is one lock order: whichever way a move goes, take the locks in
 here by the books' names. Then the second worker to arrive waits for its *first* lock, holding
 nothing, and the first finishes. The spec says it first, with `Ordered` on:
 
-{/* capture: src/docs/tla/designs/books-ordered.txt */}
+{/* capture: models/tla/designs/books-ordered.txt */}
 ```text
 Model checking completed. No error has been found.
 14 states generated, 12 distinct states found, 0 states left on queue.

@@ -89,6 +89,14 @@ public record Settings(
     return Optional.ofNullable(Setting.MUTANT.value());
   }
 
+  /** Where a model named without a path is found, {@code models} unless {@link Setting#MODELS}. */
+  public static final Path MODELS_BY_DEFAULT = Path.of("models");
+
+  /** The directory models named without a path are in: {@code models/tla}, {@code models/lean}. */
+  public static Path models() {
+    return Optional.ofNullable(Setting.MODELS.value()).map(Path::of).orElse(MODELS_BY_DEFAULT);
+  }
+
   public static final String SEED = Setting.SEED.property();
   public static final String SEED_ENV = Setting.SEED.env();
   public static final String TRIES = Setting.TRIES.property();

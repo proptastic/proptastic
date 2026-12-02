@@ -41,14 +41,14 @@ jobs:
       - uses: taiki-e/install-action@68a389c788b2cd04016ce8c80ee23b80d2ab3d68 # v2.88.1
         with:
           tool: just@1.59.0
-      # The walkthrough guide's Lean model, which `lake build` checks and builds only when its
-      # sources change: a .lake restored here is one built from these sources, so the build skips
+      # The Lean models where models go, models/lean, which `lake build` checks and builds only
+      # when their sources change: a .lake restored here is one built from these sources, so the build skips
       # it (leanModel's stamp) and needs no Lean.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: lean
         with:
-          path: src/docs/lean/.lake
-          key: lean-${{ runner.os }}-${{ hashFiles('src/docs/lean/*.lean', 'src/docs/lean/lakefile.toml', 'src/docs/lean/lean-toolchain', 'src/docs/lean/lake-manifest.json') }}
+          path: models/lean/.lake
+          key: lean-${{ runner.os }}-${{ hashFiles('models/lean/**/*.lean', 'models/lean/lakefile.toml', 'models/lean/lean-toolchain', 'models/lean/lake-manifest.json') }}
       # Otherwise the Lean that lean-toolchain names, pinned by checksum: a new version there needs
       # its checksum here, from the release's assets.
       - if: steps.lean.outputs.cache-hit != 'true'
@@ -56,8 +56,8 @@ jobs:
           LEAN_VERSION: 4.36.0
           LEAN_SHA256: 2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb
         run: |
-          if [ "$(cat src/docs/lean/lean-toolchain)" != "leanprover/lean4:v$LEAN_VERSION" ]; then
-            echo "src/docs/lean/lean-toolchain isn't v$LEAN_VERSION: pin its version and checksum here" >&2
+          if [ "$(cat models/lean/lean-toolchain)" != "leanprover/lean4:v$LEAN_VERSION" ]; then
+            echo "models/lean/lean-toolchain isn't v$LEAN_VERSION: pin its version and checksum here" >&2
             exit 1
           fi
           archive="$RUNNER_TEMP/lean.tar.zst"

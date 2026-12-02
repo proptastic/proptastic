@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import io.proptastic.core.Settings;
 import io.proptastic.core.Step;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -62,6 +63,16 @@ public final class Proptastic {
   // ---- models a property follows
 
   /**
+   * A Lean model where models go, {@code models/lean}: {@code lean("Trading")} runs the program
+   * Lake built there for it, {@code trading}, its name in lower case with a hyphen between words
+   * ({@code TradingDesk} is {@code trading-desk}). {@code proptastic.models} moves the directory.
+   * Build it with {@code lake build} before the tests run.
+   */
+  public static Model lean(String name) {
+    return Model.lean(Settings.models().resolve("lean"), Model.executableFor(name));
+  }
+
+  /**
    * A Lean model, the executable Lake built in {@code project}: {@code lean(Path.of("lean"),
    * "trading-oracle")}. Build it with {@code lake build} before the tests run.
    */
@@ -75,9 +86,23 @@ public final class Proptastic {
   }
 
   /**
-   * A TLA+ spec a stateful test follows: the state graph TLC dumped with {@code -dump
-   * dot,actionlabels}, the state's variables as the spec names them, and whether a state is within
-   * the constants TLC checked. The spec must keep a history variable, {@code last}.
+   * A TLA+ spec a stateful test follows, where models go: {@code spec("Reserve", …)} reads the
+   * state graph TLC dumped with {@code -dump dot,actionlabels} from {@code models/tla/Reserve.dot},
+   * beside {@code Reserve.tla} and the {@code Reserve.cfg} TLC checked it by. Then the state's
+   * variables as the spec names them, and whether a state is within the constants TLC checked. The
+   * spec must keep a history variable, {@code last}. {@code proptastic.models} moves the directory.
+   */
+  public static <S> Spec<S> spec(
+      String name,
+      Function<S, java.util.Map<String, ?>> variables,
+      java.util.function.Predicate<S> withinConstants) {
+    var graph = Settings.models().resolve("tla").resolve(name + ".dot");
+    return Spec.read(name, graph, variables, withinConstants);
+  }
+
+  /**
+   * {@link #spec(String, Function, java.util.function.Predicate)}, its graph read from {@code
+   * graph} rather than where models go.
    */
   public static <S> Spec<S> spec(
       String name,

@@ -46,7 +46,7 @@ import org.junit.jupiter.api.io.TempDir;
  * walkthrough's TLA+ spec and Lean model with {@code \* snippet: name} and {@code -- snippet:
  * name}. {@code capture: path} is a file, named from the repository's root, that a real run wrote:
  * scripts/frameworks.sh, such as {@code sample-frameworks/junit5/gradle.txt}, or TLC, such as
- * {@code src/docs/tla/designs/lock.txt}. The block must be the file.
+ * {@code models/tla/designs/lock.txt}. The block must be the file.
  */
 class DocsTest {
   private static final Pattern BLOCK =
