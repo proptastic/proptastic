@@ -1,0 +1,26 @@
+Error: Invariant Unsettled is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ position = 80
+/\ status = (A :> "new" @@ B :> "new")
+/\ queue = <<>>
+
+State 2: <Submit line 13, col 3 to line 16, col 23 of module SingleWriter>
+/\ status = (A :> "queued" @@ B :> "new")
+/\ queue = <<A>>
+
+State 3: <Submit line 13, col 3 to line 16, col 23 of module SingleWriter>
+/\ status = (A :> "queued" @@ B :> "queued")
+/\ queue = <<A, B>>
+
+State 4: <Write line 19, col 3 to line 26, col 25 of module SingleWriter>
+/\ position = 95
+/\ status = (A :> "done" @@ B :> "queued")
+/\ queue = <<B>>
+
+State 5: <Write line 19, col 3 to line 26, col 25 of module SingleWriter>
+/\ position = 95
+/\ status = (A :> "done" @@ B :> "rejected")
+/\ queue = <<>>
+
+12 states generated, 10 distinct states found, 1 states left on queue.

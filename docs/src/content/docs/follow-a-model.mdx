@@ -223,7 +223,7 @@ If an outcome said to be unreachable comes up after all, the run fails.
 ## Follow a TLA+ spec
 
 The desk doesn't only decide; it takes steps. An order is reserved, then executed, and a worker can
-crash halfway. Bugs live in the order of those steps: two orders checked against the same position,
+die halfway. Bugs live in the order of those steps: two orders checked against the same position,
 say, before either is executed. A model of one answer can't say which orders of steps are allowed.
 A spec can.
 
@@ -231,28 +231,32 @@ A spec can.
 *state*, the values of some variables, and the *steps* that change it; that description is a
 *spec*. [TLC](https://github.com/tlaplus/tlaplus) is TLA+'s model checker: it takes every step in
 every order from the first state, and checks what the spec says must hold in each state it reaches.
-Here the spec is `Trading.tla`, and its `Reserve` step decides an order and reserves its capacity
-in one go:
+Here the spec is `Reserve.tla`, the desk's design, and its `Reserve` step decides an order and
+reserves its capacity in one go:
 
-{/* snippet: trading-reserve */}
-```tla title="Trading.tla"
-\* ---- reserve capacity, then execute: deciding and reserving is one step
-Reserve(o) == /\ Design = "reserve"
-              /\ status[o] = "new"
-              /\ IF Fits(position + reserved)
-                 THEN /\ reserved' = reserved + Quantity
-                      /\ status' = [status EXCEPT ![o] = "approved"]
-                 ELSE /\ status' = [status EXCEPT ![o] = "rejected"]
-                      /\ UNCHANGED reserved
-              /\ UNCHANGED <<position, lock, seen, version, queue>>
-              /\ last' = <<"Reserve", o>>
+{/* snippet: design-reserve */}
+```tla title="Reserve.tla"
+Reserve(o) ==
+  /\ status[o] = "new"
+  /\ IF Fits(position + reserved)
+       THEN /\ reserved' = reserved + Quantity
+            /\ status' = [status EXCEPT ![o] = "approved"]
+       ELSE /\ status' = [status EXCEPT ![o] = "rejected"]
+            /\ UNCHANGED reserved
+  /\ UNCHANGED position
+
+Execute(o) ==
+  /\ status[o] = "approved"
+  /\ position' = position + Quantity
+  /\ reserved' = reserved - Quantity
+  /\ status' = [status EXCEPT ![o] = "done"]
 ```
 
 TLC can also write down every state it reached and every step between them, the spec's *state
 graph*. `spec(…)` reads that graph, and a [stateful test](/stateful-testing/) `.follows` it: after
 every step the code takes, the step must be one the spec allows from the state before it.
 
-The desk, in Java:
+The desk, in Java. A reservation is a lease, timed by the clock the desk is given:
 
 {/* snippet: desk */}
 ```java
@@ -266,17 +270,19 @@ public boolean canExecute(long held, long amount) {
 
 /** What an order is checked beside: the position and every reservation. */
 protected long held() {
-  return position + reserved;
+  return position + reserved();
 }
 
 /**
- * Decides a new order and reserves its quantity if it fits: one step,
- * so no order slips by.
+ * Decides a new order and, if it fits, reserves its quantity for one
+ * lease: one step, so no order slips by.
  */
 public synchronized void reserve(String order) {
   if (status(order) == Status.NEW) {
     var fits = canExecute(held(), quantity);
-    reserved += fits ? quantity : 0;
+    if (fits) {
+      leases.put(order, clock.instant().plus(LEASE));
+    }
     statuses.put(order, fits ? Status.APPROVED : Status.REJECTED);
   }
 }
@@ -285,71 +291,119 @@ public synchronized void reserve(String order) {
 public synchronized void execute(String order) {
   if (status(order) == Status.APPROVED) {
     position += quantity;
-    reserved -= quantity;
+    leases.remove(order);
     statuses.put(order, Status.DONE);
   }
 }
 
-/**
- * The worker handling an approved order stopped, still holding its
- * reservation.
- */
-public synchronized void crash(String order) {
-  if (status(order) == Status.APPROVED) {
-    statuses.put(order, Status.CRASHED);
+/** What's reserved: the quantity of every lease still running. */
+public synchronized long reserved() {
+  var running = leases.keySet().stream().filter(order -> !ranOut(order));
+  return quantity * running.count();
+}
+
+/** An approved order whose lease ran out is expired: it can't execute. */
+public synchronized Status status(String order) {
+  var status = statuses.getOrDefault(order, Status.NEW);
+  return status == Status.APPROVED && ranOut(order) ? Status.EXPIRED : status;
+}
+
+private boolean ranOut(String order) {
+  var ends = leases.get(order);
+  return ends != null && !clock.instant().isBefore(ends);
+}
+```
+
+The spec has two steps the desk has no code for: `Crash`, a worker dying while it holds a
+reservation, and `Expire`, time passing until that reservation runs out. They're what the world
+does to the desk, so the test takes them on a world around it, `TradingFloor`, which holds the
+desk, the workers that died and a clock the test moves on:
+
+{/* snippet: trading-floor */}
+```java
+/** A worker places an order: the desk reserves it, or rejects it. */
+void reserve(String order) {
+  desk.reserve(order);
+}
+
+/** The worker executes its order. */
+void execute(String order) {
+  if (!abandoned.contains(order)) {
+    desk.execute(order);
   }
 }
 
-/** A crashed order's lease ran out: its capacity returns. */
-public synchronized void expire(String order) {
-  if (status(order) == Status.CRASHED) {
-    reserved -= quantity;
-    statuses.put(order, Status.EXPIRED);
+/**
+ * The worker holding an approved order dies: nothing calls the desk
+ * for that order again.
+ */
+void abandon(String order) {
+  if (desk.status(order) == Status.APPROVED) {
+    abandoned.add(order);
+  }
+}
+
+/** Time passes until a dead worker's lease has run out. */
+void waitOutLease(String order) {
+  if (abandoned.contains(order) && desk.status(order) == Status.APPROVED) {
+    clock.advance(ReservationDesk.LEASE);
   }
 }
 ```
 
-`spec(…)` takes the graph, the desk's state named as the spec names it, and whether a state is
-within the constants TLC checked (here every state is). The steps are the desk's methods, on any of
-three orders:
+A step is matched to the spec's action of the same name, capitalized, so each step is named for
+the action it is:
+
+| Test step | What happens | Spec action |
+|---|---|---|
+| `reserve` | a worker places an order: `desk.reserve(o)` | `Reserve(o)` |
+| `execute` | the worker executes it: `desk.execute(o)` | `Execute(o)` |
+| `crash` | the worker dies: nothing calls the desk for `o` again | `Crash(o)` |
+| `expire` | time passes, until a dead worker's lease has run out | `Expire(o)` |
+
+`spec(…)` takes the graph, the state named as the spec names it, and whether a state is within the
+constants TLC checked (here every state is):
 
 {/* snippet: spec-trading */}
 ```java
 private static final List<String> ORDERS = List.of("A", "B", "C");
 
 /**
- * Spec Trading, as TLC checked it with three orders: the desk's state
+ * Spec Reserve, as TLC checked it with three orders: the floor's state
  * named as the spec names it.
  */
-static Spec<ReservationDesk> trading() {
+static Spec<TradingFloor> reserveSpec() {
   return spec(
-      "Trading",
-      Path.of("src/docs/tla/trading.dot"),
-      desk ->
+      "Reserve",
+      Path.of("src/docs/tla/reserve.dot"),
+      floor ->
           Map.of(
-              "position", desk.position(),
-              "reserved", desk.reserved(),
-              "status", statuses(desk)),
-      desk -> true);
+              "position", floor.desk().position(),
+              "reserved", floor.desk().reserved(),
+              "status", statuses(floor)),
+      floor -> true);
 }
 
-/** Each order's status, as the spec spells it: {@code A :> "approved"}. */
-static Map<String, String> statuses(ReservationDesk desk) {
+/** Each order's status, as the spec spells it: {@code A :> "crashed"}. */
+static Map<String, String> statuses(TradingFloor floor) {
   var statuses = new LinkedHashMap<String, String>();
   for (var order : ORDERS) {
-    statuses.put(order, desk.status(order).label());
+    statuses.put(order, floor.status(order));
   }
   return statuses;
 }
 
-/** The desk's steps, on any of the three orders. */
-static Steps<ReservationDesk> theDesk(Supplier<ReservationDesk> desk) {
+/**
+ * What the world does to a desk, on any of the three orders: each step
+ * named for the spec's action it is.
+ */
+static Steps<TradingFloor> theDesk(Desks desks) {
   var orders = elements(ORDERS);
-  return steps(desk)
-      .step("reserve", orders, ReservationDesk::reserve)
-      .step("execute", orders, ReservationDesk::execute)
-      .step("crash", orders, ReservationDesk::crash)
-      .step("expire", orders, ReservationDesk::expire);
+  return steps(() -> new TradingFloor(desks))
+      .step("reserve", orders, TradingFloor::reserve)
+      .step("execute", orders, TradingFloor::execute)
+      .step("crash", orders, TradingFloor::abandon)
+      .step("expire", orders, TradingFloor::waitOutLease);
 }
 ```
 
@@ -357,13 +411,14 @@ static Steps<ReservationDesk> theDesk(Supplier<ReservationDesk> desk) {
 ```java
 @Test
 void theDeskFollowsTheSpec() {
-  forAll(theDesk(() -> new ReservationDesk(80, 15, 100))).follows(trading());
+  var steps = theDesk(clock -> new ReservationDesk(80, 15, 100, clock));
+  forAll(steps).follows(reserveSpec());
 }
 ```
 
 {/* passes: spec.DeskFollowsTheSpecTest#theDeskFollowsTheSpec */}
 ```text
-followed spec Trading on 100 runs (TLC: 154 states, 50 of 204 edges reached) · actions Reserve 121 · Execute 18 · Crash 17 · Expire 6 · left the model 0%
+followed spec Reserve on 100 runs (TLC: 154 states, 50 of 204 edges reached) · actions Reserve 121 · Execute 18 · Crash 17 · Expire 6 · left the model 0%
 ```
 
 Every action of the spec must come up, or the pass fails, as every outcome of a model must. A state
@@ -381,8 +436,8 @@ A desk whose check forgets what's already reserved approves two orders against t
  * can pass it at once.
  */
 final class RaceDesk extends ReservationDesk {
-  RaceDesk(long start, long quantity, long limit) {
-    super(start, quantity, limit);
+  RaceDesk(long start, long quantity, long limit, InstantSource clock) {
+    super(start, quantity, limit, clock);
   }
 
   @Override
@@ -397,13 +452,14 @@ final class RaceDesk extends ReservationDesk {
 @Test
 @Tag("failing")
 void aCheckThenExecuteDeskDoesnt() {
-  forAll(theDesk(() -> new RaceDesk(80, 15, 100))).follows(trading());
+  var steps = theDesk(clock -> new RaceDesk(80, 15, 100, clock));
+  forAll(steps).follows(reserveSpec());
 }
 ```
 
 {/* output: spec.DeskFollowsTheSpecTest#aCheckThenExecuteDeskDoesnt */}
 ```text
-step 2 is not one spec Trading allows: reserve("B")
+step 2 is not one spec Reserve allows: reserve("B")
   allowed position = 80, reserved = 15, status = {A=approved, B=rejected, C=new}
   did     position = 80, reserved = 30, status = {A=approved, B=approved, C=new}
 
@@ -425,17 +481,24 @@ and reserved 30. proptastic shrank the run to the two steps that show it.
 Every TLA+ spec allows a step that changes nothing, a *stutter*, so that it can sit inside a larger
 system that takes steps of its own. That breaks a naive check. Suppose the desk's `execute` silently
 did nothing: the state after it equals the state before, which is a stutter, which the spec allows.
-A dropped step would look exactly like a correct refusal.
+A dropped step would look exactly like a correct refusal. And TLC's graph labels an edge with the
+action's name only, never its arguments, so `Reserve("A")` and `Reserve("B")` can't be told apart
+where they reach the same state.
 
-So `spec(…)` needs a *history variable*, `last`, that every action sets to its own name and
-arguments, as `Reserve` does above with `last' = <<"Reserve", o>>`. Now each action that can be
-taken makes a state of its own, and `Reserve("A")` and `Reserve("B")` reach different states even
-when they'd otherwise change the same things. A step that changes nothing passes only where the
-spec has no such step for those arguments. A spec without `last` is refused, saying why.
+So the graph needs a *history variable*, `last`, that every action sets to its own name and
+arguments: `last' = <<"Reserve", o>>`. Then each action that can be taken makes a state of its own,
+and a step that changes nothing passes only where the spec has no such step for those arguments.
+
+You don't write it. `io.proptastic.tla.Followed` writes a module that extends your spec, declares
+`last` and records it in each action of `Next`, and you run TLC on that module instead: `Followed
+Reserve.tla follows.cfg build/tlc` writes `ReserveFollowed.tla` and its config. Your spec stays as
+you designed it. Its `Next` must be actions joined by `\/`, each perhaps under `\E`, as here; a
+`Next` of any other shape is refused, saying where, and then you add `last` to the spec yourself,
+which `spec(…)` reads the same way. A graph without `last` is refused.
 
 Adding a history variable doesn't change what a spec allows: Lamport and Merz show it in
 [Auxiliary Variables in TLA+](https://arxiv.org/abs/1703.05121). Quint, another TLA language, adds
 the same thing itself for model-based testing: `quint run --mbt` records
 [`mbt::actionTaken` and `mbt::nondetPicks`](https://quint.sh/docs/model-based-testing) in every
-state. The cost is a line in each action, and a bigger state graph: up to one copy of each state
-for every action and argument that reaches it.
+state. The cost is a bigger state graph: up to one copy of each state for every action and argument
+that reaches it.
