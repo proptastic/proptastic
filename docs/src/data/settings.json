@@ -78,6 +78,13 @@
     "default" : "off",
     "meaning" : "Whether a passing property prints what `classify` counted. A failure always prints it."
   }, {
+    "property" : "proptastic.color",
+    "env" : "PROPTASTIC_COLOR",
+    "group" : "OUTPUT",
+    "takes" : "`auto`, `always` or `never`",
+    "default" : "`auto`",
+    "meaning" : "Whether what proptastic prints is in colour. `auto` colours it where colour is rendered and kept out of files: the test's own terminal and IntelliJ IDEA's test runner, and anywhere `FORCE_COLOR` is set. Never with `NO_COLOR` set or `TERM=dumb`, nor for an agent or mutastic. Gradle and Maven write a test's output into their reports too, where colour shows as `?[1;31m`, so `auto` leaves them plain: `always` colours their console, and their reports with it."
+  }, {
     "property" : "proptastic.agent",
     "env" : "PROPTASTIC_AGENT",
     "group" : "OUTPUT",
