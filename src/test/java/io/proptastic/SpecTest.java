@@ -99,9 +99,10 @@ class SpecTest {
                     .follows(spec));
     assertTrue(
         said.matches(
-            "(?s)followed spec Counter on 100 runs \\(TLC: 4 states, \\d of 3 edges reached\\) · actions"
-                + " Inc \\d+ · Reset unreachable \\(no step resets the counter\\) · left the model"
-                + " \\d+%.*"),
+            "(?s)followed spec Counter graph sha256:[0-9a-f]{8} on 100 runs \\(TLC: 4 states, \\d"
+                + " of 3 edges reached\\) · actions Inc \\d+ · Reset unreachable \\(no step resets"
+                + " the counter\\) · left the model \\d+%\n  how sure: 0 of 100 runs failed, so"
+                + " under 3% of runs drawn this way fail it \\(95% confidence\\)\n.*"),
         said);
   }
 
@@ -114,8 +115,10 @@ class SpecTest {
     assertTrue(
         failure
             .getMessage()
-            .startsWith(
-                "step 1 is not one spec Counter allows: inc()\n  allowed x = 1\n  did     x = 0"),
+            .matches(
+                "(?s)does not follow spec Counter graph sha256:[0-9a-f]{8} \\(TLA\\+\\)\nstep 1 is"
+                    + " not one spec Counter allows: inc\\(\\)\n  allowed x = 1\n  did     x = 0\n"
+                    + ".*"),
         failure.getMessage());
   }
 
@@ -182,7 +185,7 @@ class SpecTest {
                     .unreachable("Reset", "no step here resets")
                     .follows(followed));
     assertTrue(
-        dropped.getMessage().startsWith("step 1 is not one spec Counter allows: inc()"),
+        dropped.getMessage().contains("\nstep 1 is not one spec Counter allows: inc()"),
         dropped.getMessage());
   }
 
@@ -200,7 +203,7 @@ class SpecTest {
                   forAll(raising(counter -> counter.value++))
                       .unreachable("Reset", "no step here resets")
                       .follows(named));
-      assertTrue(printed.startsWith("followed spec Counter on 100 runs"), printed);
+      assertTrue(printed.startsWith("followed spec Counter graph sha256:"), printed);
     } finally {
       System.clearProperty(Setting.MODELS.property());
     }

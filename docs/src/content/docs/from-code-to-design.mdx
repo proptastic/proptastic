@@ -267,7 +267,8 @@ spec allows. Following a spec checks that code and spec agree, not that either i
 
 {/* passes: inherited.InheritedDeskTest#theDeskFollowsTheSpecBackedOutOfIt */}
 ```text
-followed spec CheckThenExecute on 100 runs (TLC: 67 states, 64 of 87 edges reached) · actions Check 167 · Execute 73 · left the model 0%
+followed spec CheckThenExecute sha256:001e2d5e on 100 runs (TLC: 67 states, 64 of 87 edges reached) · actions Check 167 · Execute 73 · left the model 0%
+  how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
 ```
 
 The line says what was covered: how many of TLC's states and edges the runs reached, and how often
@@ -443,6 +444,7 @@ void theInheritedDeskDoesntFollowTheDesign() {
 
 {/* output: inherited.InheritedDeskTest#theInheritedDeskDoesntFollowTheDesign */}
 ```text
+does not follow spec Reserve sha256:a125e337 (TLA+)
 step 2 is not one spec Reserve allows: reserve("B")
   allowed position = 80, reserved = 15, status = {A=approved, B=rejected, C=new}
   did     position = 80, reserved = 30, status = {A=approved, B=approved, C=new}
@@ -542,7 +544,8 @@ void theDeskFollowsTheSpec() {
 
 {/* passes: spec.DeskFollowsTheSpecTest#theDeskFollowsTheSpec */}
 ```text
-followed spec Reserve on 100 runs (TLC: 154 states, 50 of 204 edges reached) · actions Reserve 121 · Execute 18 · Crash 17 · Expire 6 · left the model 0%
+followed spec Reserve sha256:a125e337 on 100 runs (TLC: 154 states, 50 of 204 edges reached) · actions Reserve 121 · Execute 18 · Crash 17 · Expire 6 · left the model 0%
+  how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
 ```
 
 It passes, and every action of the spec came up: a run fails when one never does, so a pass has
@@ -566,7 +569,8 @@ void theFixKeepsTheRaceOut() {
 
 {/* passes: spec.KeepTheFixTest#theFixKeepsTheRaceOut */}
 ```text
-followed spec Reserve on 101 runs (TLC: 154 states, 47 of 204 edges reached) · actions Reserve 104 · Execute 12 · Crash 17 · Expire 8 · left the model 0%
+followed spec Reserve sha256:a125e337 on 101 runs (TLC: 154 states, 47 of 204 edges reached) · actions Reserve 104 · Execute 12 · Crash 17 · Expire 8 · left the model 0%
+  how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
 ```
 
 The example is the first of the 101 runs, on every build, whatever the seed: the race that was

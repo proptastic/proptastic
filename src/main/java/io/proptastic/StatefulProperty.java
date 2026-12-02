@@ -31,9 +31,9 @@ public final class StatefulProperty<S> extends PropertyChain<StatefulProperty<S>
   public void follows(Spec<S> spec) {
     var following = spec.following(unreachable());
     Property1.Check<Script.Run> run = script::play;
-    run(run, values -> script.play((Script.Run) values[0], following));
+    int passed = run(run, values -> script.play((Script.Run) values[0], following));
     following.floor();
-    System.out.println(following.claim());
+    System.out.println(following.claim(passed));
   }
 
   /** Runs it now: throws with the shrunk steps if an invariant breaks or a step fails. */

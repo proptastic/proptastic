@@ -771,7 +771,8 @@ It passes, and says what it covered:
 
 {/* passes: spec.DeskFollowsTheSpecTest#theDeskFollowsTheSpec */}
 ```text
-followed spec Reserve on 100 runs (TLC: 154 states, 50 of 204 edges reached) · actions Reserve 121 · Execute 18 · Crash 17 · Expire 6 · left the model 0%
+followed spec Reserve sha256:a125e337 on 100 runs (TLC: 154 states, 50 of 204 edges reached) · actions Reserve 121 · Execute 18 · Crash 17 · Expire 6 · left the model 0%
+  how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
 ```
 
 To check a step, proptastic needs to know which step each edge of TLC's graph is, and for which
@@ -815,6 +816,7 @@ void aCheckThenExecuteDeskDoesnt() {
 
 {/* output: spec.DeskFollowsTheSpecTest#aCheckThenExecuteDeskDoesnt */}
 ```text
+does not follow spec Reserve sha256:a125e337 (TLA+)
 step 2 is not one spec Reserve allows: reserve("B")
   allowed position = 80, reserved = 15, status = {A=approved, B=rejected, C=new}
   did     position = 80, reserved = 30, status = {A=approved, B=approved, C=new}
@@ -932,7 +934,8 @@ It passes, naming the theorems the model proved and how often each outcome came 
 
 {/* passes: walkthrough.ReserveFollowsTheModelTest#theDeskFollowsTheModel */}
 ```text
-followed model Trading.reserve on 100 tries (Lean; proved reserve_keeps_within, reserve_rejects_only_breaches) · outcomes fits 42 · fills 17 · breach 41
+followed model Trading.reserve 0.1.0 on 100 tries (Lean; proved reserve_keeps_within, reserve_rejects_only_breaches) · outcomes fits 42 · fills 17 · breach 41
+  how sure: 0 of 100 tries failed, so under 3% of inputs drawn this way fail it (95% confidence)
 ```
 
 A run fails unless every outcome came up at least once, so a pass has tried each case the model
@@ -967,6 +970,7 @@ void anOffByOneDeskDoesnt() {
 
 {/* output: walkthrough.ReserveFollowsTheModelTest#anOffByOneDeskDoesnt */}
 ```text
+does not follow model Trading.reserve 0.1.0 (Lean)
 model Trading.reserve said true, code said false (outcome fills)
 
 anOffByOneDeskDoesnt failed after 1 try (seed 0x5eed)

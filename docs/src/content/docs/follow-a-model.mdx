@@ -175,6 +175,7 @@ static boolean approves(Order order) {
 
 {/* output: follows.DeskFollowsTheModelTest#theDeskFollowsTheModel */}
 ```text
+does not follow model Desk.canExecute (command)
 model Desk.canExecute said true, code said false (outcome fits)
 
 theDeskFollowsTheModel failed after 5 tries (seed 0x5eed)
@@ -183,8 +184,9 @@ theDeskFollowsTheModel failed after 5 tries (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DeskFollowsTheModelTest.theDeskFollowsTheModel'
 ```
 
-The model said the order fits; the desk said it doesn't. proptastic shrank the order to the
-smallest that shows it: nothing held, an order of 1, a limit of 1. The comment after it names the
+The first line is the verdict: the desk does not follow the model, named as the model names
+itself, and run as a command. The second says where: the model said the order fits, and the desk
+said it doesn't. proptastic shrank the order to the smallest that shows it: nothing held, an order of 1, a limit of 1. The comment after it names the
 record's components, so you needn't count; the line is still Java to paste.
 
 ## Every outcome, or why not
@@ -211,14 +213,41 @@ void smallOrdersAllFit() {
 }
 ```
 
-A pass prints what it followed, how many tries each outcome got, and why one was left out:
+A pass prints what it followed, how many tries each outcome got, why one was left out, and how sure
+it is:
 
 {/* passes: follows.DeskFollowsTheModelTest#smallOrdersAllFit */}
 ```text
 followed model Desk.canExecute on 100 tries (command) · outcomes fits 100 · breach unreachable (these orders are all far below the limit)
+  how sure: 0 of 100 tries failed, so under 3% of inputs drawn this way fail it (95% confidence)
 ```
 
 If an outcome said to be unreachable comes up after all, the run fails.
+
+### What a pass is sure of
+
+A pass can't say the code is right: it tried 100 orders, not every order. What it can say is how
+rare a failure could still be among orders drawn the way these were. When none of `n` independent
+draws fails, the share that would fail is, at 95% confidence, below `1 - 0.05^(1/n)`, which is
+about `3/n`. Medicine calls that the *rule of three*, for a trial in which nothing went wrong
+([Hanley and Lippman-Hand, 1983](https://jamanetwork.com/journals/jama/article-abstract/389714)).
+100 tries put the share under 3%; 1,000 put it under 0.3%. Only the random tries count: an
+`.example(…)` or a corpus entry was chosen, not drawn.
+
+The bound is about the draws, and nothing else, which is why the line says *drawn this way*. The
+orders your desk meets in use aren't drawn from these domains, and a bug that only they reach is
+outside it. Random testing's own theory says as much: a bound like this carries over to real use
+only as far as the inputs are drawn as real use would draw them (Richard Hamlet, *Random
+Testing*, 1994). So read the two lines together. The
+counts say every outcome came up, so no case went untried; the bound says how rare a failure could
+still be among the inputs drawn. Widen the domains, or draw more tries, to say more.
+
+The model's version is in the line too, when it has one. A model run with `command(…)` can give its
+own, `"version": "1.4.0"` in its first line. A Lean model's is its Lake package's `version`, or a
+hash of its sources when it has none. A TLA+ spec's is a hash of the spec, the modules beside it
+that it extends, and its config, or a `\* version: 1.4.0` comment in it. A pass or a failure then
+says which model it was about, so a result kept from an old run can't be mistaken for one about
+the model as it is now.
 
 ## Follow a TLA+ spec
 
@@ -418,10 +447,14 @@ void theDeskFollowsTheSpec() {
 
 {/* passes: spec.DeskFollowsTheSpecTest#theDeskFollowsTheSpec */}
 ```text
-followed spec Reserve on 100 runs (TLC: 154 states, 50 of 204 edges reached) · actions Reserve 121 · Execute 18 · Crash 17 · Expire 6 · left the model 0%
+followed spec Reserve sha256:a125e337 on 100 runs (TLC: 154 states, 50 of 204 edges reached) · actions Reserve 121 · Execute 18 · Crash 17 · Expire 6 · left the model 0%
+  how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
 ```
 
-Every action of the spec must come up, or the pass fails, as every outcome of a model must. A state
+The spec is named with its version, `sha256:` and the start of a hash of `Reserve.tla`, the
+`Desk.tla` it extends and `Reserve.cfg`, so an edit to any of them shows. The bound is over runs
+now, each a sequence of steps drawn whole. Every action of the spec must come up, or the pass
+fails, as every outcome of a model must. A state
 outside the constants is counted as having *left the model*, not failed, and the pass says what
 share did.
 
@@ -459,6 +492,7 @@ void aCheckThenExecuteDeskDoesnt() {
 
 {/* output: spec.DeskFollowsTheSpecTest#aCheckThenExecuteDeskDoesnt */}
 ```text
+does not follow spec Reserve sha256:a125e337 (TLA+)
 step 2 is not one spec Reserve allows: reserve("B")
   allowed position = 80, reserved = 15, status = {A=approved, B=rejected, C=new}
   did     position = 80, reserved = 30, status = {A=approved, B=approved, C=new}
