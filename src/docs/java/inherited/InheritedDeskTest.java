@@ -8,7 +8,6 @@ import static io.proptastic.Proptastic.steps;
 import inherited.TradingDesk.Status;
 import io.proptastic.Spec;
 import io.proptastic.Steps;
-import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,7 +31,6 @@ class InheritedDeskTest {
   static Spec<TradingDesk> checkThenExecute() {
     return spec(
         "CheckThenExecute",
-        Path.of("src/docs/tla/check-then-execute.dot"),
         desk -> Map.of("position", desk.position(), "status", statuses(desk)),
         desk -> true);
   }
@@ -67,7 +65,6 @@ class InheritedDeskTest {
   static Spec<TradingDesk> reserveSpec() {
     return spec(
         "Reserve",
-        Path.of("src/docs/tla/reserve.dot"),
         desk ->
             Map.of(
                 "position", desk.position(),

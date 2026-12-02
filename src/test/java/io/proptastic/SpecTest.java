@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.proptastic.core.PropertyFailure;
+import io.proptastic.core.Setting;
 import io.proptastic.core.Settings;
 import io.proptastic.core.TlaValue;
 import java.io.ByteArrayOutputStream;
@@ -183,6 +184,38 @@ class SpecTest {
     assertTrue(
         dropped.getMessage().startsWith("step 1 is not one spec Counter allows: inc()"),
         dropped.getMessage());
+  }
+
+  @Test
+  void aSpecNamedWithoutAPathIsReadFromWhereModelsGo() throws IOException {
+    var tla = Files.createDirectories(dir.resolve("models/tla"));
+    Files.move(graph(true), tla.resolve("Counter.dot"));
+    System.setProperty(Setting.MODELS.property(), dir.resolve("models").toString());
+    try {
+      Spec<Counter> named =
+          spec("Counter", counter -> Map.of("x", counter.value), counter -> counter.value <= 2);
+      var printed =
+          printed(
+              () ->
+                  forAll(raising(counter -> counter.value++))
+                      .unreachable("Reset", "no step here resets")
+                      .follows(named));
+      assertTrue(printed.startsWith("followed spec Counter on 100 runs"), printed);
+    } finally {
+      System.clearProperty(Setting.MODELS.property());
+    }
+  }
+
+  @Test
+  void byDefaultSpecsAreInModelsTla() {
+    var missing =
+        assertThrows(
+            java.io.UncheckedIOException.class,
+            () ->
+                spec("Nowhere", (Counter counter) -> Map.of("x", counter.value), counter -> true));
+    assertTrue(
+        missing.getMessage().contains(Path.of("models", "tla", "Nowhere.dot").toString()),
+        missing.getMessage());
   }
 
   @Test

@@ -217,11 +217,11 @@ val docsTest by tasks.registering(Test::class) {
     inputs.dir("src/docs/java").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("docs.dir", file("docs/src/content/docs").path)
     systemProperty("docs.source", file("src/docs/java").path)
-    // The TLA+ spec and the Lean model the walkthrough shows, its graph and the verdicts TLC found.
+    // The TLA+ specs and the Lean model the guides show, the graphs and the verdicts TLC found.
     inputs
-        .files(fileTree("src/docs/tla"), fileTree("src/docs/lean") { exclude(".lake/**") })
+        .files(fileTree("models") { exclude("lean/.lake/**") })
         .withPathSensitivity(PathSensitivity.RELATIVE)
-    systemProperty("docs.models", file("src/docs").path)
+    systemProperty("docs.models", file("models").path)
     // A capture is a file a real run wrote, named from the repository's root.
     systemProperty("docs.root", projectDir.path)
     // Failures stack at 80 columns, as narrow as a page's code column allows, so fewer wrap.
@@ -360,17 +360,20 @@ val fetchTlaTools by tasks.registering {
     }
 }
 
-// The specs the docs' stateful tests follow, each with the config TLC checks it by and the state
-// graph it dumps: Reserve.tla, the design the guides build, and CheckThenExecute.tla, the spec
-// "From code to design" backs out of the code it inherits.
+// Where models go, as `spec("Reserve", …)` and `lean("Trading")` look for them: TLA+ specs in
+// models/tla, a Lake project in models/lean. A spec with a config of its own name beside it,
+// Reserve.tla and Reserve.cfg, is one a stateful test follows: TLC checks it by that config and
+// dumps its state graph, Reserve.dot, which the test reads. Nothing here names a model, so one
+// added there is checked with no change to the build.
+val tlaModels = layout.projectDirectory.dir("models/tla")
 val followedSpecs =
-    mapOf(
-        "Reserve" to ("follows.cfg" to "reserve"),
-        "CheckThenExecute" to ("follows-check-then-execute.cfg" to "check-then-execute"),
-    )
+    tlaModels.asFile
+        .listFiles { file -> file.extension == "cfg" }
+        .orEmpty()
+        .map { it.nameWithoutExtension }
+        .filter { tlaModels.file("$it.tla").asFile.exists() }
+        .sorted()
 
-// The module TLC checks for a stateful test to follow: the spec, with the history variable `last`
-// proptastic adds (io.proptastic.tla.Followed), so the spec is written for its design alone.
 val followedSpec by tasks.registering {
     description = "Writes each docs spec with the history variable a stateful test follows it by."
     group = "verification"
@@ -387,17 +390,16 @@ val tlcCheck by tasks.registering {
 }
 tasks.check { dependsOn(tlcCheck) }
 
-followedSpecs.forEach { (module, configAndGraph) ->
-    val (config, graph) = configAndGraph
+followedSpecs.forEach { module ->
     val followed = layout.buildDirectory.dir("tlc-followed/$module")
     val written =
         tasks.register<JavaExec>("followedSpec$module") {
             description = "Writes $module.tla with the history variable a stateful test follows it by."
-            inputs.files(fileTree("src/docs/tla") { include("*.tla", config) })
+            inputs.files(fileTree(tlaModels) { include("*.tla", "$module.cfg") })
             outputs.dir(followed)
             classpath(sourceSets.main.map { it.runtimeClasspath })
             mainClass.set("io.proptastic.tla.Followed")
-            args("src/docs/tla/$module.tla", "src/docs/tla/$config", followed.get().asFile.path)
+            args("models/tla/$module.tla", "models/tla/$module.cfg", followed.get().asFile.path)
         }
     followedSpec { dependsOn(written) }
     val out = layout.buildDirectory.dir("tlc/$module")
@@ -410,7 +412,7 @@ followedSpecs.forEach { (module, configAndGraph) ->
             classpath(tlaTools)
             mainClass.set("tlc2.TLC")
             // The module EXTENDS the spec, which TLC finds on its library path.
-            jvmArgs("-DTLA-Library=" + file("src/docs/tla").path)
+            jvmArgs("-DTLA-Library=" + tlaModels.asFile.path)
             workingDir = followed.get().asFile
             args(
                 "-deadlock",
@@ -429,7 +431,7 @@ followedSpecs.forEach { (module, configAndGraph) ->
                 "dot,actionlabels",
                 out
                     .get()
-                    .file(graph)
+                    .file(module)
                     .asFile.path,
                 "${module}Followed",
             )
@@ -437,22 +439,22 @@ followedSpecs.forEach { (module, configAndGraph) ->
     tlc { dependsOn(checked) }
     val compared =
         tasks.register("tlcCheck$module") {
-            description = "Fails when src/docs/tla/$graph.dot isn't the graph TLC dumps."
+            description = "Fails when models/tla/$module.dot isn't the graph TLC dumps."
             dependsOn(checked)
-            val dumped = out.map { it.file("$graph.dot") }
-            val committed = file("src/docs/tla/$graph.dot")
+            val dumped = out.map { it.file("$module.dot") }
+            val committed = file("models/tla/$module.dot")
             inputs.files(dumped, committed)
             doLast {
                 val lines = { path: File -> path.readLines().sorted() }
                 check(lines(dumped.get().asFile) == lines(committed)) {
-                    "src/docs/tla/$graph.dot isn't what TLC dumps: copy build/tlc/$module/$graph.dot over it"
+                    "models/tla/$module.dot isn't what TLC dumps: copy build/tlc/$module/$module.dot over it"
                 }
             }
         }
     tlcCheck { dependsOn(compared) }
 }
 
-// The designs the walkthrough guide compares, each a config of the same spec (src/docs/tla/designs):
+// The designs the walkthrough guide compares, each a config of the same spec (models/tla/designs):
 // TLC checks each, and keeps what it found without its timings, the verdict and, when a check
 // fails, the steps that break it. Gradle runs it only when the spec or a config changes, and
 // `check` fails when the verdicts the page shows aren't what TLC finds.
@@ -555,8 +557,8 @@ val tlcDesigns by tasks.registering(TlcDesigns::class) {
     description = "Model-checks each design the walkthrough compares, keeping what TLC found."
     group = "verification"
     dependsOn(fetchTlaTools)
-    specs = layout.projectDirectory.dir("src/docs/tla")
-    configs.from(fileTree("src/docs/tla/designs") { include("*.cfg") })
+    specs = tlaModels
+    configs.from(fileTree("models/tla/designs") { include("*.cfg") })
     tools.from(tlaTools)
     verdicts = layout.buildDirectory.dir("tlc-designs")
 }
@@ -565,7 +567,7 @@ val tlcDesignsCheck by tasks.registering {
     description = "Fails when the verdicts the walkthrough shows aren't what TLC finds."
     group = "verification"
     val found = tlcDesigns.flatMap { it.verdicts }
-    val shown = fileTree("src/docs/tla/designs") { include("*.txt") }
+    val shown = fileTree("models/tla/designs") { include("*.txt") }
     inputs.dir(found)
     inputs.files(shown)
     doLast {
@@ -577,20 +579,20 @@ val tlcDesignsCheck by tasks.registering {
                 .associate { it.name to it.readText() }
         }
         val tlc = text(found.get().asFile)
-        val page = text(file("src/docs/tla/designs"))
+        val page = text(file("models/tla/designs"))
         val differ = (tlc.keys + page.keys).filter { tlc[it] != page[it] }.sorted()
         check(differ.isEmpty()) {
-            "src/docs/tla/designs/ isn't what TLC finds for $differ: copy build/tlc-designs/*.txt over it, " +
+            "models/tla/designs/ isn't what TLC finds for $differ: copy build/tlc-designs/*.txt over it, " +
                 "and read the diff"
         }
     }
 }
 tasks.check { dependsOn(tlcDesignsCheck) }
 
-// Lean, pinned by src/docs/lean/lean-toolchain: `lake build` checks the walkthrough's proofs and
-// builds the model its property follows (lean(…)). It runs only when the Lean sources change. A
-// stamp in the build holds their hash, so a build whose .lake was restored from a cache, as CI's
-// is, skips it too, and needs no Lean.
+// Lean, pinned by models/lean/lean-toolchain: `lake build` checks the walkthrough's proofs and
+// builds the model its property follows (lean("Trading")). It runs only when the Lean sources
+// change. A stamp in the build holds their hash, so a build whose .lake was restored from a cache,
+// as CI's is, skips it too, and needs no Lean.
 abstract class LakeBuild
     @Inject
     constructor(
@@ -603,8 +605,9 @@ abstract class LakeBuild
         @get:Internal
         abstract val lakeProject: DirectoryProperty
 
-        @get:OutputFile
-        abstract val executable: RegularFileProperty
+        /** Every program the project builds, each a model `lean(…)` runs by its name. */
+        @get:OutputDirectory
+        abstract val programs: DirectoryProperty
 
         @get:OutputFile
         abstract val stamp: RegularFileProperty
@@ -619,7 +622,14 @@ abstract class LakeBuild
             }
             val hash = digest.digest().joinToString("") { "%02x".format(it) }
             val built = stamp.get().asFile
-            if (executable.get().asFile.exists() && built.exists() && built.readText() == hash) {
+            val any =
+                programs
+                    .get()
+                    .asFile
+                    .listFiles()
+                    .orEmpty()
+                    .isNotEmpty()
+            if (any && built.exists() && built.readText() == hash) {
                 logger.lifecycle("The Lean model is built from these sources already.")
                 return
             }
@@ -637,21 +647,27 @@ abstract class LakeBuild
             return (path + elan).map { File(it, "lake") }.firstOrNull { it.canExecute() }?.path
                 ?: throw GradleException(
                     "Lean's lake isn't on the PATH: install elan (https://lean-lang.org/install), " +
-                        "which installs the Lean that src/docs/lean/lean-toolchain names",
+                        "which installs the Lean that models/lean/lean-toolchain names",
                 )
         }
     }
 
-val leanModel by tasks.registering(LakeBuild::class) {
-    description = "Checks the walkthrough's Lean proofs and builds the model its property follows."
-    group = "verification"
-    lakeProject = layout.projectDirectory.dir("src/docs/lean")
-    sources.from(
-        fileTree("src/docs/lean") {
-            include("*.lean", "lakefile.toml", "lean-toolchain", "lake-manifest.json")
-        },
-    )
-    executable = layout.projectDirectory.file("src/docs/lean/.lake/build/bin/trading-model")
-    stamp = layout.projectDirectory.file("src/docs/lean/.lake/build/sources.sha256")
+// The Lake project where models go, if there is one: nothing names its programs.
+val leanModels = layout.projectDirectory.dir("models/lean")
+val lakefiles = listOf("lakefile.toml", "lakefile.lean")
+if (lakefiles.any { leanModels.file(it).asFile.exists() }) {
+    val leanModel by tasks.registering(LakeBuild::class) {
+        description = "Checks the Lean proofs in models/lean and builds the models tests follow."
+        group = "verification"
+        lakeProject = leanModels
+        sources.from(
+            fileTree(leanModels) {
+                include("**/*.lean", "lakefile.toml", "lean-toolchain", "lake-manifest.json")
+                exclude(".lake/**")
+            },
+        )
+        programs = leanModels.dir(".lake/build/bin")
+        stamp = leanModels.file(".lake/build/sources.sha256")
+    }
+    docsTest.configure { dependsOn(leanModel) }
 }
-docsTest.configure { dependsOn(leanModel) }

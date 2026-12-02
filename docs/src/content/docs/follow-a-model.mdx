@@ -127,9 +127,9 @@ The model can be any executable that speaks those lines: `command(…)` runs one
 [Lean](https://lean-lang.org) is a programming language whose compiler also checks proofs: you can
 write the rule and prove things about it, such as "an order that fits never breaches the limit",
 for every number. [Lake](https://lean-lang.org/doc/reference/latest/Build-Tools-and-Distribution/Lake/)
-is Lean's build tool; `lake build` checks the proofs and builds the program. Point a property at
-that program with `lean(Path.of("lean"), "desk-model")`. Its first line can also name the theorems
-it proved, and a pass says so. [From design to code](/from-design-to-code/) builds one.
+is Lean's build tool; `lake build` checks the proofs and builds the program. Keep the Lake project
+in `models/lean` and point a property at its program by the model's name, `lean("Desk")`. Its first
+line can also name the theorems it proved, and a pass says so. [From design to code](/from-design-to-code/) builds one.
 </Aside>
 
 ## Follow it
@@ -361,8 +361,9 @@ the action it is:
 | `crash` | the worker dies: nothing calls the desk for `o` again | `Crash(o)` |
 | `expire` | time passes, until a dead worker's lease has run out | `Expire(o)` |
 
-`spec(…)` takes the graph, the state named as the spec names it, and whether a state is within the
-constants TLC checked (here every state is):
+`spec(…)` takes the spec's name, the state named as the spec names it, and whether a state is
+within the constants TLC checked (here every state is). It reads the graph from
+`models/tla/Reserve.dot`, beside the spec, where [models go](#where-models-go):
 
 {/* snippet: spec-trading */}
 ```java
@@ -375,7 +376,6 @@ private static final List<String> ORDERS = List.of("A", "B", "C");
 static Spec<TradingFloor> reserveSpec() {
   return spec(
       "Reserve",
-      Path.of("src/docs/tla/reserve.dot"),
       floor ->
           Map.of(
               "position", floor.desk().position(),
@@ -491,10 +491,10 @@ and a step that changes nothing passes only where the spec has no such step for 
 
 You don't write it. `io.proptastic.tla.Followed` writes a module that extends your spec, declares
 `last` and records it in each action of `Next`, and you run TLC on that module instead: `Followed
-Reserve.tla follows.cfg build/tlc` writes `ReserveFollowed.tla` and its config. Your spec stays as
-you designed it. Its `Next` must be actions joined by `\/`, each perhaps under `\E`, as here; a
-`Next` of any other shape is refused, saying where, and then you add `last` to the spec yourself,
-which `spec(…)` reads the same way. A graph without `last` is refused.
+models/tla/Reserve.tla models/tla/Reserve.cfg build/tlc` writes `ReserveFollowed.tla` and its
+config. Your spec stays as you designed it. Its `Next` must be actions joined by `\/`, each perhaps
+under `\E`, as here; a `Next` of any other shape is refused, saying where, and then you add `last`
+to the spec yourself, which `spec(…)` reads the same way. A graph without `last` is refused.
 
 Adding a history variable doesn't change what a spec allows: Lamport and Merz show it in
 [Auxiliary Variables in TLA+](https://arxiv.org/abs/1703.05121). Quint, another TLA language, adds
@@ -502,3 +502,35 @@ the same thing itself for model-based testing: `quint run --mbt` records
 [`mbt::actionTaken` and `mbt::nondetPicks`](https://quint.sh/docs/model-based-testing) in every
 state. The cost is a bigger state graph: up to one copy of each state for every action and argument
 that reaches it.
+
+## Where models go
+
+A model is read by more than the tests that follow it: people review a spec before the code
+exists, and several tests can follow one model. Tucked into a test's source set, or under a path
+each test spells out, it's hard to find and easy to leave behind when a test moves. So models have
+a place of their own, at the top of the project beside `src`:
+
+```text
+models/
+  tla/
+    Reserve.tla      the spec
+    Reserve.cfg      the constants TLC checks it with
+    Reserve.dot      the state graph TLC dumped
+  lean/
+    lakefile.toml    a Lake project
+    Trading.lean     the calculation, and its proofs
+    Main.lean        the model's program, which Lake builds as trading
+```
+
+A model named without a path is looked for there:
+
+- `spec("Reserve", …)` reads `models/tla/Reserve.dot`. TLC checks a spec by the config of its own
+  name unless told otherwise, so `Reserve.cfg` beside it is the config the graph comes from.
+- `lean("Trading")` runs the program Lake built in `models/lean`: `trading`, the model's name in
+  lower case with a hyphen between words, as `lake new` names a program (`TradingDesk` is
+  `trading-desk`). Build it with `lake build` there before the tests run.
+
+`models` is in the directory the tests run in, which under Gradle and Maven is the project's, or
+the module's in a build of several. To keep models elsewhere, set `proptastic.models` to the
+directory (see [Settings](/reference/settings/#whats-read-and-saved)). A path still works where you
+want one: `spec("Reserve", Path.of("reserve.dot"), …)` and `lean(Path.of("lean"), "desk-model")`.

@@ -13,6 +13,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
@@ -40,6 +41,14 @@ public final class Model {
     var built = project.resolve(".lake/build/bin").resolve(executable);
     return new Model(
         "Lean", List.of(built.toString()), Optional.of("run `lake build` in " + project));
+  }
+
+  /**
+   * The program Lake builds for a model: {@code Trading} is {@code trading}, {@code TradingDesk}
+   * {@code trading-desk}, as {@code lake new} names an executable.
+   */
+  static String executableFor(String name) {
+    return name.replaceAll("(?<lower>[a-z0-9])(?=[A-Z])", "${lower}-").toLowerCase(Locale.ROOT);
   }
 
   /** Any executable speaking the protocol, with its arguments. */

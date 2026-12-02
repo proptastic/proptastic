@@ -80,6 +80,14 @@ public enum Setting {
       "`true` or `false`",
       "`true` in the `nightly` profile, else `false`",
       "Whether each failing input is added to the corpus."),
+  MODELS(
+      "proptastic.models",
+      Group.FILES,
+      "a directory",
+      "`models`",
+      "Where a model named without a path is found: `spec(\"Reserve\", …)` reads the graph"
+          + " `tla/Reserve.dot` under it, and `lean(\"Trading\")` runs the program Lake built in"
+          + " `lean`, named `trading`."),
   STATISTICS(
       "proptastic.statistics",
       Group.OUTPUT,
@@ -127,7 +135,7 @@ public enum Setting {
   public enum Group {
     /** How a property runs: its seed, tries, shrinking, profile and budget. */
     RUN,
-    /** What's saved between runs, and where. */
+    /** What's read and saved between runs, and where: models, failures, the corpus. */
     FILES,
     /** What's printed and written as a run goes. */
     OUTPUT,
