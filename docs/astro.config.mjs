@@ -74,7 +74,13 @@ export default defineConfig({
         },
         {
           label: 'Guides',
-          items: ['a-bank-account', 'stateful-testing', 'follow-a-model', 'with-your-test-framework'],
+          items: [
+            'a-bank-account',
+            'stateful-testing',
+            'follow-a-model',
+            'from-design-to-code',
+            'with-your-test-framework',
+          ],
         },
         {
           label: 'Reference',
