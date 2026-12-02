@@ -16,20 +16,20 @@ if (shown.length === 0) {
   throw new Error(`settings.json has no settings in the group ${group}`);
 }
 
-/** The anchor a page links to: #corpus-record for proptastic.corpus.record. */
-const anchor = (property: string) => property.replace(/^proptastic\./, '').replaceAll('.', '-');
+/** The anchor a page links to: #corpus-record for PROPTASTIC_CORPUS_RECORD. */
+const anchor = (env: string) => env.replace(/^PROPTASTIC_/, '').toLowerCase().replaceAll('_', '-');
 ---
 
 {
   shown.map((setting) => (
     <section class="setting">
-      <h3 id={anchor(setting.property)}>
-        <code>{setting.property}</code>
+      <h3 id={anchor(setting.env)}>
+        <code>{setting.env}</code>
       </h3>
       <dl>
-        <dt>Environment variable</dt>
+        <dt>Java system property</dt>
         <dd>
-          <code>{setting.env}</code>
+          <code>{setting.property}</code>
         </dd>
         <dt>Takes</dt>
         <dd set:html={inline(setting.takes)} />

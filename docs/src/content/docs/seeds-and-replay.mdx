@@ -8,8 +8,8 @@ each run checks different values. The seed and the test method's name and parame
 every value: the same seed draws the same values, run after run. The class isn't part of it, so a
 copy of the test in another class draws the same values too.
 
-Set a seed with `.seed(0x5eed)` on the property, or for a whole run with `PROPTASTIC_SEED` or
-`-Dproptastic.seed`; the property's own wins. A failure prints its seed, and a `rerun:` line that
+Set a seed with `.seed(0x5eed)` on the property, or for a whole run with `PROPTASTIC_SEED`; the
+property's own wins. A failure prints its seed, and a `rerun:` line that
 sets it. [Settings and environment](/reference/settings/) lists every setting a run reads.
 
 A run goes in this order:
@@ -17,4 +17,4 @@ A run goes in this order:
 1. the examples pinned with `.example(…)`, every time;
 2. the failure the last run saved, if there is one, so a bug you're fixing is checked first;
 3. the property's corpus entries, if it has any;
-4. the random tries, 100 unless `.tries(…)` or `-Dproptastic.tries` says.
+4. the random tries, 100 unless `.tries(…)` or `PROPTASTIC_TRIES` says.

@@ -4,10 +4,10 @@ import java.security.SecureRandom;
 import java.util.Map;
 
 /**
- * The failure as a coding agent reads it, when {@code PROPTASTIC_AGENT=1} (or {@code
- * -Dproptastic.agent=1}): the verdict first, so a cut-off read still has it; the rules; then
- * everything from the project, the run and the drawn inputs inside a fence with a random token,
- * marked as data. Inside the fence is the same plain block, so mutastic parses it unchanged.
+ * The failure as a coding agent reads it, when {@code PROPTASTIC_AGENT=1}: the verdict first, so a
+ * cut-off read still has it; the rules; then everything from the project, the run and the drawn
+ * inputs inside a fence with a random token, marked as data. Inside the fence is the same plain
+ * block, so mutastic parses it unchanged.
  */
 public final class Agent {
   private Agent() {}
