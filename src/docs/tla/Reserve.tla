@@ -31,6 +31,8 @@ Execute(o) ==
 \* end snippet
 
 \* snippet: design-reserve-crash
+\* Crash and Expire aren't code the desk runs: they're what the world
+\* does to it. A worker can die holding a reservation, and time passes.
 Crash(o) ==
   /\ Crashes
   /\ status[o] = "approved"
