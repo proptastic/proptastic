@@ -249,7 +249,7 @@ final class Runner {
     }
 
     /**
-     * One line for a measuring run, if {@code proptastic.log} names a file: the test's class (a
+     * One line for a measuring run, if {@code PROPTASTIC_LOG} names a file: the test's class (a
      * mutant's renamed copy names its run), signature, whether failures are recorded (as on a
      * mutant's run), outcome, tries, corpus entries replayed, whether a failure came from the
      * corpus ({@code corpus:<entry>}) or a random try, microseconds, then the corpus key, how many
@@ -279,8 +279,8 @@ final class Runner {
     }
 
     /**
-     * On a mutant's run that asks for it ({@code proptastic.corpus.matrix} names a file, and {@code
-     * proptastic.mutant} the mutant), every entry is tried against the mutant, not only up to the
+     * On a mutant's run that asks for it ({@code PROPTASTIC_CORPUS_MATRIX} names a file, and {@code
+     * PROPTASTIC_MUTANT} the mutant), every entry is tried against the mutant, not only up to the
      * first that fails, and each one's outcome appended to the file: the key, the entry, the
      * mutant, {@code caught}, {@code passed} or {@code discarded}, and {@code stale} or {@code
      * fresh}. That is the entry-by-mutant kill matrix a pruning pass keeps a minimal cover of. The

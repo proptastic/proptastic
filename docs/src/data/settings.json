@@ -1,120 +1,120 @@
 {
   "source" : "Generated from io.proptastic.core.Setting by docs.SettingsPageTest: `just docs-output` writes it again.",
   "settings" : [ {
-    "property" : "proptastic.seed",
     "env" : "PROPTASTIC_SEED",
+    "property" : "proptastic.seed",
     "group" : "RUN",
     "takes" : "`0x` and up to 16 hex digits, as a failure prints it",
     "default" : "a new seed each run",
     "meaning" : "The seed every random try is drawn from, so a run can be repeated. A bare number such as `12345` is refused, with the hex form to use. A property's own `.seed(…)` wins over it."
   }, {
-    "property" : "proptastic.tries",
     "env" : "PROPTASTIC_TRIES",
+    "property" : "proptastic.tries",
     "group" : "RUN",
     "takes" : "a whole number",
     "default" : "the property's `.tries(…)`, else 100",
     "meaning" : "How many tries each property makes. It wins over every property's `.tries(…)`, and over what the profile would make."
   }, {
-    "property" : "proptastic.shrink",
     "env" : "PROPTASTIC_SHRINK",
+    "property" : "proptastic.shrink",
     "group" : "RUN",
     "takes" : "`false` turns it off",
     "default" : "on",
     "meaning" : "Whether a failure is shrunk. Off, the first failing input is reported as it was found, under `counterexample:`."
   }, {
-    "property" : "proptastic.profile",
     "env" : "PROPTASTIC_PROFILE",
+    "property" : "proptastic.profile",
     "group" : "RUN",
     "takes" : "`local`, `pr` or `nightly`",
     "default" : "`local`",
     "meaning" : "How much a run spends. `local` makes each property's tries. `pr` runs every corpus entry, then 10 random tries, whatever the property says. `nightly` makes 10 times each property's tries, and adds each failure to the corpus."
   }, {
-    "property" : "proptastic.budget",
     "env" : "PROPTASTIC_BUDGET",
+    "property" : "proptastic.budget",
     "group" : "RUN",
     "takes" : "a duration: `500ms`, `2s`, `1m`, `1h`, or ISO-8601's `PT2S`",
     "default" : "none",
     "meaning" : "The most time a property may spend trying. When it runs out, the property passes, and prints how many tries it made."
   }, {
-    "property" : "proptastic.replay",
     "env" : "PROPTASTIC_REPLAY",
+    "property" : "proptastic.replay",
     "group" : "FILES",
     "takes" : "`false` turns it off",
     "default" : "on",
     "meaning" : "Whether the failure a property's last run saved is tried first. Off, failures are neither replayed nor saved."
   }, {
-    "property" : "proptastic.dir",
     "env" : "PROPTASTIC_DIR",
+    "property" : "proptastic.dir",
     "group" : "FILES",
     "takes" : "a directory",
     "default" : "`build/proptastic`, or `target/proptastic` in a Maven project",
     "meaning" : "Where saved failures, events and the run's `properties.json` go."
   }, {
-    "property" : "proptastic.corpus",
     "env" : "PROPTASTIC_CORPUS",
+    "property" : "proptastic.corpus",
     "group" : "FILES",
     "takes" : "a directory, or `off`",
     "default" : "`.proptastic/corpus`",
     "meaning" : "The corpus: inputs kept from past failures, which run before the random tries. `off` runs none."
   }, {
-    "property" : "proptastic.corpus.record",
     "env" : "PROPTASTIC_CORPUS_RECORD",
+    "property" : "proptastic.corpus.record",
     "group" : "FILES",
     "takes" : "`true` or `false`",
     "default" : "`true` in the `nightly` profile, else `false`",
     "meaning" : "Whether each failing input is added to the corpus."
   }, {
-    "property" : "proptastic.models",
     "env" : "PROPTASTIC_MODELS",
+    "property" : "proptastic.models",
     "group" : "FILES",
     "takes" : "a directory",
     "default" : "`models`",
     "meaning" : "Where a model named without a path is found: `spec(\"Reserve\", …)` reads the graph `tla/Reserve.dot` under it, and `lean(\"Trading\")` runs the program Lake built in `lean`, named `trading`."
   }, {
-    "property" : "proptastic.statistics",
     "env" : "PROPTASTIC_STATISTICS",
+    "property" : "proptastic.statistics",
     "group" : "OUTPUT",
     "takes" : "`on`, `true` or `1`",
     "default" : "off",
     "meaning" : "Whether a passing property prints what `classify` counted. A failure always prints it."
   }, {
-    "property" : "proptastic.color",
     "env" : "PROPTASTIC_COLOR",
+    "property" : "proptastic.color",
     "group" : "OUTPUT",
     "takes" : "`auto`, `always` or `never`",
     "default" : "`auto`",
     "meaning" : "Whether what proptastic prints is in colour. `auto` colours it where colour is rendered and kept out of files: the test's own terminal and IntelliJ IDEA's test runner, and anywhere `FORCE_COLOR` is set. Never with `NO_COLOR` set or `TERM=dumb`, nor for an agent or mutastic. Gradle and Maven write a test's output into their reports too, where colour shows as `?[1;31m`, so `auto` leaves them plain: `always` colours their console, and their reports with it."
   }, {
-    "property" : "proptastic.agent",
     "env" : "PROPTASTIC_AGENT",
+    "property" : "proptastic.agent",
     "group" : "OUTPUT",
     "takes" : "`1`, `true` or `on`",
     "default" : "off",
     "meaning" : "Prints a failure for a coding agent to read: the verdict and the rules first, then the report inside a fence that marks it as data."
   }, {
-    "property" : "proptastic.events",
     "env" : "PROPTASTIC_EVENTS",
+    "property" : "proptastic.events",
     "group" : "OUTPUT",
     "takes" : "`false` turns it off",
     "default" : "on",
     "meaning" : "Whether each property writes its event file, `events/<property>.json`, and its line in `properties.json`. mutastic turns it off while it runs your properties against changed copies of your code (see For measuring), so those runs don't overwrite the results of yours."
   }, {
-    "property" : "proptastic.log",
     "env" : "PROPTASTIC_LOG",
+    "property" : "proptastic.log",
     "group" : "MEASURING",
     "takes" : "a file",
     "default" : "none",
     "meaning" : "Appends a tab-separated line to the file for each property run."
   }, {
-    "property" : "proptastic.mutant",
     "env" : "PROPTASTIC_MUTANT",
+    "property" : "proptastic.mutant",
     "group" : "MEASURING",
     "takes" : "a mutant's id",
     "default" : "none",
-    "meaning" : "Which mutant this run is testing: the id of one deliberately changed copy of your code (see For measuring), for `proptastic.corpus.matrix`. mutastic sets it."
+    "meaning" : "Which mutant this run is testing: the id of one deliberately changed copy of your code (see For measuring), for `PROPTASTIC_CORPUS_MATRIX`. mutastic sets it."
   }, {
-    "property" : "proptastic.corpus.matrix",
     "env" : "PROPTASTIC_CORPUS_MATRIX",
+    "property" : "proptastic.corpus.matrix",
     "group" : "MEASURING",
     "takes" : "a file",
     "default" : "none",

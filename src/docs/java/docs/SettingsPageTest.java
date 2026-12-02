@@ -55,8 +55,8 @@ class SettingsPageTest {
 
   private static Map<String, Object> entry(Setting setting) {
     var entry = new LinkedHashMap<String, Object>();
-    entry.put("property", setting.property());
     entry.put("env", setting.env());
+    entry.put("property", setting.property());
     entry.put("group", setting.group().name());
     entry.put("takes", setting.takes());
     entry.put("default", setting.byDefault());

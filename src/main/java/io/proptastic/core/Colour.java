@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
  * are mutastic's, so the family looks like one: green for what passed, red only on the word that
  * says something failed, amber for a warning, cyan for what to copy, dim for labels.
  *
- * <p>{@code proptastic.color} chooses: {@code always}, {@code never}, or {@code auto}, the default.
+ * <p>{@code PROPTASTIC_COLOR} chooses: {@code always}, {@code never}, or {@code auto}, the default.
  * Auto colours when {@code NO_COLOR} isn't set, {@code TERM} isn't {@code dumb}, and no agent or
  * mutastic is reading, and either {@code FORCE_COLOR} asks for it or what reads the output is known
  * to render it and keep it out of files: the test's own terminal, or IntelliJ IDEA's test runner.
@@ -44,7 +44,7 @@ public final class Colour {
 
   private static final Pattern ANSI = Pattern.compile("\u001b\\[[0-9;]*m");
 
-  /** Whether proptastic's lines are painted, as {@code proptastic.color} and the place say. */
+  /** Whether proptastic's lines are painted, as {@code PROPTASTIC_COLOR} and the place say. */
   public static boolean on() {
     return on(System.getenv(), terminal(), intellij());
   }

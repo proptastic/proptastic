@@ -36,12 +36,12 @@ public record Settings(
    * How much a run spends, set from outside so one setting changes a whole suite.
    *
    * <ul>
-   *   <li>{@code local}: the chain's tries ({@code proptastic.tries} over it), corpus entries first
+   *   <li>{@code local}: the chain's tries ({@code PROPTASTIC_TRIES} over it), corpus entries first
    *       and counted among them;
-   *   <li>{@code pr}: every corpus entry, then {@code proptastic.tries} random tries, else {@value
+   *   <li>{@code pr}: every corpus entry, then {@code PROPTASTIC_TRIES} random tries, else {@value
    *       #PR_TRIES}, whatever the chain says: cheap, and it still finds what was found before;
    *   <li>{@code nightly}: {@value #NIGHTLY_FACTOR} times the chain's tries ({@code
-   *       proptastic.tries} over it), corpus first, and each failure is added to the corpus, so a
+   *       PROPTASTIC_TRIES} over it), corpus first, and each failure is added to the corpus, so a
    *       long run's finds make the short runs better.
    * </ul>
    */
@@ -62,11 +62,11 @@ public record Settings(
 
   public static final String LOG_ENV = Setting.LOG.env();
 
-  /** The corpus directory unless {@code proptastic.corpus} says otherwise. */
+  /** The corpus directory unless {@code PROPTASTIC_CORPUS} says otherwise. */
   public static final Path CORPUS_BY_DEFAULT = Path.of(".proptastic", "corpus");
 
   /**
-   * Random tries after the corpus in the {@code pr} profile, unless {@code proptastic.tries} says.
+   * Random tries after the corpus in the {@code pr} profile, unless {@code PROPTASTIC_TRIES} says.
    */
   public static final int PR_TRIES = 10;
 
@@ -104,7 +104,7 @@ public record Settings(
   public static final String REPLAY = Setting.REPLAY.property();
   public static final String DIR = Setting.DIR.property();
 
-  /** Tries per property unless the chain or {@code proptastic.tries} says otherwise. */
+  /** Tries per property unless the chain or {@code PROPTASTIC_TRIES} says otherwise. */
   public static final int TRIES_BY_DEFAULT = 100;
 
   /** The most runs shrinking may spend on one failure. */
@@ -144,14 +144,14 @@ public record Settings(
         Optional.ofNullable(Setting.LOG.value(environment)).map(Path::of));
   }
 
-  /** The tries {@code proptastic.tries} sets, over every chain's own. */
+  /** The tries {@code PROPTASTIC_TRIES} sets, over every chain's own. */
   private static OptionalInt outsideTries(Map<String, String> environment) {
     var override = Setting.TRIES.value(environment);
     return override == null ? OptionalInt.empty() : OptionalInt.of(Integer.parseInt(override));
   }
 
   /**
-   * Whether failures go into the corpus: as {@code proptastic.corpus.record} says, else nightly
+   * Whether failures go into the corpus: as {@code PROPTASTIC_CORPUS_RECORD} says, else nightly
    * only.
    */
   private static boolean outsideRecord(Profile profile, Map<String, String> environment) {

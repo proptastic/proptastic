@@ -88,6 +88,21 @@ class ContractTest {
   }
 
   @Test
+  void theSettingsAreTheContractsVariablesInOrder() {
+    var variables = new ArrayList<String>();
+    CONTRACT
+        .get("settings")
+        .get("variables")
+        .values()
+        .forEach(setting -> variables.add(text(setting.get("variable"))));
+    var read =
+        Stream.of(io.proptastic.core.Setting.values()).map(setting -> setting.env()).toList();
+    assertThat(read)
+        .as("the settings the library reads: add each to contract/v1.json's settings too")
+        .isEqualTo(variables);
+  }
+
+  @Test
   void everyPublicNameIsAWordOrARegisteredDifference() {
     var expected = new TreeSet<>(words(CONTRACT.get("words"), "word"));
     expected.addAll(registered("word", true));

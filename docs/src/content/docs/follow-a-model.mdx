@@ -565,6 +565,6 @@ A model named without a path is looked for there:
   `trading-desk`). Build it with `lake build` there before the tests run.
 
 `models` is in the directory the tests run in, which under Gradle and Maven is the project's, or
-the module's in a build of several. To keep models elsewhere, set `proptastic.models` to the
+the module's in a build of several. To keep models elsewhere, set `PROPTASTIC_MODELS` to the
 directory (see [Settings](/reference/settings/#whats-read-and-saved)). A path still works where you
 want one: `spec("Reserve", Path.of("reserve.dot"), …)` and `lean(Path.of("lean"), "desk-model")`.

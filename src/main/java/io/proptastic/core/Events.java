@@ -13,7 +13,7 @@ import org.jspecify.annotations.Nullable;
  * The side channel, until there's a {@code TestReporter} hook: each property's last event as one
  * JSON line, in mutastic's envelope, under {@code build/proptastic/events/<Class#method>.json}. One
  * file per test, not a shared log, so tests running at once never interleave. {@code
- * -Dproptastic.events=false} writes none.
+ * PROPTASTIC_EVENTS=false} writes none.
  */
 public final class Events {
   private Events() {}
@@ -21,7 +21,7 @@ public final class Events {
   public static final String SCHEMA = "proptastic.events/v1";
   public static final String SETTING = Setting.EVENTS.property();
 
-  /** Whether events and the manifest are written: unless {@code proptastic.events} is false. */
+  /** Whether events and the manifest are written: unless {@code PROPTASTIC_EVENTS} is false. */
   public static boolean on() {
     return on(System.getenv());
   }

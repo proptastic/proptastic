@@ -4,9 +4,8 @@ import java.util.Map;
 
 /**
  * What {@code classify} counted, as Hedgehog's aligned bars: printed under a failure, or on a pass
- * when asked ({@code PROPTASTIC_STATISTICS=on} or {@code -Dproptastic.statistics=on}), never on a
- * pass otherwise. Labels keep the order the property first used them, so two runs compare line for
- * line.
+ * when asked ({@code PROPTASTIC_STATISTICS=on}), never on a pass otherwise. Labels keep the order
+ * the property first used them, so two runs compare line for line.
  *
  * <pre>
  *   classify      tries
