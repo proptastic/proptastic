@@ -1,4 +1,6 @@
+import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
+import javax.inject.Inject
 // proptastic, Java edition: forAll(…).example(…).check(…) inside plain @Test methods. The library
 // needs only opentest4j, for its failure type; the tests use JUnit Jupiter and AssertJ.
 //
@@ -394,3 +396,197 @@ val tlcCheck by tasks.registering {
     }
 }
 tasks.check { dependsOn(tlcCheck) }
+
+// The designs the walkthrough guide compares, each a config of the same spec (src/docs/tla/designs):
+// TLC checks each, and keeps what it found without its timings, the verdict and, when a check
+// fails, the steps that break it. Gradle runs it only when the spec or a config changes, and
+// `check` fails when the verdicts the page shows aren't what TLC finds.
+abstract class TlcDesigns
+    @Inject
+    constructor(
+        private val exec: ExecOperations,
+    ) : DefaultTask() {
+        @get:InputFile
+        @get:PathSensitive(PathSensitivity.RELATIVE)
+        abstract val spec: RegularFileProperty
+
+        @get:InputFiles
+        @get:PathSensitive(PathSensitivity.RELATIVE)
+        abstract val configs: ConfigurableFileCollection
+
+        @get:Classpath
+        abstract val tools: ConfigurableFileCollection
+
+        @get:OutputDirectory
+        abstract val verdicts: DirectoryProperty
+
+        @TaskAction
+        fun checkEach() {
+            val out = verdicts.get().asFile
+            out.listFiles()?.forEach { it.delete() }
+            val summary =
+                configs.files.sortedBy { it.nameWithoutExtension }.joinToString("") { config ->
+                    val verdict = verdict(config, run(config))
+                    File(out, config.nameWithoutExtension + ".txt").writeText(verdict)
+                    "%-19s %s\n".format(config.nameWithoutExtension + ":", verdict.lineSequence().first())
+                }
+            File(out, "summary.txt").writeText(summary)
+        }
+
+        private fun run(config: File): String {
+            val printed = ByteArrayOutputStream()
+            val result =
+                exec.javaexec {
+                    classpath(tools)
+                    mainClass.set("tlc2.TLC")
+                    jvmArgs("-XX:+UseParallelGC")
+                    workingDir = spec.get().asFile.parentFile
+                    args(
+                        "-deadlock",
+                        "-workers",
+                        "1",
+                        "-fp",
+                        "1",
+                        "-difftrace",
+                        "-metadir",
+                        File(temporaryDir, config.nameWithoutExtension).path,
+                        "-config",
+                        config.path,
+                        spec.get().asFile.nameWithoutExtension,
+                    )
+                    standardOutput = printed
+                    isIgnoreExitValue = true
+                }
+            // 0: no error found; 12: an invariant violated; 13: a temporal property violated. Any
+            // other exit is TLC failing to check at all, such as a spec that doesn't parse.
+            check(result.exitValue in setOf(0, 12, 13)) {
+                "TLC couldn't check ${config.name} (exit ${result.exitValue}):\n$printed"
+            }
+            return printed.toString()
+        }
+
+        /**
+         * What TLC found, from its verdict to the count of states it checked, without the lines
+         * that change from run to run: progress, timings and the fingerprint estimate.
+         */
+        private fun verdict(
+            config: File,
+            printed: String,
+        ): String {
+            val lines = printed.lines()
+            val start =
+                lines.indexOfFirst { it.startsWith("Error:") || it.startsWith("Model checking completed") }
+            val end = lines.indexOfFirst { Regex("""\d+ states generated, .*""").matches(it) }
+            check(start in 0..<end) { "TLC printed no verdict for ${config.name}:\n$printed" }
+            val timed = listOf("Progress(", "Checking ", "Finished checking", "  ")
+            return lines
+                .subList(start, end + 1)
+                .filterNot { line -> timed.any { line.startsWith(it) } }
+                .joinToString("\n", postfix = "\n")
+        }
+    }
+
+val tlcDesigns by tasks.registering(TlcDesigns::class) {
+    description = "Model-checks each design the walkthrough compares, keeping what TLC found."
+    group = "verification"
+    dependsOn(fetchTlaTools)
+    spec = file("src/docs/tla/Trading.tla")
+    configs.from(fileTree("src/docs/tla/designs") { include("*.cfg") })
+    tools.from(tlaTools)
+    verdicts = layout.buildDirectory.dir("tlc-designs")
+}
+
+val tlcDesignsCheck by tasks.registering {
+    description = "Fails when the verdicts the walkthrough shows aren't what TLC finds."
+    group = "verification"
+    val found = tlcDesigns.flatMap { it.verdicts }
+    val shown = fileTree("src/docs/tla/designs") { include("*.txt") }
+    inputs.dir(found)
+    inputs.files(shown)
+    doLast {
+        val text = { dir: File ->
+            dir
+                .listFiles()
+                .orEmpty()
+                .filter { it.extension == "txt" }
+                .associate { it.name to it.readText() }
+        }
+        val tlc = text(found.get().asFile)
+        val page = text(file("src/docs/tla/designs"))
+        val differ = (tlc.keys + page.keys).filter { tlc[it] != page[it] }.sorted()
+        check(differ.isEmpty()) {
+            "src/docs/tla/designs/ isn't what TLC finds for $differ: copy build/tlc-designs/*.txt over it, " +
+                "and read the diff"
+        }
+    }
+}
+tasks.check { dependsOn(tlcDesignsCheck) }
+
+// Lean, pinned by src/docs/lean/lean-toolchain: `lake build` checks the walkthrough's proofs and
+// builds the model its property follows (lean(…)). It runs only when the Lean sources change. A
+// stamp in the build holds their hash, so a build whose .lake was restored from a cache, as CI's
+// is, skips it too, and needs no Lean.
+abstract class LakeBuild
+    @Inject
+    constructor(
+        private val exec: ExecOperations,
+    ) : DefaultTask() {
+        @get:InputFiles
+        @get:PathSensitive(PathSensitivity.RELATIVE)
+        abstract val sources: ConfigurableFileCollection
+
+        @get:Internal
+        abstract val lakeProject: DirectoryProperty
+
+        @get:OutputFile
+        abstract val executable: RegularFileProperty
+
+        @get:OutputFile
+        abstract val stamp: RegularFileProperty
+
+        @TaskAction
+        fun build() {
+            val root = lakeProject.get().asFile
+            val digest = MessageDigest.getInstance("SHA-256")
+            sources.files.sortedBy { it.relativeTo(root).path }.forEach { source ->
+                digest.update(source.relativeTo(root).path.toByteArray())
+                digest.update(source.readBytes())
+            }
+            val hash = digest.digest().joinToString("") { "%02x".format(it) }
+            val built = stamp.get().asFile
+            if (executable.get().asFile.exists() && built.exists() && built.readText() == hash) {
+                logger.lifecycle("The Lean model is built from these sources already.")
+                return
+            }
+            exec.exec {
+                commandLine(lake(), "build")
+                workingDir = root
+            }
+            built.writeText(hash)
+        }
+
+        /** Lake on the PATH, or where elan puts it. */
+        private fun lake(): String {
+            val path = System.getenv("PATH").orEmpty().split(File.pathSeparator)
+            val elan = File(System.getProperty("user.home"), ".elan/bin").path
+            return (path + elan).map { File(it, "lake") }.firstOrNull { it.canExecute() }?.path
+                ?: throw GradleException(
+                    "Lean's lake isn't on the PATH: install elan (https://lean-lang.org/install), " +
+                        "which installs the Lean that src/docs/lean/lean-toolchain names",
+                )
+        }
+    }
+
+val leanModel by tasks.registering(LakeBuild::class) {
+    description = "Checks the walkthrough's Lean proofs and builds the model its property follows."
+    group = "verification"
+    lakeProject = layout.projectDirectory.dir("src/docs/lean")
+    sources.from(
+        fileTree("src/docs/lean") {
+            include("*.lean", "lakefile.toml", "lean-toolchain", "lake-manifest.json")
+        },
+    )
+    executable = layout.projectDirectory.file("src/docs/lean/.lake/build/bin/trading-model")
+    stamp = layout.projectDirectory.file("src/docs/lean/.lake/build/sources.sha256")
+}
+docsTest.configure { dependsOn(leanModel) }
