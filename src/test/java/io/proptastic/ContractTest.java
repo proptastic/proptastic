@@ -46,14 +46,20 @@ class ContractTest {
   private static final Path VOCABULARY = Path.of("VOCABULARY.md");
   private static final JsonNode CONTRACT = read();
   private static final Set<String> KINDS = Set.of("language", "output", "pending");
+  private static final Set<String> STATUSES = Set.of("kept", "pending", "planned");
   private static final Pattern ITEM = Pattern.compile("(?<kind>word|type|package):(?<name>.+)");
   private static final List<String> PACKAGES = List.of("io.proptastic", "io.proptastic.bounds");
 
   @Test
   void theContractIsWellFormed() {
     assertThat(text(CONTRACT.get("schema"))).isEqualTo("proptastic.contract/v1");
-    var editions = strings(CONTRACT.get("editions"));
+    var editions = editions();
     assertThat(editions).contains(EDITION, text(CONTRACT.get("reference")));
+    for (var edition : editions) {
+      assertThat(STATUSES)
+          .as("%s's status", edition)
+          .contains(text(CONTRACT.get("editions").get(edition).get("status")));
+    }
     assertThat(words(CONTRACT.get("words"), "word")).doesNotHaveDuplicates();
     assertThat(words(CONTRACT.get("types"), "type")).doesNotHaveDuplicates();
     var ids = new ArrayList<String>();
@@ -63,6 +69,10 @@ class ContractTest {
     for (var difference : CONTRACT.get("differences").values()) {
       var id = text(difference.get("id"));
       ids.add(id);
+      if (each(difference)) {
+        assertThat(text(difference.get("binding"))).as("%s's binding", id).isNotBlank();
+        continue;
+      }
       assertThat(KINDS).as("%s's kind", id).contains(text(difference.get("kind")));
       assertThat(editions).as("%s's editions", id).containsAll(strings(difference.get("editions")));
       for (var item : items(difference)) {
@@ -72,6 +82,31 @@ class ContractTest {
       }
     }
     assertThat(ids).as("difference ids").doesNotHaveDuplicates();
+  }
+
+  @Test
+  void everyEditionWithBindingsBindsEachDifferenceAndNoMore() {
+    var keys = new TreeSet<String>();
+    for (var difference : CONTRACT.get("differences").values()) {
+      if (each(difference)) {
+        keys.add(text(difference.get("binding")));
+      }
+    }
+    assertThat(keys).as("the differences every edition binds").isNotEmpty();
+    for (var edition : editions()) {
+      var entry = CONTRACT.get("editions").get(edition);
+      if (text(entry.get("status")).equals("planned")) {
+        assertThat(entry.get("bindings")).as("%s, planned, binds nothing yet", edition).isNull();
+        continue;
+      }
+      var bound = new TreeSet<String>();
+      entry.get("bindings").propertyNames().forEach(bound::add);
+      assertThat(bound)
+          .as("%s's bindings: one for each `each` difference", edition)
+          .isEqualTo(keys);
+      entry.get("bindings").values().forEach(said -> assertThat(text(said)).isNotBlank());
+    }
+    assertThat(text(CONTRACT.get("editions").get(EDITION).get("status"))).isEqualTo("kept");
   }
 
   @Test
@@ -164,8 +199,8 @@ class ContractTest {
             words(CONTRACT.get("types"), "type").stream());
     shared.filter(word -> !quoted(vocabulary, word)).forEach(missing::add);
     for (var difference : CONTRACT.get("differences").values()) {
-      if (text(difference.get("kind")).equals("pending")) {
-        continue; // not decided, so not in VOCABULARY.md yet
+      if (each(difference) || text(difference.get("kind")).equals("pending")) {
+        continue; // bound per edition, or not decided, so not in VOCABULARY.md yet
       }
       for (var item : items(difference)) {
         var parts = ITEM.matcher(item);
@@ -189,7 +224,7 @@ class ContractTest {
   private static Set<String> registered(String kind, boolean forJava) {
     var names = new LinkedHashSet<String>();
     for (var difference : CONTRACT.get("differences").values()) {
-      if (strings(difference.get("editions")).contains(EDITION) != forJava) {
+      if (each(difference) || strings(difference.get("editions")).contains(EDITION) != forJava) {
         continue;
       }
       for (var item : items(difference)) {
@@ -299,6 +334,19 @@ class ContractTest {
     }
     return name.replaceAll("(?<lower>[a-z0-9])(?<upper>[A-Z])", "${lower}_${upper}")
         .toLowerCase(Locale.ROOT);
+  }
+
+  /** The editions the contract has a slot for, in order. */
+  private static List<String> editions() {
+    var names = new ArrayList<String>();
+    CONTRACT.get("editions").propertyNames().forEach(names::add);
+    return names;
+  }
+
+  /** Whether {@code difference} is one every edition binds, in its {@code bindings}. */
+  private static boolean each(JsonNode difference) {
+    var each = difference.get("each");
+    return each != null && each.asBoolean();
   }
 
   private static List<String> items(JsonNode difference) {
