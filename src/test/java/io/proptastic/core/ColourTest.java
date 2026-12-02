@@ -127,6 +127,15 @@ class ColourTest {
     assertTrue(threads.contains("\u001b[2mwaits for\u001b[0m \u001b[1m\"NewYork\"\u001b[0m"));
     assertTrue(threads.contains("\u001b[2munlocks\u001b[0m \u001b[1m\"NewYork\"\u001b[0m"));
     assertTrue(threads.contains("\u001b[36m.example(thread(BooksStep.move(\"NewYork\""), threads);
+    var passed =
+        Colour.paint(
+            "passed on 2 threads, 100 runs (every schedule with up to 2 preemptions: 4,812)"
+                + " · no deadlock · each fits an order of its steps, one at a time");
+    assertTrue(
+        passed.startsWith(
+            "\u001b[32mpassed\u001b[0m on \u001b[1m2 threads\u001b[0m, 100 runs"
+                + " (\u001b[1mevery schedule with up to 2 preemptions: 4,812\u001b[0m) · no"),
+        passed);
     var noOrder = Colour.paint(NO_ORDER);
     assertTrue(noOrder.startsWith("\u001b[1;31mno order\u001b[0m of the threads'"), noOrder);
     assertTrue(noOrder.contains("  \u001b[2mone at a time:\u001b[0m withdraw(24)"), noOrder);
