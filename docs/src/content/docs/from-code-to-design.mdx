@@ -455,6 +455,7 @@ theInheritedDeskDoesntFollowTheDesign failed after 6 tries (seed 0x5eed)
     2. reserve("B")    ← position 80, {A=APPROVED, B=APPROVED}
   pin it:
     .example(step("reserve", "A"), step("reserve", "B"))
+    // typed pins come from @StepBuilder
   rerun:
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'InheritedDeskTest.theInheritedDeskDoesntFollowTheDesign'
 ```

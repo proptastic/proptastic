@@ -10,5 +10,6 @@ invariant [1m"money is conserved"[0m [1;31mbroke[0m after step 3: withdraw("
         [36mstep("deposit", "alice", 1L),[0m
         [36mstep("transfer", "alice", "bob", 1L),[0m
         [36mstep("withdraw", "alice", 1L))[0m
+    [2m// typed pins come from @StepBuilder[0m
   [2mrerun:[0m
     [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'StatefulBankTest.theBankKeepsItsBooks'[0m
