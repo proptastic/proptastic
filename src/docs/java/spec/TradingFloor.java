@@ -8,7 +8,7 @@ import spec.ReservationDesk.Status;
  * The desk and the world around it: the workers placing orders, the ones that die, and the clock.
  * A stateful test's steps are what this world does, so the desk needs no method for a crash.
  */
-final class TradingFloor {
+final class TradingFloor implements Reserve {
   private final ManualClock clock = new ManualClock();
   private final ReservationDesk desk;
   private final Set<String> abandoned = new HashSet<>();
@@ -20,12 +20,14 @@ final class TradingFloor {
 
   // snippet: trading-floor
   /** A worker places an order: the desk reserves it, or rejects it. */
-  void reserve(String order) {
+  @Override
+  public void reserve(String order) {
     desk.reserve(order);
   }
 
   /** The worker executes its order. */
-  void execute(String order) {
+  @Override
+  public void execute(String order) {
     if (!abandoned.contains(order)) {
       desk.execute(order);
     }
@@ -35,14 +37,16 @@ final class TradingFloor {
    * The worker holding an approved order dies: nothing calls the desk
    * for that order again.
    */
-  void abandon(String order) {
+  @Override
+  public void crash(String order) {
     if (desk.status(order) == Status.APPROVED) {
       abandoned.add(order);
     }
   }
 
   /** Time passes until a dead worker's lease has run out. */
-  void waitOutLease(String order) {
+  @Override
+  public void expire(String order) {
     if (abandoned.contains(order) && desk.status(order) == Status.APPROVED) {
       clock.advance(ReservationDesk.LEASE);
     }

@@ -13,7 +13,7 @@ public final class Book {
     this(name, start, limit, new ReentrantLock());
   }
 
-  /** A book guarded by {@code lock}: a test's, which can pause a worker that takes it. */
+  /** A book guarded by {@code lock}: a test's, which proptastic schedules. */
   Book(String name, long start, long limit, ReentrantLock lock) {
     this.name = name;
     this.position = start;
@@ -48,5 +48,9 @@ public final class Book {
 
   public long position() {
     return position;
+  }
+
+  public long limit() {
+    return limit;
   }
 }

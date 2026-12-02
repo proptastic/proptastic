@@ -3,10 +3,8 @@ package spec;
 import static io.proptastic.Proptastic.elements;
 import static io.proptastic.Proptastic.forAll;
 import static io.proptastic.Proptastic.spec;
-import static io.proptastic.Proptastic.steps;
 
 import io.proptastic.Spec;
-import io.proptastic.Steps;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -41,17 +39,14 @@ class DeskFollowsTheSpecTest {
     return statuses;
   }
 
-  /**
-   * What the world does to a desk, on any of the three orders: each step
-   * named for the spec's action it is.
-   */
-  static Steps<TradingFloor> theDesk(Desks desks) {
+  /** What the world does to a desk: the spec's actions, on any order. */
+  static ReserveSteps<TradingFloor> theDesk(Desks desks) {
     var orders = elements(ORDERS);
-    return steps(() -> new TradingFloor(desks))
-        .step("reserve", orders, TradingFloor::reserve)
-        .step("execute", orders, TradingFloor::execute)
-        .step("crash", orders, TradingFloor::abandon)
-        .step("expire", orders, TradingFloor::waitOutLease);
+    return ReserveSteps.steps(() -> new TradingFloor(desks))
+        .reserve(orders)
+        .execute(orders)
+        .crash(orders)
+        .expire(orders);
   }
 
   // end snippet

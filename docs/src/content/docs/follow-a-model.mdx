@@ -346,17 +346,45 @@ private boolean ranOut(String order) {
 The spec has two steps the desk has no code for: `Crash`, a worker dying while it holds a
 reservation, and `Expire`, time passing until that reservation runs out. They're what the world
 does to the desk, so the test takes them on a world around it, `TradingFloor`, which holds the
-desk, the workers that died and a clock the test moves on:
+desk, the workers that died and a clock the test moves on.
+
+A step is matched to the spec's action of the same name, capitalized, so the steps are the
+spec's actions, written down once as an interface marked `@StepBuilder`. proptastic's annotation
+processor writes `ReserveSteps` and `ReserveStep` from it, the steps and a pin
+([Steps from an interface](/stateful-testing/#steps-from-an-interface)), so a step can't be named
+for an action the interface doesn't have:
+
+{/* snippet: spec-actions */}
+```java title="Reserve.java"
+/**
+ * Spec Reserve's actions, as the test takes them: each method is one,
+ * named for it, on an order.
+ */
+@StepBuilder
+interface Reserve {
+  void reserve(String order);
+
+  void execute(String order);
+
+  void crash(String order);
+
+  void expire(String order);
+}
+```
+
+The floor takes each action:
 
 {/* snippet: trading-floor */}
 ```java
 /** A worker places an order: the desk reserves it, or rejects it. */
-void reserve(String order) {
+@Override
+public void reserve(String order) {
   desk.reserve(order);
 }
 
 /** The worker executes its order. */
-void execute(String order) {
+@Override
+public void execute(String order) {
   if (!abandoned.contains(order)) {
     desk.execute(order);
   }
@@ -366,24 +394,25 @@ void execute(String order) {
  * The worker holding an approved order dies: nothing calls the desk
  * for that order again.
  */
-void abandon(String order) {
+@Override
+public void crash(String order) {
   if (desk.status(order) == Status.APPROVED) {
     abandoned.add(order);
   }
 }
 
 /** Time passes until a dead worker's lease has run out. */
-void waitOutLease(String order) {
+@Override
+public void expire(String order) {
   if (abandoned.contains(order) && desk.status(order) == Status.APPROVED) {
     clock.advance(ReservationDesk.LEASE);
   }
 }
 ```
 
-A step is matched to the spec's action of the same name, capitalized, so each step is named for
-the action it is:
+Each step, and the action it's checked as:
 
-| Test step | What happens | Spec action |
+| Step | What happens | Spec action |
 |---|---|---|
 | `reserve` | a worker places an order: `desk.reserve(o)` | `Reserve(o)` |
 | `execute` | the worker executes it: `desk.execute(o)` | `Execute(o)` |
@@ -422,17 +451,14 @@ static Map<String, String> statuses(TradingFloor floor) {
   return statuses;
 }
 
-/**
- * What the world does to a desk, on any of the three orders: each step
- * named for the spec's action it is.
- */
-static Steps<TradingFloor> theDesk(Desks desks) {
+/** What the world does to a desk: the spec's actions, on any order. */
+static ReserveSteps<TradingFloor> theDesk(Desks desks) {
   var orders = elements(ORDERS);
-  return steps(() -> new TradingFloor(desks))
-      .step("reserve", orders, TradingFloor::reserve)
-      .step("execute", orders, TradingFloor::execute)
-      .step("crash", orders, TradingFloor::abandon)
-      .step("expire", orders, TradingFloor::waitOutLease);
+  return ReserveSteps.steps(() -> new TradingFloor(desks))
+      .reserve(orders)
+      .execute(orders)
+      .crash(orders)
+      .expire(orders);
 }
 ```
 
@@ -502,13 +528,14 @@ aCheckThenExecuteDeskDoesnt failed after 2 tries (seed 0x5eed)
     1. reserve("A")
     2. reserve("B")    ← position 80, reserved 30, {A=APPROVED, B=APPROVED}
   pin it:
-    .example(step("reserve", "A"), step("reserve", "B"))
+    .example(ReserveStep.reserve("A"), ReserveStep.reserve("B"))
   rerun:
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DeskFollowsTheSpecTest.aCheckThenExecuteDeskDoesnt'
 ```
 
 From A approved and B new, the spec allows only B rejected, with 15 reserved; the desk approved B
-and reserved 30. proptastic shrank the run to the two steps that show it.
+and reserved 30. proptastic shrank the run to the two steps that show it. The pin is `ReserveStep`'s, typed:
+pasted on a test of the fixed desk, it's checked when it compiles, against the interface.
 
 ### Why the spec needs `last`
 
