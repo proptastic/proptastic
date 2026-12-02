@@ -7,4 +7,6 @@
   after the threads' steps; on a step's own failure; or when no order of the steps, one at a time,
   gives what the threads saw with `record(…)` (linearizability). The failure shows the
   threads side by side, a column each, with the locks and answers in the order they happened, and
-  pins each thread's steps with `thread(…)`.
+  pins each thread's steps with `thread(…)`: generated steps as their typed calls,
+  `thread(BankingStep.withdraw(60L))`. Where colour is rendered, the columns' headings and the
+  locks' names are bold, and a deadlock or a set of answers that fit no order is red.
