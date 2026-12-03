@@ -22,6 +22,8 @@ export interface Difference {
   summary: string;
   reason: string;
   editions?: string[];
+  /** For an absent difference, what to use instead. */
+  substitute?: string;
 }
 
 /** An edition: its name, how far along it is, and where it lives. */

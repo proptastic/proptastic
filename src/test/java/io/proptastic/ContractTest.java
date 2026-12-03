@@ -65,14 +65,15 @@ class ContractTest {
   private static final Path VOCABULARY = Path.of("VOCABULARY.md");
   private static final JsonNode CONTRACT = read();
   private static final JsonNode COUNTEREXAMPLES = CONTRACT.get("counterexamples");
-  private static final Set<String> KINDS = Set.of("language", "output", "pending");
+  private static final Set<String> KINDS = Set.of("language", "output", "pending", "absent");
   private static final Set<String> STATUSES = Set.of("kept", "pending", "planned");
 
   /** The methods every enum has, the language's, not words: {@code values} and {@code valueOf}. */
   private static final Set<String> ENUMS = Set.of("values", "valueOf");
 
   private static final Set<String> WORD_STATUSES = Set.of("planned", "provisional");
-  private static final Pattern ITEM = Pattern.compile("(?<kind>word|type|package):(?<name>.+)");
+  private static final Pattern ITEM =
+      Pattern.compile("(?<kind>word|type|package|scalar):(?<name>.+)");
   private static final List<String> PACKAGES =
       List.of("io.proptastic", "io.proptastic.bounds", "io.proptastic.serials");
   private static final Pattern OPTION = Pattern.compile("--[a-z]+(?<word>-[a-z]+)*");
@@ -110,10 +111,13 @@ class ContractTest {
         continue;
       }
       assertThat(KINDS).as("%s's kind", id).contains(text(difference.get("kind")));
+      if (absent(difference)) {
+        assertThat(text(difference.get("substitute"))).as("%s's substitute", id).isNotBlank();
+      }
       assertThat(editions).as("%s's editions", id).containsAll(strings(difference.get("editions")));
       for (var item : items(difference)) {
         assertThat(ITEM.matcher(item).matches())
-            .as("%s's item %s is word:, type: or package:", id, item)
+            .as("%s's item %s is word:, type:, package: or scalar:", id, item)
             .isTrue();
       }
     }
@@ -279,6 +283,113 @@ class ContractTest {
             .isEqualTo(pair.get("serial").asDouble());
       }
     }
+  }
+
+  /** An edition never binds what an absent difference says it lacks (decision 86). */
+  @Test
+  void noPublicNameBindsAnAbsentItem() {
+    var lacked = new TreeSet<String>();
+    for (var difference : absentFor(EDITION)) {
+      for (var item : items(difference)) {
+        var parts = ITEM.matcher(item);
+        if (parts.matches() && parts.group("kind").equals("word")) {
+          lacked.add(parts.group("name"));
+        }
+      }
+    }
+    lacked.retainAll(publicNames());
+    assertThat(lacked).as("words Java's absent differences say it lacks, which it has").isEmpty();
+  }
+
+  /** Every word a substitute names is one of the contract's, and Java has each it can build. */
+  @Test
+  void everySubstitutesWordsExist() {
+    var shared = new TreeSet<>(words(CONTRACT.get("words"), "word"));
+    shared.addAll(registered("word", true));
+    shared.addAll(registered("word", false));
+    var call = Pattern.compile("(?<![A-Za-z_.])(?<name>[a-z][A-Za-z]*)\\(");
+    for (var difference : CONTRACT.get("differences").values()) {
+      if (!absent(difference)) {
+        continue;
+      }
+      var named = call.matcher(text(difference.get("substitute")));
+      while (named.find()) {
+        var word = named.group("name");
+        assertThat(shared)
+            .as("%s's substitute names %s", text(difference.get("id")), word)
+            .contains(word);
+        boolean java = strings(difference.get("editions")).contains(EDITION);
+        if (java && !planned().contains(word)) {
+          assertThat(publicNames()).as("Java's %s", word).contains(word);
+        }
+      }
+    }
+  }
+
+  /** Each scalar row has, for each edition, a type or an absent difference that lists it. */
+  @Test
+  void everyScalarRowHasATypeOrAnAbsentIdPerEdition() {
+    for (var row : CONTRACT.get("scalars").get("rows").values()) {
+      var scalar = text(row.get("scalar"));
+      for (var edition : editions()) {
+        var entry = row.get(edition);
+        assertThat(entry).as("%s's %s", scalar, edition).isNotNull();
+        if (entry.has("absent")) {
+          var id = text(entry.get("absent"));
+          var lists =
+              absentFor(edition).stream()
+                  .anyMatch(
+                      difference ->
+                          text(difference.get("id")).equals(id)
+                              && items(difference).contains("scalar:" + scalar));
+          assertThat(lists).as("%s's %s: %s lists scalar:%s", scalar, edition, id, scalar).isTrue();
+        } else {
+          assertThat(text(entry.get("type"))).as("%s's %s type", scalar, edition).isNotBlank();
+        }
+      }
+    }
+  }
+
+  /** Each Java type in the scalar table is drawn by {@code any(…)}, as its row says. */
+  @Test
+  void javasScalarTypesAreDrawnByType() throws ClassNotFoundException {
+    for (var row : CONTRACT.get("scalars").get("rows").values()) {
+      var java = row.get(EDITION);
+      if (java.has("type")) {
+        var type = javaType(text(java.get("type")));
+        var drawn = Proptastic.any(type);
+        var value = new Source(Choices.replay(TypedChoices.untyped())).draw(drawn);
+        assertThat(value).as("%s drawn by type", type).isNotNull();
+      }
+    }
+  }
+
+  private static Class<?> javaType(String name) throws ClassNotFoundException {
+    return switch (name) {
+      case "byte" -> byte.class;
+      case "short" -> short.class;
+      case "int" -> int.class;
+      case "long" -> long.class;
+      case "float" -> float.class;
+      case "double" -> double.class;
+      case "char" -> char.class;
+      default -> Class.forName(name);
+    };
+  }
+
+  /** The absent differences that name {@code edition}. */
+  private static List<JsonNode> absentFor(String edition) {
+    var out = new ArrayList<JsonNode>();
+    for (var difference : CONTRACT.get("differences").values()) {
+      if (absent(difference) && strings(difference.get("editions")).contains(edition)) {
+        out.add(difference);
+      }
+    }
+    return out;
+  }
+
+  private static boolean absent(JsonNode difference) {
+    return !each(difference) && text(difference.get("kind")).equals("absent");
   }
 
   /** The contract's words marked planned: decided, and in no edition yet (decision 78). */
@@ -532,7 +643,9 @@ class ContractTest {
       }
       for (var item : items(difference)) {
         var parts = ITEM.matcher(item);
-        if (!parts.matches() || parts.group("kind").equals("package")) {
+        if (!parts.matches()
+            || parts.group("kind").equals("package")
+            || parts.group("kind").equals("scalar")) {
           continue;
         }
         for (var edition : strings(difference.get("editions"))) {
@@ -552,7 +665,9 @@ class ContractTest {
   private static Set<String> registered(String kind, boolean forJava) {
     var names = new LinkedHashSet<String>();
     for (var difference : CONTRACT.get("differences").values()) {
-      if (each(difference) || strings(difference.get("editions")).contains(EDITION) != forJava) {
+      if (each(difference)
+          || absent(difference)
+          || strings(difference.get("editions")).contains(EDITION) != forJava) {
         continue;
       }
       for (var item : items(difference)) {

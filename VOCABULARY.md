@@ -189,6 +189,16 @@ forAll(dates().atLeast(jan1).atMost(dec31)
 - **Rust:** the type by a turbofish, `dates::<NaiveDate>()`, behind a feature named after its crate, `chrono` first; `.except` takes its three shapes through the helper trait `IntoExcept`. Casing as ever: `date_times`, `in_zones`.
 - **Swift:** `.except(.saturday, .sunday)`; its civil date type is settled before `dates()` binds, as Foundation's `Date` is an instant only.
 
+## Types only some languages have (decided by Brian, 3 Dec 2026)
+
+Design: `~/Code/mutastic/reports/Proptastic language specific domains.md`. Each concept is named once; an edition binds it where its language has it natively, and where it doesn't, an `absent` difference says so, with a reason and a `substitute` (decision 86). No edition invents a type its language lacks, and no word is coined for a type only one language has: that edition's `any` draws it.
+
+- **Where a type lives**, the first that fits: a recipe of existing words; by type only, behind one edition's `any`; a row of the contract's `scalars` table under an existing word (`integers::<u64>()`, `integers(UInt64.self)`); a shared word; an edition's own spelling; a module.
+- **The scalar table**, `scalars` in the contract: `i8` to `i128`, `u8` to `u128`, the platform's width, `f32`, `f64`, a character, big integers and decimals, each with its simplest value, edges, choices and each edition's type or absence. Java lacks unsigned, 128-bit and platform-width integers (J9, use `bigIntegers()` bounded); Swift lacks big integers (S4, use `integers(Int128.self)`).
+- **Wide values** stay in the choice grammar (decision 87): zigzagged as a whole, then written as 64-bit choices, the most significant first, each bounded by the bound's own 64 bits while the ones before equal the bound's. `bigIntegers()` is the `i128` range unless bounded, so Java and Rust draw the same values.
+- **New shared words** (decision 88), planned: `floats()` for 32-bit floats; `bytes()` for byte strings, with `.inBase64()`, `.inHex()` and `.nonCanonical()`; `bigIntegers()`. No `characters()` word: each edition draws its character type by type (E26). No `results()` word.
+- **A field by name** (E25): Java an accessor reference, Rust a derive attribute, Swift a key path. **Rust draws owned values** only (R7).
+
 ## Failure output (decided by Brian, 24 Nov 2026)
 
 Design: `~/Documents/Brain/Library/03 Resources/reports/Proptastic output design.md`.
@@ -314,7 +324,7 @@ A property already runs in the build's own tests. The CLI does the jobs a test r
 
 ## Allowed differences
 
-Some rules every edition keeps in its own form: how a test is named, the rerun line, where files go, colour, literals, escapes, draw names, the state's text and equality, `threw`, the step builder, sharing a state across threads, the lock, which types a model's JSON writes as what, regex syntax, what a string's length counts, how TLC is run, and for the CLI the hosts it drives, how it pins an example and how fuzz searches, how code under test gets switch points, and which test checks the golden counterexample ids, and which types the date, time, decimal and UUID words draw. Each is an `each` difference in the contract (E1–E24), and each edition's form is its binding, in the contract's `editions`: Java's is kept, Rust's is pending, Swift's is planned. The differences below are the rest.
+Some rules every edition keeps in its own form: how a test is named, the rerun line, where files go, colour, literals, escapes, draw names, the state's text and equality, `threw`, the step builder, sharing a state across threads, the lock, which types a model's JSON writes as what, regex syntax, what a string's length counts, how TLC is run, and for the CLI the hosts it drives, how it pins an example and how fuzz searches, how code under test gets switch points, and which test checks the golden counterexample ids, and which types the date, time, decimal and UUID words draw, how `with` names a field, and what one character is. Each is an `each` difference in the contract (E1–E26), and each edition's form is its binding, in the contract's `editions`: Java's is kept, Rust's is pending, Swift's is planned. The differences below are the rest.
 
 - Java `longs()`: Java has no generic numeric `integers<T>`. (`doubles()` is shared.)
 - Java, in Kotlin: `.with(Line::quantity, d)` from the `proptastic-kotlin` jar, an extension taking Kotlin's `KProperty1`, names a data class's property (decision 44). The same word as the library's `.with`, whose `Line::quantity` is a record's accessor: a Kotlin property reference reaches Java as a lambda that hides its name, so Kotlin names it itself.
@@ -324,6 +334,7 @@ Some rules every edition keeps in its own form: how a test is named, the rerun l
 - Java `Compares`' `icmp`, `lcmp` and `equals`, for code the agent rewrites for coverage (J8, decision 71): each stands in for a comparison, and while a search runs keeps both sides for it to try. A person never calls them.
 - Rust tuples for several draws, several-draw examples, and two size bounds (`of_size((at_least(1), at_most(50)))`): Rust has no variadics or overloads.
 - Rust `integers::<i32>()` turbofish: Rust can't default a function's type parameter.
+- Rust draws owned values only (R7): `String`, `Vec<u8>`, never `&str`; the check borrows.
 - Rust `IntoDomain`, `SourceForm`, `IntoExcept`: helper traits for range/tuple domains, pin lines, and the three shapes `.except(…)` takes.
 - Rust `domain_of` for the combined form: Rust has no overloads, so `domain(|d| …)` keeps the name and the combined form takes a second one (Brian, 24 Nov).
 - Swift `into:` before a constructor in `domain(d1, d2, into: Trade.init)`: Swift requires a label on a parameter that follows a parameter pack. The trailing-closure form needs none.
