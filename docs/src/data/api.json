@@ -47,6 +47,57 @@
           ]
         },
         {
+          "name": "BigIntegerDomain",
+          "slug": "bigintegerdomain",
+          "kind": "class",
+          "signature": "class BigIntegerDomain",
+          "summary": "Integers of any size, `BigInteger`s: -2^127 to 2^127-1 unless bounded (a bound past it  moves the other end a range's width beyond), the range Rust's `i128` has, so the two  editions draw the same values from the same choices: `bigIntegers().atLeast(BigInteger.ZERO)`.",
+          "doc": "Integers of any size, `BigInteger`s: -2^127 to 2^127-1 unless bounded (a bound past it\n moves the other end a range's width beyond), the range Rust's `i128` has, so the two\n editions draw the same values from the same choices: `bigIntegers().atLeast(BigInteger.ZERO)`. As `integers()` does, it orders the range from the\n value nearest 0 outwards, the positive before the negative, and draws an index into that order;\n an index past 64 bits is written as several 64-bit choices, the most significant first, as many\n as the range needs (decision 87). A counterexample shrinks toward 0, or the bound nearest it.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "atLeast",
+              "anchor": "atleast",
+              "signature": "BigIntegerDomain atLeast(BigInteger n)",
+              "doc": "`n` or more.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "atMost",
+              "anchor": "atmost",
+              "signature": "BigIntegerDomain atMost(BigInteger n)",
+              "doc": "`n` or less.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "greaterThan",
+              "anchor": "greaterthan",
+              "signature": "BigIntegerDomain greaterThan(BigInteger n)",
+              "doc": "More than `n`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "lessThan",
+              "anchor": "lessthan",
+              "signature": "BigIntegerDomain lessThan(BigInteger n)",
+              "doc": "Less than `n`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
           "name": "Bound",
           "slug": "bound",
           "kind": "record",
@@ -1600,6 +1651,16 @@
               "anchor": "bytes",
               "signature": "static BytesDomain bytes()",
               "doc": "Byte strings, `byte[]`, each byte 0x00 the simplest; empty, all zero and all 0xFF as\n edges: `bytes().ofSize(atMost(64)).inBase64()`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "bigIntegers",
+              "anchor": "bigintegers",
+              "signature": "static BigIntegerDomain bigIntegers()",
+              "doc": "Integers of any size, -2^127 to 2^127-1 unless bounded, written as 64-bit choices: `bigIntegers().atLeast(BigInteger.ZERO)`. A counterexample shrinks toward 0.",
               "params": [],
               "returns": "",
               "throws": []

@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import java.math.BigInteger;
 import java.util.Arrays;
 import java.util.Optional;
 import java.util.function.LongPredicate;
@@ -23,7 +24,10 @@ import java.util.function.LongPredicate;
  *   <li>swap two nearby choices of one bound when the later is lower, {@code [1, 0]} to {@code [0,
  *       1]}: no lowering of one choice gets there;
  *   <li>spread a choice's value over the room the others of its bound have, deleting it and its
- *       flag: a sum of items up to a bound shrinks to the fewest full ones.
+ *       flag: a sum of items up to a bound shrinks to the fewest full ones;
+ *   <li>once the others are stuck, lower a wide value as one number: a choice and the 64-bit
+ *       choices after it (decision 87), where lowering one choice alone can't borrow from the one
+ *       before, so {@code [1, 0]} reaches {@code [0, 2]}.
  * </ol>
  *
  * Choices under different bounds come from different draws (a list's flag and its element), so the
@@ -81,6 +85,7 @@ public final class Shrinker {
       if (!progress) {
         progress = stepEachDown();
         progress |= everydayEach();
+        progress |= lowerWideEach();
       }
     }
   }
@@ -265,6 +270,74 @@ public final class Shrinker {
       }
     }
     return progress;
+  }
+
+  /**
+   * Each run of full 64-bit choices, two or more, lowered as one number: by halving, then by
+   * stepping down a few. A wide value's choices are its index's 64 bits, most significant first, so
+   * going below a multiple of 2^64 lowers one choice and raises the next.
+   */
+  private boolean lowerWideEach() {
+    boolean progress = false;
+    for (int at = 0; at + 1 < best.length && runs < budget; at++) {
+      if (bounds[at] != -1L || bounds[at + 1] != -1L) {
+        continue;
+      }
+      int end = at + 1;
+      while (end + 1 < best.length && bounds[end + 1] == -1L) {
+        end++;
+      }
+      progress |= lowerWide(at, end - at + 1);
+    }
+    return progress;
+  }
+
+  private boolean lowerWide(int at, int count) {
+    var value = wide(at, count);
+    if (value.signum() == 0 || tryWide(at, count, BigInteger.ZERO)) {
+      return value.signum() != 0;
+    }
+    var low = BigInteger.ZERO;
+    var high = value;
+    while (high.subtract(low).compareTo(BigInteger.ONE) > 0 && runs < budget) {
+      var mid = low.add(high).shiftRight(1);
+      if (tryWide(at, count, mid)) {
+        high = mid;
+      } else {
+        low = mid;
+      }
+    }
+    for (long step = 1; step <= STEPS && runs < budget; step++) {
+      var lower = high.subtract(BigInteger.valueOf(step));
+      if (lower.signum() >= 0 && tryWide(at, count, lower)) {
+        high = lower;
+        step = 0;
+      }
+    }
+    return high.compareTo(value) < 0;
+  }
+
+  /** The {@code count} choices from {@code at} as one number, the first the most significant. */
+  private BigInteger wide(int at, int count) {
+    var value = BigInteger.ZERO;
+    for (int i = at; i < at + count && i < best.length; i++) {
+      value = value.shiftLeft(64).or(new BigInteger(Long.toUnsignedString(best[i])));
+    }
+    return value;
+  }
+
+  /** The best with the {@code count} choices from {@code at} written as {@code value}. */
+  private boolean tryWide(int at, int count, BigInteger value) {
+    if (at + count > best.length) {
+      return false;
+    }
+    var candidate = best.clone();
+    var rest = value;
+    for (int i = at + count - 1; i >= at; i--) {
+      candidate[i] = rest.longValue();
+      rest = rest.shiftRight(64);
+    }
+    return tryIt(candidate);
   }
 
   /** Lowers two equal choices at once: alone, either change can make {@code [x, x]} pass. */

@@ -50,6 +50,23 @@
       "value" : "5.9%"
     } ]
   }, {
+    "code" : "bigIntegers()",
+    "draws" : "a `BigInteger` from -2^127 to 2^127-1, the range Rust's `i128` has, as two 64-bit choices",
+    "shrinks" : "0",
+    "measured" : [ {
+      "label" : "0",
+      "value" : "7.9%"
+    }, {
+      "label" : "−128 to 128",
+      "value" : "62.6%"
+    }, {
+      "label" : "past 64 bits",
+      "value" : "37.4%"
+    }, {
+      "label" : "-2^127, the far end",
+      "value" : "6.3%"
+    } ]
+  }, {
     "code" : "doubles()",
     "draws" : "any `double`, `NaN`, the infinities, `-0.0` and the smallest subnormal among them",
     "shrinks" : "a whole number, `0.0` if it can",

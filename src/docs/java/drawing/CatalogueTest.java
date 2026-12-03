@@ -72,6 +72,7 @@ class CatalogueTest {
         integersAnyInt(),
         integersBounded(),
         longsAnyLong(),
+        bigIntegersAny(),
         doublesAnyDouble(),
         floatsAnyFloat(),
         booleansEither(),
@@ -206,6 +207,23 @@ class CatalogueTest {
         bytes().inBase64(),
         List.<Measure<?>>of(
             share("empty", String::isEmpty), share("padded", (String text) -> text.endsWith("="))));
+  }
+
+  private static Entry bigIntegersAny() {
+    return new Entry(
+        "bigIntegers()",
+        "a `BigInteger` from -2^127 to 2^127-1, the range Rust's `i128` has, as two 64-bit choices",
+        "0",
+        bigIntegers(),
+        List.<Measure<?>>of(
+            share("0", (BigInteger number) -> number.signum() == 0),
+            share(
+                "−128 to 128",
+                (BigInteger number) -> number.abs().intValue() <= 128 && number.bitLength() < 9),
+            share("past 64 bits", (BigInteger number) -> number.bitLength() > 63),
+            share(
+                "-2^127, the far end",
+                (BigInteger number) -> number.equals(BigInteger.ONE.shiftLeft(127).negate()))));
   }
 
   private static Entry booleansEither() {
