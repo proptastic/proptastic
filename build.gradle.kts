@@ -137,11 +137,16 @@ spotless {
         endWithNewline()
     }
     kotlinGradle {
-        target("*.gradle.kts", "sample/*.gradle.kts", "sample-frameworks/*/*.gradle.kts")
+        target(
+            "*.gradle.kts",
+            "kotlin/*.gradle.kts",
+            "sample/*.gradle.kts",
+            "sample-frameworks/*/*.gradle.kts",
+        )
         ktlint()
     }
     kotlin {
-        target("src/kotlinTest/**/*.kt", "sample-frameworks/*/src/**/*.kt")
+        target("src/kotlinTest/**/*.kt", "kotlin/src/**/*.kt", "sample-frameworks/*/src/**/*.kt")
         ktlint()
     }
 }
@@ -229,6 +234,9 @@ val docsTest by tasks.registering(Test::class) {
     inputs.dir("src/docs/java").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("docs.dir", file("docs/src/content/docs").path)
     systemProperty("docs.source", file("src/docs/java").path)
+    // proptastic-kotlin's tests, where the Kotlin snippets live.
+    systemProperty("docs.kotlin", file("kotlin/src/test/kotlin").path)
+    inputs.dir("kotlin/src/test/kotlin").withPathSensitivity(PathSensitivity.RELATIVE)
     // The TLA+ specs and the Lean model the guides show, the graphs and the verdicts TLC found.
     inputs
         .files(fileTree("models") { exclude("lean/.lake/**") })
@@ -370,6 +378,14 @@ val fetchTlaTools by tasks.registering {
                 .joinToString("") { "%02x".format(it) }
         check(sha256 == tlaToolsSha256) { "tla2tools.jar's sha256 is $sha256, not the pinned $tlaToolsSha256" }
     }
+}
+
+// A failure that doesn't follow a spec runs TLC to check the spec's invariants on the state the
+// code reached (PROPTASTIC_TLC), so the tests hold what it says, and the docs' captures show it.
+tasks.withType<Test>().configureEach {
+    dependsOn(fetchTlaTools)
+    inputs.file(tlaTools)
+    systemProperty("proptastic.tlc", tlaTools.get().asFile.path)
 }
 
 // Where models go, as `spec("Reserve", …)` and `lean("Trading")` look for them: TLA+ specs in

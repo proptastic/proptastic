@@ -88,6 +88,14 @@ public enum Setting {
       "Where a model named without a path is found: `spec(\"Reserve\", …)` reads the graph"
           + " `tla/Reserve.dot` under it, and `lean(\"Trading\")` runs the program Lake built in"
           + " `lean`, named `trading`."),
+  TLC(
+      "PROPTASTIC_TLC",
+      Group.FILES,
+      "the path to TLC's `tla2tools.jar`",
+      "none",
+      "TLC, the TLA+ model checker, which a failure to follow a spec runs on the state the code"
+          + " reached, so it says which of the spec's invariants hold there. Without it, the"
+          + " failure says they weren't checked."),
   STATISTICS(
       "PROPTASTIC_STATISTICS",
       Group.OUTPUT,

@@ -56,7 +56,7 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | custom domain, named | `domain(source -> …)` with `source.draw(domain)` | The handle's type is `Source` (Brian, 24 Nov; not `Draws`). e.g. Rust `domain(\|d\| Trade { quantity: d.draw(1..=1_000_000), … })`. Docs lead with this in Rust and Swift, where field names sit beside their domains. Both forms exist in every edition. |
 | dependent values | `.flatMap(v -> domain)` | Only when one value decides another's domain, e.g. a size then a list of that size. |
 | by type | `any(T.class)` / `any::<T>()` / `any(T.self)` | Rust/Swift: `Arbitrary` trait/protocol behind it. Java: records, enums, and sealed types as a `oneOf` of what they permit. |
-| a component's own domain | `any(Trade.class).with(Trade::quantity, d)` | Named by the accessor, so it compiles and refactors. Reaches its record however deep. A component the type never holds is refused. |
+| a component's own domain | `any(Trade.class).with(Trade::quantity, d)` | Named by the accessor, so it compiles and refactors. Reaches its record however deep. A component the type never holds is refused. Kotlin: a data class's property, `.with(Line::quantity, d)`, from `proptastic-kotlin` (decision 44). |
 | integers | `integers()` | Java adds `longs()` (allowed difference). Rust `integers::<i64>()`, Swift `integers(Int64.self)`. |
 | others | `doubles()`, `booleans()`, `strings()` | Unbounded `doubles()` draws `NaN` and the infinities one try in 16; `.finite()` or any bound leaves them out. |
 | collections | `lists(d)`, `sets(d)`, `maps(k, v)`, `optionals(d)` | Each returns the language's native type. |
@@ -201,6 +201,7 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
   `\* version:` comment), else `sha256:` and 8 hex digits of its sources. The bound is the exact
   `1 - 0.05^(1/n)` over the random tries passed (about 3/n, the rule of three), rounded up; it's
   about the domains' distribution only, so it always says "drawn this way".
+- **A step a spec doesn't allow** (decision 34, 2 Dec 2026): under `allowed` and `did`, the failure says what the step did to the spec's rules. `differs reserved 15 → 30 · status[B] rejected → approved` names each variable that differs from the nearest state the spec allowed, down to the value (`changed`, from the state before, where the spec allows no such step); colour makes each variable amber. Then, where the spec's config names INVARIANTs, which the code's state breaks and keeps: `breaks  invariant Within: position <= Limit, with position = 110, Limit = 100`, `keeps   invariants Accounted`, `breaks` red and `keeps` green. TLC evaluates them, run with the code's state as its only initial state and the config's constants, so any spec works and only what its config declares is used. It needs `PROPTASTIC_TLC`, the path to `tla2tools.jar`; without it, `invariants Within, Accounted not checked: set PROPTASTIC_TLC to TLC's tla2tools.jar`. It runs once, for the failure shown, and never in a mutant's run.
 - **Where the line is explained** (decision 41, 2 Dec 2026): the first `how sure:` line a run
   prints is followed by where it's explained, its label right-aligned under `how sure:`, and
   later lines in the run go without it:
@@ -238,9 +239,10 @@ Every setting is an environment variable, `PROPTASTIC_` and its name in capitals
 
 ## Allowed differences
 
-Some rules every edition keeps in its own form: how a test is named, the rerun line, where files go, colour, literals, escapes, draw names, the state's text and equality, `threw`, the step builder, sharing a state across threads, the lock, which types a model's JSON writes as what, regex syntax, and what a string's length counts. Each is an `each` difference in the contract (E1–E17), and each edition's form is its binding, in the contract's `editions`: Java's is kept, Rust's is pending, Swift's is planned. The differences below are the rest.
+Some rules every edition keeps in its own form: how a test is named, the rerun line, where files go, colour, literals, escapes, draw names, the state's text and equality, `threw`, the step builder, sharing a state across threads, the lock, which types a model's JSON writes as what, regex syntax, what a string's length counts, and how TLC is run. Each is an `each` difference in the contract (E1–E18), and each edition's form is its binding, in the contract's `editions`: Java's is kept, Rust's is pending, Swift's is planned. The differences below are the rest.
 
 - Java `longs()`: Java has no generic numeric `integers<T>`. (`doubles()` is shared.)
+- Java, in Kotlin: `.with(Line::quantity, d)` from the `proptastic-kotlin` jar, an extension taking Kotlin's `KProperty1`, names a data class's property (decision 44). The same word as the library's `.with`, whose `Line::quantity` is a record's accessor: a Kotlin property reference reaches Java as a lambda that hides its name, so Kotlin names it itself.
 - Rust tuples for several draws, several-draw examples, and two size bounds (`of_size((at_least(1), at_most(50)))`): Rust has no variadics or overloads.
 - Rust `integers::<i32>()` turbofish: Rust can't default a function's type parameter.
 - Rust `IntoDomain`, `SourceForm`: helper traits for range/tuple domains and pin lines.

@@ -9,12 +9,14 @@
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
-./gradlew -q jar
+./gradlew -q jar :proptastic-kotlin:jar
 version=$(./gradlew -q properties --property version | awk '/^version:/ { print $2 }')
 opentest4j=$(awk -F'"' '/^opentest4j = "/ { print $2; exit }' gradle/libs.versions.toml)
+kotlin=$(awk -F'"' '/^kotlin = "/ { print $2; exit }' gradle/libs.versions.toml)
 
 pom=$(mktemp)
-trap 'rm -f "$pom"' EXIT
+kotlin_pom=$(mktemp)
+trap 'rm -f "$pom" "$kotlin_pom"' EXIT
 cat > "$pom" << EOF
 <project xmlns="http://maven.apache.org/POM/4.0.0">
   <modelVersion>4.0.0</modelVersion>
@@ -35,3 +37,29 @@ cd sample-frameworks
 ./mvnw -B -q install:install-file -Dfile="$root/build/libs/proptastic-$version.jar" \
   -DpomFile="$pom"
 echo "install: io.proptastic:proptastic:$version is in your local Maven repository"
+
+# proptastic-kotlin: Kotlin's own ways in, a jar of its own, needing the library and Kotlin's
+# standard library.
+cat > "$kotlin_pom" << EOF
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>io.proptastic</groupId>
+  <artifactId>proptastic-kotlin</artifactId>
+  <version>$version</version>
+  <dependencies>
+    <dependency>
+      <groupId>io.proptastic</groupId>
+      <artifactId>proptastic</artifactId>
+      <version>$version</version>
+    </dependency>
+    <dependency>
+      <groupId>org.jetbrains.kotlin</groupId>
+      <artifactId>kotlin-stdlib</artifactId>
+      <version>$kotlin</version>
+    </dependency>
+  </dependencies>
+</project>
+EOF
+./mvnw -B -q install:install-file \
+  -Dfile="$root/kotlin/build/libs/proptastic-kotlin-$version.jar" -DpomFile="$kotlin_pom"
+echo "install: io.proptastic:proptastic-kotlin:$version is in your local Maven repository"

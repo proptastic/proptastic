@@ -337,6 +337,21 @@ it's drawn, however deep: `any(Order.class).with(Line::quantity, quantities())` 
 of every order. Naming a component the type never holds is refused, so a typo can't pass
 unnoticed.
 
+In Kotlin, `any(…)` draws a `data class` through its primary constructor, and `.with(…)` names a
+property, from the `proptastic-kotlin` jar ([Install](/install/#in-kotlin)):
+
+{/* snippet: kotlin-orders */}
+```kotlin title="WithTest.kt"
+fun orders(): Domain<Order> =
+    any(Order::class.java)
+        .with(Order::customer, elements("ada", "grace"))
+        .with(Line::quantity, longs().atLeast(1).atMost(9))
+```
+
+It's an extension, `import io.proptastic.with`, taking Kotlin's own property reference, so a
+renamed property breaks at compile time there too. A property outside the primary constructor,
+or of a class that isn't a data class, is refused.
+
 A type can hold itself: `record Add(Expr left, Expr right) implements Expr`, or a `Tree` with a
 `List<Tree>` of children. `any(…)` draws them too, and every draw ends: a few levels down, a sealed
 type draws only the subtypes that don't hold it again, and a list of it draws a quarter as many at
