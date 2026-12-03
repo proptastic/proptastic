@@ -27,7 +27,7 @@ class TypedDrawsTest {
 
   /**
    * The engine, which seeds the sequence and runs it, or counts through every sequence for {@code
-   * .everyValue()} or to explain a failure, and the one class domains draw through.
+   * .exhaustively()} or to explain a failure, and the one class domains draw through.
    */
   private static final List<String> ENGINE =
       List.of("Runner.java", "Exhaustive.java", "Explain.java", "Source.java");

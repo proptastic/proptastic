@@ -11,8 +11,8 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-/** .everyValue(): every value the draws can take, once each, simplest first (decision 47). */
-class EveryValueTest {
+/** .exhaustively(): every value the draws can take, once each, simplest first (decision 47). */
+class ExhaustivelyTest {
   enum Side {
     BUY,
     SELL
@@ -24,7 +24,7 @@ class EveryValueTest {
   void everyPairRunsOnceSimplestFirst() {
     var seen = new ArrayList<String>();
     forAll(booleans(), elements("a", "b", "c"))
-        .everyValue()
+        .exhaustively()
         .check((flag, letter) -> seen.add(flag + letter));
     assertThat(seen).hasSize(6).doesNotHaveDuplicates().startsWith("falsea");
   }
@@ -32,7 +32,7 @@ class EveryValueTest {
   @Test
   void aBoundedNumberIsEachNumberInItsRange() {
     var seen = new ArrayList<Integer>();
-    forAll(integers().atLeast(1).atMost(50)).everyValue().check(seen::add);
+    forAll(integers().atLeast(1).atMost(50)).exhaustively().check(seen::add);
     assertThat(seen)
         .hasSize(50)
         .doesNotHaveDuplicates()
@@ -42,10 +42,10 @@ class EveryValueTest {
   @Test
   void recordsEnumsAndOptionalsAreEveryCombination() {
     var orders = new ArrayList<Order>();
-    forAll(any(Order.class)).everyValue().check(orders::add);
+    forAll(any(Order.class)).exhaustively().check(orders::add);
     assertThat(orders).hasSize(4).doesNotHaveDuplicates();
     var maybe = new ArrayList<Optional<Boolean>>();
-    forAll(optionals(booleans())).everyValue().check(maybe::add);
+    forAll(optionals(booleans())).exhaustively().check(maybe::add);
     assertThat(maybe)
         .containsExactlyInAnyOrder(Optional.empty(), Optional.of(false), Optional.of(true));
   }
@@ -57,14 +57,14 @@ class EveryValueTest {
             PropertyFailure.class,
             () ->
                 forAll(integers().atLeast(1).atMost(10))
-                    .everyValue()
+                    .exhaustively()
                     .check(number -> assertThat(number).isLessThan(7)));
     assertThat(failure.getMessage()).contains("number = 7\n");
   }
 
   @Test
   void drawsWithTooManyValuesAreRefused() {
-    assertThatThrownBy(() -> forAll(lists(integers())).everyValue().check(numbers -> {}))
+    assertThatThrownBy(() -> forAll(lists(integers())).exhaustively().check(numbers -> {}))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("more than 100,000");
   }
@@ -76,8 +76,8 @@ class EveryValueTest {
             AssertionError.class,
             () ->
                 forAll(integers().atLeast(1).atMost(20))
-                    .everyValue()
-                    .check(number -> cover(10, number == 1, "one")));
+                    .exhaustively()
+                    .check(number -> require(10, number == 1, "one")));
     assertThat(failure.getMessage()).contains("too rare: \"one\" in 1 of 20 tries (5%), needs 10%");
   }
 
@@ -85,7 +85,7 @@ class EveryValueTest {
   void theSimplestComesFirst() {
     var seen = new ArrayList<List<Object>>();
     forAll(integers().atLeast(-2).atMost(2), booleans())
-        .everyValue()
+        .exhaustively()
         .check((number, flag) -> seen.add(List.of(number, flag)));
     assertThat(seen.get(0)).isEqualTo(List.of(0, false));
     assertThat(seen).hasSize(10);

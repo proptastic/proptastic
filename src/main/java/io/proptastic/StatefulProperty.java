@@ -50,4 +50,10 @@ public final class StatefulProperty<S> extends PropertyChain<StatefulProperty<S>
     Property1.Check<Script.Run> run = script::play;
     run(run, values -> script.play((Script.Run) values[0]));
   }
+
+  /** Steps' runs aren't values {@code .exhaustively()} has been shown to count: no hint. */
+  @Override
+  boolean hintsExhaustively() {
+    return false;
+  }
 }

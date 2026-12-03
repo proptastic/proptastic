@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** docs/how-values-are-drawn.mdx: every value of a small domain, once each. */
-class EveryValueTest {
+class ExhaustivelyTest {
   enum Side {
     BUY,
     SELL
@@ -18,22 +18,22 @@ class EveryValueTest {
     return side == Side.BUY && urgent && lots < 2 ? 0 : lots;
   }
 
-  // snippet: every-fee
+  // snippet: exhaustively-fee
   @Test
   void aFeeIsNeverMoreThanALotEach() {
     forAll(any(Side.class), integers().atLeast(1).atMost(10), booleans())
-        .everyValue()
+        .exhaustively()
         .check((side, lots, rush) -> assertTrue(fee(side, lots, rush) <= lots));
   }
 
   // end snippet
 
   @Tag("failing")
-  // snippet: every-waived
+  // snippet: exhaustively-waived
   @Test
   void anUrgentBuyOfUpToTwoLotsIsFree() {
     forAll(integers().atLeast(1).atMost(10))
-        .everyValue()
+        .exhaustively()
         .check(lots -> assertTrue(lots > 2 || fee(Side.BUY, lots, true) == 0));
   }
   // end snippet
