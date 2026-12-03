@@ -150,6 +150,23 @@ public final class StringDomain extends Domain<String> {
   }
 
   /**
+   * Strings {@code regex} matches in full, in Java's syntax: {@code
+   * strings().matching("[A-Z]{3}-\\d{4}")}. Each alternative is as likely as another, the first the
+   * simplest; a repeat is its least and about 7 more, unless it says its most; each character is as
+   * likely as another its class holds, the simplest first, a failure shrinking toward {@code a},
+   * then the letters, then digits. A part that constrains a match without drawing a character, such
+   * as a lookahead, a back reference or a word boundary, is refused, naming it. The regex sets the
+   * length and the characters, so it takes no bounds or alphabet of its own.
+   */
+  public Domain<String> matching(String regex) {
+    if (min != 0 || max != MAX || alphabet != null || !Double.isNaN(average)) {
+      throw new IllegalArgumentException(
+          "matching() sets a string's length and characters itself: call it on strings() alone");
+    }
+    return new Matching(regex);
+  }
+
+  /**
    * About {@code n} code points on average, within the bounds: {@code strings().averageLength(30)}.
    * Without it, a string is its minimum and about 7 more. The longest bound still cuts a draw off,
    * so an average near it comes out a little shorter.

@@ -4,9 +4,20 @@
 // way a domain draws (how-values-are-drawn.mdx): each coordinate is its largest value one time in
 // 16, one of its four smallest five in 16, and any value the rest of the time. A fixed seed keeps
 // the picture the same from build to build.
+//
+// "How sure is a pass?" draws its own panels on a grid of years, 1 to 3,000, a hundred to a row.
+// Their dots aren't drawn here: they're the years the page's runs drew, which PanelsTest draws
+// again with the page's seed and writes to data/how-sure.json, failing the build while a run's
+// tries or leap years differ from what the page's capture of it says. So each panel shows what
+// the run beside it drew, and doesn't move until the run does.
+import howSure from '../data/how-sure.json';
+
+type Grid = 'examples' | 'properties' | 'proof';
+type Years = 'tries-10' | 'tries-100' | 'tries-1000' | 'missed' | 'this-century' | 'every-year';
+
 interface Props {
-  /** Which panels to show, in order. */
-  panels?: ('examples' | 'properties' | 'proof')[];
+  /** Which panels to show, in order: the grid's, or the years'. */
+  panels?: Grid[] | Years[];
 }
 
 const { panels = ['examples', 'properties', 'proof'] } = Astro.props;
@@ -99,13 +110,200 @@ const PANELS = {
 } as const;
 
 const id = `input-space-${panels.join('-')}`;
+
+// The years' grid: year 1 at the top left, a century to a row, so the centuries make up the
+// right-hand column, and every fourth of them is a multiple of 400.
+const YEAR_CELL = 6;
+const YEAR_COLUMNS = howSure.columns;
+const YEAR_ROWS = Math.ceil((howSure.last - howSure.first + 1) / YEAR_COLUMNS);
+const YEARS_WIDE = YEAR_COLUMNS * YEAR_CELL + 2 * PAD;
+const YEARS_HIGH = YEAR_ROWS * YEAR_CELL + 2 * PAD;
+const yearX = (year: number) => PAD + ((year - howSure.first) % YEAR_COLUMNS) * YEAR_CELL;
+const yearY = (year: number) =>
+  PAD + Math.floor((year - howSure.first) / YEAR_COLUMNS) * YEAR_CELL;
+
+/** The cells from one year to another as rectangles, one for each row they cross. */
+function stretch(from: number, to: number) {
+  const rects = [];
+  for (let start = from; start <= to; ) {
+    const rowEnd = start + YEAR_COLUMNS - 1 - ((start - howSure.first) % YEAR_COLUMNS);
+    const end = Math.min(to, rowEnd);
+    rects.push({
+      x: yearX(start),
+      y: yearY(start),
+      width: (end - start + 1) * YEAR_CELL,
+      height: YEAR_CELL,
+    });
+    start = end + 1;
+  }
+  return rects;
+}
+
+const said = (n: number) => n.toLocaleString('en-US');
+const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${said(n)} times`);
+
+type Run = (typeof howSure.runs)['aThousandTries'];
+type YearPanel = {
+  title: string;
+  caption: string;
+  desc: string;
+  run?: Run;
+  /** The years shaded. */
+  shaded?: { from: number; to: number }[];
+  /** Mark the years the rule gets wrong. */
+  failing?: boolean;
+  /** Fill every year. */
+  every?: boolean;
+};
+
+function triesPanel(run: Run & { region: { from: number; to: number; share: string; hits: number } }) {
+  const { region } = run;
+  return {
+    title: `${said(run.tries)} tries`,
+    caption:
+      `${said(run.different)} different years. Say the code failed on every shaded year, ` +
+      `${said(region.from)} to ${said(region.to)}, where about ${region.share}% of draws land: ` +
+      `${said(run.tries)} tries would all miss them at most 5 times in 100. ` +
+      `These landed there ${times(region.hits)}.`,
+    desc:
+      `A grid of the years 1 to 3,000, a hundred to a row. ${said(run.different)} of them are ` +
+      `filled: the years ${said(run.tries)} tries drew, crowded at the first few years and at ` +
+      `3,000. The years ${said(region.from)} to ${said(region.to)} are shaded, and ` +
+      `${said(region.hits)} of the tries landed in them, marked in the accent colour.`,
+    run,
+    shaded: [region],
+  } satisfies YearPanel;
+}
+
+const { tenTries, aHundredTries, aThousandTries, thisCentury } = howSure.runs;
+const wrong = howSure.failing.length;
+const YEAR_PANELS: Record<Years, YearPanel> = {
+  'tries-10': triesPanel(tenTries),
+  'tries-100': triesPanel(aHundredTries),
+  'tries-1000': triesPanel(aThousandTries),
+  missed: {
+    title: 'The years it gets wrong',
+    caption:
+      `The ${wrong} years the rule gets wrong, ringed. About ${howSure.failingShare}% of draws ` +
+      `land on one, under the bound of 0.3%, and ` +
+      `${aThousandTries.hitFailing === 0 ? 'none' : said(aThousandTries.hitFailing)} of these ` +
+      `${said(aThousandTries.tries)} tries did.`,
+    desc:
+      `The grid of years with the ${said(aThousandTries.different)} years 1,000 tries drew ` +
+      `filled, and the ${wrong} years the rule gets wrong, every 400th, ringed in the accent ` +
+      `colour in the right-hand column. No filled year is ringed.`,
+    run: aThousandTries,
+    failing: true,
+  },
+  'this-century': {
+    title: 'Years this century',
+    caption:
+      `${said(thisCentury.tries)} tries of the years 2001 to 2099: ` +
+      `${said(thisCentury.different)} different years, all in one row. The shaded column, the ` +
+      `centuries, is ${thisCentury.centuries === 0 ? 'never drawn' : `drawn ${times(thisCentury.centuries)}`}, ` +
+      `so neither is a year the rule gets wrong.`,
+    desc:
+      `The grid of years with only part of one row filled, the years 2001 to 2099. The ` +
+      `right-hand column, the centuries, is shaded, and the ${wrong} years the rule gets wrong ` +
+      `are ringed in it. None of them is filled.`,
+    run: thisCentury,
+    shaded: Array.from({ length: YEAR_ROWS }, (_, row) => {
+      const century = howSure.first + row * YEAR_COLUMNS + YEAR_COLUMNS - 1;
+      return { from: century, to: century };
+    }),
+    failing: true,
+  },
+  'every-year': {
+    title: 'Every year',
+    caption:
+      `All ${said(howSure.last - howSure.first + 1)} years, each checked once: nothing drawn, ` +
+      `so nothing left to chance, and no bound to state.`,
+    desc: 'The grid of years with every one of its 3,000 years filled.',
+    every: true,
+  },
+};
 ---
 
 <figure class:list={['input-space', panels.length === 1 && 'single']}>
   <div class="panels">
     {
       panels.map((name) => {
-        const panel = PANELS[name];
+        if (name in YEAR_PANELS) {
+          const panel = YEAR_PANELS[name as Years];
+          const prefix = `${id}-${name}`;
+          const hit = (year: number) =>
+            (panel.shaded ?? []).some((region) => year >= region.from && year <= region.to);
+          return (
+            <div class="panel years">
+              <svg
+                viewBox={`0 0 ${YEARS_WIDE} ${YEARS_HIGH}`}
+                role="img"
+                aria-labelledby={`${prefix}-title ${prefix}-desc`}
+              >
+                <title id={`${prefix}-title`}>{panel.title}</title>
+                <desc id={`${prefix}-desc`}>{panel.desc}</desc>
+                <defs>
+                  <pattern
+                    id={`${prefix}-cells`}
+                    x={PAD}
+                    y={PAD}
+                    width={YEAR_CELL}
+                    height={YEAR_CELL}
+                    patternUnits="userSpaceOnUse"
+                  >
+                    <circle
+                      class={panel.every ? 'dot' : 'empty'}
+                      cx={YEAR_CELL / 2}
+                      cy={YEAR_CELL / 2}
+                      r={panel.every ? 2.1 : 0.7}
+                    />
+                  </pattern>
+                </defs>
+                <rect
+                  class="frame"
+                  x="0.5"
+                  y="0.5"
+                  width={YEARS_WIDE - 1}
+                  height={YEARS_HIGH - 1}
+                  rx="4"
+                />
+                {(panel.shaded ?? []).flatMap((region) =>
+                  stretch(region.from, region.to).map((rect) => <rect class="shaded" {...rect} />),
+                )}
+                <rect
+                  x={PAD}
+                  y={PAD}
+                  width={YEAR_COLUMNS * YEAR_CELL}
+                  height={YEAR_ROWS * YEAR_CELL}
+                  fill={`url(#${prefix}-cells)`}
+                />
+                {panel.run?.drawn.map(([year, count]) => (
+                  <circle
+                    class:list={['dot', hit(year) && 'hit']}
+                    cx={yearX(year) + YEAR_CELL / 2}
+                    cy={yearY(year) + YEAR_CELL / 2}
+                    r={Math.min(3, 2 + 0.25 * Math.log2(count))}
+                  >
+                    <title>{`${year}${count > 1 ? `, drawn ${times(count)}` : ''}`}</title>
+                  </circle>
+                ))}
+                {panel.failing &&
+                  howSure.failing.map((year) => (
+                    <circle
+                      class="wrong"
+                      cx={yearX(year) + YEAR_CELL / 2}
+                      cy={yearY(year) + YEAR_CELL / 2}
+                      r="3.4"
+                    />
+                  ))}
+              </svg>
+              <p class="caption">
+                <strong>{panel.title}:</strong> {panel.caption}
+              </p>
+            </div>
+          );
+        }
+        const panel = PANELS[name as Grid];
         const filled = new Set(panel.dots.map(key));
         return (
           <div class="panel">
@@ -223,6 +421,21 @@ const id = `input-space-${panels.join('-')}`;
   }
   .shrunk {
     stroke: none;
+  }
+  .years {
+    max-width: none;
+  }
+  .shaded {
+    fill: var(--sl-color-text-accent);
+    opacity: 0.18;
+  }
+  .hit {
+    fill: var(--sl-color-text-accent);
+  }
+  .wrong {
+    fill: none;
+    stroke: var(--sl-color-text-accent);
+    stroke-width: 1.2;
   }
   .caption {
     margin-top: 0.5rem;

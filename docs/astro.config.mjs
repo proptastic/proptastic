@@ -65,6 +65,7 @@ export default defineConfig({
             'from-design-to-code',
             'from-code-to-design',
             'finding-a-deadlock',
+            'how-sure-is-a-pass',
             'with-your-test-framework',
           ],
         },

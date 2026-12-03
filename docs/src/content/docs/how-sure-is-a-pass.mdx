@@ -1,0 +1,405 @@
+---
+title: How sure is a pass?
+description: What a pass's "how sure" line claims and what it leaves out, worked through one leap-year rule with more tries, other years, a model that names its cases, and every year.
+---
+
+import InputSpace from '../../components/InputSpace.astro';
+
+A property ran 100 tries and every one passed. How sure are you that the code is right?
+
+The green tick alone can't say: it's silent on every input that wasn't tried. So when a property
+follows a [model](/follow-a-model/) or a spec, or runs on threads, proptastic says how sure a pass
+is, under the line that says what passed:
+
+```text
+  how sure: 0 of 100 tries failed, so under 3% of inputs drawn this way fail it (95% confidence)
+```
+
+This page works out what that line claims, and what it leaves out, on one small rule with a bug in
+it. Each step runs the same test again: with more tries, then with other years, then against a
+model that names the rule's cases, and last on every year. Every output below is a run the docs
+build makes, with the seed `0x5eed`, and each picture shows the years that run drew.
+
+## The rule
+
+Every fourth year is a leap year, but a century isn't, unless it's a multiple of 400. That's why
+2000 had a 29 February and 1900 didn't. This calendar forgets the last part:
+
+{/* snippet: how-sure-calendar */}
+```java
+/** Which years have a 29 February. */
+final class Calendar {
+  /** Every fourth year is a leap year, but a century isn't. */
+  static boolean isLeap(int year) {
+    return year % 4 == 0 && year % 100 != 0;
+  }
+}
+```
+
+So it's wrong about 400, 800, 1200 and every 400th year up to 2800: 7 years in 3,000. The runs
+below don't know that, and a green test wouldn't tell you.
+
+The test follows a model of the rule, as [Follow a model](/follow-a-model/) does for a trading
+desk: a small program, written to be obviously right, that proptastic runs beside the code and asks
+about each year. The model knows the rule's four cases:
+
+{/* snippet: how-sure-cases */}
+```java
+/** The rule's four cases, each with whether it's a leap year. */
+enum Case {
+  COMMON("not a multiple of 4", false),
+  LEAP("a multiple of 4, not of 100", true),
+  CENTURY("a multiple of 100, not of 400", false),
+  EVERY_400TH("a multiple of 400", true);
+
+  final String about;
+  final boolean leap;
+
+  Case(String about, boolean leap) {
+    this.about = about;
+    this.leap = leap;
+  }
+}
+
+/** Which case a year is, written as the rule is said. */
+static Case decide(int year) {
+  if (year % 400 == 0) {
+    return Case.EVERY_400TH;
+  }
+  if (year % 100 == 0) {
+    return Case.CENTURY;
+  }
+  return year % 4 == 0 ? Case.LEAP : Case.COMMON;
+}
+```
+
+For now it tells proptastic only whether a year is a leap year, as the outcomes `leap` and
+`common`. The years come from a [domain](/domains/), the years 1 to 3,000:
+
+{/* snippet: how-sure-years, how-sure-follows */}
+```java
+/** Years from 1 to 3,000. */
+static Domain<Integer> years() {
+  return integers().atLeast(1).atMost(3_000);
+}
+
+@Test
+void calendarFollowsTheModel() {
+  forAll(years()).follows(LeapYearModel.process(), Calendar::isLeap);
+}
+```
+
+The next four steps run this one test, with `PROPTASTIC_TRIES` saying how many tries it makes.
+
+## Ten tries
+
+```sh
+PROPTASTIC_TRIES=10 ./gradlew test --tests 'LeapYearTest.calendarFollowsTheModel'
+```
+
+{/* passes: howsure.LeapYearTest#tenTries */}
+```text
+followed model Calendar.isLeap on 10 tries (command) · outcomes leap 6 · common 4
+  how sure: 0 of 10 tries failed, so under 26% of inputs drawn this way fail it (95% confidence)
+       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/how-sure-is-a-pass.mdx
+```
+
+The first line says what passed: the calendar gave the model's answer for 10 years, 6 of them leap
+years. The second says how sure that is. None of 10 tries failed, so fewer than 26% of the years
+proptastic draws can fail.
+
+Here are the years it drew, a hundred to a row, year 1 at the top left. Shaded are the years 1,101
+to 3,000, where about 26% of draws land. Were the calendar wrong on every one of them, 10 tries
+would all miss them only 5 times in 100, so a bug that common would almost surely have shown. That's
+the bound: a failure as common as 26% gets past 10 tries only by bad luck.
+
+<InputSpace panels={['tries-10']} />
+
+## A hundred tries
+
+```sh
+PROPTASTIC_TRIES=100 ./gradlew test --tests 'LeapYearTest.calendarFollowsTheModel'
+```
+
+{/* passes: howsure.LeapYearTest#aHundredTries */}
+```text
+followed model Calendar.isLeap on 100 tries (command) · outcomes leap 23 · common 77
+  how sure: 0 of 100 tries failed, so under 3% of inputs drawn this way fail it (95% confidence)
+       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/how-sure-is-a-pass.mdx
+```
+
+The same test with the same seed draws the same years, so the first 10 of these 100 are the 10
+above. With more tries the bound falls to 3%. The shaded years shrink to 2,701 to 2,999, about 3%
+of draws, which 100 tries would all miss only 5 times in 100.
+
+<InputSpace panels={['tries-100']} />
+
+The dots crowd the first few years and the last. That's [how proptastic
+draws](/how-values-are-drawn/): small values and each end most often, as that's where bugs tend to
+be, and any value the rest of the time. Year 3,000, the far end, is drawn one try in 16.
+
+## A thousand tries
+
+```sh
+PROPTASTIC_TRIES=1000 ./gradlew test --tests 'LeapYearTest.calendarFollowsTheModel'
+```
+
+{/* passes: howsure.LeapYearTest#aThousandTries */}
+```text
+followed model Calendar.isLeap on 1,000 tries (command) · outcomes leap 225 · common 775
+  how sure: 0 of 1,000 tries failed, so under 0.3% of inputs drawn this way fail it (95% confidence)
+       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/how-sure-is-a-pass.mdx
+```
+
+Under 0.3% now, and the shaded years are down to 29.
+
+<InputSpace panels={['tries-1000']} />
+
+### Where the numbers come from
+
+Say some share `p` of the inputs drawn would fail. One try passes with chance `1 - p`, and `n`
+tries in a row with chance `(1 - p)^n`. The bound is the share at which that chance falls to 5%,
+`1 - 0.05^(1/n)`: any larger share would let every try pass less than 5% of the time, so, at 95%
+confidence, the share is smaller. It comes out close to `3/n`, which medicine calls the *rule of
+three*, from trials in which nothing went wrong ([Hanley and Lippman-Hand,
+1983](https://jamanetwork.com/journals/jama/article-abstract/389714)):
+
+| Tries | The bound, exactly | `3/n` | The line says |
+|---|---|---|---|
+| 10 | 25.9% | 30% | under 26% |
+| 100 | 2.95% | 3% | under 3% |
+| 1,000 | 0.299% | 0.3% | under 0.3% |
+
+Ten times the tries, a tenth the bound. Under 20 tries `3/n` is a poor guess, so the line prints the
+exact share, rounded up so that "under" stays true. Only random tries count: an `.example(…)` or a
+corpus entry was chosen, not drawn, so it says nothing of how rare a failure is.
+
+`PROPTASTIC_EXPLAIN=1` prints this working under the line, for the run in front of you:
+
+{/* passes: howsure.LeapYearTest#aThousandTriesExplained */}
+```text
+followed model Calendar.isLeap on 1,000 tries (command) · outcomes leap 225 · common 775
+  how sure: 0 of 1,000 tries failed, so under 0.3% of inputs drawn this way fail it (95% confidence)
+    the tries: 1,000, drawn at random, and none failed. Examples and corpus
+      entries were chosen, not drawn, so they aren't counted.
+    the bound: if 0.299% of inputs drawn this way failed, all 1,000 tries would
+      pass only 5% of the time, and less often if more failed. So, at 95%
+      confidence, under 0.299% fail, shown rounded up as 0.3%. That's
+      1 - 0.05^(1/1000), about 3/1000: the rule of three.
+    drawn this way: from this property's domains, which draw small values and
+      each domain's edges most often. The bound says nothing of inputs they
+      never draw, nor of how often real use meets any input.
+    edge cases: a value outside the domains, or one they seldom draw, may never
+      have been tried: widen them, or add it with .edges(…) or .example(…).
+    shrinking: only runs after a failure, so it has no part in a pass.
+       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/how-sure-is-a-pass.mdx
+```
+
+Without it, the first `how sure:` line in a run is followed by `why:` and the address of this page.
+
+## Still not proof
+
+The calendar is wrong, and it passed 1,000 tries. Here are those 1,000 tries again, with the 7
+years it gets wrong ringed:
+
+<InputSpace panels={['missed']} />
+
+The line didn't lie. About 0.072% of the years proptastic draws are ones the calendar gets wrong,
+and that's under 0.3%. A bound says how rare a failure could still be, never that there's none, and
+a bug this rare gets past 1,000 tries about half the time. This run was one of those. Run on:
+
+```sh
+PROPTASTIC_TRIES=10000 ./gradlew test --tests 'LeapYearTest.calendarFollowsTheModel'
+```
+
+{/* output: howsure.LeapYearTest#tenThousandTries */}
+```text
+does not follow model Calendar.isLeap (command)
+model Calendar.isLeap said true, code said false (outcome leap)
+
+calendarFollowsTheModel failed after 1441 tries (seed 0x5eed)
+  shrunk counterexample: year = 1200
+                 pin it: .example(1200)
+                  rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LeapYearTest.calendarFollowsTheModel'
+```
+
+The same years again, carried on, and try 1,441 drew one of the 7, which shrinking took down to
+1200. More tries make the bound smaller, but never zero: no number of tries says the code is right.
+
+## Drawn this way
+
+The bound is about the years proptastic drew, drawn as its domains draw them, which is why the line
+says *drawn this way*. Change the domain and the same line is about other years.
+
+Say the app is only used this century, so the test draws this century's years:
+
+{/* snippet: how-sure-this-century */}
+```java
+/** The years the app is used in: this century's. */
+static Domain<Integer> yearsThisCentury() {
+  return integers().atLeast(2001).atMost(2099);
+}
+
+@Test
+void thisCentury() {
+  var model = LeapYearModel.process();
+  forAll(yearsThisCentury()).tries(1_000).follows(model, Calendar::isLeap);
+}
+```
+
+{/* passes: howsure.LeapYearTest#thisCentury */}
+```text
+followed model Calendar.isLeap on 1,000 tries (command) · outcomes leap 228 · common 772
+  how sure: 0 of 1,000 tries failed, so under 0.3% of inputs drawn this way fail it (95% confidence)
+       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/how-sure-is-a-pass.mdx
+```
+
+The same line, just as sure, and just as true: of the years 2001 to 2099, none fail. But they all
+sit in one row, and none is a century, where every one of the calendar's mistakes is:
+
+<InputSpace panels={['this-century']} />
+
+No number of tries from this domain finds the bug, and nothing in the line says so. Random
+testing's own theory warns of this: a bound like this carries over to real use only as far as the
+inputs are drawn as real use would draw them (Richard Hamlet, *Random Testing*, 1994). It's true of
+what was drawn, and silent on the rest.
+
+## What a model adds
+
+The first line has been saying something the bound can't: which of the model's outcomes came up,
+and how often. A model that names only `leap` and `common` is content with this century's years, as
+both came up. So let the model name the rule's four cases, which it already tells apart, and follow
+that:
+
+{/* snippet: how-sure-by-rule */}
+```java
+@Test
+void thisCenturyByRule() {
+  var model = LeapYearModel.byRule();
+  forAll(yearsThisCentury()).tries(1_000).follows(model, Calendar::isLeap);
+}
+```
+
+{/* throws: howsure.LeapYearTest#thisCenturyByRule */}
+```text
+model Calendar.isLeap's outcome century (a multiple of 100, not of 400) never came up in 1000 tries, so following it said nothing of that case: widen the domains, or say why it can't with .unreachable("century", "…")
+```
+
+A run that never reached one of the model's cases fails, since it said nothing of that case: here,
+the centuries. Where the bound says how rare a failure could be among what was drawn, the outcomes
+say whether each case was drawn at all.
+
+To reach them, go back to the years 1 to 3,000 and give the domain
+[edges](/how-values-are-drawn/#how-to-change-whats-drawn) of its own, a century and a multiple of
+400 among them, so each is drawn often:
+
+{/* snippet: how-sure-edges, how-sure-every-case */}
+```java
+/** Years from 1 to 3,000, with the rule's edges drawn one try in 8. */
+static Domain<Integer> yearsAndCenturies() {
+  return years().edges(100, 400, 1900, 2000);
+}
+
+@Test
+void everyCase() {
+  var model = LeapYearModel.byRule();
+  forAll(yearsAndCenturies()).tries(1_000).follows(model, Calendar::isLeap);
+}
+```
+
+{/* output: howsure.LeapYearTest#everyCase */}
+```text
+does not follow model Calendar.isLeap (command)
+model Calendar.isLeap said true, code said false (outcome every-400th)
+
+everyCase failed after 34 tries (seed 0x5eed)
+  shrunk counterexample: year = 400
+                 pin it: .example(400)
+                  rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LeapYearTest.everyCase'
+```
+
+Found in 34 tries, where the plain years took 1,441. With the rule written whole:
+
+{/* snippet: how-sure-fixed */}
+```java
+/** Every fourth year, but not a century, unless it's every 400th. */
+static boolean isLeap(int year) {
+  return year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+}
+```
+
+{/* passes: howsure.LeapYearTest#everyCaseFixed */}
+```text
+followed model Calendar.isLeap on 1,000 tries (command) · outcomes common 602 · leap 206 · century 140 · every-400th 52
+  how sure: 0 of 1,000 tries failed, so under 0.3% of inputs drawn this way fail it (95% confidence)
+       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/how-sure-is-a-pass.mdx
+```
+
+Now the two lines say two things together: every case of the rule came up, the 400th years 52
+times, and of the years drawn this way, fewer than 0.3% can fail.
+
+## Every year
+
+There are only 3,000 years, so there's no need to draw them: try every one, as examples, and
+`.tries(0)` for no random tries after them.
+
+{/* snippet: how-sure-every-year */}
+```java
+@Test
+void everyYear() {
+  var everyYear = IntStream.rangeClosed(1, 3_000).boxed().toList();
+  forAll(years())
+      .examples(everyYear)
+      .tries(0)
+      .follows(LeapYearModel.process(), FixedCalendar::isLeap);
+}
+```
+
+{/* passes: howsure.LeapYearTest#everyYear */}
+```text
+followed model Calendar.isLeap on 3,000 tries (command) · outcomes leap 727 · common 2273
+```
+
+There's no `how sure:` line. Nothing was drawn, so nothing was left to chance and there's no bound
+to state: the line counts every year, and each passed.
+
+<InputSpace panels={['every-year']} />
+
+A proof covers every input too, by argument rather than by running them, and for domains far too
+big to run. A model written in Lean can carry one, such as a theorem that the rule holds for every
+year, and a pass names the theorems its model proved. [From design to code](/from-design-to-code/)
+builds one.
+
+## On threads, both at once
+
+A test of [code on threads](/concurrency/) is both kinds of run. Each run's steps are drawn, as a
+try's year is. Then proptastic runs those steps on every schedule, each order the threads could
+interleave in, with up to two preemptions, as this page ran every year. So a pass on threads says
+two things:
+
+{/* passes: concurrency.SharedAccountTest#theFixKeepsTheBooks */}
+```text
+passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 2,085) · no deadlock · each fits an order of its steps, one at a time
+  how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
+       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/how-sure-is-a-pass.mdx
+```
+
+The first line is exact: every schedule within the bound was run, 2,085 of them, and none was
+sampled. The second is the rule of three again, over the runs, whose steps were drawn: under 3% of
+runs drawn this way fail. Schedules with more preemptions, like years outside a domain, are in
+neither. A spec checked by TLC is exact the same way, over every state its constants allow, as
+[From design to code](/from-design-to-code/) shows.
+
+## Reading the line
+
+| The line says | Which means | To say more |
+|---|---|---|
+| `0 of 1,000 tries` | the random tries that passed; examples and corpus entries aren't counted | more tries |
+| `under 0.3%` | the exact bound, `1 - 0.05^(1/n)`, rounded up | more tries: ten times as many, a tenth the bound |
+| `of inputs drawn this way` | over your domains' draws, not real use, and not inputs they never draw | wider domains, edges |
+| `(95% confidence)` | a bound worked out this way is too small at most one run in 20 | more tries |
+| the outcomes on the line above | each of the model's cases came up | a model that names its cases |
+
+None of it says the code is right. Trying every input of a small domain does, for that domain, and
+so does a proof. Short of that, the line says how rare a failure could still be among what was
+drawn, and the outcomes say what was drawn.
