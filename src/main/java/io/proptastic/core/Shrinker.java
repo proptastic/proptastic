@@ -16,7 +16,8 @@ import java.util.function.LongPredicate;
  *   <li>set a span to 0;
  *   <li>lower each choice: to 0, by binary search, then by halving it again while that still fails,
  *       as a failure can come and go along the way (1 to 9 cents in every hundred), where a binary
- *       search lands wherever the last pass in its path was;
+ *       search lands wherever the last pass in its path was; and, once the other passes are stuck,
+ *       by stepping down a few at a time, past values a filter rejects;
  *   <li>lower two equal choices of one bound together, as {@code [x, x]} needs both to stay equal;
  *   <li>swap two nearby choices of one bound when the later is lower, {@code [1, 0]} to {@code [0,
  *       1]}: no lowering of one choice gets there.
@@ -34,6 +35,9 @@ public final class Shrinker {
 
   /** Every span from 8 to 1: an element of any shape up to 8 choices goes in one deletion. */
   private static final int[] SPANS = {8, 7, 6, 5, 4, 3, 2, 1};
+
+  /** How far below a choice {@link #stepDown} looks for a value that fails. */
+  private static final long STEPS = 8;
 
   private final Test test;
   private final int budget;
@@ -69,7 +73,19 @@ public final class Shrinker {
       progress |= lowerEach();
       progress |= lowerTogether();
       progress |= swapCloser();
+      // The dearest pass, and rarely needed: only once the others are stuck.
+      if (!progress) {
+        progress = stepEachDown();
+      }
     }
+  }
+
+  private boolean stepEachDown() {
+    boolean progress = false;
+    for (int at = 0; at < best.length && runs < budget; at++) {
+      progress |= stepDown(at);
+    }
+    return progress;
   }
 
   private boolean deleteSpans() {
@@ -117,6 +133,34 @@ public final class Shrinker {
       int index = at;
       progress |= halve(value, mid -> tryAt(index, mid));
       progress |= shiftDown(at);
+    }
+    return progress;
+  }
+
+  /**
+   * Tries the few values just below the choice at {@code at}, then halves again from one that
+   * fails. A binary search reads a value its draw rejected, a filter's or an assumption's, as a
+   * pass, so under {@code filter(n -> n % 2 == 0)} it stops at {@code 150} when {@code 102} fails
+   * too: the rejected neighbours hide the failing ones from it.
+   */
+  private boolean stepDown(int at) {
+    boolean progress = false;
+    boolean stepped = true;
+    while (stepped && at < best.length && runs < budget) {
+      stepped = false;
+      long value = best[at];
+      for (long step = 1; step <= STEPS && Long.compareUnsigned(step, value) <= 0; step++) {
+        if (runs >= budget) {
+          break;
+        }
+        if (tryAt(at, value - step)) {
+          stepped = true;
+          progress = true;
+          int index = at;
+          halve(best[at], mid -> tryAt(index, mid));
+          break;
+        }
+      }
     }
     return progress;
   }
