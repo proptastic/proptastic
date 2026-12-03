@@ -162,6 +162,31 @@ public record Caller(Class<?> type, String name, String signature, Optional<Stri
     return at + ":" + frame.getLineNumber();
   }
 
+  /**
+   * A place in the test's source: {@code path}, the file under its source root as the class's
+   * package names it, {@code com/example/SortTest.java}, and {@code line}.
+   */
+  public record Place(String path, int line) {}
+
+  /**
+   * Where the chain being built was started: the nearest frame outside proptastic and the Groovy
+   * runtime, as {@code forAll(…)} is called from the test. Empty where the class file has no source
+   * file or line, as compiled without debug information.
+   */
+  public static Optional<Place> place() {
+    var library = Caller.class.getProtectionDomain().getCodeSource();
+    return WALKER
+        .walk(
+            stream -> stream.filter(frame -> !ours(frame, library) && !runtime(frame)).findFirst())
+        .filter(frame -> frame.getFileName() != null && frame.getLineNumber() > 0)
+        .map(frame -> new Place(path(frame), frame.getLineNumber()));
+  }
+
+  private static String path(StackFrame frame) {
+    var pkg = frame.getDeclaringClass().getPackageName();
+    return (pkg.isEmpty() ? "" : pkg.replace('.', '/') + "/") + frame.getFileName();
+  }
+
   private static String signature(StackFrame frame) {
     return frame.getMethodName()
         + Arrays.stream(frame.getMethodType().parameterArray())

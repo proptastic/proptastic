@@ -29,6 +29,10 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
   private final java.util.Map<String, String> unreachable = new java.util.LinkedHashMap<>();
   private final java.util.Map<String, String> tolerated = new java.util.LinkedHashMap<>();
 
+  /** Where {@code forAll(…)} was called, for the manifest's {@code at}. */
+  private java.util.Optional<io.proptastic.core.Caller.Place> at =
+      io.proptastic.core.Caller.place();
+
   PropertyChain(Domain<?>... draws) {
     this.draws = List.of(draws);
   }
@@ -161,6 +165,8 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
     other.tries(tries);
     seed.ifPresent(other::seed);
     id.ifPresent(other::id);
+    // the threads' chain is made inside proptastic: it was started where this one was
+    ((PropertyChain<?>) other).at = at;
     return other;
   }
 
@@ -180,6 +186,7 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
             id,
             java.util.Map.copyOf(tolerated),
             everyValue,
+            at,
             check,
             body));
   }

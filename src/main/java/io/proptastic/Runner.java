@@ -69,6 +69,7 @@ final class Runner {
       Optional<String> id,
       Map<String, String> tolerated,
       boolean everyValue,
+      Optional<Caller.Place> at,
       Serializable check,
       Body body) {}
 
@@ -165,7 +166,23 @@ final class Runner {
   // Never compared or hashed, as Attempt isn't.
   @SuppressWarnings("ArrayRecordComponent")
   private record Shown(
-      Object[] values, String input, Optional<String> pin, Optional<String> rerun) {}
+      Object[] values,
+      String input,
+      Optional<String> pin,
+      Optional<String> rerun,
+      List<String> anyOf) {
+    Shown(Object[] values, String input, Optional<String> pin, Optional<String> rerun) {
+      this(values, input, pin, rerun, List.of());
+    }
+
+    /** This, saying which draws fail whatever their value (decision 60). */
+    Shown explained(List<String> drawsThatDidntMatter) {
+      return new Shown(values, input, pin, rerun, List.copyOf(drawsThatDidntMatter));
+    }
+  }
+
+  /** The fact naming the draws that fail whatever their value (decision 60). */
+  static final String FAILS_FOR_ANY = "fails for any";
 
   private static final String FLAKY =
       "flaky: the same input passed and failed, so the result depends on more than the input:\n"
@@ -248,7 +265,16 @@ final class Runner {
       line.put("tries", settings.tries());
       line.put("budget", settings.budget().map(Settings::said).orElse(null));
       line.put("profile", settings.profile().name().toLowerCase(Locale.ROOT));
+      line.put("at", spec.at().map(Run::place).orElse(null));
       return line;
+    }
+
+    /** A place in the source as the manifest and the events write it: its path and line. */
+    private static Map<String, Object> place(Caller.Place place) {
+      var out = new LinkedHashMap<String, Object>();
+      out.put("path", place.path());
+      out.put("line", place.line());
+      return out;
     }
 
     /** The failure saved by the last run, first: it fails again, or it goes. */
@@ -495,7 +521,7 @@ final class Runner {
       if (settings.replay()) {
         store.save(caller.id(), found.seed(), last.drawn());
       }
-      var shown = shown(corpus, found.seed(), last);
+      var shown = explained(shown(corpus, found.seed(), last), outcome, found.seed());
       var hex = Settings.hex(found.seed());
       var report = report(found, outcome, shown);
       Events.write(settings.dir(), caller.id(), failedEvent(found, outcome, shown, report));
@@ -507,6 +533,32 @@ final class Runner {
           report,
           verdict,
           new PropertyFailure.Counterexample(shown.input(), shown.pin().orElse(null)));
+    }
+
+    /**
+     * {@code shown}, with the draws that fail whatever their value, once shrinking has left the
+     * input as small as it goes; none for steps, which name their own.
+     */
+    private Shown explained(Shown shown, Shrunk outcome, long seed) {
+      var failure = outcome.last().failure();
+      if (!outcome.shrunk() || failure == null || failure instanceof Traced) {
+        return shown;
+      }
+      var free =
+          Explain.free(
+              new Explain.Property(spec.draws(), spec.body()),
+              outcome.last().drawn(),
+              failure.getClass(),
+              seed);
+      return shown.explained(free.stream().map(this::drawName).toList());
+    }
+
+    /** A draw's name, or its place when javac kept no names: {@code value 2}. */
+    private String drawName(int place) {
+      if (names.isPresent()) {
+        return names.get().get(place);
+      }
+      return spec.draws().size() == 1 ? "the value" : "value " + (place + 1);
     }
 
     /** The smallest input as the report shows it, added to the corpus if failures are recorded. */
@@ -616,6 +668,7 @@ final class Runner {
       event.put("flaky", outcome.flaky());
       event.put("counterexample", counterexample(shown.input(), shown.values()));
       event.put("pin", shown.pin().orElse(null));
+      event.put("failsForAny", shown.anyOf());
       event.put("rerun", shown.rerun().orElse(null));
       event.put("assertion", failure.getMessage());
       event.put("location", location(failure));
@@ -680,6 +733,9 @@ final class Runner {
     private List<Fact> facts(String key, Shown shown, String input, Fact pin) {
       var facts = new ArrayList<Fact>();
       facts.add(fact(key, input, shown.values()));
+      if (!shown.anyOf().isEmpty()) {
+        facts.add(new Fact(FAILS_FOR_ANY, String.join(", ", shown.anyOf())));
+      }
       facts.add(pin);
       shown.rerun().ifPresent(line -> facts.add(new Fact(Report.RERUN, line)));
       return facts;

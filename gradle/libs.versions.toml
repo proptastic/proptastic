@@ -8,6 +8,9 @@ jackson = "3.1.8"
 # Kotlin's standard library, for the Kotlin test source set only (src/kotlinTest): the plugin's
 # version, in build.gradle.kts.
 kotlin = "2.2.21"
+# Checks the events and the manifest against their JSON Schemas (contract/schemas): in tests only.
+# mutastic's validator, at the version its tests resolve.
+json-schema-validator = "3.0.9"
 
 [libraries]
 opentest4j = { module = "org.opentest4j:opentest4j", version.ref = "opentest4j" }
@@ -17,4 +20,5 @@ junit-jupiter-params = { module = "org.junit.jupiter:junit-jupiter-params" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 assertj = { module = "org.assertj:assertj-core", version.ref = "assertj" }
 jackson-databind = { module = "tools.jackson.core:jackson-databind", version.ref = "jackson" }
+json-schema-validator = { module = "com.networknt:json-schema-validator", version.ref = "json-schema-validator" }
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }

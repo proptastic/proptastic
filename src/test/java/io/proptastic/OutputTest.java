@@ -209,9 +209,11 @@ class OutputTest {
         List.of(
             "  shrunk counterexample:",
             "    text = " + aaa,
+            "  fails for any:",
+            "    text",
             "  pin it:",
             "    .example(" + aaa + ")"),
-        report.subList(1, 5));
+        report.subList(1, 7));
   }
 
   @Test
