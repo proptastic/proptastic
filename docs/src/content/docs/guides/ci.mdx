@@ -1,0 +1,136 @@
+---
+title: Running in CI
+description: Properties on every pull request with the pr profile, the corpus cached between runs, and what a failure left kept, on GitHub Actions, GitLab CI and Jenkins.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+Properties need nothing special to run in CI: your build runs them as it runs every other test.
+Three things make them better there. A pull request wants a quick, repeatable answer, and the
+inputs that found bugs before. A failure on a CI machine needs to be read, and run again, after
+the machine has gone. And the inputs a run finds are worth keeping for the next one.
+
+## On every pull request: the pr profile
+
+`PROPTASTIC_PROFILE=pr` runs every corpus entry, the inputs earlier runs found, then 10 random
+tries a property, whatever the property asks for. So a pull request always checks what was found
+before, stays fast, and still tries something new each time.
+[Profiles and budgets](/concepts/profiles-and-budgets/) has the profiles.
+
+Each run picks a new seed, so each tries different inputs. A failure prints its seed and a
+`rerun:` line, which runs it again exactly, on your own machine.
+
+## Keep what a failure left
+
+When a property fails, the run leaves its counterexample, its event and the manifest in
+`build/proptastic/`, or `target/proptastic/` under Maven. Keep that directory as the job's
+artifact when it fails: the counterexample replays the failure, and the event says what failed,
+for a person or a tool. [Files a run leaves](/reference/files/) says what each holds.
+
+## Cache the corpus
+
+The corpus, `.proptastic/corpus/`, is the inputs kept from earlier counterexamples. It's a cache:
+keep it between runs and each starts from what the last ones found; lose it and nothing is lost
+that a longer run can't find again. [The corpus](/concepts/corpus/)
+
+## Your CI
+
+Each does the same three things: runs the tests with the `pr` profile, restores and keeps the
+corpus, and keeps `build/proptastic/` when the tests fail. They use Gradle; under Maven, run
+`./mvnw test` and keep `target/proptastic/`.
+
+<Tabs syncKey="ci">
+<TabItem label="GitHub Actions">
+
+{/* capture: sample-frameworks/ci/github-actions.yml */}
+```yaml title=".github/workflows/tests.yml"
+name: Tests
+
+on:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # v6.1.0
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
+        with:
+          distribution: temurin
+          java-version: 21
+      # The inputs earlier runs found, so this one tries them first. v6.1.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .proptastic/corpus
+          key: proptastic-corpus-${{ github.run_id }}
+          restore-keys: proptastic-corpus-
+      - run: ./gradlew test
+        env:
+          PROPTASTIC_PROFILE: pr
+      # What a failure left: its counterexample, its event, the manifest.
+      # v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: failure()
+        with:
+          name: proptastic
+          path: build/proptastic/
+```
+
+Each action is pinned to a commit, its version beside it.
+
+</TabItem>
+<TabItem label="GitLab CI">
+
+{/* capture: sample-frameworks/ci/gitlab-ci.yml */}
+```yaml title=".gitlab-ci.yml"
+test:
+  image: eclipse-temurin:21
+  variables:
+    PROPTASTIC_PROFILE: pr
+  script:
+    - ./gradlew test
+  # The inputs earlier runs found, so this one tries them first.
+  cache:
+    key: proptastic-corpus
+    paths:
+      - .proptastic/corpus/
+  # What a failure left: its counterexample, its event, the manifest.
+  artifacts:
+    when: on_failure
+    paths:
+      - build/proptastic/
+```
+
+</TabItem>
+<TabItem label="Jenkins">
+
+{/* capture: sample-frameworks/ci/Jenkinsfile */}
+```groovy title="Jenkinsfile"
+pipeline {
+    agent any
+    environment {
+        PROPTASTIC_PROFILE = 'pr'
+    }
+    stages {
+        stage('Test') {
+            steps {
+                sh './gradlew test'
+            }
+        }
+    }
+    post {
+        // What a failure left: its counterexample, its event, the manifest.
+        failure {
+            archiveArtifacts artifacts: 'build/proptastic/**',
+                allowEmptyArchive: true
+        }
+    }
+}
+```
+
+</TabItem>
+</Tabs>
+
+A search with the proptastic command, overnight, and merging what it finds into the corpus come
+with the command's own pages.
