@@ -239,6 +239,8 @@ final class Runner {
 
     /** Every try; on a pass, the random tries it passed, and its event. */
     Passed go() {
+      // taken first: a plan armed for this property ends with it, whatever ends it
+      var plan = Fuzzing.take(caller.id());
       examples();
       var store = new Store(settings.dir());
       if (settings.replay()) {
@@ -251,11 +253,37 @@ final class Runner {
       corpus.ifPresent(found -> found.describe(key, fingerprint, shape));
       var entries = corpus.map(Corpus::entries).orElse(List.of());
       matrix(entries);
+      if (plan.isPresent()) {
+        return searched(plan.get(), store, corpus, entries);
+      }
       var tries = new Tries(this, entries, random, spec.exhaustively() ? every() : null);
       tries.targeting = new Targeting(new SplittableRandom(seed ^ TARGETING));
       tries.run(store, corpus, seed);
       covered(tries, store, corpus, seed);
       return passed(tries, seed);
+    }
+
+    /**
+     * A coverage-guided search in place of the random tries (decision 69), for fuzz's worker: a
+     * failure shrinks and is saved as any other; else no pass, and no pass's event, as fuzz never
+     * claims one.
+     */
+    private Passed searched(
+        Fuzzing.Plan plan, Store store, Optional<Corpus> corpus, List<Corpus.Entry> entries) {
+      var outcome =
+          new Fuzz(this::attempt, plan)
+              .search(entries.stream().map(Corpus.Entry::choices).toList());
+      var failed = outcome.failed();
+      Fuzzing.ended(new Fuzzing.Result(outcome.progress(), failed != null));
+      if (failed != null) {
+        long tried = outcome.progress().tries();
+        var how = "failed after %,d tries of a search".formatted(tried);
+        fail(
+            store,
+            corpus,
+            new Found(failed, plan.seed(), how, (int) tried, 0, new LinkedHashMap<>(), false));
+      }
+      return new Passed(0, 0, null, this);
     }
 
     /** The property's line in the run's manifest, its fields in {@link Manifest#FIELDS}' order. */
@@ -1065,10 +1093,10 @@ final class Runner {
   static final class Passed {
     private final int drawn;
     private final int passed;
-    private final Map<String, Object> event;
+    private final @Nullable Map<String, Object> event;
     private final Run run;
 
-    private Passed(int drawn, int passed, Map<String, Object> event, Run run) {
+    private Passed(int drawn, int passed, @Nullable Map<String, Object> event, Run run) {
       this.drawn = drawn;
       this.passed = passed;
       this.event = event;
@@ -1085,7 +1113,7 @@ final class Runner {
      * sure:} line is worked from, when a try was drawn at random.
      */
     Passed counted(HowSure.Unit unit) {
-      if (drawn > 0) {
+      if (drawn > 0 && event != null) {
         var sure = new LinkedHashMap<String, Object>();
         sure.put("passed", drawn);
         sure.put("unit", unit.json);
@@ -1097,13 +1125,17 @@ final class Runner {
 
     /** {@code field}, as what ran the property knows it. */
     Passed with(String field, Object value) {
-      event.put(field, value);
+      if (event != null) {
+        event.put(field, value);
+      }
       return this;
     }
 
     /** Writes the event; then the random tries it passed. */
     int write() {
-      Events.write(run.settings().dir(), run.caller().id(), event);
+      if (event != null) {
+        Events.write(run.settings().dir(), run.caller().id(), event);
+      }
       return passed;
     }
   }

@@ -62,30 +62,7 @@ final class Targeting {
     return TypedChoices.of(values, bounds);
   }
 
-  /**
-   * {@code value} changed within {@code [0, bound]}, unsigned: one up or down, a step of up to 16
-   * either way, doubled, halved, to its bound or to 0, or anywhere: a choice's bound is where a
-   * size or a number is largest, often where a score is.
-   */
   private long changed(long value, long bound) {
-    long moved =
-        switch (random.nextInt(8)) {
-          case 0 -> value + 1;
-          case 1 -> value - 1;
-          case 2 -> value + random.nextInt(1, 17);
-          case 3 -> value - random.nextInt(1, 17);
-          case 4 -> value * 2;
-          case 5 -> value / 2;
-          case 6 -> bound;
-          default -> 0;
-        };
-    if (random.nextInt(8) == 0 || bound == 0) {
-      moved = bound == 0 ? 0 : random.nextLong() & Long.MAX_VALUE;
-    }
-    boolean under = moved < 0 && value >= 0 && moved < value;
-    if (under) {
-      return 0;
-    }
-    return Long.compareUnsigned(moved, bound) > 0 ? bound : moved;
+    return Mutations.changed(random, value, bound);
   }
 }

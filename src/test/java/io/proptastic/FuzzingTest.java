@@ -1,0 +1,96 @@
+package io.proptastic;
+
+import static io.proptastic.Proptastic.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import io.proptastic.core.PropertyFailure;
+import io.proptastic.core.TypedChoices;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.SplittableRandom;
+import org.junit.jupiter.api.Test;
+
+/** The search fuzz's worker arms (decision 69), held here without the agent's probes. */
+class FuzzingTest {
+  @Test
+  void anArmedSearchRunsInPlaceOfTheRandomTriesAndFindsByItsFreshDraws() {
+    var progress = new ArrayList<Fuzzing.Progress>();
+    Fuzzing.arm(new Fuzzing.Plan(null, 3, Duration.ofSeconds(5), progress::add));
+    var failure =
+        assertThrows(
+            PropertyFailure.class,
+            () ->
+                forAll(integers().atLeast(0).atMost(50))
+                    .check(number -> assertThat(number).isLessThan(40)));
+    // a saved counterexample replays before any search, as in every run
+    assertThat(failure.getMessage()).contains("number = 40");
+  }
+
+  @Test
+  void aSearchForAnotherPropertyLeavesThisOneAsItWas() {
+    Fuzzing.arm(new Fuzzing.Plan("Elsewhere#other()", 3, Duration.ofSeconds(5), progress -> {}));
+    forAll(integers()).tries(10).check(number -> {});
+    assertThat(Fuzzing.result()).isEmpty();
+    // disarmed, so no later property here takes it
+    Fuzzing.arm(new Fuzzing.Plan(null, 3, Duration.ZERO, progress -> {}));
+    forAll(integers()).tries(1).check(number -> {});
+  }
+
+  @Test
+  void aPlanEndsWithItsPropertyEvenWhenAnExampleFailsFirst() {
+    Fuzzing.arm(new Fuzzing.Plan(null, 3, Duration.ofSeconds(5), progress -> {}));
+    assertThrows(
+        PropertyFailure.class,
+        () -> forAll(integers()).example(1).check(number -> assertThat(number).isZero()));
+    forAll(integers()).tries(5).check(number -> {});
+    assertThat(Fuzzing.result()).isEmpty();
+  }
+
+  @Test
+  void aStoppedSearchEndsAsIfItsTimeWereUp() {
+    Fuzzing.arm(new Fuzzing.Plan(null, 4, Duration.ofMinutes(5), progress -> {}));
+    Fuzzing.stop();
+    forAll(integers()).check(number -> {});
+    var result = Fuzzing.result().orElseThrow();
+    assertThat(result.found()).isFalse();
+    assertThat(result.progress().edgesLoaded()).isZero();
+  }
+
+  @Test
+  void aHitCountFallsInAFeaturesBucket() {
+    assertThat(
+            List.of(1, 2, 3, 4, 7, 8, 15, 16, 31, 32, 127, 128, 255).stream().map(Features::bucket))
+        .containsExactly(0, 1, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7);
+    var features = new Features();
+    var counts = new byte[Probes.SIZE];
+    counts[9] = 1;
+    assertThat(features.add(counts)).isTrue();
+    assertThat(features.add(counts)).isFalse();
+    counts[9] = 5;
+    assertThat(features.add(counts)).isTrue();
+    assertThat(features.count()).isEqualTo(2);
+    assertThat(features.edges()).isEqualTo(1);
+  }
+
+  @Test
+  void aMutatedSequenceKeepsEachChoiceWithinItsBound() {
+    var random = new SplittableRandom(5);
+    var from = TypedChoices.of(new long[] {1, 7, 0, 200}, new long[] {1, 9, 1, 255});
+    var other = TypedChoices.of(new long[] {1, 3, 1, 2, 0}, new long[] {1, 9, 1, 255, 1});
+    for (int each = 0; each < 1_000; each++) {
+      var mutated = Mutations.mutated(random, from, List.of(other));
+      var values = mutated.values();
+      var bounds = mutated.bounds();
+      assertThat(values.length).isEqualTo(bounds.length);
+      for (int at = 0; at < values.length; at++) {
+        assertThat(Long.compareUnsigned(values[at], bounds[at])).isLessThanOrEqualTo(0);
+      }
+    }
+    assertThat(
+            Mutations.mutated(random, TypedChoices.of(new long[0], new long[0]), List.of(other))
+                .values())
+        .isNotNull();
+  }
+}

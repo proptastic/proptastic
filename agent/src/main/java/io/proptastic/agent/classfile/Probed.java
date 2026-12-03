@@ -66,7 +66,15 @@ final class Probed implements CodeTransform {
     builder.with(element);
     if (element instanceof LabelTarget target && targets.contains(target.label())) {
       probe(builder);
+    } else if (element instanceof BranchInstruction branch && conditional(branch)) {
+      // the side not taken falls through with no label: a probe of its own tells it apart
+      probe(builder);
     }
+  }
+
+  private static boolean conditional(BranchInstruction branch) {
+    var opcode = branch.opcode();
+    return opcode != java.lang.classfile.Opcode.GOTO && opcode != java.lang.classfile.Opcode.GOTO_W;
   }
 
   private void probe(CodeBuilder builder) {
