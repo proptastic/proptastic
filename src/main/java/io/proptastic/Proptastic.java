@@ -30,28 +30,52 @@ public final class Proptastic {
 
   // ---- start a property: one draw per domain, up to six; past that, draw a record
 
+  /**
+   * A property of one value drawn from {@code a}: {@code forAll(lists(integers())).check(xs -> …)}.
+   * Its examples, settings and {@code check} follow it.
+   */
   public static <A> Property1<A> forAll(Domain<A> a) {
     return new Property1<>(a);
   }
 
+  /**
+   * A property of two values, one drawn from each domain in turn, which {@code check} takes in the
+   * same order: {@code forAll(balances(), amounts()).check((balance, amount) -> …)}.
+   */
   public static <A, B> Property2<A, B> forAll(Domain<A> a, Domain<B> b) {
     return new Property2<>(a, b);
   }
 
+  /**
+   * A property of three values, one drawn from each domain in turn, which {@code check} takes in
+   * the same order: {@code forAll(balances(), amounts()).check((balance, amount) -> …)}.
+   */
   public static <A, B, C> Property3<A, B, C> forAll(Domain<A> a, Domain<B> b, Domain<C> c) {
     return new Property3<>(a, b, c);
   }
 
+  /**
+   * A property of four values, one drawn from each domain in turn, which {@code check} takes in the
+   * same order: {@code forAll(balances(), amounts()).check((balance, amount) -> …)}.
+   */
   public static <A, B, C, D> Property4<A, B, C, D> forAll(
       Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d) {
     return new Property4<>(a, b, c, d);
   }
 
+  /**
+   * A property of five values, one drawn from each domain in turn, which {@code check} takes in the
+   * same order: {@code forAll(balances(), amounts()).check((balance, amount) -> …)}.
+   */
   public static <A, B, C, D, E> Property5<A, B, C, D, E> forAll(
       Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Domain<E> e) {
     return new Property5<>(a, b, c, d, e);
   }
 
+  /**
+   * A property of six values, one drawn from each domain in turn, which {@code check} takes in the
+   * same order: {@code forAll(balances(), amounts()).check((balance, amount) -> …)}.
+   */
   public static <A, B, C, D, E, F> Property6<A, B, C, D, E, F> forAll(
       Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Domain<E> e, Domain<F> f) {
     return new Property6<>(a, b, c, d, e, f);
@@ -274,14 +298,20 @@ public final class Proptastic {
     return new StringDomain(0, StringDomain.MAX);
   }
 
+  /**
+   * Lists of values drawn from {@code elements}, shortest first: {@code
+   * lists(integers()).ofSize(atMost(5))}.
+   */
   public static <T> ListDomain<T> lists(Domain<T> elements) {
     return new ListDomain<>(Objects.requireNonNull(elements), 0, SizedDomain.MAX, Double.NaN);
   }
 
+  /** Sets of distinct values drawn from {@code elements}, smallest first. */
   public static <T> SetDomain<T> sets(Domain<T> elements) {
     return new SetDomain<>(Objects.requireNonNull(elements), 0, SizedDomain.MAX, Double.NaN);
   }
 
+  /** Maps of distinct keys drawn from {@code keys}, each to a value from {@code values}. */
   public static <K, V> MapDomain<K, V> maps(Domain<K> keys, Domain<V> values) {
     return new MapDomain<>(
         Objects.requireNonNull(keys),
@@ -393,6 +423,10 @@ public final class Proptastic {
     return Domain.of(shapes("domain", a), source -> make.make(source.draw(a)));
   }
 
+  /**
+   * A domain of values made from one drawn from each domain in turn, by {@code make}: {@code
+   * domain(symbols(), quantities(), Trade::new)}. It shrinks as its parts do.
+   */
   public static <A, B, R> Domain<R> domain(Domain<A> a, Domain<B> b, Make2<A, B, R> make) {
     Objects.requireNonNull(a);
     Objects.requireNonNull(b);
@@ -400,6 +434,10 @@ public final class Proptastic {
     return Domain.of(shapes("domain", a, b), source -> make.make(source.draw(a), source.draw(b)));
   }
 
+  /**
+   * A domain of values made from one drawn from each domain in turn, by {@code make}: {@code
+   * domain(symbols(), quantities(), Trade::new)}. It shrinks as its parts do.
+   */
   public static <A, B, C, R> Domain<R> domain(
       Domain<A> a, Domain<B> b, Domain<C> c, Make3<A, B, C, R> make) {
     Objects.requireNonNull(a);
@@ -411,6 +449,10 @@ public final class Proptastic {
         source -> make.make(source.draw(a), source.draw(b), source.draw(c)));
   }
 
+  /**
+   * A domain of values made from one drawn from each domain in turn, by {@code make}: {@code
+   * domain(symbols(), quantities(), Trade::new)}. It shrinks as its parts do.
+   */
   public static <A, B, C, D, R> Domain<R> domain(
       Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Make4<A, B, C, D, R> make) {
     Objects.requireNonNull(a);
@@ -423,6 +465,10 @@ public final class Proptastic {
         source -> make.make(source.draw(a), source.draw(b), source.draw(c), source.draw(d)));
   }
 
+  /**
+   * A domain of values made from one drawn from each domain in turn, by {@code make}: {@code
+   * domain(symbols(), quantities(), Trade::new)}. It shrinks as its parts do.
+   */
   public static <A, B, C, D, E, R> Domain<R> domain(
       Domain<A> a,
       Domain<B> b,
@@ -443,6 +489,10 @@ public final class Proptastic {
                 source.draw(a), source.draw(b), source.draw(c), source.draw(d), source.draw(e)));
   }
 
+  /**
+   * A domain of values made from one drawn from each domain in turn, by {@code make}: {@code
+   * domain(symbols(), quantities(), Trade::new)}. It shrinks as its parts do.
+   */
   public static <A, B, C, D, E, F, R> Domain<R> domain(
       Domain<A> a,
       Domain<B> b,

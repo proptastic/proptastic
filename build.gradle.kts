@@ -209,6 +209,53 @@ tasks.test {
     testLogging { showStandardStreams = true }
 }
 
+// The docs' reference of the API, from its own doc comments, as mutastic's is: a doclet, in a
+// source set of its own that ships nowhere, writes docs/src/data/api.json, which the site renders.
+// Committed, so the docs build needs no Java; check fails while the copy and the comments
+// disagree, or while a public type or member of the API has no comment. The packages a test is
+// written against: io.proptastic and its bounds, not core's or generate's internals.
+val doclet by sourceSets.creating
+dependencies {
+    "docletCompileOnly"("org.jspecify:jspecify:1.0.1")
+}
+tasks.named<JavaCompile>(doclet.compileJavaTaskName) {
+    // It runs javadoc on the JDK it's built for, and uses that JDK's language.
+    options.release = 25
+}
+val apiModel = file("docs/src/data/api.json")
+val writeApiModel by tasks.registering(JavaExec::class) {
+    description = "Writes the docs' model of the API to build/docs."
+    classpath = doclet.runtimeClasspath
+    mainClass = "io.proptastic.docs.ApiModel"
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    val out = layout.buildDirectory.file("docs/api.json")
+    val packages = listOf("src/main/java/io/proptastic", "src/main/java/io/proptastic/bounds").map(::file)
+    inputs.files(packages.map { fileTree(it) { include("*.java") } })
+    outputs.file(out)
+    argumentProviders.add {
+        listOf(
+            out.get().asFile.absolutePath,
+            (sourceSets.main.get().output + sourceSets.main.get().compileClasspath).asPath,
+        ) + packages.map { it.absolutePath }
+    }
+}
+tasks.register<Copy>("exportApiModel") {
+    description = "Writes the docs' model of the API to docs/src/data."
+    from(writeApiModel)
+    into(apiModel.parentFile)
+}
+val checkApiModel by tasks.registering {
+    description = "Fails when docs/src/data/api.json isn't what the API's comments say."
+    val written = writeApiModel.map { it.outputs.files.singleFile }
+    inputs.files(written, apiModel)
+    doLast {
+        if (!apiModel.exists() || apiModel.readText() != written.get().readText()) {
+            throw GradleException("docs/src/data/api.json is out of date: ./gradlew exportApiModel")
+        }
+    }
+}
+tasks.check { dependsOn(checkApiModel) }
+
 // The docs' examples, compiled and run by the build: every claim a page makes is checked by
 // running it. DocsTest holds each page's code blocks (docs/src/content/docs) to the code here,
 // and each failure a page shows to the failure the property prints.

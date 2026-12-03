@@ -1,0 +1,2093 @@
+{
+  "packages": [
+    {
+      "name": "io.proptastic",
+      "doc": "proptastic: property-based testing inside a plain test. `io.proptastic.Proptastic` has\n every function a property starts from, `forAll` and the domains it draws from, and the\n types here are what they return.",
+      "types": [
+        {
+          "name": "AnyDomain",
+          "slug": "anydomain",
+          "kind": "class",
+          "signature": "class AnyDomain<T>",
+          "summary": "`any(T.class)`: a domain found from the type, whose record components can each be given a  domain of their own: `any(Trade.class).with(Trade::quantity, integers().atLeast(1))`.",
+          "doc": "`any(T.class)`: a domain found from the type, whose record components can each be given a\n domain of their own: `any(Trade.class).with(Trade::quantity, integers().atLeast(1))`.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "with",
+              "anchor": "with",
+              "signature": "<R, C> AnyDomain<T> with(AnyDomain.Component<R, C> component, Domain<? extends C> domain)",
+              "doc": "This domain with `component` drawn from `domain`, wherever its record is drawn,\n however deep: `any(Order.class).with(Line::quantity, integers().atLeast(1))`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "AnyDomain.Component",
+          "slug": "anydomain-component",
+          "kind": "interface",
+          "signature": "interface Component<R, C> extends Serializable",
+          "summary": "A record's component, named by its accessor: `Trade::quantity`.",
+          "doc": "A record's component, named by its accessor: `Trade::quantity`.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "of",
+              "anchor": "of",
+              "signature": "C of(R record)",
+              "doc": "",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Bound",
+          "slug": "bound",
+          "kind": "record",
+          "signature": "record Bound(boolean lower, int n)",
+          "summary": "One end of a size or a length, inclusive: `atLeast(1)` or `atMost(50)`, as in `lists(integers()).ofSize(atLeast(1), atMost(50))`.",
+          "doc": "One end of a size or a length, inclusive: `atLeast(1)` or `atMost(50)`, as in `lists(integers()).ofSize(atLeast(1), atMost(50))`. Made by `io.proptastic.bounds.Bounds`.",
+          "params": [],
+          "members": []
+        },
+        {
+          "name": "Domain",
+          "slug": "domain",
+          "kind": "class",
+          "signature": "abstract class Domain<T>",
+          "summary": "Where a property's inputs come from: \"for all x in the domain\".",
+          "doc": "Where a property's inputs come from: \"for all x in the domain\". A domain draws a value from a\n choice sequence and from nothing else, so a saved sequence replays a try exactly and a smaller\n sequence draws a simpler value.\n\nMake your own by combining domains, `domain(symbols(), quantities(), sides(), Trade::new)`; by naming each draw, `domain(source -> new Trade(source.draw(symbols()), …))`; or from one with [`map`](#map), [`filter`](#filter) and [`flatMap`](#flatmap).",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "edges",
+              "anchor": "edges",
+              "signature": "Domain<T> edges(T... values)",
+              "doc": "This domain, with `values` drawn often as well, one try in 8: edge values of your own,\n such as `integers().atLeast(1).atMost(3000).edges(1900, 2000, 2100)` for a leap-year\n rule. The rest of the tries draw from this domain as before. A counterexample found at an edge\n value shrinks among the edges, toward the first given, so put the plainest first.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "edges",
+              "anchor": "edges-2",
+              "signature": "Domain<T> edges(Collection<? extends T> values)",
+              "doc": "This domain, with `values` drawn often as well: see [`edges`](#edges).",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "map",
+              "anchor": "map",
+              "signature": "<R> Domain<R> map(Function<? super T, ? extends R> f)",
+              "doc": "Each value passed through `f`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "filter",
+              "anchor": "filter",
+              "signature": "Domain<T> filter(Predicate<? super T> keep)",
+              "doc": "Only the values that pass `keep`. A try that can't find one within 100 draws is\n discarded, as an assumption would discard it.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "flatMap",
+              "anchor": "flatmap",
+              "signature": "<R> Domain<R> flatMap(Function<? super T, ? extends Domain<? extends R>> f)",
+              "doc": "A value from the domain that this one's value picks, for when one value decides another's\n domain: `integers().atLeast(0).atMost(9).flatMap(n -> lists(strings()).ofSize(n))`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "DoubleDomain",
+          "slug": "doubledomain",
+          "kind": "class",
+          "signature": "class DoubleDomain",
+          "summary": "`double`s, all of them unless bounded: `doubles().atLeast(0).lessThan(1)`.",
+          "doc": "`double`s, all of them unless bounded: `doubles().atLeast(0).lessThan(1)`. A try\n draws a whole number first, then one with a short fraction, then anything in range: so a\n counterexample shrinks to the plainest number that still fails, `0.0` if it can.\n\nUnbounded, it also draws `NaN` and the two infinities, one try in 16 among them, where\n comparisons, `Math.max`, sorting and `equals` break; `.finite()` or any bound\n leaves them out. One is drawn in place of a number drawn first, so a failure that number shares\n shrinks to it: a special is always more choices than the number beside it.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "finite",
+              "anchor": "finite",
+              "signature": "DoubleDomain finite()",
+              "doc": "Finite numbers only: no `NaN` and no infinities. A bounded range is always finite.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "IntegerDomain",
+          "slug": "integerdomain",
+          "kind": "class",
+          "signature": "class IntegerDomain",
+          "summary": "`int`s, all of them unless bounded: `integers().atLeast(1).atMost(100)`.",
+          "doc": "`int`s, all of them unless bounded: `integers().atLeast(1).atMost(100)`.",
+          "params": [],
+          "members": []
+        },
+        {
+          "name": "ListDomain",
+          "slug": "listdomain",
+          "kind": "class",
+          "signature": "class ListDomain<T>",
+          "summary": "Lists of an element domain's values.",
+          "doc": "Lists of an element domain's values. Each element past the minimum is a flag, then the element's\n own choices, so the shrinker drops an element by deleting its span.",
+          "params": [],
+          "members": []
+        },
+        {
+          "name": "LongDomain",
+          "slug": "longdomain",
+          "kind": "class",
+          "signature": "class LongDomain",
+          "summary": "`long`s, all of them unless bounded: `longs().atLeast(1).atMost(1_000_000)`.",
+          "doc": "`long`s, all of them unless bounded: `longs().atLeast(1).atMost(1_000_000)`.",
+          "params": [],
+          "members": []
+        },
+        {
+          "name": "MapDomain",
+          "slug": "mapdomain",
+          "kind": "class",
+          "signature": "class MapDomain<K, V>",
+          "summary": "Maps from a key domain to a value domain, in the order drawn.",
+          "doc": "Maps from a key domain to a value domain, in the order drawn. Each entry draws its key, then its\n value; a drawn duplicate key is dropped.",
+          "params": [],
+          "members": []
+        },
+        {
+          "name": "Model",
+          "slug": "model",
+          "kind": "class",
+          "signature": "class Model",
+          "summary": "A model the code follows, from `lean(…)` or `command(…)`: a process that says, for  each try's values, what the code should answer, and which of the model's outcomes that is.",
+          "doc": "A model the code follows, from `lean(…)` or `command(…)`: a process that says, for\n each try's values, what the code should answer, and which of the model's outcomes that is. It\n speaks one JSON line per line: first `{\"model\": \"Trading.reserve\", \"outcomes\": [{\"name\": \"approved\", \"about\": \"…\"}, …], \"proved\": [\"reserve_keeps_within\"], \"version\": \"0.1.0\"}`, then,\n for each line of values in, `{\"outcome\": \"approved\", \"answer\": …}` out. `version` is\n optional: without it, a Lean model's is its Lake package's, or a hash of its sources.",
+          "params": [],
+          "members": []
+        },
+        {
+          "name": "Property1",
+          "slug": "property1",
+          "kind": "class",
+          "signature": "class Property1<A>",
+          "summary": "A property over 1 draw, from `forAll`.",
+          "doc": "A property over 1 draw, from `forAll`. Pin examples, then `.check`: examples run\n first, don't count toward the tries and never shrink.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "example",
+              "anchor": "example",
+              "signature": "Property1<A> example(A a)",
+              "doc": "One example, run before the random tries.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "examples",
+              "anchor": "examples",
+              "signature": "Property1<A> examples(Collection<? extends A> values)",
+              "doc": "Each of `values` as an example: the list a `@FieldSource` test reads too.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "check",
+              "anchor": "check",
+              "signature": "void check(Property1.Check<A> check)",
+              "doc": "Runs the property now: throws with the shrunk counterexample if `check` fails.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "follows",
+              "anchor": "follows",
+              "signature": "void follows(Model model, Property1.Answer<A> answer)",
+              "doc": "Runs the property against `model`: for each try, the code's `answer` must be the\n one the model allows, and every outcome the model names must come up, or be `.unreachable`. A pass prints what was followed.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Property1.Answer",
+          "slug": "property1-answer",
+          "kind": "interface",
+          "signature": "interface Answer<A> extends Serializable",
+          "summary": "The code's answer to a try's values, for `.follows`.",
+          "doc": "The code's answer to a try's values, for `.follows`. Serializable, as a check is.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "answer",
+              "anchor": "answer",
+              "signature": "@Nullable Object answer(A a)",
+              "doc": "",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Property1.Check",
+          "slug": "property1-check",
+          "kind": "interface",
+          "signature": "interface Check<A> extends Serializable",
+          "summary": "The property's body.",
+          "doc": "The property's body. Serializable so a failure can name its inputs.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "check",
+              "anchor": "check",
+              "signature": "void check(A a)",
+              "doc": "",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Property2",
+          "slug": "property2",
+          "kind": "class",
+          "signature": "class Property2<A, B>",
+          "summary": "A property over 2 draws, from `forAll`.",
+          "doc": "A property over 2 draws, from `forAll`. Pin examples, then `.check`: examples run\n first, don't count toward the tries and never shrink.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "example",
+              "anchor": "example",
+              "signature": "Property2<A, B> example(A a, B b)",
+              "doc": "One example, run before the random tries, its values in the draws' order.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "check",
+              "anchor": "check",
+              "signature": "void check(Property2.Check<A, B> check)",
+              "doc": "Runs the property now: throws with the shrunk counterexample if `check` fails.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "follows",
+              "anchor": "follows",
+              "signature": "void follows(Model model, Property2.Answer<A, B> answer)",
+              "doc": "Runs the property against `model`: for each try, the code's `answer` must be the\n one the model allows, and every outcome the model names must come up, or be `.unreachable`. A pass prints what was followed.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Property2.Answer",
+          "slug": "property2-answer",
+          "kind": "interface",
+          "signature": "interface Answer<A, B> extends Serializable",
+          "summary": "The code's answer to a try's values, for `.follows`.",
+          "doc": "The code's answer to a try's values, for `.follows`. Serializable, as a check is.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "answer",
+              "anchor": "answer",
+              "signature": "@Nullable Object answer(A a, B b)",
+              "doc": "",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Property2.Check",
+          "slug": "property2-check",
+          "kind": "interface",
+          "signature": "interface Check<A, B> extends Serializable",
+          "summary": "The property's body.",
+          "doc": "The property's body. Serializable so a failure can name its inputs.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "check",
+              "anchor": "check",
+              "signature": "void check(A a, B b)",
+              "doc": "",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Property3",
+          "slug": "property3",
+          "kind": "class",
+          "signature": "class Property3<A, B, C>",
+          "summary": "A property over 3 draws, from `forAll`.",
+          "doc": "A property over 3 draws, from `forAll`. Pin examples, then `.check`: examples run\n first, don't count toward the tries and never shrink.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "example",
+              "anchor": "example",
+              "signature": "Property3<A, B, C> example(A a, B b, C c)",
+              "doc": "One example, run before the random tries, its values in the draws' order.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "check",
+              "anchor": "check",
+              "signature": "void check(Property3.Check<A, B, C> check)",
+              "doc": "Runs the property now: throws with the shrunk counterexample if `check` fails.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "follows",
+              "anchor": "follows",
+              "signature": "void follows(Model model, Property3.Answer<A, B, C> answer)",
+              "doc": "Runs the property against `model`: for each try, the code's `answer` must be the\n one the model allows, and every outcome the model names must come up, or be `.unreachable`. A pass prints what was followed.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Property3.Answer",
+          "slug": "property3-answer",
+          "kind": "interface",
+          "signature": "interface Answer<A, B, C> extends Serializable",
+          "summary": "The code's answer to a try's values, for `.follows`.",
+          "doc": "The code's answer to a try's values, for `.follows`. Serializable, as a check is.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "answer",
+              "anchor": "answer",
+              "signature": "@Nullable Object answer(A a, B b, C c)",
+              "doc": "",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Property3.Check",
+          "slug": "property3-check",
+          "kind": "interface",
+          "signature": "interface Check<A, B, C> extends Serializable",
+          "summary": "The property's body.",
+          "doc": "The property's body. Serializable so a failure can name its inputs.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "check",
+              "anchor": "check",
+              "signature": "void check(A a, B b, C c)",
+              "doc": "",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Property4",
+          "slug": "property4",
+          "kind": "class",
+          "signature": "class Property4<A, B, C, D>",
+          "summary": "A property over 4 draws, from `forAll`.",
+          "doc": "A property over 4 draws, from `forAll`. Pin examples, then `.check`: examples run\n first, don't count toward the tries and never shrink.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "example",
+              "anchor": "example",
+              "signature": "Property4<A, B, C, D> example(A a, B b, C c, D d)",
+              "doc": "One example, run before the random tries, its values in the draws' order.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "check",
+              "anchor": "check",
+              "signature": "void check(Property4.Check<A, B, C, D> check)",
+              "doc": "Runs the property now: throws with the shrunk counterexample if `check` fails.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "follows",
+              "anchor": "follows",
+              "signature": "void follows(Model model, Property4.Answer<A, B, C, D> answer)",
+              "doc": "Runs the property against `model`: for each try, the code's `answer` must be the\n one the model allows, and every outcome the model names must come up, or be `.unreachable`. A pass prints what was followed.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Property4.Answer",
+          "slug": "property4-answer",
+          "kind": "interface",
+          "signature": "interface Answer<A, B, C, D> extends Serializable",
+          "summary": "The code's answer to a try's values, for `.follows`.",
+          "doc": "The code's answer to a try's values, for `.follows`. Serializable, as a check is.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "answer",
+              "anchor": "answer",
+              "signature": "@Nullable Object answer(A a, B b, C c, D d)",
+              "doc": "",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Property4.Check",
+          "slug": "property4-check",
+          "kind": "interface",
+          "signature": "interface Check<A, B, C, D> extends Serializable",
+          "summary": "The property's body.",
+          "doc": "The property's body. Serializable so a failure can name its inputs.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "check",
+              "anchor": "check",
+              "signature": "void check(A a, B b, C c, D d)",
+              "doc": "",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Property5",
+          "slug": "property5",
+          "kind": "class",
+          "signature": "class Property5<A, B, C, D, E>",
+          "summary": "A property over 5 draws, from `forAll`.",
+          "doc": "A property over 5 draws, from `forAll`. Pin examples, then `.check`: examples run\n first, don't count toward the tries and never shrink.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "example",
+              "anchor": "example",
+              "signature": "Property5<A, B, C, D, E> example(A a, B b, C c, D d, E e)",
+              "doc": "One example, run before the random tries, its values in the draws' order.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "check",
+              "anchor": "check",
+              "signature": "void check(Property5.Check<A, B, C, D, E> check)",
+              "doc": "Runs the property now: throws with the shrunk counterexample if `check` fails.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "follows",
+              "anchor": "follows",
+              "signature": "void follows(Model model, Property5.Answer<A, B, C, D, E> answer)",
+              "doc": "Runs the property against `model`: for each try, the code's `answer` must be the\n one the model allows, and every outcome the model names must come up, or be `.unreachable`. A pass prints what was followed.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Property5.Answer",
+          "slug": "property5-answer",
+          "kind": "interface",
+          "signature": "interface Answer<A, B, C, D, E> extends Serializable",
+          "summary": "The code's answer to a try's values, for `.follows`.",
+          "doc": "The code's answer to a try's values, for `.follows`. Serializable, as a check is.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "answer",
+              "anchor": "answer",
+              "signature": "@Nullable Object answer(A a, B b, C c, D d, E e)",
+              "doc": "",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Property5.Check",
+          "slug": "property5-check",
+          "kind": "interface",
+          "signature": "interface Check<A, B, C, D, E> extends Serializable",
+          "summary": "The property's body.",
+          "doc": "The property's body. Serializable so a failure can name its inputs.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "check",
+              "anchor": "check",
+              "signature": "void check(A a, B b, C c, D d, E e)",
+              "doc": "",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Property6",
+          "slug": "property6",
+          "kind": "class",
+          "signature": "class Property6<A, B, C, D, E, F>",
+          "summary": "A property over 6 draws, from `forAll`.",
+          "doc": "A property over 6 draws, from `forAll`. Pin examples, then `.check`: examples run\n first, don't count toward the tries and never shrink.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "example",
+              "anchor": "example",
+              "signature": "Property6<A, B, C, D, E, F> example(A a, B b, C c, D d, E e, F f)",
+              "doc": "One example, run before the random tries, its values in the draws' order.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "check",
+              "anchor": "check",
+              "signature": "void check(Property6.Check<A, B, C, D, E, F> check)",
+              "doc": "Runs the property now: throws with the shrunk counterexample if `check` fails.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "follows",
+              "anchor": "follows",
+              "signature": "void follows(Model model, Property6.Answer<A, B, C, D, E, F> answer)",
+              "doc": "Runs the property against `model`: for each try, the code's `answer` must be the\n one the model allows, and every outcome the model names must come up, or be `.unreachable`. A pass prints what was followed.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Property6.Answer",
+          "slug": "property6-answer",
+          "kind": "interface",
+          "signature": "interface Answer<A, B, C, D, E, F> extends Serializable",
+          "summary": "The code's answer to a try's values, for `.follows`.",
+          "doc": "The code's answer to a try's values, for `.follows`. Serializable, as a check is.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "answer",
+              "anchor": "answer",
+              "signature": "@Nullable Object answer(A a, B b, C c, D d, E e, F f)",
+              "doc": "",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Property6.Check",
+          "slug": "property6-check",
+          "kind": "interface",
+          "signature": "interface Check<A, B, C, D, E, F> extends Serializable",
+          "summary": "The property's body.",
+          "doc": "The property's body. Serializable so a failure can name its inputs.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "check",
+              "anchor": "check",
+              "signature": "void check(A a, B b, C c, D d, E e, F f)",
+              "doc": "",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "PropertyChain",
+          "slug": "propertychain",
+          "kind": "class",
+          "signature": "abstract sealed class PropertyChain<S>",
+          "summary": "What every `forAll(…)` chain says besides its examples: `.via`, `.tries` and  `.seed`.",
+          "doc": "What every `forAll(…)` chain says besides its examples: `.via`, `.tries` and\n `.seed`. The typed parts, `.example` and `.check`, are on each arity's class.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "via",
+              "anchor": "via",
+              "signature": "S via(String text)",
+              "doc": "Where the example before this came from, `.via(\"issue 123\")`: shown if it fails. The\n `mutastic:` prefix is kept for counterexamples mutastic proposes.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "tries",
+              "anchor": "tries",
+              "signature": "S tries(int n)",
+              "doc": "Random tries after the examples; 100 unless said, and `PROPTASTIC_TRIES` wins.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "seed",
+              "anchor": "seed",
+              "signature": "S seed(long n)",
+              "doc": "The seed of the random tries, over `PROPTASTIC_SEED`: `.seed(0x5eed)`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "exhaustively",
+              "anchor": "exhaustively",
+              "signature": "S exhaustively()",
+              "doc": "Runs every value the draws can take, once each, in place of random tries, so a pass has checked\n them all: `forAll(sides(), booleans()).exhaustively()`. Draws with more than 100,000\n values, such as a list, a string or an unbounded number, are refused (decision 47).",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "id",
+              "anchor": "id",
+              "signature": "S id(String name)",
+              "doc": "The property's own name for its corpus, `.id(\"fields-round-trip\")`: without one, the\n corpus is keyed on the test's class and method, so renaming or moving the test starts it\n afresh. With one, the corpus goes where the property goes. Letters, digits, `.`, `_` and `-`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "unreachable",
+              "anchor": "unreachable",
+              "signature": "S unreachable(String outcome, String reason)",
+              "doc": "An outcome of the model the property follows that these draws can't reach, and why: the run\n doesn't ask for it, and the reason is printed. It fails if the outcome comes up after all.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "allow",
+              "anchor": "allow",
+              "signature": "S allow(String check, String reason)",
+              "doc": "A health check that's fine for this property, and why: `.allow(\"filter\", \"most strings aren't dates\")`. The check isn't made. The checks are `filter`, `large` and `slow` (decision 46).",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Proptastic",
+          "slug": "proptastic",
+          "kind": "class",
+          "signature": "class Proptastic",
+          "summary": "Everything a property says, behind one static import: `import static io.proptastic.Proptastic.*;`.",
+          "doc": "Everything a property says, behind one static import: `import static io.proptastic.Proptastic.*;`. Size bounds have their own: `import static io.proptastic.bounds.Bounds.*;`.\n\n\n```java\n@Test void sortKeepsSize() {\n    forAll(lists(integers()))\n        .example(List.of(0, 0))\n        .check(xs -> assertEquals(xs.size(), sort(xs).size()));\n}\n```",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "forAll",
+              "anchor": "forall",
+              "signature": "static <A> Property1<A> forAll(Domain<A> a)",
+              "doc": "A property of one value drawn from `a`: `forAll(lists(integers())).check(xs -> …)`.\n Its examples, settings and `check` follow it.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "forAll",
+              "anchor": "forall-2",
+              "signature": "static <A, B> Property2<A, B> forAll(Domain<A> a, Domain<B> b)",
+              "doc": "A property of two values, one drawn from each domain in turn, which `check` takes in the\n same order: `forAll(balances(), amounts()).check((balance, amount) -> …)`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "forAll",
+              "anchor": "forall-3",
+              "signature": "static <A, B, C> Property3<A, B, C> forAll(Domain<A> a, Domain<B> b, Domain<C> c)",
+              "doc": "A property of three values, one drawn from each domain in turn, which `check` takes in\n the same order: `forAll(balances(), amounts()).check((balance, amount) -> …)`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "forAll",
+              "anchor": "forall-4",
+              "signature": "static <A, B, C, D> Property4<A, B, C, D> forAll(Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d)",
+              "doc": "A property of four values, one drawn from each domain in turn, which `check` takes in the\n same order: `forAll(balances(), amounts()).check((balance, amount) -> …)`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "forAll",
+              "anchor": "forall-5",
+              "signature": "static <A, B, C, D, E> Property5<A, B, C, D, E> forAll(Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Domain<E> e)",
+              "doc": "A property of five values, one drawn from each domain in turn, which `check` takes in the\n same order: `forAll(balances(), amounts()).check((balance, amount) -> …)`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "forAll",
+              "anchor": "forall-6",
+              "signature": "static <A, B, C, D, E, F> Property6<A, B, C, D, E, F> forAll(Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Domain<E> e, Domain<F> f)",
+              "doc": "A property of six values, one drawn from each domain in turn, which `check` takes in the\n same order: `forAll(balances(), amounts()).check((balance, amount) -> …)`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "forAll",
+              "anchor": "forall-7",
+              "signature": "static <S> StatefulProperty<S> forAll(Steps<S> steps)",
+              "doc": "A stateful test: runs of `steps`, every invariant checked after each step.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "lean",
+              "anchor": "lean",
+              "signature": "static Model lean(String name)",
+              "doc": "A Lean model where models go, `models/lean`: `lean(\"Trading\")` runs the program\n Lake built there for it, `trading`, its name in lower case with a hyphen between words\n (`TradingDesk` is `trading-desk`). `PROPTASTIC_MODELS` moves the directory.\n Build it with `lake build` before the tests run.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "lean",
+              "anchor": "lean-2",
+              "signature": "static Model lean(Path project, String executable)",
+              "doc": "A Lean model, the executable Lake built in `project`: `lean(Path.of(\"lean\"), \"trading-oracle\")`. Build it with `lake build` before the tests run.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "command",
+              "anchor": "command",
+              "signature": "static Model command(String... command)",
+              "doc": "A model in any language: an executable that speaks the model protocol, with its arguments.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "spec",
+              "anchor": "spec",
+              "signature": "static <S> Spec<S> spec(String name, Function<S, Map<String, ?>> variables, Predicate<S> withinConstants)",
+              "doc": "A TLA+ spec a stateful test follows, where models go: `spec(\"Reserve\", …)` reads the\n state graph TLC dumped with `-dump dot,actionlabels` from `models/tla/Reserve.dot`,\n beside `Reserve.tla` and the `Reserve.cfg` TLC checked it by. Then the state's\n variables as the spec names them, and whether a state is within the constants TLC checked. The\n spec must keep a history variable, `last`. `PROPTASTIC_MODELS` moves the directory.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "spec",
+              "anchor": "spec-2",
+              "signature": "static <S> Spec<S> spec(String name, Path graph, Function<S, Map<String, ?>> variables, Predicate<S> withinConstants)",
+              "doc": "Function, java.util.function.Predicate) [`spec`](#spec), its graph read from `graph` rather than where models go.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "steps",
+              "anchor": "steps",
+              "signature": "static <S> Steps<S> steps(Supplier<? extends S> start)",
+              "doc": "Steps to take on a state, each try on a new one from `start`: `steps(Accounts::new)`, then `.step`, `.when` and `.invariant`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "steps",
+              "anchor": "steps-2",
+              "signature": "static <S, T> Steps<S> steps(Supplier<? extends S> start, Domain<T> steps, Steps.Step1<S, T> apply)",
+              "doc": "Steps as records: each step one value drawn from `steps`, such as `any(Operation.class)` for a sealed interface of records, taken by `apply`. A failure\n prints each record as source, and its pin replays them: `.example(new Deposit(\"alice\", 1L), …)`. A precondition is the record's own: skip the step with `assume(…)` in `apply`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "step",
+              "anchor": "step",
+              "signature": "static Step step(String name, Object... arguments)",
+              "doc": "One step for `.example(…)` on a stateful test, by its name and its arguments: `step(\"deposit\", \"alice\", 1L)`, as a failure's `pin it:` line writes it.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "thread",
+              "anchor": "thread",
+              "signature": "static ThreadSteps thread(Object... steps)",
+              "doc": "One thread's steps for `.example(…)` on steps run on threads, as a failure's `pin it:` line writes them: `thread(step(\"withdraw\", 60L), step(\"deposit\", 10L))`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "lock",
+              "anchor": "lock",
+              "signature": "static ReentrantLock lock(String name)",
+              "doc": "A lock proptastic schedules, named for what it guards, for the state of steps run on threads:\n `new Account(100, lock(\"account\"))`. Where proptastic runs steps on threads, taking it is\n a point where another thread may run, and a thread that asks for it while another holds it\n waits; a deadlock is found and named. Anywhere else it's a plain `java.util.concurrent.locks.ReentrantLock`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "record",
+              "anchor": "record",
+              "signature": "static void record(@Nullable Object value)",
+              "doc": "What this step saw, `record(account.withdraw(amount))`: on threads, the steps one at a\n time must give the same answer in some order. Anywhere else it does nothing.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "assume",
+              "anchor": "assume",
+              "signature": "static void assume(boolean condition)",
+              "doc": "Skips this try unless `condition` holds: it neither passes nor fails.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "classify",
+              "anchor": "classify",
+              "signature": "static void classify(boolean condition, String label)",
+              "doc": "Counts this try under `label` if `condition` holds; a passing run prints the\n shares.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "require",
+              "anchor": "require",
+              "signature": "static void require(double percent, boolean condition, String label)",
+              "doc": "Counts this try under `label` if `condition` holds, as [`classify`](#classify) does, and\n fails the run when fewer than `percent` of its tries hold it: `require(10, basket.size() >= 20, \"a full basket\")`. It fails only when the tries make sure the share is\n lower, and draws more tries, up to 16 times as many, while they don't (decision 45).",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "target",
+              "anchor": "target",
+              "signature": "static void target(double score)",
+              "doc": "Scores this try, for the run to climb toward higher scores: `target(basket.total())`. The\n second half of the tries change the best-scoring try so far, a choice at a time, keeping what\n scores higher, so a failure that random tries rarely reach, at the high end of a score, can be\n found (decision 62).",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "target",
+              "anchor": "target-2",
+              "signature": "static void target(long score)",
+              "doc": "[`target`](#target) for a whole-number score, such as a total in cents.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "target",
+              "anchor": "target-3",
+              "signature": "static void target(long score, String label)",
+              "doc": "String) [`target`](#target) for a whole-number score.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "target",
+              "anchor": "target-4",
+              "signature": "static void target(double score, String label)",
+              "doc": "[`target`](#target), for one of several scores a property climbs, each by its label.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "integers",
+              "anchor": "integers",
+              "signature": "static IntegerDomain integers()",
+              "doc": "Every `int`; bound it with `.atLeast(n)`, `.atMost(n)` and the like.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "longs",
+              "anchor": "longs",
+              "signature": "static LongDomain longs()",
+              "doc": "Every `long`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "doubles",
+              "anchor": "doubles",
+              "signature": "static DoubleDomain doubles()",
+              "doc": "Every `double`, `NaN` and the infinities among them; `.finite()` drops those.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "booleans",
+              "anchor": "booleans",
+              "signature": "static Domain<Boolean> booleans()",
+              "doc": "`false`, then `true`, each as likely.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "strings",
+              "anchor": "strings",
+              "signature": "static StringDomain strings()",
+              "doc": "Strings of any code points; `.ofLength(…)` bounds them.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "lists",
+              "anchor": "lists",
+              "signature": "static <T> ListDomain<T> lists(Domain<T> elements)",
+              "doc": "Lists of values drawn from `elements`, shortest first: `lists(integers()).ofSize(atMost(5))`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "sets",
+              "anchor": "sets",
+              "signature": "static <T> SetDomain<T> sets(Domain<T> elements)",
+              "doc": "Sets of distinct values drawn from `elements`, smallest first.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "maps",
+              "anchor": "maps",
+              "signature": "static <K, V> MapDomain<K, V> maps(Domain<K> keys, Domain<V> values)",
+              "doc": "Maps of distinct keys drawn from `keys`, each to a value from `values`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "optionals",
+              "anchor": "optionals",
+              "signature": "static <T> Domain<Optional<T>> optionals(Domain<T> values)",
+              "doc": "Empty first, then a value.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "elements",
+              "anchor": "elements",
+              "signature": "static <T> Domain<T> elements(T... values)",
+              "doc": "One of `values`, the first the simplest.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "elements",
+              "anchor": "elements-2",
+              "signature": "static <T> Domain<T> elements(Collection<? extends T> values)",
+              "doc": "One of `values`, each as likely, so a value given twice is drawn twice as often; the\n first the simplest.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "oneOf",
+              "anchor": "oneof",
+              "signature": "static <T> Domain<T> oneOf(Domain<? extends T>... domains)",
+              "doc": "A value from one of `domains`, each as likely unless weighted [`weighted`](#weighted); the\n first the simplest.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "weighted",
+              "anchor": "weighted",
+              "signature": "static <T> Domain<T> weighted(int weight, Domain<T> domain)",
+              "doc": "`domain`, weighing `weight` in a [`oneOf`](#oneof): `oneOf(weighted(3, elements(BUY)), elements(SELL))` draws `BUY` three times in four. A part without a weight\n weighs 1. The first part is still the simplest, what a counterexample shrinks to.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "domain",
+              "anchor": "domain",
+              "signature": "static <T> Domain<T> domain(Function<Source, ? extends T> body)",
+              "doc": "A domain written as a lambda: `domain(source -> new Trade(source.draw(symbols()), source.draw(quantities()), source.draw(sides())))`. Values are drawn in the order written.\n Prefer the combined form below when the value is a constructor's arguments, in order.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "domain",
+              "anchor": "domain-2",
+              "signature": "static <A, R> Domain<R> domain(Domain<A> a, Proptastic.Make1<A, R> make)",
+              "doc": "A value made from one drawn from each domain, in order: `domain(symbols(), quantities(), sides(), Trade::new)`. Past six, combine records.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "domain",
+              "anchor": "domain-3",
+              "signature": "static <A, B, R> Domain<R> domain(Domain<A> a, Domain<B> b, Proptastic.Make2<A, B, R> make)",
+              "doc": "A domain of values made from one drawn from each domain in turn, by `make`: `domain(symbols(), quantities(), Trade::new)`. It shrinks as its parts do.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "domain",
+              "anchor": "domain-4",
+              "signature": "static <A, B, C, R> Domain<R> domain(Domain<A> a, Domain<B> b, Domain<C> c, Proptastic.Make3<A, B, C, R> make)",
+              "doc": "A domain of values made from one drawn from each domain in turn, by `make`: `domain(symbols(), quantities(), Trade::new)`. It shrinks as its parts do.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "domain",
+              "anchor": "domain-5",
+              "signature": "static <A, B, C, D, R> Domain<R> domain(Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Proptastic.Make4<A, B, C, D, R> make)",
+              "doc": "A domain of values made from one drawn from each domain in turn, by `make`: `domain(symbols(), quantities(), Trade::new)`. It shrinks as its parts do.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "domain",
+              "anchor": "domain-6",
+              "signature": "static <A, B, C, D, E, R> Domain<R> domain(Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Domain<E> e, Proptastic.Make5<A, B, C, D, E, R> make)",
+              "doc": "A domain of values made from one drawn from each domain in turn, by `make`: `domain(symbols(), quantities(), Trade::new)`. It shrinks as its parts do.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "domain",
+              "anchor": "domain-7",
+              "signature": "static <A, B, C, D, E, F, R> Domain<R> domain(Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Domain<E> e, Domain<F> f, Proptastic.Make6<A, B, C, D, E, F, R> make)",
+              "doc": "A domain of values made from one drawn from each domain in turn, by `make`: `domain(symbols(), quantities(), Trade::new)`. It shrinks as its parts do.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "any",
+              "anchor": "any",
+              "signature": "static <T> AnyDomain<T> any(Class<T> type)",
+              "doc": "A domain found from the type: primitives, strings, enums, records component by component, and\n sealed types as one of the subtypes they permit. `.with(Trade::quantity, …)` gives a\n component a domain of its own.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Proptastic.Make1",
+          "slug": "proptastic-make1",
+          "kind": "interface",
+          "signature": "interface Make1<A, R>",
+          "summary": "Makes a value from 1 drawn value: a constructor or a method, as `Trade::new`.",
+          "doc": "Makes a value from 1 drawn value: a constructor or a method, as `Trade::new`.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "make",
+              "anchor": "make",
+              "signature": "R make(A a)",
+              "doc": "",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Proptastic.Make2",
+          "slug": "proptastic-make2",
+          "kind": "interface",
+          "signature": "interface Make2<A, B, R>",
+          "summary": "Makes a value from 2 drawn values: a constructor or a method, as `Trade::new`.",
+          "doc": "Makes a value from 2 drawn values: a constructor or a method, as `Trade::new`.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "make",
+              "anchor": "make",
+              "signature": "R make(A a, B b)",
+              "doc": "",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Proptastic.Make3",
+          "slug": "proptastic-make3",
+          "kind": "interface",
+          "signature": "interface Make3<A, B, C, R>",
+          "summary": "Makes a value from 3 drawn values: a constructor or a method, as `Trade::new`.",
+          "doc": "Makes a value from 3 drawn values: a constructor or a method, as `Trade::new`.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "make",
+              "anchor": "make",
+              "signature": "R make(A a, B b, C c)",
+              "doc": "",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Proptastic.Make4",
+          "slug": "proptastic-make4",
+          "kind": "interface",
+          "signature": "interface Make4<A, B, C, D, R>",
+          "summary": "Makes a value from 4 drawn values: a constructor or a method, as `Trade::new`.",
+          "doc": "Makes a value from 4 drawn values: a constructor or a method, as `Trade::new`.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "make",
+              "anchor": "make",
+              "signature": "R make(A a, B b, C c, D d)",
+              "doc": "",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Proptastic.Make5",
+          "slug": "proptastic-make5",
+          "kind": "interface",
+          "signature": "interface Make5<A, B, C, D, E, R>",
+          "summary": "Makes a value from 5 drawn values: a constructor or a method, as `Trade::new`.",
+          "doc": "Makes a value from 5 drawn values: a constructor or a method, as `Trade::new`.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "make",
+              "anchor": "make",
+              "signature": "R make(A a, B b, C c, D d, E e)",
+              "doc": "",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Proptastic.Make6",
+          "slug": "proptastic-make6",
+          "kind": "interface",
+          "signature": "interface Make6<A, B, C, D, E, F, R>",
+          "summary": "Makes a value from 6 drawn values: a constructor or a method, as `Trade::new`.",
+          "doc": "Makes a value from 6 drawn values: a constructor or a method, as `Trade::new`.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "make",
+              "anchor": "make",
+              "signature": "R make(A a, B b, C c, D d, E e, F f)",
+              "doc": "",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "RangeDomain",
+          "slug": "rangedomain",
+          "kind": "class",
+          "signature": "abstract sealed class RangeDomain<T, S>",
+          "summary": "The bound words for numbers, all in this one class so they're easy to rename: `integers().atLeast(1).atMost(100)`.",
+          "doc": "The bound words for numbers, all in this one class so they're easy to rename: `integers().atLeast(1).atMost(100)`. Each bound replaces the one on its side; an empty range is\n refused at once. Size and length bounds are in `io.proptastic.bounds.Bounds`.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "atLeast",
+              "anchor": "atleast",
+              "signature": "S atLeast(long n)",
+              "doc": "`n` or more.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "atMost",
+              "anchor": "atmost",
+              "signature": "S atMost(long n)",
+              "doc": "`n` or less.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "greaterThan",
+              "anchor": "greaterthan",
+              "signature": "S greaterThan(long n)",
+              "doc": "More than `n`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "lessThan",
+              "anchor": "lessthan",
+              "signature": "S lessThan(long n)",
+              "doc": "Less than `n`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "atLeast",
+              "anchor": "atleast-2",
+              "signature": "S atLeast(double n)",
+              "doc": "`n` or more.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "atMost",
+              "anchor": "atmost-2",
+              "signature": "S atMost(double n)",
+              "doc": "`n` or less.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "greaterThan",
+              "anchor": "greaterthan-2",
+              "signature": "S greaterThan(double n)",
+              "doc": "More than `n`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "lessThan",
+              "anchor": "lessthan-2",
+              "signature": "S lessThan(double n)",
+              "doc": "Less than `n`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "SetDomain",
+          "slug": "setdomain",
+          "kind": "class",
+          "signature": "class SetDomain<T>",
+          "summary": "Sets of an element domain's values, in the order drawn.",
+          "doc": "Sets of an element domain's values, in the order drawn. A drawn duplicate is dropped; a set that\n can't reach its minimum size from the elements discards the try.",
+          "params": [],
+          "members": []
+        },
+        {
+          "name": "SizedDomain",
+          "slug": "sizeddomain",
+          "kind": "class",
+          "signature": "abstract sealed class SizedDomain<T, S>",
+          "summary": "A collection's domain, sized by bounds: `ofSize(atLeast(1), atMost(50))`, `ofSize(atMost(50))`, `ofSize(n)` or `nonEmpty()`.",
+          "doc": "A collection's domain, sized by bounds: `ofSize(atLeast(1), atMost(50))`, `ofSize(atMost(50))`, `ofSize(n)` or `nonEmpty()`. Without a size, a collection is 0\n to `MAX` long and usually short.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "averageSize",
+              "anchor": "averagesize",
+              "signature": "S averageSize(double n)",
+              "doc": "About `n` elements on average, within the bounds: `lists(…).averageSize(20)`.\n Without it, a collection is its minimum and about 7 more. The longest bound still cuts a draw\n off, so an average near it comes out a little shorter.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "ofSize",
+              "anchor": "ofsize",
+              "signature": "S ofSize(int n)",
+              "doc": "Exactly `n` elements.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "ofSize",
+              "anchor": "ofsize-2",
+              "signature": "S ofSize(Bound... bounds)",
+              "doc": "Sized by one or two bounds: `ofSize(atLeast(1), atMost(50))`, `ofSize(atMost(9))`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "nonEmpty",
+              "anchor": "nonempty",
+              "signature": "S nonEmpty()",
+              "doc": "At least one element.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Source",
+          "slug": "source",
+          "kind": "class",
+          "signature": "class Source",
+          "summary": "The `source` in a named domain, `domain(source -> new Trade(source.draw(symbols()), …))`: draws values from other domains, in order, from one try's choices.",
+          "doc": "The `source` in a named domain, `domain(source -> new Trade(source.draw(symbols()), …))`: draws values from other domains, in order, from one try's choices.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "draw",
+              "anchor": "draw",
+              "signature": "<T> T draw(Domain<T> domain)",
+              "doc": "A value from `domain`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Spec",
+          "slug": "spec",
+          "kind": "class",
+          "signature": "class Spec<S>",
+          "summary": "A TLA+ spec a stateful test follows, from `spec(…)`: every state TLC reached and every step  between them, read from its `-dump dot,actionlabels` file.",
+          "doc": "A TLA+ spec a stateful test follows, from `spec(…)`: every state TLC reached and every step\n between them, read from its `-dump dot,actionlabels` file. The graph keeps a history\n variable, `last = <<\"Reserve\", B>>`, so each step says which it is and for what: a step the\n code takes must reach the state the spec's step for it reaches, and a step that changes nothing\n is allowed only where the spec has no such step. `io.proptastic.tla.Followed` adds it to a\n spec written without it. A state outside the constants the spec was checked with left the model:\n counted, and the rest of that run isn't checked.",
+          "params": [
+            {
+              "name": "<S>",
+              "doc": "the state the steps are taken on"
+            }
+          ],
+          "members": []
+        },
+        {
+          "name": "StatefulProperty",
+          "slug": "statefulproperty",
+          "kind": "class",
+          "signature": "class StatefulProperty<S>",
+          "summary": "A stateful test, from `forAll(steps)`: `.tries`, `.seed`, `.id` and  `.example` as on any property, then `.check()`, whose check is the invariants and the  steps' own assertions.",
+          "doc": "A stateful test, from `forAll(steps)`: `.tries`, `.seed`, `.id` and\n `.example` as on any property, then `.check()`, whose check is the invariants and the\n steps' own assertions.",
+          "params": [
+            {
+              "name": "<S>",
+              "doc": "the state the steps are taken on"
+            }
+          ],
+          "members": [
+            {
+              "kind": "method",
+              "name": "example",
+              "anchor": "example",
+              "signature": "StatefulProperty<S> example(Object... steps)",
+              "doc": "Steps to take, in order, before the random tries: each `step(\"deposit\", \"alice\", 1L)`, or\n for record steps a record, as a failure's `pin it:` line gives them.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "follows",
+              "anchor": "follows",
+              "signature": "void follows(Spec<S> spec)",
+              "doc": "Runs it now against `spec`: after every step, the step taken must be one the spec allows\n from the state before it. Then the floor: every action of the spec came up, or is `.unreachable`. A pass prints what was followed.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "threads",
+              "anchor": "threads",
+              "signature": "ThreadedProperty<S> threads(int count)",
+              "doc": "The steps on `count` threads at once, sharing one state: each try draws every thread's\n steps and runs them on every schedule proptastic tries, checking that the threads' answers fit\n some order of the steps one at a time. Before `.example`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "check",
+              "anchor": "check",
+              "signature": "void check()",
+              "doc": "Runs it now: throws with the shrunk steps if an invariant breaks or a step fails.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "StepBuilder",
+          "slug": "stepbuilder",
+          "kind": "annotation",
+          "signature": "@interface StepBuilder",
+          "summary": "Generates typed steps for a stateful test from an interface of them: each abstract method is a  step, named by the method, its arguments typed by its parameters.",
+          "doc": "Generates typed steps for a stateful test from an interface of them: each abstract method is a\n step, named by the method, its arguments typed by its parameters. For `@StepBuilder interface Banking`, proptastic's annotation processor writes two classes beside it:\n- `BankingSteps`, the steps: `BankingSteps.steps(Accounts::new).deposit(people(), amounts())`, a [`Steps`](../steps/) whose every step calls that method on a state that implements\n       `Banking`, then `.when` and `.invariant` as on any steps;\n- `BankingStep`, one step, for a pin: `.example(BankingStep.deposit(\"alice\", 1L), …)`, as a failure's `pin it:` line writes it.\n\n\nA renamed step, or one whose arguments change, then breaks the test and its pins when they're\n compiled, not when they run. The processor runs when proptastic is on the annotation processor\n path: Gradle's `testAnnotationProcessor`, or Maven's `annotationProcessorPaths`.",
+          "params": [],
+          "members": []
+        },
+        {
+          "name": "Steps",
+          "slug": "steps",
+          "kind": "class",
+          "signature": "class Steps<S>",
+          "summary": "A stateful test: the steps that can be taken on a state, in any order, and what holds after every  one, from `steps(Accounts::new)`.",
+          "doc": "A stateful test: the steps that can be taken on a state, in any order, and what holds after every\n one, from `steps(Accounts::new)`. Each `.step` has a name and a domain for each of\n its arguments; `.when` gives the step before it a precondition; `.invariant` names\n what holds after every step. `forAll(steps).check()` runs it: each try starts a new state,\n takes steps drawn one after another, and checks every invariant after each.\n\n\n```java\nsteps(Accounts::new)\n    .step(\"deposit\", people(), amounts(), (accounts, to, amount) -> accounts.deposit(to, amount))\n    .step(\"transfer\", people(), people(), amounts(), (accounts, from, to, amount) -> …)\n    .when(accounts -> accounts.total() > 0)\n    .invariant(\"money is conserved\", accounts -> accounts.total() == accounts.paidIn())\n```\n\nA step's own assertions are checks of that one step: a failure names it, `step 3 failed: withdraw(\"alice\", 1)`. A step that calls `assume(…)` on its arguments, before it changes\n anything, is skipped when the assumption doesn't hold, as one whose `.when` doesn't.",
+          "params": [
+            {
+              "name": "<S>",
+              "doc": "the state: the system under test, and the model it's checked against"
+            }
+          ],
+          "members": [
+            {
+              "kind": "method",
+              "name": "step",
+              "anchor": "step",
+              "signature": "Steps<S> step(String name, Steps.Step0<S> body)",
+              "doc": "A step with nothing to draw.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "step",
+              "anchor": "step-2",
+              "signature": "<A> Steps<S> step(String name, Domain<A> a, Steps.Step1<S, A> body)",
+              "doc": "A step with one argument, drawn from `a`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "step",
+              "anchor": "step-3",
+              "signature": "<A, B> Steps<S> step(String name, Domain<A> a, Domain<B> b, Steps.Step2<S, A, B> body)",
+              "doc": "A step with two arguments.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "step",
+              "anchor": "step-4",
+              "signature": "<A, B, C> Steps<S> step(String name, Domain<A> a, Domain<B> b, Domain<C> c, Steps.Step3<S, A, B, C> body)",
+              "doc": "A step with three arguments.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "step",
+              "anchor": "step-5",
+              "signature": "<A, B, C, D> Steps<S> step(String name, Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Steps.Step4<S, A, B, C, D> body)",
+              "doc": "A step with four arguments.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "step",
+              "anchor": "step-6",
+              "signature": "<A, B, C, D, E> Steps<S> step(String name, Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Domain<E> e, Steps.Step5<S, A, B, C, D, E> body)",
+              "doc": "A step with five arguments.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "step",
+              "anchor": "step-7",
+              "signature": "<A, B, C, D, E, F> Steps<S> step(String name, Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Domain<E> e, Domain<F> f, Steps.Step6<S, A, B, C, D, E, F> body)",
+              "doc": "A step with six arguments.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "when",
+              "anchor": "when",
+              "signature": "Steps<S> when(Steps.Precondition<S> holds)",
+              "doc": "The step before this is taken only when `holds` says the state allows it; otherwise the\n run skips it, its arguments still drawn, and goes on.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "invariant",
+              "anchor": "invariant",
+              "signature": "Steps<S> invariant(String name, Steps.Holds<S> holds)",
+              "doc": "What holds at the start and after every step, whatever ran: `.invariant(\"money is conserved\", accounts -> …)`. A failure names it, and the step after which it broke.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Steps.Holds",
+          "slug": "steps-holds",
+          "kind": "interface",
+          "signature": "interface Holds<S>",
+          "summary": "An invariant: whether it holds of the state.",
+          "doc": "An invariant: whether it holds of the state.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "holds",
+              "anchor": "holds",
+              "signature": "boolean holds(S state)",
+              "doc": "",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Steps.Precondition",
+          "slug": "steps-precondition",
+          "kind": "interface",
+          "signature": "interface Precondition<S>",
+          "summary": "A step's precondition: whether the state allows the step.",
+          "doc": "A step's precondition: whether the state allows the step.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "holds",
+              "anchor": "holds",
+              "signature": "boolean holds(S state)",
+              "doc": "",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Steps.Step0",
+          "slug": "steps-step0",
+          "kind": "interface",
+          "signature": "interface Step0<S>",
+          "summary": "A step with nothing drawn.",
+          "doc": "A step with nothing drawn.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "take",
+              "anchor": "take",
+              "signature": "void take(S state)",
+              "doc": "",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Steps.Step1",
+          "slug": "steps-step1",
+          "kind": "interface",
+          "signature": "interface Step1<S, A>",
+          "summary": "A step with one argument.",
+          "doc": "A step with one argument.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "take",
+              "anchor": "take",
+              "signature": "void take(S state, A a)",
+              "doc": "",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Steps.Step2",
+          "slug": "steps-step2",
+          "kind": "interface",
+          "signature": "interface Step2<S, A, B>",
+          "summary": "A step with two arguments.",
+          "doc": "A step with two arguments.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "take",
+              "anchor": "take",
+              "signature": "void take(S state, A a, B b)",
+              "doc": "",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Steps.Step3",
+          "slug": "steps-step3",
+          "kind": "interface",
+          "signature": "interface Step3<S, A, B, C>",
+          "summary": "A step with three arguments.",
+          "doc": "A step with three arguments.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "take",
+              "anchor": "take",
+              "signature": "void take(S state, A a, B b, C c)",
+              "doc": "",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Steps.Step4",
+          "slug": "steps-step4",
+          "kind": "interface",
+          "signature": "interface Step4<S, A, B, C, D>",
+          "summary": "A step with four arguments.",
+          "doc": "A step with four arguments.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "take",
+              "anchor": "take",
+              "signature": "void take(S state, A a, B b, C c, D d)",
+              "doc": "",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Steps.Step5",
+          "slug": "steps-step5",
+          "kind": "interface",
+          "signature": "interface Step5<S, A, B, C, D, E>",
+          "summary": "A step with five arguments.",
+          "doc": "A step with five arguments.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "take",
+              "anchor": "take",
+              "signature": "void take(S state, A a, B b, C c, D d, E e)",
+              "doc": "",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Steps.Step6",
+          "slug": "steps-step6",
+          "kind": "interface",
+          "signature": "interface Step6<S, A, B, C, D, E, F>",
+          "summary": "A step with six arguments.",
+          "doc": "A step with six arguments.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "take",
+              "anchor": "take",
+              "signature": "void take(S state, A a, B b, C c, D d, E e, F f)",
+              "doc": "",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "StringDomain",
+          "slug": "stringdomain",
+          "kind": "class",
+          "signature": "class StringDomain",
+          "summary": "Strings of Unicode code points, lengths counted in code points.",
+          "doc": "Strings of Unicode code points, lengths counted in code points. The simplest character is `a`; after the letters come digits, the rest of printable ASCII, controls, then the rest of\n Unicode, so a counterexample shrinks to the plainest characters that still fail.\n\nAt random, about one character in four is an edge character, where text handling breaks: the\n characters escapes and separators use, whitespace beyond the space, the ends of ASCII and\n Latin-1, characters past the Basic Multilingual Plane (a surrogate pair in a Java string),\n combining marks and joiners, and the bidi controls. Only the random draw leans to them: a\n character is still one choice, its place in the order above, so shrinking lowers an edge\n character toward plain ASCII as far as the failure allows, and a saved counterexample or corpus\n entry decodes as it always did.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "ofLength",
+              "anchor": "oflength",
+              "signature": "StringDomain ofLength(int n)",
+              "doc": "Exactly `n` code points.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "ofLength",
+              "anchor": "oflength-2",
+              "signature": "StringDomain ofLength(Bound... bounds)",
+              "doc": "One or two bounds: `ofLength(atLeast(1), atMost(8))`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "nonEmpty",
+              "anchor": "nonempty",
+              "signature": "StringDomain nonEmpty()",
+              "doc": "At least one code point.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "from",
+              "anchor": "from",
+              "signature": "StringDomain from(String alphabet)",
+              "doc": "Strings of `alphabet`'s characters only: `strings().from(\"ACGT\")`. Each is drawn as\n often as another, so one given twice is drawn twice as often, and the first is the simplest,\n the character a counterexample shrinks to. Its code points are its characters, a surrogate pair\n as one.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "matching",
+              "anchor": "matching",
+              "signature": "Domain<String> matching(String regex)",
+              "doc": "Strings `regex` matches in full, in Java's syntax: `strings().matching(\"[A-Z]{3}-\\\\d{4}\")`. Each alternative is as likely as another, the first the\n simplest; a repeat is its least and about 7 more, unless it says its most; each character is as\n likely as another its class holds, the simplest first, a counterexample shrinking toward `a`, then the letters, then digits. A part that constrains a match without drawing a character,\n such as a lookahead, a back reference or a word boundary, is refused, naming it. The regex sets\n the length and the characters, so it takes no bounds or alphabet of its own.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "averageLength",
+              "anchor": "averagelength",
+              "signature": "StringDomain averageLength(double n)",
+              "doc": "About `n` code points on average, within the bounds: `strings().averageLength(30)`.\n Without it, a string is its minimum and about 7 more. The longest bound still cuts a draw off,\n so an average near it comes out a little shorter.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "ThreadedProperty",
+          "slug": "threadedproperty",
+          "kind": "class",
+          "signature": "class ThreadedProperty<S>",
+          "summary": "A stateful test's steps on several threads at once, from `forAll(steps).threads(2)`: `.tries`, `.seed`, `.id` and `.example` as on any property, then `.check()`.",
+          "doc": "A stateful test's steps on several threads at once, from `forAll(steps).threads(2)`: `.tries`, `.seed`, `.id` and `.example` as on any property, then `.check()`.\n\nOnly one thread runs at a time; proptastic switches between them at points it sees: before\n each step, and where a thread takes a [`Proptastic#lock`](../proptastic/#lock). Each try runs every\n schedule with at most two preemptions, fewest first. It fails on a deadlock, on an invariant\n broken after the threads' steps, on a step's own failure, and when no order of the steps, one at\n a time on a new state, gives what the threads saw ([`Proptastic#record`](../proptastic/#record)) and leaves\n the state saying what the threads left it saying.",
+          "params": [
+            {
+              "name": "<S>",
+              "doc": "the state the threads share"
+            }
+          ],
+          "members": [
+            {
+              "kind": "method",
+              "name": "example",
+              "anchor": "example",
+              "signature": "ThreadedProperty<S> example(Object... threads)",
+              "doc": "Each thread's steps to take, before the random tries, as a failure's `pin it:` line gives\n them: `.example(thread(step(\"withdraw\", 60L)), thread(step(\"withdraw\", 60L)))`. Every\n schedule is tried, as for a drawn try.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "check",
+              "anchor": "check",
+              "signature": "void check()",
+              "doc": "Runs it now: throws with the shrunk steps and their interleaving if a schedule goes wrong. A\n pass prints what it searched and checked, and how sure it is.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "io.proptastic.bounds",
+      "doc": "The bounds a size takes, `atLeast(1)` and `atMost(50)`, for `lists(integers()).ofSize(atLeast(1), atMost(50))`.",
+      "types": [
+        {
+          "name": "Bounds",
+          "slug": "bounds",
+          "kind": "class",
+          "signature": "class Bounds",
+          "summary": "The size and length bounds, behind their own static import: `import static io.proptastic.bounds.Bounds.*;`, then `lists(ops).ofSize(atLeast(1), atMost(50))`.",
+          "doc": "The size and length bounds, behind their own static import: `import static io.proptastic.bounds.Bounds.*;`, then `lists(ops).ofSize(atLeast(1), atMost(50))`. Number\n bounds are methods on the number domains, in `RangeDomain`.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "atLeast",
+              "anchor": "atleast",
+              "signature": "static Bound atLeast(int n)",
+              "doc": "`n` or more.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "atMost",
+              "anchor": "atmost",
+              "signature": "static Bound atMost(int n)",
+              "doc": "`n` or fewer.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "greaterThan",
+              "anchor": "greaterthan",
+              "signature": "static Bound greaterThan(int n)",
+              "doc": "More than `n`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "lessThan",
+              "anchor": "lessthan",
+              "signature": "static Bound lessThan(int n)",
+              "doc": "Fewer than `n`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

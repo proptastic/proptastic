@@ -1,0 +1,62 @@
+---
+// The API a test is written against, as an index: each package, then each of its public types
+// with its first sentence. Written from api.json, the API's own doc comments as the doclet in
+// src/doclet reads them (./gradlew exportApiModel), so it can't drift from them.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import model from '../../../data/api.json';
+import { markdown } from '../../../lib/markdown';
+
+/** io.proptastic first: it's where a property starts. */
+const packages = [...model.packages].sort((a, b) =>
+  a.name === 'io.proptastic' ? -1 : b.name === 'io.proptastic' ? 1 : a.name.localeCompare(b.name),
+);
+const headings = packages.map((pkg) => ({ depth: 2, slug: pkg.name.replace(/\./g, '-'), text: pkg.name }));
+/** Each package's comment and each type's first sentence, as HTML: links between the type pages
+ * go one level up, and this page is that level. */
+const html = new Map<string, string>();
+for (const pkg of packages) {
+  html.set(pkg.name, await markdown(pkg.doc));
+  for (const type of pkg.types) {
+    html.set(type.slug, await markdown(type.summary.replace(/\.\.\//g, ''), true));
+  }
+}
+---
+
+<StarlightPage
+  frontmatter={{
+    title: 'API',
+    description: 'Every public type a property is written with, from forAll and the domains to the bounds, written from their own doc comments.',
+  }}
+  headings={headings}
+>
+  <p>
+    A property starts from <a href="proptastic/"><code>Proptastic</code></a>'s static functions:{' '}
+    <code>forAll</code>, and every domain it draws from. The other types are what they return.
+    This reference is written from the API's own doc comments.
+  </p>
+  {
+    packages.map((pkg) => (
+      <section>
+        <h2 id={pkg.name.replace(/\./g, '-')}>{pkg.name}</h2>
+        {pkg.doc && <Fragment set:html={html.get(pkg.name)} />}
+        <table>
+          <tbody>
+            {pkg.types.map((type) => (
+              <tr>
+                <th scope="row">
+                  <a href={`${type.slug}/`}>
+                    <code>{type.name}</code>
+                  </a>
+                </th>
+                <td>{type.kind}</td>
+                <td>
+                  <Fragment set:html={html.get(type.slug)} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    ))
+  }
+</StarlightPage>
