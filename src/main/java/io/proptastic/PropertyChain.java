@@ -26,6 +26,7 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
   private OptionalLong seed = OptionalLong.empty();
   private java.util.Optional<String> id = java.util.Optional.empty();
   private final java.util.Map<String, String> unreachable = new java.util.LinkedHashMap<>();
+  private final java.util.Map<String, String> tolerated = new java.util.LinkedHashMap<>();
 
   PropertyChain(Domain<?>... draws) {
     this.draws = List.of(draws);
@@ -95,6 +96,17 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
   }
 
   /**
+   * A health check that's fine for this property, and why: {@code .tolerate("filter", "most strings
+   * aren't dates")}. The check isn't made. The checks are {@code filter}, {@code large} and {@code
+   * slow} (decision 46).
+   */
+  public final S tolerate(String check, String reason) {
+    Health.named(check);
+    tolerated.put(check, reason);
+    return self();
+  }
+
+  /**
    * Runs the property against {@code model}: each try's values to the model, and to {@code answer},
    * the code's answer, which must be the one the model allows. Then the floor: every outcome the
    * model names came up, or is {@link #unreachable}.
@@ -149,6 +161,14 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
   /** Runs the property; on a pass, how many random tries it passed. */
   final int run(Serializable check, Runner.Body body) {
     return Runner.check(
-        new Runner.Spec(draws, List.copyOf(examples), tries, seed, id, check, body));
+        new Runner.Spec(
+            draws,
+            List.copyOf(examples),
+            tries,
+            seed,
+            id,
+            java.util.Map.copyOf(tolerated),
+            check,
+            body));
   }
 }

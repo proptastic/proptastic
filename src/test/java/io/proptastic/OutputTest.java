@@ -414,7 +414,10 @@ class OutputTest {
     var said =
         assertThrows(
                 IllegalStateException.class,
-                () -> forAll(integers()).check(number -> assume(false)))
+                () ->
+                    forAll(integers())
+                        .tolerate("filter", "this is the run that gives up")
+                        .check(number -> assume(false)))
             .getMessage();
     assertEquals(
         "proptastic: tooManyDiscardsSayWhatRejectedThem gave up after 1,001 tries: assume() rejected 100% of them"
@@ -424,7 +427,10 @@ class OutputTest {
     var filtered =
         assertThrows(
                 IllegalStateException.class,
-                () -> forAll(integers().filter(number -> false)).check(number -> {}))
+                () ->
+                    forAll(integers().filter(number -> false))
+                        .tolerate("filter", "this is the run that gives up")
+                        .check(number -> {}))
             .getMessage();
     assertTrue(filtered.contains(": a filter rejected 100% of them"), filtered);
   }
