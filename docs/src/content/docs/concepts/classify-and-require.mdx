@@ -53,6 +53,7 @@ fullBasketsComeUp covered too little in 1,600 tries (seed 0x5eed)
   too rare: "twenty items or more" in 116 of 1,600 tries (7.25%), needs 10%
      rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'RequireTest.fullBasketsComeUp'
   ! draw it more often: weighted(…), .edges(…), averageSize(…) or a domain of its own
+    or check one input you know every run: .example(…), in place of require
 
   classify                tries
   twenty items or more      116    7.3%  █▌
@@ -75,4 +76,31 @@ void fullBasketsComeUpWhenBasketsAreLonger() {
           });
 }
 ```
+
+## Or check the one you know
+
+The `!` line's second half is for a case that matters as one input rather than as a share: the
+full basket you saw fail last week, the year 2000, an order exactly at its limit. Give it as an
+example, and it runs first in every run, whatever the seed, before any random try:
+
+{/* snippet: require-an-example */}
+```java title="RequireTest.java"
+@Test
+void aFullBasketIsCheckedEveryRun() {
+  forAll(lists(integers().atLeast(1).atMost(99)))
+      .example(Collections.nCopies(20, 99))
+      .check(basket -> assertTrue(total(basket) >= basket.size()));
+}
+```
+
+`require` asks how often the random tries reach a case, so an example doesn't answer it: use one in
+place of the other, or both when you want the case checked every run and drawn often too.
+
+### Why not a seed
+
+A seed that happened to draw a full basket looks like the same fix, and isn't. It pins one run's
+draws, and only while every domain draws exactly as it did. Widen a bound, add an edge or another
+draw, and the same seed draws other inputs: the full basket quietly stops coming up, and nothing
+says so. An example names the input itself, so it's checked until you take it out. That's why the
+line offers `.example(…)`, and never a seed.
 

@@ -40,6 +40,27 @@ class RequireTest {
   }
 
   /**
+   * A share too rare says how to draw it more often, or to check one input of it every run as an
+   * example; never with a seed, which stops drawing the case once any domain changes.
+   */
+  @Test
+  void aShareTooRareSaysHowToDrawItOrKeepAnExample() {
+    var failure =
+        assertThrows(
+            AssertionError.class,
+            () ->
+                forAll(integers().atLeast(1).atMost(1_000))
+                    .seed(0x5eedL)
+                    .check(number -> require(10, number == 500, "five hundred")));
+    assertThat(failure.getMessage())
+        .contains(
+            "\n  ! draw it more often: weighted(…), .edges(…), averageSize(…) or a domain of its"
+                + " own\n    or check one input you know every run: .example(…), in place of"
+                + " require\n")
+        .doesNotContain(".seed(");
+  }
+
+  /**
    * One try in 11 is about 9.1%: below 10% at 100 tries, but not surely, so the run draws more, up
    * to 16 times as many, and still not surely below there, passes.
    */

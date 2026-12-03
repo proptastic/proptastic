@@ -1,7 +1,9 @@
 package drawing;
 
 import static io.proptastic.Proptastic.*;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -35,6 +37,16 @@ class RequireTest {
               require(10, basket.size() >= 20, "twenty items or more");
               assert total(basket) >= basket.size();
             });
+  }
+
+  // end snippet
+
+  // snippet: require-an-example
+  @Test
+  void aFullBasketIsCheckedEveryRun() {
+    forAll(lists(integers().atLeast(1).atMost(99)))
+        .example(Collections.nCopies(20, 99))
+        .check(basket -> assertTrue(total(basket) >= basket.size()));
   }
   // end snippet
 }
