@@ -80,7 +80,7 @@ export default defineConfig({
             {
               label: 'Writing properties',
               collapsed: true,
-              items: ['guides/domains', 'guides/a-bank-account'],
+              items: ['guides/domains', 'guides/a-bank-account', 'guides/from-example-tests'],
             },
             {
               label: 'Steps and threads',
@@ -102,9 +102,9 @@ export default defineConfig({
               ],
             },
             {
-              label: 'Frameworks',
+              label: 'Frameworks and Kotlin',
               collapsed: true,
-              items: ['guides/test-frameworks'],
+              items: ['guides/test-frameworks', 'guides/kotlin'],
             },
           ],
         },
@@ -117,6 +117,7 @@ export default defineConfig({
             'reference/files',
             'reference/schemas',
             'reference/vocabulary',
+            'reference/agent',
             { label: 'API', link: '/reference/api/' },
           ],
         },

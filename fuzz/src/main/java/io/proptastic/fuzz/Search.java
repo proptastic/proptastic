@@ -2,6 +2,7 @@ package io.proptastic.fuzz;
 
 import io.proptastic.Fuzzing;
 import io.proptastic.core.TypedChoices;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -15,16 +16,18 @@ import org.junit.platform.launcher.listeners.TestExecutionSummary;
 
 /**
  * One {@code FUZZ}: arms a search for the property, runs its test through JUnit's Launcher, and
- * says how it ended, in exactly one line. What a property kept is kept here too, so its next search
- * starts from it.
+ * says how it ended, in exactly one line. What a property kept is kept here too, and written to the
+ * fuzz-only area ({@link Kept}), so its next search starts from it.
  */
 final class Search {
   private final Protocol protocol;
+  private final Kept written;
   private final Map<String, List<TypedChoices>> kept = new ConcurrentHashMap<>();
   private final Map<String, Fuzzing.Progress> last = new ConcurrentHashMap<>();
 
-  Search(Protocol protocol) {
+  Search(Protocol protocol, Path dir) {
     this.protocol = protocol;
+    this.written = new Kept(dir);
   }
 
   /** {@code FUZZ <property id> <test> <seed> <millis>}. */
@@ -35,7 +38,7 @@ final class Search {
             seed,
             Duration.ofMillis(millis),
             protocol::progress,
-            kept.getOrDefault(property, List.of())));
+            kept.computeIfAbsent(property, written::read)));
     protocol.say("STARTED", property, Long.getLong("proptastic.probes", 0));
     var summary = ran(test);
     var result = Fuzzing.result();
@@ -60,6 +63,7 @@ final class Search {
   /** A search's one last line, {@code FOUND} or {@code SEARCHED}, and what it kept, kept. */
   private void ended(String property, Fuzzing.Result result) {
     kept.put(property, result.kept());
+    written.write(property, result.kept());
     last.put(property, result.progress());
     if (result.found()) {
       var id = result.counterexample();
