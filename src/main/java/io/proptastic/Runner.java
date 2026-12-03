@@ -241,6 +241,8 @@ final class Runner {
     Passed go() {
       // taken first: a plan armed for this property ends with it, whatever ends it
       var plan = Fuzzing.take(caller.id());
+      // first, so a property that fails on an example or a saved counterexample is re-keyed too
+      rekey(settings.corpus().map(root -> Corpus.of(root, key)));
       examples();
       var store = new Store(settings.dir());
       if (settings.replay()) {
@@ -459,6 +461,34 @@ final class Runner {
                               Integer.toString(state.entries.size()),
                               Integer.toString(state.stale))
                           + "\n"));
+    }
+
+    /**
+     * With {@code PROPTASTIC_CORPUS_REKEY} on, each stale entry whose choices still decode under
+     * the domains as they are now is written again under them. Decoding the same is drawing each of
+     * its choices in order, each under the bound it was found with, none left over, and no filter
+     * rejecting it: the same input still.
+     */
+    private void rekey(Optional<Corpus> corpus) {
+      if (corpus.isEmpty() || !Settings.rekey()) {
+        return;
+      }
+      for (var entry : corpus.get().entries()) {
+        if (entry.staleUnder(fingerprint) && decodes(entry.choices())) {
+          corpus.get().rekey(entry, fingerprint);
+        }
+      }
+    }
+
+    /** Whether {@code typed} draws as it was found: its choices, their bounds, and no more. */
+    private boolean decodes(TypedChoices typed) {
+      var choices = Choices.replay(typed);
+      try {
+        draw(choices);
+      } catch (RuntimeException e) {
+        return false;
+      }
+      return choices.drawn().equals(typed);
     }
 
     /**
