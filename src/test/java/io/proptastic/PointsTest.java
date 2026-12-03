@@ -291,7 +291,7 @@ class PointsTest {
       forAll(
               steps(Totals::new)
                   .step("sum", Totals::sum)
-                  .invariant("never negative", t -> t.total() >= 0))
+                  .invariant("never negative", totals -> totals.total() >= 0))
           .threads(2)
           .tries(5)
           .seed(1)
