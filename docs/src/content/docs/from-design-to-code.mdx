@@ -800,6 +800,7 @@ It passes, and says what it covered:
 ```text
 followed spec Reserve 1 on 100 runs (TLC: 154 states, 50 of 204 edges reached) · actions Reserve 121 · Execute 18 · Crash 17 · Expire 6 · left the model 0%
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
+       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/how-sure-is-a-pass.mdx
 ```
 
 To check a step, proptastic needs to know which step each edge of TLC's graph is, and for which
@@ -965,6 +966,7 @@ It passes, naming the theorems the model proved and how often each outcome came 
 ```text
 followed model Trading.reserve 0.1.0 on 100 tries (Lean; proved reserve_keeps_within, reserve_rejects_only_breaches) · outcomes fits 42 · fills 17 · breach 41
   how sure: 0 of 100 tries failed, so under 3% of inputs drawn this way fail it (95% confidence)
+       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/how-sure-is-a-pass.mdx
 ```
 
 A run fails unless every outcome came up at least once, so a pass has tried each case the model

@@ -92,6 +92,13 @@
     "default" : "`auto`",
     "meaning" : "Whether what proptastic prints is in colour. `auto` colours it where colour is rendered and kept out of files: the test's own terminal and IntelliJ IDEA's test runner, and anywhere `FORCE_COLOR` is set. Never with `NO_COLOR` set or `TERM=dumb`, nor for an agent or mutastic. Gradle and Maven write a test's output into their reports too, where colour shows as `?[1;31m`, so `auto` leaves them plain: `always` colours their console, and their reports with it."
   }, {
+    "env" : "PROPTASTIC_EXPLAIN",
+    "property" : "proptastic.explain",
+    "group" : "OUTPUT",
+    "takes" : "`1`, `true` or `on`",
+    "default" : "off",
+    "meaning" : "Prints the long form under each `how sure:` line a pass prints: how many tries or runs were counted, how the bound is worked out, and what \"drawn this way\" covers and doesn't. Either way, the first such line in a run points to the guide that explains it."
+  }, {
     "env" : "PROPTASTIC_AGENT",
     "property" : "proptastic.agent",
     "group" : "OUTPUT",

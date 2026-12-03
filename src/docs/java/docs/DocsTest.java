@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.proptastic.core.Colour;
+import io.proptastic.core.Guides;
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Setting;
 import io.proptastic.core.Settings;
@@ -40,8 +41,9 @@ import org.junit.jupiter.api.io.TempDir;
  * several names, joined by a blank line. {@code output: class#method} is a failure: the method runs
  * with the seed the block's header shows, and must print the block exactly. {@code passes:
  * class#method} is what a property prints when it passes, the line saying what it checked: the
- * method runs with seed {@code 0x5eed} and must pass, printing the block exactly. When a change
- * moves any of them, run the test and paste what it prints.
+ * method runs with seed {@code 0x5eed} and must pass, printing the block exactly. {@code throws:
+ * class#method} is a run that fails without a counterexample, its message. When a change
+ * moves any of them, {@code just docs-output} prints them again: read the diff.
  *
  * <p>sample-frameworks holds a build for each test framework, which only its own build tool can
  * run. Its snippets are marked the same way, with {@code <!-- snippet: name -->} in a pom, and the
@@ -53,7 +55,7 @@ import org.junit.jupiter.api.io.TempDir;
 class DocsTest {
   private static final Pattern BLOCK =
       Pattern.compile(
-          "\\{/\\* (?<kind>snippet|output|passes|capture): (?<names>[^*]+?) \\*/}\\n"
+          "\\{/\\* (?<kind>snippet|output|passes|throws|capture): (?<names>[^*]+?) \\*/}\\n"
               + "```(?<language>\\w*)[^\\n]*\\n(?<body>.*?)```",
           Pattern.DOTALL);
 
@@ -141,7 +143,7 @@ class DocsTest {
   @Test
   void outputsWiderThanThePageAreListed() throws IOException {
     var wide = new ArrayList<String>();
-    for (var kind : List.of("output", "passes", "capture")) {
+    for (var kind : List.of("output", "passes", "throws", "capture")) {
       for (var block : blocks(kind)) {
         block
             .body()
@@ -163,13 +165,14 @@ class DocsTest {
 
   /**
    * Each page's failure, an {@code output} block, is what its property prints with the seed its
-   * header names. {@code -Pdocs.write=true} writes them again from the build.
+   * header names. {@code -Pdocs.write=true} writes them again from the build, and each page's
+   * {@code passes} block with them.
    */
   @Test
   void everyFailureShownIsWhatTheBuildPrints() throws IOException, ReflectiveOperationException {
     if (Boolean.getBoolean("docs.write")) {
       for (var page : files(setting("docs.dir"), ".mdx")) {
-        writeFailures(page);
+        writeCaptures(page);
       }
     }
     var blocks = blocks("output");
@@ -190,6 +193,19 @@ class DocsTest {
     System.setProperty(Settings.SEED, PASSES_WITH);
     for (var block : blocks) {
       assertEquals(block.body().stripTrailing(), passed(block.names()), "the page's pass");
+    }
+  }
+
+  /**
+   * A {@code throws} block is a run that fails other than with a counterexample, such as a model's
+   * outcome that never came up: the method runs with seed {@code 0x5eed} and must throw, its
+   * message the block exactly.
+   */
+  @Test
+  void everyErrorShownIsWhatTheBuildThrows() throws IOException, ReflectiveOperationException {
+    System.setProperty(Settings.SEED, PASSES_WITH);
+    for (var block : blocks("throws")) {
+      assertEquals(block.body().stripTrailing(), thrown(block.names()), "the page's error");
     }
   }
 
@@ -258,6 +274,16 @@ class DocsTest {
         .replace(" ./gradlew docsTest --tests ", " ./gradlew test --tests ");
   }
 
+  /** The message of what {@code class#method} throws, which isn't a counterexample's report. */
+  private static String thrown(String property) throws ReflectiveOperationException {
+    var test = instance(property);
+    var thrown =
+        assertThrows(InvocationTargetException.class, () -> test.method().invoke(test.instance()));
+    var cause = Objects.requireNonNull(thrown.getCause(), property);
+    assertFalse(cause instanceof PropertyFailure, property + " found a counterexample: an output");
+    return Objects.requireNonNull(cause.getMessage(), property + " threw with no message");
+  }
+
   /** What the property {@code class#method} prints when it passes. */
   private static String passed(String property) throws ReflectiveOperationException {
     var test = instance(property);
@@ -276,6 +302,8 @@ class DocsTest {
   private record Instance(Object instance, Method method) {}
 
   private static Instance instance(String property) throws ReflectiveOperationException {
+    // Each block shows what its property prints when it runs alone, a run's first.
+    Guides.newRun();
     var parts = property.split("#", 2);
     var type = Class.forName(parts[0]);
     var method = type.getDeclaredMethod(parts[1]);
@@ -285,26 +313,44 @@ class DocsTest {
     return new Instance(constructor.newInstance(), method);
   }
 
-  /** {@code page} with each failure it shows printed again, from the seed in its header. */
-  private static void writeFailures(Path page) throws IOException, ReflectiveOperationException {
+  /**
+   * {@code page} with each failure it shows printed again, from the seed in its header, and each
+   * pass printed again with seed {@code 0x5eed}.
+   */
+  private static void writeCaptures(Path page) throws IOException, ReflectiveOperationException {
     var text = Files.readString(page);
     var out = new StringBuilder();
     var block = BLOCK.matcher(text);
     int done = 0;
     while (block.find()) {
-      if (!block.group("kind").equals("output")) {
+      var kind = block.group("kind");
+      if (!List.of("output", "passes", "throws").contains(kind)) {
         continue;
       }
-      var seed = SEED.matcher(block.group("body"));
-      assertTrue(seed.find(), "no seed in the header of " + block.group("names"));
-      System.setProperty(Settings.SEED, seed.group("seed"));
       out.append(text, done, block.start("body"))
-          .append(printed(block.group("names")))
+          .append(capture(kind, block.group("names"), block.group("body")))
           .append('\n');
       done = block.end("body");
     }
     out.append(text, done, text.length());
     Files.writeString(page, out.toString());
+  }
+
+  /** What a page's {@code output} or {@code passes} block shows, printed again. */
+  private static String capture(String kind, String property, String shown)
+      throws ReflectiveOperationException {
+    if (kind.equals("passes")) {
+      System.setProperty(Settings.SEED, PASSES_WITH);
+      return passed(property);
+    }
+    if (kind.equals("throws")) {
+      System.setProperty(Settings.SEED, PASSES_WITH);
+      return thrown(property);
+    }
+    var seed = SEED.matcher(shown);
+    assertTrue(seed.find(), "no seed in the header of " + property);
+    System.setProperty(Settings.SEED, seed.group("seed"));
+    return printed(property);
   }
 
   /** A marked block on a page: its kind, the names after the kind, and the text inside. */

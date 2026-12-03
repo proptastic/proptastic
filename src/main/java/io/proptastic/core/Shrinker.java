@@ -7,8 +7,9 @@ import java.util.function.LongPredicate;
 /**
  * Shrinks a failing choice sequence, knowing nothing of the domains that read it but each choice's
  * bound. A candidate is kept when the property still fails on it and the choices it actually drew
- * are smaller in shortlex order: fewer, then lower. Passes repeat until none makes progress or the
- * budget is spent:
+ * are simpler: fewer characters past printable ASCII, which a character's bound tells, then
+ * shortlex order, fewer choices, then lower (decision 43). Passes repeat until none makes progress
+ * or the budget is spent:
  *
  * <ol>
  *   <li>delete a span of choices, of each length from 8 to 1 (a list's element goes as its flag and
@@ -16,7 +17,8 @@ import java.util.function.LongPredicate;
  *   <li>set a span to 0;
  *   <li>lower each choice: to 0, by binary search, then by halving it again while that still fails,
  *       as a failure can come and go along the way (1 to 9 cents in every hundred), where a binary
- *       search lands wherever the last pass in its path was;
+ *       search lands wherever the last pass in its path was; and, once the other passes are stuck,
+ *       by stepping down a few at a time, past values a filter rejects;
  *   <li>lower two equal choices of one bound together, as {@code [x, x]} needs both to stay equal;
  *   <li>swap two nearby choices of one bound when the later is lower, {@code [1, 0]} to {@code [0,
  *       1]}: no lowering of one choice gets there.
@@ -34,6 +36,9 @@ public final class Shrinker {
 
   /** Every span from 8 to 1: an element of any shape up to 8 choices goes in one deletion. */
   private static final int[] SPANS = {8, 7, 6, 5, 4, 3, 2, 1};
+
+  /** How far below a choice {@link #stepDown} looks for a value that fails. */
+  private static final long STEPS = 8;
 
   private final Test test;
   private final int budget;
@@ -69,7 +74,55 @@ public final class Shrinker {
       progress |= lowerEach();
       progress |= lowerTogether();
       progress |= swapCloser();
+      // The dearest passes, and rarely needed: only once the others are stuck.
+      if (!progress) {
+        progress = stepEachDown();
+        progress |= everydayEach();
+      }
     }
+  }
+
+  /**
+   * Swaps each character past printable ASCII for two {@code a}s, a string's flag and character, or
+   * for one where a string's least length draws no flag: {@code length() > 5} fails on {@code
+   * "aa𐀀𐀀"}, as a character past the Basic Multilingual Plane is two of Java's chars, and {@code
+   * "aaaaaa"} is simpler, though longer.
+   */
+  private boolean everydayEach() {
+    boolean progress = false;
+    for (int at = 0; at < best.length && runs < budget; at++) {
+      if (Characters.unusual(best, bounds, at)) {
+        progress |=
+            tryInserting(at, new long[] {1, 0}, new long[] {1, Characters.BOUND})
+                || tryInserting(at, new long[] {0}, new long[] {Characters.BOUND});
+      }
+    }
+    return progress;
+  }
+
+  /**
+   * The choice at {@code at} made {@code a}, with {@code values} typed by {@code typed} after it.
+   */
+  private boolean tryInserting(int at, long[] values, long[] typed) {
+    var candidate = inserted(best, at, values);
+    candidate[at] = 0;
+    return tryIt(candidate, inserted(bounds, at, typed));
+  }
+
+  private static long[] inserted(long[] into, int at, long[] values) {
+    var out = new long[into.length + values.length];
+    System.arraycopy(into, 0, out, 0, at + 1);
+    System.arraycopy(values, 0, out, at + 1, values.length);
+    System.arraycopy(into, at + 1, out, at + 1 + values.length, into.length - at - 1);
+    return out;
+  }
+
+  private boolean stepEachDown() {
+    boolean progress = false;
+    for (int at = 0; at < best.length && runs < budget; at++) {
+      progress |= stepDown(at);
+    }
+    return progress;
   }
 
   private boolean deleteSpans() {
@@ -117,6 +170,34 @@ public final class Shrinker {
       int index = at;
       progress |= halve(value, mid -> tryAt(index, mid));
       progress |= shiftDown(at);
+    }
+    return progress;
+  }
+
+  /**
+   * Tries the few values just below the choice at {@code at}, then halves again from one that
+   * fails. A binary search reads a value its draw rejected, a filter's or an assumption's, as a
+   * pass, so under {@code filter(n -> n % 2 == 0)} it stops at {@code 150} when {@code 102} fails
+   * too: the rejected neighbours hide the failing ones from it.
+   */
+  private boolean stepDown(int at) {
+    boolean progress = false;
+    boolean stepped = true;
+    while (stepped && at < best.length && runs < budget) {
+      stepped = false;
+      long value = best[at];
+      for (long step = 1; step <= STEPS && Long.compareUnsigned(step, value) <= 0; step++) {
+        if (runs >= budget) {
+          break;
+        }
+        if (tryAt(at, value - step)) {
+          stepped = true;
+          progress = true;
+          int index = at;
+          halve(best[at], mid -> tryAt(index, mid));
+          break;
+        }
+      }
     }
     return progress;
   }
@@ -229,7 +310,7 @@ public final class Shrinker {
   private boolean tryIt(long[] candidate, long[] typed) {
     runs++;
     var drawn = test.failing(TypedChoices.of(candidate, typed));
-    if (drawn.isPresent() && smaller(drawn.get().values(), best)) {
+    if (drawn.isPresent() && simpler(drawn.get(), TypedChoices.of(best, bounds))) {
       best = drawn.get().values();
       bounds = drawn.get().bounds();
       steps++;
@@ -244,6 +325,16 @@ public final class Shrinker {
     System.arraycopy(from, 0, out, 0, at);
     System.arraycopy(from, at + span, out, at, from.length - at - span);
     return out;
+  }
+
+  /**
+   * Fewer characters past printable ASCII, then shortlex (decision 43): everyday characters win
+   * before the number of choices, so {@code "aaaaaa"} is simpler than {@code "aa𐀀𐀀"}.
+   */
+  public static boolean simpler(TypedChoices a, TypedChoices b) {
+    int unusualA = Characters.unusual(a.values(), a.bounds());
+    int unusualB = Characters.unusual(b.values(), b.bounds());
+    return unusualA != unusualB ? unusualA < unusualB : smaller(a.values(), b.values());
   }
 
   /** Shortlex: fewer choices, then the first that differs is lower. */

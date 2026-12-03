@@ -57,6 +57,15 @@ final class Shapes {
   private static final Pattern HOW_SURE =
       Pattern.compile("^  (?<key>how sure:) 0 of .*? so under (?<bound>[\\d.]+%) .*$");
 
+  /** {@code why: https://…}, under the first {@code how sure:} line in a run. */
+  private static final Pattern WHY = Pattern.compile("^ +(?<key>why:) (?<guide>\\S+)$");
+
+  /** {@code the bound: if 2.95% of inputs …}: a fact of the long form under {@code how sure:}. */
+  private static final Pattern EXPLAINED =
+      Pattern.compile(
+          "^    (?<key>the tries:|the runs:|the schedules:|the bound:|drawn this way:|edge cases:"
+              + "|shrinking:) .*$");
+
   /**
    * {@code invariant "no balance goes below zero" broke after step 3: withdraw("alice", 1)}, or
    * {@code broke after the threads' steps}.
@@ -139,6 +148,8 @@ final class Shapes {
           new Shape(FOLLOWED, "followed", GREEN, "name", BOLD, "version", CYAN),
           new Shape(PASSED_ON_THREADS, "passed", GREEN, "threads", BOLD, "searched", BOLD),
           new Shape(HOW_SURE, "key", DIM, "bound", BOLD),
+          new Shape(WHY, "key", DIM, "guide", CYAN),
+          new Shape(EXPLAINED, "key", DIM),
           new Shape(INVARIANT, "name", BOLD, "broke", RED),
           new Shape(STEP_FAILED, "failed", RED),
           new Shape(DEADLOCK, "deadlock", RED),

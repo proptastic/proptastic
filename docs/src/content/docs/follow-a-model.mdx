@@ -234,6 +234,7 @@ it is:
 ```text
 followed model Desk.canExecute on 100 tries (command) · outcomes fits 100 · breach unreachable (these orders are all far below the limit)
   how sure: 0 of 100 tries failed, so under 3% of inputs drawn this way fail it (95% confidence)
+       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/how-sure-is-a-pass.mdx
 ```
 
 If an outcome said to be unreachable comes up after all, the run fails.
@@ -254,7 +255,8 @@ outside it. Random testing's own theory says as much: a bound like this carries 
 only as far as the inputs are drawn as real use would draw them (Richard Hamlet, *Random
 Testing*, 1994). So read the two lines together. The
 counts say every outcome came up, so no case went untried; the bound says how rare a failure could
-still be among the inputs drawn. Widen the domains, or draw more tries, to say more.
+still be among the inputs drawn. Widen the domains, or draw more tries, to say more. [How sure is a pass?](/how-sure-is-a-pass/)
+works it through one step at a time.
 
 The model's version is in the line too, when it has one. A model run with `command(…)` can give its
 own, `"version": "1.4.0"` in its first line. A Lean model's is its Lake package's `version`, or a
@@ -489,6 +491,7 @@ void theDeskFollowsTheSpec() {
 ```text
 followed spec Reserve 1 on 100 runs (TLC: 154 states, 50 of 204 edges reached) · actions Reserve 121 · Execute 18 · Crash 17 · Expire 6 · left the model 0%
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
+       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/how-sure-is-a-pass.mdx
 ```
 
 The spec is named with its version, `sha256:` and the start of a hash of `Reserve.tla`, the

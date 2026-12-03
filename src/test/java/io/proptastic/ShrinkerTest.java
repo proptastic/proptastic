@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.proptastic.core.Characters;
 import io.proptastic.core.Choices;
 import io.proptastic.core.Settings;
 import io.proptastic.core.Shrinker;
@@ -34,8 +35,13 @@ class ShrinkerTest {
             start,
             candidate -> {
               var source = Choices.replay(candidate);
-              var value = new Source(source).draw(domain);
-              return fails.test(value) ? Optional.of(source.drawn()) : Optional.empty();
+              try {
+                var value = new Source(source).draw(domain);
+                return fails.test(value) ? Optional.of(source.drawn()) : Optional.empty();
+              } catch (Choices.Overrun | Source.Rejected rejected) {
+                // A filter that rejects the candidate's value draws past its end: not a failure.
+                return Optional.empty();
+              }
             },
             Settings.SHRINK_BUDGET);
     return new Source(Choices.replay(result.choices())).draw(domain);
@@ -72,6 +78,43 @@ class ShrinkerTest {
           shrunk(accounts, seed, map -> map.values().stream().anyMatch(cents -> cents > 100)),
           "seed " + seed);
     }
+  }
+
+  /**
+   * A filtered number shrinks to the least value that passes the filter and fails, from every seed:
+   * a binary search reads each value the filter rejects as a pass, and stopped at 150, so the few
+   * values just below are tried once the other passes are stuck.
+   */
+  @Test
+  void aFilteredNumberShrinksPastTheValuesItsFilterRejects() {
+    var evens = integers().filter(number -> number % 2 == 0);
+    for (long seed = 1; seed <= 50; seed++) {
+      assertEquals(102, shrunk(evens, seed, number -> number > 100), "seed " + seed);
+    }
+  }
+
+  /**
+   * Everyday characters win before the number of choices (decision 43): {@code length()} counts a
+   * character past the Basic Multilingual Plane as two chars, so {@code "aa𐀀𐀀"} is six long in
+   * four characters, but {@code "aaaaaa"} is simpler. The same holds where a least length draws the
+   * first characters with no flag before them.
+   */
+  @Test
+  void aLongStringShrinksToEverydayCharactersThoughTheyTakeMoreChoices() {
+    for (long seed = 1; seed <= 20; seed++) {
+      assertEquals("aaaaaa", shrunk(strings(), seed, text -> text.length() > 5), "seed " + seed);
+      assertEquals(
+          "aaaaaa",
+          shrunk(strings().ofLength(atLeast(4)), seed, text -> text.length() > 5),
+          "seed " + seed);
+    }
+  }
+
+  @Test
+  void everydayCharactersAreTheFirstInStringsOrder() {
+    assertEquals('~', StringDomain.pointAt(Characters.EVERYDAY - 1));
+    assertTrue(Character.isISOControl(StringDomain.pointAt(Characters.EVERYDAY)));
+    assertEquals(Characters.BOUND, StringDomain.CODE_POINTS - 1L);
   }
 
   @Test

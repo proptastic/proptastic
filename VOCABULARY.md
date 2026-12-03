@@ -127,6 +127,7 @@ A model is followed from any edition, so each writes the try's values and reads 
 | string length | `.ofLength(…)` | same pattern as size |
 | average size | `.averageSize(n)`, `.averageLength(n)` for a string | the average within the bounds; without it, the minimum and about 7 more |
 | string alphabet | `strings().from("ACGT")` | its characters only, each as likely, the first the simplest; a character given twice is drawn twice as often |
+| strings a regex matches | `strings().matching("[A-Z]{3}-\\d{4}")` | in full, in the language's own regex syntax (decision 42); each alternative as likely, a repeat its least and about 7 more, each character as likely as another in its class, simplest first; takes no bounds or alphabet |
 
 - **Not in 1.0:** `between`, `above`/`below`, `ofSizeAtMost`, `min`/`max` as builders.
 - **Range sugar:** range literals are accepted wherever a domain or a size goes, with their own language's meaning: Rust `1..=100` (closed) and `0..n` (half-open); Swift `1...100` and `0..<n`. Docs show the words first.
@@ -164,6 +165,7 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
 - **A counterexample names its records' components** (Brian, 1 Dec 2026): a counterexample holding a record ends with a comment naming each record type's components, in the order they first appear, at any depth: `order = new Order(0, 1, 1)  // Order(held, quantity, limit)`. The line stays source to paste; the comment says which number is which. Stacked, the comment is a line of its own under the value, four spaces in. It doesn't count toward the width, and a value holding no record (numbers, strings, lists of them) has none. mutastic reads the whole line, comment included, as the input it names.
 - **Values for people, values as source:** the counterexample line shows numbers as written (`50`, `-2147483648`, `NaN`) and strings quoted and escaped; the pin line spells them as the language's source does (Java `50L`, `Integer.MIN_VALUE`, `Double.NaN`), so it compiles where it's pasted.
 - **Escaping:** every edition escapes control, format and bidi characters itself, in values and pin lines in the language's own escape (U+202E is Java `\u202e`, Rust and Swift `\u{202e}`), and in events in JSON's. A language's default printing isn't trusted.
+- **Everyday characters shrink first** (decision 43, Brian, 2 Dec 2026: "definitely prefer simpler characters on a tie"): a counterexample with fewer characters past printable ASCII is simpler, before it has fewer choices, so `length() > 5` shrinks to `"aaaaaa"`, not `"aa𐀀𐀀"`, which Java counts as six too. What a string's length counts is each language's own (E17).
 - **Flaky:** a failing input is replayed once before shrinking. If it passes, the report says `counterexample:` with a `! flaky:` line and doesn't shrink.
 - **Rust:** a failing pinned example also prints `failed at` and `saved`.
 - **Mutant runs:** mutastic passes `0x`-hex seeds and `PROPTASTIC_EVENTS=false`, so a mutant's run doesn't overwrite the person's event files.
@@ -198,6 +200,21 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
   `1 - 0.05^(1/n)` over the random tries passed (about 3/n, the rule of three), rounded up; it's
   about the domains' distribution only, so it always says "drawn this way".
 - **A step a spec doesn't allow** (decision 34, 2 Dec 2026): under `allowed` and `did`, the failure says what the step did to the spec's rules. `differs reserved 15 → 30 · status[B] rejected → approved` names each variable that differs from the nearest state the spec allowed, down to the value (`changed`, from the state before, where the spec allows no such step); colour makes each variable amber. Then, where the spec's config names INVARIANTs, which the code's state breaks and keeps: `breaks  invariant Within: position <= Limit, with position = 110, Limit = 100`, `keeps   invariants Accounted`, `breaks` red and `keeps` green. TLC evaluates them, run with the code's state as its only initial state and the config's constants, so any spec works and only what its config declares is used. It needs `PROPTASTIC_TLC`, the path to `tla2tools.jar`; without it, `invariants Within, Accounted not checked: set PROPTASTIC_TLC to TLC's tla2tools.jar`. It runs once, for the failure shown, and never in a mutant's run.
+- **Where the line is explained** (decision 41, 2 Dec 2026): the first `how sure:` line a run
+  prints is followed by where it's explained, its label right-aligned under `how sure:`, and
+  later lines in the run go without it:
+
+  ```text
+    how sure: 0 of 100 tries failed, so under 3% of inputs drawn this way fail it (95% confidence)
+         why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/how-sure-is-a-pass.mdx
+  ```
+
+  The address is the docs' guide "How sure is a pass?", on GitHub until the site has a domain.
+  `PROPTASTIC_EXPLAIN=1` adds the long form under every `how sure:` line, before the pointer:
+  `the tries:` (or `the runs:`) what was counted and what wasn't, `the schedules:` on threads,
+  `the bound:` how it's worked out (`1 - 0.05^(1/n)`, about 3/n, the rule of three), `drawn this
+  way:` and `edge cases:` what it covers and doesn't, and `shrinking:`, which has no part in a
+  pass. Each fact is four spaces in, wrapped at 80 columns.
 - **mutastic:** its parser reads the stacked form, and mutastic-rs reads proptastic's lines. That's one contract PR, then its Rust PR.
 
 ## Run-time manifest
@@ -220,7 +237,7 @@ Every setting is an environment variable, `PROPTASTIC_` and its name in capitals
 
 ## Allowed differences
 
-Some rules every edition keeps in its own form: how a test is named, the rerun line, where files go, colour, literals, escapes, draw names, the state's text and equality, `threw`, the step builder, sharing a state across threads, the lock, which types a model's JSON writes as what, and how TLC is run. Each is an `each` difference in the contract (E1–E16), and each edition's form is its binding, in the contract's `editions`: Java's is kept, Rust's is pending, Swift's is planned. The differences below are the rest.
+Some rules every edition keeps in its own form: how a test is named, the rerun line, where files go, colour, literals, escapes, draw names, the state's text and equality, `threw`, the step builder, sharing a state across threads, the lock, which types a model's JSON writes as what, regex syntax, what a string's length counts, and how TLC is run. Each is an `each` difference in the contract (E1–E18), and each edition's form is its binding, in the contract's `editions`: Java's is kept, Rust's is pending, Swift's is planned. The differences below are the rest.
 
 - Java `longs()`: Java has no generic numeric `integers<T>`. (`doubles()` is shared.)
 - Rust tuples for several draws, several-draw examples, and two size bounds (`of_size((at_least(1), at_most(50)))`): Rust has no variadics or overloads.

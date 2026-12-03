@@ -343,7 +343,7 @@ public final class Spec<S> {
       var claim =
           "followed %s on %,d runs (TLC: %d states, %d of %d edges reached) · actions %s · left the model %d%%"
                   .formatted(named(), runs, states.size(), reached.size(), edges, counted, share)
-              + HowSure.line(passed, "run", "runs", "runs").map(line -> "\n" + line).orElse("");
+              + HowSure.told(passed, HowSure.Unit.RUNS);
       return share > 50
           ? claim
               + "\n! most steps left the model: widen the constants TLC checked, or draw steps"
