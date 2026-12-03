@@ -1,0 +1,40 @@
+package drawing;
+
+import static io.proptastic.Proptastic.*;
+
+import java.util.List;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+/** docs/how-values-are-drawn.mdx: cover, which fails a run that rarely draws what it must. */
+class CoverTest {
+  static int total(List<Integer> basket) {
+    return basket.stream().mapToInt(Integer::intValue).sum();
+  }
+
+  @Tag("failing")
+  // snippet: cover-full-baskets
+  @Test
+  void fullBasketsComeUp() {
+    forAll(lists(integers().atLeast(1).atMost(99)))
+        .check(
+            basket -> {
+              cover(10, basket.size() >= 20, "twenty items or more");
+              assert total(basket) >= basket.size();
+            });
+  }
+
+  // end snippet
+
+  // snippet: cover-longer-baskets
+  @Test
+  void fullBasketsComeUpWhenBasketsAreLonger() {
+    forAll(lists(integers().atLeast(1).atMost(99)).averageSize(20))
+        .check(
+            basket -> {
+              cover(10, basket.size() >= 20, "twenty items or more");
+              assert total(basket) >= basket.size();
+            });
+  }
+  // end snippet
+}
