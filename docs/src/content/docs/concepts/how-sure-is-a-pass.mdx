@@ -3,6 +3,7 @@ title: How sure is a pass?
 description: What a pass's "how sure" line claims and what it leaves out, worked through one leap-year rule with more tries, other years, a model that names its cases, and every year.
 ---
 
+import CliOutput from '../../../components/CliOutput.astro';
 import InputSpace from '../../../components/InputSpace.astro';
 
 A property ran 100 tries and every one passed. How sure are you that the code is right?
@@ -409,3 +410,13 @@ neither. A spec checked by TLC is exact the same way, over every state its const
 None of it says the code is right. Trying every input of a small domain does, for that domain, and
 so does a proof. Short of that, the line says how rare a failure could still be among what was
 drawn, and the outcomes say what was drawn.
+
+## After the run
+
+`proptastic explain` puts a property's last run on one card: how sure its pass is, in the long form
+above, worked from its event's numbers, and its model's outcomes, with its counterexample, corpus
+and proposals:
+
+<CliOutput name="explain/pass" />
+
+[`proptastic explain`](/reference/explain/) has the rest.

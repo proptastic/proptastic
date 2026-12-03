@@ -43,7 +43,8 @@ JVM, where no test reads it.
 Gradle doesn't count the environment as an input to the test task. When nothing else has changed,
 it calls the task up to date and runs nothing, so add `--rerun` to run the tests with the new
 setting. After a failure the task always runs again, so the `rerun:` line a failure prints needs no
-`--rerun`.
+`--rerun`. [`proptastic run`](/reference/run/) adds `--rerun` itself, so a setting always reaches
+the tests through it.
 
 </TabItem>
 <TabItem label="Maven">
