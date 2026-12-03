@@ -23,7 +23,9 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -44,12 +46,39 @@ import tools.jackson.databind.node.ObjectNode;
 class SchemasTest {
   static final Path EVENTS = Path.of("contract/schemas/events/v1.json");
   static final Path MANIFEST = Path.of("contract/schemas/manifest/v1.json");
+  static final Path PROPOSALS = Path.of("contract/schemas/proposals/v1.json");
 
   /** The schema keywords whose values are schemas, or arrays or maps of them, closed in turn. */
   private static final Set<String> SCHEMAS = Set.of("items", "oneOf", "anyOf", "allOf", "then");
 
   private static final Schema STRICT_EVENTS = schema(strict(read(EVENTS)));
   private static final Schema STRICT_MANIFEST = schema(closed(read(MANIFEST)));
+  private static final Schema STRICT_PROPOSALS = schema(closed(read(PROPOSALS)));
+
+  /** A proposals file as the CLI writes it, in mutastic's shape (decision 68). */
+  private static final String TWO_PROPOSALS =
+      """
+      # Examples proposed and waiting for a person.
+      proposals:
+        - id: c4f1a2b9e
+          property: 'com.example.SortTest#sortKeepsSize()'
+          at: 'com/example/SortTest.java:14'
+          code: 'forAll(lists(integers()))'
+          pin: '.example(List.of(0, 0))'
+          counterexample: 'xs = [0, 0]'
+          found: run
+          when: '2026-12-02T21:24:13.120Z'
+          seed: '0x4ccaeb5ee21ede08'
+          reason: 'the empty list after a remove'
+        - id: c0000000a
+          property: 'com.example.CartTest#totals()'
+          pin: '.seed(0x5eed)'
+          counterexample: 'cart = Cart@1f'
+          found: fuzz
+          when: '2026-12-03T01:02:03.004Z'
+          seed: '0x5eed'
+          reason: 'it''s the cart with no items'
+      """;
 
   @TempDir Path dir;
 
@@ -222,6 +251,90 @@ class SchemasTest {
       }
       return events;
     }
+  }
+
+  /**
+   * A {@code run-failed} the CLI writes before it has chosen an edition has none, and is an event
+   * the schema describes; a property's event without one isn't (decision 68).
+   */
+  @Test
+  void aRunFailedNeedsAnEditionOnlyOnceOneIsChosen() throws IOException {
+    var early =
+        "{\"schema\":\"proptastic.events/v1\",\"reason\":\"run-failed\",\"code\":\"unknown-option\","
+            + "\"message\":\"no option --tires\",\"help\":[],\"exitCode\":2,"
+            + "\"rendered\":\"proptastic: no option --tires\"}";
+    described(early);
+    described(early.replace("\"reason\"", "\"edition\":\"java\",\"reason\""));
+    forAll(integers()).tries(3).check(number -> assertEquals(number, number));
+    var passed = (ObjectNode) event(0);
+    passed.remove("edition");
+    assertThat(problems(STRICT_EVENTS, passed.toString())).isNotEmpty();
+  }
+
+  /** The proposals file as the CLI writes it is what its schema describes, and no other. */
+  @Test
+  void aProposalsFileIsWhatItsSchemaDescribes() {
+    assertThat(problems(STRICT_PROPOSALS, proposals(TWO_PROPOSALS))).isEmpty();
+    assertThat(proposals(TWO_PROPOSALS)).contains("\"reason\":\"it's the cart with no items\"");
+    var wrong =
+        List.of(
+            TWO_PROPOSALS.replace("id: c4f1a2b9e", "id: c4f1a2b9"),
+            TWO_PROPOSALS.replace("found: run", "found: hand"),
+            TWO_PROPOSALS.replace("    code: 'forAll(lists(integers()))'\n", ""),
+            TWO_PROPOSALS.replace("at: 'com/example/SortTest.java:14'", "at: 'SortTest.java'"),
+            TWO_PROPOSALS.replace("    reason: 'the empty list after a remove'\n", ""),
+            TWO_PROPOSALS.replace("seed: '0x5eed'", "seed: '5eed'"),
+            TWO_PROPOSALS.replace("when: '2026-12-03T01:02:03.004Z'", "when: 'yesterday'"),
+            TWO_PROPOSALS.replace("found: fuzz", "found: fuzz\n    fixed: 'later'"));
+    for (var proposal : wrong) {
+      assertThat(proposal).isNotEqualTo(TWO_PROPOSALS);
+      assertThat(problems(STRICT_PROPOSALS, proposals(proposal))).as(proposal).isNotEmpty();
+    }
+  }
+
+  /** The library neither writes nor reads the proposals: a failure saved leaves none. */
+  @Test
+  void theLibraryLeavesTheProposalsAlone() throws IOException {
+    System.setProperty(Settings.REPLAY, "true");
+    var proposals = Path.of(".proptastic", "proposals.yaml");
+    var before = Files.exists(proposals);
+    assertThrows(
+        PropertyFailure.class,
+        () -> forAll(integers()).seed(0x5eed).check(number -> assertThat(number).isLessThan(10)));
+    assertThat(Files.exists(proposals)).isEqualTo(before);
+    try (var written = Files.walk(dir)) {
+      assertThat(written.map(Path::getFileName).map(Path::toString))
+          .doesNotContain("proposals.yaml");
+    }
+  }
+
+  /**
+   * A proposals file read as mutastic reads its own, into the JSON its schema describes: each
+   * {@code - id:} line starts a proposal, then a {@code key: value} a line, a value in single
+   * quotes with a quote inside doubled.
+   */
+  private static String proposals(String yaml) {
+    var mapper = JsonMapper.shared();
+    var document = mapper.createObjectNode();
+    var list = document.putArray("proposals");
+    @Nullable ObjectNode proposal = null;
+    for (var raw : yaml.lines().toList()) {
+      var line = raw.strip();
+      if (line.isEmpty() || line.startsWith("#") || line.equals("proposals:")) {
+        continue;
+      }
+      if (line.startsWith("- ")) {
+        proposal = list.addObject();
+        line = line.substring(2);
+      }
+      int colon = line.indexOf(':');
+      var value = line.substring(colon + 1).strip();
+      if (value.length() >= 2 && value.startsWith("'") && value.endsWith("'")) {
+        value = value.substring(1, value.length() - 1).replace("''", "'");
+      }
+      Objects.requireNonNull(proposal).put(line.substring(0, colon), value);
+    }
+    return document.toString();
   }
 
   /** The {@code index}th event the run wrote, read. */
