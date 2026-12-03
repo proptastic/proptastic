@@ -6,7 +6,8 @@
 # (`<!-- output: list -->` in example.md is `example/list`). The command reference pages are written
 # from the declarations, and a page shows a capture with <CliOutput name="example/list" />, read
 # from the copy; proptastic-rs's own tests hold each capture to a real run of the CLI.
-# docs.CommandLinesTest and docs.CliOutputsTest check the copies are what the pin names.
+# docs.CommandLinesTest and docs.CliOutputsTest check the copies are what the pin names. The CI
+# files under sample-frameworks/ci install the command at the same commit.
 #
 # A new pin that drops a capture the old one had is refused, so moving the pin never silently drops
 # an output from a page: name each one to drop with --drop.
@@ -87,4 +88,8 @@ fi
   printf '%s' "$now" | sed '/^$/d; s/^/    "/; s/$/",/; $ s/,$//'
   printf '  ]\n}\n'
 } > "$out/pin.json"
+# The CI files the docs show install the command at the pinned commit.
+for file in sample-frameworks/ci/*; do
+  sed "s/--rev [0-9a-f]\{40\}/--rev $commit/" "$file" > "$file.pinned" && mv "$file.pinned" "$file"
+done
 echo "pin-cli: $path and the docs' captures at ${commit%"${commit#???????}"} ($date)"

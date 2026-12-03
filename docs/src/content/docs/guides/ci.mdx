@@ -4,6 +4,7 @@ description: Properties on every pull request with the pr profile, the corpus ca
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
+import CliOutput from '../../../components/CliOutput.astro';
 
 Properties need nothing special to run in CI: your build runs them as it runs every other test.
 Three things make them better there. A pull request wants a quick, repeatable answer, and the
@@ -132,5 +133,142 @@ pipeline {
 </TabItem>
 </Tabs>
 
-A search with the proptastic command, overnight, and merging what it finds into the corpus come
-with the command's own pages.
+## Every night: search longer
+
+A pull request's run is quick on purpose. A scheduled job has time: `proptastic fuzz --for=30m`
+[searches longer](/guides/searching-longer/), starting from the corpus the pull requests use, and
+what it finds is saved and replayed as any failure is. Each file below installs the command at the
+commit these docs describe, until it's released, and keeps the corpus in the same cache as the
+pull requests' runs.
+
+The search is coverage-guided where its worker can start: a test JDK of 24 or later, and
+`proptastic-fuzz` and `proptastic-agent` at the project's proptastic version where the build finds
+them. Otherwise it searches in rounds, and its first line says so.
+
+<Tabs syncKey="ci">
+<TabItem label="GitHub Actions">
+
+{/* capture: sample-frameworks/ci/github-nightly.yml */}
+```yaml title=".github/workflows/search-longer.yml"
+name: Search longer
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The agent that guides the search needs a test JDK of 24 or later. v6.1.0
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
+        with:
+          distribution: temurin
+          java-version: 25
+      # The proptastic command, at the commit these docs describe.
+      - run: |
+          rustup toolchain install 1.100.0 --profile minimal
+          cargo +1.100.0 install --locked proptastic-cli \
+            --git https://github.com/proptastic/proptastic-rs \
+            --rev 63385441682ff8fe76778bc14d69306428392288
+      # The corpus pull requests start from, kept between runs. v6.1.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .proptastic/corpus
+          key: proptastic-corpus-${{ github.run_id }}
+          restore-keys: proptastic-corpus-
+      - run: proptastic fuzz --for=30m
+      # What a find left: its counterexample, its event, the report.
+      # v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: failure()
+        with:
+          name: proptastic
+          path: build/proptastic/
+```
+
+</TabItem>
+<TabItem label="GitLab CI">
+
+{/* capture: sample-frameworks/ci/gitlab-nightly.yml */}
+```yaml title=".gitlab-ci.yml"
+fuzz:
+  # The agent that guides the search needs a test JDK of 24 or later.
+  image: eclipse-temurin:25
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+  # The proptastic command, at the commit these docs describe.
+  before_script:
+    - curl -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain 1.100.0
+    - . "$HOME/.cargo/env"
+    - cargo install --locked proptastic-cli
+        --git https://github.com/proptastic/proptastic-rs
+        --rev 63385441682ff8fe76778bc14d69306428392288
+  script:
+    - proptastic fuzz --for=30m
+  # The corpus pull requests start from, kept between runs.
+  cache:
+    key: proptastic-corpus
+    paths:
+      - .proptastic/corpus/
+  # What a find left: its counterexample, its event, the report.
+  artifacts:
+    when: on_failure
+    paths:
+      - build/proptastic/
+```
+
+Run it from a pipeline schedule.
+
+</TabItem>
+<TabItem label="Jenkins">
+
+{/* capture: sample-frameworks/ci/Jenkinsfile.nightly */}
+```groovy title="Jenkinsfile"
+pipeline {
+    agent any
+    // Every night, on an agent with a JDK of 24 or later and Rust 1.100.
+    triggers {
+        cron('H 3 * * *')
+    }
+    stages {
+        // The proptastic command, at the commit these docs describe.
+        stage('Install') {
+            steps {
+                sh '''cargo install --locked proptastic-cli \\
+                    --git https://github.com/proptastic/proptastic-rs \\
+                    --rev 63385441682ff8fe76778bc14d69306428392288'''
+            }
+        }
+        stage('Search') {
+            steps {
+                sh 'proptastic fuzz --for=30m'
+            }
+        }
+    }
+    post {
+        // What a find left: its counterexample, its event, the report.
+        failure {
+            archiveArtifacts artifacts: 'build/proptastic/**',
+                allowEmptyArchive: true
+        }
+    }
+}
+```
+
+</TabItem>
+</Tabs>
+
+Where machines each keep a corpus of their own, `proptastic corpus --merge` takes another's in:
+[Keeping the corpus](/guides/corpus/).
+
+## CI doesn't edit your tests
+
+A counterexample CI finds is worth keeping as an example, but a change to the tests is a person's
+to make. With `CI` set, `proptastic example` won't pin or accept, and says how to propose instead,
+for the pull request's reviewer to accept:
+
+<CliOutput name="example/ci" />
+
+[Keeping an example](/guides/keeping-an-example/) has the rest.
