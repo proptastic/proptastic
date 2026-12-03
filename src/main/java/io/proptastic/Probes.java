@@ -39,6 +39,11 @@ public final class Probes {
     return out;
   }
 
+  /** The live counts, for fuzz to read after each input without copying them. */
+  static byte[] live() {
+    return COUNTS;
+  }
+
   /** How many probes the agent has added so far in this JVM: none without it. */
   static long added() {
     return Long.getLong("proptastic.probes", 0);

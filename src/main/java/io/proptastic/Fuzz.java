@@ -1,0 +1,93 @@
+package io.proptastic;
+
+import io.proptastic.core.Choices;
+import io.proptastic.core.TypedChoices;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.SplittableRandom;
+import java.util.function.Function;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * A coverage-guided search, in place of a property's random tries (decision 67). Each input is a
+ * kept one's choices changed, or every so often a fresh random draw; an input that reaches a
+ * feature none reached before is kept, whether a filter let it through or not, so the search climbs
+ * into the code. It runs until its time is up, it's stopped, or an input fails.
+ */
+final class Fuzz {
+  /** One input in sixteen is drawn afresh, so the search keeps the random tries' reach. */
+  private static final int FRESH = 16;
+
+  private static final long SECOND = 1_000_000_000L;
+
+  /** How a search ended: the input that failed, if one did, and its last progress. */
+  record Outcome(Runner.@Nullable Attempt failed, Fuzzing.Progress progress) {}
+
+  private final Function<Choices, Runner.Attempt> attempt;
+  private final Fuzzing.Plan plan;
+  private final SplittableRandom random;
+  private final Features features = new Features();
+  private final List<TypedChoices> kept = new ArrayList<>();
+  private long tries;
+  private long valid;
+
+  Fuzz(Function<Choices, Runner.Attempt> attempt, Fuzzing.Plan plan) {
+    this.attempt = attempt;
+    this.plan = plan;
+    this.random = new SplittableRandom(plan.seed());
+  }
+
+  /** Searches from {@code seeds}, the corpus's entries, until it ends. */
+  Outcome search(List<TypedChoices> seeds) {
+    long deadline = System.nanoTime() + plan.budget().toNanos();
+    long report = System.nanoTime() + SECOND;
+    for (var seed : seeds) {
+      var failed = run(Choices.replay(seed));
+      if (failed != null) {
+        return new Outcome(failed, progress());
+      }
+    }
+    while (!Fuzzing.stopping() && System.nanoTime() - deadline < 0) {
+      var failed = run(next());
+      if (failed != null) {
+        return new Outcome(failed, progress());
+      }
+      if (System.nanoTime() - report > 0) {
+        plan.progress().accept(progress());
+        report = System.nanoTime() + SECOND;
+      }
+    }
+    return new Outcome(null, progress());
+  }
+
+  /** A kept input changed, or every so often, or before any is kept, a fresh one. */
+  private Choices next() {
+    if (kept.isEmpty() || tries % FRESH == 0) {
+      return Choices.random(random.split());
+    }
+    // the newer an input, the likelier: what was kept last is where the search last got further
+    double skew = random.nextDouble();
+    int at = kept.size() - 1 - (int) (kept.size() * skew * skew);
+    return Choices.replay(Mutations.mutated(random, kept.get(at), kept));
+  }
+
+  /** Runs one input; the attempt if it failed, else null, keeping it if it reached anything new. */
+  private Runner.@Nullable Attempt run(Choices choices) {
+    Probes.clear();
+    var tried = attempt.apply(choices);
+    tries++;
+    if (tried.failed()) {
+      return tried;
+    }
+    valid += tried.discarded() ? 0 : 1;
+    if (features.add(Probes.live())) {
+      kept.add(tried.drawn());
+    }
+    return null;
+  }
+
+  Fuzzing.Progress progress() {
+    return new Fuzzing.Progress(
+        tries, valid, kept.size(), features.count(), features.edges(), Probes.added());
+  }
+}
