@@ -24,6 +24,7 @@ export interface Difference {
   editions?: string[];
   /** For an absent difference, what to use instead. */
   substitute?: string;
+  kind?: string;
 }
 
 /** An edition: its name, how far along it is, and where it lives. */
@@ -33,6 +34,15 @@ export interface Edition {
   repository?: string;
 }
 
+/** One row of the scalar table: a type some language has, and each edition's binding. */
+export interface ScalarRow {
+  scalar: string;
+  concept: string;
+  simplest: string;
+  edges: string[];
+  [edition: string]: unknown;
+}
+
 export interface Contract {
   version: string;
   editions: Record<string, Edition>;
@@ -40,6 +50,7 @@ export interface Contract {
   words: Word[];
   types: { type: string; concept: string }[];
   differences: Difference[];
+  scalars: { rule: string; rows: ScalarRow[] };
 }
 
 /** contract/v1.json; the site builds in docs/, one folder below it. */

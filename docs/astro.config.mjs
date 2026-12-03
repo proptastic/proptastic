@@ -94,6 +94,8 @@ export default defineConfig({
               items: [
                 'guides/domains',
                 'guides/dates',
+                'guides/language-types',
+                'guides/formats',
                 'guides/a-bank-account',
                 'guides/from-example-tests',
               ],
