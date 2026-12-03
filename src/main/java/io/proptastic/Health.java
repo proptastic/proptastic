@@ -88,7 +88,7 @@ final class Health {
       failed.add(
           new Fact(
               "large",
-              "%d of the first %d draws took over %,d choices each, over 1 in 4"
+              "%,d of the first %,d draws took over %,d choices each, over 1 in 4"
                   .formatted(large, draws, LARGE)));
     }
     return failed;
@@ -110,7 +110,7 @@ final class Health {
       return Optional.of(
           new Fact(
               "filter",
-              "filters rejected %,d of the %,d values they drew in the first %d tries, over 3 in 4"
+              "filters rejected %,d of the %,d values they drew in the first %,d tries, over 3 in 4"
                   .formatted(filterRejected, filterDrew, draws)));
     }
     return Optional.empty();

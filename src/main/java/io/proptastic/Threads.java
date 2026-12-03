@@ -147,7 +147,7 @@ final class Threads<S> {
     }
     checks.add("each fits an order of its steps, one at a time");
     var claim =
-        "passed on %d %s, %,d %s (%s) · %s"
+        "passed on %,d %s, %,d %s (%s) · %s"
             .formatted(
                 count,
                 count == 1 ? "thread" : "threads",
