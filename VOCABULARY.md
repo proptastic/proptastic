@@ -126,6 +126,7 @@ A model is followed from any edition, so each writes the try's values and reads 
 | string length | `.ofLength(…)` | same pattern as size |
 | average size | `.averageSize(n)`, `.averageLength(n)` for a string | the average within the bounds; without it, the minimum and about 7 more |
 | string alphabet | `strings().from("ACGT")` | its characters only, each as likely, the first the simplest; a character given twice is drawn twice as often |
+| strings a regex matches | `strings().matching("[A-Z]{3}-\\d{4}")` | in full, in the language's own regex syntax (decision 41); each alternative as likely, a repeat its least and about 7 more, each character as likely as another in its class, simplest first; takes no bounds or alphabet |
 
 - **Not in 1.0:** `between`, `above`/`below`, `ofSizeAtMost`, `min`/`max` as builders.
 - **Range sugar:** range literals are accepted wherever a domain or a size goes, with their own language's meaning: Rust `1..=100` (closed) and `0..n` (half-open); Swift `1...100` and `0..<n`. Docs show the words first.
@@ -218,7 +219,7 @@ Every setting is an environment variable, `PROPTASTIC_` and its name in capitals
 
 ## Allowed differences
 
-Some rules every edition keeps in its own form: how a test is named, the rerun line, where files go, colour, literals, escapes, draw names, the state's text and equality, `threw`, the step builder, sharing a state across threads, and the lock. Each is an `each` difference in the contract (E1–E14), and each edition's form is its binding, in the contract's `editions`: Java's is kept, Rust's is pending, Swift's is planned. The differences below are the rest.
+Some rules every edition keeps in its own form: how a test is named, the rerun line, where files go, colour, literals, escapes, draw names, the state's text and equality, `threw`, the step builder, sharing a state across threads, the lock, and regex syntax. Each is an `each` difference in the contract (E1–E15), and each edition's form is its binding, in the contract's `editions`: Java's is kept, Rust's is pending, Swift's is planned. The differences below are the rest.
 
 - Java `longs()`: Java has no generic numeric `integers<T>`. (`doubles()` is shared.)
 - Rust tuples for several draws, several-draw examples, and two size bounds (`of_size((at_least(1), at_most(50)))`): Rust has no variadics or overloads.
