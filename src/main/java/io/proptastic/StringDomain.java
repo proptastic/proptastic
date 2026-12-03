@@ -29,7 +29,7 @@ public final class StringDomain extends Domain<String> {
   private static final int SURROGATES = 0x800;
 
   /** Every code point but the surrogates, in order. */
-  private static final int CODE_POINTS =
+  static final int CODE_POINTS =
       ASCII.length() + CONTROLS + (Character.MAX_CODE_POINT + 1 - 128 - SURROGATES);
 
   /** A character's chance of being an edge character, at random. */
@@ -147,6 +147,23 @@ public final class StringDomain extends Domain<String> {
       throw new IllegalArgumentException("from() needs at least one character");
     }
     return new StringDomain(min, max, points, average);
+  }
+
+  /**
+   * Strings {@code regex} matches in full, in Java's syntax: {@code
+   * strings().matching("[A-Z]{3}-\\d{4}")}. Each alternative is as likely as another, the first the
+   * simplest; a repeat is its least and about 7 more, unless it says its most; each character is as
+   * likely as another its class holds, the simplest first, a failure shrinking toward {@code a},
+   * then the letters, then digits. A part that constrains a match without drawing a character, such
+   * as a lookahead, a back reference or a word boundary, is refused, naming it. The regex sets the
+   * length and the characters, so it takes no bounds or alphabet of its own.
+   */
+  public Domain<String> matching(String regex) {
+    if (min != 0 || max != MAX || alphabet != null || !Double.isNaN(average)) {
+      throw new IllegalArgumentException(
+          "matching() sets a string's length and characters itself: call it on strings() alone");
+    }
+    return new Matching(regex);
   }
 
   /**

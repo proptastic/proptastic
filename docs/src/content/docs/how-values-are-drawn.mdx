@@ -207,6 +207,45 @@ Each character is drawn as often as another, so one given twice is drawn twice a
 first is the simplest: a failure shrinks to `"A"`. To draw from words rather than characters, join
 a list of them, as the [idempotence](/patterns/idempotence/) page does with names.
 
+**`strings().matching(…)`** draws strings a regular expression matches in full, in Java's
+syntax, for a format of your own:
+
+{/* snippet: skus */}
+```java title="SkuTest.java"
+static Domain<String> skus() {
+  return strings().matching("[A-Z]{3}-\\d{4}");
+}
+```
+
+Each alternative is as likely as another, a repeat is its least and about 7 more unless it says its
+most, and each character is as likely as another in its class. A failure shrinks to the first
+alternative, the fewest repeats and the simplest characters: `a`, then the letters, then digits.
+Here a stock code is read and written back, and the number loses its leading zeros:
+
+{/* snippet: sku-round-trip */}
+```java title="SkuTest.java"
+@Test
+void aSkuReadsBackAsWritten() {
+  forAll(skus()).check(sku -> assertEquals(sku, Sku.parse(sku).text()));
+}
+```
+
+{/* output: drawing.SkuTest#aSkuReadsBackAsWritten */}
+```text
+expected: <AAA-0000> but was: <AAA-0>
+
+aSkuReadsBackAsWritten failed after 12 tries (seed 0x5eed)
+  shrunk counterexample: sku = "AAA-0000"
+                 pin it: .example("AAA-0000")
+                  rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SkuTest.aSkuReadsBackAsWritten'
+```
+
+The code it first failed on had a number with a leading zero; it shrinks to the plainest such code,
+`"AAA-0000"`. A part of a regex that limits a
+match without drawing a character, such as a lookahead `(?=…)`, a back reference `\1` or a word
+boundary `\b`, can't be drawn, so `matching(…)` refuses it, naming it. The regex sets the length
+and the characters, so `matching(…)` goes on `strings()` alone.
+
 **Sizes**: `.ofSize(…)`, `.ofLength(…)` and `.nonEmpty()` bound how many elements or characters.
 `.averageSize(n)`, and `.averageLength(n)` for a string, set how many there are on average, within
 those bounds:
