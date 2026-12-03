@@ -41,7 +41,8 @@ import org.junit.jupiter.api.io.TempDir;
  * several names, joined by a blank line. {@code output: class#method} is a failure: the method runs
  * with the seed the block's header shows, and must print the block exactly. {@code passes:
  * class#method} is what a property prints when it passes, the line saying what it checked: the
- * method runs with seed {@code 0x5eed} and must pass, printing the block exactly. When a change
+ * method runs with seed {@code 0x5eed} and must pass, printing the block exactly. {@code throws:
+ * class#method} is a run that fails without a counterexample, its message. When a change
  * moves any of them, {@code just docs-output} prints them again: read the diff.
  *
  * <p>sample-frameworks holds a build for each test framework, which only its own build tool can
@@ -54,7 +55,7 @@ import org.junit.jupiter.api.io.TempDir;
 class DocsTest {
   private static final Pattern BLOCK =
       Pattern.compile(
-          "\\{/\\* (?<kind>snippet|output|passes|capture): (?<names>[^*]+?) \\*/}\\n"
+          "\\{/\\* (?<kind>snippet|output|passes|throws|capture): (?<names>[^*]+?) \\*/}\\n"
               + "```(?<language>\\w*)[^\\n]*\\n(?<body>.*?)```",
           Pattern.DOTALL);
 
@@ -142,7 +143,7 @@ class DocsTest {
   @Test
   void outputsWiderThanThePageAreListed() throws IOException {
     var wide = new ArrayList<String>();
-    for (var kind : List.of("output", "passes", "capture")) {
+    for (var kind : List.of("output", "passes", "throws", "capture")) {
       for (var block : blocks(kind)) {
         block
             .body()
@@ -192,6 +193,19 @@ class DocsTest {
     System.setProperty(Settings.SEED, PASSES_WITH);
     for (var block : blocks) {
       assertEquals(block.body().stripTrailing(), passed(block.names()), "the page's pass");
+    }
+  }
+
+  /**
+   * A {@code throws} block is a run that fails other than with a counterexample, such as a model's
+   * outcome that never came up: the method runs with seed {@code 0x5eed} and must throw, its
+   * message the block exactly.
+   */
+  @Test
+  void everyErrorShownIsWhatTheBuildThrows() throws IOException, ReflectiveOperationException {
+    System.setProperty(Settings.SEED, PASSES_WITH);
+    for (var block : blocks("throws")) {
+      assertEquals(block.body().stripTrailing(), thrown(block.names()), "the page's error");
     }
   }
 
@@ -260,6 +274,16 @@ class DocsTest {
         .replace(" ./gradlew docsTest --tests ", " ./gradlew test --tests ");
   }
 
+  /** The message of what {@code class#method} throws, which isn't a counterexample's report. */
+  private static String thrown(String property) throws ReflectiveOperationException {
+    var test = instance(property);
+    var thrown =
+        assertThrows(InvocationTargetException.class, () -> test.method().invoke(test.instance()));
+    var cause = Objects.requireNonNull(thrown.getCause(), property);
+    assertFalse(cause instanceof PropertyFailure, property + " found a counterexample: an output");
+    return Objects.requireNonNull(cause.getMessage(), property + " threw with no message");
+  }
+
   /** What the property {@code class#method} prints when it passes. */
   private static String passed(String property) throws ReflectiveOperationException {
     var test = instance(property);
@@ -300,7 +324,7 @@ class DocsTest {
     int done = 0;
     while (block.find()) {
       var kind = block.group("kind");
-      if (!kind.equals("output") && !kind.equals("passes")) {
+      if (!List.of("output", "passes", "throws").contains(kind)) {
         continue;
       }
       out.append(text, done, block.start("body"))
@@ -318,6 +342,10 @@ class DocsTest {
     if (kind.equals("passes")) {
       System.setProperty(Settings.SEED, PASSES_WITH);
       return passed(property);
+    }
+    if (kind.equals("throws")) {
+      System.setProperty(Settings.SEED, PASSES_WITH);
+      return thrown(property);
     }
     var seed = SEED.matcher(shown);
     assertTrue(seed.find(), "no seed in the header of " + property);
