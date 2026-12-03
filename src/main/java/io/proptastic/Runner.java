@@ -370,7 +370,9 @@ final class Runner {
         event.put("budget", Settings.said(settings.budget().orElseThrow()));
       }
       event.put("statistics", tries.counts);
-      event.put("targets", tries.targeting.scores());
+      if (tries.targeting.started()) {
+        event.put("targets", tries.targeting.scores());
+      }
       event.put("durationMs", (System.nanoTime() - started) / 1_000_000);
       return event;
     }

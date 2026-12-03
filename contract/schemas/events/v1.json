@@ -124,6 +124,11 @@
           "description": "The time budget, as said (`2s`), when it ran out before the tries did; absent otherwise."
         },
         "statistics": { "$ref": "#/$defs/statistics" },
+        "targets": {
+          "type": "object",
+          "additionalProperties": { "type": "number" },
+          "description": "Each `target` label's best score, `\"\"` for a score with no label (decision 61); absent when no try scored."
+        },
         "durationMs": { "$ref": "#/$defs/durationMs" }
       }
     },
