@@ -23,9 +23,18 @@ final class Exhaustive {
   static final int MOST = 100_000;
 
   /**
-   * Each choice sequence {@code draw} reads, simplest first, if there are at most {@code most};
-   * else none. A draw that a filter or an assumption rejects is still a sequence, so a domain that
-   * filters most of what it draws isn't small.
+   * The most choices one of a small domain's draws takes. A domain whose values go on growing, a
+   * set that a repeated element leaves the same size, an unbounded list, has sequences each two
+   * choices longer than the last, so counting n of them reads about n² choices: a random pass's
+   * hint over 40,000 tries ran out of memory before it said anything. Past this, the domain isn't
+   * small, whatever its count.
+   */
+  static final int LONGEST = 1_000;
+
+  /**
+   * Each choice sequence {@code draw} reads, simplest first, if there are at most {@code most} and
+   * none takes more than {@link #LONGEST} choices; else none. A draw that a filter or an assumption
+   * rejects is still a sequence, so a domain that filters most of what it draws isn't small.
    */
   static Optional<List<TypedChoices>> every(Consumer<Choices> draw, int most) {
     var found = new ArrayList<TypedChoices>();
@@ -38,6 +47,9 @@ final class Exhaustive {
         // still a sequence the domain draws: counted toward the most
       }
       var drawn = choices.drawn();
+      if (drawn.values().length > LONGEST) {
+        return Optional.empty();
+      }
       found.add(drawn);
       var next = next(drawn);
       if (next.isEmpty()) {
