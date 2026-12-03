@@ -9,7 +9,7 @@ fuzz:
     - . "$HOME/.cargo/env"
     - cargo install --locked proptastic-cli
         --git https://github.com/proptastic/proptastic-rs
-        --rev 8b3a2fb1039052b1f97c8e6e30082b5eacdb9cb9
+        --rev f84805f91f42ca4d15e85bdd2317a8a50e588f34
   script:
     - proptastic fuzz --for=30m
   # The corpus pull requests start from, and the inputs the last search
