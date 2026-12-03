@@ -129,6 +129,15 @@ public enum Setting {
       "off",
       "Prints a failure for a coding agent to read: the verdict and the rules first, then the"
           + " report inside a fence that marks it as data."),
+  COMMANDS(
+      "PROPTASTIC_COMMANDS",
+      Group.OUTPUT,
+      "`proptastic`",
+      "the build's own commands",
+      "Which commands a failure's `rerun:` line is written in. The proptastic CLI sets it to"
+          + " `proptastic` on every build it starts, so a failure reruns as"
+          + " `proptastic run --only='…' --seed=0x…`, which works on any build as typed. Any other"
+          + " value leaves the build's own command, such as `./gradlew test --tests '…'`."),
   EVENTS(
       "PROPTASTIC_EVENTS",
       Group.OUTPUT,

@@ -92,6 +92,11 @@ final class Runner {
   /** What a random try is marked with when a corpus entry already ran its input. */
   static final String DUPLICATE = "a corpus entry";
 
+  /**
+   * Mixed into the run's seed for the targeted tries' own stream, so the random tries keep theirs.
+   */
+  private static final long TARGETING = 0x7A26E7ED5EEDL;
+
   /** At most this many discarded tries per counted one before the property gives up. */
   static final int DISCARDS_PER_TRY = 10;
 
@@ -112,6 +117,9 @@ final class Runner {
       drawing[2] += kept ? 0 : 1;
     }
   }
+
+  /** The scores {@code target} gives the try that's running, by label. */
+  static final ThreadLocal<Map<String, Double>> TARGETS = new ThreadLocal<>();
 
   /** The share of tries {@code require} asks of each label, kept across a run's tries. */
   static final ThreadLocal<Map<String, Double>> REQUIRED = new ThreadLocal<>();
@@ -216,7 +224,7 @@ final class Runner {
     Optional<String> rerun(long seed) {
       return spec.seed().isPresent()
           ? Optional.empty()
-          : command.map(known -> Settings.SEED_ENV + "=" + Settings.hex(seed) + " " + known);
+          : command.map(known -> Host.rerun(known, Settings.hex(seed)));
     }
 
     /** The property as events name it: {@code ShowcaseTest#sortKeepsSize}. */
@@ -244,6 +252,7 @@ final class Runner {
       var entries = corpus.map(Corpus::entries).orElse(List.of());
       matrix(entries);
       var tries = new Tries(this, entries, random, spec.exhaustively() ? every() : null);
+      tries.targeting = new Targeting(new SplittableRandom(seed ^ TARGETING));
       tries.run(store, corpus, seed);
       covered(tries, store, corpus, seed);
       return passed(tries, seed);
@@ -326,10 +335,7 @@ final class Runner {
         facts.add(new Fact("too rare", Coverage.told(label, held, ran, asked)));
       }
       command.ifPresent(
-          known ->
-              facts.add(
-                  new Fact(
-                      Report.RERUN, Settings.SEED_ENV + "=" + Settings.hex(seed) + " " + known)));
+          known -> facts.add(new Fact(Report.RERUN, Host.rerun(known, Settings.hex(seed)))));
       var header =
           "%s covered too little in %,d tries (seed %s)"
               .formatted(caller.name(), ran, Settings.hex(seed));
@@ -382,6 +388,9 @@ final class Runner {
         event.put("budget", Settings.said(settings.budget().orElseThrow()));
       }
       event.put("statistics", tries.counts);
+      if (tries.targeting.started()) {
+        event.put("targets", tries.targeting.scores());
+      }
       event.put("durationMs", (System.nanoTime() - started) / 1_000_000);
       return event;
     }
@@ -581,10 +590,7 @@ final class Runner {
         // as found: unshrunk on a mutant's run, where shrinking is off
         corpus.get().add(last.drawn(), input, fingerprint);
       }
-      Optional<String> rerun =
-          spec.seed().isPresent()
-              ? Optional.empty()
-              : command.map(known -> Settings.SEED_ENV + "=" + Settings.hex(seed) + " " + known);
+      var rerun = rerun(seed);
       if (last.failure() instanceof Traced traced) {
         var steps = traced.trace();
         return new Shown(values, steps.steps(show()), steps.pin(show(), Integer.MAX_VALUE), rerun);
@@ -859,6 +865,10 @@ final class Runner {
     final Map<String, Double> required = new LinkedHashMap<>();
     final long[] drawing = new long[3];
     final Health health;
+
+    /** The best-scoring tries so far, for {@code target}: set once the run knows its seed. */
+    Targeting targeting = new Targeting(new SplittableRandom(0));
+
     int discarded;
     int fromCorpus;
     int duplicates;
@@ -874,6 +884,9 @@ final class Runner {
 
     /** How many of {@link #every} have run. */
     int ofEvery;
+
+    /** How many tries were targeted changes of a best try, not drawn afresh. */
+    int targeted;
 
     Tries(
         Run run,
@@ -903,15 +916,12 @@ final class Runner {
 
     /** Every try, until one fails, which throws, or the limit or the budget is reached. */
     void run(Store store, Optional<Corpus> corpus, long seed) {
-      while (tried <= limit && !everyRan()) {
-        if (outOfTime()) {
-          return;
-        }
+      while (tried <= limit && !everyRan() && !outOfTime()) {
         var labels = new LinkedHashMap<String, Boolean>();
-        var attempt = next(labels);
+        var scores = new LinkedHashMap<String, Double>();
+        var attempt = next(labels, scores);
         counted(attempt, seed);
         if (DUPLICATE.equals(attempt.by())) {
-          // a random input a corpus entry already ran: not run again, not counted
           if (tooManyDuplicates()) {
             return;
           }
@@ -921,7 +931,7 @@ final class Runner {
           discard(attempt);
           continue;
         }
-        labels.forEach((label, held) -> counts.merge(label, held ? 1 : 0, Integer::sum));
+        ran(attempt, labels, scores);
         if (attempt.failed()) {
           failed(store, corpus, attempt, seed);
         }
@@ -929,9 +939,19 @@ final class Runner {
       }
     }
 
-    /** The tries drawn at random so far: none when every value ran in their place. */
+    /** A try that ran: its labels counted, its scores kept if they're the best so far. */
+    private void ran(Attempt attempt, Map<String, Boolean> labels, Map<String, Double> scores) {
+      targeted += by.equals("targeted") ? 1 : 0;
+      labels.forEach((label, held) -> counts.merge(label, held ? 1 : 0, Integer::sum));
+      targeting.scored(scores, attempt.drawn());
+    }
+
+    /**
+     * The tries drawn at random so far: none when every value ran in their place, and not the
+     * targeted ones, which change a best try rather than draw afresh.
+     */
     int drawn() {
-      return every != null ? 0 : tried - 1 - fromCorpus;
+      return every != null ? 0 : tried - 1 - fromCorpus - targeted;
     }
 
     /** Whether every value of a small domain has run, the entries before them. */
@@ -944,6 +964,10 @@ final class Runner {
       return ranOut;
     }
 
+    /**
+     * Counts a random input a corpus entry already ran, which isn't run again or counted, and
+     * whether there have been too many.
+     */
     private boolean tooManyDuplicates() {
       return ++duplicates > limit * DISCARDS_PER_TRY;
     }
@@ -971,34 +995,49 @@ final class Runner {
     }
 
     /** The next try: a corpus entry while there are any, then a random input. */
-    private Attempt next(Map<String, Boolean> labels) {
+    private Attempt next(Map<String, Boolean> labels, Map<String, Double> scores) {
       LABELS.set(labels);
+      TARGETS.set(scores);
       REQUIRED.set(required);
       java.util.Arrays.fill(drawing, 0);
       DRAWING.set(drawing);
       try {
-        if (next < entries.size()) {
-          var entry = entries.get(next++);
-          by = "corpus:" + entry.hash();
-          replayed.add(entry.choices());
-          fromCorpus++;
-          return run.attempt(Choices.replay(entry.choices()), null);
-        }
-        if (every != null) {
-          by = "every";
-          return run.attempt(Choices.replay(every.get(ofEvery++)), replayed);
-        }
-        by = "random";
-        return run.attempt(Choices.random(random.split()), replayed);
+        return sourced();
       } finally {
         LABELS.remove();
+        TARGETS.remove();
         REQUIRED.remove();
         DRAWING.remove();
       }
     }
 
+    /**
+     * The try itself: a corpus entry while there are any, then each value of a small domain, or a
+     * targeted change of the best-scoring try, or a random input.
+     */
+    private Attempt sourced() {
+      if (next < entries.size()) {
+        var entry = entries.get(next++);
+        by = "corpus:" + entry.hash();
+        replayed.add(entry.choices());
+        fromCorpus++;
+        return run.attempt(Choices.replay(entry.choices()), null);
+      }
+      if (every != null) {
+        by = "every";
+        return run.attempt(Choices.replay(every.get(ofEvery++)), replayed);
+      }
+      if (targeting.started() && tried > limit / 4) {
+        by = "targeted";
+        return run.attempt(Choices.replay(targeting.next()), replayed);
+      }
+      by = "random";
+      return run.attempt(Choices.random(random.split()), replayed);
+    }
+
+    /** Whether the try that's running is a corpus entry's. */
     private boolean entry() {
-      return !by.equals("random");
+      return by.startsWith("corpus:");
     }
 
     private void discard(Attempt attempt) {

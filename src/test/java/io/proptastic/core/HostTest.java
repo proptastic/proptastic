@@ -38,4 +38,22 @@ class HostTest {
         Host.command(new Caller(HostTest.class, "it", "it()", Optional.of("it"))).orElseThrow();
     assertTrue(command.contains(" test --tests 'HostTest.it'"), command);
   }
+
+  /**
+   * {@code PROPTASTIC_COMMANDS=proptastic}: the CLI's line, by the manifest's id, the seed an
+   * option; any other value leaves the host's own, the seed before it.
+   */
+  @Test
+  void theClisCommandsRerunByTheManifestsId() {
+    var caller = new Caller(HostTest.class, "it", "it()", Optional.of("it"));
+    var command = Host.command(caller, "proptastic").orElseThrow();
+    assertEquals("proptastic run --only='io.proptastic.core.HostTest#it()'", command);
+    assertEquals(
+        "proptastic run --only='io.proptastic.core.HostTest#it()' --seed=0x5eed",
+        Host.rerun(command, "0x5eed"));
+    assertEquals(Host.command(caller, null), Host.command(caller, "proptastic-2"));
+    assertEquals(
+        "PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'HostTest.it'",
+        Host.rerun("./gradlew test --tests 'HostTest.it'", "0x5eed"));
+  }
 }

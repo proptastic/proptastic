@@ -11,13 +11,43 @@ import org.jspecify.annotations.Nullable;
  * command that runs this one test again: a Gradle test worker, under the task it runs for (a
  * worker's work directory is {@code build/tmp/<task>/work}), or Maven's Surefire, or its Failsafe,
  * which runs the project's jar rather than its classes. Otherwise there's no rerun line, only the
- * seed.
+ * seed. When the CLI started the build, {@code PROPTASTIC_COMMANDS=proptastic}, the line is the
+ * CLI's, whatever the host.
  */
 public final class Host {
   private Host() {}
 
+  /** The CLI, which sets {@code PROPTASTIC_COMMANDS} to its name on every build it starts. */
+  public static final String CLI = "proptastic";
+
   /** The command that runs {@code caller}'s test alone, without the seed. */
   public static Optional<String> command(Caller caller) {
+    return command(caller, Setting.COMMANDS.value());
+  }
+
+  /**
+   * {@link #command(Caller)}, {@code commands} being what {@code PROPTASTIC_COMMANDS} says: the
+   * CLI's {@code proptastic run --only='<id>'} when it's {@code proptastic}, else the host's own.
+   */
+  static Optional<String> command(Caller caller, @Nullable String commands) {
+    if (CLI.equals(commands)) {
+      return Optional.of("%s run --only='%s'".formatted(CLI, caller.id()));
+    }
+    return hosts(caller);
+  }
+
+  /**
+   * The rerun line: {@code command} with {@code seed}, {@code 0x} and hex digits, as an option of
+   * the CLI's, else before the host's command in the seed's variable.
+   */
+  public static String rerun(String command, String seed) {
+    return command.startsWith(CLI + " ")
+        ? command + " --seed=" + seed
+        : Settings.SEED_ENV + "=" + seed + " " + command;
+  }
+
+  /** The host's own command for {@code caller}'s test, if proptastic knows the host. */
+  private static Optional<String> hosts(Caller caller) {
     var type = caller.type();
     var pkg = type.getPackageName();
     var simple = pkg.isEmpty() ? type.getName() : type.getName().substring(pkg.length() + 1);
