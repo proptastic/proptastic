@@ -75,7 +75,7 @@ tasks.test {
             .archiveFile
             .get()
             .asFile.path
-    jvmArgs("-javaagent:$agentJar=io/proptastic/races/")
+    jvmArgs("-javaagent:$agentJar=io/proptastic/races/,io/proptastic/branches/;points,coverage")
     systemProperty(
         "proptastic.dir",
         layout.buildDirectory

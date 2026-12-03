@@ -17,6 +17,8 @@ final class Calls {
 
   static final ClassDesc POINTS = ClassDesc.of("io.proptastic.Points");
 
+  static final ClassDesc PROBES = ClassDesc.of("io.proptastic.Probes");
+
   private static final ClassDesc LOCK = ClassDesc.of("java.util.concurrent.locks.Lock");
   private static final ClassDesc CONDITION = ClassDesc.of("java.util.concurrent.locks.Condition");
   private static final ClassDesc TIME_UNIT = ClassDesc.of("java.util.concurrent.TimeUnit");
