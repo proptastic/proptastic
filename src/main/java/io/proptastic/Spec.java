@@ -305,21 +305,28 @@ public final class Spec<S> {
           .collect(Collectors.joining(" or "));
     }
 
-    /** Fails when an action of the spec never came up and isn't said to be unreachable. */
-    void floor() {
+    /**
+     * Fails when an action of the spec never came up and isn't said to be unreachable, saying how
+     * to see it again: {@code again}, the seed and the rerun line.
+     */
+    void floor(Runner.Again again) {
       for (var action : actions) {
         boolean came = taken.containsKey(action);
         if (unreachable.containsKey(action) && came) {
+          var what = "spec %s's action %s".formatted(name, action);
           throw new AssertionError(
-              "spec %s's action %s came up %,d times, but .unreachable said: %s"
-                  .formatted(name, action, taken.get(action), unreachable.get(action)));
+              io.proptastic.Following.cameUpAnyway(
+                  what,
+                  taken.getOrDefault(action, 0),
+                  unreachable.getOrDefault(action, ""),
+                  again));
         }
         if (!came && !unreachable.containsKey(action)) {
           throw new AssertionError(
-              ("spec %s's action %s never came up in %,d runs, so following it said nothing of"
+              ("spec %s's action %s never came up in %,d runs%s, so following it said nothing of"
                       + " that step: widen the steps, or say why it can't with"
-                      + " .unreachable(\"%s\", \"…\")")
-                  .formatted(name, action, runs, action));
+                      + " .unreachable(\"%s\", \"…\")%s")
+                  .formatted(name, action, runs, again.seed(), action, again.rerun()));
         }
       }
     }

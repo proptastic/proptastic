@@ -352,6 +352,16 @@ aCheckThenExecuteDeskDoesnt failed after 2 tries (seed 0x5eed)
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DeskFollowsTheSpecTest.aCheckThenExecuteDeskDoesnt'
 ```
 
+An outcome of the model, or an action of the spec, that never came up fails the run, as the tries
+checked nothing of it. There's no counterexample, but the seed the tries were drawn from is named
+beside the count, and the `rerun` line ends it, so the run can be seen again:
+
+{/* throws: howsure.LeapYearTest#thisCenturyByRule */}
+```text
+model Calendar.isLeap's outcome century (a multiple of 100, not of 400) never came up in 1,000 tries (seed 0x5eed), so following it said nothing of that case: widen the domains, or say why it can't with .unreachable("century", "…")
+  rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LeapYearTest.thisCenturyByRule'
+```
+
 A pass names the same, the outcomes' counts, and how sure it is, with where that's explained the
 first time a run prints one:
 
