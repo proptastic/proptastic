@@ -1,0 +1,28 @@
+---
+title: Vocabulary
+description: Every word of proptastic's API, what it does, and how each edition writes it, read from the contract every edition's tests hold to.
+---
+
+import Vocabulary from '../../../components/Vocabulary.astro';
+import Differences from '../../../components/Differences.astro';
+
+proptastic is one library in several languages, and it uses the same words in each: a property
+written in Java reads like one written in Rust, and a failure says the same things. So what you
+learn in one carries over, and a team that uses two languages tests both the same way.
+
+The words are kept in a [contract](https://github.com/proptastic/proptastic/blob/main/contract/v1.json),
+which each edition's tests check its API against. These tables are read from it. Each language
+writes a word in its own casing, `forAll` or `for_all`, and that counts as the same word.
+
+## The words
+
+<Vocabulary />
+
+## Where the editions differ
+
+Where a language makes the same word impossible or wrong, the contract registers the difference
+and says why. These are all of them:
+
+<Differences />
+
+[Editions](/editions/) says which editions there are, and how far along each is.

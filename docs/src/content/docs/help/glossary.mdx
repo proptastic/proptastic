@@ -1,0 +1,91 @@
+---
+title: Glossary
+description: The words proptastic's docs and output use, each in a sentence, with where to read more.
+---
+
+proptastic uses a small set of words, the same in every edition and in everything it prints.
+Each is here in a sentence, with the page that explains it.
+
+**Budget.** The most time a property may spend trying, set with `PROPTASTIC_BUDGET`.
+[Profiles and budgets](/concepts/profiles-and-budgets/#a-budget-of-time)
+
+**Check.** The rule a property asserts for each input, in `.check(…)`; also what a run does with
+each input. [What a property is](/concepts/properties/)
+
+**Choice.** A whole number a domain draws and turns into a value; choice 0 is the simplest value.
+[Domains and choices](/concepts/domains-and-choices/)
+
+**Classify.** Counting how often a condition held over a run's tries, with `classify(…)`.
+[Classify and require](/concepts/classify-and-require/)
+
+**Contract.** The file every edition's tests check its words, output and files against, so the
+editions agree. [Editions](/editions/)
+
+**Corpus.** Inputs kept from earlier counterexamples, run before a property's random tries.
+[The corpus](/concepts/corpus/)
+
+**Counterexample.** An input proptastic found that breaks a property: the one a failure prints,
+saves and gives an id. [Counterexamples and ids](/concepts/counterexamples/)
+
+**Domain.** What a property draws its inputs from: `integers()`, `lists(strings())`, a record.
+[Domains](/guides/domains/)
+
+**Edge.** A value at the end of what a domain draws, 0, the largest, the empty list, which a
+random try leans toward. [How values are drawn](/concepts/how-values-are-drawn/)
+
+**Edition.** proptastic in one language: Java, Rust or Swift. [Editions](/editions/)
+
+**Example.** An input you chose to keep, with `.example(…)`, which runs first, every time.
+[Reading a failure](/concepts/reading-a-failure/)
+
+**Health check.** A check a run makes on its first draws, before its tries are spent: a filter
+that rejects too much, inputs too large, drawing too slow. [Health checks](/concepts/health-checks/)
+
+**Id.** A counterexample's name, `c` and 8 hex digits, the same on every machine.
+[Counterexamples and ids](/concepts/counterexamples/#the-id)
+
+**Invariant.** A rule a [stateful test](/guides/stateful-testing/) checks after every step.
+
+**Model.** A simpler version of what the code does, which a property checks the code against.
+[Follow a model](/guides/follow-a-model/)
+
+**Pin.** To keep a counterexample as an example, with the `pin it` line a failure prints.
+[Reading a failure](/concepts/reading-a-failure/)
+
+**Preemption.** One thread stopped between two steps so another runs, in a schedule.
+[Concurrency](/guides/concurrency/)
+
+**Profile.** How much a run spends: `local`, `pr` or `nightly`.
+[Profiles and budgets](/concepts/profiles-and-budgets/)
+
+**Property.** A rule that should hold for every input of a kind, and the test that checks it.
+[What a property is](/concepts/properties/)
+
+**Require.** Asking that a case come up in a share of tries, with `require(…)`, failing the run
+when it's surely rarer. [Classify and require](/concepts/classify-and-require/)
+
+**Schedule.** One order of the threads' steps and the switches between them.
+[Concurrency](/guides/concurrency/)
+
+**Seed.** The number every random choice in a run comes from, so a run can be repeated.
+[Seeds and replay](/concepts/seeds-and-replay/)
+
+**Shrink.** To make a failing input smaller while it still fails the same way.
+[Shrinking](/concepts/shrinking/)
+
+**Spec.** A design written in TLA+, which a property can check the code follows.
+[From design to code](/guides/from-design-to-code/)
+
+**Stale.** A corpus entry whose domains have changed since it was found, so its choices make a
+different input. [The corpus](/concepts/corpus/#when-an-entry-goes-stale)
+
+**Step.** One call a [stateful test](/guides/stateful-testing/) makes on the code, drawn from the
+steps you name.
+
+**Switch point.** A place one thread can stop and another run: between steps, at a lock, or with
+the agent, inside the code. [Races in plain code](/guides/races-in-plain-code/)
+
+**Target.** A score a try gives, with `target(…)`, which the run climbs toward.
+[Targeted tries](/concepts/targeted-tries/)
+
+**Try.** One input drawn and checked. [How a run works](/concepts/how-a-run-works/)
