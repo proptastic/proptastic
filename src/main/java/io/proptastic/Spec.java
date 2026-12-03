@@ -324,6 +324,21 @@ public final class Spec<S> {
       }
     }
 
+    /** The spec as a pass's event names it: a model of the kind {@code TLA+}, which proves none. */
+    Map<String, Object> model() {
+      return io.proptastic.Following.model(name, version, "TLA+", List.of());
+    }
+
+    /** Each of the spec's actions as a pass's event lists its outcomes, with the steps it took. */
+    List<Map<String, Object>> outcomes() {
+      return actions.stream()
+          .map(
+              action ->
+                  io.proptastic.Following.outcome(
+                      action, null, taken.getOrDefault(action, 0), unreachable.get(action)))
+          .toList();
+    }
+
     /**
      * {@code followed spec Reserve sha256:1a2b3c4d on 100 runs (TLC: 154 states, 129 of 153 edges
      * reached) · actions Reserve 412 · … · left the model 0%}, a warning when over half the

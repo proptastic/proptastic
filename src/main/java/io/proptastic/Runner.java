@@ -26,6 +26,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.security.SecureRandom;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -117,9 +118,10 @@ final class Runner {
 
   /**
    * Runs the property, and on a pass says how many random tries it passed: what a pass may claim
-   * about the inputs drawn, the examples and corpus entries left out.
+   * about the inputs drawn, the examples and corpus entries left out. The pass's event is left for
+   * the caller to write, once it has added what it knows.
    */
-  static int check(Spec spec) {
+  static Passed check(Spec spec) {
     var caller = Caller.find();
     var command = Host.command(caller);
     var settings = Settings.fromSystem(spec.tries(), spec.seed(), command);
@@ -222,8 +224,13 @@ final class Runner {
       return caller.type().getSimpleName() + "#" + caller.name();
     }
 
-    /** Every try; on a pass, the random tries it passed. */
-    int go() {
+    /** When the property started, as its events say. */
+    Instant began() {
+      return Instant.now().minusNanos(System.nanoTime() - started);
+    }
+
+    /** Every try; on a pass, the random tries it passed, and its event. */
+    Passed go() {
       examples();
       var store = new Store(settings.dir());
       if (settings.replay()) {
@@ -239,8 +246,7 @@ final class Runner {
       var tries = new Tries(this, entries, random, spec.exhaustively() ? every() : null);
       tries.run(store, corpus, seed);
       covered(tries, store, corpus, seed);
-      passed(tries, seed);
-      return tries.tried - 1 - tries.fromCorpus;
+      return passed(tries, seed);
     }
 
     /** The property's line in the run's manifest, its fields in {@link Manifest#FIELDS}' order. */
@@ -299,6 +305,7 @@ final class Runner {
       while (verdict.unsure()
           && verdict.tooRare().isEmpty()
           && tries.limit < most
+          && settings.tries() > 0
           && !tries.ranOut) {
         tries.limit = Math.min(most, tries.limit * 2);
         tries.run(store, corpus, seed);
@@ -340,7 +347,7 @@ final class Runner {
                       Colour.painted(Exhaustive.hint(caller.name(), ran, every.size()))));
     }
 
-    private void passed(Tries tries, long seed) {
+    private Passed passed(Tries tries, long seed) {
       int ran = tries.tried - 1;
       if (tries.every != null) {
         System.out.println(Colour.painted(Exhaustive.passed(caller.name(), ran, tries.discarded)));
@@ -348,7 +355,6 @@ final class Runner {
         hintExhaustively(ran);
       }
       log(tries.ranOut ? "budget" : "passed", ran, "-", tries);
-      Events.write(settings.dir(), caller.id(), passedEvent(tries, seed, ran));
       if (tries.ranOut) {
         System.err.printf(
             "proptastic: %s passed %d of %d %s before its budget of %s ran out%n",
@@ -362,10 +368,11 @@ final class Runner {
         System.out.println(Statistics.passed(caller.name(), ran, tries.discarded));
         System.out.println(Statistics.table(tries.counts, Math.max(1, ran)));
       }
+      return new Passed(tries.drawn(), ran - tries.fromCorpus, passedEvent(tries, seed, ran), this);
     }
 
     private Map<String, Object> passedEvent(Tries tries, long seed, int ran) {
-      var event = Events.event("property-passed", property());
+      var event = Events.event("property-passed", property(), began());
       event.put("tries", ran);
       event.put("discarded", tries.discarded);
       event.put("seed", Settings.hex(seed));
@@ -504,7 +511,7 @@ final class Runner {
           "%s failed on example %d of %d%s".formatted(caller.name(), number, examples, via);
       var fact = fact(key(traced, false), input, example.values());
       var report = Report.block(header, List.of(fact), List.of(), Report.width());
-      var event = Events.event("property-failed", property());
+      var event = Events.event("property-failed", property(), began());
       event.put("example", number);
       event.put("shrunk", false);
       event.put("flaky", false);
@@ -662,7 +669,8 @@ final class Runner {
     private Map<String, Object> failedEvent(
         Found found, Shrunk outcome, Shown shown, String report) {
       var failure = Objects.requireNonNull(outcome.last().failure());
-      var event = Events.event("property-failed", property());
+      var event = Events.event("property-failed", property(), began());
+      event.put("id", Store.id(caller.id(), outcome.last().drawn()));
       event.put("tries", found.tried());
       event.put("discarded", found.discarded());
       event.put("shrinkSteps", outcome.steps());
@@ -879,11 +887,15 @@ final class Runner {
       var settings = run.settings();
       this.stale =
           (int) entries.stream().filter(entry -> entry.staleUnder(run.fingerprint())).count();
-      // in the pr profile every entry runs, then the random tries; else entries count among them
+      // in the pr profile every entry runs, then the random tries; else entries count among them,
+      // but with no tries asked for, as a replay asks, every entry runs and nothing new (decision
+      // 53)
       this.limit =
           every != null
               ? entries.size() + every.size()
-              : settings.corpusCounts() ? settings.tries() : entries.size() + settings.tries();
+              : settings.corpusCounts() && settings.tries() > 0
+                  ? settings.tries()
+                  : entries.size() + settings.tries();
       this.deadline =
           settings.budget().map(budget -> run.started() + budget.toNanos()).orElse(Long.MAX_VALUE);
       this.health = new Health(run.spec().allowed());
@@ -915,6 +927,11 @@ final class Runner {
         }
         tried++;
       }
+    }
+
+    /** The tries drawn at random so far: none when every value ran in their place. */
+    int drawn() {
+      return every != null ? 0 : tried - 1 - fromCorpus;
     }
 
     /** Whether every value of a small domain has run, the entries before them. */
@@ -995,6 +1012,56 @@ final class Runner {
       var how = "failed after %d %s".formatted(tried, tried == 1 ? "try" : "tries");
       run.log("failed", tried, by, this);
       run.fail(store, corpus, new Found(attempt, seed, how, tried, discarded, counts, entry()));
+    }
+  }
+
+  /**
+   * A pass, its event not yet written: what ran the property adds what it knows, how sure the pass
+   * is and of what, and any model it followed, then writes it.
+   */
+  static final class Passed {
+    private final int drawn;
+    private final int passed;
+    private final Map<String, Object> event;
+    private final Run run;
+
+    private Passed(int drawn, int passed, Map<String, Object> event, Run run) {
+      this.drawn = drawn;
+      this.passed = passed;
+      this.event = event;
+      this.run = run;
+    }
+
+    /** The random tries it passed: what a pass may claim about the inputs drawn. */
+    int passed() {
+      return passed;
+    }
+
+    /**
+     * How sure the pass is, counted in {@code unit}: {@code howSure}, the numbers the {@code how
+     * sure:} line is worked from, when a try was drawn at random.
+     */
+    Passed counted(HowSure.Unit unit) {
+      if (drawn > 0) {
+        var sure = new LinkedHashMap<String, Object>();
+        sure.put("passed", drawn);
+        sure.put("unit", unit.json);
+        sure.put("bound", HowSure.bound(drawn));
+        event.put("howSure", sure);
+      }
+      return this;
+    }
+
+    /** {@code field}, as what ran the property knows it. */
+    Passed with(String field, Object value) {
+      event.put(field, value);
+      return this;
+    }
+
+    /** Writes the event; then the random tries it passed. */
+    int write() {
+      Events.write(run.settings().dir(), run.caller().id(), event);
+      return passed;
     }
   }
 

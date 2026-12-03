@@ -2,6 +2,9 @@ package io.proptastic;
 
 import io.proptastic.core.Json;
 import io.proptastic.core.Show;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
@@ -85,6 +88,49 @@ final class Following {
         "followed %s on %,d tries (%s%s) · outcomes %s"
             .formatted(named(model), tries, model.kind, proved, outcomes);
     return claim + HowSure.told(passed, HowSure.Unit.TRIES);
+  }
+
+  /** The model as a pass's event names it: its name, version, kind and what it proved. */
+  static Map<String, Object> model(Model.Running model) {
+    return model(model.name, model.version.orElse(null), model.kind, model.proved);
+  }
+
+  /** A model as an event names it, {@code version} null when it has none. */
+  static Map<String, Object> model(
+      String name, @Nullable String version, String kind, List<String> proved) {
+    var out = new LinkedHashMap<String, Object>();
+    out.put("name", name);
+    out.put("version", version);
+    out.put("kind", kind);
+    out.put("proved", List.copyOf(proved));
+    return out;
+  }
+
+  /** Each of the model's outcomes as a pass's event lists them, with how often it came up. */
+  static List<Map<String, Object>> outcomes(
+      Model.Running model, Map<String, Integer> counts, Map<String, String> unreachable) {
+    var out = new ArrayList<Map<String, Object>>();
+    for (var outcome : model.outcomes) {
+      var name = outcome.name();
+      out.add(outcome(name, outcome.about(), counts.getOrDefault(name, 0), unreachable.get(name)));
+    }
+    return out;
+  }
+
+  /**
+   * An outcome as an event lists it: its name, what it means if the model says, the tries it came
+   * up on, and why it can't, when {@code .unreachable} said.
+   */
+  static Map<String, Object> outcome(
+      String name, @Nullable String about, int count, @Nullable String unreachable) {
+    var out = new LinkedHashMap<String, Object>();
+    out.put("name", name);
+    out.put("about", about);
+    out.put("count", count);
+    if (unreachable != null) {
+      out.put("unreachable", unreachable);
+    }
+    return out;
   }
 
   /** {@code model Trading.reserve 0.1.0}: the model, and its version when it has one. */
