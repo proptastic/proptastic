@@ -47,6 +47,11 @@ export default defineConfig({
             'concepts/shrinking',
             'concepts/seeds-and-replay',
             'concepts/how-sure-is-a-pass',
+            'concepts/classify-and-require',
+            'concepts/health-checks',
+            'concepts/targeted-tries',
+            'concepts/every-value',
+            'concepts/profiles-and-budgets',
           ],
         },
         {

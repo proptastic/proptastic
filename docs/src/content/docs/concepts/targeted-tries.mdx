@@ -1,0 +1,87 @@
+---
+title: Targeted tries
+description: Give each try a score with target, and the run climbs toward the inputs that score highest, where random tries rarely go.
+---
+
+Random tries spread out over what a domain draws, with a lean toward the edges. Some bugs sit
+somewhere they rarely reach: the costliest basket, the longest queue, the deepest tree. When you
+can say which inputs are "more" of what you're worried about, a score lets the run go looking for
+them.
+
+## Climb toward a score
+
+Some counterexamples sit at the far end of what's drawn, where
+random tries rarely go. Give each try a score, and the run climbs toward the highest: from a
+quarter of the way in, each try takes the best-scoring try so far and changes a choice or three,
+keeping what scores higher.
+
+{/* snippet: target-totals */}
+```java title="TargetTest.java"
+@Test
+void deliveryIsFreeForEveryBasket() {
+  forAll(lists(integers().atLeast(0).atMost(1_000)))
+      .check(
+          basket -> {
+            target(total(basket));
+            assertTrue(deliveredFree(basket));
+          });
+}
+```
+
+{/* output: drawing.TargetTest#deliveryIsFreeForEveryBasket */}
+```text
+expected: <true> but was: <false>
+
+deliveryIsFreeForEveryBasket failed after 81 tries (seed 0x5)
+  shrunk counterexample:
+    basket = [
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000]
+  pin it:
+    .example(
+        List.of(
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000))
+  rerun:
+    PROPTASTIC_SEED=0x5 ./gradlew test --tests 'TargetTest.deliveryIsFreeForEveryBasket'
+```
+
+It shrinks to fifteen items of 1,000 cents, the fewest that reach the cap. A basket is about 7 items
+of up to 1,000 cents, so random tries alone reached 15,000 cents from none of 40 seeds. Scored by its total, a run reaches it from some seeds, as this one did, and a property
+run in CI on a new seed each time climbs from a new start each time. Several scores can be
+climbed at once, each with a label: `target(weight, "weight")`.
+
+## When to use it
+
+A score suits a bug that grows with something you can measure: a total, a size, a depth, a time.
+It's no help where failing inputs are scattered, which random tries find as well. And it works
+inside the tries the run makes anyway, so it costs nothing extra.
+
+This is targeted property-based testing, from
+[Löscher and Sagonas, 2017](/further-reading/#löscher-and-sagonas-2017).
