@@ -162,7 +162,7 @@ public enum Setting {
       Group.OUTPUT,
       "`false` turns it off",
       "on",
-      "Whether each property writes its event file, `events/<property>.json`, and its line in"
+      "Whether each property writes its event file, in `events/`, and its line in"
           + " `properties.json`. mutastic turns it off while it runs your properties against"
           + " changed copies of your code (see For measuring), so those runs don't overwrite"
           + " the results of yours."),

@@ -309,8 +309,7 @@ class OutputTest {
   void anEventGoesUnderTheBuildDirectory() throws Exception {
     failure(() -> sortBySetKeepsSize(0x5eed));
     var file =
-        dir.resolve("events")
-            .resolve(OutputTest.class.getName() + "#anEventGoesUnderTheBuildDirectory__.json");
+        Events.file(dir, OutputTest.class.getName() + "#anEventGoesUnderTheBuildDirectory()");
     var event = Files.readString(file);
     assertTrue(
         event.startsWith(

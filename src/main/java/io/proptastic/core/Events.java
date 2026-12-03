@@ -56,13 +56,22 @@ public final class Events {
     return event;
   }
 
+  /**
+   * The file of the event of the property whose exact id is {@code id}, in proptastic's directory
+   * {@code dir}: its {@link FileName}, safe on every system and no other property's, and {@code
+   * .json}.
+   */
+  public static Path file(Path dir, String id) {
+    return dir.resolve("events").resolve(FileName.of(id) + ".json");
+  }
+
   /** Writes {@code event} for {@code id}; a write that fails never fails the test. */
   public static void write(Path dir, String id, Map<String, Object> event) {
     if (!on()) {
       return;
     }
     try {
-      var file = dir.resolve("events").resolve(id.replaceAll("[^A-Za-z0-9._#-]", "_") + ".json");
+      var file = file(dir, id);
       Files.createDirectories(file.getParent());
       Files.writeString(file, json(event) + "\n", StandardCharsets.UTF_8);
     } catch (IOException | RuntimeException e) {

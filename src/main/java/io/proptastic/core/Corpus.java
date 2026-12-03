@@ -14,12 +14,13 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Inputs worth trying first: one directory per property, {@code <corpus>/<key>/}. The key is the
- * test's class and signature, {@code com.example.FieldsProperties#roundTrip()}, with mutastic's
- * {@code __m7} taken off the class, so its renamed copies share the directory; or the property's
- * own {@code .id("…")}, which keeps the corpus through a rename or a move. Each entry is one file,
- * named by the hash of its typed choice sequence, so the same input found twice is one entry, and
- * two machines that find it write the same file:
+ * Inputs worth trying first: one directory per property, {@code <corpus>/<name>/}, the name the
+ * key's {@link FileName}. The key is the test's class and signature, {@code
+ * com.example.FieldsProperties#roundTrip()}, with mutastic's {@code __m7} taken off the class, so
+ * its renamed copies share the directory; or the property's own {@code .id("…")}, which keeps the
+ * corpus through a rename or a move. Each entry is one file, named by the hash of its typed choice
+ * sequence, so the same input found twice is one entry, and two machines that find it write the
+ * same file:
  *
  * <pre>
  * proptastic.corpus/v1
@@ -49,9 +50,12 @@ public final class Corpus {
     this.dir = dir;
   }
 
-  /** The corpus of the property with {@code key} (see {@link #key}), under {@code root}. */
+  /**
+   * The corpus of the property with {@code key} (see {@link #key}), under {@code root}: the folder
+   * named by the key's {@link FileName}, safe on every system and no other key's.
+   */
   public static Corpus of(Path root, String key) {
-    return new Corpus(root.resolve(key.replaceAll("[^A-Za-z0-9._#-]", "_")));
+    return new Corpus(root.resolve(FileName.of(key)));
   }
 
   /** mutastic's renamed copy of a test class, {@code FieldsProperties__m7}. */

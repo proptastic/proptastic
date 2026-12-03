@@ -8,7 +8,9 @@ import java.util.Locale;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/** A counterexample's file name is safe on every system and no other property's (decision 90). */
+/**
+ * A name made from a property's id is safe on every system and no other property's (decision 90).
+ */
 class FileNameTest {
   private static final Set<String> DEVICES =
       Set.of("CON", "PRN", "AUX", "NUL", "COM1", "COM9", "LPT0", "LPT9");

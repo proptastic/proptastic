@@ -39,8 +39,10 @@ with `off` runs none.
 
 ## A property's corpus, after a rename
 
-A property's folder is named for its test's class and method, so renaming or moving the test
-starts its corpus afresh. Give the property an id of its own and the corpus follows it:
+A property's folder is named for its test's class and method, [made safe and its
+own](/concepts/counterexamples/#the-files-name) as a counterexample's file is, so renaming or
+moving the test starts its corpus afresh. Give the property an id of its own and the corpus follows
+it:
 
 ```java
 forAll(fields()).id("fields-round-trip").check(…);

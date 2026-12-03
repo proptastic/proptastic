@@ -1,5 +1,6 @@
 package io.proptastic.fuzz;
 
+import io.proptastic.core.FileName;
 import io.proptastic.core.TypedChoices;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -13,11 +14,12 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * The inputs a search kept, in a fuzz-only area beside the corpus, {@code
- * .proptastic/fuzz/<property>/} in the project, so the next search of a property starts from them,
- * in this worker, the next, or the next night's after a clean (decision 56). Each is a file named
- * by its choices' hash holding {@code choices=} and the choices' text. It isn't the corpus, {@code
- * .proptastic/corpus/}, which every run replays: a search keeps far more than a run should.
+ * The inputs a search kept, in a fuzz-only area beside the corpus, {@code .proptastic/fuzz/<name>/}
+ * in the project, the name the property's {@link FileName}, so the next search of a property starts
+ * from them, in this worker, the next, or the next night's after a clean (decision 56). Each is a
+ * file named by its choices' hash holding {@code choices=} and the choices' text. It isn't the
+ * corpus, {@code .proptastic/corpus/}, which every run replays: a search keeps far more than a run
+ * should.
  */
 final class Kept {
   /** Where a worker keeps them: relative, so in the project the CLI starts it in. */
@@ -30,9 +32,12 @@ final class Kept {
     this.root = root;
   }
 
-  /** The directory of the property whose manifest id is {@code property}. */
+  /**
+   * The directory of the property whose manifest id is {@code property}: named by its {@link
+   * FileName}, safe on every system and no other property's.
+   */
   Path dir(String property) {
-    return root.resolve(property.replaceAll("[^A-Za-z0-9._#-]", "_"));
+    return root.resolve(FileName.of(property));
   }
 
   /** What was kept for {@code property}, in order of the files' names; none when nothing was. */

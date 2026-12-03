@@ -2,6 +2,7 @@ package io.proptastic.fuzz;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.proptastic.core.FileName;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -149,9 +150,7 @@ class WorkerTest {
     assertThat(entries[0]).isEqualTo("ENTRIES");
     worker.commands().close();
     assertThat(worker.process().waitFor(30, TimeUnit.SECONDS)).isTrue();
-    var kept =
-        dir.resolve(".proptastic/fuzz")
-            .resolve(id("aHeaderHasCodes").replace("(", "_").replace(")", "_"));
+    var kept = dir.resolve(".proptastic/fuzz").resolve(FileName.of(id("aHeaderHasCodes")));
     try (var files = Files.list(kept)) {
       assertThat(files.count()).isEqualTo(Long.parseLong(entries[1]));
     }
