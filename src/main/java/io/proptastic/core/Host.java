@@ -46,6 +46,24 @@ public final class Host {
         : Settings.SEED_ENV + "=" + seed + " " + command;
   }
 
+  /**
+   * The host's task that runs this test JVM's tests, as the CLI runs it again: a Gradle test task's
+   * name, {@code test} or {@code docsTest}; Maven's {@code test} under Surefire, or {@code verify}
+   * under Failsafe. None where proptastic doesn't know the host.
+   */
+  public static Optional<String> task() {
+    if (System.getProperty("org.gradle.test.worker") != null) {
+      return Optional.of(
+          task(System.getProperty("org.gradle.internal.worker.tmpdir")).orElse("test"));
+    }
+    if (System.getProperty("surefire.real.class.path") != null
+        || System.getProperty("surefire.test.class.path") != null) {
+      return Optional.of(
+          failsafe(System.getProperty("surefire.test.class.path", "")) ? "verify" : "test");
+    }
+    return Optional.empty();
+  }
+
   /** The host's own command for {@code caller}'s test, if proptastic knows the host. */
   private static Optional<String> hosts(Caller caller) {
     var type = caller.type();

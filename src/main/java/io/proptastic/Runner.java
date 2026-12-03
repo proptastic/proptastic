@@ -310,6 +310,7 @@ final class Runner {
       line.put("budget", settings.budget().map(Settings::said).orElse(null));
       line.put("profile", settings.profile().name().toLowerCase(Locale.ROOT));
       line.put("at", spec.at().map(Run::place).orElse(null));
+      line.put("task", Host.task().orElse(null));
       return line;
     }
 

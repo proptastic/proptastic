@@ -18,7 +18,7 @@
     "property": {
       "type": "object",
       "description": "One property: its fields in the contract's order (`manifest.fields`).",
-      "required": ["id", "class", "method", "signature", "key", "domains", "seed", "seeded", "tries", "budget", "profile", "at"],
+      "required": ["id", "class", "method", "signature", "key", "domains", "seed", "seeded", "tries", "budget", "profile", "at", "task"],
       "properties": {
         "id": {
           "type": "string",
@@ -66,6 +66,10 @@
             },
             { "type": "null" }
           ]
+        },
+        "task": {
+          "type": ["string", "null"],
+          "description": "The host's task that ran the property, as the CLI runs it again (decision 74): a Gradle test task's name, `test` or `docsTest`; Maven's `test` under Surefire, `verify` under Failsafe; `null` where the edition can't tell."
         }
       }
     }
