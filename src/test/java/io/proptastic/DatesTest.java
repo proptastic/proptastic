@@ -1,0 +1,219 @@
+package io.proptastic;
+
+import static io.proptastic.Proptastic.*;
+import static java.time.DayOfWeek.FRIDAY;
+import static java.time.DayOfWeek.MONDAY;
+import static java.time.DayOfWeek.SATURDAY;
+import static java.time.DayOfWeek.SUNDAY;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import io.proptastic.core.Choices;
+import io.proptastic.core.PropertyFailure;
+import io.proptastic.core.Settings;
+import java.time.LocalDate;
+import java.time.Month;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Predicate;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+/**
+ * dates(): drawn by construction from the allowed days, a fifth of tries on calendar edges, and
+ * shrinking toward Monday 1 January 2001 (decisions 79 and 80).
+ */
+class DatesTest {
+  private static final LocalDate JAN_1 = LocalDate.of(2026, 1, 1);
+  private static final LocalDate DEC_31 = LocalDate.of(2026, 12, 31);
+
+  @BeforeEach
+  void freshly() {
+    System.setProperty(Settings.REPLAY, "false");
+    System.setProperty(Settings.CORPUS, "off");
+  }
+
+  @AfterEach
+  void asBefore() {
+    System.clearProperty(Settings.REPLAY);
+    System.clearProperty(Settings.CORPUS);
+  }
+
+  private static List<LocalDate> drawn(DateDomain domain, int tries) {
+    var drawn = new ArrayList<LocalDate>();
+    forAll(domain).tries(tries).seed(0x5eedL).check(drawn::add);
+    return drawn;
+  }
+
+  /** The counterexample's line of a property that fails where {@code fails} holds. */
+  private static String shrunk(DateDomain domain, Predicate<LocalDate> fails) {
+    var failure =
+        assertThrows(
+            PropertyFailure.class,
+            () ->
+                forAll(domain)
+                    .tries(2_000)
+                    .seed(0x5eedL)
+                    .check(
+                        day -> {
+                          if (fails.test(day)) {
+                            throw new AssertionError("fails on " + day);
+                          }
+                        }));
+    return failure
+        .getMessage()
+        .lines()
+        .filter(line -> line.contains("counterexample: "))
+        .findFirst()
+        .orElseThrow();
+  }
+
+  @Test
+  void anUnboundedDateIsInTheWindow() {
+    assertThat(drawn(dates(), 2_000))
+        .allMatch(day -> !day.isBefore(LocalDate.of(1900, 1, 1)))
+        .allMatch(day -> !day.isAfter(LocalDate.of(2100, 12, 31)));
+  }
+
+  @Test
+  void anyFailureShrinksToTheAnchorOrTheBoundNearestIt() {
+    assertThat(shrunk(dates(), day -> true)).endsWith("day = 2001-01-01");
+    assertThat(shrunk(dates().atLeast(JAN_1), day -> true)).endsWith("day = 2026-01-01");
+    assertThat(shrunk(dates().atMost(LocalDate.of(1999, 6, 30)), day -> true))
+        .endsWith("day = 1999-06-30");
+  }
+
+  @Test
+  void aLeapDayFailureShrinksToTheLeapDayNearestTheAnchor() {
+    assertThat(
+            shrunk(dates(), day -> day.getMonth() == Month.FEBRUARY && day.getDayOfMonth() == 29))
+        .endsWith("day = 2000-02-29");
+  }
+
+  @Test
+  void theCounterexamplesPinIsSource() {
+    var failure =
+        assertThrows(
+            PropertyFailure.class,
+            () ->
+                forAll(dates())
+                    .check(
+                        day -> {
+                          throw new AssertionError("no");
+                        }));
+    assertThat(failure.getMessage()).contains(".example(LocalDate.of(2001, 1, 1))");
+  }
+
+  @Test
+  void exceptLeavesOutDaysOfTheWeekNeverDrawingThem() {
+    var days = drawn(dates().atLeast(JAN_1).atMost(DEC_31).except(SATURDAY, SUNDAY), 5_000);
+    assertThat(days)
+        .noneMatch(day -> day.getDayOfWeek() == SATURDAY || day.getDayOfWeek() == SUNDAY);
+    assertThat(new HashSet<>(days)).hasSizeGreaterThan(200);
+  }
+
+  @Test
+  void exceptTakesASetAndAPredicateAndOnKeepsOnlyItsDays() {
+    var holidays = Set.of(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 25));
+    var noHolidays = dates().atLeast(JAN_1).atMost(DEC_31).except(holidays);
+    assertThat(drawn(noHolidays, 3_000)).noneMatch(holidays::contains);
+    var notFirsts = dates().except(day -> day.getDayOfMonth() == 1);
+    assertThat(drawn(notFirsts, 3_000)).noneMatch(day -> day.getDayOfMonth() == 1);
+    var weekends = dates().atLeast(JAN_1).atMost(DEC_31).on(SATURDAY, SUNDAY);
+    assertThat(drawn(weekends, 3_000))
+        .allMatch(day -> day.getDayOfWeek() == SATURDAY || day.getDayOfWeek() == SUNDAY);
+  }
+
+  @Test
+  void aRefinedFailureShrinksToTheAllowedDayNearestTheAnchor() {
+    assertThat(shrunk(dates().except(SATURDAY, SUNDAY), day -> true)).endsWith("day = 2001-01-01");
+    assertThat(shrunk(dates().except(MONDAY), day -> true)).endsWith("day = 2000-12-31");
+    assertThat(shrunk(dates().on(SATURDAY), day -> true)).endsWith("day = 2000-12-30");
+    assertThat(shrunk(dates().on(FRIDAY), day -> day.isAfter(LocalDate.of(2001, 6, 1))))
+        .endsWith("day = 2001-06-08");
+  }
+
+  @Test
+  void exhaustivelyRunsEachAllowedDayOnce() {
+    var seen = new ArrayList<LocalDate>();
+    forAll(dates().atLeast(JAN_1).atMost(DEC_31).except(SATURDAY, SUNDAY))
+        .exhaustively()
+        .check(seen::add);
+    assertThat(seen).hasSize(261).doesNotHaveDuplicates();
+    var every = Exhaustive.every(choices -> dates().drawFrom(new Source(choices)), Exhaustive.MOST);
+    assertThat(every).isPresent();
+    assertThat(every.orElseThrow()).hasSize(73_414);
+  }
+
+  @Test
+  void aFifthOfTriesAreCalendarEdges() {
+    var days = drawn(dates(), 10_000);
+    long leapDays =
+        days.stream()
+            .filter(day -> day.getMonth() == Month.FEBRUARY && day.getDayOfMonth() == 29)
+            .count();
+    long monthEnds = days.stream().filter(day -> day.getDayOfMonth() >= 29).count();
+    // uniformly, about 7 leap days and 870 of the 29th to the 31st
+    assertThat(leapDays).isGreaterThan(20);
+    assertThat(monthEnds).isGreaterThan(1_000);
+  }
+
+  @Test
+  void anEdgeIsAChoiceExhaustivelyNeverTurns() {
+    var choices = Choices.replay(io.proptastic.core.TypedChoices.untyped());
+    dates().drawFrom(new Source(choices));
+    assertThat(choices.drawn().bound(0)).isZero();
+  }
+
+  @Test
+  void aBoundPastTheWindowMovesTheOtherEnd() {
+    assertThat(drawn(dates().atLeast(LocalDate.of(2200, 1, 1)), 500))
+        .allMatch(day -> day.getYear() >= 2200);
+    assertThat(drawn(dates().atMost(LocalDate.of(1800, 1, 1)), 500))
+        .allMatch(day -> day.getYear() <= 1800);
+  }
+
+  @Test
+  void anEmptyRangeATooWideOneAndNoDayLeftAreRefused() {
+    assertThatThrownBy(() -> dates().atLeast(DEC_31).atMost(JAN_1))
+        .hasMessageContaining(
+            "dates().atLeast(LocalDate.of(2026, 12, 31)).atMost(LocalDate.of(2026, 1, 1)) has no values");
+    assertThatThrownBy(() -> dates().atLeast(LocalDate.of(1700, 1, 1)).except(SUNDAY))
+        .hasMessageContaining("its range has more than 100,000");
+    assertThatThrownBy(() -> forAll(dates().on(MONDAY).except(MONDAY)).check(day -> {}))
+        .hasMessageContaining("leaves no day to draw");
+  }
+
+  @Test
+  void greaterThanAndLessThanLeaveTheirBoundOut() {
+    assertThat(drawn(dates().greaterThan(JAN_1).lessThan(LocalDate.of(2026, 1, 3)), 200))
+        .containsOnly(LocalDate.of(2026, 1, 2));
+  }
+
+  @Test
+  void businessCalendarEdgesComeUp() {
+    var weekdays = dates().atLeast(JAN_1).atMost(DEC_31).except(SATURDAY, SUNDAY);
+    var days = drawn(weekdays, 10_000);
+    long monthsEnds =
+        days.stream()
+            .filter(
+                day ->
+                    !day.getMonth().equals(nextWeekday(day, 1).getMonth())
+                        || !day.getMonth().equals(nextWeekday(day, -1).getMonth()))
+            .count();
+    // uniformly, 24 of 261 weekdays: about 920
+    assertThat(monthsEnds).isGreaterThan(1_100);
+  }
+
+  private static LocalDate nextWeekday(LocalDate day, int step) {
+    var next = day.plusDays(step);
+    while (next.getDayOfWeek() == SATURDAY || next.getDayOfWeek() == SUNDAY) {
+      next = next.plusDays(step);
+    }
+    return next;
+  }
+}

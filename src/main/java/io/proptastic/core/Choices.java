@@ -78,6 +78,18 @@ public abstract class Choices {
     return record(raw(1, p), 1) == 1;
   }
 
+  /**
+   * Whether a domain draws one of its edge values this time, 1 with probability {@code p} when
+   * drawn at random. Unlike a {@link #flag}, a 0 is recorded with bound 0, a choice that couldn't
+   * have been anything else: so a replay, a shrinker and a byte buffer read it as a flag, but
+   * {@code .exhaustively()}, which counts each choice up to its bound, never turns it, and runs
+   * each of the domain's values once, by its plain path, rather than again as an edge.
+   */
+  public final boolean edge(double p) {
+    long value = raw(1, p);
+    return record(value, value) == 1;
+  }
+
   /** The choices drawn so far, in order, each with the bound it was drawn under. */
   public final TypedChoices drawn() {
     return TypedChoices.of(Arrays.copyOf(drawn, size), Arrays.copyOf(bounds, size));

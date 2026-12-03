@@ -2,6 +2,8 @@ package drawing;
 
 import static io.proptastic.Proptastic.*;
 import static java.nio.charset.StandardCharsets.UTF_8;
+import static java.time.DayOfWeek.SATURDAY;
+import static java.time.DayOfWeek.SUNDAY;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.proptastic.Domain;
@@ -10,6 +12,8 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -65,7 +69,9 @@ class CatalogueTest {
         listsOfIntegers(),
         setsOfIntegers(),
         mapsOfStringsToIntegers(),
-        optionalsOfIntegers());
+        optionalsOfIntegers(),
+        datesAny(),
+        datesWeekdays());
   }
 
   private static Entry integersAnyInt() {
@@ -206,6 +212,55 @@ class CatalogueTest {
         "`Optional.empty()`",
         optionals(integers()),
         List.<Measure<?>>of(share("empty", (Optional<Integer> maybe) -> maybe.isEmpty())));
+  }
+
+  private static Entry datesAny() {
+    return new Entry(
+        "dates()",
+        "a `LocalDate` in 1900-01-01 to 2100-12-31, a calendar edge about one try in five",
+        "Monday 2001-01-01, or the bound nearest it",
+        dates(),
+        List.<Measure<?>>of(
+            share("2001-01-01", (LocalDate day) -> day.equals(LocalDate.of(2001, 1, 1))),
+            share(
+                "1900-01-01 or 2100-12-31, the ends",
+                (LocalDate day) ->
+                    day.equals(LocalDate.of(1900, 1, 1)) || day.equals(LocalDate.of(2100, 12, 31))),
+            share(
+                "29 February",
+                (LocalDate day) -> day.getMonthValue() == 2 && day.getDayOfMonth() == 29),
+            share("the 29th to the 31st of a month", (LocalDate day) -> day.getDayOfMonth() >= 29),
+            share(
+                "28 December to 4 January",
+                (LocalDate day) ->
+                    (day.getMonthValue() == 12 && day.getDayOfMonth() >= 28)
+                        || (day.getMonthValue() == 1 && day.getDayOfMonth() <= 4))));
+  }
+
+  private static Entry datesWeekdays() {
+    return new Entry(
+        "dates().except(SATURDAY, SUNDAY)",
+        "a weekday in 1900 to 2100, never a weekend, drawn by its index among the weekdays",
+        "Monday 2001-01-01, the weekday nearest it",
+        dates().except(SATURDAY, SUNDAY),
+        List.<Measure<?>>of(
+            share("a Saturday or a Sunday", (LocalDate day) -> day.getDayOfWeek().getValue() > 5),
+            share("a Monday", (LocalDate day) -> day.getDayOfWeek() == DayOfWeek.MONDAY),
+            share("a Friday", (LocalDate day) -> day.getDayOfWeek() == DayOfWeek.FRIDAY),
+            share("a month's first or last weekday", (LocalDate day) -> firstOrLastWeekday(day))));
+  }
+
+  private static boolean firstOrLastWeekday(LocalDate day) {
+    var month = day.getMonth();
+    return weekdayFrom(day, -1).getMonth() != month || weekdayFrom(day, 1).getMonth() != month;
+  }
+
+  private static LocalDate weekdayFrom(LocalDate day, int step) {
+    var next = day.plusDays(step);
+    while (next.getDayOfWeek().getValue() > 5) {
+      next = next.plusDays(step);
+    }
+    return next;
   }
 
   @BeforeEach

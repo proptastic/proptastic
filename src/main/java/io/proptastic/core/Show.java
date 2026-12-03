@@ -180,8 +180,15 @@ public final class Show {
           components(record).stream().map(this::shown).toList(),
           ")");
     }
-    return new Text(
-        plainNumber(value).or(() -> scalar(value)).orElseGet(() -> String.valueOf(value)));
+    return new Text(plain(value));
+  }
+
+  /** A scalar as people read it: a number as written, a date in ISO 8601, else as source. */
+  private String plain(Object value) {
+    return plainNumber(value)
+        .or(() -> TimeSource.plain(value))
+        .or(() -> scalar(value))
+        .orElseGet(() -> String.valueOf(value));
   }
 
   /** {@code withdraw(60)}, a step as it's read; {@code thread(…)}, a thread's steps. */
@@ -290,7 +297,7 @@ public final class Show {
     if (value instanceof Enum<?> constant) {
       return Optional.of(name(constant.getDeclaringClass()) + "." + constant.name());
     }
-    return number(value);
+    return number(value).or(() -> TimeSource.of(value));
   }
 
   private static Optional<String> number(Object value) {

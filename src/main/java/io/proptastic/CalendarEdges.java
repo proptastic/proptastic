@@ -1,0 +1,167 @@
+package io.proptastic;
+
+import java.time.LocalDate;
+import java.time.Month;
+import java.time.Year;
+import java.time.YearMonth;
+import java.time.temporal.IsoFields;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.Consumer;
+
+/**
+ * A date domain's edges as rules, not fixed dates (decision 80): each class's members within the
+ * domain's days, nearest the anchor first, a class with none left out. The classes, in order: the
+ * range's ends; the days around 29 February; a leap year's 366th day; the 29th to the 31st of a
+ * month; the ISO week-year's seam; quarter ends; where 32-bit seconds turn; and, after {@code
+ * .except} or {@code .on}, each month's first and last allowed days, the days either side of a run
+ * of left-out days, and those whose next day or the day after is left out or in the next month.
+ */
+final class CalendarEdges {
+  private CalendarEdges() {}
+
+  /** How many years around the anchor classes 2 to 7 look in, so a huge range stays quick. */
+  static final int YEARS = 401;
+
+  /** Where 32-bit seconds turn: the epoch, and 2038-01-19T03:14:08Z. */
+  private static final List<LocalDate> SECONDS_TURN =
+      List.of(
+          LocalDate.of(1969, 12, 31),
+          LocalDate.of(1970, 1, 1),
+          LocalDate.of(2038, 1, 19),
+          LocalDate.of(2038, 1, 20));
+
+  /** Each class that has a member among {@code days}, its members nearest {@code anchor} first. */
+  static List<LocalDate[]> of(AllowedDays days, LocalDate anchor) {
+    var near = days.at(days.nearest(anchor));
+    var years = years(days, near.getYear());
+    var classes = new ArrayList<Set<LocalDate>>();
+    classes.add(set(days, add -> ends(days, add)));
+    classes.add(set(days, add -> years.forEach(year -> leapDays(year, add))));
+    classes.add(set(days, add -> years.forEach(year -> leapYearEnd(year, add))));
+    classes.add(set(days, add -> years.forEach(year -> monthEnds(year, add))));
+    classes.add(seams(days, years));
+    classes.add(set(days, add -> years.forEach(year -> quarterEnds(year, add))));
+    classes.add(set(days, add -> SECONDS_TURN.forEach(add)));
+    if (days instanceof AllowedDays.Listed listed) {
+      classes.addAll(BusinessEdges.of(listed));
+    }
+    return classes.stream()
+        .filter(members -> !members.isEmpty())
+        .map(members -> nearestFirst(members, anchor))
+        .map(CalendarEdges::leapDaysFirst)
+        .toList();
+  }
+
+  /** The years classes 2 to 7 look in: the range's, at most {@link #YEARS} around {@code year}. */
+  private static List<Integer> years(AllowedDays days, int year) {
+    int first = Math.max(days.at(0).getYear(), year - YEARS / 2);
+    int last = Math.min(days.at(days.count() - 1).getYear(), year + YEARS / 2);
+    var years = new ArrayList<Integer>();
+    for (int each = first; each <= last; each++) {
+      years.add(each);
+    }
+    return years;
+  }
+
+  /** What {@code adding} adds, kept only where it's one of {@code days}. */
+  private static Set<LocalDate> set(AllowedDays days, Consumer<Consumer<LocalDate>> adding) {
+    var members = new TreeSet<LocalDate>();
+    adding.accept(
+        day -> {
+          if (days.has(day)) {
+            members.add(day);
+          }
+        });
+    return members;
+  }
+
+  private static void ends(AllowedDays days, Consumer<LocalDate> add) {
+    add.accept(days.at(0));
+    add.accept(days.at(days.count() - 1));
+  }
+
+  private static void leapDays(int year, Consumer<LocalDate> add) {
+    add.accept(LocalDate.of(year, 2, 28));
+    if (LocalDate.of(year, 1, 1).isLeapYear()) {
+      add.accept(LocalDate.of(year, 2, 29));
+    }
+    add.accept(LocalDate.of(year, 3, 1));
+  }
+
+  private static void leapYearEnd(int year, Consumer<LocalDate> add) {
+    if (LocalDate.of(year, 1, 1).isLeapYear()) {
+      add.accept(LocalDate.of(year, 12, 31));
+    }
+  }
+
+  private static void monthEnds(int year, Consumer<LocalDate> add) {
+    for (var month : Month.values()) {
+      var length = YearMonth.of(year, month).lengthOfMonth();
+      for (int day = 29; day <= length; day++) {
+        add.accept(LocalDate.of(year, month, day));
+      }
+    }
+  }
+
+  private static void quarterEnds(int year, Consumer<LocalDate> add) {
+    for (int month = 3; month <= 12; month += 3) {
+      add.accept(YearMonth.of(year, month).atEndOfMonth());
+    }
+  }
+
+  /**
+   * 28 December to 4 January around each year with an ISO week 53, where 1 January can be in the
+   * year before's last week; around every year if none has one.
+   */
+  private static Set<LocalDate> seams(AllowedDays days, List<Integer> years) {
+    var long53 =
+        set(
+            days,
+            add ->
+                years.stream().filter(CalendarEdges::hasWeek53).forEach(year -> seam(year, add)));
+    return long53.isEmpty() ? set(days, add -> years.forEach(year -> seam(year, add))) : long53;
+  }
+
+  private static boolean hasWeek53(int year) {
+    return LocalDate.of(year, 12, 28).get(IsoFields.WEEK_OF_WEEK_BASED_YEAR) == 53;
+  }
+
+  private static void seam(int year, Consumer<LocalDate> add) {
+    if (year == Year.MAX_VALUE) {
+      return; // no 1 January after it
+    }
+    var start = LocalDate.of(year, 12, 28);
+    for (int day = 0; day < 8; day++) {
+      add.accept(start.plusDays(day));
+    }
+  }
+
+  /**
+   * The members with any 29 February first, each part still nearest the anchor first: a failure
+   * that only leap days cause shrinks by lowering the member, and every member below a leap day is
+   * then one too, so it reaches the leap day nearest the anchor.
+   */
+  private static LocalDate[] leapDaysFirst(LocalDate[] members) {
+    return Arrays.stream(members)
+        .sorted(Comparator.comparing((LocalDate day) -> !isLeapDay(day)))
+        .toArray(LocalDate[]::new);
+  }
+
+  private static boolean isLeapDay(LocalDate day) {
+    return day.getMonth() == Month.FEBRUARY && day.getDayOfMonth() == 29;
+  }
+
+  private static LocalDate[] nearestFirst(Set<LocalDate> members, LocalDate anchor) {
+    long from = anchor.toEpochDay();
+    return members.stream()
+        .sorted(
+            Comparator.comparingLong((LocalDate day) -> Math.abs(day.toEpochDay() - from))
+                .thenComparing(Comparator.naturalOrder()))
+        .toArray(LocalDate[]::new);
+  }
+}

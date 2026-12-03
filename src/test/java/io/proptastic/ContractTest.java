@@ -256,6 +256,11 @@ class ContractTest {
         .isEqualTo(window.get("days").asLong());
     assertThat(window.get("days").asLong()).as("under .exhaustively()'s most").isLessThan(100_000);
     assertThat(calendar.get("edgeClasses").size()).isEqualTo(10);
+    assertThat(DateDomain.ANCHOR).as("Java's anchor").isEqualTo(anchor);
+    assertThat(DateDomain.EARLIEST).isEqualTo(from);
+    assertThat(DateDomain.LATEST).isEqualTo(to);
+    assertThat(DateDomain.EDGE_SHARE).isEqualTo(calendar.get("edgeShare").asDouble());
+    assertThat(DateDomain.MOST_DAYS).isEqualTo(100_000);
   }
 
   /** The contract's words marked planned: decided, and in no edition yet (decision 78). */

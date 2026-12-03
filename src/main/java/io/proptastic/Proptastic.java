@@ -288,6 +288,15 @@ public final class Proptastic {
     return DoubleDomain.all();
   }
 
+  /**
+   * Calendar dates, in 1 January 1900 to 31 December 2100 unless bounded, about one try in five a
+   * calendar edge: {@code dates().atLeast(LocalDate.of(2026, 1, 1)).except(SATURDAY, SUNDAY)}. A
+   * counterexample shrinks toward Monday 1 January 2001, or the allowed day nearest it.
+   */
+  public static DateDomain dates() {
+    return DateDomain.all();
+  }
+
   /** {@code false}, then {@code true}, each as likely. */
   public static Domain<Boolean> booleans() {
     return Domain.of("booleans", source -> source.flag(0.5));

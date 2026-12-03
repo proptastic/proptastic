@@ -37,7 +37,19 @@ final class Whole {
   }
 
   long draw(Source source) {
-    long choice = source.choice(span, nearEnd, NEAR_END);
+    return at(source.choice(span, nearEnd, NEAR_END));
+  }
+
+  /**
+   * A number drawn evenly from the range at random, in the same order, so shrinking still goes
+   * toward the origin: for a domain whose edges are its own, such as a date's calendar, where
+   * leaning to the origin would crowd the draws around it.
+   */
+  long evenly(Source source) {
+    return at(source.even(span));
+  }
+
+  private long at(long choice) {
     if (Long.compareUnsigned(choice, 2 * near) <= 0) {
       if (choice == 0) {
         return origin;

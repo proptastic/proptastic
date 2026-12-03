@@ -53,6 +53,11 @@ public final class Source {
     return choices.flag(p);
   }
 
+  /** Whether to draw an edge value this time: see {@link Choices#edge}. */
+  boolean edge(double p) {
+    return choices.edge(p);
+  }
+
   /** Thrown to discard a try: an assumption or a filter rejected its input. */
   static final class Rejected extends RuntimeException {
     private static final long serialVersionUID = 1L;
