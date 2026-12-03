@@ -114,7 +114,20 @@ final class Schedule<S> {
 
   /** What a schedule did: its calls, its events, the state they left, or how it ended early. */
   record Result<S>(
-      List<Call> calls, List<Interleaving.Event> events, S state, @Nullable Ended ended) {}
+      List<Call> calls,
+      List<Interleaving.Event> events,
+      S state,
+      @Nullable Ended ended,
+      boolean overBudget) {}
+
+  /**
+   * How many points in the code under test one step may switch at (decision 74): past them, it runs
+   * on without switching, so a loop over a field a million times isn't a million choices.
+   */
+  static final int POINT_BUDGET = 100;
+
+  /** Whether a step passed its points' budget in this schedule. */
+  private boolean overBudget;
 
   Schedule(Script<S> script, List<List<Script.Drawn>> threads, Picker picker) {
     this.script = script;
@@ -150,7 +163,7 @@ final class Schedule<S> {
         worker.join(stuckAfter.toMillis());
       }
     }
-    return new Result<>(List.copyOf(calls), List.copyOf(events), state, ended);
+    return new Result<>(List.copyOf(calls), List.copyOf(events), state, ended, overBudget);
   }
 
   /**
@@ -174,6 +187,9 @@ final class Schedule<S> {
   /** A thread of the schedule: takes its steps, waiting its turn at every point. */
   final class Worker implements Runnable {
     private final int thread;
+
+    /** The points in the code under test this thread's step has passed so far. */
+    private int pointsThisStep;
 
     Worker(int thread) {
       this.thread = thread;
@@ -216,6 +232,7 @@ final class Schedule<S> {
 
     private void take(int number, Script.Drawn drawn) {
       int start;
+      pointsThisStep = 0;
       synchronized (monitor) {
         start = clock++;
         events.add(Interleaving.Event.started(thread, number, script.step(drawn)));
@@ -264,6 +281,22 @@ final class Schedule<S> {
     /** Lets {@code lock} go: a thread waiting for it can run again. */
     void release(ScheduledLock lock) {
       let(lock, named(lock, lock.shown()), lock::releaseNow);
+    }
+
+    /**
+     * A point in the code under test, before {@code where}: as {@link #point(String)}, until this
+     * step has passed {@link #POINT_BUDGET} of them, and after that none.
+     */
+    void codePoint(String where) {
+      if (++pointsThisStep > POINT_BUDGET) {
+        if (pointsThisStep == POINT_BUDGET + 1) {
+          synchronized (monitor) {
+            overBudget = true;
+          }
+        }
+        return;
+      }
+      point(where);
     }
 
     /** A point before {@code where}, which a preemption here names: {@code reads Counter.count}. */
