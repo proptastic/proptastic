@@ -48,6 +48,7 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | seed | `.seed(n)` | Also read from outside: `PROPTASTIC_SEED`. |
 | skip an input | `assume(condition)` inside the closure | Discards the try. |
 | label a try | `classify(condition, "label")` inside the closure | Distribution report. |
+| ask for a share | `cover(10, condition, "label")` inside the closure | Counts as `classify` does, and fails the run when fewer than 10% of tries hold it, surely so: unsure, it draws more tries, up to 16 times as many, and passes if still unsure (decision 45). |
 | provenance of an example | `.via("text")` after `.example(…)` | `mutastic:` prefix reserved. |
 | key a property's corpus | `.id("text")` | The corpus is keyed on it, not the test's name, so renaming the test keeps its entries (Brian, 26 Nov). |
 | producer type | `Domain<T>` | |
@@ -166,6 +167,7 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
 - **Values for people, values as source:** the counterexample line shows numbers as written (`50`, `-2147483648`, `NaN`) and strings quoted and escaped; the pin line spells them as the language's source does (Java `50L`, `Integer.MIN_VALUE`, `Double.NaN`), so it compiles where it's pasted.
 - **Escaping:** every edition escapes control, format and bidi characters itself, in values and pin lines in the language's own escape (U+202E is Java `\u202e`, Rust and Swift `\u{202e}`), and in events in JSON's. A language's default printing isn't trusted.
 - **Everyday characters shrink first** (decision 43, Brian, 2 Dec 2026: "definitely prefer simpler characters on a tie"): a counterexample with fewer characters past printable ASCII is simpler, before it has fewer choices, so `length() > 5` shrinks to `"aaaaaa"`, not `"aa𐀀𐀀"`, which Java counts as six too. What a string's length counts is each language's own (E17).
+- **Too rare** (decision 45): a run whose `cover` label is surely rarer than asked fails with no counterexample, as there's no input to shrink: `fullBasketsComeUp covered too little in 1,600 tries (seed 0x5eed)`, then a `too rare:` fact for each such label, `"twenty items or more" in 116 of 1,600 tries (7.25%), needs 10%`, the `rerun` line, a `!` line saying how to draw it more often, and the `classify` table.
 - **Flaky:** a failing input is replayed once before shrinking. If it passes, the report says `counterexample:` with a `! flaky:` line and doesn't shrink.
 - **Rust:** a failing pinned example also prints `failed at` and `saved`.
 - **Mutant runs:** mutastic passes `0x`-hex seeds and `PROPTASTIC_EVENTS=false`, so a mutant's run doesn't overwrite the person's event files.
