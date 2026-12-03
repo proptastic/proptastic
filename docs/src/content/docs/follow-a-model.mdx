@@ -220,6 +220,7 @@ it is:
 ```text
 followed model Desk.canExecute on 100 tries (command) · outcomes fits 100 · breach unreachable (these orders are all far below the limit)
   how sure: 0 of 100 tries failed, so under 3% of inputs drawn this way fail it (95% confidence)
+       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/how-sure-is-a-pass.mdx
 ```
 
 If an outcome said to be unreachable comes up after all, the run fails.
@@ -475,6 +476,7 @@ void theDeskFollowsTheSpec() {
 ```text
 followed spec Reserve 1 on 100 runs (TLC: 154 states, 50 of 204 edges reached) · actions Reserve 121 · Execute 18 · Crash 17 · Expire 6 · left the model 0%
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
+       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/how-sure-is-a-pass.mdx
 ```
 
 The spec is named with its version, `sha256:` and the start of a hash of `Reserve.tla`, the

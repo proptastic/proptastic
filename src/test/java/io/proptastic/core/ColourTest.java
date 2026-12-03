@@ -41,6 +41,9 @@ class ColourTest {
       """
       followed model Trading.reserve 0.1.0 on 100 tries (Lean; proved x) · outcomes fits 42
         how sure: 0 of 100 tries failed, so under 3% of inputs drawn this way fail it (95% confidence)
+          the bound: if 2.95% of inputs drawn this way failed, all 100 tries would pass
+            only 5% of the time
+             why: https://example.org/how-sure
       ! most steps left the model: widen the constants TLC checked""";
 
   private static final String INVARIANT =
@@ -109,6 +112,11 @@ class ColourTest {
     assertTrue(pass.startsWith("\u001b[32mfollowed\u001b[0m model \u001b[1mTrading.reserve"));
     assertTrue(pass.contains("\u001b[36m0.1.0\u001b[0m"), pass);
     assertTrue(pass.contains("\u001b[33m! most steps"), pass);
+    assertTrue(pass.contains("    \u001b[2mthe bound:\u001b[0m if 2.95%"), "the long form's label");
+    assertTrue(pass.contains("\n      only 5% of the time\n"), "its text, plain");
+    assertTrue(
+        pass.contains("\u001b[2mwhy:\u001b[0m \u001b[36mhttps://example.org/how-sure\u001b[0m"),
+        "where it's explained, to follow");
     var stateful = Colour.paint(STATEFUL);
     assertTrue(stateful.startsWith("\u001b[1;31mdoes not follow\u001b[0m spec"), stateful);
     assertTrue(
