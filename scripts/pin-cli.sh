@@ -88,8 +88,9 @@ fi
   printf '%s' "$now" | sed '/^$/d; s/^/    "/; s/$/",/; $ s/,$//'
   printf '  ]\n}\n'
 } > "$out/pin.json"
-# The CI files the docs show install the command at the pinned commit.
-for file in sample-frameworks/ci/*; do
+# The CI files the docs show install the command at the pinned commit, and the pages that show
+# them show them so.
+for file in sample-frameworks/ci/* docs/src/content/docs/guides/ci.mdx; do
   sed "s/--rev [0-9a-f]\{40\}/--rev $commit/" "$file" > "$file.pinned" && mv "$file.pinned" "$file"
 done
 echo "pin-cli: $path and the docs' captures at ${commit%"${commit#???????}"} ($date)"
