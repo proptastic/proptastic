@@ -235,9 +235,25 @@ Every setting is an environment variable, `PROPTASTIC_` and its name in capitals
 - **Seed:** `.seed(n)` in code beats the environment (`PROPTASTIC_SEED`). Seeds print and parse as `0x` hex.
 - **Random stream:** keyed on the test's signature or name only, never its class, so mutastic's renamed test copies draw the same inputs.
 
+## The CLI (decided by Brian, 2 Dec 2026)
+
+A property already runs in the build's own tests. The CLI does the jobs a test run can't do on its own: it makes the settings asked for reach the tests, searches for as long as it's given, and pins a counterexample in the code when a person says so. One binary, `proptastic`, serves every edition and ships with Java's 1.0. The contract's `commands`, `options`, `environment`, `exitCodes`, `errors`, `help` and `stores` hold it, and decisions 45 to 56 its rules.
+
+- **Commands:** a command has an exit meaning of its own (decision 45); a variant of its job is an option.
+  - `proptastic run`: the properties through the host's own test runner (decision 47), with `--profile`, `--seed`, `--tries`, `--only`, `--at`, `--replay` (no new tries: `PROPTASTIC_TRIES=0`, decision 50), `--no-shrink` and `--statistics`. Each option that is a setting sets its variable on the host's run; the build's own setting still wins, and the CLI says so (decision 46).
+  - `proptastic fuzz`: a random search for `--for` a while, the corpus first, not coverage-guided, by rounds of the host in 1.0 (decision 53), with `--tries`, `--only`, `--at` and `--progress`. It exits 0 when the time runs out with nothing found, and 130 on Ctrl-C.
+  - `proptastic explain`: everything known of a property, or of one of its outcomes, from the last run; bare, every property (decision 54). It exits 0 whatever it finds.
+  - `proptastic example`: pins a saved failure as `.example(…).via("proptastic: c4f1a2b9e")` (decision 51); `--propose` with `--reason` records it for a person to `--accept`, `--remove` takes one back, `--prune` drops what no longer holds. With `CI` set it doesn't pin or accept (decision 52).
+  - `proptastic corpus`: the inputs kept for each property, never called coverage; `--merge` copies another corpus in, `--prune` keeps a minimal cover (decision 55).
+  - Every command takes `--format`, `--color` and `--edition`.
+- **Saved failure ids:** `c` and 8 hex digits, from the property's id and its choices (decision 49).
+- **Where things are kept** (decision 48): the manifest, events and saved failures in the build directory, disposable; `.proptastic/proposals.yaml` committed; `.proptastic/corpus/` disposable.
+- **Exit codes:** 0 passed or done, 1 a counterexample or a refusal that did nothing, 2 a mistake in the command, a file or the environment, 3 the build or a test that isn't a property failed before any property ran, 4 proptastic went wrong, 130 fuzz stopped with Ctrl-C.
+- **Help and errors** are mutastic's (decision 56): one close name, the line to run, and the code only in a `run-failed` event.
+
 ## Allowed differences
 
-Some rules every edition keeps in its own form: how a test is named, the rerun line, where files go, colour, literals, escapes, draw names, the state's text and equality, `threw`, the step builder, sharing a state across threads, the lock, which types a model's JSON writes as what, regex syntax, what a string's length counts, and how TLC is run. Each is an `each` difference in the contract (E1–E18), and each edition's form is its binding, in the contract's `editions`: Java's is kept, Rust's is pending, Swift's is planned. The differences below are the rest.
+Some rules every edition keeps in its own form: how a test is named, the rerun line, where files go, colour, literals, escapes, draw names, the state's text and equality, `threw`, the step builder, sharing a state across threads, the lock, which types a model's JSON writes as what, regex syntax, what a string's length counts, how TLC is run, and for the CLI the hosts it drives, how it pins an example and how fuzz searches. Each is an `each` difference in the contract (E1–E21), and each edition's form is its binding, in the contract's `editions`: Java's is kept, Rust's is pending, Swift's is planned. The differences below are the rest.
 
 - Java `longs()`: Java has no generic numeric `integers<T>`. (`doubles()` is shared.)
 - Java, in Kotlin: `.with(Line::quantity, d)` from the `proptastic-kotlin` jar, an extension taking Kotlin's `KProperty1`, names a data class's property (decision 44). The same word as the library's `.with`, whose `Line::quantity` is a record's accessor: a Kotlin property reference reaches Java as a lambda that hides its name, so Kotlin names it itself.
