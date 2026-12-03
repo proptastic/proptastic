@@ -27,6 +27,7 @@ final class Fuzz {
   private final Fuzzing.Plan plan;
   private final SplittableRandom random;
   private final Features features = new Features();
+  private final Dictionary dictionary = new Dictionary();
   private final List<TypedChoices> kept = new ArrayList<>();
   private long tries;
   private long valid;
@@ -68,15 +69,23 @@ final class Fuzz {
     // the newer an input, the likelier: what was kept last is where the search last got further
     double skew = random.nextDouble();
     int at = kept.size() - 1 - (int) (kept.size() * skew * skew);
-    return Choices.replay(Mutations.mutated(random, kept.get(at), kept));
+    var mutated = Mutations.mutated(random, kept.get(at), kept);
+    // one in three takes a value the code compared with
+    if (!dictionary.isEmpty() && random.nextInt(3) == 0) {
+      mutated = dictionary.into(random, mutated);
+    }
+    return Choices.replay(mutated);
   }
 
   /** Runs one input; the attempt if it failed, else null, keeping it if it reached anything new. */
   private Runner.@Nullable Attempt run(Choices choices) {
     Probes.clear();
+    Compares.keep(true);
     Fuzzing.running(choices);
     var tried = attempt.apply(choices);
     Fuzzing.running(null);
+    dictionary.add(Compares.numbers(), Compares.texts());
+    Compares.keep(false);
     tries++;
     if (tried.failed()) {
       return tried;
