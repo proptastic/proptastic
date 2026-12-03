@@ -75,6 +75,7 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | a model | `lean("Trading")`, `command("python3", "model.py")` | Any process that speaks the model protocol (decision 33); `spec(…)` for a TLA+ spec (decision 34); `bend(…)` later. Named without a path, found where models go (decision 36); `lean(Path.of("lean"), "desk-model")` names a project. |
 | a TLA+ spec | `forAll(steps).follows(spec("Reserve", state -> Map.of(…), state -> within))` | Its type is `Spec<S>`. The graph TLC dumped, `models/tla/Reserve.dot` (decision 36), or one at a path, `spec("Reserve", Path.of("reserve.dot"), …)`, with a `last` history variable, which proptastic's `Followed` tool (Java: `io.proptastic.tla.Followed`) adds to a spec written without it (decision 34). Every action must come up; a state outside the constants left the model, counted, not failed. |
 | an outcome the draws can't reach | `.unreachable("breach", "why")` | Every outcome the model names must come up, or a pass fails; this excuses one, printed with the pass, and fails if it comes up after all. |
+| a health check that's fine | `.tolerate("filter", "why")` | The run's first 100 random draws are checked: `filter`, more than 3 in 4 tries discarded or values a filter drew rejected; `large`, more than 1 in 4 draws over 10,000 choices; both fail the run. `slow`, drawing them took over a second, only warns. Tolerated, a check isn't made (decision 46). |
 | steps on threads | `forAll(steps).threads(2).check()` | The same `Steps`, run on n threads sharing one state. Each try draws every thread's steps and runs them on every schedule with at most 2 preemptions, fewest first; only one thread runs at a time, switching at points proptastic sees (decision 39). Names confirmed by Brian (2 Dec). |
 | what a step saw | `record(account.withdraw(amount))` inside a step | On threads, the steps one at a time must give the same values, in some order that keeps real time (linearizability). A static call, so steps stay `void`. Anywhere else it does nothing. |
 | a lock proptastic schedules | `lock("account")` | A lock for the state (Java: a `ReentrantLock`): taking it is a point where another thread may run; a thread asking for it while another holds it waits, and a deadlock is named. Plain off a schedule. No conditions yet. |
@@ -239,19 +240,19 @@ Every setting is an environment variable, `PROPTASTIC_` and its name in capitals
 
 ## The CLI (decided by Brian, 2 Dec 2026)
 
-A property already runs in the build's own tests. The CLI does the jobs a test run can't do on its own: it makes the settings asked for reach the tests, searches for as long as it's given, and pins a counterexample in the code when a person says so. One binary, `proptastic`, serves every edition and ships with Java's 1.0. The contract's `commands`, `options`, `environment`, `exitCodes`, `errors`, `help` and `stores` hold it, and decisions 46 to 57 its rules.
+A property already runs in the build's own tests. The CLI does the jobs a test run can't do on its own: it makes the settings asked for reach the tests, searches for as long as it's given, and pins a counterexample in the code when a person says so. One binary, `proptastic`, serves every edition and ships with Java's 1.0. The contract's `commands`, `options`, `environment`, `exitCodes`, `errors`, `help` and `stores` hold it, and decisions 47 to 58 its rules.
 
-- **Commands:** a command has an exit meaning of its own (decision 46); a variant of its job is an option.
-  - `proptastic run`: the properties through the host's own test runner (decision 48), with `--profile`, `--seed`, `--tries`, `--only`, `--at`, `--replay` (no new tries: `PROPTASTIC_TRIES=0`, decision 51), `--no-shrink` and `--statistics`. Each option that is a setting sets its variable on the host's run; the build's own setting still wins, and the CLI says so (decision 47).
-  - `proptastic fuzz`: a random search for `--for` a while, the corpus first, not coverage-guided, by rounds of the host in 1.0 (decision 54), with `--tries`, `--only`, `--at` and `--progress`. It exits 0 when the time runs out with nothing found, and 130 on Ctrl-C.
-  - `proptastic explain`: everything known of a property, or of one of its outcomes, from the last run; bare, every property (decision 55). It exits 0 whatever it finds.
-  - `proptastic example`: pins a saved failure as `.example(…).via("proptastic: c4f1a2b9e")` (decision 52); `--propose` with `--reason` records it for a person to `--accept`, `--remove` takes one back, `--prune` drops what no longer holds. With `CI` set it doesn't pin or accept (decision 53).
-  - `proptastic corpus`: the inputs kept for each property, never called coverage; `--merge` copies another corpus in, `--prune` keeps a minimal cover (decision 56).
+- **Commands:** a command has an exit meaning of its own (decision 47); a variant of its job is an option.
+  - `proptastic run`: the properties through the host's own test runner (decision 49), with `--profile`, `--seed`, `--tries`, `--only`, `--at`, `--replay` (no new tries: `PROPTASTIC_TRIES=0`, decision 52), `--no-shrink` and `--statistics`. Each option that is a setting sets its variable on the host's run; the build's own setting still wins, and the CLI says so (decision 48).
+  - `proptastic fuzz`: a random search for `--for` a while, the corpus first, not coverage-guided, by rounds of the host in 1.0 (decision 55), with `--tries`, `--only`, `--at` and `--progress`. It exits 0 when the time runs out with nothing found, and 130 on Ctrl-C.
+  - `proptastic explain`: everything known of a property, or of one of its outcomes, from the last run; bare, every property (decision 56). It exits 0 whatever it finds.
+  - `proptastic example`: pins a saved failure as `.example(…).via("proptastic: c4f1a2b9e")` (decision 53); `--propose` with `--reason` records it for a person to `--accept`, `--remove` takes one back, `--prune` drops what no longer holds. With `CI` set it doesn't pin or accept (decision 54).
+  - `proptastic corpus`: the inputs kept for each property, never called coverage; `--merge` copies another corpus in, `--prune` keeps a minimal cover (decision 57).
   - Every command takes `--format`, `--color` and `--edition`.
-- **Saved failure ids:** `c` and 8 hex digits, from the property's id and its choices (decision 50).
-- **Where things are kept** (decision 49): the manifest, events and saved failures in the build directory, disposable; `.proptastic/proposals.yaml` committed; `.proptastic/corpus/` disposable.
+- **Saved failure ids:** `c` and 8 hex digits, from the property's id and its choices (decision 51).
+- **Where things are kept** (decision 50): the manifest, events and saved failures in the build directory, disposable; `.proptastic/proposals.yaml` committed; `.proptastic/corpus/` disposable.
 - **Exit codes:** 0 passed or done, 1 a counterexample or a refusal that did nothing, 2 a mistake in the command, a file or the environment, 3 the build or a test that isn't a property failed before any property ran, 4 proptastic went wrong, 130 fuzz stopped with Ctrl-C.
-- **Help and errors** are mutastic's (decision 57): one close name, the line to run, and the code only in a `run-failed` event.
+- **Help and errors** are mutastic's (decision 58): one close name, the line to run, and the code only in a `run-failed` event.
 
 ## Allowed differences
 

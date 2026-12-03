@@ -92,7 +92,9 @@ public abstract class Domain<T> {
         source -> {
           for (int i = 0; i < Source.FILTER_ATTEMPTS; i++) {
             T value = drawFrom(source);
-            if (keep.test(value)) {
+            boolean kept = keep.test(value);
+            Runner.filtered(kept);
+            if (kept) {
               return value;
             }
           }

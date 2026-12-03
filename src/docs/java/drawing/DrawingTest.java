@@ -410,7 +410,11 @@ class DrawingTest {
   /** The values {@code domain} draws in {@value #TRIES} tries from {@code seed}. */
   private static <T> List<T> draws(Domain<T> domain, long seed) {
     var drawn = new ArrayList<T>();
-    forAll(domain).tries(TRIES).seed(seed).check(drawn::add);
+    forAll(domain)
+        .tries(TRIES)
+        .seed(seed)
+        .tolerate("filter", "this measures what a domain draws, a strict filter's among them")
+        .check(drawn::add);
     assertEquals(TRIES, drawn.size());
     return drawn;
   }
