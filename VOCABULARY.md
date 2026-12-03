@@ -55,7 +55,7 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | custom domain, named | `domain(source -> …)` with `source.draw(domain)` | The handle's type is `Source` (Brian, 24 Nov; not `Draws`). e.g. Rust `domain(\|d\| Trade { quantity: d.draw(1..=1_000_000), … })`. Docs lead with this in Rust and Swift, where field names sit beside their domains. Both forms exist in every edition. |
 | dependent values | `.flatMap(v -> domain)` | Only when one value decides another's domain, e.g. a size then a list of that size. |
 | by type | `any(T.class)` / `any::<T>()` / `any(T.self)` | Rust/Swift: `Arbitrary` trait/protocol behind it. Java: records, enums, and sealed types as a `oneOf` of what they permit. |
-| a component's own domain | `any(Trade.class).with(Trade::quantity, d)` | Named by the accessor, so it compiles and refactors. Reaches its record however deep. A component the type never holds is refused. |
+| a component's own domain | `any(Trade.class).with(Trade::quantity, d)` | Named by the accessor, so it compiles and refactors. Reaches its record however deep. A component the type never holds is refused. Kotlin: a data class's property, `.with(Line::quantity, d)`, from `proptastic-kotlin` (decision 44). |
 | integers | `integers()` | Java adds `longs()` (allowed difference). Rust `integers::<i64>()`, Swift `integers(Int64.self)`. |
 | others | `doubles()`, `booleans()`, `strings()` | Unbounded `doubles()` draws `NaN` and the infinities one try in 16; `.finite()` or any bound leaves them out. |
 | collections | `lists(d)`, `sets(d)`, `maps(k, v)`, `optionals(d)` | Each returns the language's native type. |
@@ -238,6 +238,7 @@ Every setting is an environment variable, `PROPTASTIC_` and its name in capitals
 Some rules every edition keeps in its own form: how a test is named, the rerun line, where files go, colour, literals, escapes, draw names, the state's text and equality, `threw`, the step builder, sharing a state across threads, the lock, which types a model's JSON writes as what, and regex syntax. Each is an `each` difference in the contract (E1–E16), and each edition's form is its binding, in the contract's `editions`: Java's is kept, Rust's is pending, Swift's is planned. The differences below are the rest.
 
 - Java `longs()`: Java has no generic numeric `integers<T>`. (`doubles()` is shared.)
+- Java, in Kotlin: `.with(Line::quantity, d)` from the `proptastic-kotlin` jar, an extension taking Kotlin's `KProperty1`, names a data class's property (decision 44). The same word as the library's `.with`, whose `Line::quantity` is a record's accessor: a Kotlin property reference reaches Java as a lambda that hides its name, so Kotlin names it itself.
 - Rust tuples for several draws, several-draw examples, and two size bounds (`of_size((at_least(1), at_most(50)))`): Rust has no variadics or overloads.
 - Rust `integers::<i32>()` turbofish: Rust can't default a function's type parameter.
 - Rust `IntoDomain`, `SourceForm`: helper traits for range/tuple domains and pin lines.

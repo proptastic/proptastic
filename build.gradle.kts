@@ -137,11 +137,16 @@ spotless {
         endWithNewline()
     }
     kotlinGradle {
-        target("*.gradle.kts", "sample/*.gradle.kts", "sample-frameworks/*/*.gradle.kts")
+        target(
+            "*.gradle.kts",
+            "kotlin/*.gradle.kts",
+            "sample/*.gradle.kts",
+            "sample-frameworks/*/*.gradle.kts",
+        )
         ktlint()
     }
     kotlin {
-        target("src/kotlinTest/**/*.kt", "sample-frameworks/*/src/**/*.kt")
+        target("src/kotlinTest/**/*.kt", "kotlin/src/**/*.kt", "sample-frameworks/*/src/**/*.kt")
         ktlint()
     }
 }
@@ -229,6 +234,9 @@ val docsTest by tasks.registering(Test::class) {
     inputs.dir("src/docs/java").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("docs.dir", file("docs/src/content/docs").path)
     systemProperty("docs.source", file("src/docs/java").path)
+    // proptastic-kotlin's tests, where the Kotlin snippets live.
+    systemProperty("docs.kotlin", file("kotlin/src/test/kotlin").path)
+    inputs.dir("kotlin/src/test/kotlin").withPathSensitivity(PathSensitivity.RELATIVE)
     // The TLA+ specs and the Lean model the guides show, the graphs and the verdicts TLC found.
     inputs
         .files(fileTree("models") { exclude("lean/.lake/**") })

@@ -64,6 +64,27 @@ final class Kotlin {
     }
   }
 
+  /**
+   * The component method a data class's property is drawn by, {@code component2} for its second:
+   * Kotlin writes a class's backing fields in the order its properties are declared, the primary
+   * constructor's first, so the property's field is at its component's place, of its type.
+   */
+  static Optional<String> componentOf(Class<?> type, String property) {
+    var components = data(type).map(Data::components).orElse(List.of());
+    var fields =
+        Arrays.stream(type.getDeclaredFields())
+            .filter(field -> !Modifier.isStatic(field.getModifiers()))
+            .toList();
+    for (int place = 0; place < Math.min(components.size(), fields.size()); place++) {
+      var field = fields.get(place);
+      var component = components.get(place);
+      if (field.getName().equals(property) && field.getType() == component.getReturnType()) {
+        return Optional.of(component.getName());
+      }
+    }
+    return Optional.empty();
+  }
+
   private static boolean compiledByKotlin(Class<?> type) {
     return Arrays.stream(type.getAnnotations())
         .anyMatch(annotation -> annotation.annotationType().getName().equals(METADATA));
