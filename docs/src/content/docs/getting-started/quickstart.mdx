@@ -58,8 +58,8 @@ class SortTest {
 
   @Test
   void sortKeepsSize() {
-    var anyList = lists(integers());
-    forAll(anyList).check(xs -> assertEquals(xs.size(), Sort.sort(xs).size()));
+    var ints = lists(integers());
+    forAll(ints).check(xs -> assertEquals(xs.size(), Sort.sort(xs).size()));
   }
 }
 ```
@@ -85,8 +85,8 @@ class SortTest {
 
   @Test
   void sortKeepsSize() {
-    var anyList = lists(integers());
-    forAll(anyList).check(xs -> assertThat(Sort.sort(xs)).hasSize(xs.size()));
+    var ints = lists(integers());
+    forAll(ints).check(xs -> assertThat(Sort.sort(xs)).hasSize(xs.size()));
   }
 }
 ```
@@ -94,7 +94,7 @@ class SortTest {
 </TabItem>
 </Tabs>
 
-`lists(integers())` says which inputs to try: lists of integers, here `anyList`. `.check(…)` says
+`lists(integers())` says which inputs to try: lists of integers, named `ints`. `.check(…)` says
 what must hold for every one of them: sorting a list keeps its size. The property is a plain JUnit `@Test`,
 and the lambda's parameter, `xs`, is the name a failure gives the input. Assert as your tests
 already do: the AssertJ tabs show each step with AssertJ, which the project has as a [test
@@ -217,8 +217,8 @@ Paste the `pin it` line after `forAll(…)`:
 ```java title="src/test/java/SortTest.java" ins={5}
 @Test
 void sortKeepsSize() {
-  var anyList = lists(integers());
-  forAll(anyList)
+  var ints = lists(integers());
+  forAll(ints)
       .example(List.of(0, 0)) // the input proptastic found
       .check(xs -> assertEquals(xs.size(), Sort.sort(xs).size()));
 }
@@ -231,8 +231,8 @@ void sortKeepsSize() {
 ```java title="src/test/java/SortTest.java" ins={5}
 @Test
 void sortKeepsSize() {
-  var anyList = lists(integers());
-  forAll(anyList)
+  var ints = lists(integers());
+  forAll(ints)
       .example(List.of(0, 0)) // the input proptastic found
       .check(xs -> assertThat(Sort.sort(xs)).hasSize(xs.size()));
 }

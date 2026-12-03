@@ -12,8 +12,8 @@ import org.junit.jupiter.api.Test;
 class SortTest {
   @Test
   void sortKeepsSize() {
-    var anyList = lists(integers());
-    forAll(anyList).check(xs -> assertEquals(xs.size(), sort(xs).size()));
+    var ints = lists(integers());
+    forAll(ints).check(xs -> assertEquals(xs.size(), sort(xs).size()));
   }
 
   /** A sort with a bug: a set drops repeated values. */

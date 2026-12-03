@@ -18,8 +18,8 @@ class SortTest {
 
   @Test
   void sortKeepsSize() {
-    var anyList = lists(integers());
-    forAll(anyList).check(xs -> assertThat(Sort.sort(xs)).hasSize(xs.size()));
+    var ints = lists(integers());
+    forAll(ints).check(xs -> assertThat(Sort.sort(xs)).hasSize(xs.size()));
   }
 }
 // end snippet
