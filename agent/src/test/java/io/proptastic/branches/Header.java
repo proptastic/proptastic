@@ -30,4 +30,11 @@ public final class Header {
       throw new IllegalStateException("a header that says FUZZ breaks the reader");
     }
   }
+
+  /** Breaks on one name: a string a search finds only by trying what the code compared with. */
+  public static void named(String name) {
+    if (name.equals("proptastic")) {
+      throw new IllegalStateException("the name proptastic breaks the reader");
+    }
+  }
 }

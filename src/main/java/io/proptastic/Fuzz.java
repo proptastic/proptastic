@@ -80,7 +80,10 @@ final class Fuzz {
   /** Runs one input; the attempt if it failed, else null, keeping it if it reached anything new. */
   private Runner.@Nullable Attempt run(Choices choices) {
     Probes.clear();
+    Compares.keep(true);
     var tried = attempt.apply(choices);
+    dictionary.add(Compares.numbers(), Compares.texts());
+    Compares.keep(false);
     tries++;
     if (tried.failed()) {
       return tried;
