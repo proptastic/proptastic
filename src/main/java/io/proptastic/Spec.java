@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -47,6 +48,7 @@ public final class Spec<S> {
 
   private final String name;
   private final String version;
+  private final Invariants invariants;
   private final Function<S, Map<String, ?>> projection;
   private final Predicate<S> within;
   private final Map<String, Map<String, Object>> states = new HashMap<>();
@@ -60,9 +62,10 @@ public final class Spec<S> {
   private record Edge(String from, String to, String label) {}
 
   private Spec(
-      String name, String version, Function<S, Map<String, ?>> projection, Predicate<S> within) {
+      String name, Path graph, Function<S, Map<String, ?>> projection, Predicate<S> within) {
     this.name = name;
-    this.version = version;
+    this.version = ModelVersion.tla(name, graph);
+    this.invariants = Invariants.beside(name, graph);
     this.projection = projection;
     this.within = within;
   }
@@ -78,7 +81,7 @@ public final class Spec<S> {
               .formatted(name, graph),
           e);
     }
-    var spec = new Spec<>(name, ModelVersion.tla(name, graph), projection, within);
+    var spec = new Spec<>(name, graph, projection, within);
     lines.forEach(spec::line);
     if (spec.states.values().stream().anyMatch(state -> !state.containsKey("last"))) {
       throw new IllegalArgumentException(
@@ -218,11 +221,52 @@ public final class Spec<S> {
       if (allowed.isEmpty() && unchanged(state)) {
         return; // the spec has no such step here, and the code did nothing
       }
-      throw new NotAllowed(
+      throw notAllowed(state, steps, allowed, last);
+    }
+
+    /**
+     * The failure: what the spec allowed, what the code did and what differs, said now; which
+     * invariants the code's state keeps, said only if the failure is shown.
+     */
+    private NotAllowed notAllowed(
+        S state, List<Step> steps, Set<String> allowed, List<@Nullable Object> last) {
+      var reached = projected(state);
+      var detail =
+          "  allowed %s\n  did     %s"
+                  .formatted(said(allowed, reached.keySet()), variables(reached))
+              + differs(allowed, reached);
+      return new NotAllowed(
           name,
           named() + " (TLA+)",
-          "  allowed %s\n  did     %s".formatted(said(allowed, state), variables(projected(state))),
+          () -> detail + kept(reached, last),
           new Trace(steps, Trace.stateOf(state), false));
+    }
+
+    /**
+     * {@code differs reserved 15 → 30 · status[B] rejected → approved}: what the code's state has
+     * that the nearest state the spec allowed doesn't; with none allowed, {@code changed}, from the
+     * state before the step.
+     */
+    private String differs(Set<String> allowed, Map<String, ?> did) {
+      var label = allowed.isEmpty() ? "changed" : "differs";
+      return (allowed.isEmpty() ? at : allowed)
+          .stream()
+              .map(spec -> Differences.between(shown(state(spec), did.keySet()), did))
+              .filter(found -> !found.isEmpty())
+              .min(Comparator.comparingInt(List::size))
+              .map(found -> "\n  " + label + " " + String.join(" · ", found))
+              .orElse("");
+    }
+
+    /**
+     * Which of the invariants the spec's config names the code's state keeps and breaks, by TLC:
+     * run only for the failure that's shown, as the message is read.
+     */
+    private String kept(Map<String, ?> did, List<@Nullable Object> last) {
+      var variables = states.values().iterator().next().keySet();
+      return invariants.of(did, variables, last).stream()
+          .map(line -> "\n" + line)
+          .collect(Collectors.joining());
     }
 
     /** The run took {@code action} to {@code did}: the edges it reached, and where it is now. */
@@ -252,11 +296,10 @@ public final class Spec<S> {
     }
 
     /** The states the spec allowed, as the code's state is shown: its projected variables. */
-    private String said(Set<String> allowed, S state) {
+    private String said(Set<String> allowed, Set<String> keys) {
       if (allowed.isEmpty()) {
         return "nothing: the spec has no such step here";
       }
-      var keys = projected(state).keySet();
       return allowed.stream()
           .map(spec -> variables(shown(state(spec), keys)))
           .collect(Collectors.joining(" or "));
@@ -351,7 +394,8 @@ public final class Spec<S> {
         .collect(Collectors.joining(", "));
   }
 
-  private static String plainly(@Nullable Object value) {
+  /** {@code {A=approved, B=new}}: a compared value, for people. */
+  static String plainly(@Nullable Object value) {
     if (value instanceof Map<?, ?> map) {
       return map.entrySet().stream()
           .map(entry -> entry.getKey() + "=" + plainly(entry.getValue()))

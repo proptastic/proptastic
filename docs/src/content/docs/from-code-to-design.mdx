@@ -449,6 +449,8 @@ does not follow spec Reserve 1 (TLA+)
 step 2 is not one spec Reserve allows: reserve("B")
   allowed position = 80, reserved = 15, status = {A=approved, B=rejected, C=new}
   did     position = 80, reserved = 30, status = {A=approved, B=approved, C=new}
+  differs reserved 15 → 30 · status[B] rejected → approved
+  keeps   invariants Within, Accounted
 
 theInheritedDeskDoesntFollowTheDesign failed after 6 tries (seed 0x5eed)
   shrunk steps:

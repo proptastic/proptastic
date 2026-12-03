@@ -94,7 +94,7 @@ final class ModelVersion {
   }
 
   /** The module and, depth first, each it extends that's in the same directory. */
-  private static Set<Path> modules(Path directory, String name, Set<Path> found) {
+  static Set<Path> modules(Path directory, String name, Set<Path> found) {
     var module = directory.resolve(name + ".tla");
     if (!Files.exists(module) || !found.add(module)) {
       return found;
