@@ -14,3 +14,8 @@ project(":proptastic-kotlin").projectDir = file("kotlin")
 // its own as it needs JDK 24 or later in the test JVM (decision 65).
 include("proptastic-agent")
 project(":proptastic-agent").projectDir = file("agent")
+
+// Fuzz's worker: a JVM on the project's test class path that searches its properties for the CLI,
+// over a line protocol (decision 70).
+include("proptastic-fuzz")
+project(":proptastic-fuzz").projectDir = file("fuzz")

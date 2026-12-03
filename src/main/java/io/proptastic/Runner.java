@@ -270,18 +270,25 @@ final class Runner {
      */
     private Passed searched(
         Fuzzing.Plan plan, Store store, Optional<Corpus> corpus, List<Corpus.Entry> entries) {
-      var outcome =
-          new Fuzz(this::attempt, plan)
-              .search(entries.stream().map(Corpus.Entry::choices).toList());
+      var seeds = new ArrayList<TypedChoices>(plan.from());
+      entries.forEach(entry -> seeds.add(entry.choices()));
+      var fuzz = new Fuzz(this::attempt, plan);
+      var outcome = fuzz.search(seeds);
       var failed = outcome.failed();
-      Fuzzing.ended(new Fuzzing.Result(outcome.progress(), failed != null));
+      Fuzzing.ended(new Fuzzing.Result(outcome.progress(), false, null, fuzz.kept()));
       if (failed != null) {
         long tried = outcome.progress().tries();
         var how = "failed after %,d tries of a search".formatted(tried);
-        fail(
-            store,
-            corpus,
-            new Found(failed, plan.seed(), how, (int) tried, 0, new LinkedHashMap<>(), false));
+        try {
+          fail(
+              store,
+              corpus,
+              new Found(failed, plan.seed(), how, (int) tried, 0, new LinkedHashMap<>(), false));
+        } finally {
+          // the id the store made, read back from it: the worker names the counterexample by it
+          var saved = store.load(caller.id()).map(Store.Saved::id).orElse(null);
+          Fuzzing.ended(new Fuzzing.Result(outcome.progress(), true, saved, fuzz.kept()));
+        }
       }
       return new Passed(0, 0, null, this);
     }

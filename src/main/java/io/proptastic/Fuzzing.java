@@ -1,6 +1,9 @@
 package io.proptastic;
 
+import io.proptastic.core.Choices;
+import io.proptastic.core.TypedChoices;
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
@@ -20,7 +23,21 @@ public final class Fuzzing {
    * it's going about once a second.
    */
   public record Plan(
-      @Nullable String property, long seed, Duration budget, Consumer<Progress> progress) {}
+      @Nullable String property,
+      long seed,
+      Duration budget,
+      Consumer<Progress> progress,
+      List<TypedChoices> from) {
+    public Plan {
+      from = List.copyOf(from);
+    }
+
+    /** A plan that starts from the property's corpus alone. */
+    public Plan(
+        @Nullable String property, long seed, Duration budget, Consumer<Progress> progress) {
+      this(property, seed, budget, progress, List.of());
+    }
+  }
 
   /**
    * How a search is going: tries run, those no filter or assumption rejected, inputs kept, the
@@ -30,8 +47,35 @@ public final class Fuzzing {
   public record Progress(
       long tries, long valid, int kept, int features, int edgesReached, long edgesLoaded) {}
 
-  /** How a search ended: its last progress, and whether it found a counterexample. */
-  public record Result(Progress progress, boolean found) {}
+  /**
+   * How a search ended: its last progress, whether it found a counterexample, and the id the store
+   * saved it under, when it was saved.
+   */
+  public record Result(
+      Progress progress, boolean found, @Nullable String counterexample, List<TypedChoices> kept) {
+    public Result {
+      kept = List.copyOf(kept);
+    }
+  }
+
+  /** The input a search is running, and since when, for a watchdog to name one that hangs. */
+  public record Running(TypedChoices drawn, long sinceNanos) {}
+
+  private static volatile @Nullable Choices running;
+  private static volatile long runningSince;
+
+  /** The input running now, its choices drawn so far, if a search is running one. */
+  public static Optional<Running> running() {
+    var choices = running;
+    return choices == null
+        ? Optional.empty()
+        : Optional.of(new Running(choices.drawn(), runningSince));
+  }
+
+  static void running(@Nullable Choices choices) {
+    runningSince = System.nanoTime();
+    running = choices;
+  }
 
   private static volatile @Nullable Plan armed;
   private static volatile @Nullable Result last;
@@ -42,6 +86,11 @@ public final class Fuzzing {
     last = null;
     stopping = false;
     armed = plan;
+  }
+
+  /** Takes back a plan whose property didn't run, so no other property takes it. */
+  public static void disarm() {
+    armed = null;
   }
 
   /** Ends the running search early, as Ctrl-C does: it ends as if its time were up. */
