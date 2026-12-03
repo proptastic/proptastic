@@ -3,6 +3,7 @@ package io.proptastic;
 import io.proptastic.core.Bug;
 import io.proptastic.core.Caller;
 import io.proptastic.core.Choices;
+import io.proptastic.core.Colour;
 import io.proptastic.core.Corpus;
 import io.proptastic.core.Events;
 import io.proptastic.core.Host;
@@ -66,6 +67,7 @@ final class Runner {
       int tries,
       OptionalLong seed,
       Optional<String> id,
+      boolean everyValue,
       Serializable check,
       Body body) {}
 
@@ -161,6 +163,17 @@ final class Runner {
       String shape,
       String fingerprint) {
 
+    /** Every value the draws can take, for {@code .everyValue()}; refused if there are too many. */
+    private List<TypedChoices> every() {
+      return Exhaustive.every(this::draw, Exhaustive.MOST)
+          .orElseThrow(
+              () ->
+                  new IllegalArgumentException(
+                      ("%s: .everyValue() runs every value, but its draws have more than %,d:"
+                              + " bound them, or draw them at random")
+                          .formatted(caller.name(), Exhaustive.MOST)));
+    }
+
     /** The property as events name it: {@code ShowcaseTest#sortKeepsSize}. */
     String property() {
       return caller.type().getSimpleName() + "#" + caller.name();
@@ -180,7 +193,7 @@ final class Runner {
       corpus.ifPresent(found -> found.describe(key, fingerprint, shape));
       var entries = corpus.map(Corpus::entries).orElse(List.of());
       matrix(entries);
-      var tries = new Tries(this, entries, random);
+      var tries = new Tries(this, entries, random, spec.everyValue() ? every() : null);
       tries.run(store, corpus, seed);
       covered(tries, store, corpus, seed);
       passed(tries, seed);
@@ -229,7 +242,8 @@ final class Runner {
      */
     private void covered(Tries tries, Store store, Optional<Corpus> corpus, long seed) {
       int most = tries.limit * Coverage.MORE;
-      var verdict = Coverage.judge(tries.required, tries.counts, tries.tried - 1);
+      var verdict =
+          Coverage.judge(tries.required, tries.counts, tries.tried - 1, tries.every != null);
       while (verdict.unsure()
           && verdict.tooRare().isEmpty()
           && tries.limit < most
@@ -267,6 +281,9 @@ final class Runner {
 
     private void passed(Tries tries, long seed) {
       int ran = tries.tried - 1;
+      if (tries.every != null) {
+        System.out.println(Colour.painted(Exhaustive.passed(caller.name(), ran, tries.discarded)));
+      }
       log(tries.ranOut ? "budget" : "passed", ran, "-", tries);
       Events.write(settings.dir(), caller.id(), passedEvent(tries, seed, ran));
       if (tries.ranOut) {
@@ -743,22 +760,36 @@ final class Runner {
     /** Where the last try came from, as the measuring log says: corpus:<entry> or random. */
     String by = "random";
 
-    Tries(Run run, List<Corpus.Entry> entries, SplittableRandom random) {
+    /** Every value the draws can take, run once each in place of random tries, if they're few. */
+    final @Nullable List<TypedChoices> every;
+
+    /** How many of {@link #every} have run. */
+    int ofEvery;
+
+    Tries(
+        Run run,
+        List<Corpus.Entry> entries,
+        SplittableRandom random,
+        @Nullable List<TypedChoices> every) {
       this.run = run;
       this.entries = entries;
       this.random = random;
+      this.every = every;
       var settings = run.settings();
       this.stale =
           (int) entries.stream().filter(entry -> entry.staleUnder(run.fingerprint())).count();
       // in the pr profile every entry runs, then the random tries; else entries count among them
-      this.limit = settings.corpusCounts() ? settings.tries() : entries.size() + settings.tries();
+      this.limit =
+          every != null
+              ? entries.size() + every.size()
+              : settings.corpusCounts() ? settings.tries() : entries.size() + settings.tries();
       this.deadline =
           settings.budget().map(budget -> run.started() + budget.toNanos()).orElse(Long.MAX_VALUE);
     }
 
     /** Every try, until one fails, which throws, or the limit or the budget is reached. */
     void run(Store store, Optional<Corpus> corpus, long seed) {
-      while (tried <= limit) {
+      while (tried <= limit && !everyRan()) {
         if (System.nanoTime() - deadline > 0) {
           ranOut = true;
           return;
@@ -784,6 +815,11 @@ final class Runner {
       }
     }
 
+    /** Whether every value of a small domain has run, the entries before them. */
+    private boolean everyRan() {
+      return every != null && next >= entries.size() && ofEvery >= every.size();
+    }
+
     /** The next try: a corpus entry while there are any, then a random input. */
     private Attempt next(Map<String, Boolean> labels) {
       LABELS.set(labels);
@@ -795,6 +831,10 @@ final class Runner {
           replayed.add(entry.choices());
           fromCorpus++;
           return run.attempt(Choices.replay(entry.choices()), null);
+        }
+        if (every != null) {
+          by = "every";
+          return run.attempt(Choices.replay(every.get(ofEvery++)), replayed);
         }
         by = "random";
         return run.attempt(Choices.random(random.split()), replayed);

@@ -34,6 +34,15 @@ final class Coverage {
 
   /** Each label asked for, judged on its count in {@code tries}. */
   static Verdict judge(Map<String, Double> required, Map<String, Integer> counts, int tries) {
+    return judge(required, counts, tries, false);
+  }
+
+  /**
+   * As {@link #judge(Map, Map, int)}, but {@code exact} when the tries were every value the draws
+   * can take: a share below what was asked is then too rare, as nothing was sampled.
+   */
+  static Verdict judge(
+      Map<String, Double> required, Map<String, Integer> counts, int tries, boolean exact) {
     var tooRare = new ArrayList<String>();
     boolean unsure = false;
     for (var asked : required.entrySet()) {
@@ -42,7 +51,7 @@ final class Coverage {
       if (tries == 0 || (double) held / tries >= share) {
         continue;
       }
-      if (upper(held, tries) < share) {
+      if (exact || upper(held, tries) < share) {
         tooRare.add(asked.getKey());
       } else {
         unsure = true;
