@@ -124,7 +124,7 @@ export default defineConfig({
         },
         {
           label: 'Help',
-          items: ['help/glossary'],
+          items: ['help/troubleshooting', 'help/faq', 'help/glossary'],
         },
         'editions',
         'further-reading',
