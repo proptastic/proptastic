@@ -15,6 +15,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -39,6 +40,11 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * <p>VOCABULARY.md stays the readable spec: it must name every word and type the contract has, in
  * each edition's casing, so the two can't drift apart.
+ *
+ * <p>The CLI's section is checked for what the Java edition can see of it: each command's options
+ * are declared, each option's variables are the library's settings or the CLI's own, each exit and
+ * error code has one meaning, and the stores are where the library keeps them. The CLI itself, in
+ * proptastic-rs, checks the rest against the same file.
  */
 class ContractTest {
   private static final String EDITION = "java";
@@ -49,6 +55,9 @@ class ContractTest {
   private static final Set<String> STATUSES = Set.of("kept", "pending", "planned");
   private static final Pattern ITEM = Pattern.compile("(?<kind>word|type|package):(?<name>.+)");
   private static final List<String> PACKAGES = List.of("io.proptastic", "io.proptastic.bounds");
+  private static final Pattern OPTION = Pattern.compile("--[a-z]+(?<word>-[a-z]+)*");
+  private static final Set<String> OPTION_KINDS = Set.of("flag", "value", "repeated");
+  private static final Set<String> WHO_ELSE = Set.of("library", "mutastic");
 
   @Test
   void theContractIsWellFormed() {
@@ -181,6 +190,120 @@ class ContractTest {
     elsewhere.removeAll(registered("type", true));
     publicTypes.retainAll(elsewhere);
     assertThat(publicTypes).as("types another edition's difference registers").isEmpty();
+  }
+
+  @Test
+  void eachCommandTakesDeclaredOptionsAndEachOptionHasACommand() {
+    var commands = words(CONTRACT.get("commands"), "name");
+    assertThat(commands).as("command names").doesNotHaveDuplicates();
+    var options = words(CONTRACT.get("options"), "name");
+    assertThat(options).as("option names").doesNotHaveDuplicates();
+    var taken = new TreeSet<String>();
+    for (var command : CONTRACT.get("commands").values()) {
+      var name = text(command.get("name"));
+      assertThat(text(command.get("synopsis"))).startsWith("proptastic " + name + " ");
+      assertThat(strings(command.get("options"))).as("%s's options", name).doesNotHaveDuplicates();
+      taken.addAll(strings(command.get("options")));
+    }
+    assertThat(options).as("options some command takes").containsExactlyInAnyOrderElementsOf(taken);
+    for (var option : CONTRACT.get("options").values()) {
+      var name = text(option.get("name"));
+      assertThat(name).as("an option's name").matches(OPTION);
+      var kind = text(option.get("kind"));
+      assertThat(OPTION_KINDS).as("%s's kind", name).contains(kind);
+      assertThat(option.has("value"))
+          .as("%s names its value unless it's a flag", name)
+          .isEqualTo(!kind.equals("flag"));
+    }
+  }
+
+  @Test
+  void anOptionsVariablesAreTheLibrarysSettingsOrTheClis() {
+    var settings =
+        Stream.of(io.proptastic.core.Setting.values()).map(setting -> setting.env()).toList();
+    var cli = words(CONTRACT.get("environment"), "variable");
+    assertThat(cli).as("the CLI's variables").doesNotHaveDuplicates();
+    assertThat(cli)
+        .as("the CLI's variables aren't the library's settings, which settings lists")
+        .doesNotContainAnyElementsOf(settings);
+    for (var option : CONTRACT.get("options").values()) {
+      var name = text(option.get("name"));
+      if (option.has("sets")) {
+        var variable = text(option.get("sets")).replaceFirst("=.*", "");
+        assertThat(settings).as("the setting %s sets", name).contains(variable);
+      }
+      var read = option.has("environment") ? strings(option.get("environment")) : List.<String>of();
+      for (var variable : read) {
+        assertThat(settings.contains(variable) || cli.contains(variable))
+            .as("%s's variable %s is a setting or the CLI's", name, variable)
+            .isTrue();
+      }
+    }
+  }
+
+  @Test
+  void everyExitIsAnExitCodeAndEachErrorHasOne() {
+    var exits = new TreeSet<String>();
+    CONTRACT.get("exitCodes").propertyNames().forEach(exits::add);
+    var used = new TreeSet<String>();
+    for (var command : CONTRACT.get("commands").values()) {
+      command.get("exits").propertyNames().forEach(used::add);
+    }
+    assertThat(used).as("the commands' exits").isEqualTo(exits);
+    assertThat(words(CONTRACT.get("errors"), "code")).as("error codes").doesNotHaveDuplicates();
+    for (var error : CONTRACT.get("errors").values()) {
+      assertThat(exits).as("%s's exit", text(error.get("code"))).contains(text(error.get("exit")));
+    }
+  }
+
+  @Test
+  void helpsPatternsAreRegexes() {
+    var top = CONTRACT.get("help").get("top");
+    var command = CONTRACT.get("help").get("command");
+    var patterns =
+        List.of(
+            top.get("first"),
+            top.get("last"),
+            command.get("first"),
+            command.get("exits"),
+            command.get("docs"));
+    for (var pattern : patterns) {
+      assertThat(Pattern.compile(text(pattern)).pattern()).startsWith("^");
+    }
+  }
+
+  @Test
+  void theStoresAreWhereTheLibraryKeepsThem() {
+    var who = new TreeSet<>(words(CONTRACT.get("commands"), "name"));
+    who.addAll(WHO_ELSE);
+    var paths = new TreeMap<String, String>();
+    for (var store : CONTRACT.get("stores").values()) {
+      var name = text(store.get("store"));
+      paths.put(name, text(store.get("path")));
+      assertThat(Set.of("committed", "disposable")).contains(text(store.get("kept")));
+      assertThat(who).as("who writes %s", name).containsAll(strings(store.get("writes")));
+      assertThat(who).as("who reads %s", name).containsAll(strings(store.get("reads")));
+    }
+    var dir = Path.of("build");
+    var failure = new io.proptastic.core.Store(dir).file("Class#test()");
+    assertThat(paths.get("manifest")).startsWith(io.proptastic.core.Manifest.FILE + " ");
+    assertThat(paths.get("failures")).startsWith(dir.relativize(failure.getParent()) + "/");
+    assertThat(paths.get("corpus"))
+        .startsWith(io.proptastic.core.Setting.CORPUS.byDefault().replace("`", "") + "/");
+  }
+
+  @Test
+  void vocabularyNamesEveryCommandAndOption() throws IOException {
+    var vocabulary = Files.readString(VOCABULARY, StandardCharsets.UTF_8);
+    var missing = new TreeSet<String>();
+    Stream.concat(
+            words(CONTRACT.get("commands"), "name").stream().map(name -> "proptastic " + name),
+            words(CONTRACT.get("options"), "name").stream())
+        .filter(name -> !quoted(vocabulary, name))
+        .forEach(missing::add);
+    assertThat(missing)
+        .as("the CLI's commands and options VOCABULARY.md doesn't show in `code`: add them there")
+        .isEmpty();
   }
 
   @Test
