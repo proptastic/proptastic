@@ -105,13 +105,14 @@ path is looked for there, in every edition (decision 36).
 
 ## A model's JSON (decision 33)
 
-A model is followed from any edition, so each writes the try's values and reads the answers the same way, pinned as Java writes them:
+A model is followed from any edition, so each writes the try's values and reads the answers the same way. Each edition's `modelJson` binding (E15) says which of its types is which.
 
-- **Numbers:** whole numbers are one type, exact to signed 64 bits, so a model prints every digit; others are 64-bit floating point.
+- **Numbers:** whole numbers are one type, exact at any size, so a model prints every digit and reads every one; others are 64-bit floating point.
 - **Records and structs** are objects of their components; an enum without data is its name.
-- **A sum type** (a sealed interface's records, a Rust enum carrying data) is its variant's own object, untagged.
+- **A sum type** (a sealed interface's records, a Rust enum carrying data) is tagged with its variant: `{"Deposit": {"amount": 5}}`, or `"Close"` for a variant without data. That's the form Lean's derived `ToJson` and serde's default write, so two variants with the same components differ.
 - **An optional value** is its value, or `null`.
-- **Lists, sets and tuples** are arrays, in order.
+- **Lists and tuples** are arrays, in order.
+- **A set** is an array in an order a model mustn't rely on, and an answer that's a set is compared as one: the same members in any order.
 - **A map** is an object, its keys strings: a number in decimal, an enum by name.
 
 ## Bounds (decided by Brian, 24 Nov 2026)
@@ -218,7 +219,7 @@ Every setting is an environment variable, `PROPTASTIC_` and its name in capitals
 
 ## Allowed differences
 
-Some rules every edition keeps in its own form: how a test is named, the rerun line, where files go, colour, literals, escapes, draw names, the state's text and equality, `threw`, the step builder, sharing a state across threads, and the lock. Each is an `each` difference in the contract (E1–E14), and each edition's form is its binding, in the contract's `editions`: Java's is kept, Rust's is pending, Swift's is planned. The differences below are the rest.
+Some rules every edition keeps in its own form: how a test is named, the rerun line, where files go, colour, literals, escapes, draw names, the state's text and equality, `threw`, the step builder, sharing a state across threads, the lock, and which types a model's JSON writes as what. Each is an `each` difference in the contract (E1–E15), and each edition's form is its binding, in the contract's `editions`: Java's is kept, Rust's is pending, Swift's is planned. The differences below are the rest.
 
 - Java `longs()`: Java has no generic numeric `integers<T>`. (`doubles()` is shared.)
 - Rust tuples for several draws, several-draw examples, and two size bounds (`of_size((at_least(1), at_most(50)))`): Rust has no variadics or overloads.

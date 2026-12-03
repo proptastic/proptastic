@@ -4,8 +4,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collection;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
@@ -65,8 +65,8 @@ public final class Events {
     if (value instanceof Number || value instanceof Boolean) {
       return value.toString();
     }
-    if (value instanceof List<?> list) {
-      return array(list);
+    if (value instanceof Collection<?> items) {
+      return array(items);
     }
     if (value instanceof Map<?, ?> map) {
       return object(map);
@@ -108,10 +108,12 @@ public final class Events {
         || point == 0x2029;
   }
 
-  private static String array(List<?> list) {
+  private static String array(Collection<?> items) {
     var out = new StringBuilder("[");
-    for (int i = 0; i < list.size(); i++) {
-      out.append(i == 0 ? "" : ",").append(json(list.get(i)));
+    boolean first = true;
+    for (var item : items) {
+      out.append(first ? "" : ",").append(json(item));
+      first = false;
     }
     return out.append(']').toString();
   }
