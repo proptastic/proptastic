@@ -163,10 +163,10 @@
       "value" : "2.7%"
     }, {
       "label" : "29 February",
-      "value" : "0.5%"
+      "value" : "1.0%"
     }, {
       "label" : "the 29th to the 31st of a month",
-      "value" : "18.5%"
+      "value" : "19.1%"
     }, {
       "label" : "28 December to 4 January",
       "value" : "12.4%"
@@ -186,7 +186,7 @@
       "value" : "21.4%"
     }, {
       "label" : "a month's first or last weekday",
-      "value" : "20.1%"
+      "value" : "19.7%"
     } ]
   }, {
     "code" : "times()",
@@ -211,10 +211,10 @@
       "value" : "0.0%"
     }, {
       "label" : "29 February",
-      "value" : "0.5%"
+      "value" : "1.0%"
     }, {
       "label" : "the 29th to the 31st of a month",
-      "value" : "18.5%"
+      "value" : "19.1%"
     } ]
   }, {
     "code" : "instants()",
@@ -222,7 +222,7 @@
     "shrinks" : "2001-01-01T00:00:00Z",
     "measured" : [ {
       "label" : "before 1970",
-      "value" : "34.6%"
+      "value" : "34.7%"
     }, {
       "label" : "a whole second",
       "value" : "88.5%"
