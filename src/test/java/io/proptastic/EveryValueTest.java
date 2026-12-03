@@ -33,7 +33,10 @@ class EveryValueTest {
   void aBoundedNumberIsEachNumberInItsRange() {
     var seen = new ArrayList<Integer>();
     forAll(integers().atLeast(1).atMost(50)).everyValue().check(seen::add);
-    assertThat(seen).hasSize(50).doesNotHaveDuplicates().allMatch(n -> n >= 1 && n <= 50);
+    assertThat(seen)
+        .hasSize(50)
+        .doesNotHaveDuplicates()
+        .allMatch(number -> number >= 1 && number <= 50);
   }
 
   @Test
