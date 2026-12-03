@@ -395,6 +395,182 @@ type draws only the subtypes that don't hold it again, and a list of it draws a 
 each level. A record that holds itself with no way to stop, `record Loop(Loop next)`, is refused
 with what to change.
 
+## A type from another library
+
+Plenty of codebases still keep dates in Joda-Time, which its own site calls a largely finished
+project, asking users to move to `java.time`
+([Joda-Time](https://www.joda.org/joda-time/)). Amounts with a currency often live in Joda-Money. proptastic has no
+words for either, and needs none. Draw proptastic's own value and `map` it to theirs, and
+everything the domain knows comes with it.
+
+### Joda-Time
+
+`dates()` with `.except(…)` draws business days by construction, and `map` turns each into Joda's
+`LocalDate`:
+
+{/* snippet: joda-dates */}
+```java title="JodaTest.java"
+static Domain<org.joda.time.LocalDate> jodaWeekdays() {
+  return dates()
+      .atLeast(java.time.LocalDate.of(2026, 1, 1))
+      .atMost(java.time.LocalDate.of(2026, 12, 31))
+      .except(SATURDAY, SUNDAY)
+      .map(
+          day ->
+              new org.joda.time.LocalDate(
+                  day.getYear(), day.getMonthValue(), day.getDayOfMonth()));
+}
+```
+
+Here's a desk's settlement code, still on Joda, and the property it should keep:
+
+{/* snippet: joda-settle */}
+```java title="Settlement.java"
+/** The next business day: a day on, and past a Saturday. */
+static LocalDate settle(LocalDate trade) {
+  var next = trade.plusDays(1);
+  if (next.getDayOfWeek() == DateTimeConstants.SATURDAY) {
+    next = next.plusDays(1);
+  }
+  return next;
+}
+```
+
+{/* snippet: joda-settles-on-a-weekday */}
+```java title="JodaTest.java"
+@Test
+void aTradeSettlesOnAWeekday() {
+  forAll(jodaWeekdays())
+      .check(
+          trade ->
+              assertThat(Settlement.settle(trade).getDayOfWeek())
+                  .isLessThanOrEqualTo(DateTimeConstants.FRIDAY));
+}
+```
+
+{/* output: joda.JodaTest#aTradeSettlesOnAWeekday */}
+```text
+Expecting actual:
+  7
+to be less than or equal to:
+  5
+
+aTradeSettlesOnAWeekday failed after 1 try (seed 0x5eed)
+  shrunk counterexample: trade = 2026-01-02
+                 pin it: .seed(0x5eed)  // no source form for this input
+                  rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'JodaTest.aTradeSettlesOnAWeekday'
+```
+
+A Friday's settlement lands on a Sunday. It shrank to Friday 2 January 2026, the first in the
+range, because it was drawn as a `java.time` date: the weekdays-only construction, the calendar
+edges and the shrinking toward the start of the range all carried over. A Joda type has no source form proptastic can write, so the pin is the seed. Drawing Joda's
+milliseconds since 1970 as a `long` instead would lose all of that: no weekends left out, no month
+ends or leap days aimed at, and a failure shrinking to 1 January 1970, the date most code reads as
+"unset". [Dates](/guides/dates/) says what the date domains draw.
+
+### Joda-Money
+
+An amount is a currency and a number of its minor units, so drawing the minor units makes every
+amount valid for its currency, whatever its decimal places: none for the yen, two for the dollar
+and the pound, three for the Bahraini and Kuwaiti dinars.
+
+{/* snippet: joda-money */}
+```java title="JodaTest.java"
+static final CurrencyUnit[] CURRENCIES = {
+  CurrencyUnit.USD,
+  CurrencyUnit.JPY,
+  CurrencyUnit.GBP,
+  CurrencyUnit.of("BHD"),
+  CurrencyUnit.of("KWD")
+};
+
+/** An amount drawn as minor units: always valid for its currency. */
+static Domain<Money> money() {
+  var minorUnits = longs().atLeast(-1_000_000_000).atMost(1_000_000_000);
+  return domain(elements(CURRENCIES), minorUnits, Money::ofMinor);
+}
+```
+
+`domain(…)` draws the currency, then the minor units, then makes the `Money`. A counterexample
+shrinks toward zero in the first currency, `USD 0.00`. The properties money code should keep:
+adding then taking away gives the amount back, a split sums back to the whole, and a rounding with
+a `RoundingMode` keeps the currency's places and lands within half a minor unit:
+
+{/* snippet: joda-money-properties */}
+```java title="JodaTest.java"
+@Test
+void addingThenTakingAwayGivesTheAmountBack() {
+  forAll(money(), longs().atLeast(-1_000_000).atMost(1_000_000))
+      .check(
+          (amount, minor) -> {
+            var other = Money.ofMinor(amount.getCurrencyUnit(), minor);
+
+            assertEquals(amount, amount.plus(other).minus(other));
+          });
+}
+
+@Test
+void aSplitSumsBackToTheWhole() {
+  forAll(money(), integers().atLeast(1).atMost(12))
+      .check(
+          (amount, parts) -> {
+            var share = amount.dividedBy(parts, RoundingMode.DOWN);
+            var others = share.multipliedBy(parts - 1);
+            var last = amount.minus(others);
+
+            assertEquals(amount, others.plus(last));
+            var over = last.minus(share).abs();
+            assertThat(over.getAmountMinorLong()).isLessThan(parts);
+          });
+}
+
+@Test
+void roundingAFeeKeepsTheCurrencysPlaces() {
+  var rates = decimals().atLeast(BigDecimal.ZERO).atMost(BigDecimal.ONE);
+  forAll(money(), rates.places(4))
+      .check(
+          (amount, rate) -> {
+            var fee = amount.multipliedBy(rate, RoundingMode.HALF_EVEN);
+            var places = amount.getCurrencyUnit().getDecimalPlaces();
+
+            assertEquals(places, fee.getAmount().scale());
+            var exact = amount.getAmount().multiply(rate);
+            var off = fee.getAmount().subtract(exact).abs();
+            var halfAMinorUnit = new BigDecimal("0.5").movePointLeft(places);
+            assertThat(off).isLessThanOrEqualTo(halfAMinorUnit);
+          });
+}
+```
+
+A fee of one percent, rounded half-even, is zero for any amount under half a cent's worth:
+
+{/* snippet: joda-money-fee */}
+```java title="JodaTest.java"
+@Test
+void aFeeIsNeverZero() {
+  var onePercent = new BigDecimal("0.01");
+  forAll(money())
+      .check(
+          amount -> {
+            var fee = amount.multipliedBy(onePercent, RoundingMode.HALF_EVEN);
+            assertThat(fee.isZero()).isFalse();
+          });
+}
+```
+
+{/* output: joda.JodaTest#aFeeIsNeverZero */}
+```text
+Expecting value to be false but was true
+
+aFeeIsNeverZero failed after 1 try (seed 0x5eed)
+  shrunk counterexample: amount = USD 0.00
+                 pin it: .seed(0x5eed)  // no source form for this input
+                  rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'JodaTest.aFeeIsNeverZero'
+```
+
+This is the recipe for money with a currency. proptastic doesn't ship a list of currencies: like
+holidays, ISO 4217 changes, and the list your code accepts is yours.
+
 ## Next
 
 [How values are drawn](/concepts/how-values-are-drawn/) says how often each domain draws what, and how to

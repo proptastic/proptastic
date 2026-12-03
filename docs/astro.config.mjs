@@ -91,7 +91,12 @@ export default defineConfig({
             {
               label: 'Writing properties',
               collapsed: true,
-              items: ['guides/domains', 'guides/a-bank-account', 'guides/from-example-tests'],
+              items: [
+                'guides/domains',
+                'guides/dates',
+                'guides/a-bank-account',
+                'guides/from-example-tests',
+              ],
             },
             {
               label: 'Steps and threads',
