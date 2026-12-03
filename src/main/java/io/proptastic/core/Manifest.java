@@ -48,7 +48,8 @@ public final class Manifest {
           "seeded",
           "tries",
           "budget",
-          "profile");
+          "profile",
+          "at");
 
   /** A line this file wrote: its id is the JSON string that opens it. */
   private static final Pattern LINE =

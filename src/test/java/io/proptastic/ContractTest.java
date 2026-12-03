@@ -10,7 +10,9 @@ import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -116,6 +118,34 @@ class ContractTest {
       entry.get("bindings").values().forEach(said -> assertThat(text(said)).isNotBlank());
     }
     assertThat(text(CONTRACT.get("editions").get(EDITION).get("status"))).isEqualTo("kept");
+  }
+
+  @Test
+  void eachSchemaIsTheOneTheContractPins() throws Exception {
+    var schemas = CONTRACT.get("schemas");
+    var ids = new TreeMap<String, String>();
+    for (var name : List.of("events", "manifest")) {
+      var schema = schemas.get(name);
+      var file = Path.of(text(schema.get("file")));
+      var hash =
+          HexFormat.of()
+              .formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file)));
+      assertThat(hash)
+          .as("%s's sha256: a change to the schema changes the contract's pin with it", file)
+          .isEqualTo(text(schema.get("sha256")));
+      ids.put(name, text(schema.get("id")));
+    }
+    assertThat(ids.get("events")).isEqualTo(io.proptastic.core.Events.SCHEMA);
+    assertThat(ids.get("manifest")).isEqualTo(io.proptastic.core.Manifest.SCHEMA);
+    var manifest = SchemasTest.read(SchemasTest.MANIFEST);
+    assertThat(text(manifest.get("properties").get("schema").get("const")))
+        .isEqualTo(io.proptastic.core.Manifest.SCHEMA);
+    assertThat(strings(manifest.get("$defs").get("property").get("required")))
+        .as("the manifest schema requires each of the contract's fields")
+        .isEqualTo(io.proptastic.core.Manifest.FIELDS);
+    var events = SchemasTest.read(SchemasTest.EVENTS);
+    assertThat(text(events.get("$defs").get("schema").get("const")))
+        .isEqualTo(io.proptastic.core.Events.SCHEMA);
   }
 
   @Test

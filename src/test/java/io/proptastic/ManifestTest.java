@@ -74,6 +74,16 @@ class ManifestTest {
   }
 
   @Test
+  void atIsWhereForAllWasCalled() throws Exception {
+    int line = new Throwable().getStackTrace()[0].getLineNumber() + 1;
+    forAll(integers()).seed(0x1).tries(1).check(number -> assertEquals(number, number));
+    var at = manifest().get("properties").get(0).get("at");
+    assertEquals("io/proptastic/ManifestTest.java", at.get("path").asString());
+    // the forAll's line, not the line .check is on
+    assertEquals(line, at.get("line").asInt());
+  }
+
+  @Test
   void runningAgainReplacesThePropertysLine() throws Exception {
     sortsKeepSize();
     forAll(integers()).seed(0x2).check(number -> assertEquals(number, number));
