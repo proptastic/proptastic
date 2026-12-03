@@ -102,6 +102,9 @@
     "draws" : "`false` or `true`",
     "shrinks" : "`false`",
     "measured" : [ {
+      "label" : "`false`",
+      "value" : "49.9%"
+    }, {
       "label" : "`true`",
       "value" : "50.1%"
     } ]
@@ -112,6 +115,9 @@
     "measured" : [ {
       "label" : "`\"buy\"`",
       "value" : "33.2%"
+    }, {
+      "label" : "`\"sell\"`",
+      "value" : "33.3%"
     }, {
       "label" : "`\"hold\"`",
       "value" : "33.5%"
