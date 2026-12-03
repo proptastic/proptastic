@@ -23,8 +23,9 @@ class VersionsTest {
   private static final Pattern COORDINATE =
       Pattern.compile(
           "io\\.proptastic:(?<gradleArtifact>proptastic[\\w-]*):(?<gradleVersion>[\\w.-]+)"
-              + "|<artifactId>(?<mavenArtifact>proptastic[\\w-]*)</artifactId>\\s*"
-              + "<version>(?<mavenVersion>[^<]+)</version>"
+              + "|<groupId>io\\.proptastic</groupId>\\s*"
+              + "<artifactId>(?<mavenArtifact>proptastic[\\w-]*)</artifactId>\\s*"
+              + "<version>(?<mavenVersion>[^<$][^<]*)</version>"
               + "|<proptastic\\.version>(?<mavenProperty>[^<]+)</proptastic\\.version>");
 
   /** A block a page holds to the code, which shows a sample's file as it is. */
@@ -55,15 +56,9 @@ class VersionsTest {
 
   @Test
   void theSamplesAndTheReadmeTypeTheBuildsVersion() throws IOException {
-    var files = new ArrayList<Path>();
-    files.add(root.resolve("README.md"));
-    for (var samples : List.of("sample", "sample-maven", "sample-frameworks")) {
-      files.addAll(files(root.resolve(samples), "build.gradle.kts"));
-      files.addAll(files(root.resolve(samples), "pom.xml"));
-    }
     var others = new ArrayList<String>();
     int seen = 0;
-    for (var file : files) {
+    for (var file : typing()) {
       var coordinate = COORDINATE.matcher(Files.readString(file));
       while (coordinate.find()) {
         var typed =
@@ -73,13 +68,24 @@ class VersionsTest {
                 .findFirst()
                 .orElseThrow();
         seen++;
-        if (!typed.equals(version) && !typed.equals("${proptastic.version}")) {
+        if (!typed.equals(version)) {
           others.add(root.relativize(file) + ": " + coordinate.group());
         }
       }
     }
     assertFalse(seen == 0, "no sample names proptastic's coordinates");
     assertEquals(List.of(), others, "a version other than the build's " + version);
+  }
+
+  /** The files that type the version: the README, and each sample's build. */
+  private List<Path> typing() throws IOException {
+    var files = new ArrayList<Path>();
+    files.add(root.resolve("README.md"));
+    for (var samples : List.of("sample", "sample-maven", "sample-frameworks")) {
+      files.addAll(files(root.resolve(samples), "build.gradle.kts"));
+      files.addAll(files(root.resolve(samples), "pom.xml"));
+    }
+    return files;
   }
 
   /** The files under {@code dir} whose names end with {@code suffix}, but none a build wrote. */
