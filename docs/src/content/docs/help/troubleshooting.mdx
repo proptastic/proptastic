@@ -3,6 +3,8 @@ title: Troubleshooting
 description: What to do when a property doesn't run, doesn't show its counterexample, won't reproduce, or stops before it checks anything, by what you see.
 ---
 
+import CliOutput from '../../../components/CliOutput.astro';
+
 Most of what goes wrong with a property isn't a bug in your code: the build didn't run it, didn't
 show what it printed, or ran it with a setting it never saw. This page is arranged by what you
 see, with what causes it and what to do.
@@ -100,6 +102,34 @@ has each check and `.allow(…)`.
 **A case it must check came up too rarely**, under `require(…)`, or a model's outcome or a spec's
 action never came up at all. [Classify and require](/concepts/classify-and-require/) and
 [Errors](/reference/errors/#an-outcome-that-never-came-up) say what to do.
+
+## The proptastic command, by exit status
+
+The command's exit status says what kind of thing went wrong, and what it prints says which. Each
+error has a code, on [Command errors](/reference/command-errors/), with a command that stops with
+it.
+
+**1: a property has a counterexample,** which is the command working: read the failure, fix the
+code, and [keep the example](/guides/keeping-an-example/). It's also 1 when `example` was refused or
+its pinned line doesn't compile, such as [with `CI` set](/reference/command-errors/#ci-refused).
+
+**2: a mistake in the command, a file or the environment.** An option the command doesn't take, an
+id that names no counterexample, no project where it looked. The message says what it read and the
+command to run instead; [Command errors](/reference/command-errors/#codes) has each.
+
+**3: something failed before any property ran.** The build, or a test that isn't a property,
+failed first, so nothing was checked: run your build's own command to see why
+([`host-failed`](/reference/command-errors/#host-failed)). For `fuzz`, a pinned example or a saved
+counterexample failed before the search began, which a plain run shows first, or an input hung, its
+input written to `fuzz/hang-…` in proptastic's directory.
+
+**4: proptastic itself went wrong.** That's a bug in proptastic, not your tests: please
+[report it](https://github.com/proptastic/proptastic-rs/issues), with what the command printed.
+
+**130: stopped with Ctrl-C.** `run` stops the build. `fuzz` says what it searched and keeps the
+corpus:
+
+<CliOutput name="fuzz/ctrl-c" />
 
 ## Something else
 
