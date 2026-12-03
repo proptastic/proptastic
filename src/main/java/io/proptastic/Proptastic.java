@@ -193,14 +193,14 @@ public final class Proptastic {
 
   /**
    * Counts this try under {@code label} if {@code condition} holds, as {@link #classify} does, and
-   * fails the run when fewer than {@code percent} of its tries hold it: {@code cover(10,
+   * fails the run when fewer than {@code percent} of its tries hold it: {@code require(10,
    * basket.size() >= 20, "a full basket")}. It fails only when the tries make sure the share is
    * lower, and draws more tries, up to 16 times as many, while they don't (decision 45).
    */
-  public static void cover(double percent, boolean condition, String label) {
+  public static void require(double percent, boolean condition, String label) {
     if (!(percent > 0 && percent <= 100)) {
       throw new IllegalArgumentException(
-          "cover() needs a percent above 0 and at most 100, not " + percent);
+          "require() needs a percent above 0 and at most 100, not " + percent);
     }
     classify(condition, label);
     var required = Runner.REQUIRED.get();
@@ -208,7 +208,7 @@ public final class Proptastic {
       var before = required.putIfAbsent(label, percent);
       if (before != null && before != percent) {
         throw new IllegalArgumentException(
-            "cover() asked for \"%s\" at %s%% and at %s%%: one share for each label"
+            "require() asked for \"%s\" at %s%% and at %s%%: one share for each label"
                 .formatted(label, before, percent));
       }
     }
