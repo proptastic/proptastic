@@ -3,7 +3,8 @@ title: Install
 description: Add proptastic to a Gradle or Maven build. It isn't on Maven Central yet, so for now you build it from a clone.
 ---
 
-import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+import { Aside, Code, Tabs, TabItem } from '@astrojs/starlight/components';
+import { release } from '../../components/versions';
 
 proptastic is a library your tests call, so adding it is one test dependency. There's no plugin and
 no runner of its own to set up: your test framework runs the properties, and your build tool
@@ -22,7 +23,7 @@ reports their failures as it reports any other.
 <Aside type="caution" title="Not on Maven Central yet">
 proptastic hasn't had its first release, so no repository has it yet. Until then, build it from a
 clone and install it in your local Maven repository. The coordinates below are the ones that
-build makes today, `io.proptastic:proptastic:0.1.0`, and they may change with the first release.
+build makes today, <code>io.proptastic:proptastic:{release}</code>, and they may change with the first release.
 </Aside>
 
 ```sh
@@ -128,11 +129,13 @@ To assert with AssertJ, as the Quickstart's AssertJ tabs do, add it beside JUnit
 The library is Java and needs no Kotlin. Kotlin's own ways in, such as `.with(…)` naming a data
 class's property, are in a jar of their own, which `just install` installs too:
 
-```kotlin title="build.gradle.kts"
-dependencies {
-    testImplementation("io.proptastic:proptastic-kotlin:0.1.0")
-}
-```
+<Code
+  lang="kotlin"
+  title="build.gradle.kts"
+  code={`dependencies {
+    testImplementation("io.proptastic:proptastic-kotlin:${release}")
+}`}
+/>
 
 It brings the library with it, and Kotlin's standard library, which a Kotlin project has already.
 

@@ -94,7 +94,8 @@ The next four steps run this one test, with `PROPTASTIC_TRIES` saying how many t
 ## Ten tries
 
 ```sh
-PROPTASTIC_TRIES=10 ./gradlew test --tests 'LeapYearTest.calendarFollowsTheModel'
+PROPTASTIC_TRIES=10 ./gradlew test \
+  --tests 'LeapYearTest.calendarFollowsTheModel'
 ```
 
 {/* passes: howsure.LeapYearTest#tenTries */}
@@ -118,7 +119,8 @@ the bound: a failure as common as 26% gets past 10 tries only by bad luck.
 ## A hundred tries
 
 ```sh
-PROPTASTIC_TRIES=100 ./gradlew test --tests 'LeapYearTest.calendarFollowsTheModel'
+PROPTASTIC_TRIES=100 ./gradlew test \
+  --tests 'LeapYearTest.calendarFollowsTheModel'
 ```
 
 {/* passes: howsure.LeapYearTest#aHundredTries */}
@@ -141,7 +143,8 @@ be, and any value the rest of the time. Year 3,000, the far end, is drawn one tr
 ## A thousand tries
 
 ```sh
-PROPTASTIC_TRIES=1000 ./gradlew test --tests 'LeapYearTest.calendarFollowsTheModel'
+PROPTASTIC_TRIES=1000 ./gradlew test \
+  --tests 'LeapYearTest.calendarFollowsTheModel'
 ```
 
 {/* passes: howsure.LeapYearTest#aThousandTries */}
@@ -209,7 +212,8 @@ and that's under 0.3%. A bound says how rare a failure could still be, never tha
 a bug this rare gets past 1,000 tries about half the time. This run was one of those. Run on:
 
 ```sh
-PROPTASTIC_TRIES=10000 ./gradlew test --tests 'LeapYearTest.calendarFollowsTheModel'
+PROPTASTIC_TRIES=10000 ./gradlew test \
+  --tests 'LeapYearTest.calendarFollowsTheModel'
 ```
 
 {/* output: howsure.LeapYearTest#tenThousandTries */}
