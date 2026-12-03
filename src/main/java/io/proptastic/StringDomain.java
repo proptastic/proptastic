@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import io.proptastic.core.Characters;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -24,13 +25,12 @@ public final class StringDomain extends Domain<String> {
           + " !\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~";
 
   /** Control characters, after the printable ones. */
-  private static final int CONTROLS = 33;
+  private static final int CONTROLS = Characters.CONTROLS;
 
   private static final int SURROGATES = 0x800;
 
-  /** Every code point but the surrogates, in order. */
-  static final int CODE_POINTS =
-      ASCII.length() + CONTROLS + (Character.MAX_CODE_POINT + 1 - 128 - SURROGATES);
+  /** Every code point but the surrogates, in order: shrinking knows a character by this bound. */
+  static final int CODE_POINTS = Characters.COUNT;
 
   /** A character's chance of being an edge character, at random. */
   static final double EDGE = 0.25;
