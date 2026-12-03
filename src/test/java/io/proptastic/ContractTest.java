@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.proptastic.core.Choices;
+import io.proptastic.core.Corpus;
 import io.proptastic.core.Store;
 import io.proptastic.core.TypedChoices;
 import java.io.IOException;
@@ -28,6 +29,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -337,6 +339,22 @@ class ContractTest {
           .as(text(golden.get("what")))
           .isEqualTo(text(golden.get("id")));
       assertThat(TypedChoices.parse(choices).text()).as("written as read").isEqualTo(choices);
+    }
+  }
+
+  /**
+   * Each golden corpus entry is named by the corpus's own hash of its choices, and an entry the
+   * corpus adds goes in the file of that name (decision 58), so an upgrade renames none.
+   */
+  @Test
+  void eachGoldenCorpusNameIsTheCorpusHash(@TempDir Path root) {
+    var corpus = Corpus.of(root, "k");
+    for (var golden : COUNTEREXAMPLES.get("corpusNames").get("golden").values()) {
+      var choices = TypedChoices.parse(text(golden.get("choices")));
+      var name = text(golden.get("name"));
+      assertThat(Corpus.hash(choices) + ".txt").as(text(golden.get("what"))).isEqualTo(name);
+      corpus.add(choices, "x", "d");
+      assertThat(corpus.dir().resolve(name)).as("%s, added", name).exists();
     }
   }
 
