@@ -151,5 +151,42 @@
       "label" : "empty",
       "value" : "24.9%"
     } ]
+  }, {
+    "code" : "dates()",
+    "draws" : "a `LocalDate` in 1900-01-01 to 2100-12-31, a calendar edge about one try in five",
+    "shrinks" : "Monday 2001-01-01, or the bound nearest it",
+    "measured" : [ {
+      "label" : "2001-01-01",
+      "value" : "0.0%"
+    }, {
+      "label" : "1900-01-01 or 2100-12-31, the ends",
+      "value" : "2.7%"
+    }, {
+      "label" : "29 February",
+      "value" : "0.5%"
+    }, {
+      "label" : "the 29th to the 31st of a month",
+      "value" : "18.5%"
+    }, {
+      "label" : "28 December to 4 January",
+      "value" : "12.4%"
+    } ]
+  }, {
+    "code" : "dates().except(SATURDAY, SUNDAY)",
+    "draws" : "a weekday in 1900 to 2100, never a weekend, drawn by its index among the weekdays",
+    "shrinks" : "Monday 2001-01-01, the weekday nearest it",
+    "measured" : [ {
+      "label" : "a Saturday or a Sunday",
+      "value" : "0.0%"
+    }, {
+      "label" : "a Monday",
+      "value" : "20.6%"
+    }, {
+      "label" : "a Friday",
+      "value" : "21.4%"
+    }, {
+      "label" : "a month's first or last weekday",
+      "value" : "20.1%"
+    } ]
   } ]
 }

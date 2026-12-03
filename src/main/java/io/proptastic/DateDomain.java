@@ -1,0 +1,225 @@
+package io.proptastic;
+
+import io.proptastic.core.Show;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Calendar dates, {@code LocalDate}s: {@code dates().atLeast(LocalDate.of(2026, 1, 1))
+ * .except(SATURDAY, SUNDAY).except(holidays)}. Unbounded, a date is in 1 January 1900 to 31
+ * December 2100. About one try in five is a calendar edge (decision 80): a leap day, a month end,
+ * the ISO week-year's seam, a quarter end, and after {@code .except} or {@code .on} the days a
+ * business calendar turns on. A counterexample shrinks toward Monday 1 January 2001, or the allowed
+ * day nearest it.
+ *
+ * <p>{@code .except} and {@code .on} are drawn by construction, never by filter (decision 79): the
+ * days they allow are listed once, the first time the domain draws, and each draw picks one by its
+ * index. So no try is discarded, and no shrink lands on a day left out.
+ */
+public final class DateDomain extends Domain<LocalDate> {
+  /** What a counterexample shrinks toward: a Monday, ISO week 2001-W01-1, in no leap year. */
+  static final LocalDate ANCHOR = LocalDate.of(2001, 1, 1);
+
+  /** The window an unbounded date is drawn from: 73,414 days, which every edition can hold. */
+  static final LocalDate EARLIEST = LocalDate.of(1900, 1, 1);
+
+  static final LocalDate LATEST = LocalDate.of(2100, 12, 31);
+
+  /** How often a date is one of its calendar edges: about one try in five. */
+  static final double EDGE_SHARE = 0.2;
+
+  /** The most days a refined domain's range spans, as {@code .exhaustively()} runs at most. */
+  static final long MOST_DAYS = Exhaustive.MOST;
+
+  private final String said;
+  private final @Nullable LocalDate low;
+  private final @Nullable LocalDate high;
+  private final LocalDate min;
+  private final LocalDate max;
+  private final List<Leave> leaving;
+  private volatile @Nullable Drawing drawing;
+
+  /** Days a refinement leaves out, with how its shape shows it. */
+  private record Leave(String shape, Predicate<LocalDate> out) {}
+
+  /** What a draw needs, worked out once: the allowed days and their edge classes. */
+  private record Drawing(AllowedDays days, List<LocalDate[]> edges, Whole offsets, long anchor) {}
+
+  /**
+   * Dates from {@code low} to {@code high}, either the window's end where it isn't said, or, when
+   * the other bound has left the window, a window's length beyond it: {@code
+   * dates().atLeast(LocalDate.of(2200, 1, 1))} still draws.
+   */
+  private DateDomain(
+      String said, @Nullable LocalDate low, @Nullable LocalDate high, List<Leave> leaving) {
+    this.said = said;
+    this.low = low;
+    this.high = high;
+    this.min =
+        low != null ? low : high != null && high.isBefore(EARLIEST) ? past(high, -1) : EARLIEST;
+    this.max = high != null ? high : low != null && low.isAfter(LATEST) ? past(low, 1) : LATEST;
+    this.leaving = List.copyOf(leaving);
+    refuseEmptyOrWide();
+  }
+
+  private void refuseEmptyOrWide() {
+    if (min.isAfter(max)) {
+      throw new IllegalArgumentException(
+          "proptastic: %s has no values, because %s is after %s.\nSwap the bounds, or drop one."
+              .formatted(said, min, max));
+    }
+    if (!leaving.isEmpty() && ChronoUnit.DAYS.between(min, max) + 1 > MOST_DAYS) {
+      throw new IllegalArgumentException(
+          ("proptastic: %s lists the days it draws from, but its range has more than %,d:"
+                  + " bound it within %,d days")
+              .formatted(said, MOST_DAYS, MOST_DAYS));
+    }
+  }
+
+  /** Every date in 1900 to 2100: see {@link Proptastic#dates()}. */
+  static DateDomain all() {
+    return new DateDomain("dates()", null, null, List.of());
+  }
+
+  /** {@code day} or later. */
+  public DateDomain atLeast(LocalDate day) {
+    return new DateDomain(word("atLeast", day), day, high, leaving);
+  }
+
+  /** {@code day} or sooner. */
+  public DateDomain atMost(LocalDate day) {
+    return new DateDomain(word("atMost", day), low, day, leaving);
+  }
+
+  /** Later than {@code day}. */
+  public DateDomain greaterThan(LocalDate day) {
+    return new DateDomain(word("greaterThan", day), day.plusDays(1), high, leaving);
+  }
+
+  /** Sooner than {@code day}. */
+  public DateDomain lessThan(LocalDate day) {
+    return new DateDomain(word("lessThan", day), low, day.minusDays(1), leaving);
+  }
+
+  /** Dates on any day of the week but {@code days}: {@code .except(SATURDAY, SUNDAY)}. */
+  public DateDomain except(DayOfWeek... days) {
+    var out = weekdays(days);
+    return leave("except(" + names(out) + ")", day -> out.contains(day.getDayOfWeek()));
+  }
+
+  /** Dates but {@code days}: a test's own holidays, {@code .except(holidays)}. */
+  public DateDomain except(Collection<LocalDate> days) {
+    var out = Set.copyOf(days);
+    var shape = "except(dates:" + out.size() + ":" + Integer.toHexString(out.hashCode()) + ")";
+    return leave(shape, out::contains);
+  }
+
+  /**
+   * Dates but those {@code leaveOut} holds for: {@code .except(day -> day.getDayOfMonth() == 1)}.
+   */
+  public DateDomain except(Predicate<? super LocalDate> leaveOut) {
+    Objects.requireNonNull(leaveOut);
+    return leave("except(predicate)", leaveOut::test);
+  }
+
+  /** Only dates on {@code days} of the week: {@code .on(SATURDAY, SUNDAY)}. */
+  public DateDomain on(DayOfWeek... days) {
+    var kept = weekdays(days);
+    return leave("on(" + names(kept) + ")", day -> !kept.contains(day.getDayOfWeek()));
+  }
+
+  private DateDomain leave(String shape, Predicate<LocalDate> out) {
+    var more = new ArrayList<>(leaving);
+    more.add(new Leave(shape, out));
+    return new DateDomain(said + "." + shape, low, high, more);
+  }
+
+  private static Set<DayOfWeek> weekdays(DayOfWeek... days) {
+    var set = EnumSet.noneOf(DayOfWeek.class);
+    for (var day : days) {
+      set.add(Objects.requireNonNull(day));
+    }
+    return set;
+  }
+
+  private static String names(Set<DayOfWeek> days) {
+    return days.stream().map(DayOfWeek::name).collect(Collectors.joining(", "));
+  }
+
+  /** {@code dates().atLeast(LocalDate.of(2026, 1, 1))}, as the person wrote it. */
+  private String word(String word, LocalDate day) {
+    return said + "." + word + "(" + Show.source(day).orElseThrow() + ")";
+  }
+
+  /** A window's length past {@code bound}, in {@code direction}, within what a date can be. */
+  private static LocalDate past(LocalDate bound, int direction) {
+    long window = ChronoUnit.DAYS.between(EARLIEST, LATEST);
+    long target = bound.toEpochDay() + direction * window;
+    long clamped =
+        Math.max(LocalDate.MIN.toEpochDay(), Math.min(LocalDate.MAX.toEpochDay(), target));
+    return LocalDate.ofEpochDay(clamped);
+  }
+
+  @Override
+  String shape() {
+    return "dates["
+        + min
+        + ","
+        + max
+        + "]"
+        + leaving.stream().map(leave -> "." + leave.shape()).collect(Collectors.joining());
+  }
+
+  @Override
+  LocalDate drawFrom(Source source) {
+    var drawn = drawing();
+    if (source.edge(EDGE_SHARE)) {
+      var members = drawn.edges().get((int) source.even(drawn.edges().size() - 1L));
+      return members[(int) source.even(members.length - 1L)];
+    }
+    return drawn.days().at(drawn.anchor() + drawn.offsets().evenly(source));
+  }
+
+  /** The allowed days and their edges, worked out the first time the domain draws. */
+  private Drawing drawing() {
+    var known = drawing;
+    if (known == null) {
+      known = worked();
+      drawing = known;
+    }
+    return known;
+  }
+
+  private boolean allowed(LocalDate day) {
+    for (var leave : leaving) {
+      if (leave.out().test(day)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private Drawing worked() {
+    var days =
+        leaving.isEmpty()
+            ? AllowedDays.every(min, max)
+            : AllowedDays.listed(min, max, this::allowed);
+    if (days.count() == 0) {
+      throw new IllegalArgumentException(
+          "proptastic: %s leaves no day to draw between %s and %s".formatted(said, min, max));
+    }
+    long anchor = days.nearest(ANCHOR);
+    var offsets = new Whole(-anchor, days.count() - 1 - anchor);
+    return new Drawing(days, CalendarEdges.of(days, ANCHOR), offsets, anchor);
+  }
+}

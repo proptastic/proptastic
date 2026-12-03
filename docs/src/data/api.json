@@ -57,6 +57,97 @@
           "members": []
         },
         {
+          "name": "DateDomain",
+          "slug": "datedomain",
+          "kind": "class",
+          "signature": "class DateDomain",
+          "summary": "Calendar dates, `LocalDate`s: `dates().atLeast(LocalDate.of(2026, 1, 1)) .except(SATURDAY, SUNDAY).except(holidays)`.",
+          "doc": "Calendar dates, `LocalDate`s: `dates().atLeast(LocalDate.of(2026, 1, 1)) .except(SATURDAY, SUNDAY).except(holidays)`. Unbounded, a date is in 1 January 1900 to 31\n December 2100. About one try in five is a calendar edge (decision 80): a leap day, a month end,\n the ISO week-year's seam, a quarter end, and after `.except` or `.on` the days a\n business calendar turns on. A counterexample shrinks toward Monday 1 January 2001, or the allowed\n day nearest it.\n\n`.except` and `.on` are drawn by construction, never by filter (decision 79): the\n days they allow are listed once, the first time the domain draws, and each draw picks one by its\n index. So no try is discarded, and no shrink lands on a day left out.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "atLeast",
+              "anchor": "atleast",
+              "signature": "DateDomain atLeast(LocalDate day)",
+              "doc": "`day` or later.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "atMost",
+              "anchor": "atmost",
+              "signature": "DateDomain atMost(LocalDate day)",
+              "doc": "`day` or sooner.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "greaterThan",
+              "anchor": "greaterthan",
+              "signature": "DateDomain greaterThan(LocalDate day)",
+              "doc": "Later than `day`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "lessThan",
+              "anchor": "lessthan",
+              "signature": "DateDomain lessThan(LocalDate day)",
+              "doc": "Sooner than `day`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "except",
+              "anchor": "except",
+              "signature": "DateDomain except(DayOfWeek... days)",
+              "doc": "Dates on any day of the week but `days`: `.except(SATURDAY, SUNDAY)`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "except",
+              "anchor": "except-2",
+              "signature": "DateDomain except(Collection<LocalDate> days)",
+              "doc": "Dates but `days`: a test's own holidays, `.except(holidays)`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "except",
+              "anchor": "except-3",
+              "signature": "DateDomain except(Predicate<? super LocalDate> leaveOut)",
+              "doc": "Dates but those `leaveOut` holds for: `.except(day -> day.getDayOfMonth() == 1)`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "on",
+              "anchor": "on",
+              "signature": "DateDomain on(DayOfWeek... days)",
+              "doc": "Only dates on `days` of the week: `.on(SATURDAY, SUNDAY)`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
           "name": "Domain",
           "slug": "domain",
           "kind": "class",
@@ -1062,6 +1153,16 @@
               "anchor": "doubles",
               "signature": "static DoubleDomain doubles()",
               "doc": "Every `double`, `NaN` and the infinities among them; `.finite()` drops those.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "dates",
+              "anchor": "dates",
+              "signature": "static DateDomain dates()",
+              "doc": "Calendar dates, in 1 January 1900 to 31 December 2100 unless bounded, about one try in five a\n calendar edge: `dates().atLeast(LocalDate.of(2026, 1, 1)).except(SATURDAY, SUNDAY)`. A\n counterexample shrinks toward Monday 1 January 2001, or the allowed day nearest it.",
               "params": [],
               "returns": "",
               "throws": []
