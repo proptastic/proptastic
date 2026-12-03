@@ -398,7 +398,7 @@ final class Runner {
       log(tries.ranOut ? "budget" : "passed", ran, "-", tries);
       if (tries.ranOut) {
         System.err.printf(
-            "proptastic: %s passed %d of %d %s before its budget of %s ran out%n",
+            "proptastic: %s passed %,d of %,d %s before its budget of %s ran out%n",
             caller.name(),
             ran,
             tries.limit,
@@ -552,7 +552,7 @@ final class Runner {
       var input = traced ? ((Traced) failure).trace().steps(show()) : input(example.values());
       var via = example.via() == null ? "" : " (via %s)".formatted(Show.quoted(example.via()));
       var header =
-          "%s failed on example %d of %d%s".formatted(caller.name(), number, examples, via);
+          "%s failed on example %,d of %,d%s".formatted(caller.name(), number, examples, via);
       var fact = fact(key(traced, false), input, example.values());
       var report = Report.block(header, List.of(fact), List.of(), Report.width());
       var event = Events.event("property-failed", property(), began());
@@ -581,7 +581,7 @@ final class Runner {
       var report = report(found, outcome, shown);
       Events.write(settings.dir(), caller.id(), failedEvent(found, outcome, shown, report));
       var verdict =
-          "a property failed after %d %s · seed %s"
+          "a property failed after %,d %s · seed %s"
               .formatted(found.tried(), found.tried() == 1 ? "try" : "tries", hex);
       throw PropertyFailure.of(
           Objects.requireNonNull(last.failure()),
@@ -672,7 +672,7 @@ final class Runner {
       var hex = Settings.hex(found.seed());
       var header =
           outcome.flaky()
-              ? "%s failed on try %d, then passed when that input ran again (seed %s)"
+              ? "%s failed on try %,d, then passed when that input ran again (seed %s)"
                   .formatted(caller.name(), found.tried(), hex)
               : "%s %s (seed %s)".formatted(caller.name(), found.how(), hex);
       var noSourceForm =
@@ -1087,7 +1087,7 @@ final class Runner {
     }
 
     private void failed(Store store, Optional<Corpus> corpus, Attempt attempt, long seed) {
-      var how = "failed after %d %s".formatted(tried, tried == 1 ? "try" : "tries");
+      var how = "failed after %,d %s".formatted(tried, tried == 1 ? "try" : "tries");
       run.log("failed", tried, by, this);
       run.fail(store, corpus, new Found(attempt, seed, how, tried, discarded, counts, entry()));
     }

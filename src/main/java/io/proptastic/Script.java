@@ -135,7 +135,7 @@ final class Script<S> {
       if (known.name().equals(named.name())) {
         if (known.domains().size() != named.arguments().size()) {
           throw new IllegalArgumentException(
-              "step \"%s\" takes %d arguments, and the example gives %d"
+              "step \"%s\" takes %,d arguments, and the example gives %,d"
                   .formatted(named.name(), known.domains().size(), named.arguments().size()));
         }
         return new Drawn(kind, named.arguments());

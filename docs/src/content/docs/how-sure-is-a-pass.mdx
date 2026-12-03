@@ -217,7 +217,7 @@ PROPTASTIC_TRIES=10000 ./gradlew test --tests 'LeapYearTest.calendarFollowsTheMo
 does not follow model Calendar.isLeap (command)
 model Calendar.isLeap said true, code said false (outcome leap)
 
-calendarFollowsTheModel failed after 1441 tries (seed 0x5eed)
+calendarFollowsTheModel failed after 1,441 tries (seed 0x5eed)
   shrunk counterexample: year = 1200
                  pin it: .example(1200)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LeapYearTest.calendarFollowsTheModel'
@@ -283,7 +283,7 @@ void thisCenturyByRule() {
 
 {/* throws: howsure.LeapYearTest#thisCenturyByRule */}
 ```text
-model Calendar.isLeap's outcome century (a multiple of 100, not of 400) never came up in 1000 tries, so following it said nothing of that case: widen the domains, or say why it can't with .unreachable("century", "…")
+model Calendar.isLeap's outcome century (a multiple of 100, not of 400) never came up in 1,000 tries, so following it said nothing of that case: widen the domains, or say why it can't with .unreachable("century", "…")
 ```
 
 A run that never reached one of the model's cases fails, since it said nothing of that case: here,
@@ -358,7 +358,7 @@ void everyYear() {
 
 {/* passes: howsure.LeapYearTest#everyYear */}
 ```text
-followed model Calendar.isLeap on 3,000 tries (command) · outcomes leap 727 · common 2273
+followed model Calendar.isLeap on 3,000 tries (command) · outcomes leap 727 · common 2,273
 ```
 
 There's no `how sure:` line. Nothing was drawn, so nothing was left to chance and there's no bound

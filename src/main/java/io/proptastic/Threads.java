@@ -39,7 +39,7 @@ final class Threads<S> {
   Threads(Script<S> script, int count) {
     if (count < 1 || count > MOST) {
       throw new IllegalArgumentException(
-          ".threads(n) takes 1 to %d threads: %d".formatted(MOST, count));
+          ".threads(n) takes 1 to %,d threads: %,d".formatted(MOST, count));
     }
     this.script = script;
     this.count = count;
@@ -79,7 +79,7 @@ final class Threads<S> {
   Run pinned(Object... threads) {
     if (threads.length != count) {
       throw new IllegalArgumentException(
-          "an example of steps on %d threads is %d thread(…)s: %d given"
+          "an example of steps on %,d threads is %,d thread(…)s: %,d given"
               .formatted(count, count, threads.length));
     }
     var pinned = new ArrayList<List<Script.Drawn>>();

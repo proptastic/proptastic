@@ -58,7 +58,7 @@ final class Searched {
     }
     var preemptions = bound == 1 ? "preemption" : "preemptions";
     return first
-        ? "every schedule with up to %d %s%s".formatted(bound, preemptions, onRuns)
-        : "up to %d%s".formatted(bound, onRuns);
+        ? "every schedule with up to %,d %s%s".formatted(bound, preemptions, onRuns)
+        : "up to %,d%s".formatted(bound, onRuns);
   }
 }

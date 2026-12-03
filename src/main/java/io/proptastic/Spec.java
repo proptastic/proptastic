@@ -311,12 +311,12 @@ public final class Spec<S> {
         boolean came = taken.containsKey(action);
         if (unreachable.containsKey(action) && came) {
           throw new AssertionError(
-              "spec %s's action %s came up %d times, but .unreachable said: %s"
+              "spec %s's action %s came up %,d times, but .unreachable said: %s"
                   .formatted(name, action, taken.get(action), unreachable.get(action)));
         }
         if (!came && !unreachable.containsKey(action)) {
           throw new AssertionError(
-              ("spec %s's action %s never came up in %d runs, so following it said nothing of"
+              ("spec %s's action %s never came up in %,d runs, so following it said nothing of"
                       + " that step: widen the steps, or say why it can't with"
                       + " .unreachable(\"%s\", \"…\")")
                   .formatted(name, action, runs, action));
@@ -353,10 +353,10 @@ public final class Spec<S> {
                   action ->
                       unreachable.containsKey(action)
                           ? action + " unreachable (" + unreachable.get(action) + ")"
-                          : action + " " + taken.getOrDefault(action, 0))
+                          : action + " " + "%,d".formatted(taken.getOrDefault(action, 0)))
               .collect(Collectors.joining(" · "));
       var claim =
-          "followed %s on %,d runs (TLC: %d states, %d of %d edges reached) · actions %s · left the model %d%%"
+          "followed %s on %,d runs (TLC: %,d states, %,d of %,d edges reached) · actions %s · left the model %d%%"
                   .formatted(named(), runs, states.size(), reached.size(), edges, counted, share)
               + HowSure.told(passed, HowSure.Unit.RUNS);
       return share > 50

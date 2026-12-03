@@ -51,12 +51,12 @@ final class Following {
       boolean came = counts.containsKey(name);
       if (unreachable.containsKey(name) && came) {
         throw new AssertionError(
-            "model %s's outcome %s came up %d times, but .unreachable said: %s"
+            "model %s's outcome %s came up %,d times, but .unreachable said: %s"
                 .formatted(model.name, name, counts.get(name), unreachable.get(name)));
       }
       if (!came && !unreachable.containsKey(name)) {
         throw new AssertionError(
-            ("model %s's outcome %s (%s) never came up in %d tries, so following it said nothing"
+            ("model %s's outcome %s (%s) never came up in %,d tries, so following it said nothing"
                     + " of that case: widen the domains, or say why it can't with"
                     + " .unreachable(\"%s\", \"…\")")
                 .formatted(model.name, name, outcome.about(), tries, name));
@@ -82,7 +82,9 @@ final class Following {
                 outcome ->
                     unreachable.containsKey(outcome.name())
                         ? outcome.name() + " unreachable (" + unreachable.get(outcome.name()) + ")"
-                        : outcome.name() + " " + counts.getOrDefault(outcome.name(), 0))
+                        : outcome.name()
+                            + " "
+                            + "%,d".formatted(counts.getOrDefault(outcome.name(), 0)))
             .collect(Collectors.joining(" · "));
     var claim =
         "followed %s on %,d tries (%s%s) · outcomes %s"
