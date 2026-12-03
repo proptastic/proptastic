@@ -60,7 +60,7 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | by type | `any(T.class)` / `any::<T>()` / `any(T.self)` | Rust/Swift: `Arbitrary` trait/protocol behind it. Java: every primitive, `BigInteger`, the `java.time` types and primitive arrays, records, enums, and sealed types as a `oneOf` of what they permit, in the order the `permits` clause names them (decision 84). |
 | a component's own domain | `any(Trade.class).with(Trade::quantity, d)` | Named by the accessor, so it compiles and refactors. Reaches its record however deep. A component the type never holds is refused. Kotlin: a data class's property, `.with(Line::quantity, d)`, from `proptastic-kotlin` (decision 44). |
 | integers | `integers()` | Java adds `longs()` (allowed difference). Rust `integers::<i64>()`, Swift `integers(Int64.self)`. |
-| others | `doubles()`, `booleans()`, `strings()` | Unbounded `doubles()` draws `NaN` and the infinities one try in 16; `.finite()` or any bound leaves them out. |
+| others | `doubles()`, `floats()`, `booleans()`, `strings()` | Unbounded `doubles()` and `floats()` draw `NaN`, the infinities, `-0.0` and the smallest subnormal one try in 16; `.finite()` or any bound leaves them out. `floats()` draws in its own range, so `Float.MAX_VALUE` is an end. |
 | collections | `lists(d)`, `sets(d)`, `maps(k, v)`, `optionals(d)` | Each returns the language's native type. |
 | pick | `elements(a, b, …)`, `oneOf(d1, d2, …)` | Rust: `elements([..])`, `one_of((d1, d2))`. Each is as likely as the others. |
 | weigh a pick | `oneOf(weighted(3, d1), d2)` | Drawn in proportion to its weight; a part without one weighs 1. A part, not a pair: no separate `frequency`. The first part is still the simplest. |
@@ -196,7 +196,7 @@ Design: `~/Code/mutastic/reports/Proptastic language specific domains.md`. Each 
 - **Where a type lives**, the first that fits: a recipe of existing words; by type only, behind one edition's `any`; a row of the contract's `scalars` table under an existing word (`integers::<u64>()`, `integers(UInt64.self)`); a shared word; an edition's own spelling; a module.
 - **The scalar table**, `scalars` in the contract: `i8` to `i128`, `u8` to `u128`, the platform's width, `f32`, `f64`, a character, big integers and decimals, each with its simplest value, edges, choices and each edition's type or absence. Java lacks unsigned, 128-bit and platform-width integers (J9, use `bigIntegers()` bounded); Swift lacks big integers (S4, use `integers(Int128.self)`).
 - **Wide values** stay in the choice grammar (decision 87): zigzagged as a whole, then written as 64-bit choices, the most significant first, each bounded by the bound's own 64 bits while the ones before equal the bound's. `bigIntegers()` is the `i128` range unless bounded, so Java and Rust draw the same values.
-- **New shared words** (decision 88), planned: `floats()` for 32-bit floats; `bytes()` for byte strings, with `.inBase64()`, `.inHex()` and `.nonCanonical()`; `bigIntegers()`. No `characters()` word: each edition draws its character type by type (E26). No `results()` word.
+- **New shared words** (decision 88): `floats()` for 32-bit floats; planned, `bytes()` for byte strings, with `.inBase64()`, `.inHex()` and `.nonCanonical()`; `bigIntegers()`. No `characters()` word: each edition draws its character type by type (E26). No `results()` word.
 - **A field by name** (E25): Java an accessor reference, Rust a derive attribute, Swift a key path. **Rust draws owned values** only (R7).
 
 ## Failure output (decided by Brian, 24 Nov 2026)

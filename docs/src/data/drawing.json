@@ -51,17 +51,34 @@
     } ]
   }, {
     "code" : "doubles()",
-    "draws" : "any `double`, `NaN` and the infinities among them",
+    "draws" : "any `double`, `NaN`, the infinities, `-0.0` and the smallest subnormal among them",
     "shrinks" : "a whole number, `0.0` if it can",
     "measured" : [ {
       "label" : "`NaN`",
-      "value" : "2.1%"
+      "value" : "1.3%"
     }, {
       "label" : "an infinity",
+      "value" : "2.4%"
+    }, {
+      "label" : "a whole number",
+      "value" : "78.0%"
+    } ]
+  }, {
+    "code" : "floats()",
+    "draws" : "any `float`, `NaN`, the infinities, `-0.0f` and the smallest subnormal among them",
+    "shrinks" : "a whole number, `0.0f` if it can",
+    "measured" : [ {
+      "label" : "`NaN`",
+      "value" : "1.3%"
+    }, {
+      "label" : "an infinity",
+      "value" : "2.4%"
+    }, {
+      "label" : "`Float.MAX_VALUE` or its negative",
       "value" : "4.1%"
     }, {
       "label" : "a whole number",
-      "value" : "76.8%"
+      "value" : "78.0%"
     } ]
   }, {
     "code" : "booleans()",

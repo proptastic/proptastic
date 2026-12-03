@@ -6,7 +6,7 @@ package io.proptastic;
  * refused at once. Size and length bounds are in {@link io.proptastic.bounds.Bounds}.
  */
 public abstract sealed class RangeDomain<T, S extends RangeDomain<T, S>> extends Domain<T>
-    permits IntegerDomain, LongDomain, DoubleDomain {
+    permits IntegerDomain, LongDomain, DoubleDomain, FloatDomain {
   /** How the domain was written so far, {@code integers().atLeast(10)}, for an error to quote. */
   String said;
 

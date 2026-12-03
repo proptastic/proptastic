@@ -351,6 +351,14 @@ public final class Proptastic {
     return new UuidDomain();
   }
 
+  /**
+   * Every {@code float}, by {@code doubles()}'s laws in its own range, {@code NaN}, the infinities,
+   * {@code -0.0f} and the smallest subnormal among them; {@code .finite()} drops those.
+   */
+  public static FloatDomain floats() {
+    return FloatDomain.all();
+  }
+
   /** {@code false}, then {@code true}, each as likely. */
   public static Domain<Boolean> booleans() {
     return Domain.of("booleans", source -> source.flag(0.5));

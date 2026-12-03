@@ -73,6 +73,7 @@ class CatalogueTest {
         integersBounded(),
         longsAnyLong(),
         doublesAnyDouble(),
+        floatsAnyFloat(),
         booleansEither(),
         elementsGiven(),
         stringsAny(),
@@ -146,7 +147,7 @@ class CatalogueTest {
   private static Entry doublesAnyDouble() {
     return new Entry(
         "doubles()",
-        "any `double`, `NaN` and the infinities among them",
+        "any `double`, `NaN`, the infinities, `-0.0` and the smallest subnormal among them",
         "a whole number, `0.0` if it can",
         doubles(),
         List.<Measure<?>>of(
@@ -155,6 +156,23 @@ class CatalogueTest {
             share(
                 "a whole number",
                 (Double number) -> Double.isFinite(number) && number == Math.rint(number))));
+  }
+
+  private static Entry floatsAnyFloat() {
+    return new Entry(
+        "floats()",
+        "any `float`, `NaN`, the infinities, `-0.0f` and the smallest subnormal among them",
+        "a whole number, `0.0f` if it can",
+        floats(),
+        List.<Measure<?>>of(
+            share("`NaN`", (Float number) -> Float.isNaN(number)),
+            share("an infinity", (Float number) -> Float.isInfinite(number)),
+            share(
+                "`Float.MAX_VALUE` or its negative",
+                (Float number) -> Math.abs(number) == Float.MAX_VALUE),
+            share(
+                "a whole number",
+                (Float number) -> Float.isFinite(number) && number == Math.rint(number))));
   }
 
   private static Entry booleansEither() {
