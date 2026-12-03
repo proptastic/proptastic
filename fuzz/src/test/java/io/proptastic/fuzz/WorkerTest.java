@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
@@ -28,8 +29,16 @@ class WorkerTest {
 
   private static final List<Process> STARTED = new ArrayList<>();
 
-  /** Each test's own directory, so no saved counterexample of another test's replays first. */
+  /**
+   * The project a worker runs in, each test's own, so no saved counterexample of another test's
+   * replays first.
+   */
   private static Path dir;
+
+  /** Its proptastic directory, which a clean deletes. */
+  private static Path build() {
+    return dir.resolve("build/proptastic");
+  }
 
   @org.junit.jupiter.api.BeforeEach
   void aFreshDirectory(@org.junit.jupiter.api.io.TempDir Path fresh) {
@@ -40,6 +49,17 @@ class WorkerTest {
   void stopTheWorkers() {
     STARTED.forEach(Process::destroyForcibly);
     STARTED.clear();
+  }
+
+  /** Deletes the proptastic directory, as a build's clean does. */
+  private static void clean() throws IOException {
+    if (Files.exists(build())) {
+      try (var paths = Files.walk(build())) {
+        for (var path : paths.sorted(Comparator.reverseOrder()).toList()) {
+          Files.delete(path);
+        }
+      }
+    }
   }
 
   /** A worker process, and the lines it answers. */
@@ -55,10 +75,13 @@ class WorkerTest {
       command.add("-cp");
       command.add(System.getProperty("java.class.path"));
       command.add("io.proptastic.fuzz.Worker");
-      command.add("--dir=" + dir);
+      command.add("--dir=" + build());
       command.add("--input-limit=500");
       var process =
-          new ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+          new ProcessBuilder(command)
+              .directory(dir.toFile())
+              .redirectError(ProcessBuilder.Redirect.DISCARD)
+              .start();
       return new Worker(
           process,
           new BufferedReader(
@@ -112,7 +135,7 @@ class WorkerTest {
   }
 
   @Test
-  void aSearchThatFindsNothingSaysWhatItSearchedAndKeepsItsInputs() throws Exception {
+  void aSearchThatFindsNothingSaysWhatItSearchedAndKeepsItsInputsThroughAClean() throws Exception {
     var worker = Worker.start();
     worker.next();
     worker.send("FUZZ", id("aHeaderHasCodes"), test("aHeaderHasCodes"), "0x2", "1500");
@@ -127,10 +150,12 @@ class WorkerTest {
     worker.commands().close();
     assertThat(worker.process().waitFor(30, TimeUnit.SECONDS)).isTrue();
     var kept =
-        dir.resolve("fuzz/kept").resolve(id("aHeaderHasCodes").replace("(", "_").replace(")", "_"));
-    try (var files = java.nio.file.Files.list(kept)) {
+        dir.resolve(".proptastic/fuzz")
+            .resolve(id("aHeaderHasCodes").replace("(", "_").replace(")", "_"));
+    try (var files = Files.list(kept)) {
       assertThat(files.count()).isEqualTo(Long.parseLong(entries[1]));
     }
+    clean();
     var next = Worker.start();
     next.next();
     next.send("CORPUS", id("aHeaderHasCodes"));
@@ -138,6 +163,9 @@ class WorkerTest {
     next.send("FUZZ", id("aHeaderHasCodes"), test("aHeaderHasCodes"), "0x2", "500");
     next.next();
     assertThat(next.outcome()).startsWith("SEARCHED\t");
+    next.send("CORPUS", id("aHeaderHasCodes"));
+    var startedFrom = next.next().split("\t", -1);
+    assertThat(Long.parseLong(startedFrom[1])).isGreaterThanOrEqualTo(Long.parseLong(entries[1]));
   }
 
   @Test
@@ -173,7 +201,7 @@ class WorkerTest {
     worker.send("FUZZ", id("aHeaderNeverHangs"), test("aHeaderNeverHangs"), "0x5", "60000");
     assertThat(worker.process().waitFor(60, TimeUnit.SECONDS)).isTrue();
     assertThat(worker.process().exitValue()).isEqualTo(3);
-    try (var hangs = Files.list(dir.resolve("fuzz"))) {
+    try (var hangs = Files.list(build().resolve("fuzz"))) {
       assertThat(hangs.map(Path::getFileName).map(Path::toString))
           .anyMatch(name -> name.startsWith("hang-"));
     }

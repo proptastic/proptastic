@@ -13,17 +13,21 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * The inputs a search kept, in a fuzz-only area, {@code fuzz/kept/<property>/} under the proptastic
- * directory, so the next search of a property starts from them, in this worker or the next
- * (decision 56). Each is a file named by its choices' hash holding {@code choices=} and the
- * choices' text. It isn't the corpus, {@code .proptastic/corpus/}: whether a search's inputs go
- * there is still to decide.
+ * The inputs a search kept, in a fuzz-only area beside the corpus, {@code
+ * .proptastic/fuzz/<property>/} in the project, so the next search of a property starts from them,
+ * in this worker, the next, or the next night's after a clean (decision 56). Each is a file named
+ * by its choices' hash holding {@code choices=} and the choices' text. It isn't the corpus, {@code
+ * .proptastic/corpus/}, which every run replays: a search keeps far more than a run should.
  */
 final class Kept {
+  /** Where a worker keeps them: relative, so in the project the CLI starts it in. */
+  static final Path BY_DEFAULT = Path.of(".proptastic", "fuzz");
+
   private final Path root;
 
-  Kept(Path dir) {
-    this.root = dir.resolve("fuzz").resolve("kept");
+  /** The inputs kept under {@code root}, {@link #BY_DEFAULT} for a worker. */
+  Kept(Path root) {
+    this.root = root;
   }
 
   /** The directory of the property whose manifest id is {@code property}. */

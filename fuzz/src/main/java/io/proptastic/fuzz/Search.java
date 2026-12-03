@@ -2,7 +2,6 @@ package io.proptastic.fuzz;
 
 import io.proptastic.Fuzzing;
 import io.proptastic.core.TypedChoices;
-import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -25,9 +24,9 @@ final class Search {
   private final Map<String, List<TypedChoices>> kept = new ConcurrentHashMap<>();
   private final Map<String, Fuzzing.Progress> last = new ConcurrentHashMap<>();
 
-  Search(Protocol protocol, Path dir) {
+  Search(Protocol protocol, Kept written) {
     this.protocol = protocol;
-    this.written = new Kept(dir);
+    this.written = written;
   }
 
   /** {@code FUZZ <property id> <test> <seed> <millis>}. */

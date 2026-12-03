@@ -22,8 +22,8 @@ import org.jspecify.annotations.Nullable;
  * when stdin closes.
  *
  * <p>Arguments: {@code --dir=<dir>}, where proptastic keeps its files (the library's own default
- * otherwise), and {@code --input-limit=<millis>}, how long one input may run before it's a hang (1
- * second).
+ * otherwise), though what a search keeps goes beside the corpus ({@link Kept}), and {@code
+ * --input-limit=<millis>}, how long one input may run before it's a hang (1 second).
  *
  * <table>
  *   <caption>Protocol 1</caption>
@@ -46,9 +46,9 @@ public final class Worker {
   private final ExecutorService runner = Executors.newSingleThreadExecutor();
   private @Nullable Future<?> running;
 
-  private Worker(Protocol protocol, Path dir) {
+  private Worker(Protocol protocol) {
     this.protocol = protocol;
-    this.search = new Search(protocol, dir);
+    this.search = new Search(protocol, new Kept(Kept.BY_DEFAULT));
   }
 
   public static void main(String[] arguments) throws IOException, InterruptedException {
@@ -67,7 +67,7 @@ public final class Worker {
     // the library's store and corpus, and the watchdog's files, all where the CLI said
     System.setProperty("proptastic.dir", dir);
     Watchdog.start(Path.of(dir), inputLimit(arguments));
-    var worker = new Worker(protocol, Path.of(dir));
+    var worker = new Worker(protocol);
     worker.serve(new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8)));
   }
 

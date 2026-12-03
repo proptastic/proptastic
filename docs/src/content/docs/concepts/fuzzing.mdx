@@ -50,9 +50,11 @@ build in rounds, a fresh seed each, and says it isn't coverage-guided, and why.
 
 ## What a search keeps between searches
 
-The inputs a search keeps go into `fuzz/kept/` in proptastic's directory, and the next search of
-the property starts from them. They aren't added to the [corpus](/concepts/corpus/); a
-counterexample found in rounds is. An input that hung is written to `fuzz/hang-…`, beside them.
+The inputs a search keeps go into `.proptastic/fuzz/`, beside the [corpus](/concepts/corpus/), so
+a clean doesn't lose them, and the next search of the property starts from them. They aren't added
+to the corpus, which every run replays: a search keeps far more inputs than a run should try. A
+counterexample found in rounds is added to it. An input that hung is written to `fuzz/hang-…` in
+proptastic's directory.
 
 Searching the choices a generator makes, rather than bytes, is from
 [Padhye et al., 2019](/further-reading/#padhye-et-al-2019).

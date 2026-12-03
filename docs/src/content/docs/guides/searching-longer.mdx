@@ -49,6 +49,7 @@ each, and its first line says it isn't coverage-guided, and why:
 
 ## What a search keeps
 
-The inputs a worker keeps go into `fuzz/kept/` in proptastic's directory, and the next search of
-the property starts from them; they aren't added to the corpus. Rounds add each counterexample they
-find to the corpus. [`proptastic fuzz`](/reference/fuzz/) has every option.
+The inputs a worker keeps go into `.proptastic/fuzz/`, beside the corpus, and the next search of
+the property starts from them, even after a clean; they aren't added to the corpus. Keep the
+directory between nightly searches, as the [CI examples](/guides/ci/) do, and each night's search
+starts where the last one stopped. Rounds add each counterexample they find to the corpus. [`proptastic fuzz`](/reference/fuzz/) has every option.
