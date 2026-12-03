@@ -271,6 +271,7 @@ Some rules every edition keeps in its own form: how a test is named, the rerun l
 - Java `Points`' calls, for the agent's rewritten code (J5, decision 65): `point`, `monitorEnter`, `monitorExit`, `lock`, `lockInterruptibly`, `tryLock`, `unlock`, `newCondition`, `await`, `awaitUninterruptibly`, `signal`, `signalAll`, `waitOn`, `notifyOn` and `notifyAllOn`, each named for the call it stands in for; a monitor's `wait` and `notify` are `Object`'s own, final, so theirs end in `On`. A person never writes them.
 - Java `Probes.hit(id)`, for code the agent rewrites for coverage (J6, decision 66): each probe's call. A person never writes it.
 - Java `Fuzzing`'s `arm`, `stop`, `result`, `disarm` and `running`, for fuzz's worker (J7, decision 69): it arms a coverage-guided search for a property, which that property's `check` runs in place of its random tries. A person never calls them.
+- Java `Compares`' `icmp`, `lcmp` and `equals`, for code the agent rewrites for coverage (J8, decision 71): each stands in for a comparison, and while a search runs keeps both sides for it to try. A person never calls them.
 - Rust tuples for several draws, several-draw examples, and two size bounds (`of_size((at_least(1), at_most(50)))`): Rust has no variadics or overloads.
 - Rust `integers::<i32>()` turbofish: Rust can't default a function's type parameter.
 - Rust `IntoDomain`, `SourceForm`: helper traits for range/tuple domains and pin lines.

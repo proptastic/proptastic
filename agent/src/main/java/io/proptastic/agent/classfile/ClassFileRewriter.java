@@ -61,7 +61,9 @@ public final class ClassFileRewriter implements Rewriter {
         scope.adds(Scope.Mode.POINTS)
             ? new Body(shape, context)
             : java.lang.classfile.CodeTransform.ACCEPT_ALL;
-    return scope.adds(Scope.Mode.COVERAGE) ? points.andThen(Probed.of(name, code)) : points;
+    return scope.adds(Scope.Mode.COVERAGE)
+        ? points.andThen(new Compared()).andThen(Probed.of(name, code))
+        : points;
   }
 
   private static MethodTransform method(ClassModel type, MethodModel method, Body.Context context) {
