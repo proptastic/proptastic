@@ -1,6 +1,7 @@
 package io.proptastic;
 
 import io.proptastic.core.Show;
+import io.proptastic.serials.Serial;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -136,6 +137,18 @@ public final class DateDomain extends Domain<LocalDate> {
     return leave("on(" + names(kept) + ")", day -> !kept.contains(day.getDayOfWeek()));
   }
 
+  /**
+   * The dates drawn as serial numbers in {@code system}, the spreadsheet's {@code double}s: {@code
+   * dates().inSerials(Serial.EXCEL_1900)}. Each is a date's serial, but also, about as often as one
+   * calendar edge, a serial no real date gives, such as Excel 1900's 0 and fictitious 60, where the
+   * range reaches them (decision 85). An unsaid lower end starts at the system's first day.
+   */
+  public Domain<Double> inSerials(Serial system) {
+    var range = SerialDomain.range(said, new LocalDate[] {min, max}, low != null, system);
+    var dates = range[0].equals(min) ? this : atLeast(range[0]);
+    return new SerialDomain(dates.map(LocalDate::atStartOfDay), system, range, false);
+  }
+
   private DateDomain leave(String shape, Predicate<LocalDate> out) {
     var more = new ArrayList<>(leaving);
     more.add(new Leave(shape, out));
@@ -166,6 +179,11 @@ public final class DateDomain extends Domain<LocalDate> {
     long clamped =
         Math.max(LocalDate.MIN.toEpochDay(), Math.min(LocalDate.MAX.toEpochDay(), target));
     return LocalDate.ofEpochDay(clamped);
+  }
+
+  /** The first and last days it can draw. */
+  LocalDate[] range() {
+    return new LocalDate[] {min, max};
   }
 
   @Override

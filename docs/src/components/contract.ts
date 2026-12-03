@@ -11,6 +11,8 @@ export interface Word {
   concept: string;
   /** `planned`: decided, and in no edition yet (decision 78). */
   status?: string;
+  /** The contract-held module the word is in, such as `serials`; none for a core word. */
+  module?: string;
 }
 
 /** A difference between editions the contract registers, with its reason. */

@@ -1,6 +1,7 @@
 package io.proptastic;
 
 import io.proptastic.core.Show;
+import io.proptastic.serials.Serial;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -102,6 +103,17 @@ public final class DateTimeDomain extends Domain<LocalDateTime> {
     return Domain.of(
         "inZones(" + shape() + "," + zones.shape() + ")",
         source -> ZonedDateTime.ofLocal(drawFrom(source), source.draw(zones), null));
+  }
+
+  /**
+   * The date-times drawn as serial numbers in {@code system}, a day and its fraction: {@code
+   * dateTimes().inSerials(Serial.OLE_AUTOMATION)}. As {@link DateDomain#inSerials}, with times
+   * whose fractions are edges too: 0, 0.5, a millisecond, and under half a millisecond before 1.
+   */
+  public Domain<Double> inSerials(Serial system) {
+    var range = SerialDomain.range(said, dates.range(), low != null, system);
+    var times = range[0].equals(dates.range()[0]) ? this : atLeast(range[0].atStartOfDay());
+    return new SerialDomain(times, system, range, true);
   }
 
   private String word(String word, LocalDateTime time) {

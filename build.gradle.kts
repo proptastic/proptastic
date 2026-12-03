@@ -213,7 +213,7 @@ tasks.test {
 // source set of its own that ships nowhere, writes docs/src/data/api.json, which the site renders.
 // Committed, so the docs build needs no Java; check fails while the copy and the comments
 // disagree, or while a public type or member of the API has no comment. The packages a test is
-// written against: io.proptastic and its bounds, not core's or generate's internals.
+// written against: io.proptastic, its bounds and its serials, not core's or generate's internals.
 val doclet by sourceSets.creating
 dependencies {
     "docletCompileOnly"("org.jspecify:jspecify:1.0.1")
@@ -229,7 +229,12 @@ val writeApiModel by tasks.registering(JavaExec::class) {
     mainClass = "io.proptastic.docs.ApiModel"
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
     val out = layout.buildDirectory.file("docs/api.json")
-    val packages = listOf("src/main/java/io/proptastic", "src/main/java/io/proptastic/bounds").map(::file)
+    val packages =
+        listOf(
+            "src/main/java/io/proptastic",
+            "src/main/java/io/proptastic/bounds",
+            "src/main/java/io/proptastic/serials",
+        ).map(::file)
     inputs.files(packages.map { fileTree(it) { include("*.java") } })
     outputs.file(out)
     argumentProviders.add {
