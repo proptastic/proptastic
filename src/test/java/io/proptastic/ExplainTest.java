@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.proptastic.core.PropertyFailure;
 import org.junit.jupiter.api.Test;
 
-/** After shrinking, a failure names the draws that fail whatever their value (decision 48). */
+/** After shrinking, a failure names the draws that fail whatever their value (decision 60). */
 class ExplainTest {
   private static String failure(Runnable property) {
     return assertThrows(PropertyFailure.class, property::run).getMessage();

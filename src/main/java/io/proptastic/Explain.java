@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.SplittableRandom;
 
 /**
- * Which of a shrunk counterexample's values mattered (decision 48). Each draw in turn is drawn
+ * Which of a shrunk counterexample's values mattered (decision 60). Each draw in turn is drawn
  * afresh, {@value #TRIES} times, the others held as shrinking left them; a draw for which every one
  * of those tries still fails the same way didn't matter, and the failure says so: {@code fails for
  * any: people}. The rest did. A try a filter or an assumption rejects isn't counted, and fewer than

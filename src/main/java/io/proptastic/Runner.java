@@ -166,13 +166,13 @@ final class Runner {
       this(values, input, pin, rerun, List.of());
     }
 
-    /** This, saying which draws fail whatever their value (decision 48). */
+    /** This, saying which draws fail whatever their value (decision 60). */
     Shown explained(List<String> drawsThatDidntMatter) {
       return new Shown(values, input, pin, rerun, List.copyOf(drawsThatDidntMatter));
     }
   }
 
-  /** The fact naming the draws that fail whatever their value (decision 48). */
+  /** The fact naming the draws that fail whatever their value (decision 60). */
   static final String FAILS_FOR_ANY = "fails for any";
 
   private static final String FLAKY =

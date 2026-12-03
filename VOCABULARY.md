@@ -156,7 +156,7 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
 - **Header:** `<test> failed after N tries (seed 0x…)`. No glyph or pill inside a host's message, since the host has already marked the failure. Glyphs and pills belong to `proptastic fuzz`.
 - **Facts, in order:**
   - `shrunk counterexample` (or `counterexample` when shrinking is off, for a pinned example, or flaky);
-  - `fails for any`, when a draw didn't matter (decision 48);
+  - `fails for any`, when a draw didn't matter (decision 60);
   - `pin it`;
   - `failed at` (Rust only);
   - `rerun`, printed only when proptastic knows the host's command, using the environment variable, and the task or command that ran the test, as the edition's `rerun` binding gives it (Java: Gradle's `docsTest`; Maven's Failsafe, `verify -Dit.test=…`);
@@ -171,7 +171,7 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
 - **Escaping:** every edition escapes control, format and bidi characters itself, in values and pin lines in the language's own escape (U+202E is Java `\u202e`, Rust and Swift `\u{202e}`), and in events in JSON's. A language's default printing isn't trusted.
 - **Everyday characters shrink first** (decision 43, Brian, 2 Dec 2026: "definitely prefer simpler characters on a tie"): a counterexample with fewer characters past printable ASCII is simpler, before it has fewer choices, so `length() > 5` shrinks to `"aaaaaa"`, not `"aa𐀀𐀀"`, which Java counts as six too. What a string's length counts is each language's own (E17).
 - **Too rare** (decision 45): a run whose `cover` label is surely rarer than asked fails with no counterexample, as there's no input to shrink: `fullBasketsComeUp covered too little in 1,600 tries (seed 0x5eed)`, then a `too rare:` fact for each such label, `"twenty items or more" in 116 of 1,600 tries (7.25%), needs 10%`, the `rerun` line, a `!` line saying how to draw it more often, and the `classify` table.
-- **Which values mattered** (decision 48): after shrinking, each draw is drawn afresh 20 times, the others held as shrinking left them; one that still fails the same way every time didn't matter, and a `fails for any:` fact after the counterexample names it: `fails for any: bobHas`. A try rejected isn't counted, and fewer than 10 counted say nothing. Not for steps, nor when shrinking is off or found nothing smaller.
+- **Which values mattered** (decision 60): after shrinking, each draw is drawn afresh 20 times, the others held as shrinking left them; one that still fails the same way every time didn't matter, and a `fails for any:` fact after the counterexample names it: `fails for any: bobHas`. A try rejected isn't counted, and fewer than 10 counted say nothing. Not for steps, nor when shrinking is off or found nothing smaller.
 - **Flaky:** a failing input is replayed once before shrinking. If it passes, the report says `counterexample:` with a `! flaky:` line and doesn't shrink.
 - **Rust:** a failing pinned example also prints `failed at` and `saved`.
 - **Mutant runs:** mutastic passes `0x`-hex seeds and `PROPTASTIC_EVENTS=false`, so a mutant's run doesn't overwrite the person's event files.
@@ -241,9 +241,25 @@ Every setting is an environment variable, `PROPTASTIC_` and its name in capitals
 - **Seed:** `.seed(n)` in code beats the environment (`PROPTASTIC_SEED`). Seeds print and parse as `0x` hex.
 - **Random stream:** keyed on the test's signature or name only, never its class, so mutastic's renamed test copies draw the same inputs.
 
+## The CLI (decided by Brian, 2 Dec 2026)
+
+A property already runs in the build's own tests. The CLI does the jobs a test run can't do on its own: it makes the settings asked for reach the tests, searches for as long as it's given, and pins a counterexample in the code when a person says so. One binary, `proptastic`, serves every edition and ships with Java's 1.0. The contract's `commands`, `options`, `environment`, `exitCodes`, `errors`, `help` and `stores` hold it, and decisions 48 to 59 its rules.
+
+- **Commands:** a command has an exit meaning of its own (decision 48); a variant of its job is an option.
+  - `proptastic run`: the properties through the host's own test runner (decision 50), with `--profile`, `--seed`, `--tries`, `--only`, `--at`, `--replay` (no new tries: `PROPTASTIC_TRIES=0`, decision 53), `--no-shrink` and `--statistics`. Each option that is a setting sets its variable on the host's run; the build's own setting still wins, and the CLI says so (decision 49).
+  - `proptastic fuzz`: a random search for `--for` a while, the corpus first, not coverage-guided, by rounds of the host in 1.0 (decision 56), with `--tries`, `--only`, `--at` and `--progress`. It exits 0 when the time runs out with nothing found, and 130 on Ctrl-C.
+  - `proptastic explain`: everything known of a property, or of one of its outcomes, from the last run; bare, every property (decision 57). It exits 0 whatever it finds.
+  - `proptastic example`: pins a saved failure as `.example(…).via("proptastic: c4f1a2b9e")` (decision 54); `--propose` with `--reason` records it for a person to `--accept`, `--remove` takes one back, `--prune` drops what no longer holds. With `CI` set it doesn't pin or accept (decision 55).
+  - `proptastic corpus`: the inputs kept for each property, never called coverage; `--merge` copies another corpus in, `--prune` keeps a minimal cover (decision 58).
+  - Every command takes `--format`, `--color` and `--edition`.
+- **Saved failure ids:** `c` and 8 hex digits, from the property's id and its choices (decision 52).
+- **Where things are kept** (decision 51): the manifest, events and saved failures in the build directory, disposable; `.proptastic/proposals.yaml` committed; `.proptastic/corpus/` disposable.
+- **Exit codes:** 0 passed or done, 1 a counterexample or a refusal that did nothing, 2 a mistake in the command, a file or the environment, 3 the build or a test that isn't a property failed before any property ran, 4 proptastic went wrong, 130 fuzz stopped with Ctrl-C.
+- **Help and errors** are mutastic's (decision 59): one close name, the line to run, and the code only in a `run-failed` event.
+
 ## Allowed differences
 
-Some rules every edition keeps in its own form: how a test is named, the rerun line, where files go, colour, literals, escapes, draw names, the state's text and equality, `threw`, the step builder, sharing a state across threads, the lock, which types a model's JSON writes as what, regex syntax, what a string's length counts, and how TLC is run. Each is an `each` difference in the contract (E1–E18), and each edition's form is its binding, in the contract's `editions`: Java's is kept, Rust's is pending, Swift's is planned. The differences below are the rest.
+Some rules every edition keeps in its own form: how a test is named, the rerun line, where files go, colour, literals, escapes, draw names, the state's text and equality, `threw`, the step builder, sharing a state across threads, the lock, which types a model's JSON writes as what, regex syntax, what a string's length counts, how TLC is run, and for the CLI the hosts it drives, how it pins an example and how fuzz searches. Each is an `each` difference in the contract (E1–E21), and each edition's form is its binding, in the contract's `editions`: Java's is kept, Rust's is pending, Swift's is planned. The differences below are the rest.
 
 - Java `longs()`: Java has no generic numeric `integers<T>`. (`doubles()` is shared.)
 - Java, in Kotlin: `.with(Line::quantity, d)` from the `proptastic-kotlin` jar, an extension taking Kotlin's `KProperty1`, names a data class's property (decision 44). The same word as the library's `.with`, whose `Line::quantity` is a record's accessor: a Kotlin property reference reaches Java as a lambda that hides its name, so Kotlin names it itself.
