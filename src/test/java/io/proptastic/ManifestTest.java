@@ -83,6 +83,13 @@ class ManifestTest {
     assertEquals(line, at.get("line").asInt());
   }
 
+  /** This build's own worker runs this test under {@code test}, which the manifest says. */
+  @Test
+  void taskIsTheHostsTaskThatRanIt() throws Exception {
+    forAll(integers()).seed(0x1).tries(1).check(number -> assertEquals(number, number));
+    assertEquals("test", manifest().get("properties").get(0).get("task").asString());
+  }
+
   @Test
   void runningAgainReplacesThePropertysLine() throws Exception {
     sortsKeepSize();
