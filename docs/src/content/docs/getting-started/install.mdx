@@ -4,7 +4,7 @@ description: Add proptastic to a Gradle or Maven build. It isn't on Maven Centra
 ---
 
 import { Aside, Code, Tabs, TabItem } from '@astrojs/starlight/components';
-import { release } from '../../components/versions';
+import { release } from '../../../components/versions';
 
 proptastic is a library your tests call, so adding it is one test dependency. There's no plugin and
 no runner of its own to set up: your test framework runs the properties, and your build tool
@@ -15,7 +15,7 @@ reports their failures as it reports any other.
 - **JDK 17** or later.
 - **Gradle or Maven.**
 - **A test framework:** JUnit 5, JUnit 4, TestNG, Kotest or Spock, or Kotlin's tests on JUnit 5.
-  [With your test framework](/with-your-test-framework/) shows the setup for each, and how a
+  [With your test framework](/guides/test-frameworks/) shows the setup for each, and how a
   failure looks in it.
 
 ## Build it from a clone
@@ -34,7 +34,7 @@ just install
 
 `just install` builds the jar and puts it in `~/.m2/repository`, with the one library it needs,
 opentest4j, for its failure type, and the [Kotlin](#in-kotlin) jar and the
-[agent](/races-in-plain-code/) beside it. Without `just`, run `sh scripts/install.sh`, which is what the
+[agent](/guides/races-in-plain-code/) beside it. Without `just`, run `sh scripts/install.sh`, which is what the
 recipe runs. The build downloads the JDKs it needs, so all it asks of your machine is a JDK to
 start Gradle with.
 
@@ -141,5 +141,5 @@ It brings the library with it, and Kotlin's standard library, which a Kotlin pro
 
 ## Next
 
-[Quickstart](/quickstart/): write a property, watch it fail, and pin the input it found, in five
+[Quickstart](/getting-started/quickstart/): write a property, watch it fail, and pin the input it found, in five
 minutes.

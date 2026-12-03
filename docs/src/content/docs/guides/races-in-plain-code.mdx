@@ -4,9 +4,9 @@ description: Code written the plain way, with no proptastic in it, raced on two 
 ---
 
 import { Aside, Code } from '@astrojs/starlight/components';
-import { release } from '../../components/versions';
+import { release } from '../../../components/versions';
 
-[Steps on threads](/concurrency/) switch threads between steps and at the `lock(…)`s a test hands
+[Steps on threads](/guides/concurrency/) switch threads between steps and at the `lock(…)`s a test hands
 the code. Code written the plain way has neither: its races sit between a field's read and its
 write, inside a `synchronized` method, behind a lock someone forgot. To find them, proptastic
 needs to switch threads inside the code itself. That's what the agent does.

@@ -4,7 +4,7 @@ description: You inherit code whose tests pass and nobody can vouch for. Back a 
 ---
 
 import { Aside } from '@astrojs/starlight/components';
-import Timeline from '../../components/Timeline.astro';
+import Timeline from '../../../components/Timeline.astro';
 
 You've inherited a trading desk. Its tests pass, it's been in production for a year, and the
 person who wrote it has moved on. Nobody can say whether it's right, only that nothing has gone
@@ -24,7 +24,7 @@ answers the question for the desk, and leaves behind a test that keeps the answe
 | 5. Fix the code, and test it against that design | proptastic |
 | 6. Keep the fix, and check the tests would notice it going | proptastic and mutastic |
 
-It's ["From design to code"](/from-design-to-code/) run backwards: the same desk, the same specs
+It's ["From design to code"](/guides/from-design-to-code/) run backwards: the same desk, the same specs
 and the same numbers, starting from code that exists rather than a design that doesn't.
 
 <Aside title="Every block on this page is checked">
@@ -211,12 +211,12 @@ the claim.
 If the spec doesn't describe the code, whatever TLC says about it is about something else. So
 before asking TLC anything, check the code against the spec.
 
-A [stateful test](/stateful-testing/) draws runs of steps, here `check` and `execute` on orders A,
+A [stateful test](/guides/stateful-testing/) draws runs of steps, here `check` and `execute` on orders A,
 B and C in any order, and takes them on a new desk each run.
-[`.follows(spec(…))`](/follow-a-model/#follow-a-tla-spec) checks, after every step, that what the
+[`.follows(spec(…))`](/guides/follow-a-model/#follow-a-tla-spec) checks, after every step, that what the
 desk did is a step the spec allows from the state before it. It reads the graph of every state TLC
 can reach, which the build has TLC dump for the config of the spec's own name beside it, where
-[models go](/follow-a-model/#where-models-go):
+[models go](/guides/follow-a-model/#where-models-go):
 
 {/* snippet: follows-check-then-execute */}
 ```tlc-cfg title="CheckThenExecute.cfg"
@@ -269,7 +269,7 @@ spec allows. Following a spec checks that code and spec agree, not that either i
 ```text
 followed spec CheckThenExecute 1 on 100 runs (TLC: 67 states, 64 of 87 edges reached) · actions Check 167 · Execute 73 · left the model 0%
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
-       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/how-sure-is-a-pass.mdx
+       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/concepts/how-sure-is-a-pass.mdx
 ```
 
 The line says what was covered: how many of TLC's states and edges the runs reached, and how often
@@ -284,7 +284,7 @@ So the build doesn't check `CheckThenExecute.tla` itself: proptastic writes a mo
 it and adds `last`, with each step recording itself, as in
 `(Check(o) /\ last' = <<"Check", o>>)`. It only records the past, so the spec allows exactly what
 it did, and `CheckThenExecute.tla` stays as it was written. ["Why the spec needs
-`last`"](/follow-a-model/#why-the-spec-needs-last) says more.
+`last`"](/guides/follow-a-model/#why-the-spec-needs-last) says more.
 </Aside>
 
 ## 3. Ask TLC for a breach
@@ -355,9 +355,9 @@ seriously as the code's, not just the spec's. Step 5 watches the Java take it.
 ## 4. Decide what should be true
 
 TLC has said what the desk does. What it *should* do is a decision, and it's the step a
-spec of existing code can't take for you. ["From design to code"](/from-design-to-code/#the-verdicts-at-a-glance)
+spec of existing code can't take for you. ["From design to code"](/guides/from-design-to-code/#the-verdicts-at-a-glance)
 compares six designs for this desk and chooses
-[reserve with leases](/from-design-to-code/#reserve-with-leases): deciding an order takes its 15
+[reserve with leases](/guides/from-design-to-code/#reserve-with-leases): deciding an order takes its 15
 from the room left in the same step, so the next order sees it, and a crashed worker's reservation
 runs out:
 
@@ -383,7 +383,7 @@ Execute(o) ==
 then its 15 are reserved and it's approved, or else it's rejected. An approved order executes: its
 reservation becomes position. `Reserve.tla` also says what the world can do to the desk: a worker
 can die holding a reservation, and time passes until its lease runs out
-([shown in the other guide](/from-design-to-code/#reserve-first)).
+([shown in the other guide](/guides/from-design-to-code/#reserve-first)).
 
 The spec changed before the code did. TLC checks it, with crashes and leases on:
 
@@ -533,7 +533,7 @@ private boolean ranOut(String order) {
 
 The desk has no method for a crash: the spec's `Crash` and `Expire` are what the world does, a
 worker dying and time passing. The test takes them on a
-[`TradingFloor`](/from-design-to-code/#follow-the-spec) around the desk, whose steps `crash` and
+[`TradingFloor`](/guides/from-design-to-code/#follow-the-spec) around the desk, whose steps `crash` and
 `expire` abandon an order and move a test clock past its lease. Its four steps come from
 `Reserve`, an interface of the spec's actions marked `@StepBuilder`, so each is named for its
 action by the compiler, not by a string. The same check against the design, now with all four
@@ -552,7 +552,7 @@ void theDeskFollowsTheSpec() {
 ```text
 followed spec Reserve 1 on 100 runs (TLC: 154 states, 50 of 204 edges reached) · actions Reserve 121 · Execute 18 · Crash 17 · Expire 6 · left the model 0%
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
-       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/how-sure-is-a-pass.mdx
+       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/concepts/how-sure-is-a-pass.mdx
 ```
 
 It passes, and every action of the spec came up: a run fails when one never does, so a pass has
@@ -582,7 +582,7 @@ void theFixKeepsTheRaceOut() {
 ```text
 followed spec Reserve 1 on 101 runs (TLC: 154 states, 47 of 204 edges reached) · actions Reserve 104 · Execute 12 · Crash 17 · Expire 8 · left the model 0%
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
-       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/how-sure-is-a-pass.mdx
+       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/concepts/how-sure-is-a-pass.mdx
 ```
 
 The example is the first of the 101 runs, on every build, whatever the seed: the race that was
@@ -601,7 +601,7 @@ failing.
 
 <Aside title="Where's Lean?">
 "From design to code" also proves the desk's calculation, whether an order fits, with
-[Lean](/from-design-to-code/#2-prove-the-calculation-with-lean). Here the calculation was never
+[Lean](/guides/from-design-to-code/#2-prove-the-calculation-with-lean). Here the calculation was never
 wrong: `position + quantity <= limit` was right every time it ran. The bug was in the order of
 events, which is TLC's question. Add a Lean model when the doubt is about a calculation for every
 number, such as fees, rounding or an aggregation.
@@ -629,12 +629,12 @@ and that the race found stays out.
 None of that makes the desk right everywhere. A step is a whole `synchronized` method, so a race
 *inside* one, between two lines no lock covers, isn't a step any test or spec here can see. The
 tests take one step at a time on one thread: they check the order of steps, not that the locking
-is sound. [Steps on threads](/concurrency/) check the locking too, by stopping a thread between
+is sound. [Steps on threads](/guides/concurrency/) check the locking too, by stopping a thread between
 two lock calls, but only at locks proptastic made: a `synchronized` method like this desk's is
 one step to them as well. The spec was checked with two orders and the tests with three; more orders, other
 quantities or a different limit are a new config for TLC and a new graph for the tests. And
 choosing reserve with leases, and how long a lease should be, are judgements the tools inform but
 don't make.
 
-When inherited code hangs rather than breaking a rule, ["Finding a deadlock"](/finding-a-deadlock/)
+When inherited code hangs rather than breaking a rule, ["Finding a deadlock"](/guides/finding-a-deadlock/)
 runs the same steps on two locks taken in different orders.

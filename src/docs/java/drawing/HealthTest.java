@@ -7,7 +7,7 @@ import io.proptastic.Domain;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** docs/domains.mdx: the health check a strict filter fails. */
+/** docs/guides/domains.mdx: the health check a strict filter fails. */
 class HealthTest {
   static Domain<Integer> roundLotsByFilter() {
     return integers().atLeast(1).atMost(10_000).filter(quantity -> quantity % 100 == 0);

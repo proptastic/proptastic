@@ -216,7 +216,7 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
 
   ```text
     how sure: 0 of 100 tries failed, so under 3% of inputs drawn this way fail it (95% confidence)
-         why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/how-sure-is-a-pass.mdx
+         why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/concepts/how-sure-is-a-pass.mdx
   ```
 
   The address is the docs' guide "How sure is a pass?", on GitHub until the site has a domain.

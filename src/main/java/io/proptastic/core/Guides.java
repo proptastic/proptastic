@@ -21,7 +21,7 @@ public final class Guides {
       "https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/";
 
   /** "How sure is a pass?", which the {@code how sure:} line points to. */
-  public static final String HOW_SURE = DOCS + "how-sure-is-a-pass.mdx";
+  public static final String HOW_SURE = DOCS + "concepts/how-sure-is-a-pass.mdx";
 
   /** The guides this run has pointed to already. */
   private static final Set<String> POINTED = ConcurrentHashMap.newKeySet();

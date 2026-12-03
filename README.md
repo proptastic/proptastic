@@ -80,16 +80,16 @@ later:
 testImplementation("io.proptastic:proptastic:0.1.0")
 ```
 
-[Install](docs/src/content/docs/install.mdx) has Maven, Kotlin and the agent jar.
+[Install](docs/src/content/docs/getting-started/install.mdx) has Maven, Kotlin and the agent jar.
 
 ## Read next
 
-- [Quickstart](docs/src/content/docs/quickstart.mdx): write a property, run it, read its failure, pin it, fix it.
-- [A bank account](docs/src/content/docs/a-bank-account.mdx): the property above, built up in four steps.
+- [Quickstart](docs/src/content/docs/getting-started/quickstart.mdx): write a property, run it, read its failure, pin it, fix it.
+- [A bank account](docs/src/content/docs/guides/a-bank-account.mdx): the property above, built up in four steps.
 - [Patterns](docs/src/content/docs/patterns/index.mdx): round trips, invariants, oracles and the rest, each with a
   property.
-- [Stateful testing](docs/src/content/docs/stateful-testing.mdx), [Concurrency](docs/src/content/docs/concurrency.mdx) and
-  [Follow a model](docs/src/content/docs/follow-a-model.mdx): steps, threads, and checking code against a model.
+- [Stateful testing](docs/src/content/docs/guides/stateful-testing.mdx), [Concurrency](docs/src/content/docs/guides/concurrency.mdx) and
+  [Follow a model](docs/src/content/docs/guides/follow-a-model.mdx): steps, threads, and checking code against a model.
 - [Settings](docs/src/content/docs/reference/settings.mdx): every `PROPTASTIC_*` setting.
 
 The docs are the pages under [docs/](docs/src/content/docs/), which GitHub renders until the site has an address of
