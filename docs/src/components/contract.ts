@@ -1,0 +1,49 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+// The contract every edition's tests hold to, contract/v1.json, read when the site builds, so a
+// page made from it says what the editions check and can't keep a word one has dropped.
+
+/** A word of the vocabulary, as the contract lists it. */
+export interface Word {
+  word: string;
+  on: string;
+  concept: string;
+}
+
+/** A difference between editions the contract registers, with its reason. */
+export interface Difference {
+  id: string;
+  surface: string;
+  summary: string;
+  reason: string;
+  editions?: string[];
+}
+
+/** An edition: its name, how far along it is, and where it lives. */
+export interface Edition {
+  name: string;
+  status: string;
+  repository?: string;
+}
+
+export interface Contract {
+  version: string;
+  editions: Record<string, Edition>;
+  casing: Record<string, string>;
+  words: Word[];
+  types: { type: string; concept: string }[];
+  differences: Difference[];
+}
+
+/** contract/v1.json; the site builds in docs/, one folder below it. */
+export const contract: Contract = JSON.parse(
+  readFileSync(join(process.cwd(), '..', 'contract', 'v1.json'), 'utf8'),
+);
+
+/** A word as an edition writes it: `forAll`, or `for_all` where its casing is snake_case. */
+export function cased(word: string, edition: string): string {
+  return contract.casing[edition] === 'snake_case'
+    ? word.replace(/(?<lower>[a-z0-9])(?<upper>[A-Z])/g, '$<lower>_$<upper>').toLowerCase()
+    : word;
+}

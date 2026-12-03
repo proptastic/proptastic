@@ -1,0 +1,28 @@
+---
+// The editions, from the contract: each one's name, how far along it is, and where it lives.
+import { contract } from './contract';
+
+/** What each status means, in a reader's words. */
+const SAID: Record<string, string> = {
+  kept: 'built, and kept to the contract by its tests',
+  pending: 'being built to the contract, not yet released',
+  planned: 'planned: nothing to install yet',
+};
+---
+
+<table>
+  <thead>
+    <tr><th>Edition</th><th>Where it is</th><th>Repository</th></tr>
+  </thead>
+  <tbody>
+    {
+      Object.values(contract.editions).map((edition) => (
+        <tr>
+          <td>{edition.name}</td>
+          <td>{SAID[edition.status] ?? edition.status}</td>
+          <td>{edition.repository ? <a href={edition.repository}>{edition.repository.replace('https://github.com/', '')}</a> : '—'}</td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>

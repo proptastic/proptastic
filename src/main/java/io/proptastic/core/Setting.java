@@ -80,6 +80,16 @@ public enum Setting {
       "`true` or `false`",
       "`true` in the `nightly` profile, else `false`",
       "Whether each failing input is added to the corpus."),
+  CORPUS_REKEY(
+      "PROPTASTIC_CORPUS_REKEY",
+      Group.FILES,
+      "`true` or `false`",
+      "`false`",
+      "Whether each stale corpus entry, kept under the property's domains as they were, is written"
+          + " again under them as they are now when its choices still decode the same: drawn in"
+          + " order, each under the bound it was found with, none left over, and no filter"
+          + " rejecting it. One that doesn't stays stale. `proptastic corpus --prune` sets it,"
+          + " then drops the entries still stale."),
   MODELS(
       "PROPTASTIC_MODELS",
       Group.FILES,

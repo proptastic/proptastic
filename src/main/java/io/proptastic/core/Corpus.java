@@ -195,6 +195,30 @@ public final class Corpus {
     }
   }
 
+  /**
+   * Writes {@code entry} again under {@code fingerprint}, its input kept: its choices decode the
+   * same under domains that changed in some other way, so it's still the input it was. Returns
+   * whether it was written; a write that fails never fails the test.
+   */
+  public boolean rekey(Entry entry, String fingerprint) {
+    var file = dir.resolve(entry.hash() + ".txt");
+    try {
+      var lines = new ArrayList<>(Files.readAllLines(file, StandardCharsets.UTF_8));
+      lines.removeIf(line -> line.startsWith("domain="));
+      int choices = 0;
+      while (choices < lines.size() && !lines.get(choices).startsWith("choices=")) {
+        choices++;
+      }
+      lines.add(Math.min(choices + 1, lines.size()), "domain=" + fingerprint);
+      var temp = Files.createTempFile(dir, entry.hash(), ".tmp");
+      Files.writeString(temp, String.join("\n", lines) + "\n", StandardCharsets.UTF_8);
+      Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+      return true;
+    } catch (IOException | RuntimeException e) {
+      return false;
+    }
+  }
+
   /** An entry's file: the header, its typed choices, the domains' fingerprint and the input. */
   private static String text(TypedChoices choices, String input, String fingerprint) {
     return HEADER
