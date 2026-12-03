@@ -4,6 +4,7 @@ description: How a seed decides every value a run draws, the order a run checks 
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import CliOutput from '../../../components/CliOutput.astro';
 
 A failure you can't run again is a failure you can't fix. proptastic's runs are random, so each
 run checks inputs the last one didn't, but every random choice comes from a seed, and the seed
@@ -80,6 +81,11 @@ aBasketCostsUnderAThousand failed after 2 tries (seed 0x5eed)
                  pin it: .seed(0x5eed)  // no source form for this input
                   rerun: proptastic run --only='concepts.PinsTest#aBasketCostsUnderAThousand()' --seed=0x5eed
 ```
+
+The command's own `Next:` line, after a failure, is that rerun, and running it runs the property
+alone, its saved counterexample first:
+
+<CliOutput name="run/rerun" />
 
 <Aside type="caution" title="Gradle may run nothing">
 After a failure, Gradle always runs the test task again, so the `rerun:` line works as printed.

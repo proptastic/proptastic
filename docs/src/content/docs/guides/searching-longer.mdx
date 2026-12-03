@@ -1,0 +1,54 @@
+---
+title: Searching longer
+description: Search a property for as long as you give it with proptastic fuzz, what it says when it finds a counterexample and when it doesn't, and how to stop it.
+---
+
+import CliOutput from '../../../components/CliOutput.astro';
+
+A run tries each property a hundred times or so, at random. Some bugs need an input random tries
+almost never draw: a header whose first four bytes are a magic number, an option three levels
+deep. `proptastic fuzz` searches for as long as you give it, starting from the
+[corpus](/concepts/corpus/), and stops at the first counterexample.
+
+Each output here is what the command printed searching a header reader that divides by a version
+byte only the magic bytes `CA FE BA BE` reach.
+
+## A counterexample
+
+<CliOutput name="fuzz/found" />
+
+Where it can start its worker, the search is coverage-guided: proptastic's agent counts the
+branches the code under test reaches, in the properties' own packages unless `--cover` says
+others, and the search keeps and changes the inputs that reach a branch none before them did. So it
+climbs into the code rather than sampling around its entrance. It needs a test JDK of 24 or later,
+and `proptastic-fuzz` and `proptastic-agent` at the project's proptastic version.
+
+What it found is saved and shrunk as any failure is, so the next run replays it, and
+[`proptastic example`](/guides/keeping-an-example/) can pin it.
+
+## Nothing found
+
+<CliOutput name="fuzz/nothing" />
+
+A search that finds nothing says what it searched, and never that the property passed: a count of
+branches reached is over the branches loaded, never a share of code it didn't load.
+
+## Stopping it
+
+Without `--for`, it searches until you stop it. The first Ctrl-C tells the worker to stop, and
+`fuzz` says what it searched; a second ends it at once:
+
+<CliOutput name="fuzz/ctrl-c" />
+
+## On an older JDK: rounds
+
+Where the agent can't run, below JDK 24, `fuzz` runs your build in rounds instead, a fresh seed
+each, and its first line says it isn't coverage-guided, and why:
+
+<CliOutput name="fuzz/rounds" />
+
+## What a search keeps
+
+The inputs a worker keeps go into `fuzz/kept/` in proptastic's directory, and the next search of
+the property starts from them; they aren't added to the corpus. Rounds add each counterexample they
+find to the corpus. [`proptastic fuzz`](/reference/fuzz/) has every option.

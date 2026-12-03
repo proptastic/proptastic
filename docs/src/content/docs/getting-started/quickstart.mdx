@@ -3,6 +3,8 @@ title: Quickstart
 description: Write a property, watch it find the input your example missed, pin that input and fix the code, in five minutes.
 ---
 
+import CliOutput from '../../../components/CliOutput.astro';
+
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 A test that checks one example passes whenever the code is right for that example. This page has
@@ -336,6 +338,19 @@ class Sort {
 
 Run the tests again, and both pass. Keep the example: if a later change brings the bug back, it
 fails on `[0, 0]` first, whatever the random inputs are.
+
+## With the proptastic command
+
+`./gradlew test` runs every test, and a setting such as a new seed doesn't make Gradle run an
+unchanged task again. The `proptastic` command runs your properties through your build all the
+same, only them once it knows which they are, and says what each found. On this project, before
+the fix:
+
+<CliOutput name="run/first" />
+
+Its `Next:` line runs that property alone, from the same seed, and `proptastic example` pins its
+counterexample for you: [Keeping an example](/guides/keeping-an-example/).
+[`proptastic run`](/reference/run/) has every option.
 
 ## Next
 
