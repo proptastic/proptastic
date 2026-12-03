@@ -74,7 +74,9 @@ final class Fuzz {
   /** Runs one input; the attempt if it failed, else null, keeping it if it reached anything new. */
   private Runner.@Nullable Attempt run(Choices choices) {
     Probes.clear();
+    Fuzzing.running(choices);
     var tried = attempt.apply(choices);
+    Fuzzing.running(null);
     tries++;
     if (tried.failed()) {
       return tried;
@@ -84,6 +86,11 @@ final class Fuzz {
       kept.add(tried.drawn());
     }
     return null;
+  }
+
+  /** The inputs kept, in the order they were. */
+  java.util.List<TypedChoices> kept() {
+    return java.util.List.copyOf(kept);
   }
 
   Fuzzing.Progress progress() {

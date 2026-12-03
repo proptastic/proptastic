@@ -36,6 +36,7 @@ class TypedDrawsTest {
           "Exhaustive.java",
           "Explain.java",
           "Fuzz.java",
+          "Fuzzing.java",
           "Mutations.java",
           "Source.java",
           "Targeting.java");
