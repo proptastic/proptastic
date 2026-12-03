@@ -69,6 +69,21 @@ class ExhaustivelyTest {
         .hasMessageContaining("more than 100,000");
   }
 
+  /**
+   * A set a repeated element leaves the same size goes on and on, each sequence longer than the
+   * last: it's refused, quickly, as any domain too large is, and a random pass of many tries makes
+   * no hint, without reading the n² choices counting them would take.
+   */
+  @Test
+  void aDomainThatGoesOnGrowingIsRefusedWithoutCountingIt() {
+    assertThatThrownBy(() -> forAll(sets(integers())).exhaustively().check(set -> {}))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("more than 100,000");
+    var tried = new int[1];
+    forAll(sets(integers())).tries(40_000).seed(0x5eedL).check(set -> tried[0]++);
+    assertThat(tried[0]).isEqualTo(40_000);
+  }
+
   @Test
   void coverIsExactOverEveryValue() {
     var failure =
