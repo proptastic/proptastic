@@ -224,6 +224,9 @@ public final class Show {
         || value instanceof java.math.BigInteger) {
       return Optional.of(value.toString());
     }
+    if (value instanceof java.math.BigDecimal decimal) {
+      return Optional.of(decimal.toPlainString());
+    }
     if (value instanceof Double number) {
       return Optional.of(number.toString());
     }

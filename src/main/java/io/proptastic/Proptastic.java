@@ -335,6 +335,22 @@ public final class Proptastic {
     return new OffsetDomain();
   }
 
+  /**
+   * Exact decimals: a scale up to {@code .places(n)}'s most, 10 unless said, then an unscaled value
+   * in 64 bits. A counterexample shrinks toward fewer places, then toward zero.
+   */
+  public static DecimalDomain decimals() {
+    return DecimalDomain.all();
+  }
+
+  /**
+   * UUIDs of version 4 and 7, valid by construction, the nil and max UUIDs as edges. A
+   * counterexample shrinks toward {@code 00000000-0000-4000-8000-000000000000}.
+   */
+  public static Domain<java.util.UUID> uuids() {
+    return new UuidDomain();
+  }
+
   /** {@code false}, then {@code true}, each as likely. */
   public static Domain<Boolean> booleans() {
     return Domain.of("booleans", source -> source.flag(0.5));

@@ -138,9 +138,9 @@
     { "word": "on", "on": "domain", "concept": "only dates on the days of the week given, drawn by index, never filtered (decision 79)" },
     { "word": "every", "on": "domain", "concept": "times, date-times or instants on a grid of one step only, counted from midnight (decision 81)" },
     { "word": "inZones", "on": "domain", "status": "provisional", "concept": "a date-time placed in a zone drawn from the domain given (decision 81)" },
-    { "word": "decimals", "on": "function", "status": "planned", "concept": "exact decimal numbers, an unscaled whole number and a scale; a failure shrinks toward zero, then toward fewer places (decision 82)" },
-    { "word": "places", "on": "domain", "status": "planned", "concept": "the most places after the point a decimal domain draws (decision 82)" },
-    { "word": "uuids", "on": "function", "status": "planned", "concept": "UUIDs of version 4 and 7, their version and variant set by construction; a failure shrinks toward the one whose drawn bits are all zero (decision 82)" }
+    { "word": "decimals", "on": "function", "concept": "exact decimal numbers, an unscaled whole number and a scale; a failure shrinks toward zero, then toward fewer places (decision 82)" },
+    { "word": "places", "on": "domain", "concept": "the most places after the point a decimal domain draws (decision 82)" },
+    { "word": "uuids", "on": "function", "concept": "UUIDs of version 4 and 7, their version and variant set by construction; a failure shrinks toward the one whose drawn bits are all zero (decision 82)" }
   ],
   "types": [
     { "type": "Domain", "concept": "what produces values; every domain is one" },

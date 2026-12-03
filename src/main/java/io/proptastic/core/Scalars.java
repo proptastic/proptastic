@@ -1,10 +1,12 @@
 package io.proptastic.core;
 
 import java.lang.reflect.Array;
+import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -31,6 +33,12 @@ final class Scalars {
     }
     if (value instanceof BigInteger whole) {
       return Optional.of("new BigInteger(\"" + whole + "\")");
+    }
+    if (value instanceof BigDecimal decimal) {
+      return Optional.of("new BigDecimal(\"" + decimal + "\")");
+    }
+    if (value instanceof UUID uuid) {
+      return Optional.of("UUID.fromString(\"" + uuid + "\")");
     }
     return Optional.empty();
   }
