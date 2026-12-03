@@ -140,8 +140,9 @@ class PropertyTest {
                 forAll(integers().map(number -> new Object()))
                     .seed(0x5eed)
                     .check(object -> fail()));
+    assertEquals("          fails for any: object", said[2]);
     assertEquals(
-        "                 pin it: .seed(0x5eed)  // no source form for this input", said[2]);
+        "                 pin it: .seed(0x5eed)  // no source form for this input", said[3]);
   }
 
   @Test

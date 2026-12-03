@@ -26,7 +26,7 @@ class TypedDrawsTest {
               + "|Math\\.random|nanoTime|currentTimeMillis|Instant\\.now|UUID\\.randomUUID)");
 
   /** The engine, which seeds the sequence and runs it, and the one class domains draw through. */
-  private static final List<String> ENGINE = List.of("Runner.java", "Source.java");
+  private static final List<String> ENGINE = List.of("Runner.java", "Explain.java", "Source.java");
 
   @Test
   void domainsDrawOnlyThroughTheirSource() throws IOException {
