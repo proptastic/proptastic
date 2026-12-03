@@ -12,8 +12,8 @@ import org.testng.annotations.Test;
 public class SortTest {
   @Test
   public void sortKeepsSize() {
-    var anyList = lists(integers());
-    forAll(anyList).check(xs -> assertEquals(sort(xs).size(), xs.size()));
+    var ints = lists(integers());
+    forAll(ints).check(xs -> assertEquals(sort(xs).size(), xs.size()));
   }
 
   /** A sort with a bug: a set drops repeated values. */
