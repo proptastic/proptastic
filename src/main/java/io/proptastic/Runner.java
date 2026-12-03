@@ -264,7 +264,7 @@ final class Runner {
     }
 
     /**
-     * A coverage-guided search in place of the random tries (decision 68), for fuzz's worker: a
+     * A coverage-guided search in place of the random tries (decision 69), for fuzz's worker: a
      * failure shrinks and is saved as any other; else no pass, and no pass's event, as fuzz never
      * claims one.
      */

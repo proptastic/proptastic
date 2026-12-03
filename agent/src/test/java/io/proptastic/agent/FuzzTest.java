@@ -15,7 +15,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * The search fuzz's worker arms (decision 68), on code the agent rewrote for coverage: it finds
+ * The search fuzz's worker arms (decision 69), on code the agent rewrote for coverage: it finds
  * what random tries don't, a header of six codes that must each be one value, code by code.
  */
 class FuzzTest {

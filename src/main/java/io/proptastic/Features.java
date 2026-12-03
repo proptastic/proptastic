@@ -1,7 +1,7 @@
 package io.proptastic;
 
 /**
- * What a search has reached (decision 68): for each edge of the coverage map, which of eight
+ * What a search has reached (decision 69): for each edge of the coverage map, which of eight
  * buckets its hit count has fallen in, 1, 2, 3, 4 to 7, 8 to 15, 16 to 31, 32 to 127 and 128 or
  * more, as AFL buckets them. An input that reaches an edge, or an edge's bucket, no input before it
  * did is worth keeping.

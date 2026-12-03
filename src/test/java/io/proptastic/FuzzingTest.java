@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.SplittableRandom;
 import org.junit.jupiter.api.Test;
 
-/** The search fuzz's worker arms (decision 68), held here without the agent's probes. */
+/** The search fuzz's worker arms (decision 69), held here without the agent's probes. */
 class FuzzingTest {
   @Test
   void anArmedSearchRunsInPlaceOfTheRandomTriesAndFindsByItsFreshDraws() {

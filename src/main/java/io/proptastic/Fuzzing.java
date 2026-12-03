@@ -6,7 +6,7 @@ import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Where a coverage-guided search is armed, for fuzz's worker (decision 68): the worker arms one for
+ * Where a coverage-guided search is armed, for fuzz's worker (decision 69): the worker arms one for
  * a property, then runs the property's test; when its {@code check} runs, it searches in place of
  * its random tries, until its time is up, it finds a counterexample, or it's stopped. Nothing else
  * arms one, so a run is as it always was.
