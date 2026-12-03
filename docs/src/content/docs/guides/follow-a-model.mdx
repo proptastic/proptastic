@@ -483,7 +483,7 @@ static ReserveSteps<TradingFloor> theDesk(Desks desks) {
 @Test
 void theDeskFollowsTheSpec() {
   var steps = theDesk(clock -> new ReservationDesk(80, 15, 100, clock));
-  forAll(steps).follows(reserveSpec());
+  forAll(steps).seed(0x5eed).follows(reserveSpec());
 }
 ```
 
@@ -497,7 +497,9 @@ followed spec Reserve 1 on 100 runs (TLC: 154 states, 50 of 204 edges reached) Â
 The spec is named with its version, `sha256:` and the start of a hash of `Reserve.tla`, the
 `Desk.tla` it extends and `Reserve.cfg`, so an edit to any of them shows. The bound is over runs
 now, each a sequence of steps drawn whole. Every action of the spec must come up, or the pass
-fails, as every outcome of a model must. A state
+fails, as every outcome of a model must. `Expire` takes three steps on one order, its worker's
+reserve, crash and expiry, so a hundred runs now and then have none of it; the seed draws the same
+runs every build, so the test can't fail one build in a thousand on that. A state
 outside the constants is counted as having *left the model*, not failed, and the pass says what
 share did.
 

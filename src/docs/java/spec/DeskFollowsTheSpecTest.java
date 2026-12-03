@@ -55,7 +55,7 @@ class DeskFollowsTheSpecTest {
   @Test
   void theDeskFollowsTheSpec() {
     var steps = theDesk(clock -> new ReservationDesk(80, 15, 100, clock));
-    forAll(steps).follows(reserveSpec());
+    forAll(steps).seed(0x5eed).follows(reserveSpec());
   }
 
   // end snippet
