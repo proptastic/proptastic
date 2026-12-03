@@ -1,0 +1,24 @@
+fuzz:
+  # The agent that guides the search needs a test JDK of 24 or later.
+  image: eclipse-temurin:25
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+  # The proptastic command, at the commit these docs describe.
+  before_script:
+    - curl -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain 1.100.0
+    - . "$HOME/.cargo/env"
+    - cargo install --locked proptastic-cli
+        --git https://github.com/proptastic/proptastic-rs
+        --rev 63385441682ff8fe76778bc14d69306428392288
+  script:
+    - proptastic fuzz --for=30m
+  # The corpus pull requests start from, kept between runs.
+  cache:
+    key: proptastic-corpus
+    paths:
+      - .proptastic/corpus/
+  # What a find left: its counterexample, its event, the report.
+  artifacts:
+    when: on_failure
+    paths:
+      - build/proptastic/

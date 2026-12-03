@@ -1,0 +1,29 @@
+pipeline {
+    agent any
+    // Every night, on an agent with a JDK of 24 or later and Rust 1.100.
+    triggers {
+        cron('H 3 * * *')
+    }
+    stages {
+        // The proptastic command, at the commit these docs describe.
+        stage('Install') {
+            steps {
+                sh '''cargo install --locked proptastic-cli \\
+                    --git https://github.com/proptastic/proptastic-rs \\
+                    --rev 63385441682ff8fe76778bc14d69306428392288'''
+            }
+        }
+        stage('Search') {
+            steps {
+                sh 'proptastic fuzz --for=30m'
+            }
+        }
+    }
+    post {
+        // What a find left: its counterexample, its event, the report.
+        failure {
+            archiveArtifacts artifacts: 'build/proptastic/**',
+                allowEmptyArchive: true
+        }
+    }
+}

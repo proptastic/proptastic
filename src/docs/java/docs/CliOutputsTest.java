@@ -31,6 +31,9 @@ class CliOutputsTest {
   /** {@code <!-- output: list -->}: a capture in one of the CLI's docs' pages. */
   private static final Pattern CAPTURE = Pattern.compile("(?m)^<!-- output: (?<name>\\S+) -->$");
 
+  /** {@code --rev 6338544…}: the commit a workflow installs the command at. */
+  private static final Pattern REV = Pattern.compile("--rev (?<commit>[0-9a-f]{40})");
+
   /** {@code <CliOutput name="example/list"}: a capture a page shows. */
   private static final Pattern SHOWN = Pattern.compile("<CliOutput\\s+name=\"(?<name>[^\"]+)\"");
 
@@ -70,6 +73,27 @@ class CliOutputsTest {
       }
     }
     assertThat(missing).as("captures the pinned CLI's docs don't have").isEmpty();
+  }
+
+  /**
+   * Each CI file the docs show installs the command at the commit the pin names, so a workflow
+   * runs the command whose outputs and options the pages show: moving the pin moves them too.
+   */
+  @Test
+  void theWorkflowsInstallThePinnedCommand() throws IOException {
+    var commit =
+        JSON.readTree(Files.readString(cli().resolve("pin.json"))).get("commit").asString();
+    var installs = new ArrayList<String>();
+    try (Stream<Path> files = Files.list(setting("docs.root").resolve("sample-frameworks/ci"))) {
+      for (var file : files.sorted().toList()) {
+        var rev = REV.matcher(Files.readString(file));
+        while (rev.find()) {
+          installs.add(file.getFileName() + " " + rev.group("commit"));
+          assertThat(rev.group("commit")).as(file.getFileName().toString()).isEqualTo(commit);
+        }
+      }
+    }
+    assertThat(installs).as("workflows that install the command").isNotEmpty();
   }
 
   /** Every capture in the pinned copies, {@code page/name}, in the pin's order of pages. */
