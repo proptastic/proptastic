@@ -38,7 +38,10 @@ public final class ThreadedProperty<S> extends PropertyChain<ThreadedProperty<S>
   public void check() {
     Property1.Check<Threads.Run> run = threads::play;
     var searched = new Searched();
-    int passed = run(run, values -> threads.play((Threads.Run) values[0], searched));
+    int passed =
+        passing(run, values -> threads.play((Threads.Run) values[0], searched))
+            .counted(HowSure.Unit.THREADED_RUNS)
+            .write();
     System.out.println(io.proptastic.core.Colour.painted(threads.claim(searched, passed)));
   }
 

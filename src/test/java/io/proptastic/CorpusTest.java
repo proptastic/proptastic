@@ -71,6 +71,24 @@ class CorpusTest {
             .size());
   }
 
+  /**
+   * Tries 0 is a replay (decision 53): the corpus entries run, even where they'd count among the
+   * tries, and no new input is drawn.
+   */
+  @Test
+  void triesZeroRunsTheCorpusAndDrawsNothing() {
+    System.setProperty(Settings.RECORD, "true");
+    assertThrows(PropertyFailure.class, this::needsA7);
+    System.clearProperty(Settings.RECORD);
+    System.setProperty(Settings.TRIES, "0");
+    var replayed = assertThrows(PropertyFailure.class, this::needsA7);
+    assertTrue(replayed.getMessage().contains("failed after 1 try"), replayed.getMessage());
+    var drawn = new ArrayList<Integer>();
+    // a corpus of its own, which is empty
+    forAll(integers()).id("nothing-kept").seed(1).check(drawn::add);
+    assertEquals(List.of(), drawn);
+  }
+
   private void needsA7() {
     forAll(lists(integers().atLeast(0).atMost(9))).seed(1).check(xs -> assertTrue(!xs.contains(7)));
   }
