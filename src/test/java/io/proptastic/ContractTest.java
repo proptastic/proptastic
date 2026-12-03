@@ -1,7 +1,12 @@
 package io.proptastic;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.proptastic.core.Choices;
+import io.proptastic.core.Corpus;
+import io.proptastic.core.Store;
+import io.proptastic.core.TypedChoices;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.reflect.Method;
@@ -12,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -23,6 +29,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -53,6 +60,7 @@ class ContractTest {
   private static final Path CONTRACT_FILE = Path.of("contract/v1.json");
   private static final Path VOCABULARY = Path.of("VOCABULARY.md");
   private static final JsonNode CONTRACT = read();
+  private static final JsonNode COUNTEREXAMPLES = CONTRACT.get("counterexamples");
   private static final Set<String> KINDS = Set.of("language", "output", "pending");
   private static final Set<String> STATUSES = Set.of("kept", "pending", "planned");
   private static final Pattern ITEM = Pattern.compile("(?<kind>word|type|package):(?<name>.+)");
@@ -320,6 +328,87 @@ class ContractTest {
     assertThat(paths.get("counterexamples")).startsWith(dir.relativize(failure.getParent()) + "/");
     assertThat(paths.get("corpus"))
         .startsWith(io.proptastic.core.Setting.CORPUS.byDefault().replace("`", "") + "/");
+  }
+
+  /** Each golden id is the store's own hash of its property and choices (decisions 52, 67). */
+  @Test
+  void eachGoldenIdIsTheStoresHash() {
+    for (var golden : COUNTEREXAMPLES.get("ids").get("golden").values()) {
+      var choices = text(golden.get("choices"));
+      assertThat(Store.hash(text(golden.get("property")), choices))
+          .as(text(golden.get("what")))
+          .isEqualTo(text(golden.get("id")));
+      assertThat(TypedChoices.parse(choices).text()).as("written as read").isEqualTo(choices);
+    }
+  }
+
+  /**
+   * Each golden corpus entry is named by the corpus's own hash of its choices, and an entry the
+   * corpus adds goes in the file of that name (decision 58), so an upgrade renames none.
+   */
+  @Test
+  void eachGoldenCorpusNameIsTheCorpusHash(@TempDir Path root) {
+    var corpus = Corpus.of(root, "k");
+    for (var golden : COUNTEREXAMPLES.get("corpusNames").get("golden").values()) {
+      var choices = TypedChoices.parse(text(golden.get("choices")));
+      var name = text(golden.get("name"));
+      assertThat(Corpus.hash(choices) + ".txt").as(text(golden.get("what"))).isEqualTo(name);
+      corpus.add(choices, "x", "d");
+      assertThat(corpus.dir().resolve(name)).as("%s, added", name).exists();
+    }
+  }
+
+  /** The golden choices draw what each golden says, so the cases are the ones they name. */
+  @Test
+  void theGoldenChoicesDrawWhatTheySay() {
+    var negatives = replayed("com.example.MathTest#subtractionUndoesAddition()");
+    assertThat(negatives.draw(Proptastic.integers())).isEqualTo(-1);
+    assertThat(negatives.draw(Proptastic.integers())).isEqualTo(Integer.MIN_VALUE);
+    assertThat(replayed("com.example.NameTest#namesRoundTrip()").draw(Proptastic.strings()))
+        .isEqualTo("\u00e9\n\"\ud83d\ude00");
+    assertThat(
+            replayed("com.example.SortTest#sortKeepsSize()")
+                .draw(Proptastic.lists(Proptastic.integers())))
+        .isEqualTo(List.of(0, 0));
+  }
+
+  /** The choices' text reads and writes as the contract's grammar says, and nothing else reads. */
+  @Test
+  void theChoicesReadAndWriteAsTheGrammarSays() {
+    var choices = COUNTEREXAMPLES.get("choices");
+    for (var example : choices.get("examples").values()) {
+      var said = text(example.get("text"));
+      var read = TypedChoices.parse(said);
+      assertThat(unsigned(read.values()))
+          .as("%s's values", said)
+          .isEqualTo(strings(example.get("values")));
+      assertThat(unsigned(read.bounds()))
+          .as("%s's bounds", said)
+          .isEqualTo(strings(example.get("bounds")));
+      var writes = example.get("writes");
+      assertThat(read.text())
+          .as("%s written", said)
+          .isEqualTo(writes == null ? said : text(writes));
+    }
+    for (var refused : strings(choices.get("refused"))) {
+      assertThatThrownBy(() -> TypedChoices.parse(refused))
+          .as("\"%s\" is refused", refused)
+          .isInstanceOf(IllegalArgumentException.class);
+    }
+  }
+
+  /** The source that replays the golden choices of {@code property}. */
+  private static Source replayed(String property) {
+    for (var golden : COUNTEREXAMPLES.get("ids").get("golden").values()) {
+      if (text(golden.get("property")).equals(property)) {
+        return new Source(Choices.replay(TypedChoices.parse(text(golden.get("choices")))));
+      }
+    }
+    throw new AssertionError("no golden id for " + property);
+  }
+
+  private static List<String> unsigned(long[] numbers) {
+    return Arrays.stream(numbers).mapToObj(Long::toUnsignedString).toList();
   }
 
   @Test

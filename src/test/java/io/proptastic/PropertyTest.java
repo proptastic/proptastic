@@ -3,12 +3,14 @@ package io.proptastic;
 import static io.proptastic.Proptastic.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Settings;
+import io.proptastic.core.Store;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -171,6 +173,51 @@ class PropertyTest {
     forAll(integers()).tries(0).check(number -> {});
     try (var files = Files.list(dir.resolve("counterexamples"))) {
       assertEquals(0, files.count());
+    }
+  }
+
+  /**
+   * A counterexample keeps the id it was first saved with (decision 67): the test renamed, its file
+   * carried to the new name and replayed, the file and the event keep that id, not the new name's.
+   */
+  @Test
+  void aRenamedTestKeepsItsCounterexamplesId() throws Exception {
+    System.setProperty(Settings.REPLAY, "true");
+    var store = new Store(dir);
+    assertThrows(PropertyFailure.class, () -> new BeforeRename().big());
+    var before = store.load(BeforeRename.ID).orElseThrow();
+    Files.move(before.file(), store.file(AfterRename.ID));
+    assertThrows(PropertyFailure.class, () -> new AfterRename().big());
+    var after = store.load(AfterRename.ID).orElseThrow();
+    assertEquals(before.id(), after.id());
+    assertEquals(before.choices(), after.choices());
+    assertNotEquals(Store.hash(AfterRename.ID, after.choices().text()), after.id());
+    try (var events = Files.list(dir.resolve("events"))) {
+      var event =
+          Files.readString(
+              events
+                  .filter(file -> file.getFileName().toString().contains("AfterRename"))
+                  .findFirst()
+                  .orElseThrow());
+      assertTrue(event.contains(before.id()), event);
+    }
+  }
+
+  private static final class BeforeRename {
+    static final String ID = BeforeRename.class.getName() + "#big()";
+
+    @Property
+    void big() {
+      forAll(integers()).seed(6).check(number -> assertTrue(number < 7));
+    }
+  }
+
+  private static final class AfterRename {
+    static final String ID = AfterRename.class.getName() + "#big()";
+
+    @Property
+    void big() {
+      forAll(integers()).tries(0).check(number -> assertTrue(number < 7));
     }
   }
 
