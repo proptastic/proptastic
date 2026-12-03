@@ -7,7 +7,7 @@ import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** docs/concepts/how-values-are-drawn.mdx: target, which climbs toward the baskets that cost the most. */
+/** docs/concepts/targeted-tries.mdx: target, which climbs toward the baskets that cost the most. */
 class TargetTest {
   static long total(List<Integer> basket) {
     return basket.stream().mapToLong(Integer::longValue).sum();
@@ -26,6 +26,7 @@ class TargetTest {
         .check(
             basket -> {
               target(total(basket));
+              classify(total(basket) >= 10_000, "10,000 cents or more");
               assertTrue(deliveredFree(basket));
             });
   }

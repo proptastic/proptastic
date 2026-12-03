@@ -8,11 +8,11 @@ import java.util.Map;
 import java.util.SplittableRandom;
 
 /**
- * Targeted tries, for {@code target(score)} (decision 49): the first half of a run's tries are
- * drawn at random, and each one's score is kept with its choices. The second half each take the
- * best-scoring try so far, a label at a time, change one of its choices a little or a lot, and run
- * that: a try that scores higher becomes the best. So a run climbs toward the inputs that score
- * highest, where a failure that random tries rarely reach may be.
+ * Targeted tries, for {@code target(score)} (decision 62): the first quarter of a run's tries are
+ * drawn at random, and each one's score is kept with its choices. Every try after that takes the
+ * best-scoring try so far, a label at a time, changes one to three of its choices a little or a
+ * lot, and runs that: a try that scores higher becomes the best. So a run climbs toward the inputs
+ * that score highest, where a failure that random tries rarely reach may be.
  */
 final class Targeting {
   /** The best try for one label: its score and the choices that drew it. */
