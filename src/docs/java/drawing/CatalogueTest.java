@@ -232,7 +232,8 @@ class CatalogueTest {
         "`false` or `true`",
         "`false`",
         booleans(),
-        List.<Measure<?>>of(share("`true`", (Boolean flag) -> flag)));
+        List.<Measure<?>>of(
+            share("`false`", (Boolean flag) -> !flag), share("`true`", (Boolean flag) -> flag)));
   }
 
   private static Entry elementsGiven() {
@@ -243,6 +244,7 @@ class CatalogueTest {
         elements("buy", "sell", "hold"),
         List.<Measure<?>>of(
             share("`\"buy\"`", (String text) -> text.equals("buy")),
+            share("`\"sell\"`", (String text) -> text.equals("sell")),
             share("`\"hold\"`", (String text) -> text.equals("hold"))));
   }
 
