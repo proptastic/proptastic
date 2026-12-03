@@ -84,8 +84,7 @@ final class Following {
     var claim =
         "followed %s on %,d tries (%s%s) · outcomes %s"
             .formatted(named(model), tries, model.kind, proved, outcomes);
-    return claim
-        + HowSure.line(passed, "try", "tries", "inputs").map(line -> "\n" + line).orElse("");
+    return claim + HowSure.told(passed, HowSure.Unit.TRIES);
   }
 
   /** {@code model Trading.reserve 0.1.0}: the model, and its version when it has one. */
