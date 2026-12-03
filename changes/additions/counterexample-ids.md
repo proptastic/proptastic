@@ -5,5 +5,5 @@
   `example ID` will pin a counterexample by it (decision 52). The id is made once, when the
   counterexample is first saved, and kept whenever the same choices are saved again, so a replay,
   a renamed test whose file moved with it, or a later form of the file never changes an id a pin
-  or a proposal names (decision 66). Each line of the file ends with a line feed on every
+  or a proposal names (decision 67). Each line of the file ends with a line feed on every
   platform, and a file whose choices don't follow the contract's grammar is ignored.

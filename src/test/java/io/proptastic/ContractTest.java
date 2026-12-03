@@ -330,7 +330,7 @@ class ContractTest {
         .startsWith(io.proptastic.core.Setting.CORPUS.byDefault().replace("`", "") + "/");
   }
 
-  /** Each golden id is the store's own hash of its property and choices (decisions 52, 66). */
+  /** Each golden id is the store's own hash of its property and choices (decisions 52, 67). */
   @Test
   void eachGoldenIdIsTheStoresHash() {
     for (var golden : COUNTEREXAMPLES.get("ids").get("golden").values()) {

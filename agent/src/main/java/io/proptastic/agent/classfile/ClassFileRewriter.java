@@ -27,15 +27,19 @@ public final class ClassFileRewriter implements Rewriter {
     var files = ClassFile.of();
     var type = files.parse(bytes);
     var finals = finalFields(type);
-    return files.transformClass(
-        type,
-        (builder, element) -> {
-          if (element instanceof MethodModel method && method.code().isPresent()) {
-            builder.transformMethod(method, method(type, method, new Body.Context(scope, finals)));
-          } else {
-            builder.with(element);
-          }
-        });
+    var rewritten =
+        files.transformClass(
+            type,
+            (builder, element) -> {
+              if (element instanceof MethodModel method && method.code().isPresent()) {
+                builder.transformMethod(
+                    method, method(type, method, new Body.Context(scope, finals)));
+              } else {
+                builder.with(element);
+              }
+            });
+    System.setProperty(Probed.COUNT, Long.toString(Probed.ADDED.get()));
+    return rewritten;
   }
 
   /** The class's own final fields, by name: they never change once made, so need no point. */
@@ -46,13 +50,34 @@ public final class ClassFileRewriter implements Rewriter {
         .collect(Collectors.toUnmodifiableSet());
   }
 
+  /**
+   * The code of {@code name}, its class, name and descriptor, with what the scope adds: switch
+   * points, coverage probes, or both.
+   */
+  private static java.lang.classfile.CodeTransform transform(
+      String name, java.lang.classfile.CodeModel code, Body.Shape shape, Body.Context context) {
+    var scope = context.scope();
+    java.lang.classfile.CodeTransform points =
+        scope.adds(Scope.Mode.POINTS)
+            ? new Body(shape, context)
+            : java.lang.classfile.CodeTransform.ACCEPT_ALL;
+    return scope.adds(Scope.Mode.COVERAGE) ? points.andThen(Probed.of(name, code)) : points;
+  }
+
   private static MethodTransform method(ClassModel type, MethodModel method, Body.Context context) {
     var shape = Body.Shape.of(type, method);
     return (builder, element) -> {
-      if (element instanceof java.lang.classfile.AccessFlags flags && shape.synchronizedMethod()) {
+      boolean writesOutItsMonitor =
+          shape.synchronizedMethod() && context.scope().adds(Scope.Mode.POINTS);
+      if (element instanceof java.lang.classfile.AccessFlags flags && writesOutItsMonitor) {
         builder.withFlags(flags.flagsMask() & ~ClassFile.ACC_SYNCHRONIZED);
       } else if (element instanceof java.lang.classfile.CodeModel code) {
-        builder.transformCode(code, new Body(shape, context));
+        var name =
+            type.thisClass().asInternalName()
+                + "."
+                + method.methodName().stringValue()
+                + method.methodType().stringValue();
+        builder.transformCode(code, transform(name, code, shape, context));
       } else {
         builder.with(element);
       }

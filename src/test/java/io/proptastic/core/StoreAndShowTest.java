@@ -32,7 +32,7 @@ class StoreAndShowTest {
   }
 
   /**
-   * The file's id is trusted, never hashed again (decision 66): saving the same choices keeps it,
+   * The file's id is trusted, never hashed again (decision 67): saving the same choices keeps it,
    * whatever form they were in; other choices get an id of their own. A file from before ids gets
    * the hash of its choices line as written; one in a form this reader doesn't know isn't read.
    */

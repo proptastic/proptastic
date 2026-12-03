@@ -679,7 +679,7 @@ final class Runner {
         Found found, Shrunk outcome, Shown shown, String report) {
       var failure = Objects.requireNonNull(outcome.last().failure());
       var event = Events.event("property-failed", property(), began());
-      // the saved file's id, kept from the first save (decision 66)
+      // the saved file's id, kept from the first save (decision 67)
       event.put("id", new Store(settings.dir()).id(caller.id(), outcome.last().drawn()));
       event.put("tries", found.tried());
       event.put("discarded", found.discarded());

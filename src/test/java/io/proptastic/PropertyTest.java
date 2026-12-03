@@ -177,7 +177,7 @@ class PropertyTest {
   }
 
   /**
-   * A counterexample keeps the id it was first saved with (decision 66): the test renamed, its file
+   * A counterexample keeps the id it was first saved with (decision 67): the test renamed, its file
    * carried to the new name and replayed, the file and the event keep that id, not the new name's.
    */
   @Test

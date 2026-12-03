@@ -25,7 +25,7 @@ import org.jspecify.annotations.Nullable;
  * choices=1/1 0/4294967295 1/1 0/4294967295 0/1
  * </pre>
  *
- * <p>This is the one place ids are made (decision 66): an id is hashed when a counterexample is
+ * <p>This is the one place ids are made (decision 67): an id is hashed when a counterexample is
  * first saved, and kept from then on. Whatever saves a counterexample, a run or a fuzz worker,
  * saves it through {@link #save}, which keeps the id of the file it replaces when that file holds
  * the same choices.
