@@ -117,6 +117,11 @@ export default defineConfig({
               items: ['guides/test-frameworks', 'guides/kotlin'],
             },
             {
+              label: 'The command line',
+              collapsed: true,
+              items: ['guides/keeping-an-example', 'guides/searching-longer', 'guides/corpus'],
+            },
+            {
               label: 'CI',
               collapsed: true,
               items: ['guides/ci', 'guides/with-mutastic'],

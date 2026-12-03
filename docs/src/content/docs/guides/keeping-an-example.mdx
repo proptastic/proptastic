@@ -1,0 +1,56 @@
+---
+title: Keeping an example
+description: Turn a counterexample into an example in the property's chain with proptastic example, or propose it for a person to accept, and undo either.
+---
+
+import CliOutput from '../../../components/CliOutput.astro';
+
+A failure's counterexample is saved in the build directory and tried first next run, until it
+passes. A clean deletes it, and once the code is fixed nothing keeps checking that input. The
+input that found a bug is the one most worth checking for ever: pin it as an
+[example](/concepts/reading-a-failure/), and it runs first, every time, on every machine.
+
+You can paste a failure's `pin it` line by hand. `proptastic example` does it for you, and keeps
+the code changing only when a person says so: a person pins; a coding agent or CI proposes, and a
+person accepts.
+
+Each output here is what the command printed on a calendar whose November has 31 days.
+
+## What's waiting
+
+<CliOutput name="example/list" />
+
+Each counterexample the last run saved, by its [id](/concepts/counterexamples/), with the line that
+pins it.
+
+## Pinning it
+
+`proptastic example ID` puts the pin line into the property's chain, after its last `.example(…)`,
+with `.via("proptastic: ID")` saying where it came from. It then runs that property alone, and says
+whether the example still fails, as it will until the code is fixed, or passes.
+
+## Proposing it, for a person to accept
+
+A coding agent, or CI, shouldn't change your tests unseen. `--propose` writes the example into
+`.proptastic/proposals.yaml`, which is committed, with the reason it's worth keeping:
+
+<CliOutput name="example/propose" />
+
+A person reviewing the pull request accepts it:
+
+<CliOutput name="example/accept" />
+
+## Taking it out again
+
+<CliOutput name="example/remove" />
+
+Every action says how to undo it.
+
+## In CI
+
+With `CI` set, pinning and accepting are refused, since CI doesn't edit source, and the refusal
+says how to propose it instead:
+
+<CliOutput name="example/ci" />
+
+[`proptastic example`](/reference/example/) has every option.

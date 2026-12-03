@@ -1,0 +1,38 @@
+---
+title: Keeping the corpus
+description: See what each property's corpus holds, merge another machine's in, and prune it, with proptastic corpus.
+---
+
+import CliOutput from '../../../components/CliOutput.astro';
+
+The [corpus](/concepts/corpus/) is the inputs worth trying first, kept from earlier
+counterexamples, so a pull request checks what a nightly run found. It's a cache, so it isn't
+committed, and machines each grow their own: CI's, yours. `proptastic corpus` shows what's kept,
+merges in another machine's, and prunes what's no longer worth running.
+
+Each output here is what the command printed on a calendar sample.
+
+## What's kept
+
+<CliOutput name="corpus/list" />
+
+A directory no property uses any more is an orphan. It's never dropped unsaid: the list names its
+likely cause, a test renamed or moved, which an `.id(…)` on the property would have kept, or an id
+changed.
+
+## Merging another corpus
+
+CI's corpus, downloaded as an artifact, merges in. Entries are named by their choices' hash, so one
+input found on two machines is one file:
+
+<CliOutput name="corpus/merge" />
+
+## Pruning
+
+`--prune` drops the orphans, re-keys stale entries whose choices still mean the same input and
+drops the rest, keeps the fewest entries that still catch every mutant any entry caught, from
+mutastic's record, and holds each property to 16 entries:
+
+<CliOutput name="corpus/prune" />
+
+[`proptastic corpus`](/reference/corpus/) has every option.
