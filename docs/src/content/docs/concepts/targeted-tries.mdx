@@ -1,19 +1,23 @@
 ---
 title: Targeted tries
-description: Give each try a score with target, and the run climbs toward the inputs that score highest, where random tries rarely go.
+description: When a bug sits at the far end of something you can measure, give each try a score with target, and the run climbs toward it instead of hoping to land there.
 ---
 
-Random tries spread out over what a domain draws, with a lean toward the edges. Some bugs sit
-somewhere they rarely reach: the costliest basket, the longest queue, the deepest tree. When you
-can say which inputs are "more" of what you're worried about, a score lets the run go looking for
-them.
+Some bugs only show at the far end of something you can measure: the costliest basket, the
+longest queue, the deepest tree, the slowest reply. Random tries spread out over what a domain
+draws, so they seldom get that far, and a property can pass run after run while the bug waits at
+an end no try reaches.
 
-## Climb toward a score
+Say delivery is free for a basket under 150.00, and the code gives it to every basket. The bug is
+real, but only a basket of fifteen or so items near the top price shows it, and a basket is drawn
+about 7 items long, each anywhere from 0 to 1,000 cents. In proptastic's own tests, random tries
+reached 15,000 cents from none of 40 seeds.
 
-Some counterexamples sit at the far end of what's drawn, where
-random tries rarely go. Give each try a score, and the run climbs toward the highest: from a
-quarter of the way in, each try takes the best-scoring try so far and changes a choice or three,
-keeping what scores higher.
+## Give each try a score
+
+`target(score)`, called inside the check, says how far along a try got: here, the basket's total.
+The run then aims for higher scores instead of hoping to land on one. The `classify` line only
+counts how many tries got past 10,000 cents, to show the climb:
 
 {/* snippet: target-totals */}
 ```java title="TargetTest.java"
@@ -23,6 +27,7 @@ void deliveryIsFreeForEveryBasket() {
       .check(
           basket -> {
             target(total(basket));
+            classify(total(basket) >= 10_000, "10,000 cents or more");
             assertTrue(deliveredFree(basket));
           });
 }
@@ -70,18 +75,75 @@ deliveryIsFreeForEveryBasket failed after 81 tries (seed 0x5)
             1000))
   rerun:
     PROPTASTIC_SEED=0x5 ./gradlew test --tests 'TargetTest.deliveryIsFreeForEveryBasket'
+
+  classify                tries
+  10,000 cents or more       32   39.5%  ███████▉
 ```
 
-It shrinks to fifteen items of 1,000 cents, the fewest that reach the cap. A basket is about 7 items
-of up to 1,000 cents, so random tries alone reached 15,000 cents from none of 40 seeds. Scored by its total, a run reaches it from some seeds, as this one did, and a property
-run in CI on a new seed each time climbs from a new start each time. Several scores can be
-climbed at once, each with a label: `target(weight, "weight")`.
+It failed after 81 tries, from seed `0x5`. The table under the failure is the climb: 32 of those
+tries, two in five, cost 10,000 cents or more, where a random basket of about 7 items seldom comes
+near. They're the climb: tries that started from the dearest basket so far and changed it, until
+one passed 15,000.
 
-## When to use it
+The counterexample is an ordinary one: proptastic shrank the basket the climb found, as it shrinks
+any failure, to the fewest items that still cost too much, and its `pin it` and `rerun` lines work
+as always.
 
-A score suits a bug that grows with something you can measure: a total, a size, a depth, a time.
-It's no help where failing inputs are scattered, which random tries find as well. And it works
-inside the tries the run makes anyway, so it costs nothing extra.
+## How it climbs
+
+A run with a score works in two parts:
+
+1. **The first quarter of its tries are random,** drawn as they would be with no `target` at all.
+   Each try's score is kept, with the [choices](/concepts/domains-and-choices/) that drew it.
+2. **Every try after that starts from the best so far.** It takes the best-scoring try's choices,
+   changes one to three of them, each up or down a little, doubled, halved, to the most it can be,
+   to 0, or anywhere, and runs the basket those choices make. If it scores higher, it's the new
+   best.
+
+So a list that's long and dear gets a little longer or dearer, step by step, where a fresh random
+basket would start again from about 7 items. Because the changes are to choices, every changed try
+is still a basket the domain could draw, whatever the domain is.
+
+The changes come from a random stream of their own, keyed on the run's seed. So the random quarter
+draws exactly what it would have without a `target`, and the same seed climbs the same way again:
+the `rerun` line reproduces it.
+
+## Several scores
+
+A property can climb more than one thing. Give each score a label, and the climb takes each
+label's best try in turn:
+
+```java
+target(total(basket), "total");
+target(basket.size(), "items");
+```
+
+## When it helps
+
+A score helps when the bug grows with something you can count, and gets closer as the count grows:
+a total, a size, a depth, a time, a number of retries. The better a score tracks how near a try is
+to failing, the faster the climb.
+
+It costs nothing extra: the climb uses the tries the run makes anyway, three quarters of them in
+place of random ones. And a property in CI runs on a new seed each time, so each run climbs from a
+new start.
+
+## When it doesn't
+
+- **The failures are scattered.** If failing inputs don't sit at the end of anything measurable,
+  there's nothing to climb toward, and random tries find them as well.
+- **The score is flat.** A score that's 0 until the bug and 1 at it gives the climb nothing to
+  follow. Score how close a try got, not whether it failed.
+- **The domain can draw it straight away.** If the inputs you need are simply rare, change the
+  domain: wider bounds, longer lists with `averageSize(…)`, or the values themselves as
+  [edges](/concepts/how-values-are-drawn/#how-to-change-whats-drawn). That reaches them every run,
+  where a climb reaches them from some seeds.
+- **You want the pass to count.** Only random tries count toward a pass's
+  [`how sure:` line](/concepts/how-sure-is-a-pass/), as a climbed try was chosen, not drawn, so a
+  targeted run's line counts only its random ones.
+
+A climb can also stall: it only ever looks near the best try so far, so a best that's a dead end
+holds it there until the run ends. A new seed is a new start.
 
 This is targeted property-based testing, from
 [Löscher and Sagonas, 2017](/further-reading/#löscher-and-sagonas-2017).
