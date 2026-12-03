@@ -67,6 +67,7 @@ final class Runner {
       int tries,
       OptionalLong seed,
       Optional<String> id,
+      Map<String, String> tolerated,
       boolean everyValue,
       Serializable check,
       Body body) {}
@@ -93,6 +94,21 @@ final class Runner {
 
   /** The labels {@code classify} marks in the try that's running, if one is. */
   static final ThreadLocal<Map<String, Boolean>> LABELS = new ThreadLocal<>();
+
+  /**
+   * For the health checks, what the try that's running took to draw: the nanoseconds, then how many
+   * values filters drew and how many they rejected.
+   */
+  static final ThreadLocal<long[]> DRAWING = new ThreadLocal<>();
+
+  /** A value a filter drew in the try that's running, kept or rejected. */
+  static void filtered(boolean kept) {
+    var drawing = DRAWING.get();
+    if (drawing != null) {
+      drawing[1]++;
+      drawing[2] += kept ? 0 : 1;
+    }
+  }
 
   /** The share of tries {@code cover} asks of each label, kept across a run's tries. */
   static final ThreadLocal<Map<String, Double>> REQUIRED = new ThreadLocal<>();
@@ -172,6 +188,13 @@ final class Runner {
                       ("%s: .everyValue() runs every value, but its draws have more than %,d:"
                               + " bound them, or draw them at random")
                           .formatted(caller.name(), Exhaustive.MOST)));
+    }
+
+    /** The rerun line for {@code seed}, where the host's command is known and no chain set one. */
+    Optional<String> rerun(long seed) {
+      return spec.seed().isPresent()
+          ? Optional.empty()
+          : command.map(known -> Settings.SEED_ENV + "=" + Settings.hex(seed) + " " + known);
     }
 
     /** The property as events name it: {@code ShowcaseTest#sortKeepsSize}. */
@@ -705,12 +728,18 @@ final class Runner {
     /** A try, not run when its drawn choices are one of {@code skip}'s. */
     private Attempt attempt(Choices choices, @Nullable Set<TypedChoices> skip) {
       Object[] values;
+      long start = System.nanoTime();
       try {
         values = draw(choices);
       } catch (Source.Rejected e) {
         return discarded(choices, e.by);
       } catch (Choices.Overrun e) {
         return discarded(choices, "the byte buffer");
+      } finally {
+        var drawing = DRAWING.get();
+        if (drawing != null) {
+          drawing[0] = System.nanoTime() - start;
+        }
       }
       if (skip != null && !skip.isEmpty() && skip.contains(choices.drawn())) {
         return discarded(choices, DUPLICATE);
@@ -750,6 +779,8 @@ final class Runner {
     final Map<String, Integer> discards = new LinkedHashMap<>();
     final Map<String, Integer> counts = new LinkedHashMap<>();
     final Map<String, Double> required = new LinkedHashMap<>();
+    final long[] drawing = new long[3];
+    final Health health;
     int discarded;
     int fromCorpus;
     int duplicates;
@@ -785,20 +816,21 @@ final class Runner {
               : settings.corpusCounts() ? settings.tries() : entries.size() + settings.tries();
       this.deadline =
           settings.budget().map(budget -> run.started() + budget.toNanos()).orElse(Long.MAX_VALUE);
+      this.health = new Health(run.spec().tolerated());
     }
 
     /** Every try, until one fails, which throws, or the limit or the budget is reached. */
     void run(Store store, Optional<Corpus> corpus, long seed) {
       while (tried <= limit && !everyRan()) {
-        if (System.nanoTime() - deadline > 0) {
-          ranOut = true;
+        if (outOfTime()) {
           return;
         }
         var labels = new LinkedHashMap<String, Boolean>();
         var attempt = next(labels);
+        counted(attempt, seed);
         if (DUPLICATE.equals(attempt.by())) {
           // a random input a corpus entry already ran: not run again, not counted
-          if (++duplicates > limit * DISCARDS_PER_TRY) {
+          if (tooManyDuplicates()) {
             return;
           }
           continue;
@@ -820,10 +852,43 @@ final class Runner {
       return every != null && next >= entries.size() && ofEvery >= every.size();
     }
 
+    private boolean outOfTime() {
+      ranOut = System.nanoTime() - deadline > 0;
+      return ranOut;
+    }
+
+    private boolean tooManyDuplicates() {
+      return ++duplicates > limit * DISCARDS_PER_TRY;
+    }
+
+    /** A random draw, for the health checks, judged once their window is full. */
+    private void counted(Attempt attempt, long seed) {
+      if (!by.equals("random") || DUPLICATE.equals(attempt.by())) {
+        return;
+      }
+      health.count(attempt.drawn().values().length, attempt.discarded(), drawing);
+      if (health.full()) {
+        healthy(seed);
+      }
+    }
+
+    /** Judges the health checks once, failing the run on any it fails (decision 46). */
+    void healthy(long seed) {
+      var failed = health.judge();
+      health.slow(run.caller().name()).ifPresent(System.err::println);
+      if (!failed.isEmpty()) {
+        var header =
+            "%s failed a health check (seed %s)".formatted(run.caller().name(), Settings.hex(seed));
+        throw new IllegalStateException(Health.failure(header, failed, run.rerun(seed)));
+      }
+    }
+
     /** The next try: a corpus entry while there are any, then a random input. */
     private Attempt next(Map<String, Boolean> labels) {
       LABELS.set(labels);
       REQUIRED.set(required);
+      java.util.Arrays.fill(drawing, 0);
+      DRAWING.set(drawing);
       try {
         if (next < entries.size()) {
           var entry = entries.get(next++);
@@ -841,6 +906,7 @@ final class Runner {
       } finally {
         LABELS.remove();
         REQUIRED.remove();
+        DRAWING.remove();
       }
     }
 

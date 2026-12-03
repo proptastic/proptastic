@@ -107,6 +107,7 @@ class DomainsTest {
   @Test
   void everyDomainOnThePageDraws() {
     forAll(pricesInCents(), notes(), baskets(), watchlists(), holdings(), roundLotsByFilter())
+        .tolerate("filter", "the page shows roundLotsByFilter() as the way not to draw them")
         .check(
             (priceInCents, note, basket, watchlist, holding, roundLot) -> {
               assertThat(priceInCents).isBetween(1, 999_999);
