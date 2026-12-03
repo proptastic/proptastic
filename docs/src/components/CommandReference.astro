@@ -4,6 +4,7 @@
 // docs/src/data/cli/pin.json names (scripts/pin-cli.sh), the same ones `proptastic --help`
 // prints. Nothing here is typed by hand, so the page can't drift from the command.
 import { Code } from '@astrojs/starlight/components';
+import CliOutput from './CliOutput.astro';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import type model from '../data/cli/commands.json';
 
@@ -34,6 +35,19 @@ function marked(text: string): string {
   return coded.charAt(0).toUpperCase() + coded.slice(1);
 }
 
+/**
+ * What each command prints, as its own docs captured it from a real run: the captures a page shows
+ * by the command they're the output of (CliOutput, from the pinned copies).
+ */
+const OUTPUTS: Record<string, string[]> = {
+  run: ['run/first', 'run/passes'],
+  explain: ['explain/list', 'explain/failure'],
+  example: ['example/list', 'example/propose'],
+  corpus: ['corpus/list'],
+  fuzz: ['fuzz/found', 'fuzz/nothing'],
+};
+const outputs = command ? (OUTPUTS[command.name] ?? []) : [];
+
 const title = command ? `proptastic ${command.name}` : 'Environment and exit codes';
 const description = command
   ? command.summary
@@ -41,6 +55,7 @@ const description = command
 const headings = command
   ? [
       { depth: 2, slug: 'usage', text: 'Usage' },
+      ...(outputs.length ? [{ depth: 2, slug: 'output', text: 'Output' }] : []),
       { depth: 2, slug: 'exit-status', text: 'Exit status' },
       ...(options.length ? [{ depth: 2, slug: 'options', text: 'Options' }] : []),
       ...options.map((option) => ({ depth: 3, slug: anchor(option), text: option.name })),
@@ -59,6 +74,18 @@ const headings = command
         <h2 id="usage">Usage</h2>
         <Code code={command.synopsis} lang="sh" wrap />
         <Code code={command.examples.map((example) => example.commandLine).join('\n')} lang="sh" wrap />
+        {outputs.length > 0 && (
+          <>
+            <h2 id="output">Output</h2>
+            <p>
+              As the command printed it, run on a sample project: each is held to a real run by the
+              command's own tests.
+            </p>
+            {outputs.map((name) => (
+              <CliOutput name={name} />
+            ))}
+          </>
+        )}
         <h2 id="exit-status">Exit status</h2>
         <p>
           <span set:html={marked(command.exits)} /> The errors behind 2, 3 and the refusals are on{' '}
