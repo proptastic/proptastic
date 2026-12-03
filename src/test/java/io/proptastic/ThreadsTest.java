@@ -268,16 +268,17 @@ class ThreadsTest {
 
         aPinnedExampleTriesEveryScheduleAndPrintsTheInterleaving failed on example 1 of 1
           steps:
-            thread 1                 thread 2
+            thread 1                                thread 2
             1. withdraw(60)
                  locks "account"
                  unlocks "account"
-                                     1. withdraw(60)
-                                          locks "account"
-                                          unlocks "account"
-                                          locks "account"
-                                          unlocks "account"
-                                        → true
+                 paused before it takes "account"
+                                                    1. withdraw(60)
+                                                         locks "account"
+                                                         unlocks "account"
+                                                         locks "account"
+                                                         unlocks "account"
+                                                       → true
                  locks "account"
                  unlocks "account"
                → true""",

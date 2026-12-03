@@ -1,0 +1,170 @@
+package io.proptastic.agent.classfile;
+
+import io.proptastic.agent.Scope;
+import java.lang.classfile.ClassFile;
+import java.lang.classfile.ClassModel;
+import java.lang.classfile.CodeBuilder;
+import java.lang.classfile.CodeElement;
+import java.lang.classfile.CodeTransform;
+import java.lang.classfile.Label;
+import java.lang.classfile.MethodModel;
+import java.lang.classfile.Opcode;
+import java.lang.classfile.instruction.FieldInstruction;
+import java.lang.classfile.instruction.InvokeInstruction;
+import java.lang.classfile.instruction.MonitorInstruction;
+import java.lang.classfile.instruction.ReturnInstruction;
+import java.lang.constant.ClassDesc;
+import java.lang.constant.ConstantDescs;
+import java.lang.constant.MethodTypeDesc;
+import java.util.Set;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * One method's code with its switch points: a point before each read and write of a field of the
+ * scope's classes, bar this class's final ones, and none in a constructor, where no other thread
+ * sees the object yet; each monitor told to proptastic before it's entered or left, naming the
+ * field that holds it through the method's owner; a lock's, a condition's and a monitor's calls
+ * sent to proptastic; and a point before each other call into {@code java.util.concurrent}.
+ */
+final class Body implements CodeTransform {
+  private static final MethodTypeDesc WHERE =
+      MethodTypeDesc.of(ConstantDescs.CD_void, ConstantDescs.CD_String);
+  private static final MethodTypeDesc ON =
+      MethodTypeDesc.of(ConstantDescs.CD_void, ConstantDescs.CD_Object);
+  private static final MethodTypeDesc ON_OWNED =
+      MethodTypeDesc.of(ConstantDescs.CD_void, ConstantDescs.CD_Object, ConstantDescs.CD_Object);
+
+  /** What the rewriter knows of every method: the scope, and the class's final fields. */
+  record Context(Scope scope, Set<String> finals) {}
+
+  /**
+   * What it knows of this method: its class, and whether it's static, synchronized or a
+   * constructor.
+   */
+  record Shape(ClassDesc owner, boolean isStatic, boolean synchronizedMethod, boolean constructor) {
+    static Shape of(ClassModel type, MethodModel method) {
+      int flags = method.flags().flagsMask();
+      var name = method.methodName().stringValue();
+      return new Shape(
+          type.thisClass().asSymbol(),
+          (flags & ClassFile.ACC_STATIC) != 0,
+          (flags & ClassFile.ACC_SYNCHRONIZED) != 0,
+          name.equals("<init>") || name.equals("<clinit>"));
+    }
+  }
+
+  private final Shape shape;
+  private final Context context;
+  private @Nullable Label start;
+
+  Body(Shape shape, Context context) {
+    this.shape = shape;
+    this.context = context;
+  }
+
+  @Override
+  public void atStart(CodeBuilder builder) {
+    if (shape.synchronizedMethod()) {
+      loadMonitor(builder);
+      builder.dup();
+      builder.invokestatic(Calls.POINTS, "monitorEnter", ON);
+      builder.monitorenter();
+      start = builder.newBoundLabel();
+    }
+  }
+
+  @Override
+  public void accept(CodeBuilder builder, CodeElement element) {
+    if (element instanceof FieldInstruction field && pointed(field)) {
+      point(builder, (reads(field) ? "reads " : "writes ") + shown(field));
+    } else if (element instanceof MonitorInstruction monitor) {
+      monitor(builder, monitor);
+    } else if (element instanceof ReturnInstruction && shape.synchronizedMethod()) {
+      exit(builder);
+    } else if (element instanceof InvokeInstruction call) {
+      var redirect = Calls.redirect(call);
+      if (redirect.isPresent()) {
+        builder.invokestatic(Calls.POINTS, redirect.get().name(), redirect.get().type());
+        return;
+      }
+      if (Calls.concurrent(call)) {
+        point(
+            builder,
+            "calls " + simple(call.owner().asInternalName()) + "." + call.name().stringValue());
+      }
+    }
+    builder.with(element);
+  }
+
+  @Override
+  public void atEnd(CodeBuilder builder) {
+    if (shape.synchronizedMethod() && start != null) {
+      Label end = builder.newBoundLabel();
+      Label handler = builder.newBoundLabel();
+      exit(builder);
+      builder.athrow();
+      builder.exceptionCatchAll(start, end, handler);
+    }
+  }
+
+  private boolean pointed(FieldInstruction field) {
+    var owner = field.owner().asInternalName();
+    boolean ownFinal =
+        owner.equals(shape.owner().descriptorString().substring(1).replace(";", ""))
+            && context.finals().contains(field.name().stringValue());
+    return !shape.constructor() && context.scope().holds(owner) && !ownFinal;
+  }
+
+  private static boolean reads(FieldInstruction field) {
+    return field.opcode() == Opcode.GETFIELD || field.opcode() == Opcode.GETSTATIC;
+  }
+
+  private static String shown(FieldInstruction field) {
+    return simple(field.owner().asInternalName()) + "." + field.name().stringValue();
+  }
+
+  /** A monitor entered or left: proptastic is told first, with the method's owner to name it by. */
+  private void monitor(CodeBuilder builder, MonitorInstruction monitor) {
+    builder.dup();
+    if (monitor.opcode() == Opcode.MONITORENTER) {
+      loadOwner(builder);
+      builder.invokestatic(Calls.POINTS, "monitorEnter", ON_OWNED);
+    } else {
+      builder.invokestatic(Calls.POINTS, "monitorExit", ON);
+    }
+  }
+
+  private void exit(CodeBuilder builder) {
+    loadMonitor(builder);
+    builder.dup();
+    builder.invokestatic(Calls.POINTS, "monitorExit", ON);
+    builder.monitorexit();
+  }
+
+  /** A synchronized method's monitor: its class when static, else this. */
+  private void loadMonitor(CodeBuilder builder) {
+    if (shape.isStatic()) {
+      builder.ldc(shape.owner());
+    } else {
+      builder.aload(0);
+    }
+  }
+
+  /** What holds the monitor's field: this, or the class in static code and constructors. */
+  private void loadOwner(CodeBuilder builder) {
+    if (shape.isStatic() || shape.constructor()) {
+      builder.ldc(shape.owner());
+    } else {
+      builder.aload(0);
+    }
+  }
+
+  private static void point(CodeBuilder builder, String where) {
+    builder.ldc(where);
+    builder.invokestatic(Calls.POINTS, "point", WHERE);
+  }
+
+  private static String simple(String internal) {
+    return internal.substring(internal.lastIndexOf('/') + 1).replace('$', '.');
+  }
+}

@@ -118,6 +118,7 @@ spotless {
     java {
         target(
             "src/**/*.java",
+            "agent/src/**/*.java",
             "sample/src/**/*.java",
             "sample-maven/src/**/*.java",
             "sample-frameworks/*/src/**/*.java",
@@ -141,6 +142,7 @@ spotless {
         target(
             "*.gradle.kts",
             "kotlin/*.gradle.kts",
+            "agent/*.gradle.kts",
             "sample/*.gradle.kts",
             "sample-frameworks/*/*.gradle.kts",
         )
@@ -237,6 +239,10 @@ val docsTest by tasks.registering(Test::class) {
     systemProperty("docs.source", file("src/docs/java").path)
     // proptastic-kotlin's tests, where the Kotlin snippets live.
     systemProperty("docs.kotlin", file("kotlin/src/test/kotlin").path)
+    // proptastic-agent's test kit, where the races in plain code live, and the captures it writes.
+    systemProperty("docs.agent", file("agent/src/test/java").path)
+    inputs.dir("agent/src/test/java").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir("agent/captures").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir("kotlin/src/test/kotlin").withPathSensitivity(PathSensitivity.RELATIVE)
     // The TLA+ specs and the Lean model the guides show, the graphs and the verdicts TLC found.
     inputs
