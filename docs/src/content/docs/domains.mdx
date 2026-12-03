@@ -335,7 +335,7 @@ void anOrderNamesItsSymbol() {
 ```
 
 Like `elements(…)`, `oneOf(…)` counts its first choice as the simplest. Put the plainest kind
-first, and a failure shrinks toward it.
+first, and a counterexample shrinks toward it.
 
 `any(…)` does the same from the type. A sealed interface or class is a `oneOf(…)` of the subtypes it
 permits, in the order it permits them, and each record is drawn component by component. From

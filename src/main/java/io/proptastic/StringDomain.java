@@ -13,8 +13,8 @@ import org.jspecify.annotations.Nullable;
  * Latin-1, characters past the Basic Multilingual Plane (a surrogate pair in a Java string),
  * combining marks and joiners, and the bidi controls. Only the random draw leans to them: a
  * character is still one choice, its place in the order above, so shrinking lowers an edge
- * character toward plain ASCII as far as the failure allows, and a saved failure or corpus entry
- * decodes as it always did.
+ * character toward plain ASCII as far as the failure allows, and a saved counterexample or corpus
+ * entry decodes as it always did.
  */
 public final class StringDomain extends Domain<String> {
   /** The longest a string is unless its length is said. */
@@ -138,8 +138,8 @@ public final class StringDomain extends Domain<String> {
   /**
    * Strings of {@code alphabet}'s characters only: {@code strings().from("ACGT")}. Each is drawn as
    * often as another, so one given twice is drawn twice as often, and the first is the simplest,
-   * the character a failure shrinks to. Its code points are its characters, a surrogate pair as
-   * one.
+   * the character a counterexample shrinks to. Its code points are its characters, a surrogate pair
+   * as one.
    */
   public StringDomain from(String alphabet) {
     int[] points = alphabet.codePoints().toArray();
@@ -153,10 +153,10 @@ public final class StringDomain extends Domain<String> {
    * Strings {@code regex} matches in full, in Java's syntax: {@code
    * strings().matching("[A-Z]{3}-\\d{4}")}. Each alternative is as likely as another, the first the
    * simplest; a repeat is its least and about 7 more, unless it says its most; each character is as
-   * likely as another its class holds, the simplest first, a failure shrinking toward {@code a},
-   * then the letters, then digits. A part that constrains a match without drawing a character, such
-   * as a lookahead, a back reference or a word boundary, is refused, naming it. The regex sets the
-   * length and the characters, so it takes no bounds or alphabet of its own.
+   * likely as another its class holds, the simplest first, a counterexample shrinking toward {@code
+   * a}, then the letters, then digits. A part that constrains a match without drawing a character,
+   * such as a lookahead, a back reference or a word boundary, is refused, naming it. The regex sets
+   * the length and the characters, so it takes no bounds or alphabet of its own.
    */
   public Domain<String> matching(String regex) {
     if (min != 0 || max != MAX || alphabet != null || !Double.isNaN(average)) {

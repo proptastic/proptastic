@@ -17,7 +17,7 @@ import java.io.IOException;
 import org.junit.jupiter.api.Test;
 
 /**
- * The test kit every rewriter must pass (decision 64): the races in {@code io.proptastic.races},
+ * The test kit every rewriter must pass (decision 65): the races in {@code io.proptastic.races},
  * each written the plain way, with no proptastic in it, rewritten by the agent this test JVM runs
  * with. Each race is found, the same way twice, as its capture says; the correct code passes.
  */

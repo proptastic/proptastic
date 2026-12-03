@@ -49,7 +49,7 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | seed | `.seed(n)` | Also read from outside: `PROPTASTIC_SEED`. |
 | skip an input | `assume(condition)` inside the closure | Discards the try. |
 | label a try | `classify(condition, "label")` inside the closure | Distribution report. |
-| score a try | `target(score)`, `target(score, "label")` inside the closure | From a quarter of the way in, the tries change the best-scoring try so far, keeping what scores higher, so a failure at the high end of a score can be found (decision 62). |
+| score a try | `target(score)`, `target(score, "label")` inside the closure | From a quarter of the way in, the tries change the best-scoring try so far, keeping what scores higher, so a counterexample at the high end of a score can be found (decision 62). |
 | ask for a share | `require(10, condition, "label")` inside the closure | Counts as `classify` does, and fails the run when fewer than 10% of tries hold it, surely so: unsure, it draws more tries, up to 16 times as many, and passes if still unsure (decision 45). |
 | provenance of an example | `.via("text")` after `.example(…)` | `mutastic:` prefix reserved. |
 | key a property's corpus | `.id("text")` | The corpus is keyed on it, not the test's name, so renaming the test keeps its entries (Brian, 26 Nov). |
@@ -65,7 +65,7 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | pick | `elements(a, b, …)`, `oneOf(d1, d2, …)` | Rust: `elements([..])`, `one_of((d1, d2))`. Each is as likely as the others. |
 | weigh a pick | `oneOf(weighted(3, d1), d2)` | Drawn in proportion to its weight; a part without one weighs 1. A part, not a pair: no separate `frequency`. The first part is still the simplest. |
 | transform | `.map(f)`, `.filter(p)` | |
-| edge values of your own | `.edges(a, b, …)` | Drawn one try in 8, on top of the domain's own edges. On any domain, so it ends a chain: bounds go before it. A failure at an edge shrinks among the edges, toward the first. |
+| edge values of your own | `.edges(a, b, …)` | Drawn one try in 8, on top of the domain's own edges. On any domain, so it ends a chain: bounds go before it. A counterexample at an edge shrinks among the edges, toward the first. |
 | a stateful test | `steps(State::new)`, then `.step`, `.when`, `.invariant` | Its type is `Steps<S>`. Run as `forAll(steps).check()`, with `.tries`, `.seed`, `.id` and `.example` as on any property. The model goes in the state object (Brian, 30 Nov). |
 | one step | `.step("deposit", d1, d2, (state, a, b) -> …)` | A name, a domain for each argument, and what it does. Java: overloads up to 6 domains. A step's own assertions check that one step. |
 | a precondition | `.when(state -> …)` | On the step before it: skipped when it doesn't hold. A precondition on the step's arguments is `assume(…)` at the start of its body, which skips that step, not the try. |
@@ -81,7 +81,7 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | steps on threads | `forAll(steps).threads(2).check()` | The same `Steps`, run on n threads sharing one state. Each try draws every thread's steps and runs them on every schedule with at most 2 preemptions, fewest first; only one thread runs at a time, switching at points proptastic sees (decision 39). Names confirmed by Brian (2 Dec). |
 | what a step saw | `record(account.withdraw(amount))` inside a step | On threads, the steps one at a time must give the same values, in some order that keeps real time (linearizability). A static call, so steps stay `void`. Anywhere else it does nothing. |
 | a lock proptastic schedules | `lock("account")` | A lock for the state (Java: a `ReentrantLock`): taking it is a point where another thread may run; a thread asking for it while another holds it waits, and a deadlock is named. Plain off a schedule. No conditions yet. |
-| switch points in plain code | `-javaagent:proptastic-agent.jar=com/example/` | An optional agent rewrites the named packages so `.threads(n)` switches before their field reads and writes, at their monitors, locks, waits and signals, and before their concurrent calls: races in code written the plain way are found, named `paused before it writes Counter.count` and `monitor of Transfers.london`. Its code calls `Points` (Java: `io.proptastic.Points`). Java: JDK 24 or later in the test JVM (decision 64). |
+| switch points in plain code | `-javaagent:proptastic-agent.jar=com/example/` | An optional agent rewrites the named packages so `.threads(n)` switches before their field reads and writes, at their monitors, locks, waits and signals, and before their concurrent calls: races in code written the plain way are found, named `paused before it writes Counter.count` and `monitor of Transfers.london`. Its code calls `Points` (Java: `io.proptastic.Points`). Java: JDK 24 or later in the test JVM (decision 65). |
 | pin steps on threads | `.example(thread(step("withdraw", 60L)), thread(step("withdraw", 60L)))` | One `thread(…)` per thread, each step pinned as on one thread: by name, or typed for generated steps, `thread(BankingStep.withdraw(60L))`. Every schedule is tried for a pin, so it holds no schedule. |
 
 ## Where models go (decided by Brian, 1 Dec 2026)
@@ -155,6 +155,7 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
                   rerun: PROPTASTIC_SEED=0x1ba2e4772f7cf8cc ./gradlew test --tests 'SortTest.sortBySetKeepsSize'
 ```
 
+- **Counterexample** (decision 64, Brian, 2 Dec 2026): any input proptastic found that breaks the property, the one a failure prints, the one a run saves (`counterexamples/`) and its id. A pin is an `example`: an input you chose to keep, which passes once the bug is fixed. *Failure* is what happens to the property: `failed after N tries`, this output, `property-failed`.
 - **Header:** `<test> failed after N tries (seed 0x…)`. No glyph or pill inside a host's message, since the host has already marked the failure. Glyphs and pills belong to `proptastic fuzz`.
 - **Facts, in order:**
   - `shrunk counterexample` (or `counterexample` when shrinking is off, for a pinned example, or flaky);
@@ -227,7 +228,7 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
 
 ## Run-time manifest
 
-No host can tell a property from a plain test by looking at it, so each `check` records its own as it starts, in `properties.json` beside the failures and events (Java: `build/proptastic`, or `target/proptastic` under Maven). One JSON line per property, in order of its id, each run replacing the line it had: `id`, `class`, `method`, `signature`, `key`, `domains`, `seed`, `seeded` (`chain`, `setting` or `random`), `tries`, `budget`, `profile`, and `at`, where `forAll(…)` was called, its `path` and `line` (Java: `com/example/SortTest.java`, from the stack), which the CLI's `--at` selects by and `example` pins after. It's for mutastic and the CLI to read. Its schema is `contract/schemas/manifest/v1.json`, and the events' is `contract/schemas/events/v1.json`; the contract's `schemas` pins each by its SHA-256, and Java's tests hold what the library writes to them. A mutant's run (`PROPTASTIC_EVENTS=false`) writes none.
+No host can tell a property from a plain test by looking at it, so each `check` records its own as it starts, in `properties.json` beside the counterexamples and events (Java: `build/proptastic`, or `target/proptastic` under Maven). One JSON line per property, in order of its id, each run replacing the line it had: `id`, `class`, `method`, `signature`, `key`, `domains`, `seed`, `seeded` (`chain`, `setting` or `random`), `tries`, `budget`, `profile`, and `at`, where `forAll(…)` was called, its `path` and `line` (Java: `com/example/SortTest.java`, from the stack), which the CLI's `--at` selects by and `example` pins after. It's for mutastic and the CLI to read. Its schema is `contract/schemas/manifest/v1.json`, and the events' is `contract/schemas/events/v1.json`; the contract's `schemas` pins each by its SHA-256, and Java's tests hold what the library writes to them. A mutant's run (`PROPTASTIC_EVENTS=false`) writes none.
 
 ## Settings
 
@@ -251,12 +252,12 @@ A property already runs in the build's own tests. The CLI does the jobs a test r
   - `proptastic run`: the properties through the host's own test runner (decision 50), with `--profile`, `--seed`, `--tries`, `--only`, `--at`, `--replay` (no new tries: `PROPTASTIC_TRIES=0`, decision 53), `--no-shrink` and `--statistics`. Each option that is a setting sets its variable on the host's run; the build's own setting still wins, and the CLI says so (decision 49).
   - `proptastic fuzz`: a random search for `--for` a while, the corpus first, not coverage-guided, by rounds of the host in 1.0 (decision 56), with `--tries`, `--only`, `--at` and `--progress`. It exits 0 when the time runs out with nothing found, and 130 on Ctrl-C.
   - `proptastic explain`: everything known of a property, or of one of its outcomes, from the last run; bare, every property (decision 57). It exits 0 whatever it finds.
-  - `proptastic example`: pins a saved failure as `.example(…).via("proptastic: c4f1a2b9")` (decision 54); `--propose` with `--reason` records it for a person to `--accept`, `--remove` takes one back, `--prune` drops what no longer holds. With `CI` set it doesn't pin or accept (decision 55).
+  - `proptastic example`: pins a counterexample as `.example(…).via("proptastic: c4f1a2b9")` (decision 54); `--propose` with `--reason` records it for a person to `--accept`, `--remove` takes one back, `--prune` drops what no longer holds. With `CI` set it doesn't pin or accept (decision 55).
   - `proptastic corpus`: the inputs kept for each property, never called coverage; `--merge` copies another corpus in, `--prune` keeps a minimal cover (decision 58).
   - Every command takes `--format`, `--color` and `--edition`.
-- **Saved failure ids:** `c` and 8 hex digits, from the property's id and its choices (decision 52). The failure file holds it as `id=`, before the seed, and the failure's event as `id`.
+- **Counterexample ids:** `c`, for counterexample, and 8 hex digits, from the property's id and its choices (decision 52). The counterexample file holds it as `id=`, before the seed, and the `property-failed` event as `id`.
 - **What a run leaves for the CLI** (decision 61): each event is stamped with `run`, the test process's 16 hex digits, and `started`, when its property started, so `run` tells its own run's events without trusting a file's time. A pass's event carries `howSure`, the numbers its `how sure:` line is worked from, and one that followed a model or a spec carries `model` and `outcomes`, so `explain` works from the event alone.
-- **Where things are kept** (decision 51): the manifest, events and saved failures in the build directory, disposable; `.proptastic/proposals.yaml` committed; `.proptastic/corpus/` disposable.
+- **Where things are kept** (decision 51): the manifest, events and counterexamples (`counterexamples/<property>.txt`) in the build directory, disposable; `.proptastic/proposals.yaml` committed; `.proptastic/corpus/` disposable.
 - **Exit codes:** 0 passed or done, 1 a counterexample or a refusal that did nothing, 2 a mistake in the command, a file or the environment, 3 the build or a test that isn't a property failed before any property ran, 4 proptastic went wrong, 130 fuzz stopped with Ctrl-C.
 - **Help and errors** are mutastic's (decision 59): one close name, the line to run, and the code only in a `run-failed` event.
 
@@ -266,7 +267,7 @@ Some rules every edition keeps in its own form: how a test is named, the rerun l
 
 - Java `longs()`: Java has no generic numeric `integers<T>`. (`doubles()` is shared.)
 - Java, in Kotlin: `.with(Line::quantity, d)` from the `proptastic-kotlin` jar, an extension taking Kotlin's `KProperty1`, names a data class's property (decision 44). The same word as the library's `.with`, whose `Line::quantity` is a record's accessor: a Kotlin property reference reaches Java as a lambda that hides its name, so Kotlin names it itself.
-- Java `Points`' calls, for the agent's rewritten code (J5, decision 64): `point`, `monitorEnter`, `monitorExit`, `lock`, `lockInterruptibly`, `tryLock`, `unlock`, `newCondition`, `await`, `awaitUninterruptibly`, `signal`, `signalAll`, `waitOn`, `notifyOn` and `notifyAllOn`, each named for the call it stands in for; a monitor's `wait` and `notify` are `Object`'s own, final, so theirs end in `On`. A person never writes them.
+- Java `Points`' calls, for the agent's rewritten code (J5, decision 65): `point`, `monitorEnter`, `monitorExit`, `lock`, `lockInterruptibly`, `tryLock`, `unlock`, `newCondition`, `await`, `awaitUninterruptibly`, `signal`, `signalAll`, `waitOn`, `notifyOn` and `notifyAllOn`, each named for the call it stands in for; a monitor's `wait` and `notify` are `Object`'s own, final, so theirs end in `On`. A person never writes them.
 - Rust tuples for several draws, several-draw examples, and two size bounds (`of_size((at_least(1), at_most(50)))`): Rust has no variadics or overloads.
 - Rust `integers::<i32>()` turbofish: Rust can't default a function's type parameter.
 - Rust `IntoDomain`, `SourceForm`: helper traits for range/tuple domains and pin lines.

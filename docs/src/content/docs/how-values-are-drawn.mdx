@@ -179,7 +179,7 @@ static Domain<Integer> years() {
 }
 ```
 
-A failure found at an edge value shrinks among the edges, toward the first, so this one reports
+A counterexample found at an edge value shrinks among the edges, toward the first, so this one reports
 `year = 1600`, not 400. Put the plainest first.
 
 **`oneOf(…)`** adds values of your own to a domain, such as both sides of a price break:
@@ -204,7 +204,7 @@ static Domain<String> sequences() {
 ```
 
 Each character is drawn as often as another, so one given twice is drawn twice as often, and the
-first is the simplest: a failure shrinks to `"A"`. To draw from words rather than characters, join
+first is the simplest: a counterexample shrinks to `"A"`. To draw from words rather than characters, join
 a list of them, as the [idempotence](/patterns/idempotence/) page does with names.
 
 **`strings().matching(…)`** draws strings a regular expression matches in full, in Java's
@@ -218,7 +218,7 @@ static Domain<String> skus() {
 ```
 
 Each alternative is as likely as another, a repeat is its least and about 7 more unless it says its
-most, and each character is as likely as another in its class. A failure shrinks to the first
+most, and each character is as likely as another in its class. A counterexample shrinks to the first
 alternative, the fewest repeats and the simplest characters: `a`, then the letters, then digits.
 Here a stock code is read and written back, and the number loses its leading zeros:
 
@@ -246,7 +246,7 @@ match without drawing a character, such as a lookahead `(?=…)`, a back referen
 boundary `\b`, can't be drawn, so `matching(…)` refuses it, naming it. The regex sets the length
 and the characters, so `matching(…)` goes on `strings()` alone.
 
-**Climb toward a score with `target(…)`.** Some failures sit at the far end of what's drawn, where
+**Climb toward a score with `target(…)`.** Some counterexamples sit at the far end of what's drawn, where
 random tries rarely go. Give each try a score, and the run climbs toward the highest: from a
 quarter of the way in, each try takes the best-scoring try so far and changes a choice or three,
 keeping what scores higher.
@@ -332,7 +332,7 @@ aFeeIsNeverMoreThanALotEach passed every value, all 40
 ```
 
 That's every side, every lot count from 1 to 10 and both flags: 40 values, the simplest first. A
-failure is the first value that fails, shrunk as any other. Here the fee should be waived for an
+counterexample is the first value that fails, shrunk as any other. Here the fee should be waived for an
 urgent buy of up to 2 lots, but the code says `lots < 2`:
 
 {/* snippet: exhaustively-waived */}
@@ -371,7 +371,7 @@ static Domain<List<Integer>> longerBaskets() {
 ```
 
 These baskets hold 20 items on average, not 7. The chance of one more element is set to give that
-average, so the size still varies and the shortest is still the simplest, what a failure shrinks
+average, so the size still varies and the shortest is still the simplest, what a counterexample shrinks
 to. The longest bound still cuts a draw off, so an average near it comes out a little shorter, and a
 set or map of few distinct values comes out smaller, as above.
 

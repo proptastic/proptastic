@@ -14,7 +14,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** Strings a regular expression matches: every draw matches it, and a failure shrinks plainly. */
+/**
+ * Strings a regular expression matches: every draw matches it, and a counterexample shrinks
+ * plainly.
+ */
 class MatchingTest {
   private static List<String> drawn(String regex) {
     var drawn = new ArrayList<String>();
@@ -50,7 +53,7 @@ class MatchingTest {
   }
 
   @Test
-  void aFailureShrinksToTheFirstAlternativeTheFewestRepeatsAndPlainCharacters() {
+  void aCounterexampleShrinksToTheFirstAlternativeTheFewestRepeatsAndPlainCharacters() {
     assertThat(shrunk("[A-Z]{3}-\\d{4}")).contains("code = \"AAA-0000\"\n");
     assertThat(shrunk("(cat|dog)s?")).contains("code = \"cat\"\n");
     assertThat(shrunk("[a-z]+\\d*")).contains("code = \"a\"\n");

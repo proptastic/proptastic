@@ -41,9 +41,9 @@ import java.util.SplittableRandom;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Runs one property: its examples, then a saved failure, then its corpus entries, then random
- * inputs, {@code tries} in all (corpus entries count, except in the {@code pr} profile). On a
- * failure it shrinks the choice sequence and throws a {@link PropertyFailure}: the check's own
+ * Runs one property: its examples, then a saved counterexample, then its corpus entries, then
+ * random inputs, {@code tries} in all (corpus entries count, except in the {@code pr} profile). On
+ * a failure it shrinks the choice sequence and throws a {@link PropertyFailure}: the check's own
  * message, then proptastic's report of the smallest input and the line that pins it.
  */
 final class Runner {
@@ -242,7 +242,7 @@ final class Runner {
       examples();
       var store = new Store(settings.dir());
       if (settings.replay()) {
-        replaySaved(store);
+        replayCounterexample(store);
       }
       long seed = settings.seed().orElseGet(() -> new SecureRandom().nextLong() & Long.MAX_VALUE);
       Manifest.record(settings.dir(), manifested(seed));
@@ -286,8 +286,8 @@ final class Runner {
       return out;
     }
 
-    /** The failure saved by the last run, first: it fails again, or it goes. */
-    private void replaySaved(Store store) {
+    /** The counterexample saved by the last run, first: it fails again, or it goes. */
+    private void replayCounterexample(Store store) {
       var saved = store.load(caller.id());
       if (saved.isEmpty()) {
         return;
@@ -397,10 +397,10 @@ final class Runner {
 
     /**
      * One line for a measuring run, if {@code PROPTASTIC_LOG} names a file: the test's class (a
-     * mutant's renamed copy names its run), signature, whether failures are recorded (as on a
-     * mutant's run), outcome, tries, corpus entries replayed, whether a failure came from the
-     * corpus ({@code corpus:<entry>}) or a random try, microseconds, then the corpus key, how many
-     * entries it had and how many of them were stale.
+     * mutant's renamed copy names its run), signature, whether counterexamples are recorded (as on
+     * a mutant's run), outcome, tries, corpus entries replayed, whether a counterexample came from
+     * the corpus ({@code corpus:<entry>}) or a random try, microseconds, then the corpus key, how
+     * many entries it had and how many of them were stale.
      */
     private void log(String outcome, int tries, String by, Tries state) {
       settings
@@ -581,7 +581,10 @@ final class Runner {
       return spec.draws().size() == 1 ? "the value" : "value " + (place + 1);
     }
 
-    /** The smallest input as the report shows it, added to the corpus if failures are recorded. */
+    /**
+     * The smallest input as the report shows it, added to the corpus if counterexamples are
+     * recorded.
+     */
     private Shown shown(Optional<Corpus> corpus, long seed, Attempt last) {
       // drawn again, as the check may have changed the values it was given
       var values = draw(Choices.replay(last.drawn()));

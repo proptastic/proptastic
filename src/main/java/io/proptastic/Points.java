@@ -10,7 +10,7 @@ import java.util.concurrent.locks.Lock;
 /**
  * What code rewritten by proptastic's agent calls, so that {@code .threads(n)} can switch threads
  * at the code's own synchronisation and shared fields, not only at its steps and {@code lock(…)}s
- * (decision 64). Each method does the plain thing off a schedule; on one, it's a point where
+ * (decision 65). Each method does the plain thing off a schedule; on one, it's a point where
  * another thread may run, and a lock or monitor another thread holds makes this thread wait while
  * another runs. This is the one interface between the scheduler and any rewriter: a rewriter for
  * another JDK calls the same methods.

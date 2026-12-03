@@ -15,6 +15,6 @@ sets it. [Settings and environment](/reference/settings/) lists every setting a 
 A run goes in this order:
 
 1. the examples pinned with `.example(…)`, every time;
-2. the failure the last run saved, if there is one, so a bug you're fixing is checked first;
+2. the counterexample the last run saved, if there is one, so a bug you're fixing is checked first;
 3. the property's corpus entries, if it has any;
 4. the random tries, 100 unless `.tries(…)` or `PROPTASTIC_TRIES` says.

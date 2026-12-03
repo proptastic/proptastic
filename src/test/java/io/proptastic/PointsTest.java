@@ -11,7 +11,7 @@ import java.util.concurrent.locks.ReentrantLock;
 import org.junit.jupiter.api.Test;
 
 /**
- * Points as the agent's rewritten code calls them (decision 64), written out by hand, so the
+ * Points as the agent's rewritten code calls them (decision 65), written out by hand, so the
  * library's scheduler is held to them without the agent: points, monitors, locks, conditions, waits
  * and notifies, on a schedule and off one.
  */

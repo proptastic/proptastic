@@ -71,7 +71,8 @@ class SettingsPageTest {
     limits.add(limit("Random tries in the `pr` profile, after the corpus", Settings.PR_TRIES));
     limits.add(
         limit("Times each property's tries, in the `nightly` profile", Settings.NIGHTLY_FACTOR));
-    limits.add(limit("The most runs shrinking spends on one failure", Settings.SHRINK_BUDGET));
+    limits.add(
+        limit("The most runs shrinking spends on one counterexample", Settings.SHRINK_BUDGET));
     limits.add(
         limit("Width a failure's line may reach, unless `COLUMNS` says", Report.WIDTH_BY_DEFAULT));
     limits.add(limit("The narrowest width `COLUMNS` can set", Report.NARROWEST));

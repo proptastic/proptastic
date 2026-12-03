@@ -5,4 +5,4 @@
   their concurrent calls: a lost update, a class guarded only by `synchronized`, a forgotten lock, a
   deadlock through monitors and a `wait` without its loop are found, `paused before it writes
   Counter.count`, `monitor of Transfers.london`. It needs JDK 24 or later in the test JVM
-  (decision 64).
+  (decision 65).

@@ -9,11 +9,11 @@ import java.util.regex.Pattern;
 
 /**
  * Strings a regular expression matches in full: {@code strings().matching("[A-Z]{3}-\\d{4}")}. Each
- * alternative, repeat and character is one choice, so a failure shrinks as any other draw does: to
- * the first alternative, the fewest repeats, and each character to the simplest its class holds, in
- * the order {@link StringDomain} gives characters ({@code a}, then the letters, digits and the rest
- * of printable ASCII). A repeat with no most is its least and about 7 more, as a string is, and at
- * most {@value StringDomain#MAX} more.
+ * alternative, repeat and character is one choice, so a counterexample shrinks as any other draw
+ * does: to the first alternative, the fewest repeats, and each character to the simplest its class
+ * holds, in the order {@link StringDomain} gives characters ({@code a}, then the letters, digits
+ * and the rest of printable ASCII). A repeat with no most is its least and about 7 more, as a
+ * string is, and at most {@value StringDomain#MAX} more.
  */
 final class Matching extends Domain<String> {
   /** A class this small is drawn evenly from its characters, simplest first. */
