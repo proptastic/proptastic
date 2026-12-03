@@ -2,6 +2,8 @@
 step 2 is not one spec Reserve allows: reserve("B")
   [2mallowed[0m position = 80, reserved = 15, status = {A=approved, B=rejected, C=new}
   [2mdid[0m     position = 80, reserved = 30, status = {A=approved, B=approved, C=new}
+  [2mdiffers[0m [33mreserved[0m 15 → 30 · [33mstatus[B][0m rejected → approved
+  [32mkeeps[0m   [2minvariants[0m [1mWithin, Accounted[0m
 
 [1maCheckThenExecuteDeskDoesnt[0m [1;31mfailed[0m after 2 tries (seed [36m0x5eed[0m)
   [2mshrunk steps:[0m

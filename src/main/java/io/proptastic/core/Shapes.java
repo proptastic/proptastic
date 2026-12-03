@@ -95,6 +95,28 @@ final class Shapes {
   /** {@code allowed position = 80, …} and {@code did position = 80, …}. */
   private static final Pattern ALLOWED_OR_DID = Pattern.compile("^  (?<key>allowed|did) .*$");
 
+  /**
+   * {@code differs reserved 15 → 30 · status[B] rejected → approved}, or {@code changed …}: what
+   * the code's state has that the spec's doesn't.
+   */
+  private static final Pattern DIFFERS =
+      Pattern.compile("^  (?<key>differs|changed) (?<changes>.+)$");
+
+  /** {@code status[B] rejected → approved}: one of them, the variable first. */
+  private static final Pattern CHANGE = Pattern.compile("^(?<variable>\\S+)(?<values> .*)$");
+
+  /** {@code keeps invariants Within, Accounted}. */
+  private static final Pattern KEEPS =
+      Pattern.compile("^  (?<keeps>keeps) {3}(?<word>invariants?) (?<names>.+)$");
+
+  /** {@code breaks invariant Within: position <= Limit, with position = 110, Limit = 100}. */
+  private static final Pattern BREAKS =
+      Pattern.compile("^  (?<breaks>breaks) {2}(?<word>invariant) (?<name>\\w+)(?:: .*)?$");
+
+  /** {@code invariants Within, Accounted not checked: set PROPTASTIC_TLC to …}. */
+  private static final Pattern UNCHECKED =
+      Pattern.compile("^  (?<key>invariants) (?<names>.+?) (?<unchecked>not checked): .*$");
+
   /** {@code ! most steps left the model: …}, or {@code ! flaky: …}. */
   private static final Pattern WARNING = Pattern.compile("^(?<warning>! .*)$");
 
@@ -123,10 +145,17 @@ final class Shapes {
           new Shape(NO_ORDER, "noOrder", RED),
           new Shape(ORDER_LINE, "key", DIM),
           new Shape(ALLOWED_OR_DID, "key", DIM),
+          new Shape(KEEPS, "keeps", GREEN, "word", DIM, "names", BOLD),
+          new Shape(BREAKS, "breaks", RED, "word", DIM, "name", BOLD),
+          new Shape(UNCHECKED, "key", DIM, "names", BOLD, "unchecked", AMBER),
           new Shape(WARNING, "warning", AMBER));
 
   /** A line of any shape this knows, painted; any other as it is. */
   static String line(String line) {
+    var differs = DIFFERS.matcher(line);
+    if (differs.matches()) {
+      return "  " + code(DIM, differs.group("key")) + " " + changes(differs.group("changes"));
+    }
     for (var shape : LINES) {
       var matched = shape.pattern().matcher(line);
       if (matched.matches()) {
@@ -134,6 +163,17 @@ final class Shapes {
       }
     }
     return line;
+  }
+
+  /** Each change, its variable amber: what to look at first. */
+  private static String changes(String changes) {
+    var out = new StringBuilder();
+    for (var change : changes.split(" · ", -1)) {
+      var parts = CHANGE.matcher(change);
+      out.append(out.length() == 0 ? "" : " · ")
+          .append(parts.matches() ? painted(parts, "variable", AMBER) : change);
+    }
+    return out.toString();
   }
 
   /**

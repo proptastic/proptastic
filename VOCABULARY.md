@@ -197,6 +197,7 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
   `\* version:` comment), else `sha256:` and 8 hex digits of its sources. The bound is the exact
   `1 - 0.05^(1/n)` over the random tries passed (about 3/n, the rule of three), rounded up; it's
   about the domains' distribution only, so it always says "drawn this way".
+- **A step a spec doesn't allow** (decision 34, 2 Dec 2026): under `allowed` and `did`, the failure says what the step did to the spec's rules. `differs reserved 15 → 30 · status[B] rejected → approved` names each variable that differs from the nearest state the spec allowed, down to the value (`changed`, from the state before, where the spec allows no such step); colour makes each variable amber. Then, where the spec's config names INVARIANTs, which the code's state breaks and keeps: `breaks  invariant Within: position <= Limit, with position = 110, Limit = 100`, `keeps   invariants Accounted`, `breaks` red and `keeps` green. TLC evaluates them, run with the code's state as its only initial state and the config's constants, so any spec works and only what its config declares is used. It needs `PROPTASTIC_TLC`, the path to `tla2tools.jar`; without it, `invariants Within, Accounted not checked: set PROPTASTIC_TLC to TLC's tla2tools.jar`. It runs once, for the failure shown, and never in a mutant's run.
 - **mutastic:** its parser reads the stacked form, and mutastic-rs reads proptastic's lines. That's one contract PR, then its Rust PR.
 
 ## Run-time manifest
@@ -219,7 +220,7 @@ Every setting is an environment variable, `PROPTASTIC_` and its name in capitals
 
 ## Allowed differences
 
-Some rules every edition keeps in its own form: how a test is named, the rerun line, where files go, colour, literals, escapes, draw names, the state's text and equality, `threw`, the step builder, sharing a state across threads, the lock, and which types a model's JSON writes as what. Each is an `each` difference in the contract (E1–E15), and each edition's form is its binding, in the contract's `editions`: Java's is kept, Rust's is pending, Swift's is planned. The differences below are the rest.
+Some rules every edition keeps in its own form: how a test is named, the rerun line, where files go, colour, literals, escapes, draw names, the state's text and equality, `threw`, the step builder, sharing a state across threads, the lock, which types a model's JSON writes as what, and how TLC is run. Each is an `each` difference in the contract (E1–E16), and each edition's form is its binding, in the contract's `editions`: Java's is kept, Rust's is pending, Swift's is planned. The differences below are the rest.
 
 - Java `longs()`: Java has no generic numeric `integers<T>`. (`doubles()` is shared.)
 - Rust tuples for several draws, several-draw examples, and two size bounds (`of_size((at_least(1), at_most(50)))`): Rust has no variadics or overloads.
