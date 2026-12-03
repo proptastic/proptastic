@@ -1,0 +1,73 @@
+package io.proptastic;
+
+import io.proptastic.core.Choices;
+import io.proptastic.core.TypedChoices;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Consumer;
+
+/**
+ * Every value a small domain draws, for {@code .everyValue()} (decision 47): each runs once, in
+ * place of random tries, so a pass has checked them all. The values are found by counting through
+ * the choices that draw them, each choice's bound found as it's drawn: all 0 first, the simplest,
+ * then the last choice raised by 1, and the ones after it back to 0, as an odometer turns, until
+ * every choice is at its bound. Each sequence draws one value; draws with more than {@value #MOST}
+ * (a list, a string, an unbounded number) are refused.
+ */
+final class Exhaustive {
+  private Exhaustive() {}
+
+  /** The most values {@code .everyValue()} runs. */
+  static final int MOST = 100_000;
+
+  /**
+   * Each choice sequence {@code draw} reads, simplest first, if there are at most {@code most};
+   * else none. A draw that a filter or an assumption rejects is still a sequence, so a domain that
+   * filters most of what it draws isn't small.
+   */
+  static Optional<List<TypedChoices>> every(Consumer<Choices> draw, int most) {
+    var found = new ArrayList<TypedChoices>();
+    long[] prefix = {};
+    while (found.size() <= most) {
+      var choices = Choices.replay(TypedChoices.untyped(prefix));
+      try {
+        draw.accept(choices);
+      } catch (Source.Rejected | Choices.Overrun rejected) {
+        // still a sequence the domain draws: counted toward the most
+      }
+      var drawn = choices.drawn();
+      found.add(drawn);
+      var next = next(drawn);
+      if (next.isEmpty()) {
+        return Optional.of(List.copyOf(found));
+      }
+      prefix = next.get();
+    }
+    return Optional.empty();
+  }
+
+  /**
+   * {@code sideAndSizeAgree passed every value, all 24 · 2 discarded}: what a pass of every value
+   * checked, the discarded ones those a filter or an assumption rejected.
+   */
+  static String passed(String property, int ran, int discarded) {
+    return "%s passed every value, all %,d%s"
+        .formatted(property, ran, discarded == 0 ? "" : " · %,d discarded".formatted(discarded));
+  }
+
+  /** The sequence after {@code drawn}: its last choice below its bound raised by 1. */
+  private static Optional<long[]> next(TypedChoices drawn) {
+    var values = drawn.values();
+    var bounds = drawn.bounds();
+    for (int at = values.length - 1; at >= 0; at--) {
+      if (Long.compareUnsigned(values[at], bounds[at]) < 0) {
+        var next = Arrays.copyOf(values, at + 1);
+        next[at]++;
+        return Optional.of(next);
+      }
+    }
+    return Optional.empty();
+  }
+}

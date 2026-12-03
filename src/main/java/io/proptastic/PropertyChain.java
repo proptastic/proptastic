@@ -24,6 +24,7 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
   private final List<Runner.Example> examples = new ArrayList<>();
   private int tries = Settings.TRIES_BY_DEFAULT;
   private OptionalLong seed = OptionalLong.empty();
+  private boolean everyValue;
   private java.util.Optional<String> id = java.util.Optional.empty();
   private final java.util.Map<String, String> unreachable = new java.util.LinkedHashMap<>();
   private final java.util.Map<String, String> tolerated = new java.util.LinkedHashMap<>();
@@ -68,6 +69,16 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
   /** The seed of the random tries, over {@code PROPTASTIC_SEED}: {@code .seed(0x5eed)}. */
   public final S seed(long n) {
     seed = OptionalLong.of(n);
+    return self();
+  }
+
+  /**
+   * Runs every value the draws can take, once each, in place of random tries, so a pass has checked
+   * them all: {@code forAll(sides(), booleans()).everyValue()}. Draws with more than 100,000
+   * values, such as a list, a string or an unbounded number, are refused (decision 47).
+   */
+  public final S everyValue() {
+    everyValue = true;
     return self();
   }
 
@@ -168,6 +179,7 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
             seed,
             id,
             java.util.Map.copyOf(tolerated),
+            everyValue,
             check,
             body));
   }
