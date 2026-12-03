@@ -7,7 +7,7 @@
       "name": "Java", "status": "kept", "repository": "https://github.com/proptastic/proptastic",
       "bindings": {
         "settings": "Each variable is also a system property, the variable in lower case with dots for underscores (`PROPTASTIC_CORPUS_RECORD` is `proptastic.corpus.record`), which wins over the variable when it's set and not blank.",
-        "identity": "The random stream is keyed on the test method's signature, its name and parameter types, `sortKeepsSize()`. The manifest's `class` is the test's class, `method` its name, `signature` that signature, and `id` `class#signature`.",
+        "identity": "The random stream is keyed on the test method's signature, its name and parameter types, `sortKeepsSize()`. The manifest's `class` is the test's class, `method` its name, `signature` that signature, and `id` `class#signature`. The manifest's `at` is where `forAll(…)` was called, from the stack: its `path` the file under its source root, from the class's package and the file's name, `com/example/SortTest.java`, as a failure's `location` is; none without debug information.",
         "rerun": "Gradle, `./gradlew <task> --tests 'Class.method'` (`gradle` without a wrapper), the task the test ran under, such as `docsTest`; Maven's Surefire, `./mvnw test -Dtest='Class#method'`; Maven's Failsafe, `./mvnw verify -Dit.test='Class#method'`. Each after `PROPTASTIC_SEED=0x…`. No other host has a rerun line.",
         "files": "`build/proptastic`, or `target/proptastic` in a Maven project. Test JVMs running at once take turns writing `properties.json`, under a lock on `properties.lock`.",
         "colour": "Rendered: the test's own stdout is a terminal, or IntelliJ IDEA's test runner shows it (`idea.test.cyclic.buffer.size` is set). Gradle and Maven pipe a test's output and write it into report files, so they aren't detected. Only `FORCE_COLOR` forces colour.",
@@ -33,7 +33,7 @@
       "name": "Rust", "status": "pending",
       "bindings": {
         "settings": "None: the environment variables only.",
-        "identity": "The random stream is keyed on the test function's name, the last part of its path. The manifest's `class` is the module path, `method` the function's name, `signature` that name, and `id` `path::name`. The name comes from the thread libtest runs the test on, which is named after its full path; a check that can't see it (a custom harness, or a thread the test spawned) needs an explicit `.id(…)`.",
+        "identity": "The random stream is keyed on the test function's name, the last part of its path. The manifest's `class` is the module path, `method` the function's name, `signature` that name, and `id` `path::name`. The name comes from the thread libtest runs the test on, which is named after its full path; a check that can't see it (a custom harness, or a thread the test spawned) needs an explicit `.id(…)`. The manifest's `at` is where `for_all(…)` was called, from `#[track_caller]`'s `Location`: its file as cargo passed it to rustc, relative to the workspace's root, and its line.",
         "rerun": "`cargo test -p <package> --lib -- --exact <path>`, or `--test <file>` for an integration test, the package from `CARGO_PKG_NAME` and the target from the test binary's name; under nextest, `cargo nextest run -E 'test(=<path>)'`. Each after `PROPTASTIC_SEED=0x…`; none where it can't tell.",
         "files": "`target/proptastic`, in the workspace's target directory (`CARGO_TARGET_DIR`, else found from the test binary's path, `target/<profile>/deps/…`). Processes running at once, as nextest runs them, take turns writing `properties.json` under a file lock.",
         "colour": "Rendered: the test's own stdout is a terminal; libtest's captured output is replayed to the terminal, and nextest pipes it, so it stays plain there. `CLICOLOR_FORCE` and `CARGO_TERM_COLOR=always` also force colour, as Rust tools expect.",
@@ -207,7 +207,8 @@
       { "field": "seeded", "concept": "where the seed came from: chain, setting or random" },
       { "field": "tries", "concept": "the tries the run allows" },
       { "field": "budget", "concept": "the time budget, as said, or null" },
-      { "field": "profile", "concept": "local, pr or nightly" }
+      { "field": "profile", "concept": "local, pr or nightly" },
+      { "field": "at", "concept": "where the property's forAll is called, which --at selects by and example pins after: `path`, the file as the edition's `identity` binding (E2) gives it, and `line`; null where the edition can't tell" }
     ]
   },
   "settings": {
@@ -321,6 +322,10 @@
     { "store": "proposals", "path": ".proptastic/proposals.yaml", "kept": "committed", "writes": ["example"], "reads": ["example", "explain"], "concept": "examples proposed for a person to accept, each with all it takes to pin it after a clean" },
     { "store": "corpus", "path": ".proptastic/corpus/<key>/, an entry a file named by its choices' hash, and property.txt", "kept": "disposable", "writes": ["library", "corpus"], "reads": ["library", "fuzz", "explain", "corpus"], "concept": "inputs worth trying first; a cache a fuzz run rebuilds" }
   ],
+  "schemas": {
+    "events": { "id": "proptastic.events/v1", "file": "contract/schemas/events/v1.json", "sha256": "eeba093276c99ce2a7e0ab805725e0a48e64a8b6a91133674b2cff2674b90250" },
+    "manifest": { "id": "proptastic.manifest/v1", "file": "contract/schemas/manifest/v1.json", "sha256": "19cc4448bfc78f8506286358cec5a0adeb8aa249d13d0c76d6c183ad2f86d62f" }
+  },
   "differences": [
     {"id": "E1", "each": true, "surface": "settings", "summary": "How a setting is set besides its `PROPTASTIC_*` variable", "reason": "Each language's runtime offers its own (Java's system properties); most have none.", "binding": "settings"},
     {"id": "E2", "each": true, "surface": "test identity", "summary": "How a test is named: the name the random stream is keyed on (decision 12) and the manifest's `id`, `class`, `method` and `signature`", "reason": "Each language names a test its own way: a class and a method's signature, a module path and a function.", "binding": "identity"},
