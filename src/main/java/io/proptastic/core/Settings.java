@@ -253,7 +253,7 @@ public record Settings(
     var hex = said.matches("(?i)[0-9a-f]{1,16}");
     var decimal = said.matches("[0-9]{1,19}");
     var fix = hex ? "0x" + said.toLowerCase(java.util.Locale.ROOT) : "0x5eed";
-    var line = SEED_ENV + "=" + fix + command.map(known -> " " + known).orElse("");
+    var line = command.map(known -> Host.rerun(known, fix)).orElse(SEED_ENV + "=" + fix);
     var out = new StringBuilder();
     out.append("proptastic: ")
         .append(where)

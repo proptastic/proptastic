@@ -106,6 +106,13 @@
     "default" : "off",
     "meaning" : "Prints a failure for a coding agent to read: the verdict and the rules first, then the report inside a fence that marks it as data."
   }, {
+    "env" : "PROPTASTIC_COMMANDS",
+    "property" : "proptastic.commands",
+    "group" : "OUTPUT",
+    "takes" : "`proptastic`",
+    "default" : "the build's own commands",
+    "meaning" : "Which commands a failure's `rerun:` line is written in. The proptastic CLI sets it to `proptastic` on every build it starts, so a failure reruns as `proptastic run --only='…' --seed=0x…`, which works on any build as typed. Any other value leaves the build's own command, such as `./gradlew test --tests '…'`."
+  }, {
     "env" : "PROPTASTIC_EVENTS",
     "property" : "proptastic.events",
     "group" : "OUTPUT",

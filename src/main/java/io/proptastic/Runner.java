@@ -224,7 +224,7 @@ final class Runner {
     Optional<String> rerun(long seed) {
       return spec.seed().isPresent()
           ? Optional.empty()
-          : command.map(known -> Settings.SEED_ENV + "=" + Settings.hex(seed) + " " + known);
+          : command.map(known -> Host.rerun(known, Settings.hex(seed)));
     }
 
     /** The property as events name it: {@code ShowcaseTest#sortKeepsSize}. */
@@ -335,10 +335,7 @@ final class Runner {
         facts.add(new Fact("too rare", Coverage.told(label, held, ran, asked)));
       }
       command.ifPresent(
-          known ->
-              facts.add(
-                  new Fact(
-                      Report.RERUN, Settings.SEED_ENV + "=" + Settings.hex(seed) + " " + known)));
+          known -> facts.add(new Fact(Report.RERUN, Host.rerun(known, Settings.hex(seed)))));
       var header =
           "%s covered too little in %,d tries (seed %s)"
               .formatted(caller.name(), ran, Settings.hex(seed));
@@ -593,10 +590,7 @@ final class Runner {
         // as found: unshrunk on a mutant's run, where shrinking is off
         corpus.get().add(last.drawn(), input, fingerprint);
       }
-      Optional<String> rerun =
-          spec.seed().isPresent()
-              ? Optional.empty()
-              : command.map(known -> Settings.SEED_ENV + "=" + Settings.hex(seed) + " " + known);
+      var rerun = rerun(seed);
       if (last.failure() instanceof Traced traced) {
         var steps = traced.trace();
         return new Shown(values, steps.steps(show()), steps.pin(show(), Integer.MAX_VALUE), rerun);
