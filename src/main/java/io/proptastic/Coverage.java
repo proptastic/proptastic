@@ -18,9 +18,14 @@ final class Coverage {
   /** How many standard deviations the bound is drawn at: one-sided, about 99.95%. */
   static final double Z = 3.29;
 
-  /** The {@code !} line under a label too rare: how to draw it more often. */
+  /**
+   * The {@code !} line under a label too rare: how to draw it more often, or, for one input known
+   * to be that case, an example, which runs every time. Never a seed: it pins one run's draws, and
+   * silently stops reaching the case once any domain changes.
+   */
   static final String HINT =
-      "draw it more often: weighted(…), .edges(…), averageSize(…) or a domain of its own";
+      "draw it more often: weighted(…), .edges(…), averageSize(…) or a domain of its own\n"
+          + "or check one input you know every run: .example(…), in place of require";
 
   /** At most this many times the tries asked for, drawn while a share is unsure. */
   static final int MORE = 16;
