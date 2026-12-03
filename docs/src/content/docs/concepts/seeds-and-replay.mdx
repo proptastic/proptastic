@@ -44,8 +44,8 @@ proptastic: the system property proptastic.seed is 12345, which isn't a seed. Se
 ## A failure is kept, and replayed
 
 When a property fails, proptastic saves its counterexample's choices in
-`build/proptastic/counterexamples/` (`target/proptastic/` under Maven), a file named for the
-test. The next run tries that input before anything else. While it still fails, the header says
+`build/proptastic/counterexamples/` (`target/proptastic/` under Maven), a file [named for the
+test](/concepts/counterexamples/#the-files-name). The next run tries that input before anything else. While it still fails, the header says
 `failed on its saved counterexample`, so a bug you're working on fails at once, every run, with
 no seed to copy. Once it passes, the file is deleted.
 

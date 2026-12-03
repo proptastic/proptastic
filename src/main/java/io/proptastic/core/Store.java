@@ -71,8 +71,12 @@ public final class Store {
     }
   }
 
+  /**
+   * The file a counterexample of the property whose exact id is {@code property} is saved in: its
+   * {@link FileName}, safe on every system and no other property's, and {@code .txt}.
+   */
   public Path file(String property) {
-    return dir.resolve(property.replaceAll("[^A-Za-z0-9._-]", "_") + ".txt");
+    return dir.resolve(FileName.of(property) + ".txt");
   }
 
   /**

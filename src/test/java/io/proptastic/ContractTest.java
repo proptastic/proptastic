@@ -552,6 +552,17 @@ class ContractTest {
         .startsWith(io.proptastic.core.Setting.CORPUS.byDefault().replace("`", "") + "/");
   }
 
+  /** Each golden file name is the one the store saves its property's counterexample in. */
+  @Test
+  void eachGoldenFileNameIsTheStores() {
+    var store = new Store(Path.of("build"));
+    for (var golden : COUNTEREXAMPLES.get("fileNames").get("golden").values()) {
+      assertThat(store.file(text(golden.get("property"))).getFileName())
+          .as(text(golden.get("what")))
+          .hasToString(text(golden.get("file")));
+    }
+  }
+
   /** Each golden id is the store's own hash of its property and choices (decisions 52, 67). */
   @Test
   void eachGoldenIdIsTheStoresHash() {

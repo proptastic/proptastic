@@ -118,13 +118,16 @@ these rather than parsing what a failure prints. The bank's failure, laid out ov
 The counterexample a property's last run saved, which the next run tries first:
 
 {/* capture: docs/src/data/run/counterexample.txt */}
-```text title="counterexamples/bank.BankAccountTest_aTransferWithAFeeKeepsTheTotal__.txt"
+```text title="counterexamples/bank.BankAccountTest_aTransferWithAFeeKeepsTheTotal__-64373114.txt"
 id=c8f0ad315
 seed=5700478088505024352
 choices=50/1000000 0/1000000 49/999999
 ```
 
-[Counterexamples and ids](/concepts/counterexamples/) says what each line is.
+[Counterexamples and ids](/concepts/counterexamples/) says what each line is, and [how the file is
+named](/concepts/counterexamples/#the-files-name): the test's name with anything but letters,
+digits, `.`, `_` and `-` made `_`, at most 80 characters of it, never starting with a dot, a `-` or
+a Windows device's name, then `-` and a hash of the name exactly, so no two tests share a file.
 
 ## The corpus
 
