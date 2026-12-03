@@ -144,7 +144,7 @@ Read it:
   input among random ones, then made it smaller until it couldn't. Here alice has 50 cents, bob has
   none, and alice sends 50. One percent of 50 is half a cent. The transfer charges it rounded down,
   which is nothing, and the bank keeps it rounded to the nearest cent, which is one. Values print
-  as Java source, so a `long` reads `50L`.
+  as you'd say them, `50`; the pin below is Java source, so there a `long` reads `50L`.
 - **`fails for any`** names the values that played no part: with alice's 50 and the 50 she sends
   held, it fails whatever bob has, so the bug is in the fee, not in his balance.
 - **`pin it`** is a line to paste after `forAll(…)`. That input then runs first, every time, so
