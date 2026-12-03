@@ -27,7 +27,7 @@ final class Searched {
     runs.add(run);
   }
 
-  /** A schedule in which a step passed its points' budget (decision 73). */
+  /** A schedule in which a step passed its points' budget (decision 74). */
   void overBudget() {
     overBudget = true;
   }

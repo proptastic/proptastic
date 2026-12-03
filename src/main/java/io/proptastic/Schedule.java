@@ -121,7 +121,7 @@ final class Schedule<S> {
       boolean overBudget) {}
 
   /**
-   * How many points in the code under test one step may switch at (decision 73): past them, it runs
+   * How many points in the code under test one step may switch at (decision 74): past them, it runs
    * on without switching, so a loop over a field a million times isn't a million choices.
    */
   static final int POINT_BUDGET = 100;

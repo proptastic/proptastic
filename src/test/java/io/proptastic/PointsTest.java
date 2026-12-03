@@ -279,7 +279,7 @@ class PointsTest {
   }
 
   /**
-   * A step past its points' budget runs on without switching (decision 73): a loop of thousands of
+   * A step past its points' budget runs on without switching (decision 74): a loop of thousands of
    * reads doesn't make thousands of choices, and the pass says it stopped switching there.
    */
   @Test
