@@ -141,6 +141,52 @@ A model is followed from any edition, so each writes the try's values and reads 
 - **Rust:** `of_size((at_least(1), at_most(50)))` (one tuple, as with several draws), `of_size(at_most(50))`, or `of_size(1..=50)`.
 - **Swift:** `.ofSize(atLeast: 1, atMost: 50)`, labelled with the same words, or `.ofSize(1...50)`.
 
+## Dates, times and other values (decided by Brian, 3 Dec 2026)
+
+Design: `~/Code/mutastic/reports/Proptastic domain values and plugins.md`. "From one date to another, except weekends" is two refinements on one core domain, not a plugin. Every word draws the language's own type (the contract's E24), and each is in the contract's `words` as `planned` until the edition builds it (decision 78).
+
+```java
+forAll(dates().atLeast(LocalDate.of(2026, 1, 1)).atMost(LocalDate.of(2026, 12, 31))
+        .except(SATURDAY, SUNDAY)
+        .except(holidays))                       // a Set<LocalDate> the test owns
+    .check(trade -> assertTrue(calendar.isBusinessDay(settle(trade, 1))));
+```
+```rust
+for_all(dates::<NaiveDate>().at_least(jan_1).at_most(dec_31)
+        .except([Weekday::Sat, Weekday::Sun])
+        .except(&holidays))
+    .check(|trade| assert!(calendar.is_business_day(settle(trade, 1))));
+```
+```swift
+forAll(dates().atLeast(jan1).atMost(dec31)
+        .except(.saturday, .sunday)
+        .except(holidays))
+    .check { trade in #expect(calendar.isBusinessDay(settle(trade, 1))) }
+```
+
+| Concept | Word | Draws | Shrinks toward |
+|---|---|---|---|
+| calendar dates | `dates()` | a date in 1900-01-01 to 2100-12-31, or its bounds; a calendar edge about one try in five | 2001-01-01, or the allowed day nearest it |
+| times of day | `times()` | a time, whole seconds mostly, a fraction one try in 8 | 00:00:00 |
+| dates with times, no zone | `dateTimes()` | a date as `dates()` draws it, then a time on it | 2001-01-01T00:00 |
+| moments | `instants()` | a UTC instant in the same window | 2001-01-01T00:00:00Z |
+| lengths of time | `durations()` | signed lengths; edges at 0, a nanosecond, a second, 23 h, a day and 25 h, either way | zero |
+| fixed offsets | `offsets()` | whole minutes from -18:00 to +18:00; edges at half and quarter hours and the extremes | UTC |
+| leave days out | `.except(SATURDAY, SUNDAY)`, `.except(dates)`, `.except(d -> …)` | the allowed days only, by index, never by filter | the allowed day nearest the anchor |
+| only these weekdays | `.on(SATURDAY, SUNDAY)` | dates on the days of the week given | the nearest such day to the anchor |
+| a step | `.every(Duration.ofMinutes(15))` | times, date-times or instants on that grid only, from midnight; the step divides a day | the grid point nearest the anchor |
+| a zone | `.inZones(offsets())` | the date-time placed in a zone drawn from the domain given | the first zone, then the anchor |
+| exact decimals | `decimals()`, `.places(2)` | an unscaled whole number in 64 bits and a scale up to the places (10 unless said) | fewer places, then zero |
+| UUIDs | `uuids()` | version 4 and 7, version and variant set by construction; the nil and max UUIDs as edges | `00000000-0000-4000-8000-000000000000` |
+
+- **The anchor** is Monday 1 January 2001: it survives `.except(SATURDAY, SUNDAY)`, it's ISO week 2001-W01-1, its year is neither leap nor a century, and it's Foundation's reference date. 1 January 2000 is a Saturday in ISO week-year 1999, and 1970 is most code's "unset".
+- **The window** is 1 January 1900 to 31 December 2100, 73,414 days: every edition can hold it, and `.exhaustively()` can run it. Any bound the type allows is taken.
+- **Edges are rules, not dates** (decision 80): the range's ends, the days around 29 February, a leap year's 366th day, month ends that `plusMonths` clamps, the ISO week-year seam, quarter ends and the 32-bit seconds' turns; after `.except` or `.on`, each month's first and last allowed days, the days either side of a run of left-out days, and the days whose T+1 or T+2 crosses one. An edge is its class, then its member, so a leap-day failure shrinks to 29 February 2000.
+- **By construction:** `.except` and `.on` list the allowed days once and draw one by its index, so nothing is filtered away and no shrink leaves them. A range over 100,000 days is refused, as `.exhaustively()` refuses it.
+- **Holidays are the test's own**, a set or a predicate given to `.except(…)`: proptastic never bundles a calendar.
+- **Rust:** the type by a turbofish, `dates::<NaiveDate>()`, behind a feature named after its crate, `chrono` first; `.except` takes its three shapes through the helper trait `IntoExcept`. Casing as ever: `date_times`, `in_zones`.
+- **Swift:** `.except(.saturday, .sunday)`; its civil date type is settled before `dates()` binds, as Foundation's `Date` is an instant only.
+
 ## Failure output (decided by Brian, 24 Nov 2026)
 
 Design: `~/Documents/Brain/Library/03 Resources/reports/Proptastic output design.md`.
@@ -265,7 +311,7 @@ A property already runs in the build's own tests. The CLI does the jobs a test r
 
 ## Allowed differences
 
-Some rules every edition keeps in its own form: how a test is named, the rerun line, where files go, colour, literals, escapes, draw names, the state's text and equality, `threw`, the step builder, sharing a state across threads, the lock, which types a model's JSON writes as what, regex syntax, what a string's length counts, how TLC is run, and for the CLI the hosts it drives, how it pins an example and how fuzz searches, how code under test gets switch points, and which test checks the golden counterexample ids. Each is an `each` difference in the contract (E1–E23), and each edition's form is its binding, in the contract's `editions`: Java's is kept, Rust's is pending, Swift's is planned. The differences below are the rest.
+Some rules every edition keeps in its own form: how a test is named, the rerun line, where files go, colour, literals, escapes, draw names, the state's text and equality, `threw`, the step builder, sharing a state across threads, the lock, which types a model's JSON writes as what, regex syntax, what a string's length counts, how TLC is run, and for the CLI the hosts it drives, how it pins an example and how fuzz searches, how code under test gets switch points, and which test checks the golden counterexample ids, and which types the date, time, decimal and UUID words draw. Each is an `each` difference in the contract (E1–E24), and each edition's form is its binding, in the contract's `editions`: Java's is kept, Rust's is pending, Swift's is planned. The differences below are the rest.
 
 - Java `longs()`: Java has no generic numeric `integers<T>`. (`doubles()` is shared.)
 - Java, in Kotlin: `.with(Line::quantity, d)` from the `proptastic-kotlin` jar, an extension taking Kotlin's `KProperty1`, names a data class's property (decision 44). The same word as the library's `.with`, whose `Line::quantity` is a record's accessor: a Kotlin property reference reaches Java as a lambda that hides its name, so Kotlin names it itself.
@@ -275,7 +321,7 @@ Some rules every edition keeps in its own form: how a test is named, the rerun l
 - Java `Compares`' `icmp`, `lcmp` and `equals`, for code the agent rewrites for coverage (J8, decision 71): each stands in for a comparison, and while a search runs keeps both sides for it to try. A person never calls them.
 - Rust tuples for several draws, several-draw examples, and two size bounds (`of_size((at_least(1), at_most(50)))`): Rust has no variadics or overloads.
 - Rust `integers::<i32>()` turbofish: Rust can't default a function's type parameter.
-- Rust `IntoDomain`, `SourceForm`: helper traits for range/tuple domains and pin lines.
+- Rust `IntoDomain`, `SourceForm`, `IntoExcept`: helper traits for range/tuple domains, pin lines, and the three shapes `.except(…)` takes.
 - Rust `domain_of` for the combined form: Rust has no overloads, so `domain(|d| …)` keeps the name and the combined form takes a second one (Brian, 24 Nov).
 - Swift `into:` before a constructor in `domain(d1, d2, into: Trade.init)`: Swift requires a label on a parameter that follows a parameter pack. The trailing-closure form needs none.
 - Swift `try assume(…)`: Swift can only leave a closure by throwing. Write `try #expect(…)` when the checked expression throws (a Swift rule).

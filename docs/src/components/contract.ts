@@ -9,6 +9,8 @@ export interface Word {
   word: string;
   on: string;
   concept: string;
+  /** `planned`: decided, and in no edition yet (decision 78). */
+  status?: string;
 }
 
 /** A difference between editions the contract registers, with its reason. */
