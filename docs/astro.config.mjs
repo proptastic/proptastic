@@ -106,6 +106,11 @@ export default defineConfig({
               collapsed: true,
               items: ['guides/test-frameworks', 'guides/kotlin'],
             },
+            {
+              label: 'CI',
+              collapsed: true,
+              items: ['guides/ci'],
+            },
           ],
         },
         {
