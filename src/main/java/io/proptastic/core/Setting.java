@@ -46,7 +46,7 @@ public enum Setting {
           + Settings.PR_TRIES
           + " random tries, whatever the property says. `nightly` makes "
           + Settings.NIGHTLY_FACTOR
-          + " times each property's tries, and adds each failure to the corpus."),
+          + " times each property's tries, and adds each counterexample to the corpus."),
   BUDGET(
       "PROPTASTIC_BUDGET",
       Group.RUN,
@@ -59,20 +59,20 @@ public enum Setting {
       Group.FILES,
       "`false` turns it off",
       "on",
-      "Whether the failure a property's last run saved is tried first. Off, failures are neither"
-          + " replayed nor saved."),
+      "Whether the counterexample a property's last run saved is tried first. Off, counterexamples"
+          + " are neither replayed nor saved."),
   DIR(
       "PROPTASTIC_DIR",
       Group.FILES,
       "a directory",
       "`build/proptastic`, or `target/proptastic` in a Maven project",
-      "Where saved failures, events and the run's `properties.json` go."),
+      "Where counterexamples, events and the run's `properties.json` go."),
   CORPUS(
       "PROPTASTIC_CORPUS",
       Group.FILES,
       "a directory, or `off`",
       "`.proptastic/corpus`",
-      "The corpus: inputs kept from past failures, which run before the random tries. `off`"
+      "The corpus: inputs kept from past counterexamples, which run before the random tries. `off`"
           + " runs none."),
   CORPUS_RECORD(
       "PROPTASTIC_CORPUS_RECORD",
@@ -172,7 +172,7 @@ public enum Setting {
   public enum Group {
     /** How a property runs: its seed, tries, shrinking, profile and budget. */
     RUN,
-    /** What's read and saved between runs, and where: models, failures, the corpus. */
+    /** What's read and saved between runs, and where: models, counterexamples, the corpus. */
     FILES,
     /** What's printed and written as a run goes. */
     OUTPUT,

@@ -13,7 +13,7 @@
 #   scripts/frameworks.sh check    and fail if any of them changed
 #
 # A project is a build of its own, as a reader's would be. Each runs with one seed, from a clean
-# directory, so no saved failure replays and the output is the same run after run.
+# directory, so no saved counterexample replays and the output is the same run after run.
 
 set -eu
 mode=${1:-write}

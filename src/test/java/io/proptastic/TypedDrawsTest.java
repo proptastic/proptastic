@@ -13,8 +13,8 @@ import org.junit.jupiter.api.Test;
 /**
  * Every draw goes through the typed choice sequence: a domain reads numbers only from its {@link
  * Source}, which records each with its bound, and never from randomness, the clock or the sequence
- * itself. Anything else would draw a value a saved failure, a corpus entry or the shrinker can't
- * replay.
+ * itself. Anything else would draw a value a saved counterexample, a corpus entry or the shrinker
+ * can't replay.
  */
 class TypedDrawsTest {
   private static final Path DOMAINS = Path.of("src/main/java/io/proptastic");

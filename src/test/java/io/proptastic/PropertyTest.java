@@ -156,12 +156,12 @@ class PropertyTest {
   }
 
   @Test
-  void aSavedFailureReplaysFirstThenGoes() throws Exception {
+  void aCounterexampleReplaysFirstThenGoes() throws Exception {
     System.setProperty(Settings.REPLAY, "true");
     assertThrows(
         PropertyFailure.class,
         () -> forAll(integers()).seed(6).check(number -> assertTrue(number < 7)));
-    try (var files = Files.list(dir.resolve("failures"))) {
+    try (var files = Files.list(dir.resolve("counterexamples"))) {
       assertEquals(1, files.count());
     }
     // a fresh seed can't find x >= 7 in one try often; the saved choices find it at once
@@ -169,7 +169,7 @@ class PropertyTest {
     assertTrue(said[0].endsWith("failed on its saved counterexample (seed 0x6)"), said[0]);
     assertEquals("  shrunk counterexample: number = 7", said[1]);
     forAll(integers()).tries(0).check(number -> {});
-    try (var files = Files.list(dir.resolve("failures"))) {
+    try (var files = Files.list(dir.resolve("counterexamples"))) {
       assertEquals(0, files.count());
     }
   }

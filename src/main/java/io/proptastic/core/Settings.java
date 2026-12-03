@@ -41,8 +41,8 @@ public record Settings(
    *   <li>{@code pr}: every corpus entry, then {@code PROPTASTIC_TRIES} random tries, else {@value
    *       #PR_TRIES}, whatever the chain says: cheap, and it still finds what was found before;
    *   <li>{@code nightly}: {@value #NIGHTLY_FACTOR} times the chain's tries ({@code
-   *       PROPTASTIC_TRIES} over it), corpus first, and each failure is added to the corpus, so a
-   *       long run's finds make the short runs better.
+   *       PROPTASTIC_TRIES} over it), corpus first, and each counterexample is added to the corpus,
+   *       so a long run's finds make the short runs better.
    * </ul>
    */
   public enum Profile {
@@ -107,7 +107,7 @@ public record Settings(
   /** Tries per property unless the chain or {@code PROPTASTIC_TRIES} says otherwise. */
   public static final int TRIES_BY_DEFAULT = 100;
 
-  /** The most runs shrinking may spend on one failure. */
+  /** The most runs shrinking may spend on one counterexample. */
   public static final int SHRINK_BUDGET = 2_000;
 
   /**
@@ -151,8 +151,8 @@ public record Settings(
   }
 
   /**
-   * Whether failures go into the corpus: as {@code PROPTASTIC_CORPUS_RECORD} says, else nightly
-   * only.
+   * Whether counterexamples go into the corpus: as {@code PROPTASTIC_CORPUS_RECORD} says, else
+   * nightly only.
    */
   private static boolean outsideRecord(Profile profile, Map<String, String> environment) {
     var record = Setting.CORPUS_RECORD.value(environment);

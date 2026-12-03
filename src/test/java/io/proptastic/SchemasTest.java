@@ -129,22 +129,22 @@ class SchemasTest {
   }
 
   /**
-   * A found failure's id is the one its saved file holds, and is decision 52's: {@code c} and the
-   * first 8 hex digits of the SHA-256 of the property's id, a newline and the choices as saved.
+   * A counterexample's id is the one its file holds, and is decision 52's: {@code c} and the first
+   * 8 hex digits of the SHA-256 of the property's id, a newline and the choices as saved.
    */
   @Test
-  void aFailureFoundHasTheIdItsSavedFileHas() throws Exception {
+  void aCounterexampleHasTheIdItsFileHas() throws Exception {
     System.setProperty(Settings.REPLAY, "true");
     assertThrows(
         PropertyFailure.class,
         () -> forAll(integers()).seed(0x5eed).check(number -> assertThat(number).isLessThan(10)));
     var saved = new java.util.LinkedHashMap<String, String>();
-    try (var files = Files.list(dir.resolve("failures"))) {
+    try (var files = Files.list(dir.resolve("counterexamples"))) {
       for (var line : Files.readAllLines(files.findFirst().orElseThrow())) {
         saved.put(line.substring(0, line.indexOf('=')), line.substring(line.indexOf('=') + 1));
       }
     }
-    var property = "io.proptastic.SchemasTest#aFailureFoundHasTheIdItsSavedFileHas()";
+    var property = "io.proptastic.SchemasTest#aCounterexampleHasTheIdItsFileHas()";
     var hash =
         MessageDigest.getInstance("SHA-256")
             .digest((property + "\n" + saved.get("choices")).getBytes(StandardCharsets.UTF_8));

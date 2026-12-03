@@ -7,8 +7,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A choice sequence with each choice's type, the bound it was drawn under: {@code 1/1 124/255 0/1}.
- * It is the one form a sequence takes from a try to the shrinker, a saved failure and a corpus
- * entry, so none of them carries bare numbers whose meaning was lost on the way.
+ * It is the one form a sequence takes from a try to the shrinker, a saved counterexample and a
+ * corpus entry, so none of them carries bare numbers whose meaning was lost on the way.
  *
  * <p>A bound of -1 (every unsigned long) is also what a choice written without one reads as, and
  * what {@link #untyped} gives: any value fits it.
