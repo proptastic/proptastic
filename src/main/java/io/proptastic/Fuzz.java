@@ -9,7 +9,7 @@ import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A coverage-guided search, in place of a property's random tries (decision 67). Each input is a
+ * A coverage-guided search, in place of a property's random tries (decision 68). Each input is a
  * kept one's choices changed, or every so often a fresh random draw; an input that reaches a
  * feature none reached before is kept, whether a filter let it through or not, so the search climbs
  * into the code. It runs until its time is up, it's stopped, or an input fails.

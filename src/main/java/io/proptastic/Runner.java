@@ -264,7 +264,7 @@ final class Runner {
     }
 
     /**
-     * A coverage-guided search in place of the random tries (decision 67), for fuzz's worker: a
+     * A coverage-guided search in place of the random tries (decision 68), for fuzz's worker: a
      * failure shrinks and is saved as any other; else no pass, and no pass's event, as fuzz never
      * claims one.
      */
@@ -707,7 +707,8 @@ final class Runner {
         Found found, Shrunk outcome, Shown shown, String report) {
       var failure = Objects.requireNonNull(outcome.last().failure());
       var event = Events.event("property-failed", property(), began());
-      event.put("id", Store.id(caller.id(), outcome.last().drawn()));
+      // the saved file's id, kept from the first save (decision 67)
+      event.put("id", new Store(settings.dir()).id(caller.id(), outcome.last().drawn()));
       event.put("tries", found.tried());
       event.put("discarded", found.discarded());
       event.put("shrinkSteps", outcome.steps());

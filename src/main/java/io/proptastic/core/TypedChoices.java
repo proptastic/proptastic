@@ -1,6 +1,7 @@
 package io.proptastic.core;
 
 import java.util.Arrays;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
@@ -75,16 +76,33 @@ public final class TypedChoices {
         .collect(Collectors.joining(" "));
   }
 
-  /** Reads {@link #text}; a choice written without its bound gets -1, any value. */
+  /**
+   * One choice as the files write it, a value and its bound, each a whole number in ASCII digits
+   * with no sign and no leading zero; a reader also takes a value alone.
+   */
+  private static final Pattern CHOICE =
+      Pattern.compile("(?<value>0|[1-9][0-9]*)(?:/(?<bound>0|[1-9][0-9]*))?");
+
+  /**
+   * Reads {@link #text}, exactly as the contract's grammar has it ({@code
+   * counterexamples.choices}): choices separated by one space, nothing before or after, each {@code
+   * value/bound} in unsigned decimal up to 18446744073709551615. A choice written without its bound
+   * gets -1, any value. Anything else is refused, as no locale or leniency may change what a file
+   * says.
+   */
   public static TypedChoices parse(String said) {
-    var stripped = said.strip();
-    var parts = stripped.isEmpty() ? new String[0] : stripped.split(" ");
+    var parts = said.isEmpty() ? new String[0] : said.split(" ", -1);
     var values = new long[parts.length];
     var bounds = new long[parts.length];
     for (int i = 0; i < parts.length; i++) {
-      var typed = parts[i].split("/", 2);
-      values[i] = Long.parseUnsignedLong(typed[0]);
-      bounds[i] = typed.length == 2 ? Long.parseUnsignedLong(typed[1]) : -1L;
+      var choice = CHOICE.matcher(parts[i]);
+      if (!choice.matches()) {
+        throw new IllegalArgumentException(
+            "not a choice: \"" + parts[i] + "\" in \"" + said + "\"");
+      }
+      var bound = choice.group("bound");
+      values[i] = Long.parseUnsignedLong(choice.group("value"));
+      bounds[i] = bound == null ? -1L : Long.parseUnsignedLong(bound);
     }
     return new TypedChoices(values, bounds);
   }
