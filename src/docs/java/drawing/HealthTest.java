@@ -22,11 +22,11 @@ class HealthTest {
 
   // end snippet
 
-  // snippet: health-tolerated
+  // snippet: health-allowed
   @Test
   void aRoundLotByFilterIsAWholeNumberOfHundreds() {
     forAll(roundLotsByFilter())
-        .tolerate("filter", "this page shows the filter's cost")
+        .allow("filter", "this page shows the filter's cost")
         .check(lot -> assertEquals(0, lot % 100));
   }
   // end snippet

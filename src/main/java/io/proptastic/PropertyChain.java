@@ -24,10 +24,10 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
   private final List<Runner.Example> examples = new ArrayList<>();
   private int tries = Settings.TRIES_BY_DEFAULT;
   private OptionalLong seed = OptionalLong.empty();
-  private boolean everyValue;
+  private boolean exhaustively;
   private java.util.Optional<String> id = java.util.Optional.empty();
   private final java.util.Map<String, String> unreachable = new java.util.LinkedHashMap<>();
-  private final java.util.Map<String, String> tolerated = new java.util.LinkedHashMap<>();
+  private final java.util.Map<String, String> allowed = new java.util.LinkedHashMap<>();
 
   PropertyChain(Domain<?>... draws) {
     this.draws = List.of(draws);
@@ -74,11 +74,11 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
 
   /**
    * Runs every value the draws can take, once each, in place of random tries, so a pass has checked
-   * them all: {@code forAll(sides(), booleans()).everyValue()}. Draws with more than 100,000
+   * them all: {@code forAll(sides(), booleans()).exhaustively()}. Draws with more than 100,000
    * values, such as a list, a string or an unbounded number, are refused (decision 47).
    */
-  public final S everyValue() {
-    everyValue = true;
+  public final S exhaustively() {
+    exhaustively = true;
     return self();
   }
 
@@ -107,13 +107,13 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
   }
 
   /**
-   * A health check that's fine for this property, and why: {@code .tolerate("filter", "most strings
+   * A health check that's fine for this property, and why: {@code .allow("filter", "most strings
    * aren't dates")}. The check isn't made. The checks are {@code filter}, {@code large} and {@code
    * slow} (decision 46).
    */
-  public final S tolerate(String check, String reason) {
+  public final S allow(String check, String reason) {
     Health.named(check);
-    tolerated.put(check, reason);
+    allowed.put(check, reason);
     return self();
   }
 
@@ -169,6 +169,14 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
     return java.util.Collections.unmodifiableMap(unreachable);
   }
 
+  /**
+   * Whether a random pass over few values hints at {@link #exhaustively}: a plain property's draws,
+   * not steps, whose runs it hasn't been shown to count.
+   */
+  boolean hintsExhaustively() {
+    return true;
+  }
+
   /** Runs the property; on a pass, how many random tries it passed. */
   final int run(Serializable check, Runner.Body body) {
     return Runner.check(
@@ -178,8 +186,9 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
             tries,
             seed,
             id,
-            java.util.Map.copyOf(tolerated),
-            everyValue,
+            java.util.Map.copyOf(allowed),
+            exhaustively,
+            hintsExhaustively(),
             check,
             body));
   }

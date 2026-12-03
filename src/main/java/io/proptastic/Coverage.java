@@ -5,11 +5,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Whether the tries held each label {@code cover} asked for often enough (decision 45). A label is
- * too rare only when the tries make that sure: the share's upper bound, a Wilson score interval at
- * {@value #Z} standard deviations, about 1 in 2,000 that a share truly as high as asked looks this
- * low, is below what {@code cover} asked for. A share at or above it is enough. One below it but
- * not surely so is unsure, and the run draws more tries, up to {@value #MORE} times as many, to
+ * Whether the tries held each label {@code require} asked for often enough (decision 45). A label
+ * is too rare only when the tries make that sure: the share's upper bound, a Wilson score interval
+ * at {@value #Z} standard deviations, about 1 in 2,000 that a share truly as high as asked looks
+ * this low, is below what {@code require} asked for. A share at or above it is enough. One below it
+ * but not surely so is unsure, and the run draws more tries, up to {@value #MORE} times as many, to
  * tell; still unsure then, it passes, as a false failure is worse than a share a little short.
  */
 final class Coverage {

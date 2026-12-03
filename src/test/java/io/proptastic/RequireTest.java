@@ -9,7 +9,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 /** cover: a run fails when a label is surely rarer than asked, and only then (decision 45). */
-class CoverTest {
+class RequireTest {
   @Test
   void aShareAtLeastTheOneAskedForPasses() {
     var tries = new AtomicInteger();
@@ -18,7 +18,7 @@ class CoverTest {
         .check(
             number -> {
               tries.incrementAndGet();
-              cover(10, number == 2, "two");
+              require(10, number == 2, "two");
             });
     assertThat(tries).hasValue(100);
   }
@@ -31,7 +31,7 @@ class CoverTest {
             () ->
                 forAll(integers().atLeast(1).atMost(1_000))
                     .seed(0x5eedL)
-                    .check(number -> cover(10, number == 500, "five hundred")));
+                    .check(number -> require(10, number == 500, "five hundred")));
     assertThat(failure.getMessage())
         .contains("covered too little in ")
         .contains("too rare: \"five hundred\" in ")
@@ -48,7 +48,7 @@ class CoverTest {
     var tries = new AtomicInteger();
     forAll(booleans())
         .seed(0x5eedL)
-        .check(flag -> cover(10, tries.incrementAndGet() % 11 == 0, "one in eleven"));
+        .check(flag -> require(10, tries.incrementAndGet() % 11 == 0, "one in eleven"));
     assertThat(tries).hasValue(1_600);
   }
 
@@ -66,15 +66,16 @@ class CoverTest {
                 forAll(booleans())
                     .check(
                         flag -> {
-                          cover(10, flag, "set");
-                          cover(20, flag, "set");
+                          require(10, flag, "set");
+                          require(20, flag, "set");
                         }))
         .hasRootCauseInstanceOf(IllegalArgumentException.class);
   }
 
   @Test
   void aShareIsAbove0AndAtMost100() {
-    assertThatThrownBy(() -> cover(0, true, "none")).isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> cover(101, true, "all")).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> require(0, true, "none")).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> require(101, true, "all"))
+        .isInstanceOf(IllegalArgumentException.class);
   }
 }
