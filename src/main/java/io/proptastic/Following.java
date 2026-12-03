@@ -16,16 +16,25 @@ import org.jspecify.annotations.Nullable;
 final class Following {
   private Following() {}
 
-  /** One try: the model's answer, then the code's, which must be it. */
+  /** What the tries reached: each outcome's count, and the smallest input that reached it. */
+  record Reached(Map<String, Integer> counts, Map<String, String> smallest) {
+    Reached() {
+      this(new LinkedHashMap<>(), new java.util.HashMap<>());
+    }
+  }
+
+  /**
+   * One try: the model's answer, then the code's, which must be it. Each outcome's count goes up,
+   * and its smallest input is kept, as {@link #smaller} picks it.
+   */
   static void oneTry(
-      Model.Running model,
-      PropertyChain.Answering answer,
-      Object[] values,
-      Map<String, Integer> counts)
+      Model.Running model, PropertyChain.Answering answer, Object[] values, Reached reached)
       throws Throwable {
+    var input = input(values);
     var said = model.ask(values);
     var did = Json.plain(answer.answer(values));
-    counts.merge(said.outcome(), 1, Integer::sum);
+    reached.counts().merge(said.outcome(), 1, Integer::sum);
+    reached.smallest().merge(said.outcome(), input, Following::smaller);
     if (!Json.same(said.value(), did)) {
       throw new AssertionError(
           "does not follow %s (%s)\nmodel %s said %s, code said %s (outcome %s)"
@@ -108,15 +117,46 @@ final class Following {
     return out;
   }
 
-  /** Each of the model's outcomes as a pass's event lists them, with how often it came up. */
+  /**
+   * Each of the model's outcomes as a pass's event lists them, with how often it came up and the
+   * smallest input that reached it.
+   */
   static List<Map<String, Object>> outcomes(
-      Model.Running model, Map<String, Integer> counts, Map<String, String> unreachable) {
+      Model.Running model, Reached reached, Map<String, String> unreachable) {
+    var counts = reached.counts();
+    var smallest = reached.smallest();
     var out = new ArrayList<Map<String, Object>>();
     for (var outcome : model.outcomes) {
       var name = outcome.name();
-      out.add(outcome(name, outcome.about(), counts.getOrDefault(name, 0), unreachable.get(name)));
+      var listed =
+          outcome(name, outcome.about(), counts.getOrDefault(name, 0), unreachable.get(name));
+      var input = smallest.get(name);
+      if (input != null) {
+        listed.put("smallest", input);
+      }
+      out.add(listed);
     }
     return out;
+  }
+
+  /** A try's values as {@code explain} shows the smallest input: each shown, a comma apart. */
+  static String input(Object[] values) {
+    var shown = new ArrayList<String>();
+    for (var value : values) {
+      shown.add(shown(value));
+    }
+    return String.join(", ", shown);
+  }
+
+  /**
+   * The smaller of two inputs as shown: the shorter, then the first in order, so the same tries
+   * keep the same one on every machine.
+   */
+  static String smaller(String one, String other) {
+    if (one.length() != other.length()) {
+      return one.length() < other.length() ? one : other;
+    }
+    return one.compareTo(other) <= 0 ? one : other;
   }
 
   /**

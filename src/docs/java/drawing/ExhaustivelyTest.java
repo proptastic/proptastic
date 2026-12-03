@@ -36,5 +36,25 @@ class ExhaustivelyTest {
         .exhaustively()
         .check(lots -> assertTrue(lots > 2 || fee(Side.BUY, lots, true) == 0));
   }
+
+  // end snippet
+
+  // snippet: exhaustively-hint
+  @Test
+  void aFeeIsNeverMoreThanALot() {
+    forAll(integers().atLeast(1).atMost(10), booleans())
+        .check((lots, rush) -> assertTrue(fee(Side.SELL, lots, rush) <= lots));
+  }
+
+  // end snippet
+
+  @Tag("failing")
+  // snippet: exhaustively-too-many
+  @Test
+  void aFeeIsNeverMoreThanALotForAnyCount() {
+    forAll(integers().atLeast(1), booleans())
+        .exhaustively()
+        .check((lots, rush) -> assertTrue(fee(Side.SELL, lots, rush) <= lots));
+  }
   // end snippet
 }

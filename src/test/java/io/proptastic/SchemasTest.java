@@ -151,6 +151,7 @@ class SchemasTest {
     assertEquals("approved", outcomes.get(0).get("name").asString());
     assertEquals("it fits", outcomes.get(0).get("about").asString());
     assertEquals(100, outcomes.get(0).get("count").asInt() + outcomes.get(1).get("count").asInt());
+    assertThat(outcomes.get(0).get("smallest").asString()).matches("\\d+, \\d+, \\d+");
   }
 
   @Test
