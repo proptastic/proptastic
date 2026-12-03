@@ -246,6 +246,52 @@ match without drawing a character, such as a lookahead `(?=…)`, a back referen
 boundary `\b`, can't be drawn, so `matching(…)` refuses it, naming it. The regex sets the length
 and the characters, so `matching(…)` goes on `strings()` alone.
 
+**Every value with `.everyValue()`.** Where the draws have few values, run each once in place of
+random tries, and a pass has checked them all:
+
+{/* snippet: every-fee */}
+```java title="EveryValueTest.java"
+@Test
+void aFeeIsNeverMoreThanALotEach() {
+  forAll(any(Side.class), integers().atLeast(1).atMost(10), booleans())
+      .everyValue()
+      .check((side, lots, rush) -> assertTrue(fee(side, lots, rush) <= lots));
+}
+```
+
+{/* passes: drawing.EveryValueTest#aFeeIsNeverMoreThanALotEach */}
+```text
+aFeeIsNeverMoreThanALotEach passed every value, all 40
+```
+
+That's every side, every lot count from 1 to 10 and both flags: 40 values, the simplest first. A
+failure is the first value that fails, shrunk as any other. Here the fee should be waived for an
+urgent buy of up to 2 lots, but the code says `lots < 2`:
+
+{/* snippet: every-waived */}
+```java title="EveryValueTest.java"
+@Test
+void anUrgentBuyOfUpToTwoLotsIsFree() {
+  forAll(integers().atLeast(1).atMost(10))
+      .everyValue()
+      .check(lots -> assertTrue(lots > 2 || fee(Side.BUY, lots, true) == 0));
+}
+```
+
+{/* output: drawing.EveryValueTest#anUrgentBuyOfUpToTwoLotsIsFree */}
+```text
+expected: <true> but was: <false>
+
+anUrgentBuyOfUpToTwoLotsIsFree failed after 2 tries (seed 0x5eed)
+  shrunk counterexample: lots = 2
+                 pin it: .example(2)
+                  rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'EveryValueTest.anUrgentBuyOfUpToTwoLotsIsFree'
+```
+
+Draws with more than 100,000 values, such as a list, a string or an unbounded number, are
+refused: bound them, or draw them at random. A filter counts the values it rejects too, so a
+strict one makes a domain too large.
+
 **Sizes**: `.ofSize(…)`, `.ofLength(…)` and `.nonEmpty()` bound how many elements or characters.
 `.averageSize(n)`, and `.averageLength(n)` for a string, set how many there are on average, within
 those bounds:
