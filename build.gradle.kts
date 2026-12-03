@@ -253,6 +253,8 @@ val docsTest by tasks.registering(Test::class) {
     systemProperty("docs.models", file("models").path)
     // A capture is a file a real run wrote, named from the repository's root.
     systemProperty("docs.root", projectDir.path)
+    // The version the samples, the README and versions.ts must agree on (VersionsTest).
+    systemProperty("proptastic.version", project.version.toString())
     // Failures stack at 80 columns, as narrow as a page's code column allows, so fewer wrap.
     environment("COLUMNS", "80")
     // What the generated pages render, such as settings.json from the Setting table. It's checked

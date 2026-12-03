@@ -3,7 +3,8 @@ title: Stateful testing
 description: Test something you call many times, a bank or a cache, by its steps in any order, with what holds after every one, and get the fewest steps that break it.
 ---
 
-import { Aside, TabItem, Tabs } from '@astrojs/starlight/components';
+import { Aside, Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import { release } from '../../components/versions';
 
 A property draws one input and checks one thing. Much code is a thing you call many times: a bank,
 a cache, a queue. Its bugs are in the order of the calls. A stateful test names the *steps* that can
@@ -383,30 +384,32 @@ classpath:
 <Tabs syncKey="build">
 <TabItem label="Gradle">
 
-```kotlin
-dependencies {
-    testImplementation("io.proptastic:proptastic:0.1.0")
-    testAnnotationProcessor("io.proptastic:proptastic:0.1.0")
-}
-```
+<Code
+  lang="kotlin"
+  code={`dependencies {
+    testImplementation("io.proptastic:proptastic:${release}")
+    testAnnotationProcessor("io.proptastic:proptastic:${release}")
+}`}
+/>
 
 </TabItem>
 <TabItem label="Maven">
 
-```xml
-<plugin>
+<Code
+  lang="xml"
+  code={`<plugin>
   <artifactId>maven-compiler-plugin</artifactId>
   <configuration>
     <annotationProcessorPaths>
       <path>
         <groupId>io.proptastic</groupId>
         <artifactId>proptastic</artifactId>
-        <version>0.1.0</version>
+        <version>${release}</version>
       </path>
     </annotationProcessorPaths>
   </configuration>
-</plugin>
-```
+</plugin>`}
+/>
 
 </TabItem>
 </Tabs>

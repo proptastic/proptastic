@@ -3,7 +3,8 @@ title: Races in plain code
 description: Code written the plain way, with no proptastic in it, raced on two threads. An optional agent gives .threads(n) switch points inside the code itself, so a lost update, a class guarded only by synchronized, a forgotten lock, a deadlock through monitors and a wait without its loop are found, named and pinned.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
+import { Aside, Code } from '@astrojs/starlight/components';
+import { release } from '../../components/versions';
 
 [Steps on threads](/concurrency/) switch threads between steps and at the `lock(…)`s a test hands
 the code. Code written the plain way has neither: its races sit between a field's read and its
@@ -15,17 +16,19 @@ needs to switch threads inside the code itself. That's what the agent does.
 The agent is a jar of its own, `io.proptastic:proptastic-agent`, put on the test JVM with the
 packages it should rewrite. It needs JDK 24 or later in the test JVM:
 
-```kotlin title="build.gradle.kts"
-val agent by configurations.creating
+<Code
+  lang="kotlin"
+  title="build.gradle.kts"
+  code={`val agent by configurations.creating
 
 dependencies {
-    agent("io.proptastic:proptastic-agent:0.1.0")
+    agent("io.proptastic:proptastic-agent:${release}")
 }
 
 tasks.test {
-    jvmArgs("-javaagent:${agent.singleFile}=com/example/")
-}
-```
+    jvmArgs("-javaagent:\${agent.singleFile}=com/example/")
+}`}
+/>
 
 As each class of `com/example/` loads, the agent rewrites it so that `.threads(n)` can switch
 threads before each read and write of its fields, at each monitor and lock, around each `wait` and

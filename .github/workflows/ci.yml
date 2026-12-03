@@ -141,3 +141,8 @@ jobs:
           tool: just@1.59.0
       - run: npm ci --prefix docs
       - run: just docs-build
+      # The width check's tests: a snippet over 80 columns fails, and what's printed and a block kept
+      # wide are listed (mutastic's check, ported).
+      - run: node --test docs/scripts/check-widths.test.mjs
+      # Every hand-written snippet fits 80 columns, so no reader scrolls right.
+      - run: node docs/scripts/check-widths.mjs

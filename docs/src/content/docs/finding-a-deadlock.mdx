@@ -521,8 +521,10 @@ still one order, and doesn't deadlock. A change that survives is worth reading f
 In proptastic's repository:
 
 ```sh
-./gradlew tlcDesigns        # TLC on each config, Books among them, into build/tlc-designs
-./gradlew docsTest --tests 'deadlock.*'   # the desk's tests, and the moves on two threads
+# TLC on each config, Books among them, into build/tlc-designs
+./gradlew tlcDesigns
+# the desk's tests, and the moves on two threads
+./gradlew docsTest --tests 'deadlock.*'
 ```
 
 ## What this shows, and what it doesn't
