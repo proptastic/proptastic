@@ -46,7 +46,7 @@ class HealthTest {
   void aToleratedCheckIsntMade() {
     forAll(integers().atLeast(1).atMost(1_000).filter(number -> number % 10 == 0))
         .seed(0x5eedL)
-        .tolerate("filter", "the test says so")
+        .allow("filter", "the test says so")
         .check(number -> assertThat(number % 10).isZero());
   }
 
@@ -63,14 +63,14 @@ class HealthTest {
     }
     assertThat(health.judge()).isEmpty();
     assertThat(health.slow("drawsSlowly")).get().asString().contains("drew slowly");
-    var tolerated = new Health(Map.of("slow", "it's a big model"));
-    tolerated.count(10, false, new long[] {2_000_000_000L, 0, 0});
-    assertThat(tolerated.slow("drawsSlowly")).isEmpty();
+    var allowed = new Health(Map.of("slow", "it's a big model"));
+    allowed.count(10, false, new long[] {2_000_000_000L, 0, 0});
+    assertThat(allowed.slow("drawsSlowly")).isEmpty();
   }
 
   @Test
   void onlyTheChecksCanBeTolerated() {
-    assertThatThrownBy(() -> forAll(integers()).tolerate("fast", "why"))
+    assertThatThrownBy(() -> forAll(integers()).allow("fast", "why"))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("[filter, large, slow]");
   }

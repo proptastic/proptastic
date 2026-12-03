@@ -139,7 +139,7 @@
         "durationMs": { "$ref": "#/$defs/durationMs" },
         "howSure": {
           "type": "object",
-          "description": "The numbers the `how sure:` line and its long form are worked from (decision 41), so `explain` says what the library would; absent when no try was drawn at random, as with examples alone, tries 0 or every value of a small domain.",
+          "description": "The numbers the `how sure:` line and its long form are worked from (decision 41), so `explain` says what the library would; absent when no try was drawn at random, as with examples alone, tries 0 or `.exhaustively()`.",
           "required": ["passed", "unit", "bound"],
           "properties": {
             "passed": {

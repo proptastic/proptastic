@@ -68,8 +68,9 @@ final class Runner {
       int tries,
       OptionalLong seed,
       Optional<String> id,
-      Map<String, String> tolerated,
-      boolean everyValue,
+      Map<String, String> allowed,
+      boolean exhaustively,
+      boolean hintsExhaustively,
       Optional<Caller.Place> at,
       Serializable check,
       Body body) {}
@@ -112,7 +113,7 @@ final class Runner {
     }
   }
 
-  /** The share of tries {@code cover} asks of each label, kept across a run's tries. */
+  /** The share of tries {@code require} asks of each label, kept across a run's tries. */
   static final ThreadLocal<Map<String, Double>> REQUIRED = new ThreadLocal<>();
 
   /**
@@ -198,13 +199,15 @@ final class Runner {
       String shape,
       String fingerprint) {
 
-    /** Every value the draws can take, for {@code .everyValue()}; refused if there are too many. */
+    /**
+     * Every value the draws can take, for {@code .exhaustively()}; refused if there are too many.
+     */
     private List<TypedChoices> every() {
       return Exhaustive.every(this::draw, Exhaustive.MOST)
           .orElseThrow(
               () ->
                   new IllegalArgumentException(
-                      ("%s: .everyValue() runs every value, but its draws have more than %,d:"
+                      ("%s: .exhaustively() runs every value, but its draws have more than %,d:"
                               + " bound them, or draw them at random")
                           .formatted(caller.name(), Exhaustive.MOST)));
     }
@@ -240,7 +243,7 @@ final class Runner {
       corpus.ifPresent(found -> found.describe(key, fingerprint, shape));
       var entries = corpus.map(Corpus::entries).orElse(List.of());
       matrix(entries);
-      var tries = new Tries(this, entries, random, spec.everyValue() ? every() : null);
+      var tries = new Tries(this, entries, random, spec.exhaustively() ? every() : null);
       tries.run(store, corpus, seed);
       covered(tries, store, corpus, seed);
       return passed(tries, seed);
@@ -292,7 +295,7 @@ final class Runner {
     }
 
     /**
-     * Whether each label {@code cover} asked for came up often enough: more tries while that's
+     * Whether each label {@code require} asked for came up often enough: more tries while that's
      * unsure, and a failure once a label is surely too rare (decision 45).
      */
     private void covered(Tries tries, Store store, Optional<Corpus> corpus, long seed) {
@@ -335,10 +338,21 @@ final class Runner {
           + Statistics.table(tries.counts, Math.max(1, ran));
     }
 
+    /** A random pass over draws with no more values than it tried: how to check them all. */
+    private void hintExhaustively(int ran) {
+      Exhaustive.every(this::draw, ran)
+          .ifPresent(
+              every ->
+                  System.out.println(
+                      Colour.painted(Exhaustive.hint(caller.name(), ran, every.size()))));
+    }
+
     private Passed passed(Tries tries, long seed) {
       int ran = tries.tried - 1;
       if (tries.every != null) {
         System.out.println(Colour.painted(Exhaustive.passed(caller.name(), ran, tries.discarded)));
+      } else if (!tries.ranOut && ran > 0 && spec.hintsExhaustively()) {
+        hintExhaustively(ran);
       }
       log(tries.ranOut ? "budget" : "passed", ran, "-", tries);
       if (tries.ranOut) {
@@ -354,8 +368,7 @@ final class Runner {
         System.out.println(Statistics.passed(caller.name(), ran, tries.discarded));
         System.out.println(Statistics.table(tries.counts, Math.max(1, ran)));
       }
-      int drawn = tries.every != null ? 0 : ran - tries.fromCorpus;
-      return new Passed(drawn, ran - tries.fromCorpus, passedEvent(tries, seed, ran), this);
+      return new Passed(tries.drawn(), ran - tries.fromCorpus, passedEvent(tries, seed, ran), this);
     }
 
     private Map<String, Object> passedEvent(Tries tries, long seed, int ran) {
@@ -885,7 +898,7 @@ final class Runner {
                   : entries.size() + settings.tries();
       this.deadline =
           settings.budget().map(budget -> run.started() + budget.toNanos()).orElse(Long.MAX_VALUE);
-      this.health = new Health(run.spec().tolerated());
+      this.health = new Health(run.spec().allowed());
     }
 
     /** Every try, until one fails, which throws, or the limit or the budget is reached. */
@@ -914,6 +927,11 @@ final class Runner {
         }
         tried++;
       }
+    }
+
+    /** The tries drawn at random so far: none when every value ran in their place. */
+    int drawn() {
+      return every != null ? 0 : tried - 1 - fromCorpus;
     }
 
     /** Whether every value of a small domain has run, the entries before them. */

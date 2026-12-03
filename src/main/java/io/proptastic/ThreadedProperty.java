@@ -44,4 +44,10 @@ public final class ThreadedProperty<S> extends PropertyChain<ThreadedProperty<S>
             .write();
     System.out.println(io.proptastic.core.Colour.painted(threads.claim(searched, passed)));
   }
+
+  /** Steps' runs aren't values {@code .exhaustively()} has been shown to count: no hint. */
+  @Override
+  boolean hintsExhaustively() {
+    return false;
+  }
 }
