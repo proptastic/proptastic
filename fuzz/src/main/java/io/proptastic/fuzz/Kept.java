@@ -1,0 +1,88 @@
+package io.proptastic.fuzz;
+
+import io.proptastic.core.TypedChoices;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.stream.Stream;
+
+/**
+ * The inputs a search kept, in a fuzz-only area, {@code fuzz/kept/<property>/} under the proptastic
+ * directory, so the next search of a property starts from them, in this worker or the next
+ * (decision 56). Each is a file named by its choices' hash holding {@code choices=} and the
+ * choices' text. It isn't the corpus, {@code .proptastic/corpus/}: whether a search's inputs go
+ * there is still to decide.
+ */
+final class Kept {
+  private final Path root;
+
+  Kept(Path dir) {
+    this.root = dir.resolve("fuzz").resolve("kept");
+  }
+
+  /** The directory of the property whose manifest id is {@code property}. */
+  Path dir(String property) {
+    return root.resolve(property.replaceAll("[^A-Za-z0-9._#-]", "_"));
+  }
+
+  /** What was kept for {@code property}, in order of the files' names; none when nothing was. */
+  List<TypedChoices> read(String property) {
+    var dir = dir(property);
+    if (!Files.isDirectory(dir)) {
+      return List.of();
+    }
+    var read = new ArrayList<TypedChoices>();
+    try (Stream<Path> files = Files.list(dir)) {
+      for (var file : files.sorted().toList()) {
+        Files.readAllLines(file, StandardCharsets.UTF_8).stream()
+            .filter(line -> line.startsWith("choices="))
+            .findFirst()
+            .ifPresent(line -> parsed(line.substring("choices=".length()), read));
+      }
+    } catch (IOException e) {
+      System.err.println("proptastic-fuzz: couldn't read " + dir + ": " + e.getMessage());
+    }
+    return read;
+  }
+
+  private static void parsed(String text, List<TypedChoices> into) {
+    try {
+      into.add(TypedChoices.parse(text));
+    } catch (IllegalArgumentException refused) {
+      // a file it can't read is left out, as the corpus leaves one out
+    }
+  }
+
+  /** Writes what a search kept for {@code property}, each input once. */
+  void write(String property, List<TypedChoices> kept) {
+    var dir = dir(property);
+    try {
+      Files.createDirectories(dir);
+      for (var choices : kept) {
+        var text = choices.text();
+        var file = dir.resolve(hash(text) + ".txt");
+        if (!Files.exists(file)) {
+          Files.writeString(file, "choices=" + text + "\n", StandardCharsets.UTF_8);
+        }
+      }
+    } catch (IOException e) {
+      System.err.println("proptastic-fuzz: couldn't write " + dir + ": " + e.getMessage());
+    }
+  }
+
+  private static String hash(String text) {
+    try {
+      var digest =
+          MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8));
+      return HexFormat.of().formatHex(digest, 0, 8);
+    } catch (NoSuchAlgorithmException impossible) {
+      throw new IllegalStateException(impossible);
+    }
+  }
+}
