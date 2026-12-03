@@ -246,6 +246,73 @@ match without drawing a character, such as a lookahead `(?=…)`, a back referen
 boundary `\b`, can't be drawn, so `matching(…)` refuses it, naming it. The regex sets the length
 and the characters, so `matching(…)` goes on `strings()` alone.
 
+**Climb toward a score with `target(…)`.** Some failures sit at the far end of what's drawn, where
+random tries rarely go. Give each try a score, and the run climbs toward the highest: from a
+quarter of the way in, each try takes the best-scoring try so far and changes a choice or three,
+keeping what scores higher.
+
+{/* snippet: target-totals */}
+```java title="TargetTest.java"
+@Test
+void deliveryIsFreeForEveryBasket() {
+  forAll(lists(integers().atLeast(0).atMost(1_000)))
+      .check(
+          basket -> {
+            target(total(basket));
+            assertTrue(deliveredFree(basket));
+          });
+}
+```
+
+{/* output: drawing.TargetTest#deliveryIsFreeForEveryBasket */}
+```text
+expected: <true> but was: <false>
+
+deliveryIsFreeForEveryBasket failed after 81 tries (seed 0x5)
+  shrunk counterexample:
+    basket = [
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000]
+  pin it:
+    .example(
+        List.of(
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000))
+  rerun:
+    PROPTASTIC_SEED=0x5 ./gradlew test --tests 'TargetTest.deliveryIsFreeForEveryBasket'
+```
+
+It shrinks to fifteen items of 1,000 cents, the fewest that reach the cap. A basket is about 7 items
+of up to 1,000 cents, so random tries alone reached 15,000 cents from none of 40 seeds. Scored by its total, a run reaches it from some seeds, as this one did, and a property
+run in CI on a new seed each time climbs from a new start each time. Several scores can be
+climbed at once, each with a label: `target(weight, "weight")`.
+
 **Every value with `.exhaustively()`.** Where the draws have few values, run each once in place of
 random tries, and a pass has checked them all:
 

@@ -49,6 +49,7 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | seed | `.seed(n)` | Also read from outside: `PROPTASTIC_SEED`. |
 | skip an input | `assume(condition)` inside the closure | Discards the try. |
 | label a try | `classify(condition, "label")` inside the closure | Distribution report. |
+| score a try | `target(score)`, `target(score, "label")` inside the closure | From a quarter of the way in, the tries change the best-scoring try so far, keeping what scores higher, so a failure at the high end of a score can be found (decision 62). |
 | ask for a share | `require(10, condition, "label")` inside the closure | Counts as `classify` does, and fails the run when fewer than 10% of tries hold it, surely so: unsure, it draws more tries, up to 16 times as many, and passes if still unsure (decision 45). |
 | provenance of an example | `.via("text")` after `.example(…)` | `mutastic:` prefix reserved. |
 | key a property's corpus | `.id("text")` | The corpus is keyed on it, not the test's name, so renaming the test keeps its entries (Brian, 26 Nov). |
@@ -159,7 +160,7 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
   - `fails for any`, when a draw didn't matter (decision 60);
   - `pin it`;
   - `failed at` (Rust only);
-  - `rerun`, printed only when proptastic knows the host's command, using the environment variable, and the task or command that ran the test, as the edition's `rerun` binding gives it (Java: Gradle's `docsTest`; Maven's Failsafe, `verify -Dit.test=…`). With `PROPTASTIC_COMMANDS=proptastic`, which the CLI sets on every build it starts, it's the CLI's line on any host, `proptastic run --only='com.example.SortTest#sortKeepsSize()' --seed=0x…` (decision 62);
+  - `rerun`, printed only when proptastic knows the host's command, using the environment variable, and the task or command that ran the test, as the edition's `rerun` binding gives it (Java: Gradle's `docsTest`; Maven's Failsafe, `verify -Dit.test=…`). With `PROPTASTIC_COMMANDS=proptastic`, which the CLI sets on every build it starts, it's the CLI's line on any host, `proptastic run --only='com.example.SortTest#sortKeepsSize()' --seed=0x…` (decision 63);
   - `saved` (Rust only: a JSON file under `target/proptastic/`).
 - **Stacked layout:** when any value spans lines, or the counterexample or pin line passes the width (`COLUMNS`, else 100), every fact goes key-on-one-line, value indented four spaces below (Truth's rule). `rerun`, `saved` and `failed at` don't count toward the width: they're for copying, and a rerun line alone usually passes 100.
 - **Breaking a wide value:** stacked, a value still too wide for its line breaks as the language's formatter breaks a call (Java: google-java-format): each argument or element on a line of its own, four spaces further in, the closing bracket after the last; with several draws, each has a line of its own. The pin line breaks the same way and still compiles where it's pasted (golden tests hold both).
