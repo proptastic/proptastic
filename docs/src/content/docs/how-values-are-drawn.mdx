@@ -262,7 +262,11 @@ average, so the size still varies and the shortest is still the simplest, what a
 to. The longest bound still cuts a draw off, so an average near it comes out a little shorter, and a
 set or map of few distinct values comes out smaller, as above.
 
-**`.map(…)` rather than `.filter(…)`** keeps the shares you'd expect, as above.
+**`.map(…)` rather than `.filter(…)`** keeps the shares you'd expect, as above, and shrinks
+exactly. A failure under a filter shrinks past the values the filter rejects, an even number
+over 100 to `102`, but one that keeps few values, one in ten say, can stop a little short:
+`integers().filter(n -> n % 10 == 0)` can shrink to `150` where `110` fails too, and
+`integers().map(n -> n * 10)` reaches `110`.
 
 **Look at what you draw.** `classify(…)` counts the tries a condition holds for:
 

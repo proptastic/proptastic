@@ -3,4 +3,4 @@
   and each character is as likely as another its class holds, so a failure shrinks to the first
   alternative, the fewest repeats and the plainest characters, `"AAA-0000"`. Lookaround, back
   references, boundaries and flags limit a match without drawing a character, so they're refused,
-  named. Every draw is checked with `java.util.regex` (decision 41).
+  named. Every draw is checked with `java.util.regex` (decision 42).

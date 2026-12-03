@@ -3,7 +3,6 @@ package io.proptastic;
 import io.proptastic.core.Json;
 import io.proptastic.core.Show;
 import java.util.Map;
-import java.util.Objects;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
@@ -24,7 +23,7 @@ final class Following {
     var said = model.ask(values);
     var did = Json.plain(answer.answer(values));
     counts.merge(said.outcome(), 1, Integer::sum);
-    if (!Objects.equals(said.value(), did)) {
+    if (!Json.same(said.value(), did)) {
       throw new AssertionError(
           "does not follow %s (%s)\nmodel %s said %s, code said %s (outcome %s)"
               .formatted(
@@ -85,8 +84,7 @@ final class Following {
     var claim =
         "followed %s on %,d tries (%s%s) · outcomes %s"
             .formatted(named(model), tries, model.kind, proved, outcomes);
-    return claim
-        + HowSure.line(passed, "try", "tries", "inputs").map(line -> "\n" + line).orElse("");
+    return claim + HowSure.told(passed, HowSure.Unit.TRIES);
   }
 
   /** {@code model Trading.reserve 0.1.0}: the model, and its version when it has one. */

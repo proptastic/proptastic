@@ -151,7 +151,7 @@ final class Threads<S> {
                 searched.runs() == 1 ? "run" : "runs",
                 searched.said(),
                 String.join(" · ", checks));
-    return claim + HowSure.line(passed, "run", "runs", "runs").map(line -> "\n" + line).orElse("");
+    return claim + HowSure.told(passed, HowSure.Unit.THREADED_RUNS);
   }
 
   private void judge(Run run, Schedule.Result<S> result, Set<String> checked) throws Throwable {
