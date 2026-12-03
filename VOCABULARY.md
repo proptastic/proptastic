@@ -288,6 +288,7 @@ Every setting is an environment variable, `PROPTASTIC_` and its name in capitals
   - with shrinking off: `counterexample:` (no "shrunk");
   - when a pinned example fails: `<test> failed on example N of M (via "…")`, then `counterexample: …`, with no pin line;
   - when a value has no source form: `pin it: .seed(0x…)  // no source form for this input`.
+- **A word's status** (decisions 78 and 83): with none, a word is settled. `planned` is decided and in no edition yet. `provisional` may change in a minor release without a deprecation, and is printed so beside the word on the vocabulary page and in the domains catalogue; it leaves the status only once every edition binds it.
 - **Counts:** "1 try" / "N tries".
 - **Seed:** `.seed(n)` in code beats the environment (`PROPTASTIC_SEED`). Seeds print and parse as `0x` hex.
 - **Random stream:** keyed on the test's signature or name only, never its class, so mutastic's renamed test copies draw the same inputs.

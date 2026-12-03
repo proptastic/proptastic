@@ -67,7 +67,7 @@ class ContractTest {
   private static final JsonNode COUNTEREXAMPLES = CONTRACT.get("counterexamples");
   private static final Set<String> KINDS = Set.of("language", "output", "pending");
   private static final Set<String> STATUSES = Set.of("kept", "pending", "planned");
-  private static final Set<String> WORD_STATUSES = Set.of("planned");
+  private static final Set<String> WORD_STATUSES = Set.of("planned", "provisional");
   private static final Pattern ITEM = Pattern.compile("(?<kind>word|type|package):(?<name>.+)");
   private static final List<String> PACKAGES = List.of("io.proptastic", "io.proptastic.bounds");
   private static final Pattern OPTION = Pattern.compile("--[a-z]+(?<word>-[a-z]+)*");

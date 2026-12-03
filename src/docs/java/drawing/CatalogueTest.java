@@ -1,11 +1,13 @@
 package drawing;
 
 import static io.proptastic.Proptastic.*;
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.proptastic.Domain;
 import io.proptastic.core.Settings;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -16,9 +18,11 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -224,6 +228,10 @@ class CatalogueTest {
       shown.put("code", entry.code());
       shown.put("draws", entry.draws());
       shown.put("shrinks", entry.shrinks());
+      var provisional = provisionalIn(entry.code());
+      if (!provisional.isEmpty()) {
+        shown.put("provisional", provisional);
+      }
       shown.put("measured", measured(entry));
       domains.add(shown);
     }
@@ -237,6 +245,35 @@ class CatalogueTest {
       Files.writeString(file, written);
     }
     assertEquals(Files.readString(file), written, "docs/src/data/drawing.json");
+  }
+
+  /**
+   * The contract's provisional words {@code code} calls, in the contract's order: each may change
+   * in a minor release (decision 83), which the catalogue says beside the domain.
+   */
+  static List<String> provisionalIn(String code) {
+    var called = new ArrayList<String>();
+    for (var word : CONTRACT.get("words").values()) {
+      var name = word.get("word").asString();
+      boolean provisional =
+          word.has("status") && word.get("status").asString().equals("provisional");
+      if (provisional && Pattern.compile("(?<![A-Za-z])" + name + "\\(").matcher(code).find()) {
+        called.add(name);
+      }
+    }
+    return called;
+  }
+
+  private static final JsonNode CONTRACT = contract();
+
+  private static JsonNode contract() {
+    var root = Objects.requireNonNull(System.getProperty("docs.root"), "docs.root isn't set");
+    try {
+      return JsonMapper.shared()
+          .readTree(Files.readString(Path.of(root, "contract", "v1.json"), UTF_8));
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
   }
 
   /** The page's data, in the order it reads: how it was measured, then each domain. */

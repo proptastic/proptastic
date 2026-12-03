@@ -16,6 +16,12 @@ const anchor = (code: string) =>
       <h3 id={anchor(domain.code)}>
         <code>{domain.code}</code>
       </h3>
+      {domain.provisional && (
+        <p>
+          <em>Provisional:</em> {domain.provisional.map((word) => <code>{word}</code>)} may
+          change in a minor release, until every edition has it.
+        </p>
+      )}
       <dl>
         <dt>Draws</dt>
         <dd set:html={inline(domain.draws)} />
