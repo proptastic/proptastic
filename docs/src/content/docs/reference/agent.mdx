@@ -1,0 +1,59 @@
+---
+title: The agent jar
+description: proptastic-agent, which rewrites the code under test so .threads(n) can switch threads inside it, what it rewrites, how to scope it, and its limits.
+---
+
+[`.threads(n)`](/guides/concurrency/) switches threads between steps and at the locks you name.
+A race inside the code under test, between a read of a field and a write to it, is out of its
+reach, unless the code is rewritten to let it switch there. `proptastic-agent` does that, as a
+Java agent, to the packages you name. [Races in plain code](/guides/races-in-plain-code/) is the
+guide; this page is the reference.
+
+## Attaching it
+
+```text
+-javaagent:proptastic-agent.jar=com/example/,org/acme/;points
+```
+
+After `=`, the packages whose classes are rewritten, comma-separated, as prefixes: `com/example/`
+covers every class under it. Dots are read as slashes, so `com.example.` works too. After `;`, the
+modes, comma-separated: `points` for `.threads(n)`'s switch points, which is the default when
+there are none.
+
+It needs JDK 24 or later in the test JVM: it rewrites with the JDK's own ClassFile API. On an
+older JDK it rewrites nothing and says so.
+
+## What it rewrites
+
+In the classes of the packages named, a switch point:
+
+- **before each read and write of a field,** but a class's own final fields, and none in a
+  constructor;
+- **at each monitor or lock taken or let go,** `synchronized` and `java.util.concurrent`'s locks,
+  which a thread waits for while another holds it;
+- **around each wait and signal,** `wait`/`notify` and conditions: a wait lets its lock go until
+  signalled, and a timed one wakes when no thread could run;
+- **before each other call into `java.util.concurrent`.**
+
+It rewrites the packages named and no others, so name your own code's: the JDK's own classes and
+proptastic's are never meant to be rewritten. A preemption names its point,
+`paused before it writes Counter.count`; a lock or monitor is named by the field that holds it,
+else by its class.
+
+## Off a schedule
+
+The rewritten code calls `io.proptastic.Points`. Off a schedule, in every other test and in a
+plain run, each call does the plain thing at once, so a rewritten class behaves as it was
+written.
+
+## Limits
+
+- **100 switch points a step** in the rewritten code. Past them, the rest of the step runs
+  without switching, so the search still finishes, and a pass whose step went past them says so
+  with a `!` line.
+- **One thread at a time, in program order.** It explores interleavings, not the reorderings a
+  weak memory model allows.
+- **A real `wait` is polled:** a waiting thread checks for its turn every millisecond, so code that
+  waits a lot runs slower on a schedule.
+- **Only the packages you name.** A race inside a library you didn't name happens between its
+  points, not at them.
