@@ -5,10 +5,11 @@ package io.proptastic;
  * draws a whole number first, then one with a short fraction, then anything in range: so a
  * counterexample shrinks to the plainest number that still fails, {@code 0.0} if it can.
  *
- * <p>Unbounded, it also draws {@code NaN} and the two infinities, one try in 16 among them, where
- * comparisons, {@code Math.max}, sorting and {@code equals} break; {@code .finite()} or any bound
- * leaves them out. One is drawn in place of a number drawn first, so a failure that number shares
- * shrinks to it: a special is always more choices than the number beside it.
+ * <p>Unbounded, it also draws {@code NaN}, the two infinities, {@code -0.0} and the smallest
+ * subnormal, one try in 16 among them, where comparisons, {@code Math.max}, sorting, {@code equals}
+ * and division break; {@code .finite()} or any bound leaves them out. One is drawn in place of a
+ * number drawn first, so a failure that number shares shrinks to it: a special is always more
+ * choices than the number beside it.
  */
 public final class DoubleDomain extends RangeDomain<Double, DoubleDomain> {
   /** Fractions in sixteenths: short to print, exact in binary. */
@@ -22,9 +23,12 @@ public final class DoubleDomain extends RangeDomain<Double, DoubleDomain> {
   /** How often any number is one of its ends: each as often as any choice is its largest. */
   private static final double AT_AN_END = 1.0 / 8;
 
-  /** The draws that aren't numbers: NaN and the infinities, in that order. */
+  /**
+   * The unbounded edges, in this order: NaN, the infinities, -0.0 and the smallest subnormal, where
+   * code that compares, sorts, divides or normalises breaks (decision 88).
+   */
   private static final double[] SPECIALS = {
-    Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY
+    Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, -0.0, Double.MIN_VALUE
   };
 
   /** How often an unbounded double is one of {@link #SPECIALS}. */
@@ -98,6 +102,14 @@ public final class DoubleDomain extends RangeDomain<Double, DoubleDomain> {
 
   /** A finite number in range: a whole one, one with sixteenths, or any. */
   private double number(Source source) {
+    return number(source, min, max);
+  }
+
+  /**
+   * A finite number in {@code [min, max]}: a whole one, one with sixteenths, or any, as {@code
+   * doubles()} draws one; {@code floats()} draws its own by the same laws.
+   */
+  static double number(Source source, double min, double max) {
     double lo = Math.ceil(min);
     double hi = Math.floor(max);
     // A range of one whole number, [0, 1), would draw it a third of the time as the whole kind:

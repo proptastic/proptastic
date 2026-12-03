@@ -41,8 +41,8 @@ final class Scalars {
           entry(Short.class, Scalars::shorts),
           entry(char.class, Scalars::characters),
           entry(Character.class, Scalars::characters),
-          entry(float.class, Scalars::floats),
-          entry(Float.class, Scalars::floats),
+          entry(float.class, Proptastic::floats),
+          entry(Float.class, Proptastic::floats),
           entry(BigInteger.class, Scalars::bigIntegers),
           entry(LocalDate.class, Proptastic::dates),
           entry(LocalTime.class, Proptastic::times),
@@ -75,14 +75,6 @@ final class Scalars {
    */
   private static Domain<Character> characters() {
     return Domain.of("characters", source -> (char) StringDomain.bmpCodePoint(source));
-  }
-
-  /**
-   * A {@code float}: a {@code double} as the nearest {@code float}, {@code NaN} and infinities
-   * kept.
-   */
-  private static Domain<Float> floats() {
-    return Proptastic.doubles().map(number -> (float) (double) number);
   }
 
   /** A {@code BigInteger} within a {@code long}'s range, until wide choices draw past it. */
