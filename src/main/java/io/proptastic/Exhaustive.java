@@ -9,7 +9,7 @@ import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
- * Every value a small domain draws, for {@code .everyValue()} (decision 47): each runs once, in
+ * Every value a small domain draws, for {@code .exhaustively()} (decision 47): each runs once, in
  * place of random tries, so a pass has checked them all. The values are found by counting through
  * the choices that draw them, each choice's bound found as it's drawn: all 0 first, the simplest,
  * then the last choice raised by 1, and the ones after it back to 0, as an odometer turns, until
@@ -19,7 +19,7 @@ import java.util.function.Consumer;
 final class Exhaustive {
   private Exhaustive() {}
 
-  /** The most values {@code .everyValue()} runs. */
+  /** The most values {@code .exhaustively()} runs. */
   static final int MOST = 100_000;
 
   /**
@@ -55,6 +55,20 @@ final class Exhaustive {
   static String passed(String property, int ran, int discarded) {
     return "%s passed every value, all %,d%s"
         .formatted(property, ran, discarded == 0 ? "" : " · %,d discarded".formatted(discarded));
+  }
+
+  /**
+   * {@code feeTest passed 100 tries · this draws 40 values: .exhaustively() checks them all}: the
+   * hint a random pass gives when its draws have no more values than it tried.
+   */
+  static String hint(String property, int tried, int values) {
+    return "%s passed %,d %s · this draws %,d %s: .exhaustively() checks them all"
+        .formatted(
+            property,
+            tried,
+            tried == 1 ? "try" : "tries",
+            values,
+            values == 1 ? "value" : "values");
   }
 
   /** The sequence after {@code drawn}: its last choice below its bound raised by 1. */

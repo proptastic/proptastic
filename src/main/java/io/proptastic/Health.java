@@ -13,11 +13,11 @@ import java.util.Optional;
  * discarded, by a filter or an assumption. {@code large}: more than 1 in 4 draws taking over
  * {@value #LARGE} choices. Both fail the run, as the same seed draws the same again. {@code slow}:
  * drawing, not checking, took over a second; only a warning, as the same draws take longer on a
- * busier machine, and a failure that comes and goes is worse than none. {@code .tolerate(name,
- * why)} says why one is fine, and it isn't checked.
+ * busier machine, and a failure that comes and goes is worse than none. {@code .allow(name, why)}
+ * says why one is fine, and it isn't checked.
  */
 final class Health {
-  /** The checks, by the names {@code .tolerate} takes. */
+  /** The checks, by the names {@code .allow} takes. */
   static final List<String> CHECKS = List.of("filter", "large", "slow");
 
   /** How many random draws the checks look at. */
@@ -32,7 +32,7 @@ final class Health {
   /** Drawing the window's values for longer than this is slow. */
   static final long SLOW_NANOS = 1_000_000_000L;
 
-  private final Map<String, String> tolerated;
+  private final Map<String, String> allowed;
   private int draws;
   private int discarded;
   private int large;
@@ -41,15 +41,15 @@ final class Health {
   private long filterRejected;
   private boolean judged;
 
-  Health(Map<String, String> tolerated) {
-    this.tolerated = tolerated;
+  Health(Map<String, String> allowed) {
+    this.allowed = allowed;
   }
 
   /** Refuses a name that isn't one of the checks. */
   static void named(String check) {
     if (!CHECKS.contains(check)) {
       throw new IllegalArgumentException(
-          "tolerate() names a health check, one of " + CHECKS + ", not " + check);
+          "allow() names a health check, one of " + CHECKS + ", not " + check);
     }
   }
 
@@ -81,10 +81,10 @@ final class Health {
     }
     judged = true;
     var failed = new ArrayList<Fact>();
-    if (!tolerated.containsKey("filter")) {
+    if (!allowed.containsKey("filter")) {
       filter().ifPresent(failed::add);
     }
-    if (large * 4 > draws && !tolerated.containsKey("large")) {
+    if (large * 4 > draws && !allowed.containsKey("large")) {
       failed.add(
           new Fact(
               "large",
@@ -115,14 +115,14 @@ final class Health {
     return Optional.empty();
   }
 
-  /** The warning for a slow window, unless it's tolerated. */
+  /** The warning for a slow window, unless it's allowed. */
   Optional<String> slow(String property) {
-    if (drawing <= SLOW_NANOS || tolerated.containsKey("slow")) {
+    if (drawing <= SLOW_NANOS || allowed.containsKey("slow")) {
       return Optional.empty();
     }
     return Optional.of(
         ("proptastic: %s drew slowly: drawing its first %d tries' values took %.1f s, not counting"
-                + " the checks. Bound the sizes, or say why with .tolerate(\"slow\", \"…\")")
+                + " the checks. Bound the sizes, or say why with .allow(\"slow\", \"…\")")
             .formatted(property, draws, drawing / 1e9));
   }
 
@@ -137,7 +137,7 @@ final class Health {
               ? "build values that meet the filter, in place of discarding the rest"
               : "bound the sizes: .ofSize(atMost(…)), .ofLength(atMost(…)) or averageSize(…)");
     }
-    hints.add("or say why it's fine: .tolerate(\"" + failed.get(0).key() + "\", \"…\")");
+    hints.add("or say why it's fine: .allow(\"" + failed.get(0).key() + "\", \"…\")");
     return Report.block(header, facts, hints, Report.width());
   }
 }

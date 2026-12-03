@@ -418,7 +418,7 @@ class OutputTest {
                 IllegalStateException.class,
                 () ->
                     forAll(integers())
-                        .tolerate("filter", "this is the run that gives up")
+                        .allow("filter", "this is the run that gives up")
                         .check(number -> assume(false)))
             .getMessage();
     assertEquals(
@@ -431,7 +431,7 @@ class OutputTest {
                 IllegalStateException.class,
                 () ->
                     forAll(integers().filter(number -> false))
-                        .tolerate("filter", "this is the run that gives up")
+                        .allow("filter", "this is the run that gives up")
                         .check(number -> {}))
             .getMessage();
     assertTrue(filtered.contains(": a filter rejected 100% of them"), filtered);
