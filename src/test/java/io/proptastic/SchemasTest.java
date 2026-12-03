@@ -47,6 +47,7 @@ class SchemasTest {
   static final Path EVENTS = Path.of("contract/schemas/events/v1.json");
   static final Path MANIFEST = Path.of("contract/schemas/manifest/v1.json");
   static final Path PROPOSALS = Path.of("contract/schemas/proposals/v1.json");
+  static final Path REPORT = Path.of("contract/schemas/report/v1.json");
 
   /** The schema keywords whose values are schemas, or arrays or maps of them, closed in turn. */
   private static final Set<String> SCHEMAS = Set.of("items", "oneOf", "anyOf", "allOf", "then");
@@ -54,6 +55,7 @@ class SchemasTest {
   private static final Schema STRICT_EVENTS = schema(strict(read(EVENTS)));
   private static final Schema STRICT_MANIFEST = schema(closed(read(MANIFEST)));
   private static final Schema STRICT_PROPOSALS = schema(closed(read(PROPOSALS)));
+  private static final Schema STRICT_REPORT = schema(closed(read(REPORT)));
 
   /** A proposals file as the CLI writes it, in mutastic's shape (decision 68). */
   private static final String PROPOSALS_FILE =
@@ -300,6 +302,35 @@ class SchemasTest {
     described(finished);
     assertThat(problems(STRICT_EVENTS, finished.replace("\"by\"", "\"who\""))).isNotEmpty();
     assertThat(problems(STRICT_EVENTS, started.replace("maven", "ant"))).isNotEmpty();
+  }
+
+  /**
+   * A report as the CLI writes it (decision 76): the run, then each property with its event as the
+   * library wrote it; and a field the schema doesn't name is refused.
+   */
+  @Test
+  void aReportIsWhatItsSchemaDescribes() throws IOException {
+    forAll(integers()).tries(3).check(number -> assertEquals(number, number));
+    var event = events().get(0);
+    var report =
+        "{\"schema\":\"proptastic.report/v1\",\"edition\":\"java\","
+            + "\"tool\":{\"name\":\"proptastic\",\"version\":\"0.1.0\"},\"command\":\"run\","
+            + "\"project\":\"/work/shop\",\"host\":\"maven\",\"ran\":\"./mvnw test\","
+            + "\"started\":\"2026-12-03T06:00:00.000Z\",\"durationMs\":3861,\"exitCode\":0,"
+            + "\"asked\":{\"tries\":\"50\",\"replay\":false},"
+            + "\"totals\":{\"passed\":1,\"failed\":0,\"didntRun\":0,\"added\":0,\"registered\":1},"
+            + "\"overridden\":[],\"warnings\":[],\"changes\":null,"
+            + "\"properties\":[{\"id\":\"A#b()\",\"name\":\"A#b\",\"module\":\".\",\"task\":\"test\","
+            + "\"at\":{\"path\":\"A.java\",\"line\":3},\"verdict\":\"passed\",\"event\":"
+            + event
+            + ",\"counterexample\":null,\"corpus\":0}]}";
+    assertThat(problems(STRICT_REPORT, report)).as("a report: %s", report).isEmpty();
+    assertThat(problems(STRICT_REPORT, report.replace("\"corpus\"", "\"coverage\""))).isNotEmpty();
+    var changed =
+        report.replace(
+            "\"changes\":null", "\"changes\":{\"newlyFailing\":[],\"fixed\":[\"A#b()\"]}");
+    assertThat(problems(STRICT_REPORT, changed)).isEmpty();
+    assertThat(problems(STRICT_REPORT, report.replace("didntRun\":0", "skipped\":0"))).isNotEmpty();
   }
 
   /** The proposals file as the CLI writes it is what its schema describes, and no other. */
