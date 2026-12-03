@@ -84,7 +84,9 @@ class CatalogueTest {
         instantsAny(),
         durationsAny(),
         offsetsAny(),
-        dateTimesInZones());
+        dateTimesInZones(),
+        shortsByType(),
+        charactersByType());
   }
 
   private static Entry integersAnyInt() {
@@ -350,6 +352,31 @@ class CatalogueTest {
         dateTimes().inZones(offsets()),
         List.<Measure<?>>of(
             share("in UTC", (ZonedDateTime time) -> time.getOffset().getTotalSeconds() == 0)));
+  }
+
+  private static Entry shortsByType() {
+    return new Entry(
+        "any(short.class)",
+        "a `short`, an integer within its bounds, as `byte` is within its own",
+        "0",
+        any(short.class),
+        List.<Measure<?>>of(
+            share("0", (Short number) -> number == 0),
+            share("`Short.MAX_VALUE`", (Short number) -> number == Short.MAX_VALUE),
+            share("`Short.MIN_VALUE`", (Short number) -> number == Short.MIN_VALUE)));
+  }
+
+  private static Entry charactersByType() {
+    return new Entry(
+        "any(char.class)",
+        "a `char`: a character of the Basic Multilingual Plane in strings' order, never a lone surrogate",
+        "`'a'`",
+        any(char.class),
+        List.<Measure<?>>of(
+            share(
+                "a letter or digit of ASCII",
+                (Character character) -> character < 128 && Character.isLetterOrDigit(character)),
+            share("past ASCII", (Character character) -> character > 127)));
   }
 
   private static boolean firstOrLastWeekday(LocalDate day) {

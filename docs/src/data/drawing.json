@@ -267,5 +267,30 @@
       "label" : "in UTC",
       "value" : "2.1%"
     } ]
+  }, {
+    "code" : "any(short.class)",
+    "draws" : "a `short`, an integer within its bounds, as `byte` is within its own",
+    "shrinks" : "0",
+    "measured" : [ {
+      "label" : "0",
+      "value" : "7.6%"
+    }, {
+      "label" : "`Short.MAX_VALUE`",
+      "value" : "6.2%"
+    }, {
+      "label" : "`Short.MIN_VALUE`",
+      "value" : "5.9%"
+    } ]
+  }, {
+    "code" : "any(char.class)",
+    "draws" : "a `char`: a character of the Basic Multilingual Plane in strings' order, never a lone surrogate",
+    "shrinks" : "`'a'`",
+    "measured" : [ {
+      "label" : "a letter or digit of ASCII",
+      "value" : "29.3%"
+    }, {
+      "label" : "past ASCII",
+      "value" : "54.4%"
+    } ]
   } ]
 }

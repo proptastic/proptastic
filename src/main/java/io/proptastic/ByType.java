@@ -21,9 +21,9 @@ import org.jspecify.annotations.Nullable;
 /**
  * {@code any(T.class)}: a domain found from a type by reflection. Primitives and their boxes,
  * strings, enums, records component by component, and sealed interfaces and classes as a {@code
- * oneOf} of the subtypes they permit, in the order they permit them, the first the simplest. {@code
- * List}, {@code Set}, {@code Map} and {@code Optional} components are drawn from their type
- * arguments.
+ * oneOf} of the subtypes they permit, in the order the {@code permits} clause names them (decision
+ * 84), the first the simplest. {@code List}, {@code Set}, {@code Map} and {@code Optional}
+ * components are drawn from their type arguments.
  *
  * <p>A type may reach itself, as {@code record Add(Expr left, Expr right) implements Expr} does: it
  * is then drawn through a back reference, which counts how deep the draw is. Past {@value #DEEP}
@@ -102,19 +102,6 @@ final class ByType {
     }
   }
 
-  /** The domain for each scalar type, primitive or boxed. */
-  private static final Map<Class<?>, Supplier<Domain<?>>> SCALARS =
-      Map.of(
-          int.class, Proptastic::integers,
-          Integer.class, Proptastic::integers,
-          long.class, Proptastic::longs,
-          Long.class, Proptastic::longs,
-          double.class, Proptastic::doubles,
-          Double.class, Proptastic::doubles,
-          boolean.class, Proptastic::booleans,
-          Boolean.class, Proptastic::booleans,
-          String.class, Proptastic::strings);
-
   private Domain<?> domain(Type type) {
     if (type instanceof WildcardType wildcard) {
       return domain(wildcard.getUpperBounds()[0]);
@@ -182,9 +169,12 @@ final class ByType {
   }
 
   private Domain<?> ofClass(Class<?> raw) {
-    var scalar = SCALARS.get(raw);
+    var scalar = Scalars.BY_TYPE.get(raw);
     if (scalar != null) {
       return scalar.get();
+    }
+    if (raw.isArray() && raw.getComponentType().isPrimitive()) {
+      return Scalars.array(raw, domain(raw.getComponentType()));
     }
     if (raw.isEnum()) {
       return Proptastic.elements(raw.getEnumConstants());
@@ -310,7 +300,7 @@ final class ByType {
    * simplest. Past {@link #DEEP} levels, only those that can't reach a type being drawn are picked.
    */
   private Domain<?> sealed(Class<?> type) {
-    var permitted = type.getPermittedSubclasses();
+    var permitted = PermittedOrder.of(type);
     var all = new ArrayList<Domain<?>>();
     var ending = new ArrayList<Domain<?>>();
     for (var subtype : permitted) {

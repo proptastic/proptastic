@@ -209,6 +209,21 @@ public final class StringDomain extends Domain<String> {
     return pointAt((int) d.choice(CODE_POINTS - 1, EDGE_CHOICES, EDGE));
   }
 
+  /** The choice of the last character of the Basic Multilingual Plane, U+FFFF, in the order. */
+  private static final int BMP_LAST = choiceOf(0xFFFF);
+
+  /** The edge characters that are in the Basic Multilingual Plane. */
+  private static final long[] BMP_EDGES =
+      java.util.Arrays.stream(EDGE_CHOICES).filter(choice -> choice <= BMP_LAST).toArray();
+
+  /**
+   * A character of the Basic Multilingual Plane, one Java {@code char}, in strings' order, never a
+   * lone surrogate; at random, an edge character one time in four.
+   */
+  static int bmpCodePoint(Source d) {
+    return pointAt((int) d.choice(BMP_LAST, BMP_EDGES, EDGE));
+  }
+
   /** The code point at {@code index} in the order. */
   static int pointAt(int index) {
     if (index < ASCII.length()) {

@@ -163,8 +163,8 @@ public final class Show {
     if (value instanceof ThreadSteps || value instanceof Step) {
       return shownStep(value);
     }
-    if (value instanceof List<?> || value instanceof Set<?>) {
-      return new Call("[", ((Collection<?>) value).stream().map(this::shown).toList(), "]");
+    if (value instanceof List<?> || value instanceof Set<?> || value.getClass().isArray()) {
+      return new Call("[", items(value).stream().map(this::shown).toList(), "]");
     }
     if (value instanceof Map<?, ?> map) {
       return shownMap(map);
@@ -181,6 +181,11 @@ public final class Show {
           ")");
     }
     return new Text(plain(value));
+  }
+
+  /** A list's or a set's items, or a primitive array's elements, boxed. */
+  private static Collection<?> items(Object value) {
+    return value instanceof Collection<?> items ? items : Scalars.elements(value);
   }
 
   /** A scalar as people read it: a number as written, a date in ISO 8601, else as source. */
@@ -211,7 +216,12 @@ public final class Show {
 
   /** A number as people write it, {@code 50} for {@code 50L}, {@code NaN}: none for the rest. */
   private static Optional<String> plainNumber(Object value) {
-    if (value instanceof Integer || value instanceof Long) {
+    if (value instanceof Integer
+        || value instanceof Long
+        || value instanceof Short
+        || value instanceof Byte
+        || value instanceof Float
+        || value instanceof java.math.BigInteger) {
       return Optional.of(value.toString());
     }
     if (value instanceof Double number) {
@@ -249,6 +259,9 @@ public final class Show {
     if (value instanceof Record record) {
       return all(components(record))
           .map(items -> new Call("new " + constructor(record) + "(", items, ")"));
+    }
+    if (value.getClass().isArray()) {
+      return Scalars.arraySource(value).map(Text::new);
     }
     return scalar(value).map(Text::new);
   }
@@ -297,7 +310,7 @@ public final class Show {
     if (value instanceof Enum<?> constant) {
       return Optional.of(name(constant.getDeclaringClass()) + "." + constant.name());
     }
-    return number(value).or(() -> TimeSource.of(value));
+    return number(value).or(() -> Scalars.source(value)).or(() -> TimeSource.of(value));
   }
 
   private static Optional<String> number(Object value) {

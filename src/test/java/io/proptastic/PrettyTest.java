@@ -113,11 +113,38 @@ class PrettyTest {
         here.example(new Object[] {Optional.of(List.of(1, 2))}, 22).orElseThrow());
   }
 
+  @Test
+  void pinsOfDatesTimesAndEveryPrimitiveCompile() throws Exception {
+    var values =
+        new Object[] {
+          java.time.LocalDate.of(2000, 2, 29),
+          java.time.LocalTime.of(0, 0, 0, 1),
+          java.time.LocalDateTime.of(2001, 1, 1, 9, 30),
+          java.time.Instant.parse("2038-01-19T03:14:08Z"),
+          java.time.Duration.ofHours(-25),
+          java.time.ZoneOffset.of("+05:45"),
+          java.time.ZonedDateTime.of(
+              java.time.LocalDateTime.of(2026, 3, 29, 2, 30), java.time.ZoneId.of("Europe/London")),
+          (byte) -1,
+          (short) 7,
+          '\'',
+          '\u202e',
+          1.5f,
+          Float.NaN,
+          java.math.BigInteger.TWO.pow(70),
+          new byte[] {1, -1},
+          new char[] {'a', '"'},
+          new int[] {Integer.MIN_VALUE}
+        };
+    var pin = Show.in(PrettyTest.class).example(values, 1_000).orElseThrow();
+    assertCompiles(pin);
+  }
+
   /** Compiles a pin line, as pasted into a test in this package, against the test classes. */
   private void assertCompiles(String pinLine) throws Exception {
     var args = pinLine.strip().replaceFirst("^\\.example\\(", "").replaceFirst("\\)$", "");
     var source =
-        "package io.proptastic;\nimport java.util.*;\nclass Pasted {\n  List<Object> pinned = List.of(\n"
+        "package io.proptastic;\nimport java.util.*;\nimport java.time.*;\nimport java.math.*;\nclass Pasted {\n  List<Object> pinned = List.of(\n"
             + args
             + ");\n}\n";
     var file = Files.writeString(dir.resolve("Pasted.java"), source);

@@ -93,7 +93,8 @@ public final class Json {
     if (value instanceof Optional<?> optional) {
       return optional.map(present -> plain(present, tagged)).orElse(null);
     }
-    if (value instanceof Iterable<?> items) {
+    var items = sequence(value);
+    if (items != null) {
       return items(items, tagged);
     }
     if (value instanceof Map<?, ?> map) {
@@ -104,7 +105,16 @@ public final class Json {
     if (value instanceof Record record) {
       return tagged && variant(record) ? tag(record) : components(record, tagged);
     }
+    // a date, a time, a length or a zone as ISO 8601 writes it, as each type's toString does
     return value.toString();
+  }
+
+  /** A collection's items, or a primitive array's elements, boxed; null for anything else. */
+  private static @Nullable Iterable<?> sequence(Object value) {
+    if (value instanceof Iterable<?> items) {
+      return items;
+    }
+    return value.getClass().isArray() ? Scalars.elements(value) : null;
   }
 
   /** A set's members as a set, so it's compared as one; any other collection's items in order. */
