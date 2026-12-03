@@ -50,108 +50,158 @@ class CatalogueTest {
 
   private static List<Entry> catalogue() {
     return List.of(
-        new Entry(
-            "integers()",
-            "any `int`",
-            "0",
-            integers(),
-            List.<Measure<?>>of(
-                share("0", (Integer n) -> n == 0),
-                share("−128 to 128", (Integer n) -> Math.abs((long) n) <= 128),
-                share("`Integer.MAX_VALUE`", (Integer n) -> n == Integer.MAX_VALUE),
-                share("`Integer.MIN_VALUE`", (Integer n) -> n == Integer.MIN_VALUE))),
-        new Entry(
-            "integers().atLeast(1).atMost(10_000)",
-            "an `int` within its bounds",
-            "the bound nearest 0, here 1",
-            integers().atLeast(1).atMost(10_000),
-            List.<Measure<?>>of(
-                share("1", (Integer n) -> n == 1),
-                share("1 to 4", (Integer n) -> n <= 4),
-                share("1 to 256", (Integer n) -> n <= 256),
-                share("10,000, the far end", (Integer n) -> n == 10_000))),
-        new Entry(
-            "longs()",
-            "any `long`",
-            "0",
-            longs(),
-            List.<Measure<?>>of(
-                share("0", (Long n) -> n == 0),
-                share("`Long.MAX_VALUE`", (Long n) -> n == Long.MAX_VALUE),
-                share("`Long.MIN_VALUE`", (Long n) -> n == Long.MIN_VALUE))),
-        new Entry(
-            "doubles()",
-            "any `double`, `NaN` and the infinities among them",
-            "a whole number, `0.0` if it can",
-            doubles(),
-            List.<Measure<?>>of(
-                share("`NaN`", (Double n) -> Double.isNaN(n)),
-                share("an infinity", (Double n) -> Double.isInfinite(n)),
-                share("a whole number", (Double n) -> Double.isFinite(n) && n == Math.rint(n)))),
-        new Entry(
-            "booleans()",
-            "`false` or `true`",
-            "`false`",
-            booleans(),
-            List.<Measure<?>>of(share("`true`", (Boolean b) -> b))),
-        new Entry(
-            "elements(\"buy\", \"sell\", \"hold\")",
-            "one of the values given",
-            "the first",
-            elements("buy", "sell", "hold"),
-            List.<Measure<?>>of(
-                share("`\"buy\"`", (String s) -> s.equals("buy")),
-                share("`\"hold\"`", (String s) -> s.equals("hold")))),
-        new Entry(
-            "strings()",
-            "any string, every Unicode code point among its characters",
-            "the empty string, each character toward `a`",
-            strings(),
-            List.<Measure<?>>of(
-                share("empty", String::isEmpty),
-                average("characters, on average", (String s) -> s.codePointCount(0, s.length())),
-                share(
-                    "any character past `U+FFFF`",
-                    (String s) -> s.codePoints().anyMatch(point -> point > 0xFFFF)))),
-        new Entry(
-            "strings().from(\"ACGT\")",
-            "strings of the alphabet's characters only",
-            "the empty string, each character toward the first, `A`",
-            strings().from("ACGT"),
-            List.<Measure<?>>of(
-                share("empty", String::isEmpty),
-                average("characters, on average", String::length))),
-        new Entry(
-            "lists(integers())",
-            "lists, each element drawn from the domain given",
-            "the empty list, each element shrunk too",
-            lists(integers()),
-            List.<Measure<?>>of(
-                share("empty", (List<Integer> xs) -> xs.isEmpty()),
-                average("elements, on average", (List<Integer> xs) -> xs.size()),
-                share("over 30 elements", (List<Integer> xs) -> xs.size() > 30))),
-        new Entry(
-            "sets(integers())",
-            "sets of distinct elements",
-            "the empty set",
-            sets(integers()),
-            List.<Measure<?>>of(
-                share("empty", (java.util.Set<Integer> xs) -> xs.isEmpty()),
-                average("elements, on average", (java.util.Set<Integer> xs) -> xs.size()))),
-        new Entry(
-            "maps(strings(), integers())",
-            "maps of distinct keys, each to a value",
-            "the empty map",
-            maps(strings(), integers()),
-            List.<Measure<?>>of(
-                share("empty", (Map<String, Integer> m) -> m.isEmpty()),
-                average("entries, on average", (Map<String, Integer> m) -> m.size()))),
-        new Entry(
-            "optionals(integers())",
-            "a value from the domain given, or none",
-            "`Optional.empty()`",
-            optionals(integers()),
-            List.<Measure<?>>of(share("empty", (Optional<Integer> o) -> o.isEmpty()))));
+        integersAnyInt(),
+        integersBounded(),
+        longsAnyLong(),
+        doublesAnyDouble(),
+        booleansEither(),
+        elementsGiven(),
+        stringsAny(),
+        stringsFromAnAlphabet(),
+        listsOfIntegers(),
+        setsOfIntegers(),
+        mapsOfStringsToIntegers(),
+        optionalsOfIntegers());
+  }
+
+  private static Entry integersAnyInt() {
+    return new Entry(
+        "integers()",
+        "any `int`",
+        "0",
+        integers(),
+        List.<Measure<?>>of(
+            share("0", (Integer number) -> number == 0),
+            share("−128 to 128", (Integer number) -> Math.abs((long) number) <= 128),
+            share("`Integer.MAX_VALUE`", (Integer number) -> number == Integer.MAX_VALUE),
+            share("`Integer.MIN_VALUE`", (Integer number) -> number == Integer.MIN_VALUE)));
+  }
+
+  private static Entry integersBounded() {
+    return new Entry(
+        "integers().atLeast(1).atMost(10_000)",
+        "an `int` within its bounds",
+        "the bound nearest 0, here 1",
+        integers().atLeast(1).atMost(10_000),
+        List.<Measure<?>>of(
+            share("1", (Integer number) -> number == 1),
+            share("1 to 4", (Integer number) -> number <= 4),
+            share("1 to 256", (Integer number) -> number <= 256),
+            share("10,000, the far end", (Integer number) -> number == 10_000)));
+  }
+
+  private static Entry longsAnyLong() {
+    return new Entry(
+        "longs()",
+        "any `long`",
+        "0",
+        longs(),
+        List.<Measure<?>>of(
+            share("0", (Long number) -> number == 0),
+            share("`Long.MAX_VALUE`", (Long number) -> number == Long.MAX_VALUE),
+            share("`Long.MIN_VALUE`", (Long number) -> number == Long.MIN_VALUE)));
+  }
+
+  private static Entry doublesAnyDouble() {
+    return new Entry(
+        "doubles()",
+        "any `double`, `NaN` and the infinities among them",
+        "a whole number, `0.0` if it can",
+        doubles(),
+        List.<Measure<?>>of(
+            share("`NaN`", (Double number) -> Double.isNaN(number)),
+            share("an infinity", (Double number) -> Double.isInfinite(number)),
+            share(
+                "a whole number",
+                (Double number) -> Double.isFinite(number) && number == Math.rint(number))));
+  }
+
+  private static Entry booleansEither() {
+    return new Entry(
+        "booleans()",
+        "`false` or `true`",
+        "`false`",
+        booleans(),
+        List.<Measure<?>>of(share("`true`", (Boolean flag) -> flag)));
+  }
+
+  private static Entry elementsGiven() {
+    return new Entry(
+        "elements(\"buy\", \"sell\", \"hold\")",
+        "one of the values given",
+        "the first",
+        elements("buy", "sell", "hold"),
+        List.<Measure<?>>of(
+            share("`\"buy\"`", (String text) -> text.equals("buy")),
+            share("`\"hold\"`", (String text) -> text.equals("hold"))));
+  }
+
+  private static Entry stringsAny() {
+    return new Entry(
+        "strings()",
+        "any string, every Unicode code point among its characters",
+        "the empty string, each character toward `a`",
+        strings(),
+        List.<Measure<?>>of(
+            share("empty", String::isEmpty),
+            average(
+                "characters, on average", (String text) -> text.codePointCount(0, text.length())),
+            share(
+                "any character past `U+FFFF`",
+                (String text) -> text.codePoints().anyMatch(point -> point > 0xFFFF))));
+  }
+
+  private static Entry stringsFromAnAlphabet() {
+    return new Entry(
+        "strings().from(\"ACGT\")",
+        "strings of the alphabet's characters only",
+        "the empty string, each character toward the first, `A`",
+        strings().from("ACGT"),
+        List.<Measure<?>>of(
+            share("empty", String::isEmpty), average("characters, on average", String::length)));
+  }
+
+  private static Entry listsOfIntegers() {
+    return new Entry(
+        "lists(integers())",
+        "lists, each element drawn from the domain given",
+        "the empty list, each element shrunk too",
+        lists(integers()),
+        List.<Measure<?>>of(
+            share("empty", (List<Integer> list) -> list.isEmpty()),
+            average("elements, on average", (List<Integer> list) -> list.size()),
+            share("over 30 elements", (List<Integer> list) -> list.size() > 30)));
+  }
+
+  private static Entry setsOfIntegers() {
+    return new Entry(
+        "sets(integers())",
+        "sets of distinct elements",
+        "the empty set",
+        sets(integers()),
+        List.<Measure<?>>of(
+            share("empty", (java.util.Set<Integer> set) -> set.isEmpty()),
+            average("elements, on average", (java.util.Set<Integer> set) -> set.size())));
+  }
+
+  private static Entry mapsOfStringsToIntegers() {
+    return new Entry(
+        "maps(strings(), integers())",
+        "maps of distinct keys, each to a value",
+        "the empty map",
+        maps(strings(), integers()),
+        List.<Measure<?>>of(
+            share("empty", (Map<String, Integer> map) -> map.isEmpty()),
+            average("entries, on average", (Map<String, Integer> map) -> map.size())));
+  }
+
+  private static Entry optionalsOfIntegers() {
+    return new Entry(
+        "optionals(integers())",
+        "a value from the domain given, or none",
+        "`Optional.empty()`",
+        optionals(integers()),
+        List.<Measure<?>>of(share("empty", (Optional<Integer> maybe) -> maybe.isEmpty())));
   }
 
   @BeforeEach
@@ -178,9 +228,7 @@ class CatalogueTest {
       domains.add(shown);
     }
     var written =
-        JsonMapper.shared()
-                .writerWithDefaultPrettyPrinter()
-                .writeValueAsString(Map.of("tries", TRIES, "seed", "0x5eed", "domains", domains))
+        JsonMapper.shared().writerWithDefaultPrettyPrinter().writeValueAsString(page(domains))
             + "\n";
     var file =
         Path.of(Objects.requireNonNull(System.getProperty("docs.data"), "docs.data isn't set"))
@@ -189,6 +237,15 @@ class CatalogueTest {
       Files.writeString(file, written);
     }
     assertEquals(Files.readString(file), written, "docs/src/data/drawing.json");
+  }
+
+  /** The page's data, in the order it reads: how it was measured, then each domain. */
+  private static Map<String, Object> page(List<Map<String, Object>> domains) {
+    var page = new LinkedHashMap<String, Object>();
+    page.put("tries", TRIES);
+    page.put("seed", "0x5eed");
+    page.put("domains", domains);
+    return page;
   }
 
   /**
@@ -212,7 +269,10 @@ class CatalogueTest {
       var measure = measures.get(at);
       double mean = tallies[at] / TRIES;
       var value = measure.holds() != null ? "%.1f%%".formatted(100 * mean) : "%.1f".formatted(mean);
-      measured.add(Map.of("label", measure.label(), "value", value));
+      var shown = new LinkedHashMap<String, String>();
+      shown.put("label", measure.label());
+      shown.put("value", value);
+      measured.add(shown);
     }
     return measured;
   }
