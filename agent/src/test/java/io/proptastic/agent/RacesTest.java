@@ -17,7 +17,7 @@ import java.io.IOException;
 import org.junit.jupiter.api.Test;
 
 /**
- * The test kit every rewriter must pass (decision 63): the races in {@code io.proptastic.races},
+ * The test kit every rewriter must pass (decision 64): the races in {@code io.proptastic.races},
  * each written the plain way, with no proptastic in it, rewritten by the agent this test JVM runs
  * with. Each race is found, the same way twice, as its capture says; the correct code passes.
  */
@@ -36,7 +36,11 @@ class RacesTest {
     var said =
         found(
             "lost-update",
-            forAll(steps(Counter::new).step("increment", Counter::increment)).threads(2).seed(1));
+            // snippet: plain-counter-property
+            forAll(steps(Counter::new).step("increment", Counter::increment))
+                .threads(2)
+                // end snippet
+                .seed(1));
     assertThat(said).contains("paused before it writes Counter.count");
   }
 
@@ -127,7 +131,8 @@ class RacesTest {
 
   @Test
   void aTimedWaitNothingEndsButItsTimeIsNoDeadlock() {
-    forAll(steps(Pacer::new).step("beat", Pacer::beat)).threads(2).seed(1).check();
+    // a real wait is polled each millisecond for its turn: few tries keep it quick
+    forAll(steps(Pacer::new).step("beat", Pacer::beat)).threads(2).tries(20).seed(1).check();
   }
 
   @Test

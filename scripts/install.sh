@@ -9,14 +9,15 @@
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
-./gradlew -q jar :proptastic-kotlin:jar
+./gradlew -q jar :proptastic-kotlin:jar :proptastic-agent:jar
 version=$(./gradlew -q properties --property version | awk '/^version:/ { print $2 }')
 opentest4j=$(awk -F'"' '/^opentest4j = "/ { print $2; exit }' gradle/libs.versions.toml)
 kotlin=$(awk -F'"' '/^kotlin = "/ { print $2; exit }' gradle/libs.versions.toml)
 
 pom=$(mktemp)
 kotlin_pom=$(mktemp)
-trap 'rm -f "$pom" "$kotlin_pom"' EXIT
+agent_pom=$(mktemp)
+trap 'rm -f "$pom" "$kotlin_pom" "$agent_pom"' EXIT
 cat > "$pom" << EOF
 <project xmlns="http://maven.apache.org/POM/4.0.0">
   <modelVersion>4.0.0</modelVersion>
@@ -63,3 +64,17 @@ EOF
 ./mvnw -B -q install:install-file \
   -Dfile="$root/kotlin/build/libs/proptastic-kotlin-$version.jar" -DpomFile="$kotlin_pom"
 echo "install: io.proptastic:proptastic-kotlin:$version is in your local Maven repository"
+
+# proptastic-agent: switch points in plain code, for -javaagent on a JDK 24 or later test JVM. It
+# needs nothing at run time but the library the rewritten code calls, which the tests have.
+cat > "$agent_pom" << EOF
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>io.proptastic</groupId>
+  <artifactId>proptastic-agent</artifactId>
+  <version>$version</version>
+</project>
+EOF
+./mvnw -B -q install:install-file \
+  -Dfile="$root/agent/build/libs/proptastic-agent-$version.jar" -DpomFile="$agent_pom"
+echo "install: io.proptastic:proptastic-agent:$version is in your local Maven repository"

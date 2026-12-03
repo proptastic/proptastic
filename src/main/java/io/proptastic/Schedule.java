@@ -295,6 +295,11 @@ final class Schedule<S> {
     /** Lets {@code key} go, once: when it's free, a thread waiting for it can run again. */
     void let(Object key, String shown, Runnable let) {
       synchronized (monitor) {
+        var held = holdings.get(key);
+        if (over && (held == null || held.thread != thread)) {
+          // an abandoned thread unwinding, its lock let go while it waited: nothing to let go
+          return;
+        }
         let.run();
         var holding = holdings.get(key);
         if (holding != null && --holding.count == 0) {
@@ -321,11 +326,7 @@ final class Schedule<S> {
         var holding = holdings.remove(key);
         held = holding == null ? 0 : holding.count;
         reentry.letAll().accept(held);
-        for (var wait : waits) {
-          if (same(wait.lock, key)) {
-            wait.lock = null;
-          }
-        }
+        freed(key);
         events.add(Interleaving.Event.detail(thread, "awaits a signal on " + shown));
         waits[thread].condition = condition;
         waits[thread].retakes = key;
@@ -453,10 +454,7 @@ final class Schedule<S> {
       throw new Abandoned();
     }
     moves++;
-    var options = options(from);
-    if (options.isEmpty() && timedOut()) {
-      options = options(from);
-    }
+    var options = optionsOrTimeout(from);
     var worker = current();
     if (options.isEmpty()) {
       end(allDone() ? null : new Ended(deadlock(), "deadlock", null));
@@ -482,10 +480,7 @@ final class Schedule<S> {
       throw new Abandoned();
     }
     moves++;
-    var options = options(-1);
-    if (options.isEmpty() && timedOut()) {
-      options = options(-1);
-    }
+    var options = optionsOrTimeout(-1);
     if (options.isEmpty()) {
       end(allDone() ? null : new Ended(deadlock(), "deadlock", null));
     } else {
@@ -493,6 +488,12 @@ final class Schedule<S> {
       pausedAt = "";
     }
     monitor.notifyAll();
+  }
+
+  /** The threads that could go on, after a timed wait times out if none could. */
+  private List<Integer> optionsOrTimeout(int from) {
+    var options = options(from);
+    return options.isEmpty() && timedOut() ? options(from) : options;
   }
 
   /**

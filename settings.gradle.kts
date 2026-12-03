@@ -11,6 +11,6 @@ include("proptastic-kotlin")
 project(":proptastic-kotlin").projectDir = file("kotlin")
 
 // The optional agent: switch points for .threads(n) in code that isn't written for them, a jar of
-// its own as it needs JDK 24 or later in the test JVM (decision 63).
+// its own as it needs JDK 24 or later in the test JVM (decision 64).
 include("proptastic-agent")
 project(":proptastic-agent").projectDir = file("agent")

@@ -1,6 +1,7 @@
 package io.proptastic.races;
 
 /** 4. A deadlock through synchronized: each move locks its two books in the order given. */
+// snippet: plain-transfers
 public final class Transfers {
   private final Object london = new Object();
   private final Object newYork = new Object();
@@ -15,6 +16,8 @@ public final class Transfers {
       }
     }
   }
+
+  // end snippet
 
   @Override
   public String toString() {

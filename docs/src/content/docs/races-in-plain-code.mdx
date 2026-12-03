@@ -1,0 +1,144 @@
+---
+title: Races in plain code
+description: Code written the plain way, with no proptastic in it, raced on two threads. An optional agent gives .threads(n) switch points inside the code itself, so a lost update, a class guarded only by synchronized, a forgotten lock, a deadlock through monitors and a wait without its loop are found, named and pinned.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+[Steps on threads](/concurrency/) switch threads between steps and at the `lock(…)`s a test hands
+the code. Code written the plain way has neither: its races sit between a field's read and its
+write, inside a `synchronized` method, behind a lock someone forgot. To find them, proptastic
+needs to switch threads inside the code itself. That's what the agent does.
+
+## Add the agent
+
+The agent is a jar of its own, `io.proptastic:proptastic-agent`, put on the test JVM with the
+packages it should rewrite. It needs JDK 24 or later in the test JVM:
+
+```kotlin title="build.gradle.kts"
+val agent by configurations.creating
+
+dependencies {
+    agent("io.proptastic:proptastic-agent:0.1.0")
+}
+
+tasks.test {
+    jvmArgs("-javaagent:${agent.singleFile}=com/example/")
+}
+```
+
+As each class of `com/example/` loads, the agent rewrites it so that `.threads(n)` can switch
+threads before each read and write of its fields, at each monitor and lock, around each `wait` and
+`notify`, and before each call into `java.util.concurrent`. Nothing in the JDK changes, and off a
+schedule each point does nothing.
+
+## A lost update
+
+A counter, with no lock at all:
+
+{/* snippet: plain-counter */}
+```java title="Counter.java"
+public final class Counter {
+  private int count;
+
+  public void increment() {
+    count = count + 1;
+  }
+```
+
+Two threads, each incrementing it:
+
+{/* snippet: plain-counter-property */}
+```java title="RacesTest.java"
+forAll(steps(Counter::new).step("increment", Counter::increment))
+    .threads(2)
+```
+
+{/* capture: agent/captures/lost-update.txt */}
+```text
+no order of the threads' steps, one at a time, gives what they saw
+  one at a time:      increment(), increment()
+  the state ends as:  count 2
+  the threads left:   count 1
+
+aLostUpdateIsFound failed after 2 tries (seed 0x1)
+  shrunk steps:
+    thread 1                                     thread 2
+    1. increment()
+         paused before it writes Counter.count
+                                                 1. increment()
+  pin it:
+    .example(thread(step("increment")), thread(step("increment")))
+    // typed pins come from @StepBuilder
+```
+
+The first thread read 0 and was paused before it wrote 1; the second read 0 and wrote 1; then the
+first wrote its 1. One step at a time, two increments make 2. The line under the paused thread says
+where it was stopped, field by field.
+
+## A deadlock through monitors
+
+Each move locks its two books in the order it's given:
+
+{/* snippet: plain-transfers */}
+```java title="Transfers.java"
+public final class Transfers {
+  private final Object london = new Object();
+  private final Object newYork = new Object();
+  private long moved;
+
+  public void move(boolean fromLondon) {
+    var first = fromLondon ? london : newYork;
+    var second = fromLondon ? newYork : london;
+    synchronized (first) {
+      synchronized (second) {
+        moved++;
+      }
+    }
+  }
+```
+
+{/* capture: agent/captures/deadlock.txt */}
+```text
+deadlock: thread 1 holds monitor of Transfers.newYork, waits for monitor of Transfers.london; thread 2 holds monitor of Transfers.london, waits for monitor of Transfers.newYork
+
+aDeadlockThroughSynchronizedNamesTheFieldsMonitors failed after 4 tries (seed 0x1)
+  shrunk steps:
+    thread 1                                                  thread 2
+    1. move(false)
+         locks monitor of Transfers.newYork
+         paused before it takes monitor of Transfers.london
+                                                              1. move(true)
+                                                                   locks monitor of Transfers.london
+                                                                   waits for monitor of Transfers.newYork
+         waits for monitor of Transfers.london
+  pin it:
+    .example(thread(step("move", false)), thread(step("move", true)))
+    // typed pins come from @StepBuilder
+```
+
+A monitor is named by the field that holds it, so the deadlock reads as the code does.
+
+## What else it finds
+
+The [test kit](https://github.com/proptastic/proptastic/tree/main/agent/src/test/java/io/proptastic/races)
+the agent is held to finds, each the same way every run:
+
+- a class whose methods are each `synchronized`, but whose `withdraw` checks the balance in one
+  call and takes it in another;
+- a `ReentrantLock` taken in `add` and forgotten in `addUnlocked`;
+- a `ConcurrentHashMap` checked with `containsKey`, then `put`, by two threads at once;
+- a `wait()` under `if` where it belongs under `while`, which takes a letter that wasn't there.
+
+And it passes what's right: a mailbox that waits in a loop, a timed wait nothing ends but its
+time, a total taken under its lock.
+
+<Aside type="note" title="What it doesn't do">
+- **JDK 24 or later** in the test JVM: the agent rewrites with the JDK's own ClassFile API.
+- **One thread at a time, in program order.** Like every schedule proptastic runs, it explores
+  interleavings, not the reorderings a weak memory model allows.
+- **A real `wait` is polled.** A thread waiting on a monitor checks for its turn every
+  millisecond, so code that waits a lot runs slower on a schedule than off one.
+- **Only the packages you name.** A race in a library you didn't name happens between its points,
+  not at them.
+</Aside>

@@ -389,6 +389,7 @@ class DocsTest {
   private static Map<String, Region> sources() throws IOException {
     var sources = new ArrayList<>(files(setting("docs.source"), ".java"));
     sources.addAll(files(setting("docs.kotlin"), ".kt"));
+    sources.addAll(files(setting("docs.agent"), ".java"));
     for (var extension : List.of(".java", ".kt", ".kts", ".groovy", ".xml")) {
       sources.addAll(files(setting("docs.samples"), extension));
     }

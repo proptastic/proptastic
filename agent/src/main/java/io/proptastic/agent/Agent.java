@@ -8,7 +8,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The agent, {@code -javaagent:proptastic-agent.jar=com/example/}: rewrites the named packages'
- * classes as they load, so {@code .threads(n)} switches threads inside them (decision 63). Nothing
+ * classes as they load, so {@code .threads(n)} switches threads inside them (decision 64). Nothing
  * in the JDK is changed: the code's own calls into it are what's rewritten. A class it can't
  * rewrite is left as it was, and said so on stderr.
  */
