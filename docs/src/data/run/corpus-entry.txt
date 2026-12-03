@@ -1,0 +1,4 @@
+proptastic.corpus/v1
+choices=50/1000000 0/1000000 49/999999
+domain=dbb236166b054eee
+input=aliceHas = 50, bobHas = 0, amount = 50

@@ -1,0 +1,59 @@
+---
+title: Counterexamples and ids
+description: What a counterexample is, the file a run saves it in, and its id, c and 8 hex digits, which names it the same on every machine and outlives a rename.
+---
+
+A failure is only useful if you can come back to it: replay it tomorrow, name it in a pull
+request, pin it once it's fixed. So every counterexample proptastic saves is a file, and has an
+id.
+
+## A counterexample, an example
+
+A **counterexample** is an input proptastic found that breaks a property: the one a failure
+prints, the one a run saves, its file and its id. An **example** is an input a person chose to
+keep, with `.example(…)`, which passes once the bug is fixed. A counterexample you pin becomes an
+example, which is why the line that does it says `pin it`.
+
+## The file
+
+When a property fails, the run saves its counterexample in `counterexamples/` in the build
+directory, a file named for the test:
+
+{/* capture: docs/src/data/run/counterexample.txt */}
+```text title="counterexamples/bank.BankAccountTest_aTransferWithAFeeKeepsTheTotal__.txt"
+id=c8f0ad315
+seed=5700478088505024352
+choices=50/1000000 0/1000000 49/999999
+```
+
+- **`id`** names this counterexample.
+- **`seed`** is the run's seed, in decimal, as a number.
+- **`choices`** are the [choices](/concepts/domains-and-choices/) the domains read, each as the
+  value and the largest it could have been: alice's 50, bob's 0, and the amount's choice 49,
+  which is 50, as the amount starts at 1.
+
+The next run tries those choices before anything else, so the bug fails at once, every run. Once
+the property passes, the file is deleted.
+[Seeds and replay](/concepts/seeds-and-replay/#a-failure-is-kept-and-replayed) has the rest.
+
+## The id
+
+`c8f0ad315` is `c`, for counterexample, and 8 hex digits: the start of the SHA-256 of the
+property's id, a newline, and the `choices` line. So the same counterexample of the same property
+has the same id on every machine, and the next run that finds it finds the same id.
+
+An id is made once, when the counterexample is first saved, and kept after. A run that finds the
+same choices again keeps it, and so does a test that's renamed, its file carried to the new name.
+Different choices are a different counterexample, with an id of its own.
+
+## What names one
+
+- **The event** a failure writes has it, as `id`, for a tool to read
+  ([Files a run leaves](/reference/files/#events)).
+- **The proptastic command** takes it, to explain a counterexample or to pin it as an example:
+  `proptastic example c8f0ad315`.
+- **A pin** can say where it came from with `.via(…)` after `.example(…)`, such as
+  `.via("c8f0ad315")`, which a failure of that example shows.
+
+mutastic's mutants have ids of the same shape, `m` and 8 hex digits, so a counterexample and the
+mutant it catches can be named side by side.

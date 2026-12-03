@@ -50,6 +50,8 @@ export default defineConfig({
             'concepts/shrinking',
             'concepts/which-values-mattered',
             'concepts/seeds-and-replay',
+            'concepts/counterexamples',
+            'concepts/corpus',
             'concepts/how-sure-is-a-pass',
             'concepts/how-a-run-works',
           ],
@@ -103,7 +105,7 @@ export default defineConfig({
         },
         {
           label: 'Reference',
-          items: ['reference/settings'],
+          items: ['reference/settings', 'reference/files', 'reference/schemas'],
         },
         'further-reading',
       ],
