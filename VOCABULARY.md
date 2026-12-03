@@ -57,7 +57,7 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | custom domain, combined | `domain(d1, d2, …, constructor)` | e.g. `domain(symbols(), quantities(), sides(), Trade::new)`. Rust: `domain_of((d1, d2, d3), \|(a, b, c)\| Trade { … })`; Swift: `domain(d1, d2, d3) { a, b, c in Trade(…) }` or `domain(d1, d2, d3, into: Trade.init)`. Docs lead with this in Java. |
 | custom domain, named | `domain(source -> …)` with `source.draw(domain)` | The handle's type is `Source` (Brian, 24 Nov; not `Draws`). e.g. Rust `domain(\|d\| Trade { quantity: d.draw(1..=1_000_000), … })`. Docs lead with this in Rust and Swift, where field names sit beside their domains. Both forms exist in every edition. |
 | dependent values | `.flatMap(v -> domain)` | Only when one value decides another's domain, e.g. a size then a list of that size. |
-| by type | `any(T.class)` / `any::<T>()` / `any(T.self)` | Rust/Swift: `Arbitrary` trait/protocol behind it. Java: records, enums, and sealed types as a `oneOf` of what they permit. |
+| by type | `any(T.class)` / `any::<T>()` / `any(T.self)` | Rust/Swift: `Arbitrary` trait/protocol behind it. Java: every primitive, `BigInteger`, the `java.time` types and primitive arrays, records, enums, and sealed types as a `oneOf` of what they permit, in the order the `permits` clause names them (decision 84). |
 | a component's own domain | `any(Trade.class).with(Trade::quantity, d)` | Named by the accessor, so it compiles and refactors. Reaches its record however deep. A component the type never holds is refused. Kotlin: a data class's property, `.with(Line::quantity, d)`, from `proptastic-kotlin` (decision 44). |
 | integers | `integers()` | Java adds `longs()` (allowed difference). Rust `integers::<i64>()`, Swift `integers(Int64.self)`. |
 | others | `doubles()`, `booleans()`, `strings()` | Unbounded `doubles()` draws `NaN` and the infinities one try in 16; `.finite()` or any bound leaves them out. |
@@ -116,6 +116,7 @@ A model is followed from any edition, so each writes the try's values and reads 
 - **Numbers:** whole numbers are one type, exact at any size, so a model prints every digit and reads every one; others are 64-bit floating point.
 - **Records and structs** are objects of their components; an enum without data is its name.
 - **A sum type** (a sealed interface's records, a Rust enum carrying data) is tagged with its variant: `{"Deposit": {"amount": 5}}`, or `"Close"` for a variant without data. That's the form Lean's derived `ToJson` and serde's default write, so two variants with the same components differ.
+- **A date or a time** is its ISO 8601 text: `"2000-02-29"`, `"PT25H"`, `"+05:30"`.
 - **An optional value** is its value, or `null`.
 - **Lists and tuples** are arrays, in order.
 - **A set** is an array in an order a model mustn't rely on, and an answer that's a set is compared as one: the same members in any order.
