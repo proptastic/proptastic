@@ -45,6 +45,7 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | pin one example | `.example(v)`, or `.example(a, b)` with several draws | Rust: a tuple `.example((a, b))`. Examples run first, don't count toward tries, never shrink. |
 | pin many | `.examples(collection)` | The same typed list can feed a test framework's own source (Java: `@FieldSource`). |
 | number of tries | `.tries(n)` | |
+| every value | `.everyValue()` | Every value the draws can take, once each, the simplest first, in place of random tries: a pass prints `<test> passed every value, all 40`. Draws with more than 100,000 values are refused; `cover` is exact over them (decision 47). |
 | seed | `.seed(n)` | Also read from outside: `PROPTASTIC_SEED`. |
 | skip an input | `assume(condition)` inside the closure | Discards the try. |
 | label a try | `classify(condition, "label")` inside the closure | Distribution report. |

@@ -25,8 +25,12 @@ class TypedDrawsTest {
           "(?<untyped>\\bChoices\\b|\\bRandom\\b|SplittableRandom|ThreadLocalRandom|SecureRandom"
               + "|Math\\.random|nanoTime|currentTimeMillis|Instant\\.now|UUID\\.randomUUID)");
 
-  /** The engine, which seeds the sequence and runs it, and the one class domains draw through. */
-  private static final List<String> ENGINE = List.of("Runner.java", "Explain.java", "Source.java");
+  /**
+   * The engine, which seeds the sequence and runs it, or counts through every sequence for {@code
+   * .everyValue()} or to explain a failure, and the one class domains draw through.
+   */
+  private static final List<String> ENGINE =
+      List.of("Runner.java", "Exhaustive.java", "Explain.java", "Source.java");
 
   @Test
   void domainsDrawOnlyThroughTheirSource() throws IOException {
