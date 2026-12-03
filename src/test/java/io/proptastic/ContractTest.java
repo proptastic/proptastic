@@ -148,9 +148,19 @@ class ContractTest {
     var manifest = SchemasTest.read(SchemasTest.MANIFEST);
     assertThat(text(manifest.get("properties").get("schema").get("const")))
         .isEqualTo(io.proptastic.core.Manifest.SCHEMA);
+    // A field added within v1 is optional, so a manifest written before it is still v1.
+    var required = new ArrayList<String>();
+    for (var field : CONTRACT.get("manifest").get("fields").values()) {
+      if (!field.has("optional")) {
+        required.add(text(field.get("field")));
+      }
+    }
     assertThat(strings(manifest.get("$defs").get("property").get("required")))
-        .as("the manifest schema requires each of the contract's fields")
-        .isEqualTo(io.proptastic.core.Manifest.FIELDS);
+        .as("the manifest schema requires each of the contract's fields but those added in v1")
+        .isEqualTo(required);
+    assertThat(manifest.get("$defs").get("property").get("properties").propertyNames())
+        .as("the manifest schema describes each of the contract's fields")
+        .containsExactlyElementsOf(io.proptastic.core.Manifest.FIELDS);
     var events = SchemasTest.read(SchemasTest.EVENTS);
     assertThat(text(events.get("$defs").get("schema").get("const")))
         .isEqualTo(io.proptastic.core.Events.SCHEMA);

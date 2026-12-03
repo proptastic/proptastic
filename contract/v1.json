@@ -232,7 +232,7 @@
       { "field": "budget", "concept": "the time budget, as said, or null" },
       { "field": "profile", "concept": "local, pr or nightly" },
       { "field": "at", "concept": "where the property's forAll is called, which --at selects by and example pins after: `path`, the file as the edition's `identity` binding (E2) gives it, and `line`; null where the edition can't tell" },
-      { "field": "task", "concept": "the host's task that ran the property, as the CLI runs it again: a Gradle test task's name, such as `test` or `docsTest`; Maven's `test` under Surefire, `verify` under Failsafe; null where the edition can't tell (decision 75)" }
+      { "field": "task", "optional": "added in v1 by decision 75: a manifest written before has none", "concept": "the host's task that ran the property, as the CLI runs it again: a Gradle test task's name, such as `test` or `docsTest`; Maven's `test` under Surefire, `verify` under Failsafe; null where the edition can't tell (decision 75)" }
     ]
   },
   "settings": {
@@ -454,7 +454,7 @@
   },
   "schemas": {
     "events": { "id": "proptastic.events/v1", "file": "contract/schemas/events/v1.json", "sha256": "f381ae6850a490084b52afcfc5bfa728bcf055518e33bf3539856c48d95e94ff" },
-    "manifest": { "id": "proptastic.manifest/v1", "file": "contract/schemas/manifest/v1.json", "sha256": "bed93f4b8de4e60c063cfdd89268f20600c53ed2d12aa5aff3404279e2d8f087" },
+    "manifest": { "id": "proptastic.manifest/v1", "file": "contract/schemas/manifest/v1.json", "sha256": "ecf8810d8c45d2d5b0e8790baa9a48c3ddcf420b4b774b8ef21255d073fe5f3f" },
     "proposals": { "id": "proptastic.proposals/v1", "file": "contract/schemas/proposals/v1.json", "sha256": "c0c224887ebc383a827bc3ff2d270fb790dd7282783c1be90395cd89ccf99b8a" }
   },
   "differences": [

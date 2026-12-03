@@ -18,7 +18,7 @@
     "property": {
       "type": "object",
       "description": "One property: its fields in the contract's order (`manifest.fields`).",
-      "required": ["id", "class", "method", "signature", "key", "domains", "seed", "seeded", "tries", "budget", "profile", "at", "task"],
+      "required": ["id", "class", "method", "signature", "key", "domains", "seed", "seeded", "tries", "budget", "profile", "at"],
       "properties": {
         "id": {
           "type": "string",
@@ -69,7 +69,7 @@
         },
         "task": {
           "type": ["string", "null"],
-          "description": "The host's task that ran the property, as the CLI runs it again (decision 75): a Gradle test task's name, `test` or `docsTest`; Maven's `test` under Surefire, `verify` under Failsafe; `null` where the edition can't tell."
+          "description": "The host's task that ran the property, as the CLI runs it again (decision 75): a Gradle test task's name, `test` or `docsTest`; Maven's `test` under Surefire, `verify` under Failsafe; `null` where the edition can't tell. Not required: a manifest written before decision 75 has none, and is still v1; a reader takes none as the host's default task."
         }
       }
     }
