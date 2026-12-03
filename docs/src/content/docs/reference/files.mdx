@@ -17,6 +17,8 @@ delete.
 | The corpus, `.proptastic/corpus/` | the project | a cache: keep it between CI runs, or not |
 | Proposals, `.proptastic/proposals.yaml` | the project | **commit it** |
 | The report, `report/` | the build directory | no: the proptastic command writes it each run |
+| A search's kept inputs, `fuzz/kept/` | the build directory | no: the next search starts from them |
+| An input that hung, `fuzz/hang-…` | the build directory | while you look into the hang |
 
 The build directory is `build/proptastic/` under Gradle and `target/proptastic/` under Maven, or
 wherever `PROPTASTIC_DIR` says. A clean deletes all of it, and nothing there is lost that a run

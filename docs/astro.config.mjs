@@ -68,6 +68,7 @@ export default defineConfig({
             'concepts/targeted-tries',
             'concepts/every-value',
             'concepts/profiles-and-budgets',
+            'concepts/fuzzing',
             'concepts/how-a-run-works',
           ],
         },

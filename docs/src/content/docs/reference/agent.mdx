@@ -18,7 +18,7 @@ guide; this page is the reference.
 After `=`, the packages whose classes are rewritten, comma-separated, as prefixes: `com/example/`
 covers every class under it. Dots are read as slashes, so `com.example.` works too. After `;`, the
 modes, comma-separated: `points` for `.threads(n)`'s switch points, which is the default when
-there are none.
+there are none, and `coverage` for a search's probes. Both can run at once, `;points,coverage`.
 
 It needs JDK 24 or later in the test JVM: it rewrites with the JDK's own ClassFile API. On an
 older JDK it rewrites nothing and says so.
@@ -40,11 +40,24 @@ proptastic's are never meant to be rewritten. A preemption names its point,
 `paused before it writes Counter.count`; a lock or monitor is named by the field that holds it,
 else by its class.
 
+## Coverage
+
+With `coverage`, the agent adds a probe at each method's entry and at each place control can jump
+to: each side of a branch, each switch case, each exception handler. A search counts the branches
+each input reaches, in 65,536 counters, and keeps the inputs that reach something new
+([Coverage-guided fuzzing](/concepts/fuzzing/)). It also notes the values the code compares with,
+two `int`s, two `long`s, a `String.equals`, for the search to try. A probe is named by its class,
+its method and its place, so the same branch has the same name in every run.
+
+`proptastic fuzz` attaches the agent itself, with `coverage`, to the packages `--cover` names, or
+the properties' own; you don't add it to the build for that.
+
 ## Off a schedule
 
-The rewritten code calls `io.proptastic.Points`. Off a schedule, in every other test and in a
-plain run, each call does the plain thing at once, so a rewritten class behaves as it was
-written.
+The rewritten code calls `io.proptastic.Points`, and with `coverage`, `io.proptastic.Probes` and
+`io.proptastic.Compares`. Off a schedule and off a search, in every other test and in a plain run,
+each call does the plain thing at once, and the counts are never read, so a rewritten class behaves
+as it was written.
 
 ## Limits
 

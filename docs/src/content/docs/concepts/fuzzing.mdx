@@ -1,0 +1,58 @@
+---
+title: Coverage-guided fuzzing
+description: How proptastic fuzz searches a property for longer, keeping and changing the inputs that reach code no input before them did, and what it does and doesn't claim.
+---
+
+Random tries spread out over what a property's domains draw. A bug behind a branch only a rare
+input takes, a magic number in a header, a flag three options deep, sits where they hardly ever
+go. A coverage-guided search watches which branches each input reaches, and keeps the ones that
+reach somewhere new, so it climbs into the code instead of sampling around its entrance.
+[Searching longer](/guides/searching-longer/) shows it at work; this page says how it works.
+
+## Inputs, changed
+
+A search changes [choices](/concepts/domains-and-choices/), as shrinking does, so every input it
+tries is one the domains could have drawn, and a counterexample it finds is shrunk, saved and
+pinned as any other. Each new input is a kept input with one to four changes: a choice changed, a
+span of choices deleted or repeated, two kept inputs spliced, or a span copied from one, the newer
+kept inputs likelier. One input in sixteen is drawn afresh, so the search keeps random tries'
+reach.
+
+## What it keeps
+
+proptastic's [agent](/reference/agent/#coverage) adds a probe at each branch of the code under
+test, in the packages searched: the properties' own, unless `--cover` names others. An input is
+kept when it reaches something no input before it did: a branch it hadn't taken, or one taken a
+number of times no input before it had, counted in steps (1, 2, 3, 4 to 7, 8 to 15 and so on). So
+an input that goes one step further into the code, or round a loop more often, is the next one
+changed.
+
+## Values the code compares with
+
+Some branches wait for one value: `if (magic == 0xCAFEBABE)`, `name.equals("admin")`. Changing
+choices finds them only by luck, a byte at a time. So the agent also notes the values the code
+compares with while the search runs, and the search tries the most compared in its inputs: the
+number where a choice can hold it, the string where a string's characters start.
+
+## What it claims
+
+A search runs a property for as long as it's given and stops at the first counterexample. If it
+finds none, it says what it searched, its tries, the inputs it kept, the branches reached of those
+loaded, and never that the property passed: a pass is what a run of random tries claims, with
+[how sure](/concepts/how-sure-is-a-pass/) it is. Branches are counted over the ones loaded, never
+as a share of code it didn't load, and nothing it keeps is called coverage.
+
+## Where it can't
+
+The agent needs a test JDK of 24 or later, and the command needs `proptastic-fuzz` and
+`proptastic-agent` at the project's proptastic version. Where it can't start them, `fuzz` runs the
+build in rounds, a fresh seed each, and says it isn't coverage-guided, and why.
+
+## What a search keeps between searches
+
+The inputs a search keeps go into `fuzz/kept/` in proptastic's directory, and the next search of
+the property starts from them. They aren't added to the [corpus](/concepts/corpus/); a
+counterexample found in rounds is. An input that hung is written to `fuzz/hang-…`, beside them.
+
+Searching the choices a generator makes, rather than bytes, is from
+[Padhye et al., 2019](/further-reading/#padhye-et-al-2019).
