@@ -1,15 +1,70 @@
 ---
 title: Shrinking
-description: How proptastic shrinks a counterexample, and what each domain shrinks toward.
+description: How proptastic turns a failing input into the smallest one that fails the same way, what each domain shrinks toward, and when it doesn't shrink.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-When a try fails, proptastic shrinks its [choices](/concepts/how-values-are-drawn/#one-rule-under-every-domain),
-not its values: it drops choices and lowers them, keeping each change that still fails. Every
-smaller input is then one the domain could have drawn
-([MacIver and Donaldson, 2020](/further-reading/#maciver-and-donaldson-2020) in further reading).
-Choice 0 is always the simplest value, so a counterexample shrinks toward these:
+A random input that fails is rarely a good bug report. It's a list of five prices in the
+hundreds, a string of forty characters, most of which have nothing to do with the bug. Shrinking
+finds a smaller input that fails the same way, so what you read is the bug and little else.
+
+## Before and after
+
+A small basket, of up to five items, should cost under 100:
+
+{/* snippet: a-small-basket */}
+```java title="ShrinkingTest.java"
+@Test
+void aSmallBasketCostsUnderAHundred() {
+  forAll(lists(integers().atLeast(0).atMost(1_000)).ofSize(atMost(5)))
+      .check(prices -> assertThat(total(prices)).isLessThan(100));
+}
+```
+
+With shrinking off, `PROPTASTIC_SHRINK=false`, the run reports the first input that failed, as
+it was drawn:
+
+{/* output: concepts.ShrinkingTest#asFound */}
+```text
+Expecting actual:
+  224
+to be less than:
+  100
+
+aSmallBasketCostsUnderAHundred failed after 2 tries (seed 0x5eed)
+  counterexample: prices = [2, 0, 1, 221]
+          pin it: .example(List.of(2, 0, 1, 221))
+           rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ShrinkingTest.aSmallBasketCostsUnderAHundred'
+```
+
+With shrinking on, as it is unless you turn it off, the same run reports this:
+
+{/* output: concepts.ShrinkingTest#aSmallBasketCostsUnderAHundred */}
+```text
+Expecting actual:
+  100
+to be less than:
+  100
+
+aSmallBasketCostsUnderAHundred failed after 2 tries (seed 0x5eed)
+  shrunk counterexample: prices = [100]
+                 pin it: .example(List.of(100))
+                  rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ShrinkingTest.aSmallBasketCostsUnderAHundred'
+```
+
+One item at exactly 100: the boundary, and nothing else.
+
+## How it works
+
+proptastic doesn't shrink values. It shrinks the [choices](/concepts/domains-and-choices/) the
+domains drew them from: it drops choices and lowers them, runs the property on each smaller
+sequence, and keeps a change only when the property still fails. Since choice 0 is the simplest
+value in every domain, smaller choices make simpler inputs, and every sequence it tries is one
+the domains could have drawn. It works the same for any domain, including your own `map`,
+`flatMap` and records, with nothing to write.
+
+So a counterexample shrinks toward these:
 
 | Domain | Shrinks toward |
 |---|---|
@@ -21,7 +76,89 @@ Choice 0 is always the simplest value, so a counterexample shrinks toward these:
 | a string | as short as allowed, each character toward `a`, or toward an alphabet's first |
 | `optionals(…)` | `Optional.empty()` |
 
+## The same bug, not another
+
+A smaller input that fails for a different reason isn't kept. proptastic compares each failure
+with the first: the same type of exception, thrown from the same line of your test, or with the
+same message once the values in it are taken out. So a shrink can't trade the bug you hit for an
+easier one nearby, such as an index out of bounds in place of a wrong total. A stateful test's
+bug is the invariant that broke, by name.
+
+## Everyday characters first
+
+Between two strings of the same length, the one with fewer characters past printable ASCII is
+simpler. A name longer than five characters shrinks to six plain letters, not to a mix that Java
+happens to count as six:
+
+{/* snippet: a-short-name */}
+```java title="ShrinkingTest.java"
+@Test
+void aNameFitsTheField() {
+  forAll(strings()).check(name -> assertThat(name).hasSizeLessThanOrEqualTo(5));
+}
+```
+
+{/* output: concepts.ShrinkingTest#aNameFitsTheField */}
+```text
+Expecting size of:
+  "aaaaaa"
+to be less than or equal to 5 but was 6
+
+aNameFitsTheField failed after 4 tries (seed 0x5eed)
+  shrunk counterexample: name = "aaaaaa"
+                 pin it: .example("aaaaaa")
+                  rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ShrinkingTest.aNameFitsTheField'
+```
+
 <Aside>
-The lean toward edge values is only in random tries. Shrinking ignores it, so an emoji or a far
-end stays in a counterexample only when the failure needs it.
+The lean toward edge values, an emoji or a number's far end, is only in random tries. Shrinking
+ignores it, so an edge stays in a counterexample only when the failure needs it.
 </Aside>
+
+## When a failure doesn't come back
+
+Before shrinking, proptastic runs the failing input once more. If it passes the second time, the
+failure depends on something besides the input, and shrinking would chase it. So it stops and
+says so. This cache answers 0 the first time it's asked for a price, and kept between tries,
+it's wrong only once for each:
+
+{/* snippet: a-cache-kept-between-tries, a-cache-property */}
+```java title="FlakyTest.java"
+private final PriceCache cache = new PriceCache();
+
+@Test
+void theCacheAnswersTheListPrice() {
+  forAll(integers().atLeast(1).atMost(1_000))
+      .check(sku -> assertEquals(listPrice(sku), cache.price(sku)));
+}
+```
+
+{/* output: concepts.FlakyTest#theCacheAnswersTheListPrice */}
+```text
+expected: <108> but was: <0>
+
+theCacheAnswersTheListPrice failed on try 1, then passed when that input ran again (seed 0x5eed)
+  counterexample: sku = 8
+          pin it: .example(8)
+           rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'FlakyTest.theCacheAnswersTheListPrice'
+  ! flaky: the same input passed and failed, so the result depends on more than the input:
+    time, shared state, threads or iteration order. A pinned example will be flaky too.
+```
+
+Look for what outlives one try: a field, a cache, a static, a file, the clock. Here it's the
+cache, which should be made afresh inside `check`, or start full.
+
+## Steps and threads
+
+A [stateful test](/guides/stateful-testing/) shrinks its steps the same way: it drops steps and
+simplifies each one's arguments, keeping only what still breaks the rule, and prints the steps
+that remain. Steps on [threads](/guides/concurrency/) shrink the steps, then the schedule.
+
+## After shrinking
+
+Once an input is as small as it goes, proptastic asks which of its values mattered at all, and
+names the ones that didn't under `fails for any`.
+[Which values mattered](/concepts/which-values-mattered/) says how.
+
+The idea of shrinking choices rather than values is from
+[MacIver and Donaldson, 2020](/further-reading/#maciver-and-donaldson-2020).

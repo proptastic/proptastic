@@ -1,0 +1,63 @@
+---
+title: Domains and choices
+description: A domain draws whole-number choices and turns them into values; choice 0 is always the simplest, and that one rule is what shrinking, replay and ids rest on.
+---
+
+Every input proptastic tries comes from a domain, and every domain works the same way underneath.
+That one rule is why a counterexample shrinks to something readable, why a seed draws the same
+input every run, and why a saved counterexample still replays after the code has changed. It's
+worth knowing even if you never write a domain of your own.
+
+## A domain draws choices
+
+A domain such as `integers()` or `lists(strings())` doesn't draw values directly. It draws
+*choices*, whole numbers from 0 up to a limit the domain sets, and turns each choice into a value.
+`booleans()` makes one choice, 0 or 1, and turns it into `false` or `true`. `lists(…)` makes a
+choice for whether there's another element, then the element's own choices, and again, until a
+choice says the list ends.
+
+Every input is a sequence of choices, and the domains read it in order.
+
+## Choice 0 is the simplest value
+
+In every domain, choice 0 is the simplest value it can make, and smaller choices make simpler
+values:
+
+| Domain | Choice 0 |
+|---|---|
+| a number | 0, or the bound nearest 0 |
+| `elements(…)`, `oneOf(…)`, an enum | the first |
+| `booleans()` | `false` |
+| a list, set or map | as few elements as allowed |
+| a string | as short as allowed, each character `a` |
+| `optionals(…)` | `Optional.empty()` |
+
+That's what lets proptastic simplify any input without knowing what it means: lower its choices
+and drop some, and the domains read back a simpler value. [Shrinking](/concepts/shrinking/) is
+exactly that.
+
+## Any sequence of choices is an input
+
+A domain can read any sequence of choices. A choice past its limit is read as the limit, and a
+sequence that runs out is read as if it went on with 0s. So every sequence of choices, even one
+cut short or changed at random, is still an input the domain could have drawn, and never one it
+couldn't.
+
+That's what the rest rests on:
+
+- **Shrinking** changes choices freely, and every change is still a valid input.
+- **A seed** decides the choices, so the same seed draws the same input every run
+  ([Seeds and replay](/concepts/seeds-and-replay/)).
+- **A saved counterexample** is its choices, so it replays after you've changed the code, or the
+  domain, and still means something close to what it did.
+- **`target(score)` and searching longer** change choices to climb toward an input, and never
+  leave the domain.
+
+## How often each value comes up
+
+A random try doesn't draw each choice evenly. It leans toward small choices, and toward the
+largest, because bugs live at the edges. [How values are drawn](/concepts/how-values-are-drawn/)
+says how often each domain draws what, and how to change it.
+
+Shrinking choices rather than values is from
+[MacIver and Donaldson, 2020](/further-reading/#maciver-and-donaldson-2020).
