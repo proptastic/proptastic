@@ -43,8 +43,25 @@ code. A hand-written block, such as a shell command, has no marker.
 - `ec.config.mjs`: Expressive Code, the code blocks' styling.
 - `../src/docs/java/`: the code the pages show, and the tests that hold them.
 
-## Until the site has an address
+## Serving docs.proptastic.io
 
-The site has no domain yet. The library's `why:` line points at the pages' source on GitHub,
-which renders each one (`Guides.DOCS`), and links between pages are root-relative, so they work
-on whichever address the site gets.
+The site is served at `https://docs.proptastic.io/`, each page at its path under it
+(`/reference/run/`, `/concepts/how-sure-is-a-pass/`). The library's `why:` line (`Guides.DOCS`),
+the CLI's `--help` and the site's sitemap and canonical links all say that address, and
+`GuidesTest` holds the library's line to a page the site has. Links between pages are
+root-relative, so a preview on another address works too.
+
+Nothing deploys it yet. To serve it as docs.mutastic.io is served, on Cloudflare Pages:
+
+1. **A Cloudflare Pages project**, `proptastic-docs`, whose production branch is `release`:
+   ```sh
+   npx wrangler pages project create proptastic-docs --production-branch=release
+   ```
+2. **Two repository secrets** on proptastic/proptastic: `CLOUDFLARE_ACCOUNT_ID`, from the
+   account's overview page, and `CLOUDFLARE_API_TOKEN`, a token with *Cloudflare Pages: Edit*.
+3. **The domain**: add `docs.proptastic.io` under the project's *Custom domains* first, then
+   its DNS record, a `CNAME` from `docs` to `proptastic-docs.pages.dev`. In that order: a record
+   pointing at a project that doesn't know the domain yet gives a 522 error.
+4. **A workflow that deploys** `docs/dist` with
+   `wrangler pages deploy dist --project-name=proptastic-docs`, as mutastic's `docs.yml` does: the
+   release to `release`, main and pull requests to previews. It isn't written yet.

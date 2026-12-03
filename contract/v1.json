@@ -469,7 +469,7 @@
     "top": { "exit": 0, "stream": "stdout", "first": "^proptastic \\S+: finds the inputs your code gets wrong\\.$", "sections": ["Usage:", "Examples:", "Environment:", "Exit codes:"], "last": "^Docs: https://\\S+/$" },
     "none": { "exit": 2, "stream": "stderr" },
     "command": { "exit": 0, "stream": "stdout", "first": "^Usage: proptastic ", "exits": "^Exits ", "sections": ["Examples:", "Options:"], "docs": "^Docs: https://\\S+/$", "width": 100 },
-    "docs": "The docs' address: GitHub's rendering of the docs pages, https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/, until the site has a domain, as decision 41's guide is"
+    "docs": "The docs' address, https://docs.proptastic.io/, each page at its path under it (`reference/run/`), as decision 41's guide is"
   },
   "output": {
     "agent": {

@@ -12,4 +12,4 @@
     [2medge cases:[0m a value outside the domains, or one they seldom draw, may never
       have been tried: widen them, or add it with .edges(…) or .example(…).
     [2mshrinking:[0m only runs after a failure, so it has no part in a pass.
-       [2mwhy:[0m [36mhttps://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/concepts/how-sure-is-a-pass.mdx[0m
+       [2mwhy:[0m [36mhttps://docs.proptastic.io/concepts/how-sure-is-a-pass/[0m
