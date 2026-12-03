@@ -28,11 +28,11 @@ import java.util.Optional;
  * input=xs = [124]
  * </pre>
  *
- * <p>{@code choices} replays through {@link Choices#replay} exactly as a saved failure does. {@code
- * domain} is the fingerprint of the property's domains when the entry was found or last caught
- * something: an entry under another fingerprint is <em>stale</em>, as its choices now decode to
- * another input. It still replays, and catching something re-stamps it. {@code input} is the input
- * as the failure printed it, for a person reading the directory. Neither is part of the hash.
+ * <p>{@code choices} replays through {@link Choices#replay} exactly as a saved counterexample does.
+ * {@code domain} is the fingerprint of the property's domains when the entry was found or last
+ * caught something: an entry under another fingerprint is <em>stale</em>, as its choices now decode
+ * to another input. It still replays, and catching something re-stamps it. {@code input} is the
+ * input as the failure printed it, for a person reading the directory. Neither is part of the hash.
  *
  * <p>{@code property.txt} in the directory names the key and the domains' shape, for a person, and
  * for a pruning pass to find a directory no property uses any more (an orphan).

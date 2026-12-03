@@ -27,7 +27,7 @@
     "group" : "RUN",
     "takes" : "`local`, `pr` or `nightly`",
     "default" : "`local`",
-    "meaning" : "How much a run spends. `local` makes each property's tries. `pr` runs every corpus entry, then 10 random tries, whatever the property says. `nightly` makes 10 times each property's tries, and adds each failure to the corpus."
+    "meaning" : "How much a run spends. `local` makes each property's tries. `pr` runs every corpus entry, then 10 random tries, whatever the property says. `nightly` makes 10 times each property's tries, and adds each counterexample to the corpus."
   }, {
     "env" : "PROPTASTIC_BUDGET",
     "property" : "proptastic.budget",
@@ -41,21 +41,21 @@
     "group" : "FILES",
     "takes" : "`false` turns it off",
     "default" : "on",
-    "meaning" : "Whether the failure a property's last run saved is tried first. Off, failures are neither replayed nor saved."
+    "meaning" : "Whether the counterexample a property's last run saved is tried first. Off, counterexamples are neither replayed nor saved."
   }, {
     "env" : "PROPTASTIC_DIR",
     "property" : "proptastic.dir",
     "group" : "FILES",
     "takes" : "a directory",
     "default" : "`build/proptastic`, or `target/proptastic` in a Maven project",
-    "meaning" : "Where saved failures, events and the run's `properties.json` go."
+    "meaning" : "Where counterexamples, events and the run's `properties.json` go."
   }, {
     "env" : "PROPTASTIC_CORPUS",
     "property" : "proptastic.corpus",
     "group" : "FILES",
     "takes" : "a directory, or `off`",
     "default" : "`.proptastic/corpus`",
-    "meaning" : "The corpus: inputs kept from past failures, which run before the random tries. `off` runs none."
+    "meaning" : "The corpus: inputs kept from past counterexamples, which run before the random tries. `off` runs none."
   }, {
     "env" : "PROPTASTIC_CORPUS_RECORD",
     "property" : "proptastic.corpus.record",
@@ -151,7 +151,7 @@
     "what" : "Times each property's tries, in the `nightly` profile",
     "value" : 10
   }, {
-    "what" : "The most runs shrinking spends on one failure",
+    "what" : "The most runs shrinking spends on one counterexample",
     "value" : 2000
   }, {
     "what" : "Width a failure's line may reach, unless `COLUMNS` says",

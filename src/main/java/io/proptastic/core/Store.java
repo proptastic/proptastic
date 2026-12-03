@@ -11,9 +11,9 @@ import java.util.HexFormat;
 import java.util.Optional;
 
 /**
- * Failures saved under the build directory, one file per property: the failure's id, the seed that
- * found it and the shrunk choice sequence, each choice as its value and its bound. The next run
- * replays the choices first, then deletes the file once the property passes on them.
+ * Counterexamples saved under the build directory, one file per property: the counterexample's id,
+ * the seed that found it and the shrunk choice sequence, each choice as its value and its bound.
+ * The next run replays the choices first, then deletes the file once the property passes on them.
  *
  * <pre>
  * id=c4f1a2b9
@@ -25,16 +25,16 @@ public final class Store {
   private final Path dir;
 
   public Store(Path dir) {
-    this.dir = dir.resolve("failures");
+    this.dir = dir.resolve("counterexamples");
   }
 
-  /** A saved failure: its seed, and the choices to replay. */
+  /** A saved counterexample: its seed, and the choices to replay. */
   public record Saved(long seed, TypedChoices choices, Path file) {}
 
   /**
-   * A failure's id, {@code c} and 8 hex digits: the first 8 of the SHA-256 of the property's id, a
-   * newline, and the choices as the file writes them, so the same failure has the same id on every
-   * machine (decision 52).
+   * A counterexample's id, {@code c} for counterexample and 8 hex digits: the first 8 of the
+   * SHA-256 of the property's id, a newline, and the choices as the file writes them, so the same
+   * counterexample has the same id on every machine (decision 52).
    */
   public static String id(String property, TypedChoices choices) {
     try {

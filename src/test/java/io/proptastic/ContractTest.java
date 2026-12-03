@@ -317,7 +317,7 @@ class ContractTest {
     var dir = Path.of("build");
     var failure = new io.proptastic.core.Store(dir).file("Class#test()");
     assertThat(paths.get("manifest")).startsWith(io.proptastic.core.Manifest.FILE + " ");
-    assertThat(paths.get("failures")).startsWith(dir.relativize(failure.getParent()) + "/");
+    assertThat(paths.get("counterexamples")).startsWith(dir.relativize(failure.getParent()) + "/");
     assertThat(paths.get("corpus"))
         .startsWith(io.proptastic.core.Setting.CORPUS.byDefault().replace("`", "") + "/");
   }
