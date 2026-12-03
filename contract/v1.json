@@ -313,6 +313,33 @@
     { "code": "pin-not-compiling", "exit": 1, "concept": "the pinned line didn't compile, so it was taken out again" },
     { "code": "ci-refused", "exit": 1, "concept": "with CI set, example doesn't pin or accept: CI doesn't edit source" }
   ],
+  "errorPlaces": {
+    "dir": "A Java project, a Gradle build with its wrapper: settings.gradle.kts and gradlew",
+    "empty": "A directory with no build in it or any directory above it",
+    "rust": "A directory with a Cargo.toml and nothing else",
+    "both": "A directory with a pom.xml beside a Cargo.toml"
+  },
+  "errorCases": [
+    { "id": "cmd", "args": ["rnu", "{dir}"], "env": {"PROPTASTIC_FORMAT": "jsonl"}, "exit": 2, "code": "unknown-command", "message": "proptastic has no command rnu. There's one called run.", "note": "A command a slip away from a real one" },
+    { "id": "cmd2", "args": ["frobnicate"], "env": {"PROPTASTIC_FORMAT": "jsonl"}, "exit": 2, "code": "unknown-command", "message": "proptastic has no command frobnicate. To see its commands:" },
+    { "id": "first", "args": ["--seed=0x5eed", "run", "{dir}"], "env": {"PROPTASTIC_FORMAT": "jsonl"}, "exit": 2, "code": "unknown-command", "message": "proptastic takes its command first, then the command's options.", "note": "An option before its command" },
+    { "id": "opt", "args": ["run", "--sede=0x5eed", "{dir}"], "env": {"PROPTASTIC_FORMAT": "jsonl"}, "exit": 2, "code": "unknown-option", "message": "run has no option --sede. There's one called --seed." },
+    { "id": "nottaken", "args": ["run", "--for=30m", "{dir}"], "env": {"PROPTASTIC_FORMAT": "jsonl"}, "exit": 2, "code": "option-not-taken", "message": "run doesn't take --for: fuzz does.", "note": "fuzz's option given to run, which names fuzz" },
+    { "id": "seed", "args": ["run", "--seed=5eed", "{dir}"], "env": {"PROPTASTIC_FORMAT": "jsonl"}, "exit": 2, "code": "option-value", "message": "--seed takes 0x and up to 16 hex digits, as a failure prints the seed, not 5eed.", "note": "A seed without its 0x" },
+    { "id": "choice", "args": ["run", "--profile=nightley", "{dir}"], "env": {"PROPTASTIC_FORMAT": "jsonl"}, "exit": 2, "code": "option-value", "message": "--profile has no value nightley. There's one called nightly." },
+    { "id": "novalue", "args": ["run", "--format"], "env": {"PROPTASTIC_FORMAT": "jsonl"}, "exit": 2, "code": "option-value", "message": "--format needs a value, one of full, concise, agent or jsonl." },
+    { "id": "flagvalue", "args": ["run", "--replay=yes", "{dir}"], "env": {"PROPTASTIC_FORMAT": "jsonl"}, "exit": 2, "code": "option-value", "message": "--replay takes no value" },
+    { "id": "buildargs", "args": ["fuzz", "{dir}", "--", "--offline"], "env": {"PROPTASTIC_FORMAT": "jsonl"}, "exit": 2, "code": "extra-words", "message": "fuzz doesn't take build arguments after --, only run does: proptastic fuzz [DIR] [OPTIONS]", "note": "Only run passes words to the build" },
+    { "id": "accept", "args": ["example", "--accept", "{dir}"], "env": {"PROPTASTIC_FORMAT": "jsonl"}, "exit": 2, "code": "needs-id", "message": "--accept needs a saved failure's id, a c and eight hex digits, as proptastic example lists them:" },
+    { "id": "reason", "args": ["example", "c4f1a2b9e", "--propose", "{dir}"], "env": {"PROPTASTIC_FORMAT": "jsonl"}, "exit": 2, "code": "needs-id", "message": "--propose needs --reason, why this input belongs in the spec, for the person who accepts it:" },
+    { "id": "extra", "args": ["run", "{dir}", "more"], "env": {"PROPTASTIC_FORMAT": "jsonl"}, "exit": 2, "code": "extra-words", "message": "run doesn't take more: proptastic run [DIR] [OPTIONS] [-- BUILD-ARGUMENTS]" },
+    { "id": "env", "args": ["fuzz", "{dir}", "--format=jsonl"], "env": {"PROPTASTIC_PROGRESS": "dots"}, "exit": 2, "code": "environment", "message": "PROPTASTIC_PROGRESS is dots, which proptastic doesn't take: it takes auto, bar, counter or none. To run without it:" },
+    { "id": "nodir", "args": ["run", "{dir}/nowhere"], "env": {"PROPTASTIC_FORMAT": "jsonl"}, "exit": 2, "code": "no-directory", "message": "there's no directory {dir}/nowhere." },
+    { "id": "empty", "args": ["run", "{empty}"], "env": {"PROPTASTIC_FORMAT": "jsonl"}, "exit": 2, "code": "no-project", "message": "there's no project in {empty} for proptastic to run.", "note": "A directory with no build in it or above it" },
+    { "id": "rust", "args": ["run", "{rust}"], "env": {"PROPTASTIC_FORMAT": "jsonl"}, "exit": 2, "code": "edition-not-released", "message": "{rust} is a Rust project, by its Cargo.toml, and proptastic's Rust edition isn't released yet. For now proptastic runs the Java edition's properties, with Gradle or Maven." },
+    { "id": "both", "args": ["run", "{both}"], "env": {"PROPTASTIC_FORMAT": "jsonl"}, "exit": 2, "code": "which-edition", "message": "{both} has both pom.xml and Cargo.toml, so either edition could read it: say which with --edition=java or --edition=rust" },
+    { "id": "edition", "args": ["run", "{dir}", "--edition=rust"], "env": {"PROPTASTIC_FORMAT": "jsonl"}, "exit": 2, "code": "edition-not-released", "message": "--edition=rust names proptastic's Rust edition, which isn't released yet. For now proptastic runs the Java edition's properties, with Gradle or Maven.", "note": "An edition named whose CLI support isn't released" }
+  ],
   "help": {
     "top": { "exit": 0, "stream": "stdout", "first": "^proptastic \\S+: finds the inputs your code gets wrong\\.$", "sections": ["Usage:", "Examples:", "Environment:", "Exit codes:"], "last": "^Docs: https://\\S+/$" },
     "none": { "exit": 2, "stream": "stderr" },
