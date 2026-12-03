@@ -49,6 +49,7 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | seed | `.seed(n)` | Also read from outside: `PROPTASTIC_SEED`. |
 | skip an input | `assume(condition)` inside the closure | Discards the try. |
 | label a try | `classify(condition, "label")` inside the closure | Distribution report. |
+| score a try | `target(score)`, `target(score, "label")` inside the closure | From a quarter of the way in, the tries change the best-scoring try so far, keeping what scores higher, so a failure at the high end of a score can be found (decision 62). |
 | ask for a share | `require(10, condition, "label")` inside the closure | Counts as `classify` does, and fails the run when fewer than 10% of tries hold it, surely so: unsure, it draws more tries, up to 16 times as many, and passes if still unsure (decision 45). |
 | provenance of an example | `.via("text")` after `.example(…)` | `mutastic:` prefix reserved. |
 | key a property's corpus | `.id("text")` | The corpus is keyed on it, not the test's name, so renaming the test keeps its entries (Brian, 26 Nov). |
