@@ -21,7 +21,9 @@ import java.util.function.LongPredicate;
  *       by stepping down a few at a time, past values a filter rejects;
  *   <li>lower two equal choices of one bound together, as {@code [x, x]} needs both to stay equal;
  *   <li>swap two nearby choices of one bound when the later is lower, {@code [1, 0]} to {@code [0,
- *       1]}: no lowering of one choice gets there.
+ *       1]}: no lowering of one choice gets there;
+ *   <li>spread a choice's value over the room the others of its bound have, deleting it and its
+ *       flag: a sum of items up to a bound shrinks to the fewest full ones.
  * </ol>
  *
  * Choices under different bounds come from different draws (a list's flag and its element), so the
@@ -74,6 +76,7 @@ public final class Shrinker {
       progress |= lowerEach();
       progress |= lowerTogether();
       progress |= swapCloser();
+      progress |= gatherEach();
       // The dearest passes, and rarely needed: only once the others are stuck.
       if (!progress) {
         progress = stepEachDown();
@@ -115,6 +118,42 @@ public final class Shrinker {
     System.arraycopy(values, 0, out, at + 1, values.length);
     System.arraycopy(into, at + 1, out, at + 1 + values.length, into.length - at - 1);
     return out;
+  }
+
+  /**
+   * Empties each choice into the room the others of its bound have, up to their bound, and deletes
+   * it with the flag that drew it: a sum of 5,000 of items up to 1,000 shrinks to five 1,000s,
+   * where lowering or deleting any one item alone drops the sum below and passes. Each choice is
+   * one run a round.
+   */
+  private boolean gatherEach() {
+    boolean progress = false;
+    for (int from = best.length - 1; from > 0 && runs < budget; from--) {
+      if (from < best.length && bounds[from - 1] == 1 && bounds[from] != 1 && best[from] > 0) {
+        progress |= spread(from);
+      }
+    }
+    return progress;
+  }
+
+  /**
+   * {@code from}'s value spread over the room the other choices of its bound have, first come first
+   * filled, then {@code from} and its flag deleted; nothing if they haven't room for it.
+   */
+  private boolean spread(int from) {
+    var values = best.clone();
+    long left = values[from];
+    for (int to = 0; to < values.length && left > 0; to++) {
+      if (to != from && bounds[to] == bounds[from] && values[to] >= 0 && bounds[to] > values[to]) {
+        long moved = Math.min(left, bounds[to] - values[to]);
+        values[to] += moved;
+        left -= moved;
+      }
+    }
+    if (left > 0) {
+      return false;
+    }
+    return tryIt(without(values, from - 1, 2), without(bounds, from - 1, 2));
   }
 
   private boolean stepEachDown() {

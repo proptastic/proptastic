@@ -117,6 +117,24 @@ class ShrinkerTest {
     assertEquals(Characters.BOUND, StringDomain.CODE_POINTS - 1L);
   }
 
+  /**
+   * A sum of 5,000 or more of items up to 1,000 shrinks to five 1,000s, from every seed: lowering
+   * or deleting one item alone drops the sum below, so one item's value is gathered into another's.
+   */
+  @Test
+  void aSumOfBoundedItemsShrinksToTheFewestFullOnes() {
+    var baskets = lists(integers().atLeast(0).atMost(1_000));
+    for (long seed = 1; seed <= 20; seed++) {
+      assertEquals(
+          java.util.Collections.nCopies(5, 1_000),
+          shrunk(
+              baskets,
+              seed,
+              basket -> basket.stream().mapToLong(Integer::longValue).sum() >= 5_000),
+          "seed " + seed);
+    }
+  }
+
   @Test
   void aListWithASumOver100ShrinksToOneElement() {
     assertEquals(
