@@ -110,8 +110,20 @@ export default defineConfig({
         },
         {
           label: 'Reference',
-          items: ['reference/settings', 'reference/files', 'reference/schemas'],
+          items: [
+            'reference/settings',
+            'reference/errors',
+            'reference/failure-output',
+            'reference/files',
+            'reference/schemas',
+            'reference/vocabulary',
+          ],
         },
+        {
+          label: 'Help',
+          items: ['help/glossary'],
+        },
+        'editions',
         'further-reading',
       ],
     }),

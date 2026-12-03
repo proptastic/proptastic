@@ -1,0 +1,56 @@
+---
+// The vocabulary, from the contract: each word, what it does, and how each edition writes it.
+import { contract, cased } from './contract';
+import { inline } from './inline';
+
+/** Where a word goes, in the order a reader meets them. */
+const PLACES: [string, string][] = [
+  ['function', 'Starting a property, and its domains'],
+  ['chain', 'On a property'],
+  ['inside', 'Inside a check'],
+  ['domain', 'On a domain'],
+  ['bound', 'Bounds'],
+  ['source', 'On a source'],
+  ['steps', 'On steps'],
+];
+const unplaced = contract.words.filter((word) => !PLACES.some(([on]) => on === word.on));
+if (unplaced.length > 0) {
+  throw new Error(`the contract has words this page doesn't place: ${unplaced.map((w) => w.word)}`);
+}
+const editions = Object.entries(contract.editions);
+---
+
+{
+  PLACES.map(([on, heading]) => (
+    <>
+      <h3>{heading}</h3>
+      <table>
+        <thead>
+          <tr>
+            {editions.map(([, edition]) => (
+              <th>
+                {edition.name}
+                {edition.status === 'kept' ? '' : <em> {edition.status}</em>}
+              </th>
+            ))}
+            <th>What it does</th>
+          </tr>
+        </thead>
+        <tbody>
+          {contract.words
+            .filter((word) => word.on === on)
+            .map((word) => (
+              <tr>
+                {editions.map(([key]) => (
+                  <td>
+                    <code>{cased(word.word, key)}</code>
+                  </td>
+                ))}
+                <td set:html={inline(word.concept)} />
+              </tr>
+            ))}
+        </tbody>
+      </table>
+    </>
+  ))
+}

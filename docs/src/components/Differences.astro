@@ -1,0 +1,22 @@
+---
+// The differences between editions the contract registers, each with its reason.
+import { contract } from './contract';
+import { inline } from './inline';
+---
+
+<table>
+  <thead>
+    <tr><th>Id</th><th>What differs</th><th>Why</th></tr>
+  </thead>
+  <tbody>
+    {
+      contract.differences.map((difference) => (
+        <tr>
+          <td><code>{difference.id}</code></td>
+          <td set:html={inline(difference.summary)} />
+          <td set:html={inline(difference.reason)} />
+        </tr>
+      ))
+    }
+  </tbody>
+</table>

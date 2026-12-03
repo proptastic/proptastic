@@ -1,0 +1,177 @@
+---
+title: Errors
+description: What proptastic refuses or stops for, other than a counterexample, what each says, why, and what to do.
+---
+
+Most of what proptastic prints is a failure: an input that breaks your property. This page is the
+rest: a property that can't run as written, or a run that stops because what it found would make
+a pass worthless. Each is something to fix in the test, not the code under test, and each says
+what to do.
+
+The proptastic command's own errors, each with a code and an exit status, are on its reference
+pages.
+
+## Seeds
+
+### A seed that isn't hex
+
+A seed is `0x` and hex digits, as a failure prints it. A plain number could be read either way,
+so it's refused, with both readings:
+
+{/* throws: concepts.SeedsTest#aDecimalSeed */}
+```text
+proptastic: the system property proptastic.seed is 12345, which isn't a seed. Seeds are 0x and hex digits, as failures print them.
+  PROPTASTIC_SEED=0x12345 ./gradlew test --tests 'SeedsTest.aDecimalSeed'
+  (or 0x3039, if 12345 was decimal)
+```
+
+## Domains
+
+### Bounds the wrong way round
+
+{/* snippet: error-bounds */}
+```java title="ErrorsTest.java"
+@Test
+void aQuantityIsPositive() {
+  var lots = integers().atLeast(10).atMost(1);
+  forAll(lots).check(lot -> assertThat(lot).isPositive());
+}
+```
+
+{/* throws: errors.ErrorsTest#aQuantityIsPositive */}
+```text
+proptastic: integers().atLeast(10).atMost(1) has no values, because 10 is above 1.
+Swap the bounds, or drop one:
+  integers().atLeast(1).atMost(10)
+```
+
+### A regular expression that can't be drawn
+
+`matching(…)` draws strings a regular expression matches. A part that matches without drawing a
+character, a lookahead, a back reference, a word boundary, can't be drawn, so it's refused, named:
+
+{/* snippet: error-regex */}
+```java title="ErrorsTest.java"
+@Test
+void aCodeIsNotAWord() {
+  forAll(strings().matching("(?!word)[a-z]{4}"))
+      .check(code -> assertThat(code).isNotEqualTo("word"));
+}
+```
+
+{/* throws: errors.ErrorsTest#aCodeIsNotAWord */}
+```text
+matching() can't draw a lookaround or a flag, (?!w, at 2 in (?!word)[a-z]{4}
+```
+
+### A type any(…) can't draw
+
+`any(…)` draws records, enums, sealed types and the types proptastic knows. Anything else, it
+says so, and how to draw it yourself:
+
+{/* snippet: error-any */}
+```java title="ErrorsTest.java"
+@Test
+void anythingAtAll() {
+  forAll(any(Object.class)).check(thing -> assertThat(thing).isNotNull());
+}
+```
+
+{/* throws: errors.ErrorsTest#anythingAtAll */}
+```text
+no domain for java.lang.Object: a record, an enum, a sealed type or a Kotlin data class can be drawn by type; for another, combine one with domain(…, constructor) or domain(source -> …)
+```
+
+## Runs that stop
+
+### A health check
+
+A filter or an `assume(…)` that rejects most of what's drawn, or inputs too large, fails a run on
+its first draws.
+[Health checks](/concepts/health-checks/) has each:
+
+{/* throws: drawing.HealthTest#aRoundLotIsAWholeNumberOfHundreds */}
+```text
+aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
+  filter:
+    filters rejected 1,577 of the 1,677 values they drew in the first 100 tries, over 3 in 4
+  rerun:
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'HealthTest.aRoundLotIsAWholeNumberOfHundreds'
+  ! build values that meet the filter, in place of discarding the rest
+  ! or say why it's fine: .allow("filter", "…")
+```
+
+### A case that's too rare
+
+A `require(…)` that surely came up less often than it asks fails the run, with no counterexample:
+
+{/* throws: drawing.RequireTest#fullBasketsComeUp */}
+```text
+fullBasketsComeUp covered too little in 1,600 tries (seed 0x5eed)
+  too rare: "twenty items or more" in 116 of 1,600 tries (7.25%), needs 10%
+     rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'RequireTest.fullBasketsComeUp'
+  ! draw it more often: weighted(…), .edges(…), averageSize(…) or a domain of its own
+
+  classify                tries
+  twenty items or more      116    7.3%  █▌
+```
+
+[Classify and require](/concepts/classify-and-require/) says how sure it has to be.
+
+### An outcome that never came up
+
+When a property follows a model and one of the model's outcomes never came up, the run fails, as
+it checked nothing of that case:
+
+{/* throws: howsure.LeapYearTest#thisCenturyByRule */}
+```text
+model Calendar.isLeap's outcome century (a multiple of 100, not of 400) never came up in 1,000 tries, so following it said nothing of that case: widen the domains, or say why it can't with .unreachable("century", "…")
+```
+
+[Follow a model](/guides/follow-a-model/) has `.unreachable(…)`, for an outcome that can't.
+
+## Settings on a property
+
+### Every value of too many
+
+{/* throws: drawing.ExhaustivelyTest#aFeeIsNeverMoreThanALotForAnyCount */}
+```text
+aFeeIsNeverMoreThanALotForAnyCount: .exhaustively() runs every value, but its draws have more than 100,000: bound them, or draw them at random
+```
+
+[Every value](/concepts/every-value/#too-many-to-run) has the rest.
+
+### A health check that doesn't exist
+
+{/* snippet: error-allow */}
+```java title="ErrorsTest.java"
+@Test
+void aListIsAllowedToBeLong() {
+  forAll(lists(integers()))
+      .allow("size", "long lists are the point")
+      .check(xs -> assertThat(xs).hasSizeGreaterThanOrEqualTo(0));
+}
+```
+
+{/* throws: errors.ErrorsTest#aListIsAllowedToBeLong */}
+```text
+allow() names a health check, one of [filter, large, slow], not size
+```
+
+### Too many threads
+
+{/* snippet: error-threads */}
+```java title="ErrorsTest.java"
+@Test
+void manyHandsOnOneList() {
+  var adds = steps(ArrayList<Integer>::new).step("add", list -> list.add(1));
+  forAll(adds).threads(16).check();
+}
+```
+
+{/* throws: errors.ErrorsTest#manyHandsOnOneList */}
+```text
+.threads(n) takes 1 to 8 threads: 16
+```
+
+Each thread multiplies the schedules to search, so a few threads find most races: two, or three.

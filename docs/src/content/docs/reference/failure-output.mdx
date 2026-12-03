@@ -1,0 +1,369 @@
+---
+title: Failure output
+description: Every fact a failure prints and every rule for how it's laid out, each shown as proptastic prints it, for people and for the tools that read it.
+---
+
+What a failure prints is read by people, and by tools: mutastic, coding agents, the proptastic
+command. So it follows rules, the same in every edition, and this page has all of them, each with
+a failure that shows it. [Reading a failure](/concepts/reading-a-failure/) is the gentler
+introduction.
+
+## The shape
+
+Your assertion's own message comes first, untouched. Then a blank line, the header, and the facts,
+their names right-aligned, each value after its name:
+
+{/* output: concepts.ShrinkingTest#aSmallBasketCostsUnderAHundred */}
+```text
+Expecting actual:
+  100
+to be less than:
+  100
+
+aSmallBasketCostsUnderAHundred failed after 2 tries (seed 0x5eed)
+  shrunk counterexample: prices = [100]
+                 pin it: .example(List.of(100))
+                  rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ShrinkingTest.aSmallBasketCostsUnderAHundred'
+```
+
+- **The header** is `<test> failed after N tries (seed 0x…)`, or `failed on example N of M` for a
+  pinned example, which has no seed.
+- **The facts**, in this order, each only when it applies: `shrunk counterexample` (or
+  `counterexample` when it wasn't shrunk), `fails for any`, `pin it`, `rerun`.
+- **`rerun`** is printed when proptastic knows the command that ran the test, and selects exactly
+  that one test.
+
+## Stacked
+
+When a value spans lines, or the counterexample or pin line would pass the width, every fact goes
+on a line of its own, its value four spaces in below it. The width is `COLUMNS`, else 100; the
+rerun line doesn't count, as it's for copying:
+
+{/* output: bank.BankAccountTest#aTransferWithAFeeKeepsTheTotal */}
+```text
+expected: <50> but was: <51>
+
+aTransferWithAFeeKeepsTheTotal failed after 10 tries (seed 0x4f1c2a9e7b3d5f60)
+  shrunk counterexample:
+    aliceHas = 50, bobHas = 0, amount = 50
+  fails for any:
+    bobHas
+  pin it:
+    .example(/* aliceHas */ 50L, /* bobHas */ 0L, /* amount */ 50L)
+  rerun:
+    PROPTASTIC_SEED=0x4f1c2a9e7b3d5f60 ./gradlew test --tests 'BankAccountTest.aTransferWithAFeeKeepsTheTotal'
+```
+
+A value still too wide for its line breaks as Java's formatter breaks a call: each element on a
+line of its own, four spaces further in. The pin breaks the same way, and still compiles where
+it's pasted:
+
+{/* snippet: a-long-order */}
+```java title="LayoutTest.java"
+static Domain<Integer> bigPrices() {
+  return integers().atLeast(50_000).atMost(999_999);
+}
+
+@Test
+void aLongOrderStaysUnderAMillion() {
+  forAll(lists(bigPrices()).ofSize(atLeast(10)))
+      .check(prices -> assertThat(total(prices)).isLessThan(1_000_000));
+}
+```
+
+{/* output: output.LayoutTest#aLongOrderStaysUnderAMillion */}
+```text
+Expecting actual:
+  1000000
+to be less than:
+  1000000
+
+aLongOrderStaysUnderAMillion failed after 1 try (seed 0x5eed)
+  shrunk counterexample:
+    prices = [
+        50000,
+        50000,
+        50000,
+        50000,
+        50000,
+        50000,
+        50000,
+        50000,
+        50000,
+        550000]
+  fails for any:
+    prices
+  pin it:
+    .example(
+        List.of(
+            50000,
+            50000,
+            50000,
+            50000,
+            50000,
+            50000,
+            50000,
+            50000,
+            50000,
+            550000))
+  rerun:
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LayoutTest.aLongOrderStaysUnderAMillion'
+```
+
+## Values
+
+- **For people, then as source.** The counterexample shows values as you'd say them, `50`,
+  `NaN`; the pin spells them as Java does, `50L`, `Double.NaN`, so it compiles.
+- **Names.** With two or more draws, each value in the pin follows a comment naming its draw,
+  where javac kept the names: `.example(/* aliceHas */ 50L, …)`.
+- **Records** print as the constructor call that makes them, followed by a comment naming each
+  record type's components. A nested type is named from its top-level class, or by the name the
+  test uses:
+
+{/* output: domains.DomainsTest#aTradesValueIsItsQuantityTimesItsPrice */}
+```text
+expected: <2147484480> but was: <-2147482816>
+
+aTradesValueIsItsQuantityTimesItsPrice failed after 2 tries (seed 0xb6fa8422087bd6db)
+  shrunk counterexample: trade = new Trade("AAPL", Side.BUY, 2148, 999760)  // Trade(symbol, side, quantity, priceInCents)
+                 pin it: .example(new Trade("AAPL", Side.BUY, 2148, 999760))
+                  rerun: PROPTASTIC_SEED=0xb6fa8422087bd6db ./gradlew test --tests 'DomainsTest.aTradesValueIsItsQuantityTimesItsPrice'
+```
+
+- **Escaped.** A control, format or direction character is written as its escape, never as itself,
+  so a counterexample can't hide or reorder what's around it:
+
+{/* snippet: a-name-shown-safely */}
+```java title="LayoutTest.java"
+@Test
+void aNameHasNoControlCharacters() {
+  forAll(strings().from("ab" + RIGHT_TO_LEFT))
+      .check(name -> assertFalse(name.contains(RIGHT_TO_LEFT)));
+}
+```
+
+{/* output: output.LayoutTest#aNameHasNoControlCharacters */}
+```text
+expected: <false> but was: <true>
+
+aNameHasNoControlCharacters failed after 1 try (seed 0x5eed)
+  shrunk counterexample: name = "\u202e"
+                 pin it: .example("\u202e")
+                  rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LayoutTest.aNameHasNoControlCharacters'
+```
+
+- **No source form.** A value proptastic can't write as Java, such as a class that isn't a record,
+  prints its `toString`, and the pin is the seed:
+
+{/* output: concepts.PinsTest#aBasketCostsUnderAThousand */}
+```text
+Expecting actual:
+  1000
+to be less than:
+  1000
+
+aBasketCostsUnderAThousand failed after 2 tries (seed 0x5eed)
+  shrunk counterexample: basket = Basket[500, 500]
+                 pin it: .seed(0x5eed)  // no source form for this input
+                  rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PinsTest.aBasketCostsUnderAThousand'
+```
+
+## Not shrunk
+
+With `PROPTASTIC_SHRINK=false`, the input as found, under `counterexample`:
+
+{/* output: concepts.ShrinkingTest#asFound */}
+```text
+Expecting actual:
+  224
+to be less than:
+  100
+
+aSmallBasketCostsUnderAHundred failed after 2 tries (seed 0x5eed)
+  counterexample: prices = [2, 0, 1, 221]
+          pin it: .example(List.of(2, 0, 1, 221))
+           rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ShrinkingTest.aSmallBasketCostsUnderAHundred'
+```
+
+A pinned example that fails, as written:
+
+{/* output: concepts.PinsTest#sortBySetKeepsSize */}
+```text
+Actual and expected should have same size but actual size is:
+  1
+while expected size is:
+  2
+Actual was:
+  [0]
+Expected was:
+  [0, 0]
+
+sortBySetKeepsSize failed on example 1 of 1
+  counterexample: xs = [0, 0]
+```
+
+A failure that passed when its input ran again, with a `!` line saying so:
+
+{/* output: concepts.FlakyTest#theCacheAnswersTheListPrice */}
+```text
+expected: <108> but was: <0>
+
+theCacheAnswersTheListPrice failed on try 1, then passed when that input ran again (seed 0x5eed)
+  counterexample: sku = 8
+          pin it: .example(8)
+           rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'FlakyTest.theCacheAnswersTheListPrice'
+  ! flaky: the same input passed and failed, so the result depends on more than the input:
+    time, shared state, threads or iteration order. A pinned example will be flaky too.
+```
+
+## Steps
+
+A stateful test's failure leads with what broke, then the steps that remain after shrinking, one
+a line, and a pin that replays them:
+
+{/* output: stateful.StatefulBankTest#theBankKeepsItsBooks */}
+```text
+invariant "money is conserved" broke after step 3: withdraw("alice", 1)
+
+theBankKeepsItsBooks failed after 5 tries (seed 0x5eed)
+  shrunk steps:
+    1. deposit("alice", 1)
+    2. transfer("alice", "bob", 1)
+    3. withdraw("alice", 1)    ← alice = -1, bob = 1
+  pin it:
+    .example(
+        step("deposit", "alice", 1L),
+        step("transfer", "alice", "bob", 1L),
+        step("withdraw", "alice", 1L))
+    // typed pins come from @StepBuilder
+  rerun:
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'StatefulBankTest.theBankKeepsItsBooks'
+```
+
+## Threads
+
+Steps on threads lead with what went wrong, then the interleaving, a column per thread, time going
+down, and a pin of a `thread(…)` per thread:
+
+{/* output: concurrency.SharedAccountTest#withdrawalsAtOnceKeepTheBooks */}
+```text
+no order of the threads' steps, one at a time, gives what they saw
+  one at a time: withdraw(24) → true, withdraw(75) → true, withdraw(2) → false
+  thread 1 saw:  withdraw(2) → true
+
+withdrawalsAtOnceKeepTheBooks failed after 2 tries (seed 0x5eed)
+  shrunk steps:
+    thread 1                                thread 2
+    1. withdraw(2)
+         locks "account"
+         unlocks "account"
+         paused before it takes "account"
+                                            1. withdraw(24)
+                                                 locks "account"
+                                                 unlocks "account"
+                                                 locks "account"
+                                                 unlocks "account"
+                                               → true
+                                            2. withdraw(75)
+                                                 locks "account"
+                                                 unlocks "account"
+                                                 locks "account"
+                                                 unlocks "account"
+                                               → true
+         locks "account"
+         unlocks "account"
+       → true
+  pin it:
+    .example(
+        thread(step("withdraw", 2L)),
+        thread(step("withdraw", 24L), step("withdraw", 75L)))
+    // typed pins come from @StepBuilder
+  rerun:
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SharedAccountTest.withdrawalsAtOnceKeepTheBooks'
+```
+
+A deadlock names what each thread holds and waits for:
+
+{/* output: deadlock.MovesAtOnceTest#theInheritedDeskNeverDeadlocks */}
+```text
+deadlock: thread 1 holds "NewYork", waits for "London"; thread 2 holds "London", waits for "NewYork"
+
+theInheritedDeskNeverDeadlocks failed after 5 tries (seed 0x5eed)
+  shrunk steps:
+    thread 1                               thread 2
+    1. move("NewYork", "London", 1)
+         locks "NewYork"
+         paused before it takes "London"
+                                           1. move("London", "NewYork", 1)
+                                                locks "London"
+                                                waits for "NewYork"
+         waits for "London"
+  pin it:
+    .example(
+        thread(BookingStep.move("NewYork", "London", 1L)),
+        thread(BookingStep.move("London", "NewYork", 1L)))
+  rerun:
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'MovesAtOnceTest.theInheritedDeskNeverDeadlocks'
+```
+
+A pass on threads says what it searched, and claims no more:
+
+{/* passes: concurrency.SharedAccountTest#theFixKeepsTheBooks */}
+```text
+passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 2,085) · no deadlock · each fits an order of its steps, one at a time
+  how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
+       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/concepts/how-sure-is-a-pass.mdx
+```
+
+## Models and specs
+
+A property that follows a model leads with the verdict and the model's version, then where it
+differed:
+
+{/* output: follows.DeskFollowsTheModelTest#theDeskFollowsTheModel */}
+```text
+does not follow model Desk.canExecute (command)
+model Desk.canExecute said true, code said false (outcome fits)
+
+theDeskFollowsTheModel failed after 5 tries (seed 0x5eed)
+  shrunk counterexample: order = new Order(0, 1, 1)  // Order(held, quantity, limit)
+                 pin it: .example(new Order(0L, 1L, 1L))
+                  rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DeskFollowsTheModelTest.theDeskFollowsTheModel'
+```
+
+A step a spec doesn't allow says what the step did to the spec's variables:
+
+{/* output: spec.DeskFollowsTheSpecTest#aCheckThenExecuteDeskDoesnt */}
+```text
+does not follow spec Reserve 1 (TLA+)
+step 2 is not one spec Reserve allows: reserve("B")
+  allowed position = 80, reserved = 15, status = {A=approved, B=rejected, C=new}
+  did     position = 80, reserved = 30, status = {A=approved, B=approved, C=new}
+  differs reserved 15 → 30 · status[B] rejected → approved
+  keeps   invariants Within, Accounted
+
+aCheckThenExecuteDeskDoesnt failed after 2 tries (seed 0x5eed)
+  shrunk steps:
+    1. reserve("A")
+    2. reserve("B")    ← position 80, reserved 30, {A=APPROVED, B=APPROVED}
+  pin it:
+    .example(ReserveStep.reserve("A"), ReserveStep.reserve("B"))
+  rerun:
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DeskFollowsTheSpecTest.aCheckThenExecuteDeskDoesnt'
+```
+
+A pass names the same, the outcomes' counts, and how sure it is, with where that's explained the
+first time a run prints one:
+
+{/* passes: follows.DeskFollowsTheModelTest#smallOrdersAllFit */}
+```text
+followed model Desk.canExecute on 100 tries (command) · outcomes fits 100 · breach unreachable (these orders are all far below the limit)
+  how sure: 0 of 100 tries failed, so under 3% of inputs drawn this way fail it (95% confidence)
+       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/concepts/how-sure-is-a-pass.mdx
+```
+
+## Colour
+
+Where colour is shown, in your terminal or your IDE's test runner, a failure is coloured; colour is
+only added, so without it the text is exactly what's above. `PROPTASTIC_COLOR` sets it.
+[With your test framework](/guides/test-frameworks/) shows it.
