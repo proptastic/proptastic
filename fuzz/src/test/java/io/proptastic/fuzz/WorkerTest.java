@@ -122,9 +122,22 @@ class WorkerTest {
     assertThat(searched).hasSize(6);
     assertThat(Long.parseLong(searched[1])).isPositive();
     worker.send("CORPUS", id("aHeaderHasCodes"));
-    assertThat(worker.next()).startsWith("ENTRIES\t");
+    var entries = worker.next().split("\t", -1);
+    assertThat(entries[0]).isEqualTo("ENTRIES");
     worker.commands().close();
     assertThat(worker.process().waitFor(30, TimeUnit.SECONDS)).isTrue();
+    var kept =
+        dir.resolve("fuzz/kept").resolve(id("aHeaderHasCodes").replace("(", "_").replace(")", "_"));
+    try (var files = java.nio.file.Files.list(kept)) {
+      assertThat(files.count()).isEqualTo(Long.parseLong(entries[1]));
+    }
+    var next = Worker.start();
+    next.next();
+    next.send("CORPUS", id("aHeaderHasCodes"));
+    assertThat(next.next()).startsWith("ENTRIES\t0\t");
+    next.send("FUZZ", id("aHeaderHasCodes"), test("aHeaderHasCodes"), "0x2", "500");
+    next.next();
+    assertThat(next.outcome()).startsWith("SEARCHED\t");
   }
 
   @Test

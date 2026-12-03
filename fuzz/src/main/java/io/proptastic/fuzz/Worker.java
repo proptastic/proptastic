@@ -46,9 +46,9 @@ public final class Worker {
   private final ExecutorService runner = Executors.newSingleThreadExecutor();
   private @Nullable Future<?> running;
 
-  private Worker(Protocol protocol) {
+  private Worker(Protocol protocol, Path dir) {
     this.protocol = protocol;
-    this.search = new Search(protocol);
+    this.search = new Search(protocol, dir);
   }
 
   public static void main(String[] arguments) throws IOException, InterruptedException {
@@ -67,7 +67,7 @@ public final class Worker {
     // the library's store and corpus, and the watchdog's files, all where the CLI said
     System.setProperty("proptastic.dir", dir);
     Watchdog.start(Path.of(dir), inputLimit(arguments));
-    var worker = new Worker(protocol);
+    var worker = new Worker(protocol, Path.of(dir));
     worker.serve(new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8)));
   }
 
