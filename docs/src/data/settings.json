@@ -71,6 +71,13 @@
     "default" : "`models`",
     "meaning" : "Where a model named without a path is found: `spec(\"Reserve\", …)` reads the graph `tla/Reserve.dot` under it, and `lean(\"Trading\")` runs the program Lake built in `lean`, named `trading`."
   }, {
+    "env" : "PROPTASTIC_TLC",
+    "property" : "proptastic.tlc",
+    "group" : "FILES",
+    "takes" : "the path to TLC's `tla2tools.jar`",
+    "default" : "none",
+    "meaning" : "TLC, the TLA+ model checker, which a failure to follow a spec runs on the state the code reached, so it says which of the spec's invariants hold there. Without it, the failure says they weren't checked."
+  }, {
     "env" : "PROPTASTIC_STATISTICS",
     "property" : "proptastic.statistics",
     "group" : "OUTPUT",

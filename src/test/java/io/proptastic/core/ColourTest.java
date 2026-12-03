@@ -25,8 +25,11 @@ class ColourTest {
       """
       does not follow spec Reserve sha256:a125e337 (TLA+)
       step 2 is not one spec Reserve allows: reserve("B")
-        allowed position = 80, reserved = 15
-        did     position = 80, reserved = 30
+        allowed position = 80, reserved = 15, status = {B=rejected}
+        did     position = 80, reserved = 30, status = {B=approved}
+        differs reserved 15 → 30 · status[B] rejected → approved
+        breaks  invariant Within: position <= Limit, with position = 110, Limit = 100
+        keeps   invariant Accounted
 
       aCheckThenExecuteDeskDoesnt failed after 2 tries (seed 0x5eed)
         shrunk steps:
@@ -121,6 +124,21 @@ class ColourTest {
     assertTrue(stateful.startsWith("\u001b[1;31mdoes not follow\u001b[0m spec"), stateful);
     assertTrue(
         stateful.contains("\u001b[2m2.\u001b[0m \u001b[1mreserve(\"B\")\u001b[0m"), stateful);
+    assertTrue(
+        stateful.contains(
+            "  \u001b[2mdiffers\u001b[0m \u001b[33mreserved\u001b[0m 15 → 30 ·"
+                + " \u001b[33mstatus[B]\u001b[0m rejected → approved\n"),
+        "the variables that differ, amber: " + stateful);
+    assertTrue(
+        stateful.contains(
+            "  \u001b[1;31mbreaks\u001b[0m  \u001b[2minvariant\u001b[0m \u001b[1mWithin\u001b[0m:"),
+        stateful);
+    assertTrue(
+        stateful.contains(
+            "  \u001b[32mkeeps\u001b[0m   \u001b[2minvariant\u001b[0m \u001b[1mAccounted\u001b[0m"),
+        stateful);
+    var unchecked = Colour.paint("  invariants Within not checked: set PROPTASTIC_TLC to …");
+    assertTrue(unchecked.contains("\u001b[33mnot checked\u001b[0m"), unchecked);
   }
 
   @Test

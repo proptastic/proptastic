@@ -539,6 +539,8 @@ does not follow spec Reserve 1 (TLA+)
 step 2 is not one spec Reserve allows: reserve("B")
   allowed position = 80, reserved = 15, status = {A=approved, B=rejected, C=new}
   did     position = 80, reserved = 30, status = {A=approved, B=approved, C=new}
+  differs reserved 15 → 30 · status[B] rejected → approved
+  keeps   invariants Within, Accounted
 
 aCheckThenExecuteDeskDoesnt failed after 2 tries (seed 0x5eed)
   shrunk steps:
@@ -553,6 +555,21 @@ aCheckThenExecuteDeskDoesnt failed after 2 tries (seed 0x5eed)
 From A approved and B new, the spec allows only B rejected, with 15 reserved; the desk approved B
 and reserved 30. proptastic shrank the run to the two steps that show it. The pin is `ReserveStep`'s, typed:
 pasted on a test of the fixed desk, it's checked when it compiles, against the interface.
+
+`differs` names just the variables the desk's step got wrong, down to the order: `reserved` and
+`status[B]`, from what the spec allowed to what the desk did. Where the spec allows no such step at
+all, the line is `changed`, from the state before the step.
+
+`keeps` says which of the invariants `Reserve.cfg` names still hold in the desk's state. Here both
+do: the desk has broken the design, but not yet the limit, since nothing has executed. A step that
+broke one would say so, `breaks  invariant Within: position <= Limit, with position = 110, Limit =
+100`, with the values the invariant reads. proptastic doesn't evaluate TLA+ itself: it runs TLC on
+a module that extends the spec, with the desk's state as its only initial state and the constants
+from the config, so any invariant TLC can check is checked as TLC means it. That needs TLC, the
+`tla2tools.jar` your build already fetches to dump the graph: set `PROPTASTIC_TLC` to its path
+where the tests run, as Gradle's `environment("PROPTASTIC_TLC", …)` on the test task does. Without
+it, the failure says the invariants weren't checked, and why. It runs once, for the failure that's
+shown, never while shrinking, and not at all while mutastic runs your tests against a mutant.
 
 ### Why the spec needs `last`
 

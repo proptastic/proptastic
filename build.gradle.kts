@@ -372,6 +372,14 @@ val fetchTlaTools by tasks.registering {
     }
 }
 
+// A failure that doesn't follow a spec runs TLC to check the spec's invariants on the state the
+// code reached (PROPTASTIC_TLC), so the tests hold what it says, and the docs' captures show it.
+tasks.withType<Test>().configureEach {
+    dependsOn(fetchTlaTools)
+    inputs.file(tlaTools)
+    systemProperty("proptastic.tlc", tlaTools.get().asFile.path)
+}
+
 // Where models go, as `spec("Reserve", …)` and `lean("Trading")` look for them: TLA+ specs in
 // models/tla, a Lake project in models/lean. A spec with a config of its own name beside it,
 // Reserve.tla and Reserve.cfg, is one a stateful test follows: TLC checks it by that config and
