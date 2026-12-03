@@ -13,7 +13,14 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.DayOfWeek;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -71,7 +78,13 @@ class CatalogueTest {
         mapsOfStringsToIntegers(),
         optionalsOfIntegers(),
         datesAny(),
-        datesWeekdays());
+        datesWeekdays(),
+        timesAny(),
+        dateTimesAny(),
+        instantsAny(),
+        durationsAny(),
+        offsetsAny(),
+        dateTimesInZones());
   }
 
   private static Entry integersAnyInt() {
@@ -248,6 +261,95 @@ class CatalogueTest {
             share("a Monday", (LocalDate day) -> day.getDayOfWeek() == DayOfWeek.MONDAY),
             share("a Friday", (LocalDate day) -> day.getDayOfWeek() == DayOfWeek.FRIDAY),
             share("a month's first or last weekday", (LocalDate day) -> firstOrLastWeekday(day))));
+  }
+
+  private static Entry timesAny() {
+    return new Entry(
+        "times()",
+        "a `LocalTime`, a whole second most tries, a fraction of a second one try in 8",
+        "midnight, the fraction first",
+        times(),
+        List.<Measure<?>>of(
+            share("midnight", (LocalTime time) -> time.equals(LocalTime.MIDNIGHT)),
+            share(
+                "a fraction of a second",
+                (LocalTime time) -> time.toNanoOfDay() % 1_000_000_000L != 0),
+            share("before noon", (LocalTime time) -> time.isBefore(LocalTime.NOON))));
+  }
+
+  private static Entry dateTimesAny() {
+    return new Entry(
+        "dateTimes()",
+        "a `LocalDateTime`: a date as `dates()` draws it, then a time on it",
+        "2001-01-01T00:00",
+        dateTimes(),
+        List.<Measure<?>>of(
+            share(
+                "midnight", (LocalDateTime time) -> time.toLocalTime().equals(LocalTime.MIDNIGHT)),
+            share(
+                "29 February",
+                (LocalDateTime time) -> time.getMonthValue() == 2 && time.getDayOfMonth() == 29),
+            share(
+                "the 29th to the 31st of a month",
+                (LocalDateTime time) -> time.getDayOfMonth() >= 29)));
+  }
+
+  private static Entry instantsAny() {
+    return new Entry(
+        "instants()",
+        "an `Instant` in 1900 to 2100, a date and a time in UTC",
+        "2001-01-01T00:00:00Z",
+        instants(),
+        List.<Measure<?>>of(
+            share("before 1970", (Instant instant) -> instant.isBefore(Instant.EPOCH)),
+            share(
+                "a whole second",
+                (Instant instant) -> instant.truncatedTo(ChronoUnit.SECONDS).equals(instant))));
+  }
+
+  private static Entry durationsAny() {
+    return new Entry(
+        "durations()",
+        "a signed `Duration` up to 73,414 days either way, an edge about one try in five",
+        "zero",
+        durations(),
+        List.<Measure<?>>of(
+            share("zero", (Duration length) -> length.isZero()),
+            share("negative", (Duration length) -> length.isNegative()),
+            share(
+                "23 hours, a day or 25 hours, either way",
+                (Duration length) ->
+                    List.of(Duration.ofHours(23), Duration.ofDays(1), Duration.ofHours(25))
+                        .contains(length.abs())),
+            share(
+                "under a minute",
+                (Duration length) -> length.abs().compareTo(Duration.ofMinutes(1)) < 0)));
+  }
+
+  private static Entry offsetsAny() {
+    return new Entry(
+        "offsets()",
+        "a `ZoneOffset` in whole minutes from -18:00 to +18:00",
+        "UTC",
+        offsets(),
+        List.<Measure<?>>of(
+            share("UTC", (ZoneOffset offset) -> offset.getTotalSeconds() == 0),
+            share("a whole hour", (ZoneOffset offset) -> offset.getTotalSeconds() % 3600 == 0),
+            share(
+                "beyond -12:00 to +14:00",
+                (ZoneOffset offset) ->
+                    offset.getTotalSeconds() < -12 * 3600
+                        || offset.getTotalSeconds() > 14 * 3600)));
+  }
+
+  private static Entry dateTimesInZones() {
+    return new Entry(
+        "dateTimes().inZones(offsets())",
+        "a `ZonedDateTime`: a date-time, then a zone it's placed in",
+        "2001-01-01T00:00Z, UTC",
+        dateTimes().inZones(offsets()),
+        List.<Measure<?>>of(
+            share("in UTC", (ZonedDateTime time) -> time.getOffset().getTotalSeconds() == 0)));
   }
 
   private static boolean firstOrLastWeekday(LocalDate day) {
