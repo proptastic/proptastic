@@ -1,0 +1,64 @@
+---
+// The scalar table, from the contract: each type some language has natively, how it's drawn, and
+// each edition's type, or the absent difference that says it has none and what to use instead.
+import { contract } from './contract';
+import { inline } from './inline';
+
+const editions = Object.entries(contract.editions);
+const absent = new Map(
+  contract.differences.filter((d) => d.kind === 'absent').map((d) => [d.id, d]),
+);
+---
+
+<table>
+  <thead>
+    <tr>
+      <th>Type</th>
+      {editions.map(([, edition]) => <th>{edition.name}</th>)}
+      <th>Simplest</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      contract.scalars.rows.map((row) => (
+        <tr>
+          <td set:html={inline(row.concept)} />
+          {editions.map(([key]) => {
+            const entry = row[key] as { type?: string; absent?: string; floor?: string };
+            return entry.type ? (
+              <td>
+                <code>{entry.type}</code>
+                {entry.floor ? <em> ({entry.floor})</em> : ''}
+              </td>
+            ) : (
+              <td>
+                none (<code>{entry.absent}</code>)
+              </td>
+            );
+          })}
+          <td>
+            <code>{row.simplest}</code>
+          </td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+
+<h3>What an edition lacks, and what to use instead</h3>
+<table>
+  <thead>
+    <tr><th>Id</th><th>Lacks</th><th>Use instead</th></tr>
+  </thead>
+  <tbody>
+    {
+      [...absent.values()].map((difference) => (
+        <tr>
+          <td><code>{difference.id}</code></td>
+          <td set:html={inline(difference.summary)} />
+          <td set:html={inline(difference.substitute ?? '')} />
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
