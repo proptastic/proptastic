@@ -45,6 +45,16 @@
       "pattern": "^0x[0-9a-f]{1,16}$",
       "description": "The seed, `0x` and hex digits, as a failure prints it."
     },
+    "run": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$",
+      "description": "The run's stamp: 16 hex digits the test process draws once, the same in every event it writes, so a reader can tell which properties ran together (decision 61)."
+    },
+    "started": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the property started, in UTC to the millisecond: `2026-12-02T21:24:13.120Z`. The CLI reads an event as its run's when it started at or after the CLI started the host, so it needn't trust a file's time (decision 61)."
+    },
     "statistics": {
       "type": "object",
       "description": "What `classify` counted: each label, and the tries it held on.",
@@ -96,12 +106,14 @@
     "propertyPassed": {
       "type": "object",
       "description": "The property passed: its examples, its saved failure and corpus, then its random tries.",
-      "required": ["schema", "edition", "reason", "property", "tries", "discarded", "seed", "corpus", "profile", "statistics", "durationMs"],
+      "required": ["schema", "edition", "reason", "property", "run", "started", "tries", "discarded", "seed", "corpus", "profile", "statistics", "durationMs"],
       "properties": {
         "schema": { "$ref": "#/$defs/schema" },
         "edition": { "$ref": "#/$defs/edition" },
         "reason": { "const": "property-passed" },
         "property": { "$ref": "#/$defs/property" },
+        "run": { "$ref": "#/$defs/run" },
+        "started": { "$ref": "#/$defs/started" },
         "tries": {
           "type": "integer",
           "minimum": 0,
@@ -124,22 +136,96 @@
           "description": "The time budget, as said (`2s`), when it ran out before the tries did; absent otherwise."
         },
         "statistics": { "$ref": "#/$defs/statistics" },
-        "durationMs": { "$ref": "#/$defs/durationMs" }
+        "durationMs": { "$ref": "#/$defs/durationMs" },
+        "howSure": {
+          "type": "object",
+          "description": "The numbers the `how sure:` line and its long form are worked from (decision 41), so `explain` says what the library would; absent when no try was drawn at random, as with examples alone, tries 0 or every value of a small domain.",
+          "required": ["passed", "unit", "bound"],
+          "properties": {
+            "passed": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "The tries or runs drawn at random, none failing: examples and corpus entries were chosen, so aren't counted."
+            },
+            "unit": {
+              "enum": ["tries", "runs", "threadedRuns"],
+              "description": "What was counted: a property's `tries`, a stateful test's `runs`, or `threadedRuns`, runs of steps on threads, whose schedules are searched, not drawn."
+            },
+            "bound": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "description": "The share of what's drawn this way that may fail, at 95% confidence: `1 - 0.05^(1/passed)`, unrounded."
+            }
+          }
+        },
+        "model": {
+          "type": "object",
+          "description": "The model or spec the property followed, as its pass names it; absent when it followed none.",
+          "required": ["name", "version", "kind", "proved"],
+          "properties": {
+            "name": { "type": "string", "description": "The model's name: `Trading.reserve`, or a spec's, `Reserve`." },
+            "version": {
+              "type": ["string", "null"],
+              "description": "Its version, the model's own or `sha256:` and 8 hex digits of its sources, or `null` when it has none."
+            },
+            "kind": {
+              "type": "string",
+              "description": "What kind of model it is, as the pass's line says: `Lean`, `command`, or `TLA+` for a spec."
+            },
+            "proved": {
+              "type": "array",
+              "items": { "type": "string" },
+              "description": "The theorems the model says it proved, in its order; empty when none."
+            }
+          }
+        },
+        "outcomes": {
+          "type": "array",
+          "description": "Each of the model's outcomes, or a spec's actions, in the model's order, with what the tries reached; absent when it followed none.",
+          "items": {
+            "type": "object",
+            "required": ["name", "about", "count"],
+            "properties": {
+              "name": { "type": "string" },
+              "about": {
+                "type": ["string", "null"],
+                "description": "What the outcome means, as the model says, or `null` where it doesn't, as a spec's actions don't."
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "The tries it was the model's answer on, or the steps a spec's action took."
+              },
+              "unreachable": {
+                "type": "string",
+                "description": "Why the draws can't reach it, as `.unreachable` said; absent unless it said."
+              }
+            }
+          }
+        }
       }
     },
     "propertyFailed": {
       "type": "object",
       "description": "The property failed: on a pinned example, with `example`, or on an input it found, with the tries, the seed and the pin line.",
-      "required": ["schema", "edition", "reason", "property", "shrunk", "flaky", "counterexample", "assertion", "rendered"],
+      "required": ["schema", "edition", "reason", "property", "run", "started", "shrunk", "flaky", "counterexample", "assertion", "rendered"],
       "anyOf": [
         { "required": ["example"] },
-        { "required": ["tries", "discarded", "shrinkSteps", "fromCorpus", "seed", "pin", "rerun", "location", "statistics", "durationMs"] }
+        { "required": ["id", "tries", "discarded", "shrinkSteps", "fromCorpus", "seed", "pin", "failsForAny", "rerun", "location", "statistics", "durationMs"] }
       ],
       "properties": {
         "schema": { "$ref": "#/$defs/schema" },
         "edition": { "$ref": "#/$defs/edition" },
         "reason": { "const": "property-failed" },
         "property": { "$ref": "#/$defs/property" },
+        "run": { "$ref": "#/$defs/run" },
+        "started": { "$ref": "#/$defs/started" },
+        "id": {
+          "type": "string",
+          "pattern": "^c[0-9a-f]{8}$",
+          "description": "The failure's id, `c` and 8 hex digits: the first 8 of the SHA-256 of the property's id (the manifest's `id`), a newline, and the choices as the failure file writes them (decision 52). The failure file holds it too, as `id=`; `example ID` names it."
+        },
         "example": {
           "type": "integer",
           "minimum": 1,

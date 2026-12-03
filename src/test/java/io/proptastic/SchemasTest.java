@@ -10,6 +10,7 @@ import com.networknt.schema.InputFormat;
 import com.networknt.schema.Schema;
 import com.networknt.schema.SchemaRegistry;
 import com.networknt.schema.SpecificationVersion;
+import io.proptastic.core.Events;
 import io.proptastic.core.Manifest;
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Settings;
@@ -17,6 +18,10 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
@@ -64,6 +69,89 @@ class SchemasTest {
   void aPassIsAnEventTheSchemaDescribes() throws IOException {
     forAll(lists(integers())).seed(0x5eed).tries(20).check(xs -> classify(xs.isEmpty(), "empty"));
     assertThat(events()).singleElement().satisfies(SchemasTest::described);
+    var howSure = event(0).get("howSure");
+    assertEquals(20, howSure.get("passed").asInt());
+    assertEquals("tries", howSure.get("unit").asString());
+    assertEquals(1 - Math.pow(0.05, 1.0 / 20), howSure.get("bound").asDouble());
+  }
+
+  /** Each event says which run wrote it and when its property started (decision 61). */
+  @Test
+  void eachEventIsStampedWithItsRun() throws IOException {
+    var before = Instant.now().truncatedTo(ChronoUnit.MILLIS);
+    forAll(integers()).tries(3).check(number -> assertEquals(number, number));
+    var event = event(0);
+    assertThat(event.get("run").asString()).matches("[0-9a-f]{16}").isEqualTo(Events.RUN);
+    assertThat(Instant.parse(event.get("started").asString())).isBetween(before, Instant.now());
+  }
+
+  /** Nothing drawn at random, nothing to be sure of: examples alone say no how sure. */
+  @Test
+  void aPassOfExamplesAloneSaysNoHowSure() throws IOException {
+    forAll(integers()).example(1).tries(0).check(number -> assertEquals(number, number));
+    described(events().get(0));
+    assertThat(event(0).has("howSure")).isFalse();
+  }
+
+  @Test
+  void aPassFollowingAModelNamesItAndItsOutcomes() throws IOException {
+    forAll(
+            longs().atLeast(0).atMost(100),
+            longs().atLeast(1).atMost(20),
+            longs().atLeast(0).atMost(120))
+        .seed(0x5eed)
+        .follows(ReserveModel.started(), (held, quantity, limit) -> held + quantity <= limit);
+    described(events().get(0));
+    var event = event(0);
+    var model = event.get("model");
+    assertEquals("Desk.reserve", model.get("name").asString());
+    assertThat(model.get("version").isNull()).isTrue();
+    assertEquals("command", model.get("kind").asString());
+    assertEquals("reserve_keeps_within", model.get("proved").get(0).asString());
+    var outcomes = event.get("outcomes");
+    assertEquals("approved", outcomes.get(0).get("name").asString());
+    assertEquals("it fits", outcomes.get(0).get("about").asString());
+    assertEquals(100, outcomes.get(0).get("count").asInt() + outcomes.get(1).get("count").asInt());
+  }
+
+  @Test
+  void stepsPassingCountRuns() throws IOException {
+    var neverNegative =
+        steps(StepsTest.Counter::new)
+            .step(
+                "add",
+                integers().atLeast(0).atMost(10),
+                (counter, amount) -> counter.value += amount)
+            .invariant("never negative", counter -> counter.value >= 0);
+    forAll(neverNegative).seed(1).tries(5).check();
+    described(events().get(0));
+    assertEquals("runs", event(0).get("howSure").get("unit").asString());
+  }
+
+  /**
+   * A found failure's id is the one its saved file holds, and is decision 52's: {@code c} and the
+   * first 8 hex digits of the SHA-256 of the property's id, a newline and the choices as saved.
+   */
+  @Test
+  void aFailureFoundHasTheIdItsSavedFileHas() throws Exception {
+    System.setProperty(Settings.REPLAY, "true");
+    assertThrows(
+        PropertyFailure.class,
+        () -> forAll(integers()).seed(0x5eed).check(number -> assertThat(number).isLessThan(10)));
+    var saved = new java.util.LinkedHashMap<String, String>();
+    try (var files = Files.list(dir.resolve("failures"))) {
+      for (var line : Files.readAllLines(files.findFirst().orElseThrow())) {
+        saved.put(line.substring(0, line.indexOf('=')), line.substring(line.indexOf('=') + 1));
+      }
+    }
+    var property = "io.proptastic.SchemasTest#aFailureFoundHasTheIdItsSavedFileHas()";
+    var hash =
+        MessageDigest.getInstance("SHA-256")
+            .digest((property + "\n" + saved.get("choices")).getBytes(StandardCharsets.UTF_8));
+    var id = "c" + HexFormat.of().formatHex(hash).substring(0, 8);
+    assertEquals(List.of("id", "seed", "choices"), List.copyOf(saved.keySet()));
+    assertEquals(id, saved.get("id"));
+    assertEquals(id, event(0).get("id").asString());
   }
 
   @Test
@@ -92,15 +180,15 @@ class SchemasTest {
 
   @Test
   void stepsFailingAreAnEventTheSchemaDescribes() throws IOException {
-    var counting =
-        steps(StepsTest.Counter::new)
-            .step(
-                "add",
-                integers().atLeast(0).atMost(10),
-                (counter, amount) -> counter.value += amount)
-            .invariant("stays below 15", counter -> counter.value < 15);
-    assertThrows(PropertyFailure.class, () -> forAll(counting).seed(1).check());
+    assertThrows(PropertyFailure.class, () -> forAll(counting()).seed(1).check());
     described(events().get(0));
+  }
+
+  /** Steps adding up to 10 at a time, which must stay below 15: a few steps break it. */
+  private static Steps<StepsTest.Counter> counting() {
+    return steps(StepsTest.Counter::new)
+        .step("add", integers().atLeast(0).atMost(10), (counter, amount) -> counter.value += amount)
+        .invariant("stays below 15", counter -> counter.value < 15);
   }
 
   @Test
@@ -115,7 +203,8 @@ class SchemasTest {
   void aStrictReadingRefusesAFieldNoSchemaNames() {
     var event =
         "{\"schema\":\"proptastic.events/v1\",\"edition\":\"java\",\"reason\":\"property-passed\","
-            + "\"property\":\"A#b\",\"tries\":1,\"discarded\":0,\"seed\":\"0x1\",\"corpus\":0,"
+            + "\"property\":\"A#b\",\"run\":\"0123456789abcdef\","
+            + "\"started\":\"2026-12-02T21:24:13.120Z\",\"tries\":1,\"discarded\":0,\"seed\":\"0x1\",\"corpus\":0,"
             + "\"profile\":\"local\",\"statistics\":{},\"durationMs\":1}";
     assertThat(problems(STRICT_EVENTS, event)).isEmpty();
     assertThat(problems(STRICT_EVENTS, event.replace("\"corpus\"", "\"corpsu\""))).isNotEmpty();
@@ -133,6 +222,11 @@ class SchemasTest {
       }
       return events;
     }
+  }
+
+  /** The {@code index}th event the run wrote, read. */
+  private JsonNode event(int index) throws IOException {
+    return JsonMapper.shared().readTree(events().get(index));
   }
 
   private static void described(String event) {

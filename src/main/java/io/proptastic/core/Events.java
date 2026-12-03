@@ -4,7 +4,11 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.SecureRandom;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Collection;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -21,6 +25,12 @@ public final class Events {
   public static final String SCHEMA = "proptastic.events/v1";
   public static final String SETTING = Setting.EVENTS.property();
 
+  /**
+   * The run's stamp, drawn once as the test process loads proptastic: 16 hex digits, the same in
+   * every event the process writes, so a reader can tell which properties ran together.
+   */
+  public static final String RUN = HexFormat.of().toHexDigits(new SecureRandom().nextLong());
+
   /** Whether events and the manifest are written: unless {@code PROPTASTIC_EVENTS} is false. */
   public static boolean on() {
     return on(System.getenv());
@@ -31,13 +41,18 @@ public final class Events {
     return !"false".equals(Setting.EVENTS.value(environment));
   }
 
-  /** An event's fields in order; values are strings, numbers, booleans, lists, maps or null. */
-  public static Map<String, Object> event(String reason, String property) {
+  /**
+   * An event's fields in order, stamped with the run and when the property {@code started}; values
+   * are strings, numbers, booleans, lists, maps or null.
+   */
+  public static Map<String, Object> event(String reason, String property, Instant started) {
     var event = new LinkedHashMap<String, Object>();
     event.put("schema", SCHEMA);
     event.put("edition", "java");
     event.put("reason", reason);
     event.put("property", property);
+    event.put("run", RUN);
+    event.put("started", started.truncatedTo(ChronoUnit.MILLIS).toString());
     return event;
   }
 

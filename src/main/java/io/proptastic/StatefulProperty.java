@@ -31,8 +31,13 @@ public final class StatefulProperty<S> extends PropertyChain<StatefulProperty<S>
   public void follows(Spec<S> spec) {
     var following = spec.following(unreachable());
     Property1.Check<Script.Run> run = script::play;
-    int passed = run(run, values -> script.play((Script.Run) values[0], following));
+    var pass = passing(run, values -> script.play((Script.Run) values[0], following));
     following.floor();
+    int passed =
+        pass.counted(HowSure.Unit.RUNS)
+            .with("model", following.model())
+            .with("outcomes", following.outcomes())
+            .write();
     System.out.println(io.proptastic.core.Colour.painted(following.claim(passed)));
   }
 
@@ -48,6 +53,6 @@ public final class StatefulProperty<S> extends PropertyChain<StatefulProperty<S>
   /** Runs it now: throws with the shrunk steps if an invariant breaks or a step fails. */
   public void check() {
     Property1.Check<Script.Run> run = script::play;
-    run(run, values -> script.play((Script.Run) values[0]));
+    passing(run, values -> script.play((Script.Run) values[0])).counted(HowSure.Unit.RUNS).write();
   }
 }

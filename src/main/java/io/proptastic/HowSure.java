@@ -27,20 +27,25 @@ final class HowSure {
 
   private HowSure() {}
 
-  /** What a pass counted: a property's tries, a spec's runs, or runs on threads. */
+  /**
+   * What a pass counted: a property's tries, a stateful test's runs, or runs on threads; {@code
+   * json} is its name in an event's {@code howSure}.
+   */
   enum Unit {
-    TRIES("try", "tries", "inputs"),
-    RUNS("run", "runs", "runs"),
-    THREADED_RUNS("run", "runs", "runs");
+    TRIES("try", "tries", "inputs", "tries"),
+    RUNS("run", "runs", "runs", "runs"),
+    THREADED_RUNS("run", "runs", "runs", "threadedRuns");
 
     final String one;
     final String many;
     final String drawn;
+    final String json;
 
-    Unit(String one, String many, String drawn) {
+    Unit(String one, String many, String drawn, String json) {
       this.one = one;
       this.many = many;
       this.drawn = drawn;
+      this.json = json;
     }
 
     String counted(int passed) {
