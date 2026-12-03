@@ -32,6 +32,10 @@ class RunFilesTest {
   private static final String METHOD = "aTransferWithAFeeKeepsTheTotal";
   private static final String SEED = "0x4f1c2a9e7b3d5f60";
 
+  /** The counterexample's file, as Counterexamples and ids and Files a run leaves title it. */
+  private static final String SAVED_AS =
+      "bank.BankAccountTest_aTransferWithAFeeKeepsTheTotal__-64373114.txt";
+
   /** What differs from run to run in an event, so is kept as the shown file has it. */
   private static final List<String> EACH_RUN = List.of("run", "started", "durationMs");
 
@@ -63,7 +67,9 @@ class RunFilesTest {
     var instance = test.newInstance();
     assertThrows(InvocationTargetException.class, () -> method.invoke(instance));
     var build = dir.resolve("build");
-    held("counterexample.txt", Files.readString(only(build.resolve("counterexamples"))));
+    var saved = only(build.resolve("counterexamples"));
+    assertEquals(SAVED_AS, saved.getFileName().toString(), "the file the pages' titles name");
+    held("counterexample.txt", Files.readString(saved));
     held("corpus-entry.txt", Files.readString(entry(dir.resolve("corpus"))));
     held("properties.json", laidOut(Files.readString(build.resolve("properties.json"))));
     var event = Files.readString(only(build.resolve("events")));

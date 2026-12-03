@@ -17,10 +17,10 @@ example, which is why the line that does it says `pin it`.
 ## The file
 
 When a property fails, the run saves its counterexample in `counterexamples/` in the build
-directory, a file named for the test:
+directory, a file [named for the test](#the-files-name):
 
 {/* capture: docs/src/data/run/counterexample.txt */}
-```text title="counterexamples/bank.BankAccountTest_aTransferWithAFeeKeepsTheTotal__.txt"
+```text title="counterexamples/bank.BankAccountTest_aTransferWithAFeeKeepsTheTotal__-64373114.txt"
 id=c8f0ad315
 seed=5700478088505024352
 choices=50/1000000 0/1000000 49/999999
@@ -35,6 +35,31 @@ choices=50/1000000 0/1000000 49/999999
 The next run tries those choices before anything else, so the bug fails at once, every run. Once
 the property passes, the file is deleted.
 [Seeds and replay](/concepts/seeds-and-replay/#a-failure-is-kept-and-replayed) has the rest.
+
+## The file's name
+
+A test's name can hold anything its language allows: spaces, `$`, `#`, letters past ASCII, even
+`/`. Kotlin and Spock name tests in plain words. Taken as it is, a name could leave the directory,
+be refused by Windows, or be another test's file on a Mac, which ignores case. So the name is made
+safe, then made unique:
+
+- **Only safe characters.** Letters `A` to `Z` and `a` to `z`, digits, `.`, `_` and `-` are kept;
+  anything else becomes `_`, one for each character. No name holds a `/` or `\`, so none can step
+  out of `counterexamples/`.
+- **Short.** At most the name's last 80 characters, the end being where the test's own name is.
+  With the rest, a file's name is at most 94 bytes, far under the 255 systems allow.
+- **Never hidden, never an option.** A name that would start with `.`, which hides a file, or `-`,
+  which a command reads as an option, starts with `_` instead.
+- **Never a Windows device.** Windows keeps `CON`, `PRN`, `AUX`, `NUL`, `COM0` to `COM9` and
+  `LPT0` to `LPT9` for devices, in any case and whatever follows the first dot, so a name that
+  begins with one of those, up to its first dot, starts with `_`.
+- **No other test's.** Last comes `-` and 8 hex digits of the SHA-256 of the test's name exactly as
+  it is. So `a b` and `a_b`, which the first rule makes alike, get files of their own, and so do
+  `Foo` and `foo` where case is ignored.
+
+`bank.BankAccountTest#aTransferWithAFeeKeepsTheTotal()` is saved as
+`bank.BankAccountTest_aTransferWithAFeeKeepsTheTotal__-64373114.txt`. The proptastic command finds
+a test's file by the same rule, which every edition keeps.
 
 ## The id
 
