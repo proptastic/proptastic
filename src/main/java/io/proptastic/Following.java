@@ -16,22 +16,25 @@ import org.jspecify.annotations.Nullable;
 final class Following {
   private Following() {}
 
+  /** What the tries reached: each outcome's count, and the smallest input that reached it. */
+  record Reached(Map<String, Integer> counts, Map<String, String> smallest) {
+    Reached() {
+      this(new LinkedHashMap<>(), new java.util.HashMap<>());
+    }
+  }
+
   /**
    * One try: the model's answer, then the code's, which must be it. Each outcome's count goes up,
    * and its smallest input is kept, as {@link #smaller} picks it.
    */
   static void oneTry(
-      Model.Running model,
-      PropertyChain.Answering answer,
-      Object[] values,
-      Map<String, Integer> counts,
-      Map<String, String> smallest)
+      Model.Running model, PropertyChain.Answering answer, Object[] values, Reached reached)
       throws Throwable {
     var input = input(values);
     var said = model.ask(values);
     var did = Json.plain(answer.answer(values));
-    counts.merge(said.outcome(), 1, Integer::sum);
-    smallest.merge(said.outcome(), input, Following::smaller);
+    reached.counts().merge(said.outcome(), 1, Integer::sum);
+    reached.smallest().merge(said.outcome(), input, Following::smaller);
     if (!Json.same(said.value(), did)) {
       throw new AssertionError(
           "does not follow %s (%s)\nmodel %s said %s, code said %s (outcome %s)"
@@ -119,18 +122,17 @@ final class Following {
    * smallest input that reached it.
    */
   static List<Map<String, Object>> outcomes(
-      Model.Running model,
-      Map<String, Integer> counts,
-      Map<String, String> smallest,
-      Map<String, String> unreachable) {
+      Model.Running model, Reached reached, Map<String, String> unreachable) {
+    var counts = reached.counts();
+    var smallest = reached.smallest();
     var out = new ArrayList<Map<String, Object>>();
     for (var outcome : model.outcomes) {
       var name = outcome.name();
       var listed =
           outcome(name, outcome.about(), counts.getOrDefault(name, 0), unreachable.get(name));
-      var reached = smallest.get(name);
-      if (reached != null) {
-        listed.put("smallest", reached);
+      var input = smallest.get(name);
+      if (input != null) {
+        listed.put("smallest", input);
       }
       out.add(listed);
     }

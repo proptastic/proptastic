@@ -138,15 +138,14 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
                     "the model %s has no outcome \"%s\": it has %s"
                         .formatted(running.name, outcome, named));
               });
-      var counts = new java.util.LinkedHashMap<String, Integer>();
-      var smallest = new java.util.HashMap<String, String>();
-      var pass =
-          passing(check, values -> Following.oneTry(running, answer, values, counts, smallest));
+      var reached = new Following.Reached();
+      var counts = reached.counts();
+      var pass = passing(check, values -> Following.oneTry(running, answer, values, reached));
       Following.floor(running, counts, unreachable);
       int passed =
           pass.counted(HowSure.Unit.TRIES)
               .with("model", Following.model(running))
-              .with("outcomes", Following.outcomes(running, counts, smallest, unreachable))
+              .with("outcomes", Following.outcomes(running, reached, unreachable))
               .write();
       System.out.println(Colour.painted(Following.claim(running, counts, unreachable, passed)));
     }
