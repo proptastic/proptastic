@@ -132,6 +132,20 @@ in `models/lean` and point a property at its program by the model's name, `lean(
 line can also name the theorems it proved, and a pass says so. [From design to code](/from-design-to-code/) builds one.
 </Aside>
 
+### What a model reads
+
+A model can be written in any language, so the values it reads and the answers it gives have one
+JSON form, the same from every edition of proptastic:
+
+- a whole number is exact at any size, so print every digit; other numbers are 64-bit floating point
+- a record is an object of its components, and an enum constant is its name
+- a value of a sealed interface is tagged with its record's name, `{"Deposit": {"amount": 5}}`, or
+  just `"Close"` for a record without components: the form Lean's derived `ToJson` writes
+- an `Optional` is its value, or `null`
+- a list is an array, in order
+- a set is an array in no particular order, and an answer that's a set is compared as one
+- a map is an object, its keys strings
+
 ## Follow it
 
 The orders are drawn with their limit near what they'd hold, so an order that exactly fills the

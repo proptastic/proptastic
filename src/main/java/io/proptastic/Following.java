@@ -3,7 +3,6 @@ package io.proptastic;
 import io.proptastic.core.Json;
 import io.proptastic.core.Show;
 import java.util.Map;
-import java.util.Objects;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
@@ -24,7 +23,7 @@ final class Following {
     var said = model.ask(values);
     var did = Json.plain(answer.answer(values));
     counts.merge(said.outcome(), 1, Integer::sum);
-    if (!Objects.equals(said.value(), did)) {
+    if (!Json.same(said.value(), did)) {
       throw new AssertionError(
           "does not follow %s (%s)\nmodel %s said %s, code said %s (outcome %s)"
               .formatted(

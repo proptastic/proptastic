@@ -1,19 +1,31 @@
 package io.proptastic.core;
 
 import java.lang.reflect.RecordComponent;
+import java.math.BigInteger;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
 
 /**
- * JSON for a model's protocol: a line read into Java's own values (objects as maps, arrays as
- * lists, whole numbers as {@code Long}, others as {@code Double}), and a value made comparable with
- * one ({@link #plain}): ints as longs, records as maps of their components, enums by name.
+ * JSON for a model's protocol (decision 33): a line read into Java's own values (objects as maps,
+ * arrays as lists, whole numbers as {@code Long}, or {@code BigInteger} past 64 bits, others as
+ * {@code Double}), and a value made comparable with one ({@link #plain}): ints as longs, records as
+ * maps of their components, a sealed interface's record tagged by its name, enums by name, sets as
+ * sets. {@link #same} compares a model's answer with the code's.
  */
 public final class Json {
+  private static final BigInteger LONG_MIN = BigInteger.valueOf(Long.MIN_VALUE);
+  private static final BigInteger LONG_MAX = BigInteger.valueOf(Long.MAX_VALUE);
+
   private final String text;
   private int at;
 
@@ -32,8 +44,45 @@ public final class Json {
     return value;
   }
 
-  /** {@code value} as a model's answer is read: what {@link #read} gives for its JSON. */
+  /**
+   * {@code value} as a model's answer is read: what {@link #read} gives for its JSON, but a set
+   * stays a set, so {@link #same} compares it as one. A sealed interface's record is a variant of a
+   * sum type, an object of one member, its name, holding its components; with none, its name.
+   */
   public static @Nullable Object plain(@Nullable Object value) {
+    return plain(value, true);
+  }
+
+  /**
+   * {@code value} as {@link #plain} gives it, but a variant is its components alone: data for a
+   * TLA+ state, which has no sum types to tag.
+   */
+  public static @Nullable Object untagged(@Nullable Object value) {
+    return plain(value, false);
+  }
+
+  /**
+   * Whether the model's answer, as {@link #read} gives it, is the code's, as {@link #plain} gives
+   * it: equal, but where the code's is a set, the model's array holds the same members in any
+   * order.
+   */
+  public static boolean same(@Nullable Object model, @Nullable Object code) {
+    if (code instanceof Set<?> members && model instanceof List<?> said) {
+      return said.stream().allMatch(one -> members.stream().anyMatch(member -> same(one, member)))
+          && members.stream().allMatch(member -> said.stream().anyMatch(one -> same(one, member)));
+    }
+    if (code instanceof List<?> items && model instanceof List<?> said) {
+      return items.size() == said.size()
+          && IntStream.range(0, items.size()).allMatch(at -> same(said.get(at), items.get(at)));
+    }
+    if (code instanceof Map<?, ?> fields && model instanceof Map<?, ?> said) {
+      return fields.keySet().equals(said.keySet())
+          && fields.keySet().stream().allMatch(key -> same(said.get(key), fields.get(key)));
+    }
+    return Objects.equals(model, code);
+  }
+
+  private static @Nullable Object plain(@Nullable Object value, boolean tagged) {
     if (value == null) {
       return null;
     }
@@ -42,19 +91,33 @@ public final class Json {
       return scalar.get();
     }
     if (value instanceof Optional<?> optional) {
-      return optional.map(Json::plain).orElse(null);
+      return optional.map(present -> plain(present, tagged)).orElse(null);
     }
     if (value instanceof Iterable<?> items) {
-      return list(items);
+      return items(items, tagged);
     }
     if (value instanceof Map<?, ?> map) {
-      return object(map);
+      var out = new LinkedHashMap<String, @Nullable Object>();
+      map.forEach((key, entry) -> out.put(String.valueOf(key), plain(entry, tagged)));
+      return out;
     }
-    return value instanceof Record record ? components(record) : value.toString();
+    if (value instanceof Record record) {
+      return tagged && variant(record) ? tag(record) : components(record, tagged);
+    }
+    return value.toString();
+  }
+
+  /** A set's members as a set, so it's compared as one; any other collection's items in order. */
+  private static Collection<@Nullable Object> items(Iterable<?> items, boolean tagged) {
+    Collection<@Nullable Object> out =
+        items instanceof Set<?> ? new LinkedHashSet<>() : new ArrayList<>();
+    items.forEach(item -> out.add(plain(item, tagged)));
+    return out;
   }
 
   /**
-   * A string or boolean as it is, a whole number as a {@code long}, another as a {@code double}.
+   * A string or boolean as it is, a whole number as a {@code long}, or a {@code BigInteger} past 64
+   * bits, another as a {@code double}.
    */
   private static Optional<Object> scalar(Object value) {
     if (value instanceof String || value instanceof Boolean) {
@@ -66,31 +129,44 @@ public final class Json {
         || value instanceof Byte) {
       return Optional.of(((Number) value).longValue());
     }
+    if (value instanceof BigInteger whole) {
+      return Optional.of(whole(whole));
+    }
     if (value instanceof Number number) {
       return Optional.of(number.doubleValue());
     }
     return value instanceof Enum<?> constant ? Optional.of(constant.name()) : Optional.empty();
   }
 
-  private static List<@Nullable Object> list(Iterable<?> items) {
-    var out = new ArrayList<@Nullable Object>();
-    items.forEach(item -> out.add(plain(item)));
-    return out;
+  /** A whole number as one type: a {@code long} where it fits, so 5 is 5 however it came. */
+  private static Object whole(BigInteger whole) {
+    boolean fits = whole.compareTo(LONG_MIN) >= 0 && whole.compareTo(LONG_MAX) <= 0;
+    return fits ? (Object) whole.longValueExact() : whole;
   }
 
-  private static Map<String, @Nullable Object> object(Map<?, ?> map) {
+  /** Whether {@code record} is a variant of a sum type: it implements a sealed interface. */
+  private static boolean variant(Record record) {
+    return Arrays.stream(record.getClass().getInterfaces()).anyMatch(Class::isSealed);
+  }
+
+  /** {@code {"Deposit": {"amount": 5}}}, or {@code "Empty"} for a variant without components. */
+  private static Object tag(Record record) {
+    var name = record.getClass().getSimpleName();
+    if (record.getClass().getRecordComponents().length == 0) {
+      return name;
+    }
     var out = new LinkedHashMap<String, @Nullable Object>();
-    map.forEach((key, entry) -> out.put(String.valueOf(key), plain(entry)));
+    out.put(name, components(record, true));
     return out;
   }
 
-  private static Map<String, @Nullable Object> components(Record record) {
+  private static Map<String, @Nullable Object> components(Record record, boolean tagged) {
     var out = new LinkedHashMap<String, @Nullable Object>();
     for (RecordComponent component : record.getClass().getRecordComponents()) {
       try {
         var accessor = component.getAccessor();
         accessor.setAccessible(true);
-        out.put(component.getName(), plain(accessor.invoke(record)));
+        out.put(component.getName(), plain(accessor.invoke(record), tagged));
       } catch (ReflectiveOperationException e) {
         throw new IllegalStateException("couldn't read " + component.getName(), e);
       }
@@ -189,7 +265,7 @@ public final class Json {
     if (digits.isEmpty()) {
       throw wrong("a value");
     }
-    return digits.matches("-?\\d+") ? (Object) Long.parseLong(digits) : Double.parseDouble(digits);
+    return digits.matches("-?\\d+") ? whole(new BigInteger(digits)) : Double.parseDouble(digits);
   }
 
   private @Nullable Object word(String word, @Nullable Object value) {
