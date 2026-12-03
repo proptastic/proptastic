@@ -303,6 +303,8 @@ val docsTest by tasks.registering(Test::class) {
     systemProperty("docs.models", file("models").path)
     // A capture is a file a real run wrote, named from the repository's root.
     systemProperty("docs.root", projectDir.path)
+    // The contract, whose provisional words the domains catalogue marks.
+    inputs.file("contract/v1.json").withPathSensitivity(PathSensitivity.RELATIVE)
     // The version the samples, the README and versions.ts must agree on (VersionsTest).
     systemProperty("proptastic.version", project.version.toString())
     // Failures stack at 80 columns, as narrow as a page's code column allows, so fewer wrap.
