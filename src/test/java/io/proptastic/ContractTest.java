@@ -67,9 +67,14 @@ class ContractTest {
   private static final JsonNode COUNTEREXAMPLES = CONTRACT.get("counterexamples");
   private static final Set<String> KINDS = Set.of("language", "output", "pending");
   private static final Set<String> STATUSES = Set.of("kept", "pending", "planned");
+
+  /** The methods every enum has, the language's, not words: {@code values} and {@code valueOf}. */
+  private static final Set<String> ENUMS = Set.of("values", "valueOf");
+
   private static final Set<String> WORD_STATUSES = Set.of("planned", "provisional");
   private static final Pattern ITEM = Pattern.compile("(?<kind>word|type|package):(?<name>.+)");
-  private static final List<String> PACKAGES = List.of("io.proptastic", "io.proptastic.bounds");
+  private static final List<String> PACKAGES =
+      List.of("io.proptastic", "io.proptastic.bounds", "io.proptastic.serials");
   private static final Pattern OPTION = Pattern.compile("--[a-z]+(?<word>-[a-z]+)*");
   private static final Set<String> OPTION_KINDS = Set.of("flag", "value", "repeated");
   private static final Set<String> WHO_ELSE = Set.of("library", "mutastic");
@@ -261,6 +266,19 @@ class ContractTest {
     assertThat(DateDomain.LATEST).isEqualTo(to);
     assertThat(DateDomain.EDGE_SHARE).isEqualTo(calendar.get("edgeShare").asDouble());
     assertThat(DateDomain.MOST_DAYS).isEqualTo(100_000);
+  }
+
+  @Test
+  void eachGoldenSerialIsJavasSerial() {
+    var golden = CONTRACT.get("calendar").get("serials").get("golden");
+    for (var system : golden.propertyNames()) {
+      for (var pair : golden.get(system).values()) {
+        var at = java.time.LocalDateTime.parse(text(pair.get("at")));
+        assertThat(Serials.of(at, io.proptastic.serials.Serial.valueOf(system)))
+            .as("%s's serial of %s", system, at)
+            .isEqualTo(pair.get("serial").asDouble());
+      }
+    }
   }
 
   /** The contract's words marked planned: decided, and in no edition yet (decision 78). */
@@ -560,6 +578,7 @@ class ContractTest {
             && !method.isSynthetic()
             && !method.isBridge()
             && !components.contains(method.getName())
+            && !(type.isEnum() && ENUMS.contains(method.getName()))
             && !isObjectMethod(method)) {
           names.add(method.getName());
         }

@@ -49,6 +49,7 @@ const editions = Object.entries(contract.editions);
                 <td>
                   <span set:html={inline(word.concept)} />
                   {word.status ? <em> ({word.status})</em> : ''}
+                  {word.module ? <em> (the {word.module} module)</em> : ''}
                 </td>
               </tr>
             ))}

@@ -144,6 +144,16 @@
               "params": [],
               "returns": "",
               "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "inSerials",
+              "anchor": "inserials",
+              "signature": "Domain<Double> inSerials(Serial system)",
+              "doc": "The dates drawn as serial numbers in `system`, the spreadsheet's `double`s: `dates().inSerials(Serial.EXCEL_1900)`. Each is a date's serial, but also, about as often as one\n calendar edge, a serial no real date gives, such as Excel 1900's 0 and fictitious 60, where the\n range reaches them (decision 85). An unsaid lower end starts at the system's first day.",
+              "params": [],
+              "returns": "",
+              "throws": []
             }
           ]
         },
@@ -212,6 +222,16 @@
               "anchor": "inzones",
               "signature": "Domain<ZonedDateTime> inZones(Domain<? extends ZoneId> zones)",
               "doc": "Each date-time placed in a zone drawn from `zones`, after it: `.inZones(offsets())`. A wall time the zone skips moves later by the gap; one it repeats takes\n the earlier offset. Provisional (decision 83).",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "inSerials",
+              "anchor": "inserials",
+              "signature": "Domain<Double> inSerials(Serial system)",
+              "doc": "The date-times drawn as serial numbers in `system`, a day and its fraction: `dateTimes().inSerials(Serial.OLE_AUTOMATION)`. As [`DateDomain#inSerials`](../datedomain/#inserials), with times\n whose fractions are edges too: 0, 0.5, a millisecond, and under half a millisecond before 1.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2557,6 +2577,53 @@
               "anchor": "lessthan",
               "signature": "static Bound lessThan(int n)",
               "doc": "Fewer than `n`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "io.proptastic.serials",
+      "doc": "The `serials` module (decision 85): dates as spreadsheet serial numbers, for code that\n reads, writes or converts spreadsheet cells, `dates().inSerials(Serial.EXCEL_1900)`.",
+      "types": [
+        {
+          "name": "Serial",
+          "slug": "serial",
+          "kind": "enum",
+          "signature": "enum Serial",
+          "summary": "A system of spreadsheet serial dates, a date and time as a number of days, for `dates().inSerials(Serial.EXCEL_1900)` (decision 85).",
+          "doc": "A system of spreadsheet serial dates, a date and time as a number of days, for `dates().inSerials(Serial.EXCEL_1900)` (decision 85).",
+          "params": [],
+          "members": [
+            {
+              "kind": "enum constant",
+              "name": "EXCEL_1900",
+              "anchor": "excel_1900",
+              "signature": "EXCEL_1900",
+              "doc": "Excel's default: serial 1 is 1 January 1900, and serial 60 is 29 February 1900, a day that\n never was, kept from Lotus 1-2-3; from 1 March 1900, serial 61, a serial is the days since 30\n December 1899. Nothing before 1900.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "enum constant",
+              "name": "EXCEL_1904",
+              "anchor": "excel_1904",
+              "signature": "EXCEL_1904",
+              "doc": "Excel's other system, once the Mac's default: serial 0 is 1 January 1904, 1,462 below 1900's.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "enum constant",
+              "name": "OLE_AUTOMATION",
+              "anchor": "ole_automation",
+              "signature": "OLE_AUTOMATION",
+              "doc": "OLE Automation's, as .NET's `DateTime.ToOADate` writes it: the days since midnight, 30\n December 1899, from 1 January 100; a negative value's fraction counts forward from its day, so\n -1.25 is 06:00 on 29 December 1899.",
               "params": [],
               "returns": "",
               "throws": []

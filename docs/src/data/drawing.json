@@ -329,5 +329,19 @@
       "label" : "the max UUID",
       "value" : "9.9%"
     } ]
+  }, {
+    "code" : "dates().inSerials(Serial.EXCEL_1900)",
+    "draws" : "a date as its serial in Excel's 1900 system, a `double`, and serials no date gives",
+    "shrinks" : "36892.0, Monday 2001-01-01's serial",
+    "measured" : [ {
+      "label" : "the fictitious 60, 29 February 1900",
+      "value" : "0.5%"
+    }, {
+      "label" : "0, the day before serial 1",
+      "value" : "0.4%"
+    }, {
+      "label" : "before 61, 1 March 1900",
+      "value" : "2.9%"
+    } ]
   } ]
 }

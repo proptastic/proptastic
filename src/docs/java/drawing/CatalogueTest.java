@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.proptastic.Domain;
 import io.proptastic.core.Settings;
+import io.proptastic.serials.Serial;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
@@ -100,7 +101,8 @@ class CatalogueTest {
         shortsByType(),
         charactersByType(),
         decimalsToCents(),
-        uuidsAny());
+        uuidsAny(),
+        datesInExcelSerials());
   }
 
   private static Entry integersAnyInt() {
@@ -427,6 +429,18 @@ class CatalogueTest {
                 "the max UUID",
                 (UUID id) ->
                     id.getMostSignificantBits() == -1 && id.getLeastSignificantBits() == -1)));
+  }
+
+  private static Entry datesInExcelSerials() {
+    return new Entry(
+        "dates().inSerials(Serial.EXCEL_1900)",
+        "a date as its serial in Excel's 1900 system, a `double`, and serials no date gives",
+        "36892.0, Monday 2001-01-01's serial",
+        dates().inSerials(Serial.EXCEL_1900),
+        List.<Measure<?>>of(
+            share("the fictitious 60, 29 February 1900", (Double serial) -> serial == 60),
+            share("0, the day before serial 1", (Double serial) -> serial == 0),
+            share("before 61, 1 March 1900", (Double serial) -> serial < 61)));
   }
 
   private static boolean firstOrLastWeekday(LocalDate day) {
