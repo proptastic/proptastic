@@ -169,7 +169,7 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
   ! or say why it's fine: .allow("filter", "…")
 ```
 
-So does a run that discards more than 3 in 4 tries with `assume(…)`, and one where more than 1 in 4
+So does a run that discards more than 3 in 4 tries with [`assume(…)`](#skip-a-try-with-assume), and one where more than 1 in 4
 draws take over 10,000 choices (`large`): a domain drawing more than the check needs. Drawing that
 takes over a second only warns (`slow`), as a busy machine draws slowly too. Where a check is fine
 for a property, say why, and it isn't made:
@@ -181,6 +181,80 @@ void aRoundLotByFilterIsAWholeNumberOfHundreds() {
   forAll(roundLotsByFilter())
       .allow("filter", "this page shows the filter's cost")
       .check(lot -> assertEquals(0, lot % 100));
+}
+```
+
+## Skip a try with assume
+
+Some checks only make sense when the drawn values fit together. Clamping a value into a range only
+means something when the range's low end isn't above its high end, and that's a rule about two
+values at once, which no one domain can say. `assume(…)` says it inside the check: when its
+condition doesn't hold, the try is skipped, neither passed nor failed, and the run draws another
+in its place.
+
+{/* snippet: assume-a-range */}
+```java title="AssumeTest.java"
+@Test
+void clampingKeepsAValueInItsRange() {
+  forAll(integers(), integers(), integers())
+      .check(
+          (value, low, high) -> {
+            assume(low <= high);
+            int clamped = clamp(value, low, high);
+            assertTrue(low <= clamped && clamped <= high);
+          });
+}
+```
+
+Reach for it last. For a rule about one value, build a domain that only draws what you want:
+`integers().atLeast(1)` rather than `assume(n > 0)`, as it never wastes a try and shrinks within
+the rule. For a rule about one value that's hard to build, `.filter(…)` on that domain keeps the
+rule beside the values it's about. `assume(…)` is for what's left: a condition across several
+drawn values, or one the check only learns partway through.
+
+A skipped try is a try that checked nothing. Here the run passes, so few enough were skipped. Ask for something rarer, and most tries are thrown away; once more than 3 in 4
+of the first 100 are, the run fails the [filter health check](/concepts/health-checks/#filter)
+instead of passing on the few that got through:
+
+{/* snippet: assume-too-much */}
+```java title="AssumeTest.java"
+@Test
+void clampingIntoOneValueGivesThatValue() {
+  forAll(integers(), integers(), integers())
+      .check(
+          (value, low, high) -> {
+            assume(low.equals(high));
+            assertEquals(low, clamp(value, low, high));
+          });
+}
+```
+
+{/* throws: drawing.AssumeTest#clampingIntoOneValueGivesThatValue */}
+```text
+clampingIntoOneValueGivesThatValue failed a health check (seed 0x5eed)
+  filter: 99 of the first 100 tries were discarded, over 3 in 4
+   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'AssumeTest.clampingIntoOneValueGivesThatValue'
+  ! build values that meet the filter, in place of discarding the rest
+  ! or say why it's fine: .allow("filter", "…")
+```
+
+Draw what the check needs instead: here, one bound, passed as both ends.
+
+JUnit's own `assumeTrue(…)` works the same inside a check: proptastic skips the try, rather than
+skipping the whole test as JUnit would, so a property written with JUnit's assumptions runs as you'd
+expect:
+
+{/* snippet: assume-junit */}
+```java title="AssumeTest.java"
+@Test
+void clampingKeepsAValueInItsRangeWithJUnit() {
+  forAll(integers(), integers(), integers())
+      .check(
+          (value, low, high) -> {
+            assumeTrue(low <= high);
+            int clamped = clamp(value, low, high);
+            assertTrue(low <= clamped && clamped <= high);
+          });
 }
 ```
 

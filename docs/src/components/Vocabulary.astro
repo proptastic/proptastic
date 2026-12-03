@@ -18,6 +18,10 @@ if (unplaced.length > 0) {
   throw new Error(`the contract has words this page doesn't place: ${unplaced.map((w) => w.word)}`);
 }
 const editions = Object.entries(contract.editions);
+/** Where a word is shown at work, for words whose concept alone doesn't say how to use them. */
+const SHOWN: Record<string, string> = {
+  assume: '/guides/domains/#skip-a-try-with-assume',
+};
 ---
 
 {
@@ -48,6 +52,7 @@ const editions = Object.entries(contract.editions);
                 ))}
                 <td>
                   <span set:html={inline(word.concept)} />
+                  {SHOWN[word.word] ? <> (<a href={SHOWN[word.word]}>how to use it</a>)</> : ''}
                   {word.status ? <em> ({word.status})</em> : ''}
                   {word.module ? <em> (the {word.module} module)</em> : ''}
                 </td>

@@ -209,7 +209,7 @@ compiler checks.
 
 ## Preconditions on a step's arguments
 
-`.when` sees the state. A precondition on a step's own arguments is an `assume(…)` at the start of
+`.when` sees the state. A precondition on a step's own arguments is an [`assume(…)`](/guides/domains/#skip-a-try-with-assume) at the start of
 its body: the step is skipped when it doesn't hold, as one whose `.when` doesn't, and the run goes
 on. Call it before the step changes anything.
 
