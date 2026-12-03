@@ -264,7 +264,7 @@
         },
         "rerun": {
           "type": ["string", "null"],
-          "description": "The `rerun:` line, or `null` where proptastic doesn't know the host's command, or the chain fixes the seed."
+          "description": "The `rerun:` line: the CLI's, `proptastic run --only='<id>' --seed=0x…`, when `PROPTASTIC_COMMANDS=proptastic` (decision 62), else the host's own; `null` where proptastic doesn't know the host's command, or the chain fixes the seed."
         },
         "assertion": {
           "type": ["string", "null"],
