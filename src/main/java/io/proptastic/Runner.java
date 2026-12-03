@@ -907,19 +907,12 @@ final class Runner {
 
     /** Every try, until one fails, which throws, or the limit or the budget is reached. */
     void run(Store store, Optional<Corpus> corpus, long seed) {
-      while (tried <= limit && !everyRan()) {
-        if (outOfTime()) {
-          return;
-        }
+      while (tried <= limit && !everyRan() && !outOfTime()) {
         var labels = new LinkedHashMap<String, Boolean>();
         var scores = new LinkedHashMap<String, Double>();
         var attempt = next(labels, scores);
         counted(attempt, seed);
-        if (!attempt.discarded() && attempt.by() == null) {
-          targeting.scored(scores, attempt.drawn());
-        }
         if (DUPLICATE.equals(attempt.by())) {
-          // a random input a corpus entry already ran: not run again, not counted
           if (tooManyDuplicates()) {
             return;
           }
@@ -929,12 +922,18 @@ final class Runner {
           discard(attempt);
           continue;
         }
-        labels.forEach((label, held) -> counts.merge(label, held ? 1 : 0, Integer::sum));
+        ran(attempt, labels, scores);
         if (attempt.failed()) {
           failed(store, corpus, attempt, seed);
         }
         tried++;
       }
+    }
+
+    /** A try that ran: its labels counted, its scores kept if they're the best so far. */
+    private void ran(Attempt attempt, Map<String, Boolean> labels, Map<String, Double> scores) {
+      labels.forEach((label, held) -> counts.merge(label, held ? 1 : 0, Integer::sum));
+      targeting.scored(scores, attempt.drawn());
     }
 
     /** Whether every value of a small domain has run, the entries before them. */
@@ -947,6 +946,10 @@ final class Runner {
       return ranOut;
     }
 
+    /**
+     * Counts a random input a corpus entry already ran, which isn't run again or counted, and
+     * whether there have been too many.
+     */
     private boolean tooManyDuplicates() {
       return ++duplicates > limit * DISCARDS_PER_TRY;
     }
@@ -981,23 +984,7 @@ final class Runner {
       java.util.Arrays.fill(drawing, 0);
       DRAWING.set(drawing);
       try {
-        if (next < entries.size()) {
-          var entry = entries.get(next++);
-          by = "corpus:" + entry.hash();
-          replayed.add(entry.choices());
-          fromCorpus++;
-          return run.attempt(Choices.replay(entry.choices()), null);
-        }
-        if (every != null) {
-          by = "every";
-          return run.attempt(Choices.replay(every.get(ofEvery++)), replayed);
-        }
-        if (targeting.started() && tried > limit / 4) {
-          by = "targeted";
-          return run.attempt(Choices.replay(targeting.next()), replayed);
-        }
-        by = "random";
-        return run.attempt(Choices.random(random.split()), replayed);
+        return drawn();
       } finally {
         LABELS.remove();
         TARGETS.remove();
@@ -1006,8 +993,33 @@ final class Runner {
       }
     }
 
+    /**
+     * The try itself: a corpus entry while there are any, then each value of a small domain, or a
+     * targeted change of the best-scoring try, or a random input.
+     */
+    private Attempt drawn() {
+      if (next < entries.size()) {
+        var entry = entries.get(next++);
+        by = "corpus:" + entry.hash();
+        replayed.add(entry.choices());
+        fromCorpus++;
+        return run.attempt(Choices.replay(entry.choices()), null);
+      }
+      if (every != null) {
+        by = "every";
+        return run.attempt(Choices.replay(every.get(ofEvery++)), replayed);
+      }
+      if (targeting.started() && tried > limit / 4) {
+        by = "targeted";
+        return run.attempt(Choices.replay(targeting.next()), replayed);
+      }
+      by = "random";
+      return run.attempt(Choices.random(random.split()), replayed);
+    }
+
+    /** Whether the try that's running is a corpus entry's. */
     private boolean entry() {
-      return !by.equals("random");
+      return by.startsWith("corpus:");
     }
 
     private void discard(Attempt attempt) {

@@ -271,20 +271,17 @@ expected: <true> but was: <false>
 deliveryIsFreeForEveryBasket failed after 81 tries (seed 0x5)
   shrunk counterexample:
     basket = [
-        427,
-        469,
-        936,
-        1000,
-        1000,
-        162,
-        222,
         1000,
         1000,
         1000,
         1000,
-        820,
         1000,
-        964,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
         1000,
         1000,
         1000,
@@ -292,20 +289,17 @@ deliveryIsFreeForEveryBasket failed after 81 tries (seed 0x5)
   pin it:
     .example(
         List.of(
-            427,
-            469,
-            936,
-            1000,
-            1000,
-            162,
-            222,
             1000,
             1000,
             1000,
             1000,
-            820,
             1000,
-            964,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
             1000,
             1000,
             1000,
@@ -314,8 +308,8 @@ deliveryIsFreeForEveryBasket failed after 81 tries (seed 0x5)
     PROPTASTIC_SEED=0x5 ./gradlew test --tests 'TargetTest.deliveryIsFreeForEveryBasket'
 ```
 
-A basket is about 7 items of up to 1,000 cents, so random tries alone reached 15,000 cents from none
-of 40 seeds. Scored by its total, a run reaches it from some seeds, as this one did, and a property
+It shrinks to fifteen items of 1,000 cents, the fewest that reach the cap. A basket is about 7 items
+of up to 1,000 cents, so random tries alone reached 15,000 cents from none of 40 seeds. Scored by its total, a run reaches it from some seeds, as this one did, and a property
 run in CI on a new seed each time climbs from a new start each time. Several scores can be
 climbed at once, each with a label: `target(weight, "weight")`.
 
