@@ -61,6 +61,7 @@ export default defineConfig({
             'a-bank-account',
             'stateful-testing',
             'concurrency',
+            'races-in-plain-code',
             'follow-a-model',
             'from-design-to-code',
             'from-code-to-design',

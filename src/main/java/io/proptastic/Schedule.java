@@ -4,9 +4,7 @@ import io.proptastic.core.Interleaving;
 import io.proptastic.core.Show;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
@@ -37,12 +35,12 @@ final class Schedule<S> {
   private final Waits[] waits;
   private final List<Interleaving.Event> events = new ArrayList<>();
   private final List<Call> calls = new ArrayList<>();
-  private final Set<ScheduledLock> locks = new LinkedHashSet<>();
   private final List<Thread> workers = new ArrayList<>();
   private int running = -1;
   private int clock;
   private long moves;
   private boolean over;
+  private String pausedAt = "";
   private @Nullable Ended ended;
 
   /** Says which of the threads able to run goes on, at each point. */
@@ -56,8 +54,53 @@ final class Schedule<S> {
 
   /** Where each thread is: running or able to, waiting for a lock, or done. */
   private static final class Waits {
-    @Nullable ScheduledLock lock;
+    @Nullable Object lock;
+    @Nullable Object condition;
+
+    /** The lock or monitor a thread waiting on a condition takes again once signalled. */
+    @Nullable Object retakes;
+
+    /** Whether its wait has a timeout: it wakes when no thread could run, as the time runs out. */
+    boolean timed;
+
     boolean done;
+  }
+
+  /** How a condition's lock is let go entirely, and taken again as many times as it was held. */
+  record Reentry(java.util.function.IntConsumer letAll, java.util.function.IntConsumer takeAll) {}
+
+  /** Who holds a lock or monitor, and how many times over. */
+  private static final class Holding {
+    final int thread;
+    int count;
+
+    Holding(int thread) {
+      this.thread = thread;
+    }
+  }
+
+  private final java.util.IdentityHashMap<Object, Holding> holdings =
+      new java.util.IdentityHashMap<>();
+  private final java.util.IdentityHashMap<Object, String> names = new java.util.IdentityHashMap<>();
+  private final java.util.Map<String, Integer> counted = new java.util.HashMap<>();
+  private final List<Object> met = new ArrayList<>();
+
+  /**
+   * {@code kind} named for a reader, the same in every run: a lock(…)'s quoted name as it is, else
+   * {@code monitor of Counter #1}, numbered in the order this schedule first met it.
+   */
+  String named(Object key, String kind) {
+    return names.computeIfAbsent(
+        key,
+        unnamed -> {
+          met.add(unnamed);
+          if (kind.startsWith("\"")) {
+            return kind;
+          }
+          int seen = counted.merge(kind, 1, Integer::sum);
+          // a field names its monitor well enough alone, until a second object is met there
+          return kind.contains(".") && seen == 1 ? kind : kind + " #" + seen;
+        });
   }
 
   /**
@@ -210,43 +253,179 @@ final class Schedule<S> {
 
     /** A point: the picker says which thread goes on, perhaps this one. */
     void point() {
-      synchronized (monitor) {
-        decide(thread);
-      }
+      point("");
     }
 
     /** Takes {@code lock}, waiting while another thread holds it. */
     void take(ScheduledLock lock) {
-      point();
-      synchronized (monitor) {
-        locks.add(lock);
-        while (lock.isLocked() && !lock.isHeldByCurrentThread()) {
-          events.add(Interleaving.Event.detail(thread, "waits for " + lock.shown()));
-          waits[thread].lock = lock;
-          decide(-1);
-        }
-        lock.takeNow();
-        events.add(Interleaving.Event.detail(thread, "locks " + lock.shown()));
-      }
+      acquire(lock, named(lock, lock.shown()), lock::takeNow);
     }
 
     /** Lets {@code lock} go: a thread waiting for it can run again. */
     void release(ScheduledLock lock) {
+      let(lock, named(lock, lock.shown()), lock::releaseNow);
+    }
+
+    /** A point before {@code where}, which a preemption here names: {@code reads Counter.count}. */
+    void point(String where) {
       synchronized (monitor) {
-        lock.releaseNow();
-        if (over) {
-          // let go as an abandoned thread unwinds: not part of the schedule
+        pausedAt = where;
+        decide(thread);
+      }
+    }
+
+    /**
+     * Takes {@code key}, a lock or a monitor named {@code shown}, waiting while another thread
+     * holds it; then {@code take} takes it for real, which can't block, as no other thread runs.
+     */
+    void acquire(Object key, String shown, Runnable take) {
+      point("takes " + shown);
+      synchronized (monitor) {
+        while (heldByAnother(key)) {
+          events.add(Interleaving.Event.detail(thread, "waits for " + shown));
+          waits[thread].lock = key;
+          decide(-1);
+        }
+        holdings.computeIfAbsent(key, unheld -> new Holding(thread)).count++;
+        take.run();
+        events.add(Interleaving.Event.detail(thread, "locks " + shown));
+      }
+    }
+
+    /** Lets {@code key} go, once: when it's free, a thread waiting for it can run again. */
+    void let(Object key, String shown, Runnable let) {
+      synchronized (monitor) {
+        var held = holdings.get(key);
+        if (over && (held == null || held.thread != thread)) {
+          // an abandoned thread unwinding, its lock let go while it waited: nothing to let go
           return;
         }
-        events.add(Interleaving.Event.detail(thread, "unlocks " + lock.shown()));
-        if (!lock.isLocked()) {
+        let.run();
+        var holding = holdings.get(key);
+        if (holding != null && --holding.count == 0) {
+          holdings.remove(key);
           for (var wait : waits) {
-            if (wait.lock == lock) {
+            if (same(wait.lock, key)) {
               wait.lock = null;
             }
           }
         }
+        if (!over) {
+          events.add(Interleaving.Event.detail(thread, "unlocks " + shown));
+        }
       }
+    }
+
+    /**
+     * Waits on {@code condition} of {@code key}: lets the lock go entirely, as await does, waits
+     * for a signal, then takes it again as many times as it held it.
+     */
+    void await(Object condition, Object key, String shown, Reentry reentry) {
+      int held;
+      synchronized (monitor) {
+        var holding = holdings.remove(key);
+        held = holding == null ? 0 : holding.count;
+        reentry.letAll().accept(held);
+        freed(key);
+        events.add(Interleaving.Event.detail(thread, "awaits a signal on " + shown));
+        waits[thread].condition = condition;
+        waits[thread].retakes = key;
+        decide(-1);
+        while (heldByAnother(key)) {
+          events.add(Interleaving.Event.detail(thread, "waits for " + shown));
+          waits[thread].lock = key;
+          decide(-1);
+        }
+        holdings.computeIfAbsent(key, unheld -> new Holding(thread)).count = held;
+        waits[thread].retakes = null;
+        reentry.takeAll().accept(held);
+        events.add(Interleaving.Event.detail(thread, "locks " + shown + " again"));
+      }
+    }
+
+    /** Signals {@code condition}: the first waiting thread, or all, can go on once it's free. */
+    void signal(Object condition, boolean all) {
+      synchronized (monitor) {
+        for (var wait : waits) {
+          if (same(wait.condition, condition)) {
+            woken(wait);
+            if (!all) {
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    /**
+     * Before {@code monitor.wait()} on {@code key}: lets it go in the schedule and hands the turn
+     * on, without blocking, as the caller then waits on the monitor for real, which lets it go for
+     * real. Returns how many times it was held, for {@link #retake}.
+     */
+    int letForWait(Object key, String shown, boolean timed) {
+      synchronized (monitor) {
+        var holding = holdings.remove(key);
+        freed(key);
+        events.add(Interleaving.Event.detail(thread, "waits on " + shown));
+        waits[thread].condition = key;
+        waits[thread].retakes = key;
+        waits[thread].timed = timed;
+        handOff();
+        return holding == null ? 0 : holding.count;
+      }
+    }
+
+    /** Whether this thread, waiting on a monitor, has been signalled and given the turn. */
+    boolean waited() {
+      synchronized (monitor) {
+        if (over) {
+          throw new Abandoned();
+        }
+        return running == thread && waits[thread].condition == null && waits[thread].lock == null;
+      }
+    }
+
+    /** After a monitor's wait: holds {@code key} again, as many times as before. */
+    void retake(Object key, String shown, int held) {
+      synchronized (monitor) {
+        holdings.computeIfAbsent(key, unheld -> new Holding(thread)).count = held;
+        waits[thread].retakes = null;
+        events.add(Interleaving.Event.detail(thread, "locks " + shown + " again"));
+      }
+    }
+
+    /** {@code key}'s name in this schedule: see {@link Schedule#named}. */
+    String named(Object key, String kind) {
+      synchronized (monitor) {
+        return Schedule.this.named(key, kind);
+      }
+    }
+
+    /**
+     * A waiter signalled: it waits no more for the signal, but for its lock or monitor while
+     * another thread holds it, so it's never given the turn before it can take it.
+     */
+    private void woken(Waits wait) {
+      wait.condition = null;
+      wait.timed = false;
+      var key = wait.retakes;
+      if (key != null && holdings.containsKey(key)) {
+        wait.lock = key;
+      }
+    }
+
+    /** {@code key} is free: the threads waiting for it can run again. */
+    private void freed(Object key) {
+      for (var wait : waits) {
+        if (same(wait.lock, key)) {
+          wait.lock = null;
+        }
+      }
+    }
+
+    private boolean heldByAnother(Object key) {
+      var holding = holdings.get(key);
+      return holding != null && holding.thread != thread;
     }
 
     /** Waits, holding the monitor, until it's this thread's turn. */
@@ -275,17 +454,63 @@ final class Schedule<S> {
       throw new Abandoned();
     }
     moves++;
-    var options = options(from);
+    var options = optionsOrTimeout(from);
     var worker = current();
     if (options.isEmpty()) {
       end(allDone() ? null : new Ended(deadlock(), "deadlock", null));
     } else {
       running = options.get(picker.pick(options.size(), from >= 0));
+      if (from >= 0 && running != from && !pausedAt.isEmpty()) {
+        events.add(Interleaving.Event.detail(from, "paused before it " + pausedAt));
+      }
+      pausedAt = "";
       monitor.notifyAll();
     }
     if (worker != null && !waits[worker.thread].done) {
       worker.turn();
     }
+  }
+
+  /**
+   * Holding the monitor: picks the thread to go on as {@link #decide} does, for one that leaves the
+   * turn without waiting for it here, as a thread about to wait on a monitor for real does.
+   */
+  private void handOff() {
+    if (over) {
+      throw new Abandoned();
+    }
+    moves++;
+    var options = optionsOrTimeout(-1);
+    if (options.isEmpty()) {
+      end(allDone() ? null : new Ended(deadlock(), "deadlock", null));
+    } else {
+      running = options.get(picker.pick(options.size(), false));
+      pausedAt = "";
+    }
+    monitor.notifyAll();
+  }
+
+  /** The threads that could go on, after a timed wait times out if none could. */
+  private List<Integer> optionsOrTimeout(int from) {
+    var options = options(from);
+    return options.isEmpty() && timedOut() ? options(from) : options;
+  }
+
+  /**
+   * When no thread can go on: the first waiting with a timeout times out, as its time would run out
+   * with no other thread to wake it; whether one did.
+   */
+  private boolean timedOut() {
+    for (int thread = 0; thread < waits.length; thread++) {
+      var wait = waits[thread];
+      if (wait.condition != null && wait.timed) {
+        wait.condition = null;
+        wait.timed = false;
+        events.add(Interleaving.Event.detail(thread, "times out waiting"));
+        return true;
+      }
+    }
+    return false;
   }
 
   /** The threads that could go on: {@code from} first, when it's running and could. */
@@ -295,11 +520,34 @@ final class Schedule<S> {
       options.add(from);
     }
     for (int thread = 0; thread < waits.length; thread++) {
-      if (thread != from && !waits[thread].done && waits[thread].lock == null) {
+      if (thread != from
+          && !waits[thread].done
+          && waits[thread].lock == null
+          && waits[thread].condition == null
+          && !mustRetake(thread)) {
         options.add(thread);
       }
     }
     return options;
+  }
+
+  /**
+   * Whether {@code thread}, signalled after a wait, can't yet take back the lock or monitor it
+   * waited on, as another thread holds it: given the turn, it couldn't go on.
+   */
+  private boolean mustRetake(int thread) {
+    var key = waits[thread].retakes;
+    if (key == null) {
+      return false;
+    }
+    var holding = holdings.get(key);
+    return holding != null && holding.thread != thread;
+  }
+
+  // a lock or a monitor is itself, not whatever equals it
+  @SuppressWarnings("ReferenceEquality")
+  private static boolean same(@Nullable Object held, Object key) {
+    return held == key;
   }
 
   private boolean allDone() {
@@ -330,7 +578,12 @@ final class Schedule<S> {
       var lock = waits[thread].lock;
       if (lock != null) {
         stuck.add(
-            "thread %d holds %s, waits for %s".formatted(thread + 1, held(thread), lock.shown()));
+            "thread %d holds %s, waits for %s"
+                .formatted(thread + 1, held(thread), names.getOrDefault(lock, "a lock")));
+      } else if (waits[thread].condition != null) {
+        stuck.add(
+            "thread %d holds %s, awaits a signal no thread will give"
+                .formatted(thread + 1, held(thread)));
       }
     }
     return "deadlock: " + String.join("; ", stuck);
@@ -338,9 +591,9 @@ final class Schedule<S> {
 
   private String held(int thread) {
     var named =
-        locks.stream()
-            .filter(lock -> workers.get(thread).equals(lock.owner()))
-            .map(ScheduledLock::shown)
+        met.stream()
+            .filter(key -> holdings.containsKey(key) && holdings.get(key).thread == thread)
+            .map(key -> names.getOrDefault(key, "a lock"))
             .collect(Collectors.joining(" and "));
     return named.isEmpty() ? "nothing" : named;
   }

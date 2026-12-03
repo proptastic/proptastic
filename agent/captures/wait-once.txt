@@ -1,0 +1,29 @@
+deadlock: thread 2 holds nothing, awaits a signal no thread will give
+
+aWaitCheckedOnceInsteadOfInALoopIsFound failed after 1 try (seed 0x1)
+  shrunk steps:
+    thread 1                                 thread 2
+                                             1. relay("a")
+                                                  locks monitor of Mailbox #1
+                                                  unlocks monitor of Mailbox #1
+                                                  paused before it takes monitor of Mailbox #1
+    1. relay("a")
+         locks monitor of Mailbox #1
+         waits on monitor of Mailbox #1
+                                                  locks monitor of Mailbox #1
+                                                  unlocks monitor of Mailbox #1
+                                                → "a"
+                                             2. relay("a")
+                                                  locks monitor of Mailbox #1
+                                                  unlocks monitor of Mailbox #1
+                                                  paused before it takes monitor of Mailbox #1
+         locks monitor of Mailbox #1 again
+         unlocks monitor of Mailbox #1
+         locks monitor of Mailbox #1
+         unlocks monitor of Mailbox #1
+       → "a"
+                                                  locks monitor of Mailbox #1
+                                                  waits on monitor of Mailbox #1
+  pin it:
+    .example(thread(step("relay", "a")), thread(step("relay", "a"), step("relay", "a")))
+    // typed pins come from @StepBuilder
