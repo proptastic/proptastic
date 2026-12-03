@@ -117,6 +117,7 @@ export default defineConfig({
             'reference/files',
             'reference/schemas',
             'reference/vocabulary',
+            'reference/domains',
             'reference/agent',
           ],
         },

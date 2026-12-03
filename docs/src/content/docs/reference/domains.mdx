@@ -1,0 +1,22 @@
+---
+title: Domains
+description: Each domain proptastic has, what it draws, what it shrinks toward, and how often it draws what, measured from the code.
+---
+
+import DomainsCatalogue from '../../../components/DomainsCatalogue.astro';
+
+A pass is only as good as what was drawn. This catalogue lists each domain with what it draws,
+what a counterexample from it shrinks toward, and how often it draws what, so you can tell which
+values a run checked often and which hardly at all.
+
+Each share was measured by drawing from the domain, with seed `0x5eed`, by a test the build runs,
+so it's what the code draws, not a figure typed here. The shares follow from one rule,
+[how values are drawn](/concepts/how-values-are-drawn/), which says why each comes out as it
+does, and how to change it: bounds, `.edges(…)`, `weighted(…)`, sizes.
+
+<DomainsCatalogue />
+
+## Your own
+
+`domain(…)`, `map`, `filter`, `flatMap`, records and `any(…)` draw from these, so they draw what
+their parts do. [Domains](/guides/domains/) shows how to build them.
