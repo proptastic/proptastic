@@ -388,6 +388,7 @@ class DocsTest {
   /** Each snippet by name, with its file and the line its body starts on. */
   private static Map<String, Region> sources() throws IOException {
     var sources = new ArrayList<>(files(setting("docs.source"), ".java"));
+    sources.addAll(files(setting("docs.kotlin"), ".kt"));
     for (var extension : List.of(".java", ".kt", ".kts", ".groovy", ".xml")) {
       sources.addAll(files(setting("docs.samples"), extension));
     }
