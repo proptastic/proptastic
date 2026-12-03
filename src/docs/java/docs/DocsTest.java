@@ -80,6 +80,9 @@ class DocsTest {
 
   private static final Pattern SEED = Pattern.compile("\\(seed (?<seed>0x[0-9a-f]+)\\)");
 
+  /** A pinned example's failure's header, which names no seed. */
+  private static final Pattern EXAMPLE = Pattern.compile(" failed on example [0-9,]+ of [0-9,]+");
+
   @TempDir Path dir;
 
   @BeforeEach
@@ -180,9 +183,7 @@ class DocsTest {
     assertFalse(blocks.isEmpty(), "no page marks an output");
     for (var block : blocks) {
       var shown = block.body().stripTrailing();
-      var seed = SEED.matcher(shown);
-      assertTrue(seed.find(), "no seed in the header of " + block.names());
-      System.setProperty(Settings.SEED, seed.group("seed"));
+      seedOf(shown, block.names());
       assertEquals(shown, printed(block.names()), "the page's failure");
     }
   }
@@ -282,7 +283,8 @@ class DocsTest {
         assertThrows(InvocationTargetException.class, () -> test.method().invoke(test.instance()));
     var cause = Objects.requireNonNull(thrown.getCause(), property);
     assertFalse(cause instanceof PropertyFailure, property + " found a counterexample: an output");
-    return Objects.requireNonNull(cause.getMessage(), property + " threw with no message");
+    return Objects.requireNonNull(cause.getMessage(), property + " threw with no message")
+        .replace(" ./gradlew docsTest --tests ", " ./gradlew test --tests ");
   }
 
   /** What the property {@code class#method} prints when it passes. */
@@ -348,10 +350,22 @@ class DocsTest {
       System.setProperty(Settings.SEED, PASSES_WITH);
       return thrown(property);
     }
-    var seed = SEED.matcher(shown);
-    assertTrue(seed.find(), "no seed in the header of " + property);
-    System.setProperty(Settings.SEED, seed.group("seed"));
+    seedOf(shown, property);
     return printed(property);
+  }
+
+  /**
+   * Sets the seed {@code shown}'s header names. A pinned example's failure names none, as no seed
+   * drew it, and runs with none.
+   */
+  private static void seedOf(String shown, String property) {
+    var seed = SEED.matcher(shown);
+    if (seed.find()) {
+      System.setProperty(Settings.SEED, seed.group("seed"));
+      return;
+    }
+    assertTrue(EXAMPLE.matcher(shown).find(), "no seed in the header of " + property);
+    System.clearProperty(Settings.SEED);
   }
 
   /** A marked block on a page: its kind, the names after the kind, and the text inside. */
