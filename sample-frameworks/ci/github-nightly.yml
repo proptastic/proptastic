@@ -26,6 +26,12 @@ jobs:
           path: .proptastic/corpus
           key: proptastic-corpus-${{ github.run_id }}
           restore-keys: proptastic-corpus-
+      # The inputs the last search kept, which this one starts from. v6.1.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .proptastic/fuzz
+          key: proptastic-fuzz-${{ github.run_id }}
+          restore-keys: proptastic-fuzz-
       - run: proptastic fuzz --for=30m
       # What a find left: its counterexample, its event, the report.
       # v7.0.2

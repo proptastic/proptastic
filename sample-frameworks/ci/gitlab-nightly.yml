@@ -12,11 +12,15 @@ fuzz:
         --rev 8b3a2fb1039052b1f97c8e6e30082b5eacdb9cb9
   script:
     - proptastic fuzz --for=30m
-  # The corpus pull requests start from, kept between runs.
+  # The corpus pull requests start from, and the inputs the last search
+  # kept, which this one starts from, both kept between runs.
   cache:
-    key: proptastic-corpus
-    paths:
-      - .proptastic/corpus/
+    - key: proptastic-corpus
+      paths:
+        - .proptastic/corpus/
+    - key: proptastic-fuzz
+      paths:
+        - .proptastic/fuzz/
   # What a find left: its counterexample, its event, the report.
   artifacts:
     when: on_failure

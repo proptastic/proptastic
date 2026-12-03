@@ -17,7 +17,7 @@ delete.
 | The corpus, `.proptastic/corpus/` | the project | a cache: keep it between CI runs, or not |
 | Proposals, `.proptastic/proposals.yaml` | the project | **commit it** |
 | The report, `report/` | the build directory | no: the proptastic command writes it each run |
-| A search's kept inputs, `fuzz/kept/` | the build directory | no: the next search starts from them |
+| A search's kept inputs, `.proptastic/fuzz/` | the project | a cache: keep it between searches, or not |
 | An input that hung, `fuzz/hang-…` | the build directory | while you look into the hang |
 
 The build directory is `build/proptastic/` under Gradle and `target/proptastic/` under Maven, or
@@ -25,7 +25,7 @@ wherever `PROPTASTIC_DIR` says. A clean deletes all of it, and nothing there is 
 can't make again, but for a counterexample a fix hasn't checked yet.
 
 So `.gitignore` needs nothing for the build directory, which your build's ignore already covers,
-and `.proptastic/corpus/` if you'd rather not commit the corpus. Commit
+and `.proptastic/corpus/` and `.proptastic/fuzz/` if you'd rather not commit them. Commit
 `.proptastic/proposals.yaml`: it's the examples waiting for a person to accept them.
 
 ## The manifest
@@ -140,9 +140,18 @@ input=aliceHas = 50, bobHas = 0, amount = 50
 
 [The corpus](/concepts/corpus/) says how entries are kept and run.
 
+## A search's kept inputs
+
+Each property a coverage-guided search ran has a folder under `.proptastic/fuzz/`, and each input
+it kept is a file there, named by the hash of its choices and holding them on a `choices=` line.
+Only `proptastic fuzz` reads them, to start its next search of the property; a run never replays
+them. [Fuzzing](/concepts/fuzzing/) says what a search keeps.
+
 ## In CI
 
 - **Cache `.proptastic/corpus/`** between runs if you want each run to start with the inputs the
   last ones found. It's a cache: losing it loses nothing a longer run can't find again.
+- **Cache `.proptastic/fuzz/`** between nightly searches if you want each to start where the last
+  one stopped. It's a cache too, and only `proptastic fuzz` reads it.
 - **Keep the build directory's `events/` and `counterexamples/`** as the run's artifacts when it
   fails, so the failure can be read and replayed after the CI machine is gone.

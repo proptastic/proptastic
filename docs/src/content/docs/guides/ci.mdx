@@ -139,7 +139,8 @@ A pull request's run is quick on purpose. A scheduled job has time: `proptastic 
 [searches longer](/guides/searching-longer/), starting from the corpus the pull requests use, and
 what it finds is saved and replayed as any failure is. Each file below installs the command at the
 commit these docs describe, until it's released, and keeps the corpus in the same cache as the
-pull requests' runs.
+pull requests' runs. It also keeps `.proptastic/fuzz/`, the inputs each search kept, so the next
+night's search starts where the last one stopped; Jenkins keeps both in the workspace.
 
 The search is coverage-guided where its worker can start: a test JDK of 24 or later, and
 `proptastic-fuzz` and `proptastic-agent` at the project's proptastic version where the build finds
@@ -178,6 +179,12 @@ jobs:
           path: .proptastic/corpus
           key: proptastic-corpus-${{ github.run_id }}
           restore-keys: proptastic-corpus-
+      # The inputs the last search kept, which this one starts from. v6.1.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .proptastic/fuzz
+          key: proptastic-fuzz-${{ github.run_id }}
+          restore-keys: proptastic-fuzz-
       - run: proptastic fuzz --for=30m
       # What a find left: its counterexample, its event, the report.
       # v7.0.2
@@ -207,11 +214,15 @@ fuzz:
         --rev 8b3a2fb1039052b1f97c8e6e30082b5eacdb9cb9
   script:
     - proptastic fuzz --for=30m
-  # The corpus pull requests start from, kept between runs.
+  # The corpus pull requests start from, and the inputs the last search
+  # kept, which this one starts from, both kept between runs.
   cache:
-    key: proptastic-corpus
-    paths:
-      - .proptastic/corpus/
+    - key: proptastic-corpus
+      paths:
+        - .proptastic/corpus/
+    - key: proptastic-fuzz
+      paths:
+        - .proptastic/fuzz/
   # What a find left: its counterexample, its event, the report.
   artifacts:
     when: on_failure
