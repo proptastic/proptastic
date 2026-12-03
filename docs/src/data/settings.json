@@ -22,6 +22,13 @@
     "default" : "on",
     "meaning" : "Whether a failure is shrunk. Off, the first failing input is reported as it was found, under `counterexample:`."
   }, {
+    "env" : "PROPTASTIC_REDRAWS",
+    "property" : "proptastic.redraws",
+    "group" : "RUN",
+    "takes" : "a whole number, `0` turns it off",
+    "default" : "20",
+    "meaning" : "How many times each value of a shrunk counterexample is drawn afresh, the others held, to tell which values mattered: one that fails every time is named under `fails for any:`. More draws make that surer, and a failure slower to report. When a filter rejects more than half of them, the value is left out."
+  }, {
     "env" : "PROPTASTIC_PROFILE",
     "property" : "proptastic.profile",
     "group" : "RUN",

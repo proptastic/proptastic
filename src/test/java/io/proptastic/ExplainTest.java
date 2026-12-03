@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.proptastic.core.PropertyFailure;
+import io.proptastic.core.Settings;
 import org.junit.jupiter.api.Test;
 
 /** After shrinking, a failure names the draws that fail whatever their value (decision 60). */
@@ -55,5 +56,28 @@ class ExplainTest {
                           assertTrue(cents < 0);
                         }));
     assertThat(said).contains("fails for any: cents\n");
+  }
+
+  /**
+   * {@code PROPTASTIC_REDRAWS} says how many times each draw is drawn afresh: 0 checks none, so
+   * names none, and more still name the note, which plays no part.
+   */
+  @Test
+  void theRedrawsAreASetting() {
+    var property = Settings.REDRAWS;
+    try {
+      System.setProperty(property, "0");
+      assertThat(failure(ExplainTest::centsUnderAHundred)).doesNotContain("fails for any");
+      System.setProperty(property, "200");
+      assertThat(failure(ExplainTest::centsUnderAHundred)).contains("fails for any: note\n");
+    } finally {
+      System.clearProperty(property);
+    }
+  }
+
+  private static void centsUnderAHundred() {
+    forAll(integers().atLeast(0).atMost(1_000), strings())
+        .seed(0x5eedL)
+        .check((cents, note) -> assertTrue(cents < 100));
   }
 }

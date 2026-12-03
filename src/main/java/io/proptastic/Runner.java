@@ -633,7 +633,7 @@ final class Runner {
       }
       var free =
           Explain.free(
-              new Explain.Property(spec.draws(), spec.body()),
+              new Explain.Property(spec.draws(), spec.body(), Settings.redraws()),
               outcome.last().drawn(),
               failure.getClass(),
               seed);

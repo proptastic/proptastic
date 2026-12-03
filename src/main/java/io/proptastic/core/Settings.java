@@ -94,6 +94,41 @@ public record Settings(
     return "true".equals(Setting.CORPUS_REKEY.value());
   }
 
+  public static final String REDRAWS = Setting.REDRAWS.property();
+
+  /**
+   * How many times each value is drawn afresh to tell which mattered, unless said (decision 60).
+   */
+  public static final int REDRAWS_BY_DEFAULT = 20;
+
+  /**
+   * How many times each value of a shrunk counterexample is drawn afresh to tell which mattered,
+   * {@code PROPTASTIC_REDRAWS}: 0 asks for none.
+   */
+  public static int redraws() {
+    return redraws(System.getenv());
+  }
+
+  /** {@link #redraws()}, with {@code environment} in place of the process's. */
+  static int redraws(Map<String, String> environment) {
+    var said = Setting.REDRAWS.value(environment);
+    if (said == null) {
+      return REDRAWS_BY_DEFAULT;
+    }
+    try {
+      int redraws = Integer.parseInt(said);
+      if (redraws >= 0) {
+        return redraws;
+      }
+    } catch (NumberFormatException e) {
+      // said as the error below
+    }
+    throw new IllegalArgumentException(
+        "proptastic: %s is %s, and takes a whole number: how many times each value is drawn"
+                .formatted(Setting.REDRAWS.where(), said)
+            + " afresh, or 0 for none");
+  }
+
   /** The mutant {@link #MUTANT} names, if it names one. */
   public static Optional<String> mutant() {
     return Optional.ofNullable(Setting.MUTANT.value());

@@ -38,14 +38,17 @@ every time, the same [bug](/concepts/shrinking/#the-same-bug-not-another), didn'
 named under `fails for any`. One that passed even once did matter.
 
 It's a check of 20 draws, not a proof: a value named there could still matter for some value it
-didn't draw. It's a hint about where the bug is, and is right far more often than not.
+didn't draw. It's a hint about where the bug is, and is right far more often than not. You can
+change how many draws with [`PROPTASTIC_REDRAWS`](/reference/settings/#how-a-property-runs): more
+make the hint surer and the failure slower to report, and `0` turns the check off.
 
 ## When it says nothing
 
 There's no `fails for any` line when:
 
 - **every value mattered,** which is common, and worth knowing too;
-- **fewer than 10 of a value's 20 draws counted,** because the property rejected the rest as
+- **fewer than half of a value's draws counted,** because the property rejected the rest as
   inputs it doesn't apply to, so there's too little to say;
+- **`PROPTASTIC_REDRAWS` is `0`,** which turns the check off;
 - **shrinking was off,** or found nothing smaller, so there's no smallest input to hold;
 - **the test runs [steps](/guides/stateful-testing/),** which name their own.
