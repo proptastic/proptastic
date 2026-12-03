@@ -7,8 +7,9 @@ import java.util.function.LongPredicate;
 /**
  * Shrinks a failing choice sequence, knowing nothing of the domains that read it but each choice's
  * bound. A candidate is kept when the property still fails on it and the choices it actually drew
- * are smaller in shortlex order: fewer, then lower. Passes repeat until none makes progress or the
- * budget is spent:
+ * are simpler: fewer characters past printable ASCII, which a character's bound tells, then
+ * shortlex order, fewer choices, then lower (decision 43). Passes repeat until none makes progress
+ * or the budget is spent:
  *
  * <ol>
  *   <li>delete a span of choices, of each length from 8 to 1 (a list's element goes as its flag and
@@ -73,11 +74,47 @@ public final class Shrinker {
       progress |= lowerEach();
       progress |= lowerTogether();
       progress |= swapCloser();
-      // The dearest pass, and rarely needed: only once the others are stuck.
+      // The dearest passes, and rarely needed: only once the others are stuck.
       if (!progress) {
         progress = stepEachDown();
+        progress |= everydayEach();
       }
     }
+  }
+
+  /**
+   * Swaps each character past printable ASCII for two {@code a}s, a string's flag and character, or
+   * for one where a string's least length draws no flag: {@code length() > 5} fails on {@code
+   * "aa𐀀𐀀"}, as a character past the Basic Multilingual Plane is two of Java's chars, and {@code
+   * "aaaaaa"} is simpler, though longer.
+   */
+  private boolean everydayEach() {
+    boolean progress = false;
+    for (int at = 0; at < best.length && runs < budget; at++) {
+      if (Characters.unusual(best, bounds, at)) {
+        progress |=
+            tryInserting(at, new long[] {1, 0}, new long[] {1, Characters.BOUND})
+                || tryInserting(at, new long[] {0}, new long[] {Characters.BOUND});
+      }
+    }
+    return progress;
+  }
+
+  /**
+   * The choice at {@code at} made {@code a}, with {@code values} typed by {@code typed} after it.
+   */
+  private boolean tryInserting(int at, long[] values, long[] typed) {
+    var candidate = inserted(best, at, values);
+    candidate[at] = 0;
+    return tryIt(candidate, inserted(bounds, at, typed));
+  }
+
+  private static long[] inserted(long[] into, int at, long[] values) {
+    var out = new long[into.length + values.length];
+    System.arraycopy(into, 0, out, 0, at + 1);
+    System.arraycopy(values, 0, out, at + 1, values.length);
+    System.arraycopy(into, at + 1, out, at + 1 + values.length, into.length - at - 1);
+    return out;
   }
 
   private boolean stepEachDown() {
@@ -273,7 +310,7 @@ public final class Shrinker {
   private boolean tryIt(long[] candidate, long[] typed) {
     runs++;
     var drawn = test.failing(TypedChoices.of(candidate, typed));
-    if (drawn.isPresent() && smaller(drawn.get().values(), best)) {
+    if (drawn.isPresent() && simpler(drawn.get(), TypedChoices.of(best, bounds))) {
       best = drawn.get().values();
       bounds = drawn.get().bounds();
       steps++;
@@ -288,6 +325,16 @@ public final class Shrinker {
     System.arraycopy(from, 0, out, 0, at);
     System.arraycopy(from, at + span, out, at, from.length - at - span);
     return out;
+  }
+
+  /**
+   * Fewer characters past printable ASCII, then shortlex (decision 43): everyday characters win
+   * before the number of choices, so {@code "aaaaaa"} is simpler than {@code "aa𐀀𐀀"}.
+   */
+  public static boolean simpler(TypedChoices a, TypedChoices b) {
+    int unusualA = Characters.unusual(a.values(), a.bounds());
+    int unusualB = Characters.unusual(b.values(), b.bounds());
+    return unusualA != unusualB ? unusualA < unusualB : smaller(a.values(), b.values());
   }
 
   /** Shortlex: fewer choices, then the first that differs is lower. */
