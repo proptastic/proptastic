@@ -11,6 +11,11 @@ kotlin = "2.2.21"
 # Checks the events and the manifest against their JSON Schemas (contract/schemas): in tests only.
 # mutastic's validator, at the version its tests resolve.
 json-schema-validator = "3.0.9"
+# The docs' worked examples of a type from another library, in the docs source set only, never the
+# library's: Joda-Time and Joda-Money, both Apache-2.0 (docs/guides/domains.mdx).
+joda-time = "2.15.1"
+# 1.x, as 2.x needs Java 21 and the docs' tests run on 17, the oldest a project using proptastic has.
+joda-money = "1.0.7"
 
 [libraries]
 opentest4j = { module = "org.opentest4j:opentest4j", version.ref = "opentest4j" }
@@ -22,3 +27,5 @@ assertj = { module = "org.assertj:assertj-core", version.ref = "assertj" }
 jackson-databind = { module = "tools.jackson.core:jackson-databind", version.ref = "jackson" }
 json-schema-validator = { module = "com.networknt:json-schema-validator", version.ref = "json-schema-validator" }
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }
+joda-time = { module = "joda-time:joda-time", version.ref = "joda-time" }
+joda-money = { module = "org.joda:joda-money", version.ref = "joda-money" }
