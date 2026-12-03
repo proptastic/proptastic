@@ -1,0 +1,107 @@
+---
+title: Troubleshooting
+description: What to do when a property doesn't run, doesn't show its counterexample, won't reproduce, or stops before it checks anything, by what you see.
+---
+
+Most of what goes wrong with a property isn't a bug in your code: the build didn't run it, didn't
+show what it printed, or ran it with a setting it never saw. This page is arranged by what you
+see, with what causes it and what to do.
+
+## The build ran no properties
+
+**Maven, with a class named some other way.** Surefire runs only classes whose names start with
+`Test` or end with `Test`, `Tests` or `TestCase`. Properties in `SortProperties` aren't run, and
+Maven says nothing of them. Rename the class, or add an `<include>` to Surefire's configuration:
+[Install](/getting-started/install/) has it, and [With your test framework](/guides/test-frameworks/#kotest)
+shows one for Kotest's specs.
+
+**No `@Test`.** A property runs when your test framework runs the method it's in. `forAll(…)`
+outside a test method, or in a method the framework doesn't see, never runs.
+
+**No `.check(…)`.** `forAll(…).example(…)` sets a property up; `.check(…)`, or `.follows(…)` for a
+model or a spec, is what runs it.
+
+## Gradle shows no counterexample
+
+Gradle prints only the type of a failed test's exception unless told otherwise, and proptastic's
+report is in its message. Set `exceptionFormat = FULL` in `testLogging`, as
+[Install](/getting-started/install/#add-the-dependency) does, and the whole failure shows.
+
+## A setting is ignored
+
+**Gradle and `-D`.** `./gradlew test -Dproptastic.seed=0x5eed` sets the property in Gradle's own
+JVM, where no test reads it. Use the environment variable, `PROPTASTIC_SEED=0x5eed ./gradlew
+test`, or pass it on with `systemProperty(…)` in the build file.
+[Settings](/reference/settings/) has each setting's forms.
+
+**A property's own setting wins.** `.seed(…)` and `.tries(…)` on a property win over
+`PROPTASTIC_SEED`, though `PROPTASTIC_TRIES` wins over `.tries(…)`.
+
+## The rerun line runs nothing
+
+After a pass, Gradle calls the test task up to date and runs nothing, whatever the environment
+says. After a failure it always runs again, so the `rerun:` line a failure prints works as printed;
+to run a passing property with another seed, add `--rerun`.
+[Seeds and replay](/concepts/seeds-and-replay/#the-rerun-line) has both forms of the line.
+
+## A failure won't come back
+
+**It passed when its input ran again.** The failure depends on something besides the input: a
+field, a cache, a static, the clock. proptastic says so, and doesn't shrink it:
+
+{/* output: concepts.FlakyTest#theCacheAnswersTheListPrice */}
+```text
+expected: <108> but was: <0>
+
+theCacheAnswersTheListPrice failed on try 1, then passed when that input ran again (seed 0x5eed)
+  counterexample: sku = 8
+          pin it: .example(8)
+           rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'FlakyTest.theCacheAnswersTheListPrice'
+  ! flaky: the same input passed and failed, so the result depends on more than the input:
+    time, shared state, threads or iteration order. A pinned example will be flaky too.
+```
+
+Make whatever outlives a try new inside `check`. [Shrinking](/concepts/shrinking/#when-a-failure-doesnt-come-back)
+has more.
+
+**It was replayed, and now passes.** A failure's counterexample is saved and tried first next run,
+until it passes. If it passes, the bug is fixed or the input no longer means what it did; the seed
+on the failure's `rerun:` line still draws the run that found it.
+
+## The seed is refused
+
+A seed is `0x` and hex digits, as a failure prints it:
+
+{/* throws: concepts.SeedsTest#aDecimalSeed */}
+```text
+proptastic: the system property proptastic.seed is 12345, which isn't a seed. Seeds are 0x and hex digits, as failures print them.
+  PROPTASTIC_SEED=0x12345 ./gradlew test --tests 'SeedsTest.aDecimalSeed'
+  (or 0x3039, if 12345 was decimal)
+```
+
+## A run stops before it checks anything
+
+**Most of what's drawn is thrown away**, by a filter or an `assume(…)`:
+
+{/* throws: drawing.HealthTest#aRoundLotIsAWholeNumberOfHundreds */}
+```text
+aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
+  filter:
+    filters rejected 1,577 of the 1,677 values they drew in the first 100 tries, over 3 in 4
+  rerun:
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'HealthTest.aRoundLotIsAWholeNumberOfHundreds'
+  ! build values that meet the filter, in place of discarding the rest
+  ! or say why it's fine: .allow("filter", "…")
+```
+
+Draw the values you want rather than filtering for them; [Health checks](/concepts/health-checks/)
+has each check and `.allow(…)`.
+
+**A case it must check came up too rarely**, under `require(…)`, or a model's outcome or a spec's
+action never came up at all. [Classify and require](/concepts/classify-and-require/) and
+[Errors](/reference/errors/#an-outcome-that-never-came-up) say what to do.
+
+## Something else
+
+[Errors](/reference/errors/) has every message proptastic gives other than a counterexample, and
+[Reading a failure](/concepts/reading-a-failure/) every line of one.
