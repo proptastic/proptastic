@@ -1,8 +1,10 @@
 package io.proptastic.core;
 
+import java.math.BigInteger;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.SplittableRandom;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The choice sequence a try draws from. Every domain asks it for choices, unsigned whole numbers in
@@ -90,6 +92,50 @@ public abstract class Choices {
     return record(value, value) == 1;
   }
 
+  /**
+   * A choice in {@code [0, max]}, {@code max} as wide as it needs, written as 64-bit choices, the
+   * most significant first (decision 87). Each choice's bound is {@code max}'s own 64 bits at that
+   * place while every choice before it equals {@code max}'s, else 2^64-1, so the choices' order is
+   * the index's, and a replay, a shrinker or {@code .exhaustively()} works on them as on any. At
+   * random the index is drawn as a whole, by the law a single choice follows, so a small index is
+   * as likely as a small single choice: drawn limb by limb, the first would almost never be 0.
+   */
+  public final BigInteger wide(BigInteger max) {
+    var maxLimbs = limbs(max, count(max));
+    var drawn = wideAtRandom(max);
+    var limbs = drawn == null ? null : limbs(drawn, maxLimbs.length);
+    var index = BigInteger.ZERO;
+    boolean onMax = true;
+    for (int at = 0; at < maxLimbs.length; at++) {
+      long bound = onMax ? maxLimbs[at] : -1L;
+      long limb = record(limbs == null ? raw(bound, Double.NaN) : limbs[at], bound);
+      onMax &= limb == maxLimbs[at];
+      index = index.shiftLeft(64).or(new BigInteger(Long.toUnsignedString(limb)));
+    }
+    return index;
+  }
+
+  /** The index a random source draws for {@link #wide}; none for a replay or bytes. */
+  protected @Nullable BigInteger wideAtRandom(BigInteger max) {
+    return null;
+  }
+
+  /** How many 64-bit choices write a number up to {@code max}: at least one. */
+  private static int count(BigInteger max) {
+    return Math.max(1, (max.bitLength() + 63) / 64);
+  }
+
+  /** {@code value}'s {@code count} 64-bit limbs, the most significant first. */
+  private static long[] limbs(BigInteger value, int count) {
+    var out = new long[count];
+    var rest = value;
+    for (int at = count - 1; at >= 0; at--) {
+      out[at] = rest.longValue();
+      rest = rest.shiftRight(64);
+    }
+    return out;
+  }
+
   /** The choices drawn so far, in order, each with the bound it was drawn under. */
   public final TypedChoices drawn() {
     return TypedChoices.of(Arrays.copyOf(drawn, size), Arrays.copyOf(bounds, size));
@@ -130,6 +176,31 @@ public abstract class Choices {
         }
       }
       return raw(max, Double.NaN);
+    }
+
+    /**
+     * A wide index as {@link #raw} draws a single one: its largest one time in 16, else up to 3, up
+     * to 255, or any, each a third of the rest.
+     */
+    @Override
+    protected BigInteger wideAtRandom(BigInteger max) {
+      int bucket = random.nextInt(16);
+      if (bucket == 0) {
+        return max;
+      }
+      var bound =
+          switch (bucket % 3) {
+            case 0 -> BigInteger.valueOf(3);
+            case 1 -> BigInteger.valueOf(255);
+            default -> max;
+          };
+      var most = bound.min(max);
+      while (true) {
+        var pick = new BigInteger(most.bitLength(), new java.util.Random(random.nextLong()));
+        if (pick.compareTo(most) <= 0) {
+          return pick;
+        }
+      }
     }
 
     @Override

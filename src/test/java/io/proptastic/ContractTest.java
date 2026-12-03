@@ -392,6 +392,31 @@ class ContractTest {
     return !each(difference) && text(difference.get("kind")).equals("absent");
   }
 
+  /**
+   * Each golden wide choice is what {@code bigIntegers()} over its range writes for its value, and
+   * reads back as it (decision 87): the same choices Rust's {@code i128} and {@code u128} draw.
+   */
+  @Test
+  void eachGoldenWideChoiceIsWhatBigIntegersWrite() {
+    for (var example : COUNTEREXAMPLES.get("choices").get("examples").values()) {
+      var wide = example.get("wide");
+      if (wide == null) {
+        continue;
+      }
+      var domain =
+          Proptastic.bigIntegers()
+              .atLeast(new java.math.BigInteger(text(wide.get("atLeast"))))
+              .atMost(new java.math.BigInteger(text(wide.get("atMost"))));
+      var choices = Choices.replay(TypedChoices.parse(text(example.get("text"))));
+      assertThat(new Source(choices).draw(domain))
+          .as("%s read back", text(example.get("text")))
+          .isEqualTo(new java.math.BigInteger(text(wide.get("value"))));
+      assertThat(choices.drawn().toString())
+          .as("the choices %s write", text(wide.get("value")))
+          .isEqualTo(text(example.get("text")));
+    }
+  }
+
   /** The contract's words marked planned: decided, and in no edition yet (decision 78). */
   private static Set<String> planned() {
     var names = new TreeSet<String>();

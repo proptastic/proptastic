@@ -53,6 +53,11 @@ public final class Source {
     return choices.flag(p);
   }
 
+  /** A choice in {@code [0, max]} as wide as it needs: see {@link Choices#wide}. */
+  java.math.BigInteger wide(java.math.BigInteger max) {
+    return choices.wide(max);
+  }
+
   /** Whether to draw an edge value this time: see {@link Choices#edge}. */
   boolean edge(double p) {
     return choices.edge(p);

@@ -367,6 +367,14 @@ public final class Proptastic {
     return new BytesDomain(0, SizedDomain.MAX, Double.NaN);
   }
 
+  /**
+   * Integers of any size, -2^127 to 2^127-1 unless bounded, written as 64-bit choices: {@code
+   * bigIntegers().atLeast(BigInteger.ZERO)}. A counterexample shrinks toward 0.
+   */
+  public static BigIntegerDomain bigIntegers() {
+    return BigIntegerDomain.all();
+  }
+
   /** {@code false}, then {@code true}, each as likely. */
   public static Domain<Boolean> booleans() {
     return Domain.of("booleans", source -> source.flag(0.5));

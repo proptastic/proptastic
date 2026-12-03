@@ -43,7 +43,7 @@ final class Scalars {
           entry(Character.class, Scalars::characters),
           entry(float.class, Proptastic::floats),
           entry(Float.class, Proptastic::floats),
-          entry(BigInteger.class, Scalars::bigIntegers),
+          entry(BigInteger.class, Proptastic::bigIntegers),
           entry(LocalDate.class, Proptastic::dates),
           entry(LocalTime.class, Proptastic::times),
           entry(LocalDateTime.class, Proptastic::dateTimes),
@@ -76,11 +76,6 @@ final class Scalars {
    */
   private static Domain<Character> characters() {
     return Domain.of("characters", source -> (char) StringDomain.bmpCodePoint(source));
-  }
-
-  /** A {@code BigInteger} within a {@code long}'s range, until wide choices draw past it. */
-  private static Domain<BigInteger> bigIntegers() {
-    return Proptastic.longs().map(BigInteger::valueOf);
   }
 
   /** An array of a primitive type: a list of its elements, as an array. */
