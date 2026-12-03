@@ -9,12 +9,13 @@ the rule is decision 65 in [contract/v1.json](../contract/v1.json).
 - `io.proptastic.agent.classfile.ClassFileRewriter` is the rewriter for JDK 24 and later, on the
   JDK's own ClassFile API.
 - The rewritten code calls `io.proptastic.Points`, in the library: the one interface between the
-  scheduler and any rewriter.
+  scheduler and any rewriter. With `;coverage`, `=com/example/;points,coverage`, it also calls
+  `io.proptastic.Probes.hit(id)` at each probe, for fuzz (decision 66).
 
 ## The test kit
 
 `src/test/java/io/proptastic/races` holds the races, written with no proptastic in them, and
-`io.proptastic.agent.RacesTest` runs them with the agent rewriting that package. A rewriter for
-another JDK, as its own jar, passes the same kit: each race found the same way twice, as
+`io.proptastic.agent.RacesTest` runs them with the agent rewriting that package. `io.proptastic.branches` holds code with known branches, which `CoverageTest` holds the probes to.
+A rewriter for another JDK, as its own jar, passes the same kit: each race found the same way twice, as
 `captures/<name>.txt` says, and the correct code passing. `./gradlew :proptastic-agent:test
 -Pcaptures.write=true` writes the captures from a run; read the diff.
