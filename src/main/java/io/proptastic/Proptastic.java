@@ -218,7 +218,7 @@ public final class Proptastic {
    * Scores this try, for the run to climb toward higher scores: {@code target(basket.total())}. The
    * second half of the tries change the best-scoring try so far, a choice at a time, keeping what
    * scores higher, so a failure that random tries rarely reach, at the high end of a score, can be
-   * found (decision 61).
+   * found (decision 62).
    */
   public static void target(double score) {
     target(score, "");

@@ -10,7 +10,9 @@ import io.proptastic.core.Settings;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** target(score): the second half of the tries climb toward higher scores (decision 61). */
+/**
+ * target(score): from a quarter of the way in, the tries climb toward higher scores (decision 62).
+ */
 class TargetTest {
   private static long total(List<Integer> basket) {
     return basket.stream().mapToLong(Integer::longValue).sum();
