@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.proptastic.core.Choices;
 import io.proptastic.core.Corpus;
+import io.proptastic.core.Events;
+import io.proptastic.core.FileName;
 import io.proptastic.core.Store;
 import io.proptastic.core.TypedChoices;
 import java.io.IOException;
@@ -552,15 +554,30 @@ class ContractTest {
         .startsWith(io.proptastic.core.Setting.CORPUS.byDefault().replace("`", "") + "/");
   }
 
-  /** Each golden file name is the one the store saves its property's counterexample in. */
+  /**
+   * Each golden name is the one every store names its property's file or folder (decision 90): a
+   * counterexample's, an event's and a corpus's here, a search's kept inputs' in fuzz's worker.
+   */
   @Test
-  void eachGoldenFileNameIsTheStores() {
-    var store = new Store(Path.of("build"));
-    for (var golden : COUNTEREXAMPLES.get("fileNames").get("golden").values()) {
-      assertThat(store.file(text(golden.get("property"))).getFileName())
-          .as(text(golden.get("what")))
-          .hasToString(text(golden.get("file")));
+  void eachGoldenNameIsEveryStores() {
+    var dir = Path.of("build");
+    var store = new Store(dir);
+    var uses = new TreeMap<String, String>();
+    for (var use : CONTRACT.get("names").get("uses").values()) {
+      uses.put(text(use.get("store")), text(use.get("path")));
     }
+    for (var golden : CONTRACT.get("names").get("golden").values()) {
+      var property = text(golden.get("property"));
+      var name = text(golden.get("name"));
+      assertThat(FileName.of(property)).as(text(golden.get("what"))).isEqualTo(name);
+      assertThat(dir.relativize(store.file(property)))
+          .hasToString(uses.get("counterexamples").replace("<name>", name));
+      assertThat(dir.relativize(Events.file(dir, property)))
+          .hasToString(uses.get("events").replace("<name>", name));
+      assertThat(Corpus.of(Path.of(".proptastic", "corpus"), property).dir() + "/")
+          .isEqualTo(uses.get("corpus").replace("<name>", name));
+    }
+    assertThat(uses).containsOnlyKeys("counterexamples", "events", "corpus", "fuzz");
   }
 
   /** Each golden id is the store's own hash of its property and choices (decisions 52, 67). */

@@ -32,9 +32,12 @@ class RunFilesTest {
   private static final String METHOD = "aTransferWithAFeeKeepsTheTotal";
   private static final String SEED = "0x4f1c2a9e7b3d5f60";
 
-  /** The counterexample's file, as Counterexamples and ids and Files a run leaves title it. */
-  private static final String SAVED_AS =
-      "bank.BankAccountTest_aTransferWithAFeeKeepsTheTotal__-64373114.txt";
+  /**
+   * The name of the property's every file and folder (decision 90), as the pages show it: its
+   * counterexample's file, its event's and its corpus's folder.
+   */
+  private static final String NAMED =
+      "bank.BankAccountTest_aTransferWithAFeeKeepsTheTotal__-64373114";
 
   /** What differs from run to run in an event, so is kept as the shown file has it. */
   private static final List<String> EACH_RUN = List.of("run", "started", "durationMs");
@@ -63,12 +66,17 @@ class RunFilesTest {
     fails(PROPERTY, METHOD);
     var build = dir.resolve("build");
     var saved = only(build.resolve("counterexamples"));
-    assertEquals(SAVED_AS, saved.getFileName().toString(), "the file the pages' titles name");
+    assertEquals(NAMED + ".txt", saved.getFileName().toString(), "the file the pages' titles name");
     held("counterexample.txt", Files.readString(saved));
-    held("corpus-entry.txt", Files.readString(entry(dir.resolve("corpus"))));
+    var corpus = dir.resolve("corpus");
+    var entry = entry(corpus);
+    assertEquals(NAMED, corpus.relativize(entry).getName(0).toString(), "the corpus's folder");
+    held("corpus-entry.txt", Files.readString(entry));
     held("properties.json", laidOut(Files.readString(build.resolve("properties.json"))));
-    var event = Files.readString(only(build.resolve("events")));
-    held("event.json", laidOut(keptFromTheShown(event)));
+    var events = only(build.resolve("events"));
+    assertEquals(
+        NAMED + ".json", events.getFileName().toString(), "the file the pages' titles name");
+    held("event.json", laidOut(keptFromTheShown(Files.readString(events))));
   }
 
   /**

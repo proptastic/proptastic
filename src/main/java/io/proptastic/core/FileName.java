@@ -10,9 +10,12 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * A file's name made from a property's id, one that's safe on every system and never another
- * property's (decision 90): {@code bank.BankAccountTest_aTransferWithAFeeKeepsTheTotal__-64373114}.
- * It's a readable part, then {@code -} and the first 8 hex digits of the SHA-256 of the id exactly.
+ * The name of every file or folder named after a property, made from its id or its corpus key, one
+ * that's safe on every system and never another property's (decision 90): {@code
+ * bank.BankAccountTest_aTransferWithAFeeKeepsTheTotal__-64373114}. It's a readable part, then
+ * {@code -} and the first 8 hex digits of the SHA-256 of the id exactly. A counterexample's file,
+ * an event's, a corpus's folder and a search's kept inputs' folder are each this name, so there's
+ * one rule to check and no store can drift from it.
  *
  * <ul>
  *   <li>The readable part keeps ASCII letters, digits, {@code .}, {@code _} and {@code -}, and

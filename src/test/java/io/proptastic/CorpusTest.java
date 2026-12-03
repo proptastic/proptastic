@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.proptastic.core.Corpus;
+import io.proptastic.core.FileName;
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Settings;
 import io.proptastic.core.TypedChoices;
@@ -132,7 +133,9 @@ class CorpusTest {
     System.clearProperty(Settings.RECORD);
     assertEquals(1, Corpus.of(corpus, "id.nines").entries().size());
     try (var dirs = Files.list(corpus)) {
-      assertEquals(List.of("id.nines"), dirs.map(path -> path.getFileName().toString()).toList());
+      assertEquals(
+          List.of(FileName.of("id.nines")),
+          dirs.map(path -> path.getFileName().toString()).toList());
     }
     var again = assertThrows(PropertyFailure.class, () -> idFind(6));
     assertTrue(again.getMessage().contains("failed after 1 try"), again.getMessage());

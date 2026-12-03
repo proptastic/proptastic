@@ -63,11 +63,12 @@ the proptastic command and mutastic to read. The bank's property, as one run wro
 
 ## Events
 
-Each property's last outcome, one JSON object a line, in `events/<property>.json`. A tool reads
-these rather than parsing what a failure prints. The bank's failure, laid out over lines:
+Each property's last outcome, one JSON object a line, in `events/`, in a file named as its
+[counterexample's](#counterexamples) is. A tool reads these rather than parsing what a failure
+prints. The bank's failure, laid out over lines:
 
 {/* capture: docs/src/data/run/event.json */}
-```text title="events/bank.BankAccountTest#aTransferWithAFeeKeepsTheTotal__.json"
+```text title="events/bank.BankAccountTest_aTransferWithAFeeKeepsTheTotal__-64373114.json"
 {
   "schema" : "proptastic.events/v1",
   "edition" : "java",
@@ -128,10 +129,14 @@ choices=50/1000000 0/1000000 49/999999
 named](/concepts/counterexamples/#the-files-name): the test's name with anything but letters,
 digits, `.`, `_` and `-` made `_`, at most 80 characters of it, never starting with a dot, a `-` or
 a Windows device's name, then `-` and a hash of the name exactly, so no two tests share a file.
+Every file and folder named after a test is named this way: its event, its corpus's folder and the
+folder of a search's kept inputs.
 
 ## The corpus
 
-An entry in the property's corpus, a file named by the hash of its choices:
+Each property has a folder under `.proptastic/corpus/`, named as its counterexample's file is,
+`bank.BankAccountTest_aTransferWithAFeeKeepsTheTotal__-64373114/` for the bank's, or from its own
+id when it has one. An entry in it is a file named by the hash of its choices:
 
 {/* capture: docs/src/data/run/corpus-entry.txt */}
 ```text
@@ -145,10 +150,10 @@ input=aliceHas = 50, bobHas = 0, amount = 50
 
 ## A search's kept inputs
 
-Each property a coverage-guided search ran has a folder under `.proptastic/fuzz/`, and each input
-it kept is a file there, named by the hash of its choices and holding them on a `choices=` line.
-Only `proptastic fuzz` reads them, to start its next search of the property; a run never replays
-them. [Fuzzing](/concepts/fuzzing/) says what a search keeps.
+Each property a coverage-guided search ran has a folder under `.proptastic/fuzz/`, named as its
+counterexample's file is, and each input it kept is a file there, named by the hash of its choices
+and holding them on a `choices=` line. Only `proptastic fuzz` reads them, to start its next search
+of the property; a run never replays them. [Fuzzing](/concepts/fuzzing/) says what a search keeps.
 
 ## In CI
 
