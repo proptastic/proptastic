@@ -412,7 +412,6 @@ class DocsTest {
     return regions;
   }
 
-  /** The files under {@code root} with the extension, but none a build wrote. */
   /**
    * Every page whose blocks are held: the site's, and the repository's README, which GitHub and
    * Maven Central show, marking its blocks {@code <!-- output: … -->} as Markdown hides them.
@@ -423,6 +422,7 @@ class DocsTest {
     return pages;
   }
 
+  /** The files under {@code root} with the extension, but none a build wrote. */
   private static List<Path> files(Path root, String extension) throws IOException {
     try (Stream<Path> paths = Files.walk(root)) {
       return paths
