@@ -48,6 +48,7 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | seed | `.seed(n)` | Also read from outside: `PROPTASTIC_SEED`. |
 | skip an input | `assume(condition)` inside the closure | Discards the try. |
 | label a try | `classify(condition, "label")` inside the closure | Distribution report. |
+| ask for a share | `cover(10, condition, "label")` inside the closure | Counts as `classify` does, and fails the run when fewer than 10% of tries hold it, surely so: unsure, it draws more tries, up to 16 times as many, and passes if still unsure (decision 45). |
 | provenance of an example | `.via("text")` after `.example(…)` | `mutastic:` prefix reserved. |
 | key a property's corpus | `.id("text")` | The corpus is keyed on it, not the test's name, so renaming the test keeps its entries (Brian, 26 Nov). |
 | producer type | `Domain<T>` | |
@@ -166,6 +167,7 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
 - **Values for people, values as source:** the counterexample line shows numbers as written (`50`, `-2147483648`, `NaN`) and strings quoted and escaped; the pin line spells them as the language's source does (Java `50L`, `Integer.MIN_VALUE`, `Double.NaN`), so it compiles where it's pasted.
 - **Escaping:** every edition escapes control, format and bidi characters itself, in values and pin lines in the language's own escape (U+202E is Java `\u202e`, Rust and Swift `\u{202e}`), and in events in JSON's. A language's default printing isn't trusted.
 - **Everyday characters shrink first** (decision 43, Brian, 2 Dec 2026: "definitely prefer simpler characters on a tie"): a counterexample with fewer characters past printable ASCII is simpler, before it has fewer choices, so `length() > 5` shrinks to `"aaaaaa"`, not `"aa𐀀𐀀"`, which Java counts as six too. What a string's length counts is each language's own (E17).
+- **Too rare** (decision 45): a run whose `cover` label is surely rarer than asked fails with no counterexample, as there's no input to shrink: `fullBasketsComeUp covered too little in 1,600 tries (seed 0x5eed)`, then a `too rare:` fact for each such label, `"twenty items or more" in 116 of 1,600 tries (7.25%), needs 10%`, the `rerun` line, a `!` line saying how to draw it more often, and the `classify` table.
 - **Flaky:** a failing input is replayed once before shrinking. If it passes, the report says `counterexample:` with a `! flaky:` line and doesn't shrink.
 - **Rust:** a failing pinned example also prints `failed at` and `saved`.
 - **Mutant runs:** mutastic passes `0x`-hex seeds and `PROPTASTIC_EVENTS=false`, so a mutant's run doesn't overwrite the person's event files.
@@ -237,19 +239,19 @@ Every setting is an environment variable, `PROPTASTIC_` and its name in capitals
 
 ## The CLI (decided by Brian, 2 Dec 2026)
 
-A property already runs in the build's own tests. The CLI does the jobs a test run can't do on its own: it makes the settings asked for reach the tests, searches for as long as it's given, and pins a counterexample in the code when a person says so. One binary, `proptastic`, serves every edition and ships with Java's 1.0. The contract's `commands`, `options`, `environment`, `exitCodes`, `errors`, `help` and `stores` hold it, and decisions 45 to 56 its rules.
+A property already runs in the build's own tests. The CLI does the jobs a test run can't do on its own: it makes the settings asked for reach the tests, searches for as long as it's given, and pins a counterexample in the code when a person says so. One binary, `proptastic`, serves every edition and ships with Java's 1.0. The contract's `commands`, `options`, `environment`, `exitCodes`, `errors`, `help` and `stores` hold it, and decisions 46 to 57 its rules.
 
-- **Commands:** a command has an exit meaning of its own (decision 45); a variant of its job is an option.
-  - `proptastic run`: the properties through the host's own test runner (decision 47), with `--profile`, `--seed`, `--tries`, `--only`, `--at`, `--replay` (no new tries: `PROPTASTIC_TRIES=0`, decision 50), `--no-shrink` and `--statistics`. Each option that is a setting sets its variable on the host's run; the build's own setting still wins, and the CLI says so (decision 46).
-  - `proptastic fuzz`: a random search for `--for` a while, the corpus first, not coverage-guided, by rounds of the host in 1.0 (decision 53), with `--tries`, `--only`, `--at` and `--progress`. It exits 0 when the time runs out with nothing found, and 130 on Ctrl-C.
-  - `proptastic explain`: everything known of a property, or of one of its outcomes, from the last run; bare, every property (decision 54). It exits 0 whatever it finds.
-  - `proptastic example`: pins a saved failure as `.example(…).via("proptastic: c4f1a2b9e")` (decision 51); `--propose` with `--reason` records it for a person to `--accept`, `--remove` takes one back, `--prune` drops what no longer holds. With `CI` set it doesn't pin or accept (decision 52).
-  - `proptastic corpus`: the inputs kept for each property, never called coverage; `--merge` copies another corpus in, `--prune` keeps a minimal cover (decision 55).
+- **Commands:** a command has an exit meaning of its own (decision 46); a variant of its job is an option.
+  - `proptastic run`: the properties through the host's own test runner (decision 48), with `--profile`, `--seed`, `--tries`, `--only`, `--at`, `--replay` (no new tries: `PROPTASTIC_TRIES=0`, decision 51), `--no-shrink` and `--statistics`. Each option that is a setting sets its variable on the host's run; the build's own setting still wins, and the CLI says so (decision 47).
+  - `proptastic fuzz`: a random search for `--for` a while, the corpus first, not coverage-guided, by rounds of the host in 1.0 (decision 54), with `--tries`, `--only`, `--at` and `--progress`. It exits 0 when the time runs out with nothing found, and 130 on Ctrl-C.
+  - `proptastic explain`: everything known of a property, or of one of its outcomes, from the last run; bare, every property (decision 55). It exits 0 whatever it finds.
+  - `proptastic example`: pins a saved failure as `.example(…).via("proptastic: c4f1a2b9e")` (decision 52); `--propose` with `--reason` records it for a person to `--accept`, `--remove` takes one back, `--prune` drops what no longer holds. With `CI` set it doesn't pin or accept (decision 53).
+  - `proptastic corpus`: the inputs kept for each property, never called coverage; `--merge` copies another corpus in, `--prune` keeps a minimal cover (decision 56).
   - Every command takes `--format`, `--color` and `--edition`.
-- **Saved failure ids:** `c` and 8 hex digits, from the property's id and its choices (decision 49).
-- **Where things are kept** (decision 48): the manifest, events and saved failures in the build directory, disposable; `.proptastic/proposals.yaml` committed; `.proptastic/corpus/` disposable.
+- **Saved failure ids:** `c` and 8 hex digits, from the property's id and its choices (decision 50).
+- **Where things are kept** (decision 49): the manifest, events and saved failures in the build directory, disposable; `.proptastic/proposals.yaml` committed; `.proptastic/corpus/` disposable.
 - **Exit codes:** 0 passed or done, 1 a counterexample or a refusal that did nothing, 2 a mistake in the command, a file or the environment, 3 the build or a test that isn't a property failed before any property ran, 4 proptastic went wrong, 130 fuzz stopped with Ctrl-C.
-- **Help and errors** are mutastic's (decision 56): one close name, the line to run, and the code only in a `run-failed` event.
+- **Help and errors** are mutastic's (decision 57): one close name, the line to run, and the code only in a `run-failed` event.
 
 ## Allowed differences
 

@@ -92,6 +92,9 @@ final class Runner {
   /** The labels {@code classify} marks in the try that's running, if one is. */
   static final ThreadLocal<Map<String, Boolean>> LABELS = new ThreadLocal<>();
 
+  /** The share of tries {@code cover} asks of each label, kept across a run's tries. */
+  static final ThreadLocal<Map<String, Double>> REQUIRED = new ThreadLocal<>();
+
   /**
    * Runs the property, and on a pass says how many random tries it passed: what a pass may claim
    * about the inputs drawn, the examples and corpus entries left out.
@@ -179,6 +182,7 @@ final class Runner {
       matrix(entries);
       var tries = new Tries(this, entries, random);
       tries.run(store, corpus, seed);
+      covered(tries, store, corpus, seed);
       passed(tries, seed);
       return tries.tried - 1 - tries.fromCorpus;
     }
@@ -217,6 +221,48 @@ final class Runner {
             new Found(attempt, saved.get().seed(), how, 0, 0, new LinkedHashMap<>(), false));
       }
       store.delete(caller.id());
+    }
+
+    /**
+     * Whether each label {@code cover} asked for came up often enough: more tries while that's
+     * unsure, and a failure once a label is surely too rare (decision 45).
+     */
+    private void covered(Tries tries, Store store, Optional<Corpus> corpus, long seed) {
+      int most = tries.limit * Coverage.MORE;
+      var verdict = Coverage.judge(tries.required, tries.counts, tries.tried - 1);
+      while (verdict.unsure()
+          && verdict.tooRare().isEmpty()
+          && tries.limit < most
+          && !tries.ranOut) {
+        tries.limit = Math.min(most, tries.limit * 2);
+        tries.run(store, corpus, seed);
+        verdict = Coverage.judge(tries.required, tries.counts, tries.tried - 1);
+      }
+      if (!verdict.tooRare().isEmpty()) {
+        throw new AssertionError(tooRare(tries, verdict.tooRare(), seed));
+      }
+    }
+
+    /** The failure for labels surely too rare: a fact for each, the rerun line, then the table. */
+    private String tooRare(Tries tries, List<String> labels, long seed) {
+      int ran = tries.tried - 1;
+      var facts = new ArrayList<Fact>();
+      for (var label : labels) {
+        int held = tries.counts.getOrDefault(label, 0);
+        double asked = tries.required.getOrDefault(label, 0.0);
+        facts.add(new Fact("too rare", Coverage.told(label, held, ran, asked)));
+      }
+      command.ifPresent(
+          known ->
+              facts.add(
+                  new Fact(
+                      Report.RERUN, Settings.SEED_ENV + "=" + Settings.hex(seed) + " " + known)));
+      var header =
+          "%s covered too little in %,d tries (seed %s)"
+              .formatted(caller.name(), ran, Settings.hex(seed));
+      return Report.block(header, facts, List.of(Coverage.HINT), Report.width())
+          + "\n\n"
+          + Statistics.table(tries.counts, Math.max(1, ran));
     }
 
     private void passed(Tries tries, long seed) {
@@ -681,11 +727,12 @@ final class Runner {
     final List<Corpus.Entry> entries;
     final SplittableRandom random;
     final int stale;
-    final int limit;
+    int limit;
     final long deadline;
     final Set<TypedChoices> replayed = new HashSet<>();
     final Map<String, Integer> discards = new LinkedHashMap<>();
     final Map<String, Integer> counts = new LinkedHashMap<>();
+    final Map<String, Double> required = new LinkedHashMap<>();
     int discarded;
     int fromCorpus;
     int duplicates;
@@ -740,6 +787,7 @@ final class Runner {
     /** The next try: a corpus entry while there are any, then a random input. */
     private Attempt next(Map<String, Boolean> labels) {
       LABELS.set(labels);
+      REQUIRED.set(required);
       try {
         if (next < entries.size()) {
           var entry = entries.get(next++);
@@ -752,6 +800,7 @@ final class Runner {
         return run.attempt(Choices.random(random.split()), replayed);
       } finally {
         LABELS.remove();
+        REQUIRED.remove();
       }
     }
 

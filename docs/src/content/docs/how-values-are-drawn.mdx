@@ -287,3 +287,48 @@ void quantitiesReachBothEnds() {
 A failure prints the counts under it. Run with `PROPTASTIC_STATISTICS=on` and a pass prints them
 too.
 
+**Ask for a share with `cover(…)`.** Where a case matters, say how often it must come up, and the
+run fails when it doesn't. `cover(10, …)` asks for at least 10% of tries:
+
+{/* snippet: cover-full-baskets */}
+```java title="CoverTest.java"
+@Test
+void fullBasketsComeUp() {
+  forAll(lists(integers().atLeast(1).atMost(99)))
+      .check(
+          basket -> {
+            cover(10, basket.size() >= 20, "twenty items or more");
+            assert total(basket) >= basket.size();
+          });
+}
+```
+
+{/* throws: drawing.CoverTest#fullBasketsComeUp */}
+```text
+fullBasketsComeUp covered too little in 1,600 tries (seed 0x5eed)
+  too rare: "twenty items or more" in 116 of 1,600 tries (7.25%), needs 10%
+     rerun: PROPTASTIC_SEED=0x5eed ./gradlew docsTest --tests 'CoverTest.fullBasketsComeUp'
+  ! draw it more often: weighted(…), .edges(…), averageSize(…) or a domain of its own
+
+  classify                tries
+  twenty items or more      116    7.3%  █▌
+```
+
+A basket is about 7 items long, so twenty or more comes up in about 7 tries in 100, short of the
+10% asked. The run fails only when its tries make that sure: below what's asked, but not surely, it
+draws more, up to 16 times as many, here 1,600, and passes if they still don't make it sure, as a
+check that fails at random would be worse. Here the fix is longer baskets:
+
+{/* snippet: cover-longer-baskets */}
+```java title="CoverTest.java"
+@Test
+void fullBasketsComeUpWhenBasketsAreLonger() {
+  forAll(lists(integers().atLeast(1).atMost(99)).averageSize(20))
+      .check(
+          basket -> {
+            cover(10, basket.size() >= 20, "twenty items or more");
+            assert total(basket) >= basket.size();
+          });
+}
+```
+
