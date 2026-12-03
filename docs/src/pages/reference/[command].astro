@@ -1,0 +1,19 @@
+---
+// The command line's reference, a page for each command and one for its environment and exit
+// codes, written from the CLI's own declarations (components/CommandReference.astro).
+import CommandReference from '../../components/CommandReference.astro';
+import model from '../../data/cli/commands.json';
+
+type Command = (typeof model.commands)[number];
+
+export function getStaticPaths() {
+  return [
+    ...model.commands.map((command) => ({ params: { command: command.page }, props: { command } })),
+    { params: { command: 'environment' }, props: { command: undefined } },
+  ];
+}
+
+const { command } = Astro.props as { command?: Command };
+---
+
+<CommandReference model={model} command={command} />

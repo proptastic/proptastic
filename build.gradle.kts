@@ -284,7 +284,10 @@ val docsTest by tasks.registering(Test::class) {
     useJUnitPlatform { excludeTags("failing") }
     inputs.dir("docs/src/content").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir("src/docs/java").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir("docs/src/data/cli").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("docs.dir", file("docs/src/content/docs").path)
+    // the CLI's declarations, pinned from proptastic-rs, which CommandLinesTest holds the pages to
+    systemProperty("docs.cli", file("docs/src/data/cli").path)
     systemProperty("docs.source", file("src/docs/java").path)
     // proptastic-kotlin's tests, where the Kotlin snippets live.
     systemProperty("docs.kotlin", file("kotlin/src/test/kotlin").path)
