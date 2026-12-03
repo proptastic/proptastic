@@ -44,6 +44,7 @@ class CorpusTest {
             Settings.CORPUS,
             Settings.SHRINK,
             Settings.RECORD,
+            Settings.REKEY,
             Settings.TRIES,
             Settings.BUDGET,
             Settings.PROFILE)) {
@@ -158,6 +159,38 @@ class CorpusTest {
     var entry = kept.entries().get(0);
     assertTrue(!entry.staleUnder(Corpus.fingerprint(shape)));
     assertTrue(entry.staleUnder(Corpus.fingerprint(integers().atLeast(0).atMost(19).shape())));
+  }
+
+  /**
+   * With re-keying on, a stale entry whose choices still decode the same under the domains as they
+   * are now is written again under them, its input kept; one whose bounds changed stays stale.
+   */
+  @Test
+  void staleEntriesThatStillDecodeAreRekeyed() throws Exception {
+    var domain = integers().atLeast(0).atMost(9).filter(number -> number != 7);
+    var now = Corpus.fingerprint(domain.shape());
+    var kept = Corpus.of(corpus, "id.rekey");
+    kept.add(TypedChoices.parse("3/9"), "x = 3", "0123456789abcdef");
+    kept.add(TypedChoices.parse("3/19"), "x = 3", "0123456789abcdef");
+    kept.add(TypedChoices.parse("7/9"), "x = 7", "0123456789abcdef");
+    kept.add(TypedChoices.parse("3/9 1/1"), "x = 3", "0123456789abcdef");
+    System.setProperty(Settings.REKEY, "true");
+    forAll(domain).id("rekey").tries(0).check(number -> assertTrue(number < 10));
+    var fresh = kept.entries().stream().filter(entry -> !entry.staleUnder(now)).toList();
+    assertEquals(1, fresh.size(), kept.entries().toString());
+    assertEquals(TypedChoices.parse("3/9"), fresh.get(0).choices());
+    var file = kept.dir().resolve(fresh.get(0).hash() + ".txt");
+    assertTrue(Files.readString(file).endsWith("domain=" + now + "\ninput=x = 3\n"));
+  }
+
+  /** Without re-keying, a run leaves stale entries as they are. */
+  @Test
+  void staleEntriesStayStaleUnlessRekeyingIsOn() {
+    var domain = integers().atLeast(0).atMost(9);
+    var kept = Corpus.of(corpus, "id.left");
+    kept.add(TypedChoices.parse("3/9"), "x = 3", "0123456789abcdef");
+    forAll(domain).id("left").tries(0).check(number -> assertTrue(number < 10));
+    assertTrue(kept.entries().get(0).staleUnder(Corpus.fingerprint(domain.shape())));
   }
 
   /** Entries replay in shortlex order, count toward tries, and a random try they ran is skipped. */

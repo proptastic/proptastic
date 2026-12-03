@@ -64,6 +64,13 @@
     "default" : "`true` in the `nightly` profile, else `false`",
     "meaning" : "Whether each failing input is added to the corpus."
   }, {
+    "env" : "PROPTASTIC_CORPUS_REKEY",
+    "property" : "proptastic.corpus.rekey",
+    "group" : "FILES",
+    "takes" : "`true` or `false`",
+    "default" : "`false`",
+    "meaning" : "Whether each stale corpus entry, kept under the property's domains as they were, is written again under them as they are now when its choices still decode the same: drawn in order, each under the bound it was found with, none left over, and no filter rejecting it. One that doesn't stays stale. `proptastic corpus --prune` sets it, then drops the entries still stale."
+  }, {
     "env" : "PROPTASTIC_MODELS",
     "property" : "proptastic.models",
     "group" : "FILES",

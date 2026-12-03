@@ -84,6 +84,16 @@ public record Settings(
     return Optional.ofNullable(Setting.CORPUS_MATRIX.value()).map(Path::of);
   }
 
+  /**
+   * Whether stale corpus entries that still decode are re-keyed, {@code PROPTASTIC_CORPUS_REKEY}.
+   */
+  public static final String REKEY = Setting.CORPUS_REKEY.property();
+
+  /** Whether {@link #REKEY} is on. */
+  public static boolean rekey() {
+    return "true".equals(Setting.CORPUS_REKEY.value());
+  }
+
   /** The mutant {@link #MUTANT} names, if it names one. */
   public static Optional<String> mutant() {
     return Optional.ofNullable(Setting.MUTANT.value());
