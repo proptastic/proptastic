@@ -188,5 +188,84 @@
       "label" : "a month's first or last weekday",
       "value" : "20.1%"
     } ]
+  }, {
+    "code" : "times()",
+    "draws" : "a `LocalTime`, a whole second most tries, a fraction of a second one try in 8",
+    "shrinks" : "midnight, the fraction first",
+    "measured" : [ {
+      "label" : "midnight",
+      "value" : "0.0%"
+    }, {
+      "label" : "a fraction of a second",
+      "value" : "11.8%"
+    }, {
+      "label" : "before noon",
+      "value" : "50.4%"
+    } ]
+  }, {
+    "code" : "dateTimes()",
+    "draws" : "a `LocalDateTime`: a date as `dates()` draws it, then a time on it",
+    "shrinks" : "2001-01-01T00:00",
+    "measured" : [ {
+      "label" : "midnight",
+      "value" : "0.0%"
+    }, {
+      "label" : "29 February",
+      "value" : "0.5%"
+    }, {
+      "label" : "the 29th to the 31st of a month",
+      "value" : "18.5%"
+    } ]
+  }, {
+    "code" : "instants()",
+    "draws" : "an `Instant` in 1900 to 2100, a date and a time in UTC",
+    "shrinks" : "2001-01-01T00:00:00Z",
+    "measured" : [ {
+      "label" : "before 1970",
+      "value" : "34.6%"
+    }, {
+      "label" : "a whole second",
+      "value" : "88.5%"
+    } ]
+  }, {
+    "code" : "durations()",
+    "draws" : "a signed `Duration` up to 73,414 days either way, an edge about one try in five",
+    "shrinks" : "zero",
+    "measured" : [ {
+      "label" : "zero",
+      "value" : "7.0%"
+    }, {
+      "label" : "negative",
+      "value" : "42.6%"
+    }, {
+      "label" : "23 hours, a day or 25 hours, either way",
+      "value" : "10.7%"
+    }, {
+      "label" : "under a minute",
+      "value" : "43.2%"
+    } ]
+  }, {
+    "code" : "offsets()",
+    "draws" : "a `ZoneOffset` in whole minutes from -18:00 to +18:00",
+    "shrinks" : "UTC",
+    "measured" : [ {
+      "label" : "UTC",
+      "value" : "2.0%"
+    }, {
+      "label" : "a whole hour",
+      "value" : "11.2%"
+    }, {
+      "label" : "beyond -12:00 to +14:00",
+      "value" : "26.2%"
+    } ]
+  }, {
+    "code" : "dateTimes().inZones(offsets())",
+    "draws" : "a `ZonedDateTime`: a date-time, then a zone it's placed in",
+    "shrinks" : "2001-01-01T00:00Z, UTC",
+    "provisional" : [ "inZones" ],
+    "measured" : [ {
+      "label" : "in UTC",
+      "value" : "2.1%"
+    } ]
   } ]
 }

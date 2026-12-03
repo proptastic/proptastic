@@ -74,9 +74,7 @@ public final class DateDomain extends Domain<LocalDate> {
 
   private void refuseEmptyOrWide() {
     if (min.isAfter(max)) {
-      throw new IllegalArgumentException(
-          "proptastic: %s has no values, because %s is after %s.\nSwap the bounds, or drop one."
-              .formatted(said, min, max));
+      throw TimeBounds.empty(said, min, max);
     }
     if (!leaving.isEmpty() && ChronoUnit.DAYS.between(min, max) + 1 > MOST_DAYS) {
       throw new IllegalArgumentException(

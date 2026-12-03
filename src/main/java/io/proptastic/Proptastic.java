@@ -297,6 +297,44 @@ public final class Proptastic {
     return DateDomain.all();
   }
 
+  /**
+   * Times of day, whole seconds most tries and a fraction of a second one try in 8: {@code
+   * times().atLeast(LocalTime.of(9, 0)).every(Duration.ofMinutes(15))}. A counterexample shrinks
+   * toward midnight.
+   */
+  public static TimeDomain times() {
+    return TimeDomain.all();
+  }
+
+  /**
+   * Dates with times and no zone: a date as {@link #dates()} draws it, then a time on it. A
+   * counterexample shrinks toward 2001-01-01T00:00.
+   */
+  public static DateTimeDomain dateTimes() {
+    return DateTimeDomain.all();
+  }
+
+  /** Moments in UTC, in the dates' window. A counterexample shrinks toward 2001-01-01T00:00:00Z. */
+  public static InstantDomain instants() {
+    return InstantDomain.all();
+  }
+
+  /**
+   * Signed lengths of time, edges at zero, a nanosecond, a second, 23 hours, a day and 25 hours,
+   * either way. A counterexample shrinks toward zero.
+   */
+  public static DurationDomain durations() {
+    return DurationDomain.all();
+  }
+
+  /**
+   * Fixed offsets from UTC, in whole minutes from -18:00 to +18:00, edges at half and quarter hours
+   * and the extremes. A counterexample shrinks toward UTC.
+   */
+  public static Domain<java.time.ZoneOffset> offsets() {
+    return new OffsetDomain();
+  }
+
   /** {@code false}, then {@code true}, each as likely. */
   public static Domain<Boolean> booleans() {
     return Domain.of("booleans", source -> source.flag(0.5));

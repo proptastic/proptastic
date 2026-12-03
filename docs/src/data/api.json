@@ -148,6 +148,77 @@
           ]
         },
         {
+          "name": "DateTimeDomain",
+          "slug": "datetimedomain",
+          "kind": "class",
+          "signature": "class DateTimeDomain",
+          "summary": "Dates with times of day and no zone, `LocalDateTime`s: a date as `dates()` draws it,  with its calendar edges, then a time on that date, so a counterexample shrinks toward  2001-01-01T00:00, or the bound nearest it (decision 81).",
+          "doc": "Dates with times of day and no zone, `LocalDateTime`s: a date as `dates()` draws it,\n with its calendar edges, then a time on that date, so a counterexample shrinks toward\n 2001-01-01T00:00, or the bound nearest it (decision 81). A bound holds the time only on the\n bound's own date.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "atLeast",
+              "anchor": "atleast",
+              "signature": "DateTimeDomain atLeast(LocalDateTime time)",
+              "doc": "`time` or later.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "atMost",
+              "anchor": "atmost",
+              "signature": "DateTimeDomain atMost(LocalDateTime time)",
+              "doc": "`time` or sooner.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "greaterThan",
+              "anchor": "greaterthan",
+              "signature": "DateTimeDomain greaterThan(LocalDateTime time)",
+              "doc": "Later than `time`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "lessThan",
+              "anchor": "lessthan",
+              "signature": "DateTimeDomain lessThan(LocalDateTime time)",
+              "doc": "Sooner than `time`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "every",
+              "anchor": "every",
+              "signature": "DateTimeDomain every(Duration step)",
+              "doc": "Only times a whole number of `step`s from midnight: `.every(Duration.ofMillis(1))`.\n The step must divide a day.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "inZones",
+              "anchor": "inzones",
+              "signature": "Domain<ZonedDateTime> inZones(Domain<? extends ZoneId> zones)",
+              "doc": "Each date-time placed in a zone drawn from `zones`, after it: `.inZones(offsets())`. A wall time the zone skips moves later by the gap; one it repeats takes\n the earlier offset. Provisional (decision 83).",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
           "name": "Domain",
           "slug": "domain",
           "kind": "class",
@@ -223,6 +294,118 @@
               "anchor": "finite",
               "signature": "DoubleDomain finite()",
               "doc": "Finite numbers only: no `NaN` and no infinities. A bounded range is always finite.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "DurationDomain",
+          "slug": "durationdomain",
+          "kind": "class",
+          "signature": "class DurationDomain",
+          "summary": "Signed lengths of time, `Duration`s, between any two instants of the dates' window unless  bounded: whole seconds most tries, a fraction of a second one try in 8, and about one try in five  an edge, zero, a nanosecond, a second, 23 hours, a day or 25 hours, either way.",
+          "doc": "Signed lengths of time, `Duration`s, between any two instants of the dates' window unless\n bounded: whole seconds most tries, a fraction of a second one try in 8, and about one try in five\n an edge, zero, a nanosecond, a second, 23 hours, a day or 25 hours, either way. A counterexample\n shrinks toward zero, or the bound nearest it (decision 81).",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "atLeast",
+              "anchor": "atleast",
+              "signature": "DurationDomain atLeast(Duration length)",
+              "doc": "`length` or longer.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "atMost",
+              "anchor": "atmost",
+              "signature": "DurationDomain atMost(Duration length)",
+              "doc": "`length` or shorter.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "greaterThan",
+              "anchor": "greaterthan",
+              "signature": "DurationDomain greaterThan(Duration length)",
+              "doc": "Longer than `length`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "lessThan",
+              "anchor": "lessthan",
+              "signature": "DurationDomain lessThan(Duration length)",
+              "doc": "Shorter than `length`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "InstantDomain",
+          "slug": "instantdomain",
+          "kind": "class",
+          "signature": "class InstantDomain",
+          "summary": "Moments, `Instant`s: a date and a time in UTC, as `dateTimes()` draws them, in the  same window, so a counterexample shrinks toward 2001-01-01T00:00:00Z, or the bound nearest it  (decision 81).",
+          "doc": "Moments, `Instant`s: a date and a time in UTC, as `dateTimes()` draws them, in the\n same window, so a counterexample shrinks toward 2001-01-01T00:00:00Z, or the bound nearest it\n (decision 81).",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "atLeast",
+              "anchor": "atleast",
+              "signature": "InstantDomain atLeast(Instant instant)",
+              "doc": "`instant` or later.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "atMost",
+              "anchor": "atmost",
+              "signature": "InstantDomain atMost(Instant instant)",
+              "doc": "`instant` or sooner.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "greaterThan",
+              "anchor": "greaterthan",
+              "signature": "InstantDomain greaterThan(Instant instant)",
+              "doc": "Later than `instant`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "lessThan",
+              "anchor": "lessthan",
+              "signature": "InstantDomain lessThan(Instant instant)",
+              "doc": "Sooner than `instant`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "every",
+              "anchor": "every",
+              "signature": "InstantDomain every(Duration step)",
+              "doc": "Only instants a whole number of `step`s from midnight UTC; the step divides a day.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1163,6 +1346,56 @@
               "anchor": "dates",
               "signature": "static DateDomain dates()",
               "doc": "Calendar dates, in 1 January 1900 to 31 December 2100 unless bounded, about one try in five a\n calendar edge: `dates().atLeast(LocalDate.of(2026, 1, 1)).except(SATURDAY, SUNDAY)`. A\n counterexample shrinks toward Monday 1 January 2001, or the allowed day nearest it.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "times",
+              "anchor": "times",
+              "signature": "static TimeDomain times()",
+              "doc": "Times of day, whole seconds most tries and a fraction of a second one try in 8: `times().atLeast(LocalTime.of(9, 0)).every(Duration.ofMinutes(15))`. A counterexample shrinks\n toward midnight.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "dateTimes",
+              "anchor": "datetimes",
+              "signature": "static DateTimeDomain dateTimes()",
+              "doc": "Dates with times and no zone: a date as [`dates`](#dates) draws it, then a time on it. A\n counterexample shrinks toward 2001-01-01T00:00.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "instants",
+              "anchor": "instants",
+              "signature": "static InstantDomain instants()",
+              "doc": "Moments in UTC, in the dates' window. A counterexample shrinks toward 2001-01-01T00:00:00Z.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "durations",
+              "anchor": "durations",
+              "signature": "static DurationDomain durations()",
+              "doc": "Signed lengths of time, edges at zero, a nanosecond, a second, 23 hours, a day and 25 hours,\n either way. A counterexample shrinks toward zero.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "offsets",
+              "anchor": "offsets",
+              "signature": "static Domain<ZoneOffset> offsets()",
+              "doc": "Fixed offsets from UTC, in whole minutes from -18:00 to +18:00, edges at half and quarter hours\n and the extremes. A counterexample shrinks toward UTC.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2125,6 +2358,67 @@
               "anchor": "check",
               "signature": "void check()",
               "doc": "Runs it now: throws with the shrunk steps and their interleaving if a schedule goes wrong. A\n pass prints what it searched and checked, and how sure it is.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "TimeDomain",
+          "slug": "timedomain",
+          "kind": "class",
+          "signature": "class TimeDomain",
+          "summary": "Times of day, `LocalTime`s: `times().atLeast(LocalTime.of(9, 0)).every( Duration.ofMinutes(15))`.",
+          "doc": "Times of day, `LocalTime`s: `times().atLeast(LocalTime.of(9, 0)).every( Duration.ofMinutes(15))`. Whole seconds most tries, a fraction of a second one try in 8; a\n counterexample shrinks toward midnight, or the bound nearest it, its fraction first (decision\n 81).",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "atLeast",
+              "anchor": "atleast",
+              "signature": "TimeDomain atLeast(LocalTime time)",
+              "doc": "`time` or later.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "atMost",
+              "anchor": "atmost",
+              "signature": "TimeDomain atMost(LocalTime time)",
+              "doc": "`time` or sooner.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "greaterThan",
+              "anchor": "greaterthan",
+              "signature": "TimeDomain greaterThan(LocalTime time)",
+              "doc": "Later than `time`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "lessThan",
+              "anchor": "lessthan",
+              "signature": "TimeDomain lessThan(LocalTime time)",
+              "doc": "Sooner than `time`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "every",
+              "anchor": "every",
+              "signature": "TimeDomain every(Duration step)",
+              "doc": "Only times a whole number of `step`s from midnight: `.every(Duration.ofMinutes(15))`. The step must divide a day.",
               "params": [],
               "returns": "",
               "throws": []
