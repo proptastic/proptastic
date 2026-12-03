@@ -115,6 +115,24 @@ class SettingTest {
   }
 
   @Test
+  void redraws() {
+    assertThat(Settings.redraws(Map.of())).isEqualTo(20);
+    assertThat(Settings.redraws(Map.of("PROPTASTIC_REDRAWS", "50"))).isEqualTo(50);
+    assertThat(Settings.redraws(Map.of("PROPTASTIC_REDRAWS", "0"))).isZero();
+  }
+
+  @Test
+  void redrawsAreAWholeNumber() {
+    for (var said : new String[] {"-1", "many", "2.5"}) {
+      assertThatThrownBy(() -> Settings.redraws(Map.of("PROPTASTIC_REDRAWS", said)))
+          .hasMessage(
+              "proptastic: PROPTASTIC_REDRAWS is %s, and takes a whole number: how many times each"
+                      .formatted(said)
+                  + " value is drawn afresh, or 0 for none");
+    }
+  }
+
+  @Test
   void shrink() {
     assertThat(in(Map.of("PROPTASTIC_SHRINK", "false")).shrink()).isFalse();
   }

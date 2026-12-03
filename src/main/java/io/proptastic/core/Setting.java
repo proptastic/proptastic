@@ -36,6 +36,15 @@ public enum Setting {
       "on",
       "Whether a failure is shrunk. Off, the first failing input is reported as it was found,"
           + " under `counterexample:`."),
+  REDRAWS(
+      "PROPTASTIC_REDRAWS",
+      Group.RUN,
+      "a whole number, `0` turns it off",
+      String.valueOf(Settings.REDRAWS_BY_DEFAULT),
+      "How many times each value of a shrunk counterexample is drawn afresh, the others held, to"
+          + " tell which values mattered: one that fails every time is named under `fails for"
+          + " any:`. More draws make that surer, and a failure slower to report. When a filter"
+          + " rejects more than half of them, the value is left out."),
   PROFILE(
       "PROPTASTIC_PROFILE",
       Group.RUN,
