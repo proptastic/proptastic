@@ -81,7 +81,9 @@ final class Fuzz {
   private Runner.@Nullable Attempt run(Choices choices) {
     Probes.clear();
     Compares.keep(true);
+    Fuzzing.running(choices);
     var tried = attempt.apply(choices);
+    Fuzzing.running(null);
     dictionary.add(Compares.numbers(), Compares.texts());
     Compares.keep(false);
     tries++;
@@ -93,6 +95,11 @@ final class Fuzz {
       kept.add(tried.drawn());
     }
     return null;
+  }
+
+  /** The inputs kept, in the order they were. */
+  java.util.List<TypedChoices> kept() {
+    return java.util.List.copyOf(kept);
   }
 
   Fuzzing.Progress progress() {

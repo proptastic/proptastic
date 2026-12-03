@@ -1,0 +1,185 @@
+package io.proptastic.fuzz;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+
+/**
+ * Protocol 1's test kit (decision 70): a scripted CLI starts the worker as the CLI would, on this
+ * module's test class path with the agent adding coverage to {@code io.proptastic.targets}, and
+ * holds each answer to the protocol.
+ */
+@Timeout(value = 2, unit = TimeUnit.MINUTES)
+class WorkerTest {
+  private static final String PROPERTIES = "io.proptastic.targets.CodesProperties";
+
+  private static final List<Process> STARTED = new ArrayList<>();
+
+  /** Each test's own directory, so no saved counterexample of another test's replays first. */
+  private static Path dir;
+
+  @org.junit.jupiter.api.BeforeEach
+  void aFreshDirectory(@org.junit.jupiter.api.io.TempDir Path fresh) {
+    dir = fresh;
+  }
+
+  @AfterEach
+  void stopTheWorkers() {
+    STARTED.forEach(Process::destroyForcibly);
+    STARTED.clear();
+  }
+
+  /** A worker process, and the lines it answers. */
+  private record Worker(Process process, BufferedReader answers, Writer commands) {
+    static Worker start(String... extra) throws IOException {
+      var command = new ArrayList<String>();
+      command.add(System.getProperty("worker.java"));
+      command.add(
+          "-javaagent:"
+              + System.getProperty("worker.agent")
+              + "=io/proptastic/targets/;points,coverage");
+      command.addAll(List.of(extra));
+      command.add("-cp");
+      command.add(System.getProperty("java.class.path"));
+      command.add("io.proptastic.fuzz.Worker");
+      command.add("--dir=" + dir);
+      command.add("--input-limit=500");
+      var process =
+          new ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+      return new Worker(
+          process,
+          new BufferedReader(
+              new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8)),
+          new OutputStreamWriter(process.getOutputStream(), StandardCharsets.UTF_8));
+    }
+
+    void send(String... fields) throws IOException {
+      commands.write(String.join("\t", fields) + "\n");
+      commands.flush();
+    }
+
+    String next() throws IOException {
+      var line = answers.readLine();
+      assertThat(line).as("the worker answered").isNotNull();
+      return line;
+    }
+
+    /** The next line that isn't PROGRESS, after checking every PROGRESS has six numbers. */
+    String outcome() throws IOException {
+      while (true) {
+        var line = next();
+        if (!line.startsWith("PROGRESS\t")) {
+          return line;
+        }
+        assertThat(line.split("\t", -1)).hasSize(7);
+      }
+    }
+  }
+
+  private static String id(String method) {
+    return PROPERTIES + "#" + method + "()";
+  }
+
+  private static String test(String method) {
+    return PROPERTIES + "#" + method;
+  }
+
+  @Test
+  void aSearchFindsWhatTheRandomTriesMissAndNamesItsCounterexample() throws Exception {
+    var worker = Worker.start();
+    assertThat(worker.next()).startsWith("READY\t").contains("\t1\t").endsWith("points,coverage");
+    worker.send("FUZZ", id("aHeaderReads"), test("aHeaderReads"), "0x1", "30000");
+    assertThat(worker.next()).startsWith("STARTED\t" + id("aHeaderReads") + "\t");
+    var found = worker.outcome().split("\t", -1);
+    assertThat(found[0]).isEqualTo("FOUND");
+    assertThat(found[1]).matches("c[0-9a-f]{8}");
+    worker.send("HALT");
+    assertThat(worker.process().waitFor(30, TimeUnit.SECONDS)).isTrue();
+    assertThat(worker.process().exitValue()).isZero();
+  }
+
+  @Test
+  void aSearchThatFindsNothingSaysWhatItSearchedAndKeepsItsInputs() throws Exception {
+    var worker = Worker.start();
+    worker.next();
+    worker.send("FUZZ", id("aHeaderHasCodes"), test("aHeaderHasCodes"), "0x2", "1500");
+    worker.next();
+    var searched = worker.outcome().split("\t", -1);
+    assertThat(searched[0]).isEqualTo("SEARCHED");
+    assertThat(searched).hasSize(6);
+    assertThat(Long.parseLong(searched[1])).isPositive();
+    worker.send("CORPUS", id("aHeaderHasCodes"));
+    assertThat(worker.next()).startsWith("ENTRIES\t");
+    worker.commands().close();
+    assertThat(worker.process().waitFor(30, TimeUnit.SECONDS)).isTrue();
+  }
+
+  @Test
+  void stopEndsASearchEarly() throws Exception {
+    var worker = Worker.start();
+    worker.next();
+    worker.send("FUZZ", id("aHeaderHasCodes"), test("aHeaderHasCodes"), "0x3", "600000");
+    worker.next();
+    worker.send("STOP");
+    assertThat(worker.outcome()).startsWith("SEARCHED\t");
+    worker.send("HALT");
+  }
+
+  @Test
+  void aTestThatIsNoPropertyOrNoTestSaysSo() throws Exception {
+    var worker = Worker.start();
+    worker.next();
+    worker.send("FUZZ", id("notAProperty"), test("notAProperty"), "0x4", "500");
+    worker.next();
+    assertThat(worker.outcome()).isEqualTo("NOT-A-PROPERTY\t" + test("notAProperty"));
+    worker.send("FUZZ", id("noSuchTest"), test("noSuchTest"), "0x4", "500");
+    worker.next();
+    assertThat(worker.outcome()).startsWith("UNSTARTED\t");
+    worker.send("BOGUS");
+    assertThat(worker.next()).startsWith("ERROR\t");
+    worker.send("HALT");
+  }
+
+  @Test
+  void anInputThatHangsIsWrittenAndTheWorkerEndsWithThree() throws Exception {
+    var worker = Worker.start();
+    worker.next();
+    worker.send("FUZZ", id("aHeaderNeverHangs"), test("aHeaderNeverHangs"), "0x5", "60000");
+    assertThat(worker.process().waitFor(60, TimeUnit.SECONDS)).isTrue();
+    assertThat(worker.process().exitValue()).isEqualTo(3);
+    try (var hangs = Files.list(dir.resolve("fuzz"))) {
+      assertThat(hangs.map(Path::getFileName).map(Path::toString))
+          .anyMatch(name -> name.startsWith("hang-"));
+    }
+  }
+
+  @Test
+  void withoutTheAgentAddingCoverageTheWorkerIsNotReady() throws Exception {
+    var command =
+        List.of(
+            System.getProperty("worker.java"),
+            "-cp",
+            System.getProperty("java.class.path"),
+            "io.proptastic.fuzz.Worker");
+    var process =
+        new ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+    var line =
+        new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))
+            .readLine();
+    assertThat(line).startsWith("NOT-READY\tno proptastic-agent");
+    assertThat(process.waitFor(30, TimeUnit.SECONDS)).isTrue();
+  }
+}

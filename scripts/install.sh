@@ -9,7 +9,7 @@
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
-./gradlew -q jar :proptastic-kotlin:jar :proptastic-agent:jar
+./gradlew -q jar :proptastic-kotlin:jar :proptastic-agent:jar :proptastic-fuzz:jar
 version=$(./gradlew -q properties --property version | awk '/^version:/ { print $2 }')
 opentest4j=$(awk -F'"' '/^opentest4j = "/ { print $2; exit }' gradle/libs.versions.toml)
 kotlin=$(awk -F'"' '/^kotlin = "/ { print $2; exit }' gradle/libs.versions.toml)
@@ -17,7 +17,8 @@ kotlin=$(awk -F'"' '/^kotlin = "/ { print $2; exit }' gradle/libs.versions.toml)
 pom=$(mktemp)
 kotlin_pom=$(mktemp)
 agent_pom=$(mktemp)
-trap 'rm -f "$pom" "$kotlin_pom" "$agent_pom"' EXIT
+fuzz_pom=$(mktemp)
+trap 'rm -f "$pom" "$kotlin_pom" "$agent_pom" "$fuzz_pom"' EXIT
 cat > "$pom" << EOF
 <project xmlns="http://maven.apache.org/POM/4.0.0">
   <modelVersion>4.0.0</modelVersion>
@@ -78,3 +79,17 @@ EOF
 ./mvnw -B -q install:install-file \
   -Dfile="$root/agent/build/libs/proptastic-agent-$version.jar" -DpomFile="$agent_pom"
 echo "install: io.proptastic:proptastic-agent:$version is in your local Maven repository"
+
+# proptastic-fuzz: fuzz's worker, which the CLI starts on the project's test class path. It needs
+# nothing of its own at run time: the library and JUnit's Launcher are on that class path.
+cat > "$fuzz_pom" << EOF
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>io.proptastic</groupId>
+  <artifactId>proptastic-fuzz</artifactId>
+  <version>$version</version>
+</project>
+EOF
+./mvnw -B -q install:install-file \
+  -Dfile="$root/fuzz/build/libs/proptastic-fuzz-$version.jar" -DpomFile="$fuzz_pom"
+echo "install: io.proptastic:proptastic-fuzz:$version is in your local Maven repository"
