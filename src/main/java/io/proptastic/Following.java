@@ -53,24 +53,39 @@ final class Following {
    * said to be unreachable came up: either way the tries said less than a pass would claim.
    */
   static void floor(
-      Model.Running model, Map<String, Integer> counts, Map<String, String> unreachable) {
+      Model.Running model,
+      Map<String, Integer> counts,
+      Map<String, String> unreachable,
+      Runner.Again again) {
     int tries = counts.values().stream().mapToInt(Integer::intValue).sum();
     for (var outcome : model.outcomes) {
       var name = outcome.name();
       boolean came = counts.containsKey(name);
       if (unreachable.containsKey(name) && came) {
+        var what = "model %s's outcome %s".formatted(model.name, name);
         throw new AssertionError(
-            "model %s's outcome %s came up %,d times, but .unreachable said: %s"
-                .formatted(model.name, name, counts.get(name), unreachable.get(name)));
+            cameUpAnyway(
+                what, counts.getOrDefault(name, 0), unreachable.getOrDefault(name, ""), again));
       }
       if (!came && !unreachable.containsKey(name)) {
         throw new AssertionError(
-            ("model %s's outcome %s (%s) never came up in %,d tries, so following it said nothing"
-                    + " of that case: widen the domains, or say why it can't with"
-                    + " .unreachable(\"%s\", \"…\")")
-                .formatted(model.name, name, outcome.about(), tries, name));
+            ("model %s's outcome %s (%s) never came up in %,d tries%s, so following it said"
+                    + " nothing of that case: widen the domains, or say why it can't with"
+                    + " .unreachable(\"%s\", \"…\")%s")
+                .formatted(
+                    model.name, name, outcome.about(), tries, again.seed(), name, again.rerun()));
       }
     }
+  }
+
+  /**
+   * {@code model Calendar.isLeap's outcome century came up 3 times (seed 0x5eed), but .unreachable
+   * said: …}: {@code what}, which {@code .unreachable} said can't come up, came up, with how to see
+   * it again.
+   */
+  static String cameUpAnyway(String what, int count, String said, Runner.Again again) {
+    return "%s came up %,d times%s, but .unreachable said: %s%s"
+        .formatted(what, count, again.seed(), said, again.rerun());
   }
 
   /**

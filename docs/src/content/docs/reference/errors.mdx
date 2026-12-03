@@ -125,7 +125,8 @@ it checked nothing of that case:
 
 {/* throws: howsure.LeapYearTest#thisCenturyByRule */}
 ```text
-model Calendar.isLeap's outcome century (a multiple of 100, not of 400) never came up in 1,000 tries, so following it said nothing of that case: widen the domains, or say why it can't with .unreachable("century", "…")
+model Calendar.isLeap's outcome century (a multiple of 100, not of 400) never came up in 1,000 tries (seed 0x5eed), so following it said nothing of that case: widen the domains, or say why it can't with .unreachable("century", "…")
+  rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LeapYearTest.thisCenturyByRule'
 ```
 
 [Follow a model](/guides/follow-a-model/) has `.unreachable(…)`, for an outcome that can't.

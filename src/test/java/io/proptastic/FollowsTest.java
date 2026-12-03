@@ -17,12 +17,14 @@ import java.io.PrintStream;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -129,6 +131,49 @@ class FollowsTest {
     assertTrue(message.startsWith("does not follow model Desk.reserve (command)\n"), message);
     assertTrue(message.contains("\nmodel Desk.reserve said "), message);
     assertTrue(message.contains("code said "), message);
+  }
+
+  /**
+   * An outcome that never came up, in a run with no seed set, names the seed it was drawn from, and
+   * that seed, given back, draws the same tries and fails the same way: so it can be seen again.
+   */
+  @Test
+  void anOutcomeThatNeverCameUpNamesTheSeedThatDrawsItAgain() {
+    var first = new ArrayList<List<Long>>();
+    var failed = assertThrows(AssertionError.class, () -> rejectedNeverComesUp(first));
+    var message = String.valueOf(failed.getMessage());
+    var named = NAMED_SEED.matcher(message);
+    assertTrue(named.find(), message);
+    assertTrue(message.contains("\n  rerun: PROPTASTIC_SEED=" + named.group("seed")), message);
+    var again = new ArrayList<List<Long>>();
+    System.setProperty(Settings.SEED, named.group("seed"));
+    try {
+      var rerun = assertThrows(AssertionError.class, () -> rejectedNeverComesUp(again));
+      assertEquals(message, rerun.getMessage());
+    } finally {
+      System.clearProperty(Settings.SEED);
+    }
+    assertEquals(first, again);
+  }
+
+  private static final Pattern NAMED_SEED =
+      Pattern.compile("never came up in 100 tries \\(seed (?<seed>0x[0-9a-f]+)\\)");
+
+  /**
+   * A desk whose limit is far above what's held, so it never rejects: each try kept in {@code
+   * tried}.
+   */
+  private static void rejectedNeverComesUp(List<List<Long>> tried) {
+    forAll(
+            longs().atLeast(0).atMost(10),
+            longs().atLeast(1).atMost(5),
+            longs().atLeast(100).atMost(200))
+        .follows(
+            ReserveModel.started(),
+            (held, quantity, limit) -> {
+              tried.add(List.of(held, quantity, limit));
+              return held + quantity <= limit;
+            });
   }
 
   @Test

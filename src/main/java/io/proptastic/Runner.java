@@ -292,7 +292,7 @@ final class Runner {
           Fuzzing.ended(new Fuzzing.Result(outcome.progress(), true, saved, fuzz.kept()));
         }
       }
-      return new Passed(0, 0, null, this);
+      return new Passed(0, 0, null, this, null);
     }
 
     /** The property's line in the run's manifest, its fields in {@link Manifest#FIELDS}' order. */
@@ -412,7 +412,8 @@ final class Runner {
         System.out.println(Statistics.passed(caller.name(), ran, tries.discarded));
         System.out.println(Statistics.table(tries.counts, Math.max(1, ran)));
       }
-      return new Passed(tries.drawn(), ran - tries.fromCorpus, passedEvent(tries, seed, ran), this);
+      return new Passed(
+          tries.drawn(), ran - tries.fromCorpus, passedEvent(tries, seed, ran), this, seed);
     }
 
     private Map<String, Object> passedEvent(Tries tries, long seed, int ran) {
@@ -1125,6 +1126,12 @@ final class Runner {
   }
 
   /**
+   * {@code seed}, {@code (seed 0x5eed)}, to follow a count of tries, and {@code rerun}, a line of
+   * its own, to end a failure that a check after the tries makes.
+   */
+  record Again(String seed, String rerun) {}
+
+  /**
    * A pass, its event not yet written: what ran the property adds what it knows, how sure the pass
    * is and of what, and any model it followed, then writes it.
    */
@@ -1134,11 +1141,31 @@ final class Runner {
     private final @Nullable Map<String, Object> event;
     private final Run run;
 
-    private Passed(int drawn, int passed, @Nullable Map<String, Object> event, Run run) {
+    /**
+     * The seed the random tries were drawn from; none for a fuzz search's, which claims no pass.
+     */
+    private final @Nullable Long seed;
+
+    private Passed(
+        int drawn, int passed, @Nullable Map<String, Object> event, Run run, @Nullable Long seed) {
       this.drawn = drawn;
       this.passed = passed;
       this.event = event;
       this.run = run;
+      this.seed = seed;
+    }
+
+    /**
+     * How a check made after the tries, such as a model's outcome that never came up, says how to
+     * see it again: the seed the tries were drawn from, and the rerun line where the host's command
+     * is known. Nothing for a fuzz search's, which has no one seed.
+     */
+    Again again() {
+      if (seed == null) {
+        return new Again("", "");
+      }
+      var rerun = run.rerun(seed).map(line -> "\n  rerun: " + line).orElse("");
+      return new Again(" (seed %s)".formatted(Settings.hex(seed)), rerun);
     }
 
     /** The random tries it passed: what a pass may claim about the inputs drawn. */
