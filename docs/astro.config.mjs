@@ -5,11 +5,15 @@ import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 import starlightLinksValidator from 'starlight-links-validator';
 import starlightLlmsTxt from 'starlight-llms-txt';
+import colouredOutput from './src/lib/coloured-output.mjs';
 export default defineConfig({
   // Where the site is served, for its sitemap and canonical links. There's no domain yet: until
   // one is settled, the site says it's where `npm run preview` serves it, and a deploy sets
   // DOCS_SITE.
   site: process.env.DOCS_SITE ?? 'http://localhost:4321',
+  // A failure or a pass a page shows as plain text is shown in the colours a terminal shows it in,
+  // from the capture DocsTest holds to a real run (src/lib/coloured-output.mjs).
+  markdown: { remarkPlugins: [colouredOutput] },
   integrations: [
     starlight({
       title: 'proptastic',

@@ -1,0 +1,35 @@
+Expecting actual:
+  1000000
+to be less than:
+  1000000
+
+[1maLongOrderStaysUnderAMillion[0m [1;31mfailed[0m after 1 try (seed [36m0x5eed[0m)
+  [2mshrunk counterexample:[0m
+    [1mprices = [[0m
+        [1m50000,[0m
+        [1m50000,[0m
+        [1m50000,[0m
+        [1m50000,[0m
+        [1m50000,[0m
+        [1m50000,[0m
+        [1m50000,[0m
+        [1m50000,[0m
+        [1m50000,[0m
+        [1m550000][0m
+  fails for any:
+    prices
+  [2mpin it:[0m
+    [36m.example([0m
+        [36mList.of([0m
+            [36m50000,[0m
+            [36m50000,[0m
+            [36m50000,[0m
+            [36m50000,[0m
+            [36m50000,[0m
+            [36m50000,[0m
+            [36m50000,[0m
+            [36m50000,[0m
+            [36m50000,[0m
+            [36m550000))[0m
+  [2mrerun:[0m
+    [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LayoutTest.aLongOrderStaysUnderAMillion'[0m

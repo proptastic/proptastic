@@ -144,5 +144,8 @@ jobs:
       # The width check's tests: a snippet over 80 columns fails, and what's printed and a block kept
       # wide are listed (mutastic's check, ported).
       - run: node --test docs/scripts/check-widths.test.mjs
+      # The coloured blocks' tests: a page's failure shows its coloured capture, and one that isn't
+      # the block fails the build.
+      - run: node --test docs/src/lib/coloured-output.test.mjs
       # Every hand-written snippet fits 80 columns, so no reader scrolls right.
       - run: node docs/scripts/check-widths.mjs

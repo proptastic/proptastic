@@ -1,0 +1,6 @@
+expected: <true> but was: <false>
+
+[1mbinarySearchAgreesWithAScan[0m [1;31mfailed[0m after 16 tries (seed [36m0xae5f9e93dfe082a7[0m)
+  [2mshrunk counterexample:[0m [1msorted = [0], target = 0[0m
+                 [2mpin it:[0m [36m.example(/* sorted */ List.of(0), /* target */ 0)[0m
+                  [2mrerun:[0m [36mPROPTASTIC_SEED=0xae5f9e93dfe082a7 ./gradlew test --tests 'ReferenceTest.binarySearchAgreesWithAScan'[0m
