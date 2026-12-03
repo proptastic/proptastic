@@ -56,7 +56,7 @@ class SchemasTest {
   private static final Schema STRICT_PROPOSALS = schema(closed(read(PROPOSALS)));
 
   /** A proposals file as the CLI writes it, in mutastic's shape (decision 68). */
-  private static final String TWO_PROPOSALS =
+  private static final String PROPOSALS_FILE =
       """
       # Examples proposed and waiting for a person.
       proposals:
@@ -78,6 +78,14 @@ class SchemasTest {
           when: '2026-12-03T01:02:03.004Z'
           seed: '0x5eed'
           reason: 'it''s the cart with no items'
+        - id: c0000000b
+          property: 'com.example.SortTest#sortKeepsSize()'
+          pin: '.example(List.of(0, 0))'
+          counterexample: "xs = [\\n    0,\\n    0]"
+          found: run
+          when: '2026-12-03T01:02:03.004Z'
+          seed: '0x5eed'
+          reason: 'a list too wide for one line, as a \\"stacked\\" value'
       """;
 
   @TempDir Path dir;
@@ -274,20 +282,23 @@ class SchemasTest {
   /** The proposals file as the CLI writes it is what its schema describes, and no other. */
   @Test
   void aProposalsFileIsWhatItsSchemaDescribes() {
-    assertThat(problems(STRICT_PROPOSALS, proposals(TWO_PROPOSALS))).isEmpty();
-    assertThat(proposals(TWO_PROPOSALS)).contains("\"reason\":\"it's the cart with no items\"");
+    assertThat(problems(STRICT_PROPOSALS, proposals(PROPOSALS_FILE))).isEmpty();
+    assertThat(proposals(PROPOSALS_FILE)).contains("\"reason\":\"it's the cart with no items\"");
+    // a value that spans lines is double-quoted, its line breaks \n
+    assertThat(proposals(PROPOSALS_FILE))
+        .contains("\"counterexample\":\"xs = [\\n    0,\\n    0]\"");
     var wrong =
         List.of(
-            TWO_PROPOSALS.replace("id: c4f1a2b9e", "id: c4f1a2b9"),
-            TWO_PROPOSALS.replace("found: run", "found: hand"),
-            TWO_PROPOSALS.replace("    code: 'forAll(lists(integers()))'\n", ""),
-            TWO_PROPOSALS.replace("at: 'com/example/SortTest.java:14'", "at: 'SortTest.java'"),
-            TWO_PROPOSALS.replace("    reason: 'the empty list after a remove'\n", ""),
-            TWO_PROPOSALS.replace("seed: '0x5eed'", "seed: '5eed'"),
-            TWO_PROPOSALS.replace("when: '2026-12-03T01:02:03.004Z'", "when: 'yesterday'"),
-            TWO_PROPOSALS.replace("found: fuzz", "found: fuzz\n    fixed: 'later'"));
+            PROPOSALS_FILE.replace("id: c4f1a2b9e", "id: c4f1a2b9"),
+            PROPOSALS_FILE.replace("found: run", "found: hand"),
+            PROPOSALS_FILE.replace("    code: 'forAll(lists(integers()))'\n", ""),
+            PROPOSALS_FILE.replace("at: 'com/example/SortTest.java:14'", "at: 'SortTest.java'"),
+            PROPOSALS_FILE.replace("    reason: 'the empty list after a remove'\n", ""),
+            PROPOSALS_FILE.replace("seed: '0x5eed'", "seed: '5eed'"),
+            PROPOSALS_FILE.replace("when: '2026-12-03T01:02:03.004Z'", "when: 'yesterday'"),
+            PROPOSALS_FILE.replace("found: fuzz", "found: fuzz\n    fixed: 'later'"));
     for (var proposal : wrong) {
-      assertThat(proposal).isNotEqualTo(TWO_PROPOSALS);
+      assertThat(proposal).isNotEqualTo(PROPOSALS_FILE);
       assertThat(problems(STRICT_PROPOSALS, proposals(proposal))).as(proposal).isNotEmpty();
     }
   }
@@ -331,10 +342,27 @@ class SchemasTest {
       var value = line.substring(colon + 1).strip();
       if (value.length() >= 2 && value.startsWith("'") && value.endsWith("'")) {
         value = value.substring(1, value.length() - 1).replace("''", "'");
+      } else if (value.length() >= 2 && value.startsWith("\"") && value.endsWith("\"")) {
+        value = doubleQuoted(value.substring(1, value.length() - 1));
       }
       Objects.requireNonNull(proposal).put(line.substring(0, colon), value);
     }
     return document.toString();
+  }
+
+  /** A double-quoted YAML value's escapes read: a line break, a double quote and a backslash. */
+  private static String doubleQuoted(String quoted) {
+    var out = new StringBuilder();
+    for (int at = 0; at < quoted.length(); at++) {
+      char each = quoted.charAt(at);
+      if (each == '\\' && at + 1 < quoted.length()) {
+        char next = quoted.charAt(++at);
+        out.append(next == 'n' ? '\n' : next);
+      } else {
+        out.append(each);
+      }
+    }
+    return out.toString();
   }
 
   /** The {@code index}th event the run wrote, read. */
