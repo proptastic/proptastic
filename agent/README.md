@@ -1,7 +1,7 @@
 # proptastic-agent
 
 Switch points for `.threads(n)` in code written the plain way: `-javaagent:proptastic-agent.jar=com/example/`
-on a JDK 24 or later test JVM. The guide is [Races in plain code](../docs/src/content/docs/races-in-plain-code.mdx);
+on a JDK 24 or later test JVM. The guide is [Races in plain code](../docs/src/content/docs/guides/races-in-plain-code.mdx);
 the rule is decision 65 in [contract/v1.json](../contract/v1.json).
 
 - `io.proptastic.agent.Agent` is the premain. It picks the first `io.proptastic.agent.Rewriter`

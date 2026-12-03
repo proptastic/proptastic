@@ -4,13 +4,13 @@ description: The setup, the smallest property and what a failure looks like, for
 ---
 
 import { Aside, Code, Tabs, TabItem } from '@astrojs/starlight/components';
-import bank from '../../data/colour/bank.BankAccountTest.aTransferWithAFeeKeepsTheTotal.ansi?raw';
-import invariant from '../../data/colour/stateful.StatefulBankTest.theBankKeepsItsBooks.ansi?raw';
-import model from '../../data/colour/follows.DeskFollowsTheModelTest.theDeskFollowsTheModel.ansi?raw';
-import passed from '../../data/colour/follows.DeskFollowsTheModelTest.smallOrdersAllFit.ansi?raw';
-import spec from '../../data/colour/spec.DeskFollowsTheSpecTest.aCheckThenExecuteDeskDoesnt.ansi?raw';
-import threads from '../../data/colour/deadlock.MovesAtOnceTest.theInheritedDeskNeverDeadlocks.ansi?raw';
-import threadsPassed from '../../data/colour/deadlock.MovesAtOnceTest.theFixNeverDeadlocks.ansi?raw';
+import bank from '../../../data/colour/bank.BankAccountTest.aTransferWithAFeeKeepsTheTotal.ansi?raw';
+import invariant from '../../../data/colour/stateful.StatefulBankTest.theBankKeepsItsBooks.ansi?raw';
+import model from '../../../data/colour/follows.DeskFollowsTheModelTest.theDeskFollowsTheModel.ansi?raw';
+import passed from '../../../data/colour/follows.DeskFollowsTheModelTest.smallOrdersAllFit.ansi?raw';
+import spec from '../../../data/colour/spec.DeskFollowsTheSpecTest.aCheckThenExecuteDeskDoesnt.ansi?raw';
+import threads from '../../../data/colour/deadlock.MovesAtOnceTest.theInheritedDeskNeverDeadlocks.ansi?raw';
+import threadsPassed from '../../../data/colour/deadlock.MovesAtOnceTest.theFixNeverDeadlocks.ansi?raw';
 
 You already have a test framework, and you don't want a second one. proptastic isn't one.
 `forAll(…).check(…)` is a call you make inside a test you already write. When the check fails,
@@ -33,7 +33,7 @@ keeps the output to the message and its cause.
 </Aside>
 
 Until proptastic is on Maven Central, the examples get it from your local Maven repository, where
-`just install` puts it: see [Install](/install/). `just frameworks`, in a clone of proptastic,
+`just install` puts it: see [Install](/getting-started/install/). `just frameworks`, in a clone of proptastic,
 installs it and runs every example. The versions below are those the examples run with.
 
 ## JUnit 5

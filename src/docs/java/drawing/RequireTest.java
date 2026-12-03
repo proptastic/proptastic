@@ -6,7 +6,7 @@ import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** docs/how-values-are-drawn.mdx: cover, which fails a run that rarely draws what it must. */
+/** docs/concepts/how-values-are-drawn.mdx: cover, which fails a run that rarely draws what it must. */
 class RequireTest {
   static int total(List<Integer> basket) {
     return basket.stream().mapToInt(Integer::intValue).sum();

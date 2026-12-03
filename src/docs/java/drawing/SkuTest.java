@@ -7,7 +7,7 @@ import io.proptastic.Domain;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** docs/how-values-are-drawn.mdx: strings a regular expression matches, and what a failure shows. */
+/** docs/concepts/how-values-are-drawn.mdx: strings a regular expression matches, and what a failure shows. */
 class SkuTest {
   /** A stock-keeping unit, three letters and four digits, read and written back. */
   record Sku(String letters, int number) {

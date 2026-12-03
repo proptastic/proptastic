@@ -12,7 +12,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** docs/domains.mdx: the basic domains, then records, then oneOf. */
+/** docs/guides/domains.mdx: the basic domains, then records, then oneOf. */
 class DomainsTest {
 
   // ---- numbers

@@ -8,7 +8,7 @@ import { Aside } from '@astrojs/starlight/components';
 A class that several threads share can be right one call at a time and wrong when two calls
 overlap. Its tests call it one call at a time, so they pass. A test that starts two threads
 overlaps the calls only when the timing happens to: it passes for weeks, fails once in CI, and
-never fails again for anyone who looks. This guide runs a [stateful test](/stateful-testing/)'s
+never fails again for anyone who looks. This guide runs a [stateful test](/guides/stateful-testing/)'s
 steps on two threads at once instead. proptastic decides where the threads interleave, tries every
 interleaving that matters, and when one breaks the class, shows the fewest steps and that
 interleaving, the same on every run.
@@ -198,7 +198,7 @@ between its check and its take.
 Each schedule is checked three ways:
 
 - every thread finished, so no deadlock;
-- every [invariant](/stateful-testing/#the-steps-and-what-holds-after-every-one) holds on the state the threads left;
+- every [invariant](/guides/stateful-testing/#the-steps-and-what-holds-after-every-one) holds on the state the threads left;
 - some order of the steps, one at a time on a new account, gives everything the threads saw.
   The order must keep real time: a step that returned before another started stays first. And
   when the state has a `toString`, that order must leave the state saying what the threads left
@@ -271,7 +271,7 @@ A pass says what it searched:
 ```text
 passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 2,085) · no deadlock · each fits an order of its steps, one at a time
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
-       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/how-sure-is-a-pass.mdx
+       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/concepts/how-sure-is-a-pass.mdx
 ```
 
 The first line is exact. Each of the 101 runs, the pinned one and 100 drawn, ran every schedule
@@ -308,13 +308,13 @@ test catches a removed `unlock()`, as a deadlock, every run, and that it misses 
 always pays, which only the one-thread tests can catch.
 
 A deadlock is found and named, lock by lock, as two threads that each hold one lock and wait for
-the other's: [Finding a deadlock](/finding-a-deadlock/) finds one in a real desk's moves. For races that only
+the other's: [Finding a deadlock](/guides/finding-a-deadlock/) finds one in a real desk's moves. For races that only
 bytecode-level scheduling can reach, between plain reads and writes, the JVM's model checkers
 (Lincheck, Fray) instrument the code under test; proptastic doesn't, so its tests need no agent and
 no dependency.
 
 <Aside title="A model in the state">
-The [stateful guide](/stateful-testing/) keeps a model beside the bank in its state, updated by
+The [stateful guide](/guides/stateful-testing/) keeps a model beside the bank in its state, updated by
 each step. On threads, don't: the threads would update it at once. The steps taken one at a time
 are the model here, and `record(…)` says what to compare.
 </Aside>

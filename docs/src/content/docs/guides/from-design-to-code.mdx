@@ -4,7 +4,7 @@ description: Find a race in a design before writing it, with TLA+; prove the cal
 ---
 
 import { Aside } from '@astrojs/starlight/components';
-import Timeline from '../../components/Timeline.astro';
+import Timeline from '../../../components/Timeline.astro';
 
 A trading desk holds 80 shares of a stock and may never hold more than 100. Its check looks
 obviously right:
@@ -664,8 +664,8 @@ calculation, and the Java was written by hand. Two properties tie it to them.
 
 ### Follow the spec
 
-A [stateful test](/stateful-testing/) draws runs of steps on orders A, B and C.
-[`.follows(spec(…))`](/follow-a-model/#follow-a-tla-spec) checks, after every step, that the step
+A [stateful test](/guides/stateful-testing/) draws runs of steps on orders A, B and C.
+[`.follows(spec(…))`](/guides/follow-a-model/#follow-a-tla-spec) checks, after every step, that the step
 was one the spec allows from the state before it. Two of the spec's steps are the world's, so the
 test needs a world to take them: `TradingFloor` holds the desk, the workers that have died, and a
 clock that moves only when the test moves it.
@@ -674,7 +674,7 @@ clock that moves only when the test moves it.
 steps are the spec's actions, written down once as an interface marked `@StepBuilder`.
 proptastic's annotation processor writes two classes from it as the test code compiles:
 `ReserveSteps`, the steps, and `ReserveStep`, one step, for a pin
-([Steps from an interface](/stateful-testing/#steps-from-an-interface) sets it up). A step can't
+([Steps from an interface](/guides/stateful-testing/#steps-from-an-interface) sets it up). A step can't
 then be named for an action the interface doesn't have, and a pin that names one doesn't compile:
 
 {/* snippet: spec-actions */}
@@ -800,7 +800,7 @@ It passes, and says what it covered:
 ```text
 followed spec Reserve 1 on 100 runs (TLC: 154 states, 50 of 204 edges reached) · actions Reserve 121 · Execute 18 · Crash 17 · Expire 6 · left the model 0%
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
-       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/how-sure-is-a-pass.mdx
+       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/concepts/how-sure-is-a-pass.mdx
 ```
 
 To check a step, proptastic needs to know which step each edge of TLC's graph is, and for which
@@ -810,7 +810,7 @@ checks the spec through a module proptastic writes, which extends `Reserve.tla` 
 *history variable*, `last`: each step records itself, as in
 `(Reserve(o) /\ last' = <<"Reserve", o>>)`. It only records the past, so the design is unchanged,
 and `Reserve.tla` stays as it was designed. ["Why the spec needs
-`last`"](/follow-a-model/#why-the-spec-needs-last) says more.
+`last`"](/guides/follow-a-model/#why-the-spec-needs-last) says more.
 
 A desk whose check forgets what's already reserved is check then execute again:
 
@@ -866,7 +866,7 @@ run to the two steps that show it.
 
 ### Follow the model
 
-The Lean model also runs as a program, a [model](/follow-a-model/#a-model) proptastic asks for
+The Lean model also runs as a program, a [model](/guides/follow-a-model/#a-model) proptastic asks for
 every try's answer. It names the cases it tells apart, its *outcomes*, and the theorems it proved:
 
 {/* snippet: walkthrough-lean-model */}
@@ -966,7 +966,7 @@ It passes, naming the theorems the model proved and how often each outcome came 
 ```text
 followed model Trading.reserve 0.1.0 on 100 tries (Lean; proved reserve_keeps_within, reserve_rejects_only_breaches) · outcomes fits 42 · fills 17 · breach 41
   how sure: 0 of 100 tries failed, so under 3% of inputs drawn this way fail it (95% confidence)
-       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/how-sure-is-a-pass.mdx
+       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/concepts/how-sure-is-a-pass.mdx
 ```
 
 A run fails unless every outcome came up at least once, so a pass has tried each case the model
@@ -1047,6 +1047,6 @@ on the runs they drew, and mutastic checks that the properties would notice a wr
 them makes the code right on its own: the properties are what tie the spec and the proofs to the
 code. Writing down what the desk must do, before any of this, is a step of its own.
 
-Starting from code that already exists? ["From code to design"](/from-code-to-design/) runs this
+Starting from code that already exists? ["From code to design"](/guides/from-code-to-design/) runs this
 guide backwards: it backs a spec out of the check-then-execute desk, finds the race, and keeps the
 fix.

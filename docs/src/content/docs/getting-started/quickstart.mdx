@@ -9,7 +9,7 @@ A test that checks one example passes whenever the code is right for that exampl
 you add a property beside one, watch it find an input the example missed, and keep that input as
 a test that runs every time. It takes about five minutes, on `sample-frameworks/quickstart`, a
 small project in proptastic's repository. It needs proptastic in your local Maven repository: see
-[Install](/install/), then:
+[Install](/getting-started/install/), then:
 
 ```sh
 cd sample-frameworks/quickstart
@@ -96,7 +96,7 @@ class SortTest {
 what must hold for every one of them: sorting a list keeps its size. The property is a plain JUnit `@Test`,
 and the lambda's parameter, `xs`, is the name a failure gives the input. Assert as your tests
 already do: the AssertJ tabs show each step with AssertJ, which the project has as a [test
-dependency](/install/#add-the-dependency).
+dependency](/getting-started/install/#add-the-dependency).
 
 ## 2. Run it
 
@@ -339,10 +339,10 @@ fails on `[0, 0]` first, whatever the random inputs are.
 
 ## Next
 
-- [With your test framework](/with-your-test-framework/): the same property in JUnit 4, TestNG,
+- [With your test framework](/guides/test-frameworks/): the same property in JUnit 4, TestNG,
   Kotlin and others, and how each shows a failure.
-- [Domains](/domains/): the inputs you can draw, from numbers to your own records.
-- [A bank account](/a-bank-account/): one property built up in steps, until it checks a rule after
+- [Domains](/guides/domains/): the inputs you can draw, from numbers to your own records.
+- [A bank account](/guides/a-bank-account/): one property built up in steps, until it checks a rule after
   every operation.
-- [Shrinking](/shrinking/) and [Seeds and replay](/seeds-and-replay/): how proptastic gets from a
+- [Shrinking](/concepts/shrinking/) and [Seeds and replay](/concepts/seeds-and-replay/): how proptastic gets from a
   random failure to `[0, 0]`, and how a seed draws it again.

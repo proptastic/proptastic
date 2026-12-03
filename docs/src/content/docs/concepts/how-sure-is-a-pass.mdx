@@ -3,12 +3,12 @@ title: How sure is a pass?
 description: What a pass's "how sure" line claims and what it leaves out, worked through one leap-year rule with more tries, other years, a model that names its cases, and every year.
 ---
 
-import InputSpace from '../../components/InputSpace.astro';
+import InputSpace from '../../../components/InputSpace.astro';
 
 A property ran 100 tries and every one passed. How sure are you that the code is right?
 
 The green tick alone can't say: it's silent on every input that wasn't tried. So when a property
-follows a [model](/follow-a-model/) or a spec, or runs on threads, proptastic says how sure a pass
+follows a [model](/guides/follow-a-model/) or a spec, or runs on threads, proptastic says how sure a pass
 is, under the line that says what passed:
 
 ```text
@@ -39,7 +39,7 @@ final class Calendar {
 So it's wrong about 400, 800, 1200 and every 400th year up to 2800: 7 years in 3,000. The runs
 below don't know that, and a green test wouldn't tell you.
 
-The test follows a model of the rule, as [Follow a model](/follow-a-model/) does for a trading
+The test follows a model of the rule, as [Follow a model](/guides/follow-a-model/) does for a trading
 desk: a small program, written to be obviously right, that proptastic runs beside the code and asks
 about each year. The model knows the rule's four cases:
 
@@ -74,7 +74,7 @@ static Case decide(int year) {
 ```
 
 For now it tells proptastic only whether a year is a leap year, as the outcomes `leap` and
-`common`. The years come from a [domain](/domains/), the years 1 to 3,000:
+`common`. The years come from a [domain](/guides/domains/), the years 1 to 3,000:
 
 {/* snippet: how-sure-years, how-sure-follows */}
 ```java
@@ -102,7 +102,7 @@ PROPTASTIC_TRIES=10 ./gradlew test \
 ```text
 followed model Calendar.isLeap on 10 tries (command) · outcomes leap 6 · common 4
   how sure: 0 of 10 tries failed, so under 26% of inputs drawn this way fail it (95% confidence)
-       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/how-sure-is-a-pass.mdx
+       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/concepts/how-sure-is-a-pass.mdx
 ```
 
 The first line says what passed: the calendar gave the model's answer for 10 years, 6 of them leap
@@ -127,7 +127,7 @@ PROPTASTIC_TRIES=100 ./gradlew test \
 ```text
 followed model Calendar.isLeap on 100 tries (command) · outcomes leap 23 · common 77
   how sure: 0 of 100 tries failed, so under 3% of inputs drawn this way fail it (95% confidence)
-       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/how-sure-is-a-pass.mdx
+       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/concepts/how-sure-is-a-pass.mdx
 ```
 
 The same test with the same seed draws the same years, so the first 10 of these 100 are the 10
@@ -137,7 +137,7 @@ of draws, which 100 tries would all miss only 5 times in 100.
 <InputSpace panels={['tries-100']} />
 
 The dots crowd the first few years and the last. That's [how proptastic
-draws](/how-values-are-drawn/): small values and each end most often, as that's where bugs tend to
+draws](/concepts/how-values-are-drawn/): small values and each end most often, as that's where bugs tend to
 be, and any value the rest of the time. Year 3,000, the far end, is drawn one try in 16.
 
 ## A thousand tries
@@ -151,7 +151,7 @@ PROPTASTIC_TRIES=1000 ./gradlew test \
 ```text
 followed model Calendar.isLeap on 1,000 tries (command) · outcomes leap 225 · common 775
   how sure: 0 of 1,000 tries failed, so under 0.3% of inputs drawn this way fail it (95% confidence)
-       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/how-sure-is-a-pass.mdx
+       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/concepts/how-sure-is-a-pass.mdx
 ```
 
 Under 0.3% now, and the shaded years are down to 29.
@@ -195,7 +195,7 @@ followed model Calendar.isLeap on 1,000 tries (command) · outcomes leap 225 · 
     edge cases: a value outside the domains, or one they seldom draw, may never
       have been tried: widen them, or add it with .edges(…) or .example(…).
     shrinking: only runs after a failure, so it has no part in a pass.
-       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/how-sure-is-a-pass.mdx
+       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/concepts/how-sure-is-a-pass.mdx
 ```
 
 Without it, the first `how sure:` line in a run is followed by `why:` and the address of this page.
@@ -256,7 +256,7 @@ void thisCentury() {
 thisCentury passed 1,000 tries · this draws 99 values: .exhaustively() checks them all
 followed model Calendar.isLeap on 1,000 tries (command) · outcomes leap 228 · common 772
   how sure: 0 of 1,000 tries failed, so under 0.3% of inputs drawn this way fail it (95% confidence)
-       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/how-sure-is-a-pass.mdx
+       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/concepts/how-sure-is-a-pass.mdx
 ```
 
 The same line, just as sure, and just as true: of the years 2001 to 2099, none fail. But they all
@@ -295,7 +295,7 @@ the centuries. Where the bound says how rare a failure could be among what was d
 say whether each case was drawn at all.
 
 To reach them, go back to the years 1 to 3,000 and give the domain
-[edges](/how-values-are-drawn/#how-to-change-whats-drawn) of its own, a century and a multiple of
+[edges](/concepts/how-values-are-drawn/#how-to-change-whats-drawn) of its own, a century and a multiple of
 400 among them, so each is drawn often:
 
 {/* snippet: how-sure-edges, how-sure-every-case */}
@@ -337,7 +337,7 @@ static boolean isLeap(int year) {
 ```text
 followed model Calendar.isLeap on 1,000 tries (command) · outcomes common 602 · leap 206 · century 140 · every-400th 52
   how sure: 0 of 1,000 tries failed, so under 0.3% of inputs drawn this way fail it (95% confidence)
-       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/how-sure-is-a-pass.mdx
+       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/concepts/how-sure-is-a-pass.mdx
 ```
 
 Now the two lines say two things together: every case of the rule came up, the 400th years 52
@@ -372,12 +372,12 @@ to state: the line counts every year, and each passed.
 
 A proof covers every input too, by argument rather than by running them, and for domains far too
 big to run. A model written in Lean can carry one, such as a theorem that the rule holds for every
-year, and a pass names the theorems its model proved. [From design to code](/from-design-to-code/)
+year, and a pass names the theorems its model proved. [From design to code](/guides/from-design-to-code/)
 builds one.
 
 ## On threads, both at once
 
-A test of [code on threads](/concurrency/) is both kinds of run. Each run's steps are drawn, as a
+A test of [code on threads](/guides/concurrency/) is both kinds of run. Each run's steps are drawn, as a
 try's year is. Then proptastic runs those steps on every schedule, each order the threads could
 interleave in, with up to two preemptions, as this page ran every year. So a pass on threads says
 two things:
@@ -386,14 +386,14 @@ two things:
 ```text
 passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 2,085) · no deadlock · each fits an order of its steps, one at a time
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
-       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/how-sure-is-a-pass.mdx
+       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/concepts/how-sure-is-a-pass.mdx
 ```
 
 The first line is exact: every schedule within the bound was run, 2,085 of them, and none was
 sampled. The second is the rule of three again, over the runs, whose steps were drawn: under 3% of
 runs drawn this way fail. Schedules with more preemptions, like years outside a domain, are in
 neither. A spec checked by TLC is exact the same way, over every state its constants allow, as
-[From design to code](/from-design-to-code/) shows.
+[From design to code](/guides/from-design-to-code/) shows.
 
 ## Reading the line
 

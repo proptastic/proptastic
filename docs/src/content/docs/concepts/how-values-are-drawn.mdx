@@ -3,7 +3,7 @@ title: How values are drawn
 description: How often each domain draws each kind of value, and how to change it.
 ---
 
-import InputSpace from '../../components/InputSpace.astro';
+import InputSpace from '../../../components/InputSpace.astro';
 
 A passing property has checked the values it drew, and no others. If you know how proptastic
 picks them, you know what a pass is worth: which values were checked often, which hardly ever,
@@ -95,7 +95,7 @@ and the largest double below 1 about 3%.
 `elements(…)`, `oneOf(…)` and `any(…)` of an enum make one choice among the values or domains
 given, each as likely as the others: `elements("AAPL", "MSFT", "NVDA")` draws each a third of the
 time, and `elements(1, 2, …, 10)` each a tenth. The first is the simplest, so put the values you
-most want checked first: that's where a failure [shrinks to](/shrinking/).
+most want checked first: that's where a failure [shrinks to](/concepts/shrinking/).
 
 ## Collections and strings
 
@@ -114,7 +114,7 @@ drop a value or key drawn twice, so they come out smaller. A set that can't reac
 size, because the elements don't have that many distinct values, discards the try.
 
 A string's length is drawn the same way, counted in code points. Each character is one of about
-50 edge characters one time in four, [as Domains says](/domains/#strings). The rest follow the rule
+50 edge characters one time in four, [as Domains says](/guides/domains/#strings). The rest follow the rule
 above, in the order `a` to `z`, `A` to `Z`, digits, the rest of ASCII, control characters, then
 all of Unicode. So about a quarter of all characters are `a`, `b`, `c` or `d`, and about three in
 ten lie past U+FFFF, a surrogate pair in a Java string. Most of those are code points with no

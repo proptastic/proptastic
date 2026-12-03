@@ -77,7 +77,7 @@ class PanelsTest {
 
   @Test
   void thePanelsAreWhatThePagesRunsDrew() throws IOException {
-    var page = Files.readString(setting("docs.dir").resolve("how-sure-is-a-pass.mdx"));
+    var page = Files.readString(setting("docs.dir").resolve("concepts/how-sure-is-a-pass.mdx"));
     var ten = drawn(10, Drawn::calendarFollowsTheModel);
     var hundred = drawn(100, Drawn::calendarFollowsTheModel);
     var thousand = drawn(1_000, Drawn::calendarFollowsTheModel);

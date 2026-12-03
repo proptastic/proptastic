@@ -4,7 +4,7 @@ description: A desk that hangs now and then, tests that pass, and nobody who can
 ---
 
 import { Aside } from '@astrojs/starlight/components';
-import Timeline from '../../components/Timeline.astro';
+import Timeline from '../../../components/Timeline.astro';
 
 Every few weeks, the desk's transfer service stops answering. Nothing is logged, the CPU is idle,
 and a restart fixes it. By the time anyone takes a thread dump, it's been restarted. Its tests
@@ -14,8 +14,8 @@ hangs just haven't come back yet.
 A bug that shows itself once in a few million calls won't be found by running the calls again.
 This guide finds it by reading the code into a spec and letting a model checker try every order
 of events, then fixes it and pins the fix with the checks that can hold it. It's the third guide
-on one trading desk, after ["From design to code"](/from-design-to-code/) and
-["From code to design"](/from-code-to-design/), with the same tools:
+on one trading desk, after ["From design to code"](/guides/from-design-to-code/) and
+["From code to design"](/guides/from-code-to-design/), with the same tools:
 
 | Step | Tool |
 |---|---|
@@ -125,7 +125,7 @@ The symbols this guide uses:
 ### Choose what to model
 
 **What is one step?** A step is what happens without anything else happening in the middle. In
-["From code to design"](/from-code-to-design/), each `synchronized` method was one. Here a
+["From code to design"](/guides/from-code-to-design/), each `synchronized` method was one. Here a
 method isn't: `move` takes one lock, then another, and another thread can run between the two.
 So a move is three steps: lock the first book, lock the second, and move the shares and let both
 locks go. A lock that's held can't be taken, so a step that needs it waits.
@@ -330,15 +330,15 @@ them is the mapping above, and the next test.
 
 ### The moves, on two threads
 
-In the other guides, a [stateful test](/stateful-testing/) took the desk's steps one at a time, on
+In the other guides, a [stateful test](/guides/stateful-testing/) took the desk's steps one at a time, on
 one thread. A step is a whole call, so taken one at a time, `move` never stops between its two lock
-calls, which is the only place this bug lives. [Steps on threads](/concurrency/) can stop there.
+calls, which is the only place this bug lives. [Steps on threads](/guides/concurrency/) can stop there.
 The test needs three things.
 
 **The steps, as an interface.** What the desk's callers do to the books is one thing, a move.
 Marked `@StepBuilder`, the interface is the test's list of steps, and proptastic's annotation
 processor writes two classes from it as the test code compiles
-([Steps from an interface](/stateful-testing/#steps-from-an-interface) sets it up):
+([Steps from an interface](/guides/stateful-testing/#steps-from-an-interface) sets it up):
 `BookingSteps`, the steps, with a typed method for each, and `BookingStep`, one step, for a pin.
 
 {/* snippet: deadlock-booking */}
@@ -379,7 +379,7 @@ The desk's own code doesn't know it's being tested: `move` names the books and c
 
 **The steps, drawn.** `moves` gives the steps on whichever desk it's handed, so the inherited desk
 and the fix are tested alike. `BookingSteps.steps(…)` starts each try on new books, `.move(…)`
-is the interface's step with a [domain](/domains/) for each of its arguments, and the invariant is
+is the interface's step with a [domain](/guides/domains/) for each of its arguments, and the invariant is
 the spec's `Within`:
 
 {/* snippet: deadlock-steps */}
@@ -471,7 +471,7 @@ It passes, and says what it searched:
 ```text
 passed on 2 threads, 100 runs (every schedule with up to 2 preemptions: 4,587) · no deadlock · held "no book passes its limit" · each fits an order of its steps, one at a time
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
-       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/how-sure-is-a-pass.mdx
+       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/concepts/how-sure-is-a-pass.mdx
 ```
 
 The first line is exact. Each of the 100 runs drew a few moves for each thread, and proptastic ran

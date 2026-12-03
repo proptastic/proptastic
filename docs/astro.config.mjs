@@ -4,6 +4,7 @@
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 import starlightLinksValidator from 'starlight-links-validator';
+import starlightLlmsTxt from 'starlight-llms-txt';
 export default defineConfig({
   // Where the site is served, for its sitemap and canonical links. There's no domain yet: until
   // one is settled, the site says it's where `npm run preview` serves it, and a deploy sets
@@ -27,16 +28,26 @@ export default defineConfig({
       // Code in Rosé Pine, inside Starlight's frames: the options are in ec.config.mjs, where a page's
       // <Code> component (the coloured captures) can read them too.
       // Every link between pages, and to a heading on one, goes somewhere: the build fails
-      // otherwise.
-      plugins: [starlightLinksValidator()],
+      // otherwise. llms.txt, llms-full.txt and llms-small.txt are the pages as text for coding
+      // agents, as mutastic's site has them.
+      plugins: [starlightLinksValidator(), starlightLlmsTxt()],
       sidebar: [
         {
           label: 'Getting started',
-          items: [{ label: 'Overview', link: '/' }, 'install', 'quickstart'],
+          items: [
+            { label: 'Overview', link: '/' },
+            'getting-started/install',
+            'getting-started/quickstart',
+          ],
         },
         {
-          label: 'Writing properties',
-          items: ['domains'],
+          label: 'Concepts',
+          items: [
+            'concepts/how-values-are-drawn',
+            'concepts/shrinking',
+            'concepts/seeds-and-replay',
+            'concepts/how-sure-is-a-pass',
+          ],
         },
         {
           label: 'Patterns',
@@ -52,22 +63,37 @@ export default defineConfig({
           ],
         },
         {
-          label: 'How it works',
-          items: ['how-values-are-drawn', 'seeds-and-replay', 'shrinking'],
-        },
-        {
           label: 'Guides',
           items: [
-            'a-bank-account',
-            'stateful-testing',
-            'concurrency',
-            'races-in-plain-code',
-            'follow-a-model',
-            'from-design-to-code',
-            'from-code-to-design',
-            'finding-a-deadlock',
-            'how-sure-is-a-pass',
-            'with-your-test-framework',
+            {
+              label: 'Writing properties',
+              collapsed: true,
+              items: ['guides/domains', 'guides/a-bank-account'],
+            },
+            {
+              label: 'Steps and threads',
+              collapsed: true,
+              items: [
+                'guides/stateful-testing',
+                'guides/concurrency',
+                'guides/races-in-plain-code',
+              ],
+            },
+            {
+              label: 'Designs and models',
+              collapsed: true,
+              items: [
+                'guides/follow-a-model',
+                'guides/from-design-to-code',
+                'guides/from-code-to-design',
+                'guides/finding-a-deadlock',
+              ],
+            },
+            {
+              label: 'Frameworks',
+              collapsed: true,
+              items: ['guides/test-frameworks'],
+            },
           ],
         },
         {

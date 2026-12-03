@@ -4,7 +4,7 @@ description: Test something you call many times, a bank or a cache, by its steps
 ---
 
 import { Aside, Code, TabItem, Tabs } from '@astrojs/starlight/components';
-import { release } from '../../components/versions';
+import { release } from '../../../components/versions';
 
 A property draws one input and checks one thing. Much code is a thing you call many times: a bank,
 a cache, a queue. Its bugs are in the order of the calls. A stateful test names the *steps* that can
@@ -122,7 +122,7 @@ static Steps<Accounts> theBank() {
 ```
 
 - **`steps(Accounts::new)`** gives the state each try starts from.
-- **`.step(name, domains…, body)`** is one step: its name, a [domain](/domains/) for each of its
+- **`.step(name, domains…, body)`** is one step: its name, a [domain](/guides/domains/) for each of its
   arguments, and what it does with them. Up to six domains, as `forAll` takes.
 - **`.when(…)`** is the precondition of the step before it. A transfer is only taken when the bank holds
   money. A step whose precondition doesn't hold is skipped, and the run goes on.
@@ -217,7 +217,7 @@ on. Call it before the step changes anything.
 
 When the operations already exist as records, `steps(start, domain, apply)` takes them as they are.
 A sealed interface of records gives the steps' domain from its type with
-[`any(…)`](/domains/#one-of-several-kinds):
+[`any(…)`](/guides/domains/#one-of-several-kinds):
 
 {/* snippet: stateful-operation */}
 ```java
@@ -424,21 +424,21 @@ Both run on the same engine, draw and shrink the same way, and can be mixed: a h
 
 - **Write the steps by hand** when a step isn't one call: it draws its arguments with a precondition
   of its own (`assume(…)`), calls several things, or exists only in the test. Or when its name isn't
-  a method of the state: ["From code to design"](/from-code-to-design/) names the inherited desk's
+  a method of the state: ["From code to design"](/guides/from-code-to-design/) names the inherited desk's
   steps for a spec's actions, and calls its `check` where the spec says `reserve`. It's also the
   form with no build setup.
 - **Generate them** when the steps are the state's own methods and you'd rather the compiler kept
   the names, the arguments and the pins in step with them. The interface is also a list of what the
   test can do, in one place. That counts most where something else reads the names, as a spec does
-  when a test [follows it](/follow-a-model/#follow-a-tla-spec), or where the pins are long-lived:
-  the guides' tests of the fixed trading desk and of [a deadlock](/finding-a-deadlock/) generate
+  when a test [follows it](/guides/follow-a-model/#follow-a-tla-spec), or where the pins are long-lived:
+  the guides' tests of the fixed trading desk and of [a deadlock](/guides/finding-a-deadlock/) generate
   theirs.
 - **Use records** when the operations already exist as records, as data your code passes around.
 
 ## How a run shrinks
 
 Each step is drawn as a span of recorded choices: a flag for one more step, the pick of the step,
-then its arguments. So proptastic's [shrinker](/shrinking/) works on a run as on anything else: it
+then its arguments. So proptastic's [shrinker](/concepts/shrinking/) works on a run as on anything else: it
 deletes whole steps, ends the run sooner, and makes each argument simpler. A step whose
 precondition no longer holds once an earlier one is deleted is skipped, its choices still read, so
 the steps after it keep theirs. The run ends at the first invariant that breaks, so a shrunk run
@@ -450,4 +450,4 @@ always ends at the step that broke it.
   steps pay into. Name the accounts from a fixed list, as `people()` does here.
 
 The same steps can run on several threads at once, sharing one state:
-[Concurrency](/concurrency/) shows how.
+[Concurrency](/guides/concurrency/) shows how.
