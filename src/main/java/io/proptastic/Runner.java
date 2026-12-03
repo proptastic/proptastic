@@ -70,6 +70,7 @@ final class Runner {
       Map<String, String> allowed,
       boolean exhaustively,
       boolean hintsExhaustively,
+      Optional<Caller.Place> at,
       Serializable check,
       Body body) {}
 
@@ -258,7 +259,16 @@ final class Runner {
       line.put("tries", settings.tries());
       line.put("budget", settings.budget().map(Settings::said).orElse(null));
       line.put("profile", settings.profile().name().toLowerCase(Locale.ROOT));
+      line.put("at", spec.at().map(Run::place).orElse(null));
       return line;
+    }
+
+    /** A place in the source as the manifest and the events write it: its path and line. */
+    private static Map<String, Object> place(Caller.Place place) {
+      var out = new LinkedHashMap<String, Object>();
+      out.put("path", place.path());
+      out.put("line", place.line());
+      return out;
     }
 
     /** The failure saved by the last run, first: it fails again, or it goes. */
