@@ -1,20 +1,89 @@
 ---
 title: Seeds and replay
-description: How a seed decides every value a property draws, and the order a run checks its inputs in.
+description: How a seed decides every value a run draws, the order a run checks its inputs in, how a failure is kept and replayed, and the rerun line in each form.
 ---
 
+import { Aside } from '@astrojs/starlight/components';
+
+A failure you can't run again is a failure you can't fix. proptastic's runs are random, so each
+run checks inputs the last one didn't, but every random choice comes from a seed, and the seed
+makes any run repeatable.
+
+## A seed decides every input
+
 Every random try in a run comes from one seed. Unless you set one, each run picks a new seed, so
-each run checks different values. The seed and the test method's name and parameter types decide
-every value: the same seed draws the same values, run after run. The class isn't part of it, so a
-copy of the test in another class draws the same values too.
+each run checks different inputs. The seed, the test method's name and its parameter types
+decide every value: the same seed draws the same inputs, run after run, on any machine. The
+class isn't part of it, so a copy of the test in another class draws the same inputs too.
 
 Set a seed with `.seed(0x5eed)` on the property, or for a whole run with `PROPTASTIC_SEED`; the
-property's own wins. A failure prints its seed, and a `rerun:` line that
-sets it. [Settings and environment](/reference/settings/) lists every setting a run reads.
+property's own wins. Seeds are written `0x` and hex digits, as a failure prints them. A seed
+written as a plain number is refused, since `12345` and `0x12345` are different seeds and it
+can't tell which you meant. The message names where the seed came from, `PROPTASTIC_SEED` or, as
+here, the system property, and gives both readings:
 
-A run goes in this order:
+{/* throws: concepts.SeedsTest#aDecimalSeed */}
+```text
+proptastic: the system property proptastic.seed is 12345, which isn't a seed. Seeds are 0x and hex digits, as failures print them.
+  PROPTASTIC_SEED=0x12345 ./gradlew test --tests 'SeedsTest.aDecimalSeed'
+  (or 0x3039, if 12345 was decimal)
+```
 
-1. the examples pinned with `.example(…)`, every time;
-2. the counterexample the last run saved, if there is one, so a bug you're fixing is checked first;
-3. the property's corpus entries, if it has any;
-4. the random tries, 100 unless `.tries(…)` or `PROPTASTIC_TRIES` says.
+## The order a run checks inputs in
+
+1. **The examples** pinned with `.example(…)`, every time, in order.
+2. **The counterexample the last run saved,** if there is one, so a bug you're fixing is checked
+   first, before anything random.
+3. **The property's corpus entries,** if it has any: inputs kept from earlier counterexamples.
+4. **The random tries,** 100 unless `.tries(…)`, `PROPTASTIC_TRIES` or the
+   [profile](/reference/settings/) says otherwise.
+
+[How a run works](/concepts/how-a-run-works/) has the rest of a run around these.
+
+## A failure is kept, and replayed
+
+When a property fails, proptastic saves its counterexample's choices in
+`build/proptastic/counterexamples/` (`target/proptastic/` under Maven), a file named for the
+test. The next run tries that input before anything else. While it still fails, the header says
+`failed on its saved counterexample`, so a bug you're working on fails at once, every run, with
+no seed to copy. Once it passes, the file is deleted.
+
+`PROPTASTIC_REPLAY=false` turns this off: nothing is saved or replayed. To keep an input for
+good, past this one fix, [pin it](/concepts/reading-a-failure/) with `.example(…)`.
+
+The saved input is its [choices](/concepts/domains-and-choices/), so it still replays after you
+change the code, or the domain.
+
+## The rerun line
+
+A failure ends with a line that runs that one test again with its seed. It's written in the
+command your build runs tests with:
+
+```sh
+PROPTASTIC_SEED=0x4f1c2a9e7b3d5f60 ./gradlew test \
+  --tests 'BankAccountTest.aTransferWithAFeeKeepsTheTotal'
+```
+
+or `./mvnw test -Dtest=…` under Maven. When the [proptastic command](/reference/settings/) runs your build,
+it sets `PROPTASTIC_COMMANDS=proptastic`, and the line is the command's own, which works the same
+on any build:
+
+{/* output: concepts.SeedsTest#rerunWithTheCli */}
+```text
+Expecting actual:
+  1000
+to be less than:
+  1000
+
+aBasketCostsUnderAThousand failed after 2 tries (seed 0x5eed)
+  shrunk counterexample: basket = Basket[500, 500]
+                 pin it: .seed(0x5eed)  // no source form for this input
+                  rerun: proptastic run --only='concepts.PinsTest#aBasketCostsUnderAThousand()' --seed=0x5eed
+```
+
+<Aside type="caution" title="Gradle may run nothing">
+After a failure, Gradle always runs the test task again, so the `rerun:` line works as printed.
+After a pass it doesn't: it calls the task up to date and runs nothing, and an environment
+variable such as `PROPTASTIC_SEED` doesn't change that. To run a passing property with another
+seed, add `--rerun`: `./gradlew test --rerun --tests '…'`.
+</Aside>

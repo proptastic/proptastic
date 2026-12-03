@@ -1,0 +1,137 @@
+---
+title: Reading a failure
+description: Each line proptastic prints when a property fails, what it means and what to do with it, and the shapes it takes for a pinned example and a value with no source form.
+---
+
+A failure is the most useful thing proptastic prints: it's a bug, with the smallest input that
+shows it and a line that keeps it from coming back. Each line has one job, and this page says what
+each is for.
+
+## The lines
+
+A bank charges one percent on a transfer, rounded down, but keeps the fee rounded to the nearest
+cent. [A bank account](/guides/a-bank-account/) finds that with a property, which fails with this:
+
+{/* output: bank.BankAccountTest#aTransferWithAFeeKeepsTheTotal */}
+```text
+expected: <50> but was: <51>
+
+aTransferWithAFeeKeepsTheTotal failed after 10 tries (seed 0x4f1c2a9e7b3d5f60)
+  shrunk counterexample:
+    aliceHas = 50, bobHas = 0, amount = 50
+  fails for any:
+    bobHas
+  pin it:
+    .example(/* aliceHas */ 50L, /* bobHas */ 0L, /* amount */ 50L)
+  rerun:
+    PROPTASTIC_SEED=0x4f1c2a9e7b3d5f60 ./gradlew test --tests 'BankAccountTest.aTransferWithAFeeKeepsTheTotal'
+```
+
+- **Your assertion's own message** comes first, untouched. proptastic adds to a failure; it
+  doesn't replace it.
+- **The header** names the test, how many tries it took to fail, and the seed. The
+  [seed](/concepts/seeds-and-replay/) decides every input the run draws.
+- **`shrunk counterexample`** is the smallest input that still fails the same way: here alice
+  has 50 cents, bob none, and alice sends 50. Values are written as you'd say them, `50`, and a
+  record's components are named in a comment after it. [Shrinking](/concepts/shrinking/) says how
+  it got there. It reads `counterexample:` without `shrunk` when shrinking was off, or the input
+  was already as small as it goes.
+- **`fails for any`** names the values that played no part: with the others held, the property
+  fails whatever bob has. So the bug is in the fee, not his balance.
+  [Which values mattered](/concepts/which-values-mattered/) says how it knows.
+- **`pin it`** is a line to paste after `forAll(…)`. It's Java source, so a `long` is `50L` here,
+  and each value has a comment naming the draw it's for. Pinned, that input runs first every time,
+  so the bug can't come back unnoticed.
+- **`rerun`** runs this one test again with the same seed, so it draws the same inputs. It's
+  written in your build's own command, or the [CLI's](/concepts/seeds-and-replay/#the-rerun-line).
+
+When a value spans lines, or a line would be wider than the terminal, every fact goes on a line of
+its own with its value indented below it. The words are the same.
+
+## A pinned example that fails
+
+A pin runs before any random try. When one fails, the header says which:
+
+{/* snippet: a-pin-that-fails */}
+```java title="PinsTest.java"
+@Test
+void sortBySetKeepsSize() {
+  forAll(lists(integers()))
+      .example(List.of(0, 0))
+      .check(xs -> assertThat(sortBySet(xs)).hasSameSizeAs(xs));
+}
+```
+
+{/* output: concepts.PinsTest#sortBySetKeepsSize */}
+```text
+Actual and expected should have same size but actual size is:
+  1
+while expected size is:
+  2
+Actual was:
+  [0]
+Expected was:
+  [0, 0]
+
+sortBySetKeepsSize failed on example 1 of 1
+  counterexample: xs = [0, 0]
+```
+
+It isn't shrunk: it's the input you chose, so it's shown as you wrote it, and there's nothing to
+pin or rerun. Its header names no seed, since no seed drew it.
+
+## A value with no source form
+
+proptastic writes a value as Java source when it can: numbers, strings, lists, records, enums.
+A class of your own that isn't a record has no source form it can write:
+
+{/* snippet: a-basket-class, a-basket-with-no-source */}
+```java title="PinsTest.java"
+/** A class, not a record: proptastic can't write one as Java source. */
+static final class Basket {
+  private final List<Integer> prices;
+
+  Basket(List<Integer> prices) {
+    this.prices = List.copyOf(prices);
+  }
+
+  int total() {
+    return prices.stream().mapToInt(Integer::intValue).sum();
+  }
+
+  @Override
+  public String toString() {
+    return "Basket" + prices;
+  }
+}
+
+@Test
+void aBasketCostsUnderAThousand() {
+  forAll(lists(integers().atLeast(0).atMost(500)).map(Basket::new))
+      .check(basket -> assertThat(basket.total()).isLessThan(1_000));
+}
+```
+
+{/* output: concepts.PinsTest#aBasketCostsUnderAThousand */}
+```text
+Expecting actual:
+  1000
+to be less than:
+  1000
+
+aBasketCostsUnderAThousand failed after 2 tries (seed 0x5eed)
+  shrunk counterexample: basket = Basket[500, 500]
+                 pin it: .seed(0x5eed)  // no source form for this input
+                  rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PinsTest.aBasketCostsUnderAThousand'
+```
+
+The counterexample is the value's `toString`, shrunk as any other, since shrinking works on the
+choices the value was drawn from. The pin is the seed, which draws the same input again, with a
+comment saying why. To pin the input itself, draw a record, or draw the record's
+parts and build the class in `check`.
+
+## A failure that doesn't come back
+
+When an input fails and then passes when it runs again, the failure is said to be flaky, and
+proptastic says so rather than shrink it. [Shrinking](/concepts/shrinking/#when-a-failure-doesnt-come-back)
+shows one.

@@ -43,10 +43,15 @@ export default defineConfig({
         {
           label: 'Concepts',
           items: [
+            'concepts/properties',
+            'concepts/domains-and-choices',
             'concepts/how-values-are-drawn',
+            'concepts/reading-a-failure',
             'concepts/shrinking',
+            'concepts/which-values-mattered',
             'concepts/seeds-and-replay',
             'concepts/how-sure-is-a-pass',
+            'concepts/how-a-run-works',
           ],
         },
         {

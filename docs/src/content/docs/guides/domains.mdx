@@ -164,7 +164,7 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
   filter:
     filters rejected 1,577 of the 1,677 values they drew in the first 100 tries, over 3 in 4
   rerun:
-    PROPTASTIC_SEED=0x5eed ./gradlew docsTest --tests 'HealthTest.aRoundLotIsAWholeNumberOfHundreds'
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'HealthTest.aRoundLotIsAWholeNumberOfHundreds'
   ! build values that meet the filter, in place of discarding the rest
   ! or say why it's fine: .allow("filter", "…")
 ```
