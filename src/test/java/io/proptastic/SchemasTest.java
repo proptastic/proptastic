@@ -358,6 +358,18 @@ class SchemasTest {
     }
   }
 
+  /**
+   * The run's files the docs show, docs/src/data/run, which RunFilesTest holds to a run, are what
+   * their schemas describe, and no other: the event and the manifest a page lays out.
+   */
+  @Test
+  void theFilesTheDocsShowAreWhatTheirSchemasDescribe() throws IOException {
+    var run = Path.of("docs/src/data/run");
+    assertThat(problems(STRICT_EVENTS, Files.readString(run.resolve("event.json")))).isEmpty();
+    assertThat(problems(STRICT_MANIFEST, Files.readString(run.resolve("properties.json"))))
+        .isEmpty();
+  }
+
   /** The library neither writes nor reads the proposals: a failure saved leaves none. */
   @Test
   void theLibraryLeavesTheProposalsAlone() throws IOException {

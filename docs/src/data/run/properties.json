@@ -1,0 +1,22 @@
+{
+  "schema" : "proptastic.manifest/v1",
+  "edition" : "java",
+  "properties" : [ {
+    "id" : "bank.BankAccountTest#aTransferWithAFeeKeepsTheTotal()",
+    "class" : "bank.BankAccountTest",
+    "method" : "aTransferWithAFeeKeepsTheTotal",
+    "signature" : "aTransferWithAFeeKeepsTheTotal()",
+    "key" : "bank.BankAccountTest#aTransferWithAFeeKeepsTheTotal()",
+    "domains" : "longs[0,1000000],longs[0,1000000],longs[1,1000000]",
+    "seed" : "0x4f1c2a9e7b3d5f60",
+    "seeded" : "setting",
+    "tries" : 100,
+    "budget" : null,
+    "profile" : "local",
+    "at" : {
+      "path" : "bank/BankAccountTest.java",
+      "line" : 67
+    },
+    "task" : "test"
+  } ]
+}

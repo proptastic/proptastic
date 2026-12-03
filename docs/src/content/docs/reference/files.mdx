@@ -1,0 +1,146 @@
+---
+title: Files a run leaves
+description: What proptastic writes, where, which files to commit, which to ignore and which to cache in CI.
+---
+
+A run leaves files behind: some to read, some for the next run, one to commit. Knowing which is
+which tells you what to put in `.gitignore`, what to keep between CI runs, and what's safe to
+delete.
+
+## Where
+
+| File | Where | Keep it? |
+|---|---|---|
+| The manifest, `properties.json` | the build directory | no: each run writes it again |
+| Events, `events/` | the build directory | no: each run writes them again |
+| Counterexamples, `counterexamples/` | the build directory | no: deleted once a property passes |
+| The corpus, `.proptastic/corpus/` | the project | a cache: keep it between CI runs, or not |
+| Proposals, `.proptastic/proposals.yaml` | the project | **commit it** |
+| The report, `report/` | the build directory | no: the proptastic command writes it each run |
+
+The build directory is `build/proptastic/` under Gradle and `target/proptastic/` under Maven, or
+wherever `PROPTASTIC_DIR` says. A clean deletes all of it, and nothing there is lost that a run
+can't make again, but for a counterexample a fix hasn't checked yet.
+
+So `.gitignore` needs nothing for the build directory, which your build's ignore already covers,
+and `.proptastic/corpus/` if you'd rather not commit the corpus. Commit
+`.proptastic/proposals.yaml`: it's the examples waiting for a person to accept them.
+
+## The manifest
+
+`properties.json` lists every property the run found, with where it is and how it was run, for
+the proptastic command and mutastic to read. The bank's property, as one run wrote it:
+
+{/* capture: docs/src/data/run/properties.json */}
+```json title="properties.json"
+{
+  "schema" : "proptastic.manifest/v1",
+  "edition" : "java",
+  "properties" : [ {
+    "id" : "bank.BankAccountTest#aTransferWithAFeeKeepsTheTotal()",
+    "class" : "bank.BankAccountTest",
+    "method" : "aTransferWithAFeeKeepsTheTotal",
+    "signature" : "aTransferWithAFeeKeepsTheTotal()",
+    "key" : "bank.BankAccountTest#aTransferWithAFeeKeepsTheTotal()",
+    "domains" : "longs[0,1000000],longs[0,1000000],longs[1,1000000]",
+    "seed" : "0x4f1c2a9e7b3d5f60",
+    "seeded" : "setting",
+    "tries" : 100,
+    "budget" : null,
+    "profile" : "local",
+    "at" : {
+      "path" : "bank/BankAccountTest.java",
+      "line" : 67
+    },
+    "task" : "test"
+  } ]
+}
+```
+
+[Schemas](/reference/schemas/#the-manifest) says what each field means.
+
+## Events
+
+Each property's last outcome, one JSON object a line, in `events/<property>.json`. A tool reads
+these rather than parsing what a failure prints. The bank's failure, laid out over lines:
+
+{/* capture: docs/src/data/run/event.json */}
+```text title="events/bank.BankAccountTest#aTransferWithAFeeKeepsTheTotal__.json"
+{
+  "schema" : "proptastic.events/v1",
+  "edition" : "java",
+  "reason" : "property-failed",
+  "property" : "BankAccountTest#aTransferWithAFeeKeepsTheTotal",
+  "run" : "d5955a8ef231c44d",
+  "started" : "2026-12-03T07:13:14.345Z",
+  "id" : "c8f0ad315",
+  "tries" : 10,
+  "discarded" : 0,
+  "shrinkSteps" : 20,
+  "fromCorpus" : false,
+  "seed" : "0x4f1c2a9e7b3d5f60",
+  "shrunk" : true,
+  "flaky" : false,
+  "counterexample" : {
+    "text" : "aliceHas = 50, bobHas = 0, amount = 50",
+    "values" : [ {
+      "name" : "aliceHas",
+      "text" : "50"
+    }, {
+      "name" : "bobHas",
+      "text" : "0"
+    }, {
+      "name" : "amount",
+      "text" : "50"
+    } ]
+  },
+  "pin" : ".example(/* aliceHas */ 50L, /* bobHas */ 0L, /* amount */ 50L)",
+  "failsForAny" : [ "bobHas" ],
+  "rerun" : "PROPTASTIC_SEED=0x4f1c2a9e7b3d5f60 ./gradlew test --tests 'BankAccountTest.aTransferWithAFeeKeepsTheTotal'",
+  "assertion" : "expected: <50> but was: <51>",
+  "location" : {
+    "path" : "bank/BankAccountTest.java",
+    "line" : 77
+  },
+  "statistics" : { },
+  "durationMs" : 60,
+  "rendered" : "aTransferWithAFeeKeepsTheTotal failed after 10 tries (seed 0x4f1c2a9e7b3d5f60)\n  shrunk counterexample:\n    aliceHas = 50, bobHas = 0, amount = 50\n  fails for any:\n    bobHas\n  pin it:\n    .example(/* aliceHas */ 50L, /* bobHas */ 0L, /* amount */ 50L)\n  rerun:\n    PROPTASTIC_SEED=0x4f1c2a9e7b3d5f60 ./gradlew test --tests 'BankAccountTest.aTransferWithAFeeKeepsTheTotal'"
+}
+```
+
+`run`, `started` and `durationMs` differ every run; the rest is the same for this seed.
+[Schemas](/reference/schemas/#events) has every field.
+
+## Counterexamples
+
+The counterexample a property's last run saved, which the next run tries first:
+
+{/* capture: docs/src/data/run/counterexample.txt */}
+```text title="counterexamples/bank.BankAccountTest_aTransferWithAFeeKeepsTheTotal__.txt"
+id=c8f0ad315
+seed=5700478088505024352
+choices=50/1000000 0/1000000 49/999999
+```
+
+[Counterexamples and ids](/concepts/counterexamples/) says what each line is.
+
+## The corpus
+
+An entry in the property's corpus, a file named by the hash of its choices:
+
+{/* capture: docs/src/data/run/corpus-entry.txt */}
+```text
+proptastic.corpus/v1
+choices=50/1000000 0/1000000 49/999999
+domain=dbb236166b054eee
+input=aliceHas = 50, bobHas = 0, amount = 50
+```
+
+[The corpus](/concepts/corpus/) says how entries are kept and run.
+
+## In CI
+
+- **Cache `.proptastic/corpus/`** between runs if you want each run to start with the inputs the
+  last ones found. It's a cache: losing it loses nothing a longer run can't find again.
+- **Keep the build directory's `events/` and `counterexamples/`** as the run's artifacts when it
+  fails, so the failure can be read and replayed after the CI machine is gone.

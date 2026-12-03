@@ -1,0 +1,76 @@
+---
+title: Schemas
+description: The JSON Schemas proptastic's files follow, the events, the manifest, the proposals and the report, each field and what it means.
+---
+
+import SchemaFields from '../../../components/SchemaFields.astro';
+
+proptastic writes files that other tools read: your CI, mutastic, a coding agent, the proptastic
+command. Each has a JSON Schema, kept in the [contract](https://github.com/proptastic/proptastic/tree/main/contract/schemas)
+every edition's tests hold to, so a tool can check what it reads, and every edition writes the
+same fields. The tables here are read from those schemas.
+
+Each file names its schema in its `schema` field, such as `proptastic.events/v1`, so a tool can
+tell which it's reading.
+
+## Events
+
+<a href="/schemas/events/v1.json"><code>/schemas/events/v1.json</code></a>. An event is one JSON
+object a line, written for each property to `events/` in the build directory, and by the
+proptastic command for a whole run. Every event has these, and the fields of its `reason`:
+
+<SchemaFields name="events" />
+
+### property-passed
+
+<SchemaFields name="events" def="propertyPassed" />
+
+### property-failed
+
+<SchemaFields name="events" def="propertyFailed" />
+
+[Files a run leaves](/reference/files/#events) shows one.
+
+### run-started, run-finished and run-failed
+
+The proptastic command writes these, around the properties' own:
+
+<SchemaFields name="events" def="runStarted" />
+
+<SchemaFields name="events" def="runFinished" />
+
+<SchemaFields name="events" def="runFailed" />
+
+## The manifest
+
+<a href="/schemas/manifest/v1.json"><code>/schemas/manifest/v1.json</code></a>.
+`properties.json` in the build directory lists the properties a run found:
+
+<SchemaFields name="manifest" />
+
+Each property:
+
+<SchemaFields name="manifest" def="property" />
+
+## Proposals
+
+<a href="/schemas/proposals/v1.json"><code>/schemas/proposals/v1.json</code></a>.
+`.proptastic/proposals.yaml` holds the examples proposed for a person to accept, as YAML this
+schema describes:
+
+<SchemaFields name="proposals" />
+
+Each proposal:
+
+<SchemaFields name="proposals" def="proposal" />
+
+## The report
+
+<a href="/schemas/report/v1.json"><code>/schemas/report/v1.json</code></a>. `report.json`, the
+proptastic command's report of its last run:
+
+<SchemaFields name="report" />
+
+Each property in it:
+
+<SchemaFields name="report" def="property" />
