@@ -132,7 +132,7 @@ class ContractTest {
   void eachSchemaIsTheOneTheContractPins() throws Exception {
     var schemas = CONTRACT.get("schemas");
     var ids = new TreeMap<String, String>();
-    for (var name : List.of("events", "manifest", "proposals")) {
+    for (var name : List.of("events", "manifest", "proposals", "report")) {
       var schema = schemas.get(name);
       var file = Path.of(text(schema.get("file")));
       var hash =
