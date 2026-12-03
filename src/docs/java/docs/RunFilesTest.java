@@ -56,18 +56,35 @@ class RunFilesTest {
 
   @Test
   void theFilesShownAreWhatARunWrites() throws IOException, ReflectiveOperationException {
-    var test = Class.forName(PROPERTY).getDeclaredConstructor();
-    test.setAccessible(true);
-    var method = Class.forName(PROPERTY).getDeclaredMethod(METHOD);
-    method.setAccessible(true);
-    var instance = test.newInstance();
-    assertThrows(InvocationTargetException.class, () -> method.invoke(instance));
+    fails(PROPERTY, METHOD);
     var build = dir.resolve("build");
     held("counterexample.txt", Files.readString(only(build.resolve("counterexamples"))));
     held("corpus-entry.txt", Files.readString(entry(dir.resolve("corpus"))));
     held("properties.json", laidOut(Files.readString(build.resolve("properties.json"))));
     var event = Files.readString(only(build.resolve("events")));
     held("event.json", laidOut(keptFromTheShown(event)));
+  }
+
+  /**
+   * Domains and choices shows the choices behind a drawn value: what a property's failure saved,
+   * with seed {@code 0x5eed}, the seed its failure on the page names.
+   */
+  @Test
+  void theChoicesShownAreWhatARunSaves() throws IOException, ReflectiveOperationException {
+    System.setProperty(Settings.SEED, "0x5eed");
+    fails("concepts.ChoicesTest", "digitsAddUpToUnderTen");
+    var saved = only(dir.resolve("build").resolve("counterexamples"));
+    held("choices.txt", Files.readString(saved));
+  }
+
+  /** Runs the test {@code type}'s {@code method}, which must fail. */
+  private static void fails(String type, String method) throws ReflectiveOperationException {
+    var test = Class.forName(type).getDeclaredConstructor();
+    test.setAccessible(true);
+    var property = Class.forName(type).getDeclaredMethod(method);
+    property.setAccessible(true);
+    var instance = test.newInstance();
+    assertThrows(InvocationTargetException.class, () -> property.invoke(instance));
   }
 
   /** {@code event}, its run id, start and duration those of the file shown, if there is one. */

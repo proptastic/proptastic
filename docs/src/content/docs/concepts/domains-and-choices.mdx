@@ -18,6 +18,56 @@ choice says the list ends.
 
 Every input is a sequence of choices, and the domains read it in order.
 
+## One value, and its choices
+
+Here's a property that's wrong: it says digits never add up to ten.
+
+{/* snippet: choices-digits */}
+```java title="ChoicesTest.java"
+@Test
+void digitsAddUpToUnderTen() {
+  forAll(lists(integers().atLeast(0).atMost(9)))
+      .check(digits -> assertThat(total(digits)).isLessThan(10));
+}
+```
+
+{/* output: concepts.ChoicesTest#digitsAddUpToUnderTen */}
+```text
+Expecting actual:
+  10
+to be less than:
+  10
+
+digitsAddUpToUnderTen failed after 1 try (seed 0x5eed)
+  shrunk counterexample: digits = [3, 7]
+                 pin it: .example(List.of(3, 7))
+                  rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ChoicesTest.digitsAddUpToUnderTen'
+```
+
+The run saves the counterexample as the [choices](/concepts/counterexamples/#the-file) that drew
+it, each as the value chosen, a slash, and the most it could have been:
+
+{/* capture: docs/src/data/run/choices.txt */}
+```text
+id=c7b1f9c94
+seed=24301
+choices=1/1 3/9 1/1 7/9 0/1
+```
+
+Read in order, the `choices` line is the list:
+
+| Choice | Read by | As |
+|---|---|---|
+| `1/1` | the list: is there another element? | yes |
+| `3/9` | the element, `integers().atLeast(0).atMost(9)` | 3 |
+| `1/1` | the list: another? | yes |
+| `7/9` | the element | 7 |
+| `0/1` | the list: another? | no, so it ends: `[3, 7]` |
+
+The list never saw a 3 or a 7, and the numbers never saw a list: each domain read the choices it
+needed, in turn. A record of a list and a string would read the list's choices, then the string's,
+from the same sequence.
+
 ## Choice 0 is the simplest value
 
 In every domain, choice 0 is the simplest value it can make, and smaller choices make simpler
@@ -45,7 +95,11 @@ couldn't.
 
 That's what the rest rests on:
 
-- **Shrinking** changes choices freely, and every change is still a valid input.
+- **Shrinking** changes choices freely, and every change is still a valid input. From `[3, 7]`,
+  taking out the first `1/1 3/9` leaves `1/1 7/9 0/1`, the list `[7]`; lowering `7/9` to `6/9`
+  gives `[3, 6]`. Both add up to under ten and pass, so neither is kept. Shrinking never knew it
+  was holding a list of digits, so every domain shrinks this way, your own included: one made with
+  `.map(…)` or `domain(…)` needs no shrinking code of its own.
 - **A seed** decides the choices, so the same seed draws the same input every run
   ([Seeds and replay](/concepts/seeds-and-replay/)).
 - **A saved counterexample** is its choices, so it replays after you've changed the code, or the
