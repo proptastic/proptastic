@@ -421,12 +421,13 @@ deadlock: thread 1 holds "NewYork", waits for "London"; thread 2 holds "London",
 
 theInheritedDeskNeverDeadlocks failed after 5 tries (seed 0x5eed)
   shrunk steps:
-    thread 1                          thread 2
+    thread 1                               thread 2
     1. move("NewYork", "London", 1)
          locks "NewYork"
-                                      1. move("London", "NewYork", 1)
-                                           locks "London"
-                                           waits for "NewYork"
+         paused before it takes "London"
+                                           1. move("London", "NewYork", 1)
+                                                locks "London"
+                                                waits for "NewYork"
          waits for "London"
   pin it:
     .example(

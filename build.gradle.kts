@@ -118,6 +118,7 @@ spotless {
     java {
         target(
             "src/**/*.java",
+            "agent/src/**/*.java",
             "sample/src/**/*.java",
             "sample-maven/src/**/*.java",
             "sample-frameworks/*/src/**/*.java",
@@ -141,6 +142,7 @@ spotless {
         target(
             "*.gradle.kts",
             "kotlin/*.gradle.kts",
+            "agent/*.gradle.kts",
             "sample/*.gradle.kts",
             "sample-frameworks/*/*.gradle.kts",
         )
