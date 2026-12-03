@@ -124,7 +124,7 @@ export default defineConfig({
             {
               label: 'CI',
               collapsed: true,
-              items: ['guides/ci'],
+              items: ['guides/ci', 'guides/with-mutastic'],
             },
           ],
         },
@@ -152,6 +152,14 @@ export default defineConfig({
             { label: 'proptastic corpus', link: '/reference/corpus/' },
             { label: 'Environment and exit codes', link: '/reference/environment/' },
             { label: 'Command errors', link: '/reference/command-errors/' },
+          ],
+        },
+        {
+          label: 'Coding agents',
+          items: [
+            { label: 'Overview', link: '/agents/' },
+            'agents/claude-code',
+            'agents/other-agents',
           ],
         },
         {

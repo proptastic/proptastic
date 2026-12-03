@@ -80,6 +80,10 @@ class DocsTest {
 
   private static final Pattern SEED = Pattern.compile("\\(seed (?<seed>0x[0-9a-f]+)\\)");
 
+  /** The agent format's fence, its token random each run. */
+  private static final Pattern AGENT_TOKEN =
+      Pattern.compile("(?<end><<(?:end )?)proptastic-data [0-9a-f]{8}>>");
+
   /** A pinned example's failure's header, which names no seed. */
   private static final Pattern EXAMPLE = Pattern.compile(" failed on example [0-9,]+ of [0-9,]+");
 
@@ -272,8 +276,12 @@ class DocsTest {
     var failure = assertInstanceOf(PropertyFailure.class, thrown.getCause());
     // These run under this build's docsTest task, and a rerun line names the task that ran it; a
     // reader's own runs under test, as the page shows.
-    return Objects.requireNonNull(failure.getMessage())
-        .replace(" ./gradlew docsTest --tests ", " ./gradlew test --tests ");
+    // The agent format fences its data with a token random each run; a page shows it as 0badc0de.
+    return AGENT_TOKEN
+        .matcher(
+            Objects.requireNonNull(failure.getMessage())
+                .replace(" ./gradlew docsTest --tests ", " ./gradlew test --tests "))
+        .replaceAll("${end}proptastic-data 0badc0de>>");
   }
 
   /** The message of what {@code class#method} throws, which isn't a counterexample's report. */

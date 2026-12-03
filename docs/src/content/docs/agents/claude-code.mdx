@@ -1,0 +1,31 @@
+---
+title: Claude Code
+description: Letting Claude Code run your properties and the proptastic command, and read their failures in the agent format.
+---
+
+[Claude Code](https://claude.com/claude-code) runs your tests as you would, so it runs your
+properties already. Two settings make it better at them: the agent format, so it reads a failure
+with the rules beside it, and leave to run the proptastic command.
+
+## The agent format
+
+Set `PROPTASTIC_AGENT` for every command Claude runs, in the project's `.claude/settings.json`:
+
+```json
+{ "env": { "PROPTASTIC_AGENT": "1" } }
+```
+
+A failure then leads with its verdict and the rules, its data fenced
+([Coding agents](/agents/)), whether Claude runs `./gradlew test` or `proptastic run`.
+
+## Letting Claude run proptastic
+
+Without leave, Claude asks each time it runs `proptastic`. To allow it, add this to the same file,
+or your own:
+
+```json
+{ "permissions": { "allow": ["Bash(proptastic:*)"] } }
+```
+
+`proptastic example` never pins under an agent's hand without a person: Claude proposes, with
+`--propose`, and you accept in review.
