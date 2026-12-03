@@ -106,7 +106,7 @@ PROPTASTIC_TRIES=10 ./gradlew test \
 ```text
 followed model Calendar.isLeap on 10 tries (command) · outcomes leap 6 · common 4
   how sure: 0 of 10 tries failed, so under 26% of inputs drawn this way fail it (95% confidence)
-       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/concepts/how-sure-is-a-pass.mdx
+       why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
 
 The first line says what passed: the calendar gave the model's answer for 10 years, 6 of them leap
@@ -131,7 +131,7 @@ PROPTASTIC_TRIES=100 ./gradlew test \
 ```text
 followed model Calendar.isLeap on 100 tries (command) · outcomes leap 23 · common 77
   how sure: 0 of 100 tries failed, so under 3% of inputs drawn this way fail it (95% confidence)
-       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/concepts/how-sure-is-a-pass.mdx
+       why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
 
 The same test with the same seed draws the same years, so the first 10 of these 100 are the 10
@@ -155,7 +155,7 @@ PROPTASTIC_TRIES=1000 ./gradlew test \
 ```text
 followed model Calendar.isLeap on 1,000 tries (command) · outcomes leap 225 · common 775
   how sure: 0 of 1,000 tries failed, so under 0.3% of inputs drawn this way fail it (95% confidence)
-       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/concepts/how-sure-is-a-pass.mdx
+       why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
 
 Under 0.3% now, and the shaded years are down to 29.
@@ -199,7 +199,7 @@ followed model Calendar.isLeap on 1,000 tries (command) · outcomes leap 225 · 
     edge cases: a value outside the domains, or one they seldom draw, may never
       have been tried: widen them, or add it with .edges(…) or .example(…).
     shrinking: only runs after a failure, so it has no part in a pass.
-       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/concepts/how-sure-is-a-pass.mdx
+       why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
 
 Without it, the first `how sure:` line in a run is followed by `why:` and the address of this page.
@@ -260,7 +260,7 @@ void thisCentury() {
 thisCentury passed 1,000 tries · this draws 99 values: .exhaustively() checks them all
 followed model Calendar.isLeap on 1,000 tries (command) · outcomes leap 228 · common 772
   how sure: 0 of 1,000 tries failed, so under 0.3% of inputs drawn this way fail it (95% confidence)
-       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/concepts/how-sure-is-a-pass.mdx
+       why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
 
 The same line, just as sure, and just as true: of the years 2001 to 2099, none fail. But they all
@@ -342,7 +342,7 @@ static boolean isLeap(int year) {
 ```text
 followed model Calendar.isLeap on 1,000 tries (command) · outcomes common 602 · leap 206 · century 140 · every-400th 52
   how sure: 0 of 1,000 tries failed, so under 0.3% of inputs drawn this way fail it (95% confidence)
-       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/concepts/how-sure-is-a-pass.mdx
+       why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
 
 Now the two lines say two things together: every case of the rule came up, the 400th years 52
@@ -391,7 +391,7 @@ two things:
 ```text
 passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 2,085) · no deadlock · each fits an order of its steps, one at a time
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
-       why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/concepts/how-sure-is-a-pass.mdx
+       why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
 
 The first line is exact: every schedule within the bound was run, 2,085 of them, and none was

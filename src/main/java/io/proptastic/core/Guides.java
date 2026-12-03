@@ -13,15 +13,11 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class Guides {
   private Guides() {}
 
-  /**
-   * Where the docs' pages are read until the site has an address of its own: the pages' source on
-   * GitHub, which renders each one. When the site has a domain, this is it.
-   */
-  static final String DOCS =
-      "https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/";
+  /** Where the docs site is served, each page at its path under it. */
+  static final String DOCS = "https://docs.proptastic.io/";
 
   /** "How sure is a pass?", which the {@code how sure:} line points to. */
-  public static final String HOW_SURE = DOCS + "concepts/how-sure-is-a-pass.mdx";
+  public static final String HOW_SURE = DOCS + "concepts/how-sure-is-a-pass/";
 
   /** The guides this run has pointed to already. */
   private static final Set<String> POINTED = ConcurrentHashMap.newKeySet();

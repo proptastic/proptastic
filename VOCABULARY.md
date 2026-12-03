@@ -275,10 +275,10 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
 
   ```text
     how sure: 0 of 100 tries failed, so under 3% of inputs drawn this way fail it (95% confidence)
-         why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/concepts/how-sure-is-a-pass.mdx
+         why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
   ```
 
-  The address is the docs' guide "How sure is a pass?", on GitHub until the site has a domain.
+  The address is the docs' guide "How sure is a pass?".
   `PROPTASTIC_EXPLAIN=1` adds the long form under every `how sure:` line, before the pointer:
   `the tries:` (or `the runs:`) what was counted and what wasn't, `the schedules:` on threads,
   `the bound:` how it's worked out (`1 - 0.05^(1/n)`, about 3/n, the rule of three), `drawn this

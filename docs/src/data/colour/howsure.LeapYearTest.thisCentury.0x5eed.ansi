@@ -1,4 +1,4 @@
 [1mthisCentury[0m [32mpassed[0m 1,000 tries · [2mthis draws 99 values:[0m [36m.exhaustively()[0m [2mchecks them all[0m
 [32mfollowed[0m model [1mCalendar.isLeap[0m on 1,000 tries (command) · outcomes leap 228 · common 772
   [2mhow sure:[0m 0 of 1,000 tries failed, so under [1m0.3%[0m of inputs drawn this way fail it (95% confidence)
-       [2mwhy:[0m [36mhttps://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/concepts/how-sure-is-a-pass.mdx[0m
+       [2mwhy:[0m [36mhttps://docs.proptastic.io/concepts/how-sure-is-a-pass/[0m
