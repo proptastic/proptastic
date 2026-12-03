@@ -169,6 +169,31 @@
       "value" : "24.9%"
     } ]
   }, {
+    "code" : "bytes()",
+    "draws" : "a `byte[]`, each byte 0x00 to 0xFF, its ends often; empty, all zero or all 0xFF as edges",
+    "shrinks" : "the empty array, each byte toward 0",
+    "measured" : [ {
+      "label" : "empty",
+      "value" : "16.3%"
+    }, {
+      "label" : "bytes, on average",
+      "value" : "6.7"
+    }, {
+      "label" : "all 0xFF, and not empty",
+      "value" : "4.3%"
+    } ]
+  }, {
+    "code" : "bytes().inBase64()",
+    "draws" : "the bytes' canonical base64 text, the standard alphabet, padded",
+    "shrinks" : "the empty string",
+    "measured" : [ {
+      "label" : "empty",
+      "value" : "16.3%"
+    }, {
+      "label" : "padded",
+      "value" : "59.1%"
+    } ]
+  }, {
     "code" : "dates()",
     "draws" : "a `LocalDate` in 1900-01-01 to 2100-12-31, a calendar edge about one try in five",
     "shrinks" : "Monday 2001-01-01, or the bound nearest it",

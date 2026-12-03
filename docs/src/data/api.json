@@ -57,6 +57,47 @@
           "members": []
         },
         {
+          "name": "BytesDomain",
+          "slug": "bytesdomain",
+          "kind": "class",
+          "signature": "class BytesDomain",
+          "summary": "Byte strings, `byte[]`s: `bytes().ofSize(atMost(64))`.",
+          "doc": "Byte strings, `byte[]`s: `bytes().ofSize(atMost(64))`. Each byte from 0x00, the\n simplest, to 0xFF, its ends drawn often; one try in 8 an edge, empty, all zero or all 0xFF. A\n counterexample shrinks toward the empty array, each byte toward 0 (decision 88). `.inBase64()` and `.inHex()` draw them as text, encoded from the bytes, so a shrink stays\n canonical.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "inBase64",
+              "anchor": "inbase64",
+              "signature": "EncodedDomain inBase64()",
+              "doc": "The bytes as base64 text, as RFC 4648 writes it: the standard alphabet, padded. Each draw is\n the encoding of the bytes drawn, so shrinking shrinks the bytes and the text stays canonical.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "inBase64",
+              "anchor": "inbase64-2",
+              "signature": "EncodedDomain inBase64(Base64.Encoder encoder)",
+              "doc": "The bytes as text in the base64 your code speaks: `.inBase64(Base64.getUrlEncoder().withoutPadding())`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "inHex",
+              "anchor": "inhex",
+              "signature": "EncodedDomain inHex()",
+              "doc": "The bytes as hex text, two digits a byte, lower case or upper, lower the simplest.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
           "name": "DateDomain",
           "slug": "datedomain",
           "kind": "class",
@@ -426,6 +467,27 @@
               "anchor": "lessthan",
               "signature": "DurationDomain lessThan(Duration length)",
               "doc": "Shorter than `length`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "EncodedDomain",
+          "slug": "encodeddomain",
+          "kind": "class",
+          "signature": "class EncodedDomain",
+          "summary": "Byte strings drawn as text, base64 or hex: `bytes().inBase64()`.",
+          "doc": "Byte strings drawn as text, base64 or hex: `bytes().inBase64()`. The text is always the\n bytes' canonical encoding; [`nonCanonical`](#noncanonical) draws what a strict decoder must refuse.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "nonCanonical",
+              "anchor": "noncanonical",
+              "signature": "Domain<String> nonCanonical()",
+              "doc": "Text a strict decoder must refuse, made from drawn bytes: in base64, non-zero pad bits where\n the last group has them, else padding that's wrong, short or there when the encoder writes\n none; in hex, a digit too many. Many decoders accept some of it, which is the point: a\n signature or a hash over the text then differs for the same bytes.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1528,6 +1590,16 @@
               "anchor": "floats",
               "signature": "static FloatDomain floats()",
               "doc": "Every `float`, by `doubles()`'s laws in its own range, `NaN`, the infinities,\n `-0.0f` and the smallest subnormal among them; `.finite()` drops those.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "bytes",
+              "anchor": "bytes",
+              "signature": "static BytesDomain bytes()",
+              "doc": "Byte strings, `byte[]`, each byte 0x00 the simplest; empty, all zero and all 0xFF as\n edges: `bytes().ofSize(atMost(64)).inBase64()`.",
               "params": [],
               "returns": "",
               "throws": []

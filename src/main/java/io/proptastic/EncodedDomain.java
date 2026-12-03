@@ -1,0 +1,122 @@
+package io.proptastic;
+
+import java.util.Base64;
+import java.util.HexFormat;
+
+/**
+ * Byte strings drawn as text, base64 or hex: {@code bytes().inBase64()}. The text is always the
+ * bytes' canonical encoding; {@link #nonCanonical} draws what a strict decoder must refuse.
+ */
+public final class EncodedDomain extends Domain<String> {
+  private final BytesDomain bytes;
+  private final Encoding encoding;
+
+  private EncodedDomain(BytesDomain bytes, Encoding encoding) {
+    this.bytes = bytes;
+    this.encoding = encoding;
+  }
+
+  static EncodedDomain base64(BytesDomain bytes, Base64.Encoder encoder) {
+    return new EncodedDomain(bytes, new Base64Text(encoder));
+  }
+
+  static EncodedDomain hex(BytesDomain bytes) {
+    return new EncodedDomain(bytes, new HexText());
+  }
+
+  /**
+   * Text a strict decoder must refuse, made from drawn bytes: in base64, non-zero pad bits where
+   * the last group has them, else padding that's wrong, short or there when the encoder writes
+   * none; in hex, a digit too many. Many decoders accept some of it, which is the point: a
+   * signature or a hash over the text then differs for the same bytes.
+   */
+  public Domain<String> nonCanonical() {
+    return Domain.of(
+        "nonCanonical(" + shape() + ")", source -> encoding.malformed(source.draw(bytes), source));
+  }
+
+  @Override
+  String shape() {
+    return encoding.name() + "(" + bytes.shape() + ")";
+  }
+
+  @Override
+  String drawFrom(Source source) {
+    return encoding.encode(source.draw(bytes), source);
+  }
+
+  /** How bytes become text, and text no encoder writes. */
+  private sealed interface Encoding permits Base64Text, HexText {
+    String name();
+
+    String encode(byte[] bytes, Source source);
+
+    String malformed(byte[] bytes, Source source);
+  }
+
+  /** Base64 by a given encoder, with its alphabet and padding found by encoding probes. */
+  private record Base64Text(Base64.Encoder encoder) implements Encoding {
+    @Override
+    public String name() {
+      return "inBase64";
+    }
+
+    @Override
+    public String encode(byte[] bytes, Source source) {
+      return encoder.encodeToString(bytes);
+    }
+
+    @Override
+    public String malformed(byte[] bytes, Source source) {
+      var text = encoder.encodeToString(bytes);
+      boolean padBits = bytes.length % 3 != 0;
+      if (padBits && source.even(1) == 0) {
+        return withPadBits(text, bytes.length % 3);
+      }
+      return wrongPadding(text, bytes.length % 3);
+    }
+
+    /** The last character of the last group with its first unused bit set. */
+    private String withPadBits(String text, int left) {
+      var alphabet = alphabet();
+      int end = text.indexOf('=') < 0 ? text.length() : text.indexOf('=');
+      int last = alphabet.indexOf(text.charAt(end - 1));
+      int bit = left == 1 ? 0b001000 : 0b000010;
+      return text.substring(0, end - 1) + alphabet.charAt(last | bit) + text.substring(end);
+    }
+
+    /** Padding short by one, or one where the encoder writes none. */
+    private String wrongPadding(String text, int left) {
+      if (text.endsWith("=")) {
+        return text.substring(0, text.length() - 1);
+      }
+      return left == 0 ? text + "=" : text + "=".repeat(left == 1 ? 1 : 2);
+    }
+
+    /** The encoder's alphabet, in index order: standard, or URL-safe. */
+    private String alphabet() {
+      var standard = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+      var probe = encoder.encodeToString(new byte[] {(byte) 0xFB, (byte) 0xFF});
+      return probe.startsWith("-") ? standard.replace('+', '-').replace('/', '_') : standard;
+    }
+  }
+
+  /** Hex, two digits a byte, lower case or upper, lower the simplest. */
+  private record HexText() implements Encoding {
+    @Override
+    public String name() {
+      return "inHex";
+    }
+
+    @Override
+    public String encode(byte[] bytes, Source source) {
+      var lower = HexFormat.of().formatHex(bytes);
+      return source.flag(0.5) ? lower.toUpperCase(java.util.Locale.ROOT) : lower;
+    }
+
+    @Override
+    public String malformed(byte[] bytes, Source source) {
+      return encode(bytes, source) + "0";
+    }
+  }
+}
