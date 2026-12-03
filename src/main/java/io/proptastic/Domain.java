@@ -53,8 +53,8 @@ public abstract class Domain<T> {
   /**
    * This domain, with {@code values} drawn often as well, one try in 8: edge values of your own,
    * such as {@code integers().atLeast(1).atMost(3000).edges(1900, 2000, 2100)} for a leap-year
-   * rule. The rest of the tries draw from this domain as before. A failure found at an edge value
-   * shrinks among the edges, toward the first given, so put the plainest first.
+   * rule. The rest of the tries draw from this domain as before. A counterexample found at an edge
+   * value shrinks among the edges, toward the first given, so put the plainest first.
    */
   @SafeVarargs
   public final Domain<T> edges(T... values) {

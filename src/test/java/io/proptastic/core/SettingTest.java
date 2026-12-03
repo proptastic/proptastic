@@ -126,8 +126,8 @@ class SettingTest {
 
   @Test
   void dir() {
-    assertThat(in(Map.of("PROPTASTIC_DIR", "out/failures")).dir())
-        .isEqualTo(Path.of("out/failures"));
+    assertThat(in(Map.of("PROPTASTIC_DIR", "out/counterexamples")).dir())
+        .isEqualTo(Path.of("out/counterexamples"));
   }
 
   @Test

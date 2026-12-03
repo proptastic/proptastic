@@ -16,7 +16,7 @@ class StoreAndShowTest {
   @TempDir Path dir;
 
   @Test
-  void aSavedFailureLoadsBackThenGoes() {
+  void aCounterexampleLoadsBackThenGoes() {
     var store = new Store(dir);
     store.save(
         "a.B#c(java.util.List)",

@@ -382,7 +382,7 @@ class DrawingTest {
   }
 
   @Test
-  void aFailureShrinksToTheSimplestValue() {
+  void aCounterexampleShrinksToTheSimplestValue() {
     assertThat(shrunk(quantities())).contains("value = 1\n");
     assertThat(shrunk(integers())).contains("value = 0\n");
     assertThat(shrunk(doubles().atLeast(0.5).atMost(2.5))).contains("value = 1.0\n");

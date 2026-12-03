@@ -18,10 +18,10 @@ import java.util.stream.Collectors;
  * name, a Kotlin test lambda (Kotest's) by its spec's file and line, else the nearest method
  * outside proptastic and the Groovy runtime, by its line.
  *
- * @param type the test's class, for the name of a saved failure
+ * @param type the test's class, for the name of a saved counterexample
  * @param name the test's name, {@code sortKeepsSize}, for the failure's first line
  * @param signature the method's name and parameter types, {@code sortKeepsSize()}: the key of the
- *     property's random stream, and with the class the id a failure is saved under. It never
+ *     property's random stream, and with the class the id a counterexample is saved under. It never
  *     includes the class, as a runner such as mutastic runs renamed copies of test classes, and the
  *     same seed must draw the same inputs there.
  * @param selector what a rerun line names in the class to run this test alone; none runs the class
@@ -41,7 +41,7 @@ public record Caller(Class<?> type, String name, String signature, Optional<Stri
   private static final StackWalker WALKER =
       StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
 
-  /** The id a saved failure goes under: class and signature. */
+  /** The id a saved counterexample goes under: class and signature. */
   public String id() {
     return type.getName() + "#" + signature;
   }

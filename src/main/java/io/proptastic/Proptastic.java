@@ -363,7 +363,7 @@ public final class Proptastic {
   /**
    * {@code domain}, weighing {@code weight} in a {@link #oneOf}: {@code oneOf(weighted(3,
    * elements(BUY)), elements(SELL))} draws {@code BUY} three times in four. A part without a weight
-   * weighs 1. The first part is still the simplest, what a failure shrinks to.
+   * weighs 1. The first part is still the simplest, what a counterexample shrinks to.
    */
   public static <T> Domain<T> weighted(int weight, Domain<T> domain) {
     return new Weighted<>(weight, Objects.requireNonNull(domain));

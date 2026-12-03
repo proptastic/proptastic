@@ -105,7 +105,7 @@
     },
     "propertyPassed": {
       "type": "object",
-      "description": "The property passed: its examples, its saved failure and corpus, then its random tries.",
+      "description": "The property passed: its examples, its saved counterexample and corpus, then its random tries.",
       "required": ["schema", "edition", "reason", "property", "run", "started", "tries", "discarded", "seed", "corpus", "profile", "statistics", "durationMs"],
       "properties": {
         "schema": { "$ref": "#/$defs/schema" },
@@ -229,7 +229,7 @@
         "id": {
           "type": "string",
           "pattern": "^c[0-9a-f]{8}$",
-          "description": "The failure's id, `c` and 8 hex digits: the first 8 of the SHA-256 of the property's id (the manifest's `id`), a newline, and the choices as the failure file writes them (decision 52). The failure file holds it too, as `id=`; `example ID` names it."
+          "description": "The counterexample's id, `c` and 8 hex digits: the first 8 of the SHA-256 of the property's id (the manifest's `id`), a newline, and the choices as the counterexample file writes them (decision 52). The counterexample file holds it too, as `id=`; `example ID` names it."
         },
         "example": {
           "type": "integer",
@@ -239,7 +239,7 @@
         "tries": {
           "type": "integer",
           "minimum": 0,
-          "description": "The tries it made up to the failing one, that one included; 0 for a saved failure that failed again."
+          "description": "The tries it made up to the failing one, that one included; 0 for a saved counterexample that failed again."
         },
         "discarded": { "type": "integer", "minimum": 0 },
         "shrinkSteps": {
