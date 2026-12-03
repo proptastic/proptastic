@@ -105,6 +105,15 @@ public enum Setting {
           + " agent or mutastic. Gradle and Maven write a test's output into their reports too,"
           + " where colour shows as `?[1;31m`, so `auto` leaves them plain: `always` colours"
           + " their console, and their reports with it."),
+  EXPLAIN(
+      "PROPTASTIC_EXPLAIN",
+      Group.OUTPUT,
+      "`1`, `true` or `on`",
+      "off",
+      "Prints the long form under each `how sure:` line a pass prints: how many tries or runs"
+          + " were counted, how the bound is worked out, and what \"drawn this way\" covers and"
+          + " doesn't. Either way, the first such line in a run points to the guide that"
+          + " explains it."),
   AGENT(
       "PROPTASTIC_AGENT",
       Group.OUTPUT,

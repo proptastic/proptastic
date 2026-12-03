@@ -197,6 +197,21 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
   `\* version:` comment), else `sha256:` and 8 hex digits of its sources. The bound is the exact
   `1 - 0.05^(1/n)` over the random tries passed (about 3/n, the rule of three), rounded up; it's
   about the domains' distribution only, so it always says "drawn this way".
+- **Where the line is explained** (decision 41, 2 Dec 2026): the first `how sure:` line a run
+  prints is followed by where it's explained, its label right-aligned under `how sure:`, and
+  later lines in the run go without it:
+
+  ```text
+    how sure: 0 of 100 tries failed, so under 3% of inputs drawn this way fail it (95% confidence)
+         why: https://github.com/proptastic/proptastic/blob/main/docs/src/content/docs/how-sure-is-a-pass.mdx
+  ```
+
+  The address is the docs' guide "How sure is a pass?", on GitHub until the site has a domain.
+  `PROPTASTIC_EXPLAIN=1` adds the long form under every `how sure:` line, before the pointer:
+  `the tries:` (or `the runs:`) what was counted and what wasn't, `the schedules:` on threads,
+  `the bound:` how it's worked out (`1 - 0.05^(1/n)`, about 3/n, the rule of three), `drawn this
+  way:` and `edge cases:` what it covers and doesn't, and `shrinking:`, which has no part in a
+  pass. Each fact is four spaces in, wrapped at 80 columns.
 - **mutastic:** its parser reads the stacked form, and mutastic-rs reads proptastic's lines. That's one contract PR, then its Rust PR.
 
 ## Run-time manifest
