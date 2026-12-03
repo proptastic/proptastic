@@ -30,7 +30,17 @@ export default defineConfig({
       // Every link between pages, and to a heading on one, goes somewhere: the build fails
       // otherwise. llms.txt, llms-full.txt and llms-small.txt are the pages as text for coding
       // agents, as mutastic's site has them.
-      plugins: [starlightLinksValidator(), starlightLlmsTxt()],
+      plugins: [
+        // The command line's pages are written from its declarations, not content, so the
+        // validator can't see them; the build writes each, and a link to one is to a page it built.
+        starlightLinksValidator({
+          exclude: [
+            '/reference/{run,fuzz,explain,example,corpus,environment,command-errors}/',
+            '/reference/{run,fuzz,explain,example,corpus,environment,command-errors}/#*',
+          ],
+        }),
+        starlightLlmsTxt(),
+      ],
       sidebar: [
         {
           label: 'Getting started',
@@ -120,6 +130,18 @@ export default defineConfig({
             'reference/domains',
             'reference/agent',
             { label: 'API', link: '/reference/api/' },
+          ],
+        },
+        {
+          label: 'Command line',
+          items: [
+            { label: 'proptastic run', link: '/reference/run/' },
+            { label: 'proptastic fuzz', link: '/reference/fuzz/' },
+            { label: 'proptastic explain', link: '/reference/explain/' },
+            { label: 'proptastic example', link: '/reference/example/' },
+            { label: 'proptastic corpus', link: '/reference/corpus/' },
+            { label: 'Environment and exit codes', link: '/reference/environment/' },
+            { label: 'Command errors', link: '/reference/command-errors/' },
           ],
         },
         {

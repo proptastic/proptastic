@@ -1,0 +1,129 @@
+---
+// A command's reference page, or the environment and exit codes page, written from the CLI's own
+// declarations, docs/src/data/cli/commands.json: proptastic-rs's docs/commands.json at the commit
+// docs/src/data/cli/pin.json names (scripts/pin-cli.sh), the same ones `proptastic --help`
+// prints. Nothing here is typed by hand, so the page can't drift from the command.
+import { Code } from '@astrojs/starlight/components';
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import type model from '../data/cli/commands.json';
+
+type Model = typeof model;
+type Command = Model['commands'][number];
+type Option = Model['options'][number];
+
+interface Props {
+  model: Model;
+  /** The command, or none for the environment and exit codes page. */
+  command?: Command;
+}
+
+const { model, command } = Astro.props;
+const options: Option[] = command
+  ? command.options.map((name) => model.options.find((option) => option.name === name)!)
+  : [];
+const anchor = (option: Option) => option.name.replace(/^--/, '');
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+/** --help's plain words with `--format` and `` `code` `` as code, and a capital to start. */
+function marked(text: string): string {
+  const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const coded = escaped
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/(^|\s)(--[a-z-]+)/g, '$1<code>$2</code>');
+  if (coded.startsWith('proptastic')) return coded;
+  return coded.charAt(0).toUpperCase() + coded.slice(1);
+}
+
+const title = command ? `proptastic ${command.name}` : 'Environment and exit codes';
+const description = command
+  ? command.summary
+  : 'The environment variables the proptastic command reads, and what its exit status means.';
+const headings = command
+  ? [
+      { depth: 2, slug: 'usage', text: 'Usage' },
+      { depth: 2, slug: 'exit-status', text: 'Exit status' },
+      ...(options.length ? [{ depth: 2, slug: 'options', text: 'Options' }] : []),
+      ...options.map((option) => ({ depth: 3, slug: anchor(option), text: option.name })),
+    ]
+  : [
+      { depth: 2, slug: 'environment', text: 'Environment' },
+      { depth: 2, slug: 'exit-codes', text: 'Exit codes' },
+    ];
+---
+
+<StarlightPage frontmatter={{ title, description }} headings={headings}>
+  {
+    command ? (
+      <>
+        <p set:html={marked(`${command.summary}. ${command.detail}`)} />
+        <h2 id="usage">Usage</h2>
+        <Code code={command.synopsis} lang="sh" wrap />
+        <Code code={command.examples.map((example) => example.commandLine).join('\n')} lang="sh" wrap />
+        <h2 id="exit-status">Exit status</h2>
+        <p>
+          <span set:html={marked(command.exits)} /> The errors behind 2, 3 and the refusals are on{' '}
+          <a href={`${base}/reference/command-errors/`}>Command errors</a>; every code is on{' '}
+          <a href={`${base}/reference/environment/#exit-codes`}>Environment and exit codes</a>.
+        </p>
+        {options.length > 0 && <h2 id="options">Options</h2>}
+        {options.map((option) => {
+          const example = (option.examples as Record<string, { commandLine: string }>)[command.name];
+          return (
+            <section>
+              <h3 id={anchor(option)}>
+                <code>{option.synopsis}</code>
+              </h3>
+              <p set:html={`${marked(option.help)}.`} />
+              {option.choices.length > 0 && (
+                <p>
+                  One of {option.choices.map((choice, index) => <>{index > 0 && ', '}<code>{choice}</code></>)}.
+                </p>
+              )}
+              {option.environment && (
+                <p>
+                  When it isn't given: <code>{option.environment}</code>.
+                </p>
+              )}
+              {example && <Code code={example.commandLine} lang="sh" wrap />}
+            </section>
+          );
+        })}
+      </>
+    ) : (
+      <>
+        <p>
+          The command's own variables, apart from the library's settings, which pass through to the
+          tests as they are: see <a href={`${base}/reference/settings/`}>Settings</a>.
+        </p>
+        <h2 id="environment">Environment</h2>
+        <table>
+          <thead>
+            <tr><th>Variable</th><th>What it does</th></tr>
+          </thead>
+          <tbody>
+            {model.environment.map((variable) => (
+              <tr>
+                <td><code>{variable.name}</code></td>
+                <td set:html={marked(variable.meaning)} />
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <h2 id="exit-codes">Exit codes</h2>
+        <table>
+          <thead>
+            <tr><th>Status</th><th>Meaning</th></tr>
+          </thead>
+          <tbody>
+            {model.exitCodes.map((code) => (
+              <tr>
+                <td><code>{code.name}</code></td>
+                <td set:html={marked(code.meaning)} />
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </>
+    )
+  }
+</StarlightPage>
