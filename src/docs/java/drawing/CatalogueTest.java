@@ -10,6 +10,8 @@ import io.proptastic.Domain;
 import io.proptastic.core.Settings;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.DayOfWeek;
@@ -27,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
@@ -63,7 +66,7 @@ class CatalogueTest {
     return new Measure<>(label, null, average);
   }
 
-  private static List<Entry> catalogue() {
+  private static List<Entry> basics() {
     return List.of(
         integersAnyInt(),
         integersBounded(),
@@ -76,7 +79,16 @@ class CatalogueTest {
         listsOfIntegers(),
         setsOfIntegers(),
         mapsOfStringsToIntegers(),
-        optionalsOfIntegers(),
+        optionalsOfIntegers());
+  }
+
+  /** The catalogue: the numbers, strings and collections, then dates, times and other values. */
+  private static List<Entry> catalogue() {
+    return java.util.stream.Stream.concat(basics().stream(), values().stream()).toList();
+  }
+
+  private static List<Entry> values() {
+    return List.of(
         datesAny(),
         datesWeekdays(),
         timesAny(),
@@ -86,7 +98,9 @@ class CatalogueTest {
         offsetsAny(),
         dateTimesInZones(),
         shortsByType(),
-        charactersByType());
+        charactersByType(),
+        decimalsToCents(),
+        uuidsAny());
   }
 
   private static Entry integersAnyInt() {
@@ -377,6 +391,42 @@ class CatalogueTest {
                 "a letter or digit of ASCII",
                 (Character character) -> character < 128 && Character.isLetterOrDigit(character)),
             share("past ASCII", (Character character) -> character > 127)));
+  }
+
+  private static Entry decimalsToCents() {
+    return new Entry(
+        "decimals().places(2)",
+        "a `BigDecimal` of 0 to 2 places, its unscaled value in 64 bits, an edge about one try in five",
+        "fewer places, then zero",
+        decimals().places(2),
+        List.<Measure<?>>of(
+            share("zero", (BigDecimal amount) -> amount.signum() == 0),
+            share("a whole number", (BigDecimal amount) -> amount.scale() == 0),
+            share("2 places", (BigDecimal amount) -> amount.scale() == 2),
+            share(
+                "a tie, ending in 5",
+                (BigDecimal amount) ->
+                    amount.scale() > 0
+                        && amount.unscaledValue().abs().mod(BigInteger.TEN).intValue() == 5),
+            share("negative", (BigDecimal amount) -> amount.signum() < 0)));
+  }
+
+  private static Entry uuidsAny() {
+    return new Entry(
+        "uuids()",
+        "a `UUID` of version 4 or 7, its version and variant set by construction",
+        "`00000000-0000-4000-8000-000000000000`",
+        uuids(),
+        List.<Measure<?>>of(
+            share("version 4", (UUID id) -> id.version() == 4),
+            share("version 7", (UUID id) -> id.version() == 7),
+            share(
+                "the nil UUID",
+                (UUID id) -> id.getMostSignificantBits() == 0 && id.getLeastSignificantBits() == 0),
+            share(
+                "the max UUID",
+                (UUID id) ->
+                    id.getMostSignificantBits() == -1 && id.getLeastSignificantBits() == -1)));
   }
 
   private static boolean firstOrLastWeekday(LocalDate day) {

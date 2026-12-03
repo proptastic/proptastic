@@ -3,6 +3,7 @@ package io.proptastic;
 import static java.util.Map.entry;
 
 import java.lang.reflect.Array;
+import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.time.Duration;
 import java.time.Instant;
@@ -12,6 +13,7 @@ import java.time.LocalTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
@@ -47,7 +49,9 @@ final class Scalars {
           entry(LocalDateTime.class, Proptastic::dateTimes),
           entry(Instant.class, Proptastic::instants),
           entry(Duration.class, Proptastic::durations),
-          entry(ZoneOffset.class, Proptastic::offsets));
+          entry(ZoneOffset.class, Proptastic::offsets),
+          entry(BigDecimal.class, Proptastic::decimals),
+          entry(UUID.class, Proptastic::uuids));
 
   /** A {@code byte}, an integer within its bounds: 0 the simplest, both ends drawn often. */
   private static Domain<Byte> bytes() {

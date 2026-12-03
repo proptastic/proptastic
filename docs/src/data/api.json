@@ -219,6 +219,67 @@
           ]
         },
         {
+          "name": "DecimalDomain",
+          "slug": "decimaldomain",
+          "kind": "class",
+          "signature": "class DecimalDomain",
+          "summary": "Exact decimals, `BigDecimal`s: `decimals().atLeast(BigDecimal.ZERO).places(2)`.",
+          "doc": "Exact decimals, `BigDecimal`s: `decimals().atLeast(BigDecimal.ZERO).places(2)`. A\n scale, the places after the point, from 0 to `.places(n)`'s most (10 unless said), then an\n unscaled whole number in one 64-bit choice, zigzagged from zero as integers are; so a\n counterexample shrinks toward fewer places, then toward zero, or the bound nearest it. About one\n try in five is an edge: zero at the most places, a tie halfway between two values, a value at the\n most places, or the drawn value at one place more, equal but not the same (decision 82).",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "atLeast",
+              "anchor": "atleast",
+              "signature": "DecimalDomain atLeast(BigDecimal value)",
+              "doc": "`value` or more.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "atMost",
+              "anchor": "atmost",
+              "signature": "DecimalDomain atMost(BigDecimal value)",
+              "doc": "`value` or less.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "greaterThan",
+              "anchor": "greaterthan",
+              "signature": "DecimalDomain greaterThan(BigDecimal value)",
+              "doc": "More than `value`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "lessThan",
+              "anchor": "lessthan",
+              "signature": "DecimalDomain lessThan(BigDecimal value)",
+              "doc": "Less than `value`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "places",
+              "anchor": "places",
+              "signature": "DecimalDomain places(int most)",
+              "doc": "At most `most` places after the point: `.places(2)` for cents.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
           "name": "Domain",
           "slug": "domain",
           "kind": "class",
@@ -1396,6 +1457,26 @@
               "anchor": "offsets",
               "signature": "static Domain<ZoneOffset> offsets()",
               "doc": "Fixed offsets from UTC, in whole minutes from -18:00 to +18:00, edges at half and quarter hours\n and the extremes. A counterexample shrinks toward UTC.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "decimals",
+              "anchor": "decimals",
+              "signature": "static DecimalDomain decimals()",
+              "doc": "Exact decimals: a scale up to `.places(n)`'s most, 10 unless said, then an unscaled value\n in 64 bits. A counterexample shrinks toward fewer places, then toward zero.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "uuids",
+              "anchor": "uuids",
+              "signature": "static Domain<UUID> uuids()",
+              "doc": "UUIDs of version 4 and 7, valid by construction, the nil and max UUIDs as edges. A\n counterexample shrinks toward `00000000-0000-4000-8000-000000000000`.",
               "params": [],
               "returns": "",
               "throws": []

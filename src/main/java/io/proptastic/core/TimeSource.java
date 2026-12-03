@@ -18,7 +18,10 @@ import java.util.Optional;
 final class TimeSource {
   private TimeSource() {}
 
-  /** A date or a time as a person reads it, ISO 8601's {@code 2000-02-29}: none for the rest. */
+  /**
+   * A date or a time as a person reads it, ISO 8601's {@code 2000-02-29}, or a UUID as its text:
+   * none for the rest.
+   */
   static Optional<String> plain(Object value) {
     return isTime(value) ? Optional.of(value.toString()) : Optional.empty();
   }
@@ -30,7 +33,8 @@ final class TimeSource {
         || value instanceof Instant
         || value instanceof Duration
         || value instanceof ZoneId
-        || value instanceof ZonedDateTime;
+        || value instanceof ZonedDateTime
+        || value instanceof java.util.UUID;
   }
 
   static Optional<String> of(Object value) {
