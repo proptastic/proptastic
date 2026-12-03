@@ -16,6 +16,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.time.temporal.IsoFields;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HexFormat;
@@ -63,6 +67,7 @@ class ContractTest {
   private static final JsonNode COUNTEREXAMPLES = CONTRACT.get("counterexamples");
   private static final Set<String> KINDS = Set.of("language", "output", "pending");
   private static final Set<String> STATUSES = Set.of("kept", "pending", "planned");
+  private static final Set<String> WORD_STATUSES = Set.of("planned");
   private static final Pattern ITEM = Pattern.compile("(?<kind>word|type|package):(?<name>.+)");
   private static final List<String> PACKAGES = List.of("io.proptastic", "io.proptastic.bounds");
   private static final Pattern OPTION = Pattern.compile("--[a-z]+(?<word>-[a-z]+)*");
@@ -80,6 +85,13 @@ class ContractTest {
           .contains(text(CONTRACT.get("editions").get(edition).get("status")));
     }
     assertThat(words(CONTRACT.get("words"), "word")).doesNotHaveDuplicates();
+    for (var word : CONTRACT.get("words").values()) {
+      if (word.has("status")) {
+        assertThat(WORD_STATUSES)
+            .as("%s's status", text(word.get("word")))
+            .contains(text(word.get("status")));
+      }
+    }
     assertThat(words(CONTRACT.get("types"), "type")).doesNotHaveDuplicates();
     var ids = new ArrayList<String>();
     CONTRACT.get("decisions").values().forEach(decision -> ids.add(text(decision.get("id"))));
@@ -197,6 +209,7 @@ class ContractTest {
   @Test
   void everyPublicNameIsAWordOrARegisteredDifference() {
     var expected = new TreeSet<>(words(CONTRACT.get("words"), "word"));
+    expected.removeAll(planned());
     expected.addAll(registered("word", true));
     var found = publicNames();
 
@@ -214,6 +227,46 @@ class ContractTest {
             "the contract's words the Java edition doesn't have: add them, or register their"
                 + " absence as a difference for the other editions")
         .isEmpty();
+  }
+
+  @Test
+  void aPlannedWordIsntBuiltYet() {
+    var built = new TreeSet<>(planned());
+    built.retainAll(publicNames());
+    assertThat(built)
+        .as(
+            "planned words the Java edition has: drop their \"status\": \"planned\" in"
+                + " contract/v1.json (decision 78)")
+        .isEmpty();
+  }
+
+  @Test
+  void theCalendarIsWhatItSays() {
+    var calendar = CONTRACT.get("calendar");
+    var anchor = LocalDate.parse(text(calendar.get("anchor")));
+    assertThat(anchor.getDayOfWeek()).as("the anchor's day").isEqualTo(DayOfWeek.MONDAY);
+    assertThat(anchor.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)).as("the anchor's ISO week").isOne();
+    assertThat(anchor.get(IsoFields.WEEK_BASED_YEAR)).isEqualTo(anchor.getYear());
+    assertThat(anchor.isLeapYear()).as("the anchor's year is a leap year").isFalse();
+    var window = calendar.get("window");
+    var from = LocalDate.parse(text(window.get("atLeast")));
+    var to = LocalDate.parse(text(window.get("atMost")));
+    assertThat(ChronoUnit.DAYS.between(from, to) + 1)
+        .as("the window's days")
+        .isEqualTo(window.get("days").asLong());
+    assertThat(window.get("days").asLong()).as("under .exhaustively()'s most").isLessThan(100_000);
+    assertThat(calendar.get("edgeClasses").size()).isEqualTo(10);
+  }
+
+  /** The contract's words marked planned: decided, and in no edition yet (decision 78). */
+  private static Set<String> planned() {
+    var names = new TreeSet<String>();
+    for (var word : CONTRACT.get("words").values()) {
+      if (word.has("status") && text(word.get("status")).equals("planned")) {
+        names.add(text(word.get("word")));
+      }
+    }
+    return names;
   }
 
   @Test

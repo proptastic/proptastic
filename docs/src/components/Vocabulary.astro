@@ -46,7 +46,10 @@ const editions = Object.entries(contract.editions);
                     <code>{cased(word.word, key)}</code>
                   </td>
                 ))}
-                <td set:html={inline(word.concept)} />
+                <td>
+                  <span set:html={inline(word.concept)} />
+                  {word.status ? <em> ({word.status})</em> : ''}
+                </td>
               </tr>
             ))}
         </tbody>
