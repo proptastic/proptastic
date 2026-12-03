@@ -117,7 +117,11 @@ final class Threads<S> {
           searched.add(full.bound() < 0 ? new Searched.Run(-1, inBound) : full);
           return;
         }
-        judge(run, new Schedule<>(script, run.threads(), explorer).run(), checked);
+        var result = new Schedule<>(script, run.threads(), explorer).run();
+        if (result.overBudget()) {
+          searched.overBudget();
+        }
+        judge(run, result, checked);
         inBound++;
       } while (explorer.next());
       full = new Searched.Run(bound, inBound);
@@ -151,7 +155,7 @@ final class Threads<S> {
                 searched.runs() == 1 ? "run" : "runs",
                 searched.said(),
                 String.join(" · ", checks));
-    return claim + HowSure.told(passed, HowSure.Unit.THREADED_RUNS);
+    return claim + HowSure.told(passed, HowSure.Unit.THREADED_RUNS) + searched.warning();
   }
 
   private void judge(Run run, Schedule.Result<S> result, Set<String> checked) throws Throwable {

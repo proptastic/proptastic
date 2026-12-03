@@ -141,4 +141,8 @@ time, a total taken under its lock.
   millisecond, so code that waits a lot runs slower on a schedule than off one.
 - **Only the packages you name.** A race in a library you didn't name happens between its points,
   not at them.
+- **100 switch points a step.** A step that loops over a field makes a point at every read, and
+  each is a place another thread could run. Past 100 in one step, the rest of that step runs
+  without switching, so the search still ends; a pass whose step went past them says so, with
+  a `!` line, as a race later in that step can be missed.
 </Aside>
