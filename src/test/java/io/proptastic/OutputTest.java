@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import io.proptastic.core.Agent;
 import io.proptastic.core.Events;
 import io.proptastic.core.PropertyFailure;
+import io.proptastic.core.Setting;
 import io.proptastic.core.Settings;
 import io.proptastic.core.Statistics;
 import java.io.ByteArrayOutputStream;
@@ -191,6 +192,28 @@ class OutputTest {
         report.get(3));
     // a seed in code beats the environment, so a rerun line would mislead: there's none
     assertEquals(3, failure(() -> sortBySetKeepsSize(1)).report().lines().count());
+  }
+
+  /** With the CLI running the build, the rerun line is the CLI's, by the property's id. */
+  @Test
+  void theClisRerunLineNamesThePropertysId() {
+    System.setProperty(Setting.COMMANDS.property(), "proptastic");
+    try {
+      var report =
+          failure(() -> forAll(integers()).check(number -> assertTrue(number < 1000)))
+              .report()
+              .lines()
+              .toList();
+      var seed = report.get(0).replaceAll(".*\\(seed (0x[0-9a-f]+)\\)$", "$1");
+      assertEquals(
+          "                  rerun: proptastic run"
+              + " --only='io.proptastic.OutputTest#theClisRerunLineNamesThePropertysId()'"
+              + " --seed="
+              + seed,
+          report.get(3));
+    } finally {
+      System.clearProperty(Setting.COMMANDS.property());
+    }
   }
 
   @Test
