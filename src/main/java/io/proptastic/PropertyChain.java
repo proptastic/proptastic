@@ -139,12 +139,14 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
                         .formatted(running.name, outcome, named));
               });
       var counts = new java.util.LinkedHashMap<String, Integer>();
-      var pass = passing(check, values -> Following.oneTry(running, answer, values, counts));
+      var smallest = new java.util.HashMap<String, String>();
+      var pass =
+          passing(check, values -> Following.oneTry(running, answer, values, counts, smallest));
       Following.floor(running, counts, unreachable);
       int passed =
           pass.counted(HowSure.Unit.TRIES)
               .with("model", Following.model(running))
-              .with("outcomes", Following.outcomes(running, counts, unreachable))
+              .with("outcomes", Following.outcomes(running, counts, smallest, unreachable))
               .write();
       System.out.println(Colour.painted(Following.claim(running, counts, unreachable, passed)));
     }
