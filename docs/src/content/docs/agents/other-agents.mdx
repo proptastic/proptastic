@@ -1,0 +1,13 @@
+---
+title: Other agents
+description: Any coding agent that runs shell commands can read proptastic's failures in the agent format: set one variable, and tell it the rules.
+---
+
+Any agent that runs your tests reads what they print. Set `PROPTASTIC_AGENT=1` in the environment
+it runs commands in, and a failure leads with its verdict and the rules, its data fenced
+([Coding agents](/agents/)). Or run the command with `--format=agent`.
+
+Where the agent reads a file of instructions, such as `AGENTS.md`, it helps to say there what the
+failure says too: run the properties with `proptastic run`; fix the code, or the property if the
+property is wrong; never narrow a domain or lower the tries to make a counterexample go away;
+propose an example with `proptastic example ID --propose`, never pin one.
