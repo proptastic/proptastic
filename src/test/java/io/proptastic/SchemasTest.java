@@ -271,6 +271,29 @@ class SchemasTest {
     assertThat(problems(STRICT_EVENTS, passed.toString())).isNotEmpty();
   }
 
+  /**
+   * {@code run --format=jsonl} begins with {@code run-started} and ends with {@code run-finished},
+   * as the CLI writes them (decision 73), and a field neither names is refused.
+   */
+  @Test
+  void theClisRunStartedAndFinishedAreEventsTheSchemaDescribes() {
+    var started =
+        "{\"schema\":\"proptastic.events/v1\",\"reason\":\"run-started\",\"edition\":\"java\","
+            + "\"project\":\"/work/shop\",\"host\":\"maven\",\"command\":\"./mvnw test\","
+            + "\"chosen\":null}";
+    described(started);
+    described(started.replace("null", "[\"com.example.SortTest#sortKeepsSize()\"]"));
+    var finished =
+        "{\"schema\":\"proptastic.events/v1\",\"reason\":\"run-finished\",\"edition\":\"java\","
+            + "\"passed\":2,\"failed\":0,\"missing\":[],\"registered\":null,"
+            + "\"overridden\":[{\"setting\":\"tries\",\"option\":\"--tries=50\",\"asked\":\"50\","
+            + "\"ran\":\"1000\",\"by\":\"build\",\"properties\":[\"A#b()\"]}],"
+            + "\"warnings\":[],\"durationMs\":3861,\"exitCode\":0}";
+    described(finished);
+    assertThat(problems(STRICT_EVENTS, finished.replace("\"by\"", "\"who\""))).isNotEmpty();
+    assertThat(problems(STRICT_EVENTS, started.replace("maven", "ant"))).isNotEmpty();
+  }
+
   /** The proposals file as the CLI writes it is what its schema describes, and no other. */
   @Test
   void aProposalsFileIsWhatItsSchemaDescribes() {
