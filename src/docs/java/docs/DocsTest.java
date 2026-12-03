@@ -55,7 +55,8 @@ import org.junit.jupiter.api.io.TempDir;
 class DocsTest {
   private static final Pattern BLOCK =
       Pattern.compile(
-          "\\{/\\* (?<kind>snippet|output|passes|throws|capture): (?<names>[^*]+?) \\*/}\\n"
+          "(?<open>\\{/\\*|<!--) (?<kind>snippet|output|passes|throws|capture):"
+              + " (?<names>[^*]+?) (?<close>\\*/}|-->)\\n"
               + "```(?<language>\\w*)[^\\n]*\\n(?<body>.*?)```",
           Pattern.DOTALL);
 
@@ -171,7 +172,7 @@ class DocsTest {
   @Test
   void everyFailureShownIsWhatTheBuildPrints() throws IOException, ReflectiveOperationException {
     if (Boolean.getBoolean("docs.write")) {
-      for (var page : files(setting("docs.dir"), ".mdx")) {
+      for (var page : pages()) {
         writeCaptures(page);
       }
     }
@@ -359,7 +360,7 @@ class DocsTest {
   /** Every page's blocks of the kind given, in order. */
   private static List<Block> blocks(String kind) throws IOException {
     var found = new ArrayList<Block>();
-    for (var page : files(setting("docs.dir"), ".mdx")) {
+    for (var page : pages()) {
       var block = BLOCK.matcher(Files.readString(page));
       while (block.find()) {
         if (block.group("kind").equals(kind)) {
@@ -412,6 +413,16 @@ class DocsTest {
   }
 
   /** The files under {@code root} with the extension, but none a build wrote. */
+  /**
+   * Every page whose blocks are held: the site's, and the repository's README, which GitHub and
+   * Maven Central show, marking its blocks {@code <!-- output: … -->} as Markdown hides them.
+   */
+  private static List<Path> pages() throws IOException {
+    var pages = new ArrayList<>(files(setting("docs.dir"), ".mdx"));
+    pages.add(setting("docs.root").resolve("README.md"));
+    return pages;
+  }
+
   private static List<Path> files(Path root, String extension) throws IOException {
     try (Stream<Path> paths = Files.walk(root)) {
       return paths
