@@ -183,6 +183,19 @@ class CorpusTest {
     assertTrue(Files.readString(file).endsWith("domain=" + now + "\ninput=x = 3\n"));
   }
 
+  /** A property that fails on its example is re-keyed all the same: re-keying comes first. */
+  @Test
+  void aFailingPropertyIsRekeyedFirst() {
+    var domain = integers().atLeast(0).atMost(9);
+    var kept = Corpus.of(corpus, "id.failing");
+    kept.add(TypedChoices.parse("3/9"), "x = 3", "0123456789abcdef");
+    System.setProperty(Settings.REKEY, "true");
+    assertThrows(
+        PropertyFailure.class,
+        () -> forAll(domain).id("failing").example(1).tries(0).check(number -> assertTrue(false)));
+    assertTrue(!kept.entries().get(0).staleUnder(Corpus.fingerprint(domain.shape())));
+  }
+
   /** Without re-keying, a run leaves stale entries as they are. */
   @Test
   void staleEntriesStayStaleUnlessRekeyingIsOn() {

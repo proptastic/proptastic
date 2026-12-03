@@ -241,6 +241,8 @@ final class Runner {
     Passed go() {
       // taken first: a plan armed for this property ends with it, whatever ends it
       var plan = Fuzzing.take(caller.id());
+      // first, so a property that fails on an example or a saved counterexample is re-keyed too
+      rekey(settings.corpus().map(root -> Corpus.of(root, key)));
       examples();
       var store = new Store(settings.dir());
       if (settings.replay()) {
@@ -251,7 +253,7 @@ final class Runner {
       var random = new SplittableRandom(seed * 0x9E3779B97F4A7C15L + caller.signature().hashCode());
       var corpus = settings.corpus().map(root -> Corpus.of(root, key));
       corpus.ifPresent(found -> found.describe(key, fingerprint, shape));
-      var entries = rekeyed(corpus, corpus.map(Corpus::entries).orElse(List.of()));
+      var entries = corpus.map(Corpus::entries).orElse(List.of());
       matrix(entries);
       if (plan.isPresent()) {
         return searched(plan.get(), store, corpus, entries);
@@ -463,21 +465,19 @@ final class Runner {
 
     /**
      * With {@code PROPTASTIC_CORPUS_REKEY} on, each stale entry whose choices still decode under
-     * the domains as they are now is written again under them, and the entries read afresh.
-     * Decoding the same is drawing each of its choices in order, each under the bound it was found
-     * with, none left over, and no filter rejecting it: the same input still.
+     * the domains as they are now is written again under them. Decoding the same is drawing each of
+     * its choices in order, each under the bound it was found with, none left over, and no filter
+     * rejecting it: the same input still.
      */
-    private List<Corpus.Entry> rekeyed(Optional<Corpus> corpus, List<Corpus.Entry> entries) {
+    private void rekey(Optional<Corpus> corpus) {
       if (corpus.isEmpty() || !Settings.rekey()) {
-        return entries;
+        return;
       }
-      boolean changed = false;
-      for (var entry : entries) {
+      for (var entry : corpus.get().entries()) {
         if (entry.staleUnder(fingerprint) && decodes(entry.choices())) {
-          changed |= corpus.get().rekey(entry, fingerprint);
+          corpus.get().rekey(entry, fingerprint);
         }
       }
-      return changed ? corpus.get().entries() : entries;
     }
 
     /** Whether {@code typed} draws as it was found: its choices, their bounds, and no more. */
