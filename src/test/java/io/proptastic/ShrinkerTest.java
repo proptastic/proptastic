@@ -34,8 +34,13 @@ class ShrinkerTest {
             start,
             candidate -> {
               var source = Choices.replay(candidate);
-              var value = new Source(source).draw(domain);
-              return fails.test(value) ? Optional.of(source.drawn()) : Optional.empty();
+              try {
+                var value = new Source(source).draw(domain);
+                return fails.test(value) ? Optional.of(source.drawn()) : Optional.empty();
+              } catch (Choices.Overrun | Source.Rejected rejected) {
+                // A filter that rejects the candidate's value draws past its end: not a failure.
+                return Optional.empty();
+              }
             },
             Settings.SHRINK_BUDGET);
     return new Source(Choices.replay(result.choices())).draw(domain);
@@ -71,6 +76,19 @@ class ShrinkerTest {
           java.util.Map.of(0, 101),
           shrunk(accounts, seed, map -> map.values().stream().anyMatch(cents -> cents > 100)),
           "seed " + seed);
+    }
+  }
+
+  /**
+   * A filtered number shrinks to the least value that passes the filter and fails, from every seed:
+   * a binary search reads each value the filter rejects as a pass, and stopped at 150, so the few
+   * values just below are tried once the other passes are stuck.
+   */
+  @Test
+  void aFilteredNumberShrinksPastTheValuesItsFilterRejects() {
+    var evens = integers().filter(number -> number % 2 == 0);
+    for (long seed = 1; seed <= 50; seed++) {
+      assertEquals(102, shrunk(evens, seed, number -> number > 100), "seed " + seed);
     }
   }
 
