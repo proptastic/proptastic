@@ -69,7 +69,7 @@
         },
         "task": {
           "type": ["string", "null"],
-          "description": "The host's task that ran the property, as the CLI runs it again (decision 74): a Gradle test task's name, `test` or `docsTest`; Maven's `test` under Surefire, `verify` under Failsafe; `null` where the edition can't tell."
+          "description": "The host's task that ran the property, as the CLI runs it again (decision 75): a Gradle test task's name, `test` or `docsTest`; Maven's `test` under Surefire, `verify` under Failsafe; `null` where the edition can't tell."
         }
       }
     }

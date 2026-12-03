@@ -25,7 +25,7 @@ public final class Points {
   public static void point(String where) {
     var worker = Schedule.current();
     if (worker != null) {
-      worker.point(where);
+      worker.codePoint(where);
     }
   }
 
