@@ -14,6 +14,7 @@ class KeepTheFixTest {
     var steps = theDesk(clock -> new ReservationDesk(80, 15, 100, clock));
     forAll(steps)
         .example(ReserveStep.reserve("A"), ReserveStep.reserve("B"))
+        .seed(0x5eed)
         .follows(reserveSpec());
   }
   // end snippet
