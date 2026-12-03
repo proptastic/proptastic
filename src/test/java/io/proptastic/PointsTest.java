@@ -257,4 +257,60 @@ class PointsTest {
       return size;
     }
   }
+
+  /** A loop over a field, as rewritten: a point at each read, thousands in one step. */
+  static final class Totals {
+    private final int[] items = new int[1_000];
+    private int total;
+
+    void sum() {
+      int sum = 0;
+      for (int item = 0; item < items.length; item++) {
+        Points.point("reads Totals.items");
+        sum += items[item];
+      }
+      Points.point("writes Totals.total");
+      total = sum;
+    }
+
+    int total() {
+      return total;
+    }
+  }
+
+  /**
+   * A step past its points' budget runs on without switching (decision 73): a loop of thousands of
+   * reads doesn't make thousands of choices, and the pass says it stopped switching there.
+   */
+  @Test
+  void aStepPastItsPointsBudgetRunsOnAndThePassSaysSo() {
+    var printed = new java.io.ByteArrayOutputStream();
+    var before = System.out;
+    System.setOut(new java.io.PrintStream(printed, true, java.nio.charset.StandardCharsets.UTF_8));
+    try {
+      forAll(
+              steps(Totals::new)
+                  .step("sum", Totals::sum)
+                  .invariant("never negative", t -> t.total() >= 0))
+          .threads(2)
+          .tries(5)
+          .seed(1)
+          .check();
+    } finally {
+      System.setOut(before);
+    }
+    assertThat(printed.toString(java.nio.charset.StandardCharsets.UTF_8))
+        .contains("! a step passed 100 switch points in its own code");
+  }
+
+  @Test
+  void aRaceWithinTheBudgetIsStillFound() {
+    assertThrows(
+        AssertionError.class,
+        () ->
+            forAll(steps(Counter::new).step("increment", Counter::increment))
+                .threads(2)
+                .seed(1)
+                .check());
+  }
 }

@@ -21,9 +21,24 @@ final class Searched {
   }
 
   private final List<Run> runs = new ArrayList<>();
+  private boolean overBudget;
 
   void add(Run run) {
     runs.add(run);
+  }
+
+  /** A schedule in which a step passed its points' budget (decision 73). */
+  void overBudget() {
+    overBudget = true;
+  }
+
+  /** The warning a pass gives when a step ran on past its points' budget, if one did. */
+  String warning() {
+    return overBudget
+        ? ("\n! a step passed %,d switch points in its own code: past them it ran without"
+                + " switching, so a race later in it can be missed")
+            .formatted(Schedule.POINT_BUDGET)
+        : "";
   }
 
   int runs() {
