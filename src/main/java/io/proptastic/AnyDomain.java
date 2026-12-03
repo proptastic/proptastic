@@ -44,9 +44,33 @@ public final class AnyDomain<T> extends Domain<T> {
       Component<R, C> component, Domain<? extends C> domain) {
     Objects.requireNonNull(domain);
     var named = named(component);
+    return overridden(named.record(), named.name(), domain);
+  }
+
+  /**
+   * This domain with a Kotlin data class's {@code property} drawn from {@code domain}: the way in
+   * for proptastic-kotlin's {@code .with(Line::quantity, …)}, which names the property by Kotlin's
+   * own {@code KProperty1}, so Java's API stays as it is (decision 44).
+   */
+  AnyDomain<T> withProperty(Class<?> owner, String property, Domain<?> domain) {
+    Objects.requireNonNull(domain);
+    var component =
+        Kotlin.componentOf(owner, property)
+            .orElseThrow(
+                () ->
+                    new IllegalArgumentException(
+                        "with() names a data class's property, such as Line::quantity, but "
+                            + owner.getSimpleName()
+                            + "."
+                            + property
+                            + " isn't one"));
+    return overridden(owner, component, domain);
+  }
+
+  private AnyDomain<T> overridden(Class<?> owner, String component, Domain<?> domain) {
     var copy = new LinkedHashMap<Class<?>, Map<String, Domain<?>>>();
     overrides.forEach((record, each) -> copy.put(record, new LinkedHashMap<>(each)));
-    copy.computeIfAbsent(named.record(), record -> new LinkedHashMap<>()).put(named.name(), domain);
+    copy.computeIfAbsent(owner, record -> new LinkedHashMap<>()).put(component, domain);
     return new AnyDomain<>(type, copy);
   }
 

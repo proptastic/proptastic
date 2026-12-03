@@ -5,3 +5,7 @@ plugins {
 }
 
 rootProject.name = "proptastic"
+
+// Kotlin's own ways into proptastic, as a jar of their own, so the library's needs no Kotlin.
+include("proptastic-kotlin")
+project(":proptastic-kotlin").projectDir = file("kotlin")

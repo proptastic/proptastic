@@ -32,7 +32,7 @@ just install
 ```
 
 `just install` builds the jar and puts it in `~/.m2/repository`, with the one library it needs,
-opentest4j, for its failure type. Without `just`, run `sh scripts/install.sh`, which is what the
+opentest4j, for its failure type, and the [Kotlin](#in-kotlin) jar beside it. Without `just`, run `sh scripts/install.sh`, which is what the
 recipe runs. The build downloads the JDKs it needs, so all it asks of your machine is a JDK to
 start Gradle with.
 
@@ -121,6 +121,19 @@ To assert with AssertJ, as the Quickstart's AssertJ tabs do, add it beside JUnit
 
 </TabItem>
 </Tabs>
+
+## In Kotlin
+
+The library is Java and needs no Kotlin. Kotlin's own ways in, such as `.with(…)` naming a data
+class's property, are in a jar of their own, which `just install` installs too:
+
+```kotlin title="build.gradle.kts"
+dependencies {
+    testImplementation("io.proptastic:proptastic-kotlin:0.1.0")
+}
+```
+
+It brings the library with it, and Kotlin's standard library, which a Kotlin project has already.
 
 ## Next
 
