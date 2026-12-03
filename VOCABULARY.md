@@ -225,7 +225,7 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
 
 ## Run-time manifest
 
-No host can tell a property from a plain test by looking at it, so each `check` records its own as it starts, in `properties.json` beside the failures and events (Java: `build/proptastic`, or `target/proptastic` under Maven). One JSON line per property, in order of its id, each run replacing the line it had: `id`, `class`, `method`, `signature`, `key`, `domains`, `seed`, `seeded` (`chain`, `setting` or `random`), `tries`, `budget` and `profile`. It's for mutastic and the CLI to read. A mutant's run (`PROPTASTIC_EVENTS=false`) writes none.
+No host can tell a property from a plain test by looking at it, so each `check` records its own as it starts, in `properties.json` beside the failures and events (Java: `build/proptastic`, or `target/proptastic` under Maven). One JSON line per property, in order of its id, each run replacing the line it had: `id`, `class`, `method`, `signature`, `key`, `domains`, `seed`, `seeded` (`chain`, `setting` or `random`), `tries`, `budget`, `profile`, and `at`, where `forAll(…)` was called, its `path` and `line` (Java: `com/example/SortTest.java`, from the stack), which the CLI's `--at` selects by and `example` pins after. It's for mutastic and the CLI to read. Its schema is `contract/schemas/manifest/v1.json`, and the events' is `contract/schemas/events/v1.json`; the contract's `schemas` pins each by its SHA-256, and Java's tests hold what the library writes to them. A mutant's run (`PROPTASTIC_EVENTS=false`) writes none.
 
 ## Settings
 
