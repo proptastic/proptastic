@@ -1,0 +1,6 @@
+expected: <2001-01-01T00:00:00.000000001> but was: <2001-01-01T00:00>
+
+[1maCellsDateRoundTripsToTheNanosecond[0m [1;31mfailed[0m after 7 tries (seed [36m0x5eed[0m)
+  [2mshrunk counterexample:[0m [1mtime = 2001-01-01T00:00:00.000000001[0m
+                 [2mpin it:[0m [36m.example(LocalDateTime.of(2001, 1, 1, 0, 0, 0, 1))[0m
+                  [2mrerun:[0m [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DatesTest.aCellsDateRoundTripsToTheNanosecond'[0m

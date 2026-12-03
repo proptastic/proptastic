@@ -1,0 +1,9 @@
+Expecting actual:
+  224
+to be less than:
+  100
+
+[1maSmallBasketCostsUnderAHundred[0m [1;31mfailed[0m after 2 tries (seed [36m0x5eed[0m)
+  [2mcounterexample:[0m [1mprices = [2, 0, 1, 221][0m
+          [2mpin it:[0m [36m.example(List.of(2, 0, 1, 221))[0m
+           [2mrerun:[0m [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ShrinkingTest.aSmallBasketCostsUnderAHundred'[0m

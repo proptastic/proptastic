@@ -1,0 +1,11 @@
+expected: <2025-01-04> but was: <2025-01-03>
+
+[1msteppingThereAndBackReturns[0m [1;31mfailed[0m after 1 try (seed [36m0x5eed[0m)
+  [2mshrunk counterexample:[0m
+    [1mday = 2025-01-04, steps = 1[0m
+  fails for any:
+    day, steps
+  [2mpin it:[0m
+    [36m.example(/* day */ LocalDate.of(2025, 1, 4), /* steps */ 1)[0m
+  [2mrerun:[0m
+    [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DatesTest.steppingThereAndBackReturns'[0m

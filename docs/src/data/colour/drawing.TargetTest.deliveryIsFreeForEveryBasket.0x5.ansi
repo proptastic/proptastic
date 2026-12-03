@@ -1,0 +1,40 @@
+expected: <true> but was: <false>
+
+[1mdeliveryIsFreeForEveryBasket[0m [1;31mfailed[0m after 81 tries (seed [36m0x5[0m)
+  [2mshrunk counterexample:[0m
+    [1mbasket = [[0m
+        [1m1000,[0m
+        [1m1000,[0m
+        [1m1000,[0m
+        [1m1000,[0m
+        [1m1000,[0m
+        [1m1000,[0m
+        [1m1000,[0m
+        [1m1000,[0m
+        [1m1000,[0m
+        [1m1000,[0m
+        [1m1000,[0m
+        [1m1000,[0m
+        [1m1000,[0m
+        [1m1000,[0m
+        [1m1000][0m
+  [2mpin it:[0m
+    [36m.example([0m
+        [36mList.of([0m
+            [36m1000,[0m
+            [36m1000,[0m
+            [36m1000,[0m
+            [36m1000,[0m
+            [36m1000,[0m
+            [36m1000,[0m
+            [36m1000,[0m
+            [36m1000,[0m
+            [36m1000,[0m
+            [36m1000,[0m
+            [36m1000,[0m
+            [36m1000,[0m
+            [36m1000,[0m
+            [36m1000,[0m
+            [36m1000))[0m
+  [2mrerun:[0m
+    [36mPROPTASTIC_SEED=0x5 ./gradlew test --tests 'TargetTest.deliveryIsFreeForEveryBasket'[0m

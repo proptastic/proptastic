@@ -1,0 +1,23 @@
+the playlist holds 6 ==> expected: <true> but was: <false>
+
+[1maPlaylistNeverHoldsMoreThanFiveSongs[0m [1;31mfailed[0m after 8 tries (seed [36m0x57b677fd5a08f80c[0m)
+  [2mshrunk counterexample:[0m
+    [1mchanges = [[0m
+        [1mnew AddSong("Blackbird"),[0m
+        [1mnew AddSong("Blackbird"),[0m
+        [1mnew AddSong("Blackbird"),[0m
+        [1mnew AddSong("Blackbird"),[0m
+        [1mnew AddSong("Blackbird"),[0m
+        [1mnew AddSong("Blackbird")][0m
+    [2m// AddSong(song)[0m
+  [2mpin it:[0m
+    [36m.example([0m
+        [36mList.of([0m
+            [36mnew AddSong("Blackbird"),[0m
+            [36mnew AddSong("Blackbird"),[0m
+            [36mnew AddSong("Blackbird"),[0m
+            [36mnew AddSong("Blackbird"),[0m
+            [36mnew AddSong("Blackbird"),[0m
+            [36mnew AddSong("Blackbird")))[0m
+  [2mrerun:[0m
+    [36mPROPTASTIC_SEED=0x57b677fd5a08f80c ./gradlew test --tests 'InvariantTest.aPlaylistNeverHoldsMoreThanFiveSongs'[0m

@@ -1,0 +1,11 @@
+Actual and expected should have same size but actual size is:
+  1
+while expected size is:
+  2
+Actual was:
+  [0]
+Expected was:
+  [0, 0]
+
+sortBySetKeepsSize failed on example 1 of 1
+  [2mcounterexample:[0m [1mxs = [0, 0][0m

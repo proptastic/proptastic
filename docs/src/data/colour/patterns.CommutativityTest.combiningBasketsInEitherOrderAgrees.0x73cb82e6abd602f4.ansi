@@ -1,0 +1,9 @@
+expected: <{apple=2}> but was: <{apple=1}>
+
+[1mcombiningBasketsInEitherOrderAgrees[0m [1;31mfailed[0m after 2 tries (seed [36m0x73cb82e6abd602f4[0m)
+  [2mshrunk counterexample:[0m
+    [1mmine = {"apple"=1}, yours = {"apple"=2}[0m
+  [2mpin it:[0m
+    [36m.example(/* mine */ Map.of("apple", 1), /* yours */ Map.of("apple", 2))[0m
+  [2mrerun:[0m
+    [36mPROPTASTIC_SEED=0x73cb82e6abd602f4 ./gradlew test --tests 'CommutativityTest.combiningBasketsInEitherOrderAgrees'[0m

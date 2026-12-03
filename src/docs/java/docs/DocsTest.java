@@ -3,7 +3,6 @@ package docs;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -26,6 +25,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -86,6 +87,16 @@ class DocsTest {
 
   /** A pinned example's failure's header, which names no seed. */
   private static final Pattern EXAMPLE = Pattern.compile(" failed on example [0-9,]+ of [0-9,]+");
+
+  /** What a coloured capture's name says in place of a seed, for a run with none. */
+  private static final String NO_SEED = "example";
+
+  /** A coloured capture's name: the property, then the seed it runs with. */
+  private static final Pattern CAPTURE =
+      Pattern.compile("(?<type>.+)\\.(?<method>[^.]+)\\.(?<seed>0x[0-9a-f]+|example)\\.ansi");
+
+  /** A page's import of a coloured capture it shows itself. */
+  private static final Pattern IMPORTED = Pattern.compile("data/colour/(?<name>[^'\"/]+\\.ansi)");
 
   @TempDir Path dir;
 
@@ -226,34 +237,97 @@ class DocsTest {
   }
 
   /**
-   * The pages' captures in colour, docs/src/data/colour/{@code class.method}.ansi, each what that
-   * property prints with {@code PROPTASTIC_COLOR=always} and seed {@code 0x5eed}: its failure, or
-   * what it prints when it passes. A page shows one with Expressive Code's {@code ansi} language.
-   * {@code -Pdocs.write=true} writes them again from the build.
+   * The pages' failures and passes in colour, docs/src/data/colour/{@code class.method.seed}.ansi,
+   * each what that property prints with {@code PROPTASTIC_COLOR=always} and that seed, {@value
+   * #NO_SEED} for a pinned example's failure, which runs with none. Each {@code output} and {@code
+   * passes} block whose run prints colour has one, which is the block once its colour is stripped,
+   * and the site shows it in the block's place (docs/src/lib/coloured-output.mjs). A page may also
+   * show one itself, importing it for Expressive Code's {@code ansi} language. There's no other
+   * capture. {@code -Pdocs.write=true} writes them again from the build, and deletes any no page
+   * shows.
    */
   @Test
   void everyColouredCaptureIsWhatTheBuildPrints() throws IOException, ReflectiveOperationException {
     var colour = setting("docs.data").resolve("colour");
-    var captures = files(colour, ".ansi");
-    assertFalse(captures.isEmpty(), "no coloured capture in " + colour);
     System.setProperty(Setting.COLOR.property(), "always");
-    System.setProperty(Settings.SEED, PASSES_WITH);
     try {
-      for (var capture : captures) {
-        var name = capture.getFileName().toString().replaceFirst("\\.ansi$", "");
-        var property =
-            name.substring(0, name.lastIndexOf('.'))
-                + "#"
-                + name.substring(name.lastIndexOf('.') + 1);
-        var printed = printedOrPassed(property) + "\n";
-        assertNotEquals(Colour.stripped(printed), printed, property + " prints no colour");
-        if (Boolean.getBoolean("docs.write")) {
-          Files.writeString(capture, printed);
-        }
-        assertEquals(Files.readString(capture), printed, "the coloured capture " + capture);
+      var wanted = colouredBlocks();
+      for (var name : imported()) {
+        wanted.putIfAbsent(name, coloured(name));
+      }
+      if (Boolean.getBoolean("docs.write")) {
+        write(colour, wanted);
+      }
+      var kept = new TreeSet<String>();
+      files(colour, ".ansi").forEach(capture -> kept.add(capture.getFileName().toString()));
+      assertEquals(wanted.keySet(), kept, "the coloured captures in " + colour);
+      for (var capture : wanted.entrySet()) {
+        var file = colour.resolve(capture.getKey());
+        assertEquals(Files.readString(file), capture.getValue(), "the coloured capture " + file);
       }
     } finally {
       System.clearProperty(Setting.COLOR.property());
+    }
+  }
+
+  /** Each page's failure or pass that prints colour, by its capture's name, as it prints now. */
+  private static Map<String, String> colouredBlocks()
+      throws IOException, ReflectiveOperationException {
+    var wanted = new TreeMap<String, String>();
+    for (var kind : List.of("output", "passes")) {
+      for (var block : blocks(kind)) {
+        // GitHub shows the README without colour, and an agent's format is never coloured for it
+        if (block.page().equals("README.md") || AGENT_TOKEN.matcher(block.body()).find()) {
+          continue;
+        }
+        var seed = kind.equals("passes") ? PASSES_WITH : shownSeed(block.body(), block.names());
+        seeded(seed);
+        var printed = (kind.equals("passes") ? passed(block.names()) : printed(block.names()));
+        if (!Colour.stripped(printed).equals(printed)) {
+          if (!Boolean.getBoolean("docs.write")) {
+            assertEquals(block.body().stripTrailing(), Colour.stripped(printed), block.names());
+          }
+          wanted.put(captureName(block.names(), seed), printed + "\n");
+        }
+      }
+    }
+    return wanted;
+  }
+
+  /** The coloured captures a page imports to show itself, by name. */
+  private static Set<String> imported() throws IOException {
+    var names = new TreeSet<String>();
+    for (var page : pages()) {
+      var found = IMPORTED.matcher(Files.readString(page));
+      while (found.find()) {
+        names.add(found.group("name"));
+      }
+    }
+    return names;
+  }
+
+  /** What the capture {@code name}'s property prints with its seed, in colour. */
+  private static String coloured(String name) throws ReflectiveOperationException {
+    var capture = CAPTURE.matcher(name);
+    assertTrue(capture.matches(), "a coloured capture is class.method.seed.ansi, not " + name);
+    seeded(capture.group("seed"));
+    return printedOrPassed(capture.group("type") + "#" + capture.group("method")) + "\n";
+  }
+
+  /** {@code property}'s capture with {@code seed}: {@code class.method.seed.ansi}. */
+  private static String captureName(String property, String seed) {
+    return property.replace('#', '.') + "." + seed + ".ansi";
+  }
+
+  /** Writes each capture {@code wanted} names into {@code colour}, deleting any it doesn't. */
+  private static void write(Path colour, Map<String, String> wanted) throws IOException {
+    for (var capture : files(colour, ".ansi")) {
+      if (!wanted.containsKey(capture.getFileName().toString())) {
+        Files.delete(capture);
+      }
+    }
+    for (var capture : wanted.entrySet()) {
+      Files.writeString(colour.resolve(capture.getKey()), capture.getValue());
     }
   }
 
@@ -367,13 +441,29 @@ class DocsTest {
    * drew it, and runs with none.
    */
   private static void seedOf(String shown, String property) {
+    seeded(shownSeed(shown, property));
+  }
+
+  /**
+   * The seed {@code shown}'s header names, or {@value #NO_SEED} for a pinned example's failure,
+   * which names none.
+   */
+  private static String shownSeed(String shown, String property) {
     var seed = SEED.matcher(shown);
     if (seed.find()) {
-      System.setProperty(Settings.SEED, seed.group("seed"));
-      return;
+      return seed.group("seed");
     }
     assertTrue(EXAMPLE.matcher(shown).find(), "no seed in the header of " + property);
-    System.clearProperty(Settings.SEED);
+    return NO_SEED;
+  }
+
+  /** Runs what runs next with {@code seed}, or with none for {@value #NO_SEED}. */
+  private static void seeded(String seed) {
+    if (seed.equals(NO_SEED)) {
+      System.clearProperty(Settings.SEED);
+    } else {
+      System.setProperty(Settings.SEED, seed);
+    }
   }
 
   /** A marked block on a page: its kind, the names after the kind, and the text inside. */

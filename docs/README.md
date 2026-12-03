@@ -26,7 +26,7 @@ holds it:
 | `passes: Class#method` | What that property prints when it passes, with seed `0x5eed` | `DocsTest` |
 | `throws: Class#method` | The message of a run that fails other than with a counterexample | `DocsTest` |
 | `capture: path` | A file a run wrote, such as a framework's output under Gradle or Maven | `DocsTest`; `just frameworks check` writes the framework captures again |
-| Coloured output (`ansi`) | `src/data/colour/<class>.<method>.ansi`, a run with `PROPTASTIC_COLOR=always` | `DocsTest` |
+| Coloured output (`ansi`) | `src/data/colour/<class>.<method>.<seed>.ansi`, a run with `PROPTASTIC_COLOR=always` and that seed (`example` for none): one for each `output` and `passes` block that prints colour, which the site shows in the block's place (`src/lib/coloured-output.mjs`), and any a page imports itself | `DocsTest`: colour stripped, it's the block |
 | The Settings page's table | `src/data/settings.json`, from the library's `Setting` table | `SettingsPageTest`, which also checks that every `PROPTASTIC_*` a page names exists |
 | How sure's dots | `src/data/how-sure.json` | `PanelsTest` |
 

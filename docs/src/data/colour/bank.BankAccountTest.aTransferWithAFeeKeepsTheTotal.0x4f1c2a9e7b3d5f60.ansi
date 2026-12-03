@@ -1,0 +1,11 @@
+expected: <50> but was: <51>
+
+[1maTransferWithAFeeKeepsTheTotal[0m [1;31mfailed[0m after 10 tries (seed [36m0x4f1c2a9e7b3d5f60[0m)
+  [2mshrunk counterexample:[0m
+    [1maliceHas = 50, bobHas = 0, amount = 50[0m
+  fails for any:
+    bobHas
+  [2mpin it:[0m
+    [36m.example(/* aliceHas */ 50L, /* bobHas */ 0L, /* amount */ 50L)[0m
+  [2mrerun:[0m
+    [36mPROPTASTIC_SEED=0x4f1c2a9e7b3d5f60 ./gradlew test --tests 'BankAccountTest.aTransferWithAFeeKeepsTheTotal'[0m
