@@ -103,7 +103,8 @@ final class Health {
       return Optional.of(
           new Fact(
               "filter",
-              "%d of the first %d tries were discarded, over 3 in 4".formatted(discarded, draws)));
+              "%,d of the first %,d tries were discarded, over 3 in 4"
+                  .formatted(discarded, draws)));
     }
     if (filterDrew >= FEWEST && filterRejected * 4 > filterDrew * 3) {
       return Optional.of(
@@ -121,7 +122,7 @@ final class Health {
       return Optional.empty();
     }
     return Optional.of(
-        ("proptastic: %s drew slowly: drawing its first %d tries' values took %.1f s, not counting"
+        ("proptastic: %s drew slowly: drawing its first %,d tries' values took %.1f s, not counting"
                 + " the checks. Bound the sizes, or say why with .allow(\"slow\", \"…\")")
             .formatted(property, draws, drawing / 1e9));
   }
