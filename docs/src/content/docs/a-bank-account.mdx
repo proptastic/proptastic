@@ -126,6 +126,8 @@ expected: <50> but was: <51>
 aTransferWithAFeeKeepsTheTotal failed after 10 tries (seed 0x4f1c2a9e7b3d5f60)
   shrunk counterexample:
     aliceHas = 50, bobHas = 0, amount = 50
+  fails for any:
+    bobHas
   pin it:
     .example(/* aliceHas */ 50L, /* bobHas */ 0L, /* amount */ 50L)
   rerun:
@@ -143,6 +145,8 @@ Read it:
   none, and alice sends 50. One percent of 50 is half a cent. The transfer charges it rounded down,
   which is nothing, and the bank keeps it rounded to the nearest cent, which is one. Values print
   as Java source, so a `long` reads `50L`.
+- **`fails for any`** names the values that played no part: with alice's 50 and the 50 she sends
+  held, it fails whatever bob has, so the bug is in the fee, not in his balance.
 - **`pin it`** is a line to paste after `forAll(…)`. That input then runs first, every time, so
   the bug can't come back unnoticed.
 - **`rerun`** is the command that runs this one test again with the same seed, so it draws the same

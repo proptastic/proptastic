@@ -156,6 +156,7 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
 - **Header:** `<test> failed after N tries (seed 0x…)`. No glyph or pill inside a host's message, since the host has already marked the failure. Glyphs and pills belong to `proptastic fuzz`.
 - **Facts, in order:**
   - `shrunk counterexample` (or `counterexample` when shrinking is off, for a pinned example, or flaky);
+  - `fails for any`, when a draw didn't matter (decision 60);
   - `pin it`;
   - `failed at` (Rust only);
   - `rerun`, printed only when proptastic knows the host's command, using the environment variable, and the task or command that ran the test, as the edition's `rerun` binding gives it (Java: Gradle's `docsTest`; Maven's Failsafe, `verify -Dit.test=…`);
@@ -170,6 +171,7 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
 - **Escaping:** every edition escapes control, format and bidi characters itself, in values and pin lines in the language's own escape (U+202E is Java `\u202e`, Rust and Swift `\u{202e}`), and in events in JSON's. A language's default printing isn't trusted.
 - **Everyday characters shrink first** (decision 43, Brian, 2 Dec 2026: "definitely prefer simpler characters on a tie"): a counterexample with fewer characters past printable ASCII is simpler, before it has fewer choices, so `length() > 5` shrinks to `"aaaaaa"`, not `"aa𐀀𐀀"`, which Java counts as six too. What a string's length counts is each language's own (E17).
 - **Too rare** (decision 45): a run whose `cover` label is surely rarer than asked fails with no counterexample, as there's no input to shrink: `fullBasketsComeUp covered too little in 1,600 tries (seed 0x5eed)`, then a `too rare:` fact for each such label, `"twenty items or more" in 116 of 1,600 tries (7.25%), needs 10%`, the `rerun` line, a `!` line saying how to draw it more often, and the `classify` table.
+- **Which values mattered** (decision 60): after shrinking, each draw is drawn afresh 20 times, the others held as shrinking left them; one that still fails the same way every time didn't matter, and a `fails for any:` fact after the counterexample names it: `fails for any: bobHas`. A try rejected isn't counted, and fewer than 10 counted say nothing. Not for steps, nor when shrinking is off or found nothing smaller.
 - **Flaky:** a failing input is replayed once before shrinking. If it passes, the report says `counterexample:` with a `! flaky:` line and doesn't shrink.
 - **Rust:** a failing pinned example also prints `failed at` and `saved`.
 - **Mutant runs:** mutastic passes `0x`-hex seeds and `PROPTASTIC_EVENTS=false`, so a mutant's run doesn't overwrite the person's event files.
