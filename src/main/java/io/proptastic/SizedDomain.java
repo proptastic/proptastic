@@ -6,7 +6,7 @@ package io.proptastic;
  * to {@value #MAX} long and usually short.
  */
 public abstract sealed class SizedDomain<T, S extends SizedDomain<T, S>> extends Domain<T>
-    permits ListDomain, SetDomain, MapDomain {
+    permits ListDomain, SetDomain, MapDomain, BytesDomain {
   /** The longest a collection is unless sized. */
   static final int MAX = 100;
 

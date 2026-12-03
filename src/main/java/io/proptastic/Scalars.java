@@ -51,7 +51,8 @@ final class Scalars {
           entry(Duration.class, Proptastic::durations),
           entry(ZoneOffset.class, Proptastic::offsets),
           entry(BigDecimal.class, Proptastic::decimals),
-          entry(UUID.class, Proptastic::uuids));
+          entry(UUID.class, Proptastic::uuids),
+          entry(byte[].class, Proptastic::bytes));
 
   /** A {@code byte}, an integer within its bounds: 0 the simplest, both ends drawn often. */
   private static Domain<Byte> bytes() {

@@ -81,7 +81,9 @@ class CatalogueTest {
         listsOfIntegers(),
         setsOfIntegers(),
         mapsOfStringsToIntegers(),
-        optionalsOfIntegers());
+        optionalsOfIntegers(),
+        bytesAny(),
+        bytesInBase64());
   }
 
   /** The catalogue: the numbers, strings and collections, then dates, times and other values. */
@@ -173,6 +175,37 @@ class CatalogueTest {
             share(
                 "a whole number",
                 (Float number) -> Float.isFinite(number) && number == Math.rint(number))));
+  }
+
+  private static Entry bytesAny() {
+    return new Entry(
+        "bytes()",
+        "a `byte[]`, each byte 0x00 to 0xFF, its ends often; empty, all zero or all 0xFF as edges",
+        "the empty array, each byte toward 0",
+        bytes(),
+        List.<Measure<?>>of(
+            share("empty", (byte[] data) -> data.length == 0),
+            average("bytes, on average", (byte[] data) -> data.length),
+            share("all 0xFF, and not empty", (byte[] data) -> data.length > 0 && allFf(data))));
+  }
+
+  private static boolean allFf(byte[] data) {
+    for (var each : data) {
+      if (each != (byte) 0xFF) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private static Entry bytesInBase64() {
+    return new Entry(
+        "bytes().inBase64()",
+        "the bytes' canonical base64 text, the standard alphabet, padded",
+        "the empty string",
+        bytes().inBase64(),
+        List.<Measure<?>>of(
+            share("empty", String::isEmpty), share("padded", (String text) -> text.endsWith("="))));
   }
 
   private static Entry booleansEither() {

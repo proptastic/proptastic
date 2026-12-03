@@ -359,6 +359,14 @@ public final class Proptastic {
     return FloatDomain.all();
   }
 
+  /**
+   * Byte strings, {@code byte[]}, each byte 0x00 the simplest; empty, all zero and all 0xFF as
+   * edges: {@code bytes().ofSize(atMost(64)).inBase64()}.
+   */
+  public static BytesDomain bytes() {
+    return new BytesDomain(0, SizedDomain.MAX, Double.NaN);
+  }
+
   /** {@code false}, then {@code true}, each as likely. */
   public static Domain<Boolean> booleans() {
     return Domain.of("booleans", source -> source.flag(0.5));
