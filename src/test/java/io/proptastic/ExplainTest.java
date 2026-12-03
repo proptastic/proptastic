@@ -30,9 +30,9 @@ class ExplainTest {
     var said =
         failure(
             () ->
-                forAll(integers().atLeast(0).atMost(1_000), integers().atLeast(0).atMost(1_000))
+                forAll(integers().atLeast(0).atMost(9), integers().atLeast(0).atMost(9))
                     .seed(0x5eedL)
-                    .check((a, b) -> assertTrue(a + b != 100)));
+                    .check((first, second) -> assertTrue(!first.equals(second))));
     assertThat(said).doesNotContain("fails for any");
   }
 
