@@ -214,6 +214,37 @@ public final class Proptastic {
     }
   }
 
+  /**
+   * Scores this try, for the run to climb toward higher scores: {@code target(basket.total())}. The
+   * second half of the tries change the best-scoring try so far, a choice at a time, keeping what
+   * scores higher, so a failure that random tries rarely reach, at the high end of a score, can be
+   * found (decision 61).
+   */
+  public static void target(double score) {
+    target(score, "");
+  }
+
+  /** {@link #target(double)} for a whole-number score, such as a total in cents. */
+  public static void target(long score) {
+    target((double) score, "");
+  }
+
+  /** {@link #target(double, String)} for a whole-number score. */
+  public static void target(long score, String label) {
+    target((double) score, label);
+  }
+
+  /** {@link #target(double)}, for one of several scores a property climbs, each by its label. */
+  public static void target(double score, String label) {
+    if (Double.isNaN(score)) {
+      throw new IllegalArgumentException("target() needs a score, not NaN");
+    }
+    var scores = Runner.TARGETS.get();
+    if (scores != null) {
+      scores.merge(label, score, Math::max);
+    }
+  }
+
   // ---- domains
 
   /** Every {@code int}; bound it with {@code .atLeast(n)}, {@code .atMost(n)} and the like. */

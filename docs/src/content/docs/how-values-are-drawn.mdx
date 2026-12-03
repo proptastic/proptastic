@@ -246,6 +246,24 @@ match without drawing a character, such as a lookahead `(?=…)`, a back referen
 boundary `\b`, can't be drawn, so `matching(…)` refuses it, naming it. The regex sets the length
 and the characters, so `matching(…)` goes on `strings()` alone.
 
+**Climb toward a score with `target(…)`.** Some failures sit at the far end of what's drawn, where
+random tries rarely go. Give each try a score, and the second half of the tries climb toward the
+highest: from a quarter of the way in, each takes the best-scoring try so far and changes a choice
+or three, keeping what scores higher.
+
+{/* snippet: target-totals */}
+```java title="TargetTest.java"
+```
+
+{/* output: drawing.TargetTest#deliveryIsFreeForEveryBasket */}
+```text
+deliveryIsFreeForEveryBasket failed after 1 try (seed 0x5eed)
+```
+
+A basket is about 7 items of up to 1,000 cents, so random tries alone reached 15,000 cents from none
+of 40 seeds; scored by its total, a run reached it from more than half of them. Several scores can be
+climbed at once, each with a label: `target(weight, "weight")`.
+
 **Every value with `.everyValue()`.** Where the draws have few values, run each once in place of
 random tries, and a pass has checked them all:
 

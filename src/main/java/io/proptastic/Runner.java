@@ -89,6 +89,11 @@ final class Runner {
   /** What a random try is marked with when a corpus entry already ran its input. */
   static final String DUPLICATE = "a corpus entry";
 
+  /**
+   * Mixed into the run's seed for the targeted tries' own stream, so the random tries keep theirs.
+   */
+  private static final long TARGETING = 0x7A26E7ED5EEDL;
+
   /** At most this many discarded tries per counted one before the property gives up. */
   static final int DISCARDS_PER_TRY = 10;
 
@@ -109,6 +114,9 @@ final class Runner {
       drawing[2] += kept ? 0 : 1;
     }
   }
+
+  /** The scores {@code target} gives the try that's running, by label. */
+  static final ThreadLocal<Map<String, Double>> TARGETS = new ThreadLocal<>();
 
   /** The share of tries {@code cover} asks of each label, kept across a run's tries. */
   static final ThreadLocal<Map<String, Double>> REQUIRED = new ThreadLocal<>();
@@ -217,6 +225,7 @@ final class Runner {
       var entries = corpus.map(Corpus::entries).orElse(List.of());
       matrix(entries);
       var tries = new Tries(this, entries, random, spec.everyValue() ? every() : null);
+      tries.targeting = new Targeting(new SplittableRandom(seed ^ TARGETING));
       tries.run(store, corpus, seed);
       covered(tries, store, corpus, seed);
       passed(tries, seed);
@@ -335,6 +344,7 @@ final class Runner {
         event.put("budget", Settings.said(settings.budget().orElseThrow()));
       }
       event.put("statistics", tries.counts);
+      event.put("targets", tries.targeting.scores());
       event.put("durationMs", (System.nanoTime() - started) / 1_000_000);
       return event;
     }
@@ -781,6 +791,10 @@ final class Runner {
     final Map<String, Double> required = new LinkedHashMap<>();
     final long[] drawing = new long[3];
     final Health health;
+
+    /** The best-scoring tries so far, for {@code target}: set once the run knows its seed. */
+    Targeting targeting = new Targeting(new SplittableRandom(0));
+
     int discarded;
     int fromCorpus;
     int duplicates;
@@ -826,8 +840,12 @@ final class Runner {
           return;
         }
         var labels = new LinkedHashMap<String, Boolean>();
-        var attempt = next(labels);
+        var scores = new LinkedHashMap<String, Double>();
+        var attempt = next(labels, scores);
         counted(attempt, seed);
+        if (!attempt.discarded() && attempt.by() == null) {
+          targeting.scored(scores, attempt.drawn());
+        }
         if (DUPLICATE.equals(attempt.by())) {
           // a random input a corpus entry already ran: not run again, not counted
           if (tooManyDuplicates()) {
@@ -884,8 +902,9 @@ final class Runner {
     }
 
     /** The next try: a corpus entry while there are any, then a random input. */
-    private Attempt next(Map<String, Boolean> labels) {
+    private Attempt next(Map<String, Boolean> labels, Map<String, Double> scores) {
       LABELS.set(labels);
+      TARGETS.set(scores);
       REQUIRED.set(required);
       java.util.Arrays.fill(drawing, 0);
       DRAWING.set(drawing);
@@ -901,10 +920,15 @@ final class Runner {
           by = "every";
           return run.attempt(Choices.replay(every.get(ofEvery++)), replayed);
         }
+        if (targeting.started() && tried > limit / 4) {
+          by = "targeted";
+          return run.attempt(Choices.replay(targeting.next()), replayed);
+        }
         by = "random";
         return run.attempt(Choices.random(random.split()), replayed);
       } finally {
         LABELS.remove();
+        TARGETS.remove();
         REQUIRED.remove();
         DRAWING.remove();
       }
