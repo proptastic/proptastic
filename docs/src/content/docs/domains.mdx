@@ -166,7 +166,7 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
   rerun:
     PROPTASTIC_SEED=0x5eed ./gradlew docsTest --tests 'HealthTest.aRoundLotIsAWholeNumberOfHundreds'
   ! build values that meet the filter, in place of discarding the rest
-  ! or say why it's fine: .tolerate("filter", "…")
+  ! or say why it's fine: .allow("filter", "…")
 ```
 
 So does a run that discards more than 3 in 4 tries with `assume(…)`, and one where more than 1 in 4
@@ -174,12 +174,12 @@ draws take over 10,000 choices (`large`): a domain drawing more than the check n
 takes over a second only warns (`slow`), as a busy machine draws slowly too. Where a check is fine
 for a property, say why, and it isn't made:
 
-{/* snippet: health-tolerated */}
+{/* snippet: health-allowed */}
 ```java title="HealthTest.java"
 @Test
 void aRoundLotByFilterIsAWholeNumberOfHundreds() {
   forAll(roundLotsByFilter())
-      .tolerate("filter", "this page shows the filter's cost")
+      .allow("filter", "this page shows the filter's cost")
       .check(lot -> assertEquals(0, lot % 100));
 }
 ```

@@ -413,7 +413,7 @@ class DrawingTest {
     forAll(domain)
         .tries(TRIES)
         .seed(seed)
-        .tolerate("filter", "this measures what a domain draws, a strict filter's among them")
+        .allow("filter", "this measures what a domain draws, a strict filter's among them")
         .check(drawn::add);
     assertEquals(TRIES, drawn.size());
     return drawn;
