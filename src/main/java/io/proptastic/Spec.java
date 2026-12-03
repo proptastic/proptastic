@@ -11,6 +11,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -156,8 +157,8 @@ public final class Spec<S> {
     if (value instanceof List<?> list) {
       return list.stream().map(Spec::plain).toList();
     }
-    var json = Json.plain(value);
-    return json instanceof Map<?, ?> || json instanceof List<?> ? plain(json) : json;
+    var json = Json.untagged(value);
+    return json instanceof Map<?, ?> || json instanceof Collection<?> ? plain(json) : json;
   }
 
   /** What one property's runs follow: the spec, and what they reached of it. */
