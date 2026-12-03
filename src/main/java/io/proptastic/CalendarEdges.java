@@ -85,9 +85,17 @@ final class CalendarEdges {
     add.accept(days.at(days.count() - 1));
   }
 
+  /**
+   * A leap year's 29 February and the days either side, and a century year's 28 February and 1
+   * March where it isn't leap, as 1900 and 2100 aren't: the years a leap-year rule gets wrong.
+   */
   private static void leapDays(int year, Consumer<LocalDate> add) {
+    boolean leap = LocalDate.of(year, 1, 1).isLeapYear();
+    if (!leap && year % 100 != 0) {
+      return;
+    }
     add.accept(LocalDate.of(year, 2, 28));
-    if (LocalDate.of(year, 1, 1).isLeapYear()) {
+    if (leap) {
       add.accept(LocalDate.of(year, 2, 29));
     }
     add.accept(LocalDate.of(year, 3, 1));
