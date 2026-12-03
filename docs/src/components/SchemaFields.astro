@@ -1,0 +1,67 @@
+---
+// One object's fields in a JSON Schema from the contract, as a table: each field's name, what it
+// holds and what it means, from the schema's own descriptions. So the page says what the editions'
+// tests check, and can't keep a field a schema has dropped.
+import { schema, type Schema, type SchemaName } from './schemas';
+import { inline } from './inline';
+
+interface Props {
+  /** The schema, by its folder in contract/schemas. */
+  name: SchemaName;
+  /** One of its $defs; the schema's top level without one. */
+  def?: string;
+}
+
+const { name, def } = Astro.props;
+const root = schema(name);
+const object = def === undefined ? root : root.$defs?.[def];
+if (object?.properties === undefined) {
+  throw new Error(`contract/schemas/${name}/v1.json has no object ${def ?? 'at its top'}`);
+}
+
+/** What a $ref names, `#/$defs/seed`, read. */
+const resolved = (field: Schema): Schema => {
+  const ref = field.$ref?.match(/^#\/\$defs\/(?<def>.+)$/)?.groups?.def;
+  return ref === undefined ? field : { ...(root.$defs?.[ref] ?? {}), ...field, $ref: undefined };
+};
+
+/** What a field holds, in a word or two: `"property-failed"`, a string, a list of objects. */
+const holds = (raw: Schema): string => {
+  const field = resolved(raw);
+  if (field.const !== undefined) return `\`${JSON.stringify(field.const)}\``;
+  if (field.enum !== undefined) return field.enum.map((each) => `\`${JSON.stringify(each)}\``).join(', ');
+  const types = [field.type ?? 'any'].flat();
+  if (types.includes('array') && field.items !== undefined) {
+    return `a list of ${holds(field.items).replace(/^an? /, '')}s`;
+  }
+  return types.map((type) => (type === 'object' || type === 'integer' ? `an ${type}` : `a ${type}`)).join(' or ');
+};
+
+const required = new Set(object.required ?? []);
+const fields = Object.entries(object.properties).map(([key, field]) => ({
+  key,
+  holds: holds(field),
+  required: required.has(key),
+  means: resolved(field).description ?? '',
+}));
+---
+
+<table>
+  <thead>
+    <tr><th>Field</th><th>Holds</th><th>Means</th></tr>
+  </thead>
+  <tbody>
+    {
+      fields.map((field) => (
+        <tr>
+          <td>
+            <code>{field.key}</code>
+            {field.required ? '' : <em> optional</em>}
+          </td>
+          <td set:html={inline(field.holds)} />
+          <td set:html={inline(field.means)} />
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
