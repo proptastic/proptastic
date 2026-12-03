@@ -1,0 +1,290 @@
+package drawing;
+
+import static io.proptastic.Proptastic.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import io.proptastic.Domain;
+import io.proptastic.core.Settings;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * docs/reference/domains.mdx, the catalogue: for each domain, what it draws and shrinks toward, and
+ * how often it draws what, measured here over 40,000 draws with seed {@code 0x5eed} and written to
+ * docs/src/data/drawing.json, which the page renders. So every share the catalogue shows is what
+ * the code draws; {@code -Pdocs.write=true} measures them again.
+ */
+class CatalogueTest {
+  private static final int TRIES = 40_000;
+
+  /** One domain in the catalogue: the code shown, what it is, and what's measured of it. */
+  private record Entry(
+      String code, String draws, String shrinks, Domain<?> domain, List<Measure<?>> measures) {}
+
+  /** A share of draws a condition holds for, or an average of a number each draw gives. */
+  private record Measure<T>(
+      String label,
+      @org.jspecify.annotations.Nullable Predicate<T> holds,
+      @org.jspecify.annotations.Nullable Function<T, Number> average) {}
+
+  private static <T> Measure<T> share(String label, Predicate<T> holds) {
+    return new Measure<>(label, holds, null);
+  }
+
+  private static <T> Measure<T> average(String label, Function<T, Number> average) {
+    return new Measure<>(label, null, average);
+  }
+
+  private static List<Entry> catalogue() {
+    return List.of(
+        integersAnyInt(),
+        integersBounded(),
+        longsAnyLong(),
+        doublesAnyDouble(),
+        booleansEither(),
+        elementsGiven(),
+        stringsAny(),
+        stringsFromAnAlphabet(),
+        listsOfIntegers(),
+        setsOfIntegers(),
+        mapsOfStringsToIntegers(),
+        optionalsOfIntegers());
+  }
+
+  private static Entry integersAnyInt() {
+    return new Entry(
+        "integers()",
+        "any `int`",
+        "0",
+        integers(),
+        List.<Measure<?>>of(
+            share("0", (Integer number) -> number == 0),
+            share("−128 to 128", (Integer number) -> Math.abs((long) number) <= 128),
+            share("`Integer.MAX_VALUE`", (Integer number) -> number == Integer.MAX_VALUE),
+            share("`Integer.MIN_VALUE`", (Integer number) -> number == Integer.MIN_VALUE)));
+  }
+
+  private static Entry integersBounded() {
+    return new Entry(
+        "integers().atLeast(1).atMost(10_000)",
+        "an `int` within its bounds",
+        "the bound nearest 0, here 1",
+        integers().atLeast(1).atMost(10_000),
+        List.<Measure<?>>of(
+            share("1", (Integer number) -> number == 1),
+            share("1 to 4", (Integer number) -> number <= 4),
+            share("1 to 256", (Integer number) -> number <= 256),
+            share("10,000, the far end", (Integer number) -> number == 10_000)));
+  }
+
+  private static Entry longsAnyLong() {
+    return new Entry(
+        "longs()",
+        "any `long`",
+        "0",
+        longs(),
+        List.<Measure<?>>of(
+            share("0", (Long number) -> number == 0),
+            share("`Long.MAX_VALUE`", (Long number) -> number == Long.MAX_VALUE),
+            share("`Long.MIN_VALUE`", (Long number) -> number == Long.MIN_VALUE)));
+  }
+
+  private static Entry doublesAnyDouble() {
+    return new Entry(
+        "doubles()",
+        "any `double`, `NaN` and the infinities among them",
+        "a whole number, `0.0` if it can",
+        doubles(),
+        List.<Measure<?>>of(
+            share("`NaN`", (Double number) -> Double.isNaN(number)),
+            share("an infinity", (Double number) -> Double.isInfinite(number)),
+            share(
+                "a whole number",
+                (Double number) -> Double.isFinite(number) && number == Math.rint(number))));
+  }
+
+  private static Entry booleansEither() {
+    return new Entry(
+        "booleans()",
+        "`false` or `true`",
+        "`false`",
+        booleans(),
+        List.<Measure<?>>of(share("`true`", (Boolean flag) -> flag)));
+  }
+
+  private static Entry elementsGiven() {
+    return new Entry(
+        "elements(\"buy\", \"sell\", \"hold\")",
+        "one of the values given",
+        "the first",
+        elements("buy", "sell", "hold"),
+        List.<Measure<?>>of(
+            share("`\"buy\"`", (String text) -> text.equals("buy")),
+            share("`\"hold\"`", (String text) -> text.equals("hold"))));
+  }
+
+  private static Entry stringsAny() {
+    return new Entry(
+        "strings()",
+        "any string, every Unicode code point among its characters",
+        "the empty string, each character toward `a`",
+        strings(),
+        List.<Measure<?>>of(
+            share("empty", String::isEmpty),
+            average(
+                "characters, on average", (String text) -> text.codePointCount(0, text.length())),
+            share(
+                "any character past `U+FFFF`",
+                (String text) -> text.codePoints().anyMatch(point -> point > 0xFFFF))));
+  }
+
+  private static Entry stringsFromAnAlphabet() {
+    return new Entry(
+        "strings().from(\"ACGT\")",
+        "strings of the alphabet's characters only",
+        "the empty string, each character toward the first, `A`",
+        strings().from("ACGT"),
+        List.<Measure<?>>of(
+            share("empty", String::isEmpty), average("characters, on average", String::length)));
+  }
+
+  private static Entry listsOfIntegers() {
+    return new Entry(
+        "lists(integers())",
+        "lists, each element drawn from the domain given",
+        "the empty list, each element shrunk too",
+        lists(integers()),
+        List.<Measure<?>>of(
+            share("empty", (List<Integer> list) -> list.isEmpty()),
+            average("elements, on average", (List<Integer> list) -> list.size()),
+            share("over 30 elements", (List<Integer> list) -> list.size() > 30)));
+  }
+
+  private static Entry setsOfIntegers() {
+    return new Entry(
+        "sets(integers())",
+        "sets of distinct elements",
+        "the empty set",
+        sets(integers()),
+        List.<Measure<?>>of(
+            share("empty", (java.util.Set<Integer> set) -> set.isEmpty()),
+            average("elements, on average", (java.util.Set<Integer> set) -> set.size())));
+  }
+
+  private static Entry mapsOfStringsToIntegers() {
+    return new Entry(
+        "maps(strings(), integers())",
+        "maps of distinct keys, each to a value",
+        "the empty map",
+        maps(strings(), integers()),
+        List.<Measure<?>>of(
+            share("empty", (Map<String, Integer> map) -> map.isEmpty()),
+            average("entries, on average", (Map<String, Integer> map) -> map.size())));
+  }
+
+  private static Entry optionalsOfIntegers() {
+    return new Entry(
+        "optionals(integers())",
+        "a value from the domain given, or none",
+        "`Optional.empty()`",
+        optionals(integers()),
+        List.<Measure<?>>of(share("empty", (Optional<Integer> maybe) -> maybe.isEmpty())));
+  }
+
+  @BeforeEach
+  void quietly() {
+    System.setProperty(Settings.REPLAY, "false");
+    System.setProperty(Settings.CORPUS, "off");
+  }
+
+  @AfterEach
+  void asBefore() {
+    System.clearProperty(Settings.REPLAY);
+    System.clearProperty(Settings.CORPUS);
+  }
+
+  @Test
+  void theCatalogueIsWhatEachDomainDraws() throws IOException {
+    var domains = new ArrayList<Map<String, Object>>();
+    for (var entry : catalogue()) {
+      var shown = new LinkedHashMap<String, Object>();
+      shown.put("code", entry.code());
+      shown.put("draws", entry.draws());
+      shown.put("shrinks", entry.shrinks());
+      shown.put("measured", measured(entry));
+      domains.add(shown);
+    }
+    var written =
+        JsonMapper.shared().writerWithDefaultPrettyPrinter().writeValueAsString(page(domains))
+            + "\n";
+    var file =
+        Path.of(Objects.requireNonNull(System.getProperty("docs.data"), "docs.data isn't set"))
+            .resolve("drawing.json");
+    if (Boolean.getBoolean("docs.write")) {
+      Files.writeString(file, written);
+    }
+    assertEquals(Files.readString(file), written, "docs/src/data/drawing.json");
+  }
+
+  /** The page's data, in the order it reads: how it was measured, then each domain. */
+  private static Map<String, Object> page(List<Map<String, Object>> domains) {
+    var page = new LinkedHashMap<String, Object>();
+    page.put("tries", TRIES);
+    page.put("seed", "0x5eed");
+    page.put("domains", domains);
+    return page;
+  }
+
+  /**
+   * Each measure of {@code entry}'s draws, as the page shows it: a percentage, or an average. Each
+   * is tallied as the values are drawn, not kept: 40,000 of a domain's values needn't be.
+   */
+  private static List<Map<String, String>> measured(Entry entry) {
+    var measures = entry.measures();
+    var tallies = new double[measures.size()];
+    forAll(entry.domain())
+        .tries(TRIES)
+        .seed(0x5eedL)
+        .check(
+            value -> {
+              for (int at = 0; at < tallies.length; at++) {
+                tallies[at] += amount(measures.get(at), value);
+              }
+            });
+    var measured = new ArrayList<Map<String, String>>();
+    for (int at = 0; at < tallies.length; at++) {
+      var measure = measures.get(at);
+      double mean = tallies[at] / TRIES;
+      var value = measure.holds() != null ? "%.1f%%".formatted(100 * mean) : "%.1f".formatted(mean);
+      var shown = new LinkedHashMap<String, String>();
+      shown.put("label", measure.label());
+      shown.put("value", value);
+      measured.add(shown);
+    }
+    return measured;
+  }
+
+  /** What one drawn value adds to {@code measure}'s tally: 1 or 0 for a share, else its number. */
+  @SuppressWarnings("unchecked")
+  private static <T> double amount(Measure<T> measure, Object value) {
+    var drawn = (T) value;
+    var holds = measure.holds();
+    if (holds != null) {
+      return holds.test(drawn) ? 1 : 0;
+    }
+    return Objects.requireNonNull(measure.average()).apply(drawn).doubleValue();
+  }
+}

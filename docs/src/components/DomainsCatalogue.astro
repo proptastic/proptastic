@@ -1,0 +1,40 @@
+---
+// The domains catalogue: for each domain, what it draws, what it shrinks toward, and how often it
+// draws what, from data/drawing.json, which CatalogueTest measures over its draws and holds to the
+// code. So no share here is typed by hand.
+import drawing from '../data/drawing.json';
+import { inline } from './inline';
+
+/** `integers().atLeast(1)` → `integers-atleast-1`: an anchor a page can link to. */
+const anchor = (code: string) =>
+  code.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+---
+
+{
+  drawing.domains.map((domain) => (
+    <section>
+      <h3 id={anchor(domain.code)}>
+        <code>{domain.code}</code>
+      </h3>
+      <dl>
+        <dt>Draws</dt>
+        <dd set:html={inline(domain.draws)} />
+        <dt>Shrinks toward</dt>
+        <dd set:html={inline(domain.shrinks)} />
+      </dl>
+      <table>
+        <thead>
+          <tr><th>Drawn</th><th>How often</th></tr>
+        </thead>
+        <tbody>
+          {domain.measured.map((measure) => (
+            <tr>
+              <td set:html={inline(measure.label)} />
+              <td>{measure.value}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  ))
+}
