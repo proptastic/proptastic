@@ -1,25 +1,90 @@
 #!/bin/sh
-# Pins the CLI's declarations, docs/commands.json in proptastic/proptastic-rs, at a commit: copies
-# the file as it is at that commit to docs/src/data/cli/commands.json, and writes
-# docs/src/data/cli/pin.json with the commit, its date and the copy's SHA-256. The command
-# reference pages are written from the copy, and docs.CliReferenceTest checks it's the file the
-# pin names, as proptastic-rs pins this repository's contract.
+# Pins the CLI's declarations and its docs' captures, in proptastic/proptastic-rs, at one commit:
+# copies docs/commands.json to docs/src/data/cli/commands.json, and each page of the CLI's own docs
+# (docs/run.md, example.md, …) to docs/src/data/cli/docs/, and writes docs/src/data/cli/pin.json
+# with the commit, its date, each copy's SHA-256, and the name of every capture the pages hold
+# (`<!-- output: list -->` in example.md is `example/list`). The command reference pages are written
+# from the declarations, and a page shows a capture with <CliOutput name="example/list" />, read
+# from the copy; proptastic-rs's own tests hold each capture to a real run of the CLI.
+# docs.CommandLinesTest and docs.CliOutputsTest check the copies are what the pin names.
 #
-#   scripts/pin-cli.sh [<commit or branch>]   # proptastic-rs main when not given
+# A new pin that drops a capture the old one had is refused, so moving the pin never silently drops
+# an output from a page: name each one to drop with --drop.
+#
+#   scripts/pin-cli.sh [<commit or branch>] [--drop example/list …]   # main when not given
 set -eu
 cd "$(dirname "$0")/.."
-ref=${1:-main}
+ref=main
+dropped=""
+while [ $# -gt 0 ]; do
+  case $1 in
+    --drop) dropped="$dropped $2"; shift 2 ;;
+    *) ref=$1; shift ;;
+  esac
+done
 repo=proptastic/proptastic-rs
 path=docs/commands.json
+pages="run example explain corpus fuzz"
 out=docs/src/data/cli
 commit=$(gh api "repos/$repo/commits/$ref" --jq .sha)
 date=$(gh api "repos/$repo/commits/$commit" --jq .commit.committer.date)
-gh api -H 'Accept: application/vnd.github.raw' "repos/$repo/contents/$path?ref=$commit" > "$out/commands.json"
-if command -v sha256sum > /dev/null; then
-  sum=$(sha256sum "$out/commands.json" | cut -d ' ' -f 1)
-else
-  sum=$(shasum -a 256 "$out/commands.json" | cut -d ' ' -f 1)
+
+fetch() {
+  gh api -H 'Accept: application/vnd.github.raw' "repos/$repo/contents/$1?ref=$commit" > "$2"
+}
+
+sum() {
+  if command -v sha256sum > /dev/null; then
+    sha256sum "$1" | cut -d ' ' -f 1
+  else
+    shasum -a 256 "$1" | cut -d ' ' -f 1
+  fi
+}
+
+# The captures a page holds, as page/name, one a line.
+captures() {
+  page=$(basename "$1" .md)
+  sed -n "s/^<!-- output: \([^ ]*\) -->$/$page\/\1/p" "$1"
+}
+
+# The captures the pin had before, so a new one can't drop them unseen.
+before=$(sed -n 's/^    "\([a-z0-9-]*\/[a-z0-9-]*\)",\{0,1\}$/\1/p' "$out/pin.json" 2> /dev/null || true)
+
+fetch "$path" "$out/commands.json"
+mkdir -p "$out/docs"
+files=""
+now=""
+for page in $pages; do
+  fetch "docs/$page.md" "$out/docs/$page.md"
+  files="$files    { \"path\": \"docs/$page.md\", \"sha256\": \"$(sum "$out/docs/$page.md")\" },
+"
+  now="$now$(captures "$out/docs/$page.md")
+"
+done
+
+lost=""
+for capture in $before; do
+  if ! printf '%s' "$now" | grep -qx "$capture"; then
+    case " $dropped " in
+      *" $capture "*) ;;
+      *) lost="$lost $capture" ;;
+    esac
+  fi
+done
+if [ -n "$lost" ]; then
+  git checkout -- "$out" 2> /dev/null || true
+  echo "pin-cli: the new pin drops captures a page may show:$lost" >&2
+  echo "pin-cli: take each off its page, then pin again with --drop for each" >&2
+  exit 1
 fi
-printf '{\n  "repository": "https://github.com/%s",\n  "path": "%s",\n  "commit": "%s",\n  "date": "%s",\n  "sha256": "%s"\n}\n' \
-  "$repo" "$path" "$commit" "$date" "$sum" > "$out/pin.json"
-echo "pin-cli: $path at ${commit%"${commit#???????}"} ($date)"
+
+{
+  printf '{\n  "repository": "https://github.com/%s",\n  "path": "%s",\n' "$repo" "$path"
+  printf '  "commit": "%s",\n  "date": "%s",\n  "sha256": "%s",\n' \
+    "$commit" "$date" "$(sum "$out/commands.json")"
+  printf '  "files": [\n%s\n  ],\n' "$(printf '%s' "$files" | sed '$ s/,$//')"
+  printf '  "captures": [\n'
+  printf '%s' "$now" | sed '/^$/d; s/^/    "/; s/$/",/; $ s/,$//'
+  printf '  ]\n}\n'
+} > "$out/pin.json"
+echo "pin-cli: $path and the docs' captures at ${commit%"${commit#???????}"} ($date)"

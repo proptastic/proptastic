@@ -1,0 +1,38 @@
+---
+// What the proptastic command printed, as one of its own docs' captures: <CliOutput
+// name="example/list" /> is the block marked `<!-- output: list -->` in proptastic-rs's
+// docs/example.md, read from the copy at the commit docs/src/data/cli/pin.json names
+// (scripts/pin-cli.sh). proptastic-rs's tests hold each capture to a real run of the CLI, and
+// docs.CliOutputsTest that every name a page uses is one the pin has, so no page copies the CLI's
+// output by hand, and moving the pin can't drop one unseen.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { Code } from '@astrojs/starlight/components';
+
+interface Props {
+  /** The capture, `page/name`: `example/list`. */
+  name: string;
+  /** What to call the output's block. The command that printed it is shown above it, as it was run. */
+  title?: string;
+}
+
+const { name, title } = Astro.props;
+const [page, capture] = name.split('/');
+const text = readFileSync(join(process.cwd(), 'src', 'data', 'cli', 'docs', `${page}.md`), 'utf8');
+/** The capture, and the command it's the output of: the sh block just before it, if there is one. */
+const found = text.match(
+  new RegExp(
+    `(?:^\`\`\`sh\\n(?<command>[^\`]*?)\\n\`\`\`\\n\\n)?` +
+      `^<!-- output: ${capture} -->\\n\`\`\`[^\\n]*\\n(?<body>[\\s\\S]*?)\\n\`\`\`$`,
+    'm',
+  ),
+)?.groups;
+const block = found?.body;
+const command = found?.command;
+if (block === undefined) {
+  throw new Error(`the pinned docs/${page}.md has no capture ${capture}: scripts/pin-cli.sh`);
+}
+---
+
+{command && <Code code={command} lang="sh" />}
+<Code code={block} lang="text" title={title} />

@@ -2,6 +2,7 @@
 // The proptastic command's own errors, a section a code, from the contract's `errors`: what each
 // means and the status it exits with, the same list the CLI's tests hold its codes to. The
 // library's own refusals are on Errors.
+import { Code } from '@astrojs/starlight/components';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,6 +16,29 @@ interface CliError {
 
 const contract = JSON.parse(readFileSync(join(process.cwd(), '..', 'contract', 'v1.json'), 'utf8'));
 const errors: CliError[] = contract.errors;
+
+/** A case of an error, as the contract has it, which the CLI's contract test runs. */
+interface ErrorCase {
+  code: string;
+  args: string[];
+  env: Record<string, string>;
+  message?: string;
+  note?: string;
+}
+const cases: ErrorCase[] = contract.errorCases;
+
+/** `{dir}`, where a case ran, as a reader writes it: `DIR`. */
+const placed = (text: string) => text.replace(/\{([a-z]+)\}/g, (_, place: string) => place.toUpperCase());
+
+/** The command a case runs: what it sets but the format, then `proptastic` and its words. */
+const commandOf = (errorCase: ErrorCase) =>
+  [
+    ...Object.entries(errorCase.env)
+      .filter(([name]) => name !== 'PROPTASTIC_FORMAT')
+      .map(([name, value]) => `${name}=${value}`),
+    'proptastic',
+    ...errorCase.args.map(placed),
+  ].join(' ');
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const coded = (text: string) =>
   text
@@ -57,6 +81,11 @@ const headings = [
     A code marked <em>as mutastic's</em> means what mutastic's code of the same name means, so a tool
     that reads one reads the other.
   </p>
+  <p>
+    Under a code, a command that stops with it, and the first line of what it says: the contract's
+    cases, which the command's tests run, each checked to say exactly that. <code>DIR</code> and the
+    like stand for where a case ran, and the command to run next, which the line ends in, is left out.
+  </p>
   {errors.map((error) => (
     <section>
       <h3 id={error.code}><code>{error.code}</code></h3>
@@ -64,6 +93,15 @@ const headings = [
         <span set:html={sentence(error.concept)} />. Exits {error.exit}.
         {error.mutastic && <em> As mutastic's.</em>}
       </p>
+      {cases
+        .filter((errorCase) => errorCase.code === error.code && errorCase.message)
+        .map((errorCase) => (
+          <>
+            {errorCase.note && <p>{errorCase.note}:</p>}
+            <Code code={commandOf(errorCase)} lang="sh" />
+            <Code code={placed(errorCase.message!)} lang="text" />
+          </>
+        ))}
     </section>
   ))}
 </StarlightPage>
