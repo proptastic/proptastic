@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +29,33 @@ class StoreAndShowTest {
     assertArrayEquals(new long[] {1, -1L, 9}, saved.choices().bounds());
     store.delete("a.B#c(java.util.List)");
     assertTrue(store.load("a.B#c(java.util.List)").isEmpty());
+  }
+
+  /**
+   * The file's id is trusted, never hashed again (decision 66): saving the same choices keeps it,
+   * whatever form they were in; other choices get an id of their own. A file from before ids gets
+   * the hash of its choices line as written; one in a form this reader doesn't know isn't read.
+   */
+  @Test
+  void aSavedIdIsKeptNotRecomputed() throws Exception {
+    var store = new Store(dir);
+    var property = "a.B#c()";
+    Files.createDirectories(store.file(property).getParent());
+    Files.writeString(store.file(property), "id=c0000000a\nseed=1\nchoices=7 0\n");
+    assertEquals("c0000000a", store.load(property).orElseThrow().id());
+    assertEquals("c0000000a", store.save(property, 2, TypedChoices.parse("7/9 0/1")).id());
+    assertEquals("id=c0000000a\nseed=2\nchoices=7/9 0/1\n", Files.readString(store.file(property)));
+    var other = store.save(property, 2, TypedChoices.parse("6/9 0/1")).id();
+    assertEquals(Store.hash(property, "6/9 0/1"), other);
+
+    Files.writeString(store.file(property), "seed=1\nchoices=7 0\n");
+    assertEquals(Store.hash(property, "7 0"), store.load(property).orElseThrow().id());
+    Files.writeString(store.file(property), "format=2\nid=c0000000a\nseed=1\nchoices=7/9\n");
+    assertTrue(store.load(property).isEmpty());
+    Files.writeString(store.file(property), "id=C0000000A\nseed=1\nchoices=7/9\n");
+    assertTrue(store.load(property).isEmpty());
+    Files.writeString(store.file(property), "id=c0000000a\nseed=1\nchoices=7/9  0/1\n");
+    assertTrue(store.load(property).isEmpty());
   }
 
   record Trade(String symbol, long quantity, Side side) {}

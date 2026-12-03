@@ -7,40 +7,63 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.Optional;
+import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Counterexamples saved under the build directory, one file per property: the counterexample's id,
  * the seed that found it and the shrunk choice sequence, each choice as its value and its bound.
  * The next run replays the choices first, then deletes the file once the property passes on them.
+ * Each line ends with a line feed, on every platform.
  *
  * <pre>
  * id=c4f1a2b9
  * seed=0
  * choices=1/1 0/4294967295 1/1 0/4294967295 0/1
  * </pre>
+ *
+ * <p>This is the one place ids are made (decision 66): an id is hashed when a counterexample is
+ * first saved, and kept from then on. Whatever saves a counterexample, a run or a fuzz worker,
+ * saves it through {@link #save}, which keeps the id of the file it replaces when that file holds
+ * the same choices.
  */
 public final class Store {
+  private static final Pattern ID = Pattern.compile("c[0-9a-f]{8}");
+
   private final Path dir;
 
   public Store(Path dir) {
     this.dir = dir.resolve("counterexamples");
   }
 
-  /** A saved counterexample: its seed, and the choices to replay. */
-  public record Saved(long seed, TypedChoices choices, Path file) {}
+  /** A saved counterexample: its id, as the file holds it, its seed, and the choices to replay. */
+  public record Saved(String id, long seed, TypedChoices choices, Path file) {}
 
   /**
-   * A counterexample's id, {@code c} for counterexample and 8 hex digits: the first 8 of the
-   * SHA-256 of the property's id, a newline, and the choices as the file writes them, so the same
-   * counterexample has the same id on every machine (decision 52).
+   * The id a counterexample of {@code property} with these choices has: the one its saved file
+   * holds when that file's choices are these, value for value, else a new one ({@link #hash}).
    */
-  public static String id(String property, TypedChoices choices) {
+  public String id(String property, TypedChoices choices) {
+    return load(property)
+        .filter(saved -> Arrays.equals(saved.choices().values(), choices.values()))
+        .map(Saved::id)
+        .orElseGet(() -> hash(property, choices.text()));
+  }
+
+  /**
+   * A new counterexample's id, {@code c} for counterexample and 8 hex digits: the first 8 of the
+   * SHA-256 of the property's id, a newline, and the choices as the file writes them, so the same
+   * counterexample has the same id on every machine (decision 52). Only for a counterexample not
+   * yet saved: once saved, its id is what its file says ({@link #id}).
+   */
+  public static String hash(String property, String choices) {
     try {
       var hash =
           MessageDigest.getInstance("SHA-256")
-              .digest((property + "\n" + choices.text()).getBytes(StandardCharsets.UTF_8));
+              .digest((property + "\n" + choices).getBytes(StandardCharsets.UTF_8));
       return "c" + HexFormat.of().formatHex(hash, 0, 4);
     } catch (NoSuchAlgorithmException e) {
       // every JVM has SHA-256: the Java SE specification requires it
@@ -52,36 +75,68 @@ public final class Store {
     return dir.resolve(property.replaceAll("[^A-Za-z0-9._-]", "_") + ".txt");
   }
 
+  /**
+   * The counterexample saved for {@code property}, its id as the file says. A file written before
+   * ids, with no {@code id=}, gets the hash of its {@code choices=} line as written; one whose id
+   * isn't an id, or with a {@code format=} line, a form this reader doesn't know, isn't read.
+   */
   public Optional<Saved> load(String property) {
     var file = file(property);
     if (!Files.exists(file)) {
       return Optional.empty();
     }
     try {
-      long seed = 0;
-      var typed = TypedChoices.empty();
-      for (var line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
-        if (line.startsWith("seed=")) {
-          seed = Long.parseLong(line.substring(5).strip());
-        } else if (line.startsWith("choices=")) {
-          typed = TypedChoices.parse(line.substring(8));
-        }
-      }
-      return Optional.of(new Saved(seed, typed, file));
+      var read = new Read();
+      Files.readAllLines(file, StandardCharsets.UTF_8).forEach(read::line);
+      return read.saved(property, file);
     } catch (IOException | RuntimeException e) {
       return Optional.empty();
     }
   }
 
-  public Path save(String property, long seed, TypedChoices choices) {
+  /** A counterexample file's lines, as they're read. */
+  private static final class Read {
+    private @Nullable String id;
+    private long seed;
+    private String choices = "";
+    private boolean foreign;
+
+    void line(String line) {
+      if (line.startsWith("id=")) {
+        id = line.substring(3);
+      } else if (line.startsWith("seed=")) {
+        seed = Long.parseLong(line.substring(5));
+      } else if (line.startsWith("choices=")) {
+        choices = line.substring(8);
+      } else if (line.startsWith("format=")) {
+        foreign = true;
+      }
+    }
+
+    Optional<Saved> saved(String property, Path file) {
+      var typed = TypedChoices.parse(choices);
+      var said = id != null ? id : hash(property, choices);
+      if (foreign || !ID.matcher(said).matches()) {
+        return Optional.empty();
+      }
+      return Optional.of(new Saved(said, seed, typed, file));
+    }
+  }
+
+  /**
+   * Saves a counterexample of {@code property}, over any saved before: with the id that one had
+   * when it holds the same choices, as when a replay finds it again, else a new one.
+   */
+  public Saved save(String property, long seed, TypedChoices choices) {
     var file = file(property);
+    var id = id(property, choices);
     try {
       Files.createDirectories(file.getParent());
       Files.writeString(
           file,
-          "id=%s%nseed=%d%nchoices=%s%n".formatted(id(property, choices), seed, choices.text()),
+          "id=" + id + "\nseed=" + seed + "\nchoices=" + choices.text() + "\n",
           StandardCharsets.UTF_8);
-      return file;
+      return new Saved(id, seed, choices, file);
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }

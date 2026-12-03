@@ -63,7 +63,8 @@ class ChoicesTest {
     assertEquals(TypedChoices.untyped(7), TypedChoices.parse("7"));
     assertNotEquals(TypedChoices.parse("7/9"), TypedChoices.parse("7/8"));
     assertNotEquals(TypedChoices.parse("7/9"), "7/9");
-    assertEquals(0, TypedChoices.parse(" ").size());
+    assertEquals(0, TypedChoices.parse("").size());
+    assertThrows(IllegalArgumentException.class, () -> TypedChoices.parse(" "));
     assertThrows(IllegalArgumentException.class, () -> TypedChoices.of(new long[1], new long[2]));
   }
 
