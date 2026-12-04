@@ -1,7 +1,8 @@
 ---
 // The domains catalogue: for each domain, what it draws, what it shrinks toward, and how often it
 // draws what, from data/drawing.json, which CatalogueTest measures over its draws and holds to the
-// code. So no share here is typed by hand.
+// code. So no share here is typed by hand. A table's rows are slices of the draws, each counted in
+// the first row it fits, so they add up to 100%; an average is beside the table, not in it.
 import drawing from '../data/drawing.json';
 import { inline } from './inline';
 
@@ -27,6 +28,12 @@ const anchor = (code: string) =>
         <dd set:html={inline(domain.draws)} />
         <dt>Shrinks toward</dt>
         <dd set:html={inline(domain.shrinks)} />
+        {domain.averages?.map((average) => (
+          <>
+            <dt>On average</dt>
+            <dd set:html={inline(`${average.value} ${average.label}`)} />
+          </>
+        ))}
       </dl>
       <table>
         <thead>

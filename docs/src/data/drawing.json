@@ -9,14 +9,17 @@
       "label" : "0",
       "value" : "7.1%"
     }, {
-      "label" : "−128 to 128",
-      "value" : "58.1%"
+      "label" : "another from −128 to 128",
+      "value" : "50.9%"
     }, {
       "label" : "`Integer.MAX_VALUE`",
       "value" : "6.3%"
     }, {
       "label" : "`Integer.MIN_VALUE`",
       "value" : "5.8%"
+    }, {
+      "label" : "any other `int`",
+      "value" : "29.9%"
     } ]
   }, {
     "code" : "integers().atLeast(1).atMost(10_000)",
@@ -26,14 +29,17 @@
       "label" : "1",
       "value" : "8.1%"
     }, {
-      "label" : "1 to 4",
-      "value" : "32.1%"
+      "label" : "2 to 4",
+      "value" : "24.0%"
     }, {
-      "label" : "1 to 256",
-      "value" : "63.6%"
+      "label" : "5 to 256",
+      "value" : "31.6%"
+    }, {
+      "label" : "257 to 9,999",
+      "value" : "30.2%"
     }, {
       "label" : "10,000, the far end",
-      "value" : "6.2%"
+      "value" : "6.1%"
     } ]
   }, {
     "code" : "longs()",
@@ -43,11 +49,17 @@
       "label" : "0",
       "value" : "7.1%"
     }, {
+      "label" : "another from −128 to 128",
+      "value" : "50.9%"
+    }, {
       "label" : "`Long.MAX_VALUE`",
       "value" : "6.3%"
     }, {
       "label" : "`Long.MIN_VALUE`",
       "value" : "5.8%"
+    }, {
+      "label" : "any other `long`",
+      "value" : "29.9%"
     } ]
   }, {
     "code" : "bigIntegers()",
@@ -57,14 +69,17 @@
       "label" : "0",
       "value" : "8.1%"
     }, {
-      "label" : "−128 to 128",
-      "value" : "62.8%"
+      "label" : "another from −128 to 128",
+      "value" : "54.7%"
     }, {
-      "label" : "past 64 bits",
-      "value" : "37.2%"
+      "label" : "any other within 64 bits",
+      "value" : "0.0%"
     }, {
       "label" : "-2^127, the far end",
       "value" : "6.2%"
+    }, {
+      "label" : "any other past 64 bits",
+      "value" : "31.0%"
     } ]
   }, {
     "code" : "doubles()",
@@ -79,6 +94,9 @@
     }, {
       "label" : "a whole number",
       "value" : "78.3%"
+    }, {
+      "label" : "a number with a fraction",
+      "value" : "17.9%"
     } ]
   }, {
     "code" : "floats()",
@@ -94,8 +112,11 @@
       "label" : "`Float.MAX_VALUE` or its negative",
       "value" : "4.0%"
     }, {
-      "label" : "a whole number",
-      "value" : "78.3%"
+      "label" : "another whole number",
+      "value" : "74.3%"
+    }, {
+      "label" : "a number with a fraction",
+      "value" : "17.9%"
     } ]
   }, {
     "code" : "booleans()",
@@ -130,11 +151,15 @@
       "label" : "empty",
       "value" : "12.5%"
     }, {
-      "label" : "characters, on average",
-      "value" : "7.0"
-    }, {
-      "label" : "any character past `U+FFFF`",
+      "label" : "a character past `U+FFFF` among them",
       "value" : "66.9%"
+    }, {
+      "label" : "every character up to `U+FFFF`",
+      "value" : "20.6%"
+    } ],
+    "averages" : [ {
+      "label" : "characters",
+      "value" : "7.0"
     } ]
   }, {
     "code" : "strings().from(\"ACGT\")",
@@ -144,7 +169,14 @@
       "label" : "empty",
       "value" : "12.5%"
     }, {
-      "label" : "characters, on average",
+      "label" : "1 to 30 characters",
+      "value" : "86.0%"
+    }, {
+      "label" : "over 30 characters",
+      "value" : "1.5%"
+    } ],
+    "averages" : [ {
+      "label" : "characters",
       "value" : "7.0"
     } ]
   }, {
@@ -155,11 +187,15 @@
       "label" : "empty",
       "value" : "12.5%"
     }, {
-      "label" : "elements, on average",
-      "value" : "7.0"
+      "label" : "1 to 30 elements",
+      "value" : "85.9%"
     }, {
       "label" : "over 30 elements",
       "value" : "1.6%"
+    } ],
+    "averages" : [ {
+      "label" : "elements",
+      "value" : "7.0"
     } ]
   }, {
     "code" : "sets(integers())",
@@ -169,7 +205,14 @@
       "label" : "empty",
       "value" : "12.5%"
     }, {
-      "label" : "elements, on average",
+      "label" : "1 to 30 elements",
+      "value" : "87.2%"
+    }, {
+      "label" : "over 30 elements",
+      "value" : "0.3%"
+    } ],
+    "averages" : [ {
+      "label" : "elements",
       "value" : "6.0"
     } ]
   }, {
@@ -180,7 +223,14 @@
       "label" : "empty",
       "value" : "12.5%"
     }, {
-      "label" : "entries, on average",
+      "label" : "1 to 30 entries",
+      "value" : "86.5%"
+    }, {
+      "label" : "over 30 entries",
+      "value" : "1.0%"
+    } ],
+    "averages" : [ {
+      "label" : "entries",
       "value" : "6.6"
     } ]
   }, {
@@ -190,6 +240,9 @@
     "measured" : [ {
       "label" : "empty",
       "value" : "25.1%"
+    }, {
+      "label" : "a value",
+      "value" : "74.9%"
     } ]
   }, {
     "code" : "bytes()",
@@ -199,11 +252,18 @@
       "label" : "empty",
       "value" : "16.4%"
     }, {
-      "label" : "bytes, on average",
-      "value" : "6.7"
+      "label" : "all 0x00",
+      "value" : "4.5%"
     }, {
-      "label" : "all 0xFF, and not empty",
+      "label" : "all 0xFF",
       "value" : "4.3%"
+    }, {
+      "label" : "any other bytes",
+      "value" : "74.8%"
+    } ],
+    "averages" : [ {
+      "label" : "bytes",
+      "value" : "6.7"
     } ]
   }, {
     "code" : "bytes().inBase64()",
@@ -213,15 +273,18 @@
       "label" : "empty",
       "value" : "16.4%"
     }, {
-      "label" : "padded",
+      "label" : "padded with `=`",
       "value" : "59.1%"
+    }, {
+      "label" : "unpadded, its bytes a multiple of 3",
+      "value" : "24.5%"
     } ]
   }, {
     "code" : "dates()",
     "draws" : "a `LocalDate` in 1900-01-01 to 2100-12-31, a calendar edge about one try in five",
     "shrinks" : "Monday 2001-01-01, or the bound nearest it",
     "measured" : [ {
-      "label" : "2001-01-01",
+      "label" : "2001-01-01, the anchor",
       "value" : "0.0%"
     }, {
       "label" : "1900-01-01 or 2100-12-31, the ends",
@@ -230,11 +293,14 @@
       "label" : "29 February",
       "value" : "1.0%"
     }, {
-      "label" : "the 29th to the 31st of a month",
-      "value" : "19.3%"
+      "label" : "another day from 28 December to 4 January",
+      "value" : "9.8%"
     }, {
-      "label" : "28 December to 4 January",
-      "value" : "12.9%"
+      "label" : "another 29th to 31st of a month",
+      "value" : "10.4%"
+    }, {
+      "label" : "any other day",
+      "value" : "75.7%"
     } ]
   }, {
     "code" : "dates().excluding(SATURDAY, SUNDAY)",
@@ -244,14 +310,17 @@
       "label" : "a Saturday or a Sunday",
       "value" : "0.0%"
     }, {
-      "label" : "a Monday",
-      "value" : "20.9%"
-    }, {
-      "label" : "a Friday",
-      "value" : "21.5%"
-    }, {
       "label" : "a month's first or last weekday",
       "value" : "20.5%"
+    }, {
+      "label" : "another Monday",
+      "value" : "15.7%"
+    }, {
+      "label" : "another Friday",
+      "value" : "15.6%"
+    }, {
+      "label" : "any other weekday",
+      "value" : "48.2%"
     } ]
   }, {
     "code" : "times()",
@@ -264,8 +333,11 @@
       "label" : "a fraction of a second",
       "value" : "11.7%"
     }, {
-      "label" : "before noon",
-      "value" : "50.0%"
+      "label" : "another whole second before noon",
+      "value" : "44.1%"
+    }, {
+      "label" : "a whole second from noon on",
+      "value" : "44.2%"
     } ]
   }, {
     "code" : "dateTimes()",
@@ -275,22 +347,31 @@
       "label" : "midnight",
       "value" : "0.0%"
     }, {
-      "label" : "29 February",
+      "label" : "29 February, after midnight",
       "value" : "1.0%"
     }, {
-      "label" : "the 29th to the 31st of a month",
-      "value" : "19.3%"
+      "label" : "the 29th to the 31st of another month, after midnight",
+      "value" : "18.3%"
+    }, {
+      "label" : "any other time",
+      "value" : "80.7%"
     } ]
   }, {
     "code" : "instants()",
     "draws" : "an `Instant` in 1900 to 2100, a date and a time in UTC",
     "shrinks" : "2001-01-01T00:00:00Z",
     "measured" : [ {
-      "label" : "before 1970",
-      "value" : "34.8%"
+      "label" : "before 1970, a whole second",
+      "value" : "30.7%"
     }, {
-      "label" : "a whole second",
-      "value" : "88.5%"
+      "label" : "before 1970, a fraction",
+      "value" : "4.0%"
+    }, {
+      "label" : "from 1970, a whole second",
+      "value" : "57.8%"
+    }, {
+      "label" : "from 1970, a fraction",
+      "value" : "7.5%"
     } ]
   }, {
     "code" : "durations()",
@@ -300,14 +381,17 @@
       "label" : "zero",
       "value" : "7.0%"
     }, {
-      "label" : "negative",
-      "value" : "43.0%"
-    }, {
       "label" : "23 hours, a day or 25 hours, either way",
       "value" : "11.0%"
     }, {
-      "label" : "under a minute",
-      "value" : "43.2%"
+      "label" : "another under a minute, either way",
+      "value" : "36.2%"
+    }, {
+      "label" : "any other negative",
+      "value" : "22.7%"
+    }, {
+      "label" : "any other positive",
+      "value" : "23.1%"
     } ]
   }, {
     "code" : "offsets()",
@@ -317,11 +401,14 @@
       "label" : "UTC",
       "value" : "2.1%"
     }, {
-      "label" : "a whole hour",
-      "value" : "11.4%"
-    }, {
       "label" : "beyond -12:00 to +14:00",
       "value" : "26.3%"
+    }, {
+      "label" : "another whole hour",
+      "value" : "4.9%"
+    }, {
+      "label" : "any other offset",
+      "value" : "66.7%"
     } ]
   }, {
     "code" : "dateTimes().inZones(offsets())",
@@ -331,6 +418,9 @@
     "measured" : [ {
       "label" : "in UTC",
       "value" : "2.1%"
+    }, {
+      "label" : "in another offset",
+      "value" : "97.9%"
     } ]
   }, {
     "code" : "zones()",
@@ -340,8 +430,11 @@
       "label" : "UTC",
       "value" : "13.1%"
     }, {
-      "label" : "not a whole hour from UTC",
+      "label" : "a zone not a whole hour from UTC",
       "value" : "20.6%"
+    }, {
+      "label" : "any other zone",
+      "value" : "66.3%"
     } ]
   }, {
     "code" : "dateTimes().inZones(zones())",
@@ -349,11 +442,14 @@
     "shrinks" : "2001-01-01T00:00Z[UTC]",
     "provisional" : [ "inZones" ],
     "measured" : [ {
-      "label" : "within a day of a transition",
-      "value" : "15.1%"
-    }, {
       "label" : "the later offset of a repeated hour",
       "value" : "1.4%"
+    }, {
+      "label" : "another within a day of a transition",
+      "value" : "13.7%"
+    }, {
+      "label" : "any other",
+      "value" : "84.9%"
     } ]
   }, {
     "code" : "any(short.class)",
@@ -368,6 +464,9 @@
     }, {
       "label" : "`Short.MIN_VALUE`",
       "value" : "5.8%"
+    }, {
+      "label" : "any other `short`",
+      "value" : "80.8%"
     } ]
   }, {
     "code" : "any(char.class)",
@@ -376,6 +475,9 @@
     "measured" : [ {
       "label" : "a letter or digit of ASCII",
       "value" : "28.8%"
+    }, {
+      "label" : "another character of ASCII",
+      "value" : "16.4%"
     }, {
       "label" : "past ASCII",
       "value" : "54.8%"
@@ -388,17 +490,17 @@
       "label" : "zero",
       "value" : "12.0%"
     }, {
-      "label" : "a whole number",
-      "value" : "26.2%"
-    }, {
-      "label" : "2 places",
-      "value" : "45.9%"
+      "label" : "another whole number",
+      "value" : "24.3%"
     }, {
       "label" : "a tie, ending in 5",
       "value" : "5.9%"
     }, {
-      "label" : "negative",
-      "value" : "40.0%"
+      "label" : "another of 1 place",
+      "value" : "23.6%"
+    }, {
+      "label" : "another of 2 places",
+      "value" : "34.2%"
     } ]
   }, {
     "code" : "uuids()",
@@ -412,7 +514,7 @@
       "value" : "39.9%"
     }, {
       "label" : "the nil UUID",
-      "value" : "10.3%"
+      "value" : "10.2%"
     }, {
       "label" : "the max UUID",
       "value" : "10.0%"
@@ -422,14 +524,17 @@
     "draws" : "a date as its serial in Excel's 1900 system, a `double`, and serials no date gives",
     "shrinks" : "36892.0, Monday 2001-01-01's serial",
     "measured" : [ {
-      "label" : "the fictitious 60, 29 February 1900",
-      "value" : "0.5%"
-    }, {
       "label" : "0, the day before serial 1",
       "value" : "0.5%"
     }, {
-      "label" : "before 61, 1 March 1900",
-      "value" : "3.1%"
+      "label" : "the fictitious 60, 29 February 1900",
+      "value" : "0.5%"
+    }, {
+      "label" : "another before 61, 1 March 1900",
+      "value" : "2.0%"
+    }, {
+      "label" : "61 or later",
+      "value" : "97.0%"
     } ]
   } ]
 }

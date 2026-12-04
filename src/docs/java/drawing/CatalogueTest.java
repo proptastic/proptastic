@@ -119,9 +119,10 @@ class CatalogueTest {
         integers(),
         List.<Measure<?>>of(
             share("0", (Integer number) -> number == 0),
-            share("−128 to 128", (Integer number) -> Math.abs((long) number) <= 128),
+            share("another from −128 to 128", (Integer number) -> Math.abs((long) number) <= 128),
             share("`Integer.MAX_VALUE`", (Integer number) -> number == Integer.MAX_VALUE),
-            share("`Integer.MIN_VALUE`", (Integer number) -> number == Integer.MIN_VALUE)));
+            share("`Integer.MIN_VALUE`", (Integer number) -> number == Integer.MIN_VALUE),
+            share("any other `int`", (Integer number) -> true)));
   }
 
   private static Entry integersBounded() {
@@ -132,8 +133,9 @@ class CatalogueTest {
         integers().atLeast(1).atMost(10_000),
         List.<Measure<?>>of(
             share("1", (Integer number) -> number == 1),
-            share("1 to 4", (Integer number) -> number <= 4),
-            share("1 to 256", (Integer number) -> number <= 256),
+            share("2 to 4", (Integer number) -> number <= 4),
+            share("5 to 256", (Integer number) -> number <= 256),
+            share("257 to 9,999", (Integer number) -> number < 10_000),
             share("10,000, the far end", (Integer number) -> number == 10_000)));
   }
 
@@ -145,8 +147,10 @@ class CatalogueTest {
         longs(),
         List.<Measure<?>>of(
             share("0", (Long number) -> number == 0),
+            share("another from −128 to 128", (Long number) -> number >= -128 && number <= 128),
             share("`Long.MAX_VALUE`", (Long number) -> number == Long.MAX_VALUE),
-            share("`Long.MIN_VALUE`", (Long number) -> number == Long.MIN_VALUE)));
+            share("`Long.MIN_VALUE`", (Long number) -> number == Long.MIN_VALUE),
+            share("any other `long`", (Long number) -> true)));
   }
 
   private static Entry doublesAnyDouble() {
@@ -158,9 +162,8 @@ class CatalogueTest {
         List.<Measure<?>>of(
             share("`NaN`", (Double number) -> Double.isNaN(number)),
             share("an infinity", (Double number) -> Double.isInfinite(number)),
-            share(
-                "a whole number",
-                (Double number) -> Double.isFinite(number) && number == Math.rint(number))));
+            share("a whole number", (Double number) -> number == Math.rint(number)),
+            share("a number with a fraction", (Double number) -> true)));
   }
 
   private static Entry floatsAnyFloat() {
@@ -175,9 +178,8 @@ class CatalogueTest {
             share(
                 "`Float.MAX_VALUE` or its negative",
                 (Float number) -> Math.abs(number) == Float.MAX_VALUE),
-            share(
-                "a whole number",
-                (Float number) -> Float.isFinite(number) && number == Math.rint(number))));
+            share("another whole number", (Float number) -> number == Math.rint(number)),
+            share("a number with a fraction", (Float number) -> true)));
   }
 
   private static Entry bytesAny() {
@@ -188,13 +190,15 @@ class CatalogueTest {
         bytes(),
         List.<Measure<?>>of(
             share("empty", (byte[] data) -> data.length == 0),
-            average("bytes, on average", (byte[] data) -> data.length),
-            share("all 0xFF, and not empty", (byte[] data) -> data.length > 0 && allFf(data))));
+            share("all 0x00", (byte[] data) -> allAre(data, (byte) 0)),
+            share("all 0xFF", (byte[] data) -> allAre(data, (byte) 0xFF)),
+            share("any other bytes", (byte[] data) -> true),
+            average("bytes", (byte[] data) -> data.length)));
   }
 
-  private static boolean allFf(byte[] data) {
+  private static boolean allAre(byte[] data, byte value) {
     for (var each : data) {
-      if (each != (byte) 0xFF) {
+      if (each != value) {
         return false;
       }
     }
@@ -208,7 +212,9 @@ class CatalogueTest {
         "the empty string",
         bytes().inBase64(),
         List.<Measure<?>>of(
-            share("empty", String::isEmpty), share("padded", (String text) -> text.endsWith("="))));
+            share("empty", String::isEmpty),
+            share("padded with `=`", (String text) -> text.endsWith("=")),
+            share("unpadded, its bytes a multiple of 3", (String text) -> true)));
   }
 
   private static Entry bigIntegersAny() {
@@ -220,12 +226,13 @@ class CatalogueTest {
         List.<Measure<?>>of(
             share("0", (BigInteger number) -> number.signum() == 0),
             share(
-                "−128 to 128",
-                (BigInteger number) -> number.abs().intValue() <= 128 && number.bitLength() < 9),
-            share("past 64 bits", (BigInteger number) -> number.bitLength() > 63),
+                "another from −128 to 128",
+                (BigInteger number) -> number.abs().compareTo(BigInteger.valueOf(128)) <= 0),
+            share("any other within 64 bits", (BigInteger number) -> number.bitLength() <= 63),
             share(
                 "-2^127, the far end",
-                (BigInteger number) -> number.equals(BigInteger.ONE.shiftLeft(127).negate()))));
+                (BigInteger number) -> number.equals(BigInteger.ONE.shiftLeft(127).negate())),
+            share("any other past 64 bits", (BigInteger number) -> true)));
   }
 
   private static Entry booleansEither() {
@@ -258,11 +265,11 @@ class CatalogueTest {
         strings(),
         List.<Measure<?>>of(
             share("empty", String::isEmpty),
-            average(
-                "characters, on average", (String text) -> text.codePointCount(0, text.length())),
             share(
-                "any character past `U+FFFF`",
-                (String text) -> text.codePoints().anyMatch(point -> point > 0xFFFF))));
+                "a character past `U+FFFF` among them",
+                (String text) -> text.codePoints().anyMatch(point -> point > 0xFFFF)),
+            share("every character up to `U+FFFF`", (String text) -> true),
+            average("characters", (String text) -> text.codePointCount(0, text.length()))));
   }
 
   private static Entry stringsFromAnAlphabet() {
@@ -272,7 +279,10 @@ class CatalogueTest {
         "the empty string, each character toward the first, `A`",
         strings().from("ACGT"),
         List.<Measure<?>>of(
-            share("empty", String::isEmpty), average("characters, on average", String::length)));
+            share("empty", String::isEmpty),
+            share("1 to 30 characters", (String text) -> text.length() <= 30),
+            share("over 30 characters", (String text) -> true),
+            average("characters", String::length)));
   }
 
   private static Entry listsOfIntegers() {
@@ -283,8 +293,9 @@ class CatalogueTest {
         lists(integers()),
         List.<Measure<?>>of(
             share("empty", (List<Integer> list) -> list.isEmpty()),
-            average("elements, on average", (List<Integer> list) -> list.size()),
-            share("over 30 elements", (List<Integer> list) -> list.size() > 30)));
+            share("1 to 30 elements", (List<Integer> list) -> list.size() <= 30),
+            share("over 30 elements", (List<Integer> list) -> true),
+            average("elements", (List<Integer> list) -> list.size())));
   }
 
   private static Entry setsOfIntegers() {
@@ -295,7 +306,9 @@ class CatalogueTest {
         sets(integers()),
         List.<Measure<?>>of(
             share("empty", (java.util.Set<Integer> set) -> set.isEmpty()),
-            average("elements, on average", (java.util.Set<Integer> set) -> set.size())));
+            share("1 to 30 elements", (java.util.Set<Integer> set) -> set.size() <= 30),
+            share("over 30 elements", (java.util.Set<Integer> set) -> true),
+            average("elements", (java.util.Set<Integer> set) -> set.size())));
   }
 
   private static Entry mapsOfStringsToIntegers() {
@@ -306,7 +319,9 @@ class CatalogueTest {
         maps(strings(), integers()),
         List.<Measure<?>>of(
             share("empty", (Map<String, Integer> map) -> map.isEmpty()),
-            average("entries, on average", (Map<String, Integer> map) -> map.size())));
+            share("1 to 30 entries", (Map<String, Integer> map) -> map.size() <= 30),
+            share("over 30 entries", (Map<String, Integer> map) -> true),
+            average("entries", (Map<String, Integer> map) -> map.size())));
   }
 
   private static Entry optionalsOfIntegers() {
@@ -315,7 +330,9 @@ class CatalogueTest {
         "a value from the domain given, or none",
         "`Optional.empty()`",
         optionals(integers()),
-        List.<Measure<?>>of(share("empty", (Optional<Integer> maybe) -> maybe.isEmpty())));
+        List.<Measure<?>>of(
+            share("empty", (Optional<Integer> maybe) -> maybe.isEmpty()),
+            share("a value", (Optional<Integer> maybe) -> true)));
   }
 
   private static Entry datesAny() {
@@ -325,7 +342,8 @@ class CatalogueTest {
         "Monday 2001-01-01, or the bound nearest it",
         dates(),
         List.<Measure<?>>of(
-            share("2001-01-01", (LocalDate day) -> day.equals(LocalDate.of(2001, 1, 1))),
+            share(
+                "2001-01-01, the anchor", (LocalDate day) -> day.equals(LocalDate.of(2001, 1, 1))),
             share(
                 "1900-01-01 or 2100-12-31, the ends",
                 (LocalDate day) ->
@@ -333,12 +351,13 @@ class CatalogueTest {
             share(
                 "29 February",
                 (LocalDate day) -> day.getMonthValue() == 2 && day.getDayOfMonth() == 29),
-            share("the 29th to the 31st of a month", (LocalDate day) -> day.getDayOfMonth() >= 29),
             share(
-                "28 December to 4 January",
+                "another day from 28 December to 4 January",
                 (LocalDate day) ->
                     (day.getMonthValue() == 12 && day.getDayOfMonth() >= 28)
-                        || (day.getMonthValue() == 1 && day.getDayOfMonth() <= 4))));
+                        || (day.getMonthValue() == 1 && day.getDayOfMonth() <= 4)),
+            share("another 29th to 31st of a month", (LocalDate day) -> day.getDayOfMonth() >= 29),
+            share("any other day", (LocalDate day) -> true)));
   }
 
   private static Entry datesWeekdays() {
@@ -349,9 +368,10 @@ class CatalogueTest {
         dates().excluding(SATURDAY, SUNDAY),
         List.<Measure<?>>of(
             share("a Saturday or a Sunday", (LocalDate day) -> day.getDayOfWeek().getValue() > 5),
-            share("a Monday", (LocalDate day) -> day.getDayOfWeek() == DayOfWeek.MONDAY),
-            share("a Friday", (LocalDate day) -> day.getDayOfWeek() == DayOfWeek.FRIDAY),
-            share("a month's first or last weekday", (LocalDate day) -> firstOrLastWeekday(day))));
+            share("a month's first or last weekday", (LocalDate day) -> firstOrLastWeekday(day)),
+            share("another Monday", (LocalDate day) -> day.getDayOfWeek() == DayOfWeek.MONDAY),
+            share("another Friday", (LocalDate day) -> day.getDayOfWeek() == DayOfWeek.FRIDAY),
+            share("any other weekday", (LocalDate day) -> true)));
   }
 
   private static Entry timesAny() {
@@ -365,7 +385,10 @@ class CatalogueTest {
             share(
                 "a fraction of a second",
                 (LocalTime time) -> time.toNanoOfDay() % 1_000_000_000L != 0),
-            share("before noon", (LocalTime time) -> time.isBefore(LocalTime.NOON))));
+            share(
+                "another whole second before noon",
+                (LocalTime time) -> time.isBefore(LocalTime.NOON)),
+            share("a whole second from noon on", (LocalTime time) -> true)));
   }
 
   private static Entry dateTimesAny() {
@@ -378,11 +401,12 @@ class CatalogueTest {
             share(
                 "midnight", (LocalDateTime time) -> time.toLocalTime().equals(LocalTime.MIDNIGHT)),
             share(
-                "29 February",
+                "29 February, after midnight",
                 (LocalDateTime time) -> time.getMonthValue() == 2 && time.getDayOfMonth() == 29),
             share(
-                "the 29th to the 31st of a month",
-                (LocalDateTime time) -> time.getDayOfMonth() >= 29)));
+                "the 29th to the 31st of another month, after midnight",
+                (LocalDateTime time) -> time.getDayOfMonth() >= 29),
+            share("any other time", (LocalDateTime time) -> true)));
   }
 
   private static Entry instantsAny() {
@@ -392,10 +416,16 @@ class CatalogueTest {
         "2001-01-01T00:00:00Z",
         instants(),
         List.<Measure<?>>of(
-            share("before 1970", (Instant instant) -> instant.isBefore(Instant.EPOCH)),
             share(
-                "a whole second",
-                (Instant instant) -> instant.truncatedTo(ChronoUnit.SECONDS).equals(instant))));
+                "before 1970, a whole second",
+                (Instant instant) -> instant.isBefore(Instant.EPOCH) && wholeSecond(instant)),
+            share("before 1970, a fraction", (Instant instant) -> instant.isBefore(Instant.EPOCH)),
+            share("from 1970, a whole second", (Instant instant) -> wholeSecond(instant)),
+            share("from 1970, a fraction", (Instant instant) -> true)));
+  }
+
+  private static boolean wholeSecond(Instant instant) {
+    return instant.truncatedTo(ChronoUnit.SECONDS).equals(instant);
   }
 
   private static Entry durationsAny() {
@@ -406,15 +436,16 @@ class CatalogueTest {
         durations(),
         List.<Measure<?>>of(
             share("zero", (Duration length) -> length.isZero()),
-            share("negative", (Duration length) -> length.isNegative()),
             share(
                 "23 hours, a day or 25 hours, either way",
                 (Duration length) ->
                     List.of(Duration.ofHours(23), Duration.ofDays(1), Duration.ofHours(25))
                         .contains(length.abs())),
             share(
-                "under a minute",
-                (Duration length) -> length.abs().compareTo(Duration.ofMinutes(1)) < 0)));
+                "another under a minute, either way",
+                (Duration length) -> length.abs().compareTo(Duration.ofMinutes(1)) < 0),
+            share("any other negative", (Duration length) -> length.isNegative()),
+            share("any other positive", (Duration length) -> true)));
   }
 
   private static Entry offsetsAny() {
@@ -425,12 +456,13 @@ class CatalogueTest {
         offsets(),
         List.<Measure<?>>of(
             share("UTC", (ZoneOffset offset) -> offset.getTotalSeconds() == 0),
-            share("a whole hour", (ZoneOffset offset) -> offset.getTotalSeconds() % 3600 == 0),
             share(
                 "beyond -12:00 to +14:00",
                 (ZoneOffset offset) ->
-                    offset.getTotalSeconds() < -12 * 3600
-                        || offset.getTotalSeconds() > 14 * 3600)));
+                    offset.getTotalSeconds() < -12 * 3600 || offset.getTotalSeconds() > 14 * 3600),
+            share(
+                "another whole hour", (ZoneOffset offset) -> offset.getTotalSeconds() % 3600 == 0),
+            share("any other offset", (ZoneOffset offset) -> true)));
   }
 
   private static Entry dateTimesInZones() {
@@ -440,7 +472,8 @@ class CatalogueTest {
         "2001-01-01T00:00Z, UTC",
         dateTimes().inZones(offsets()),
         List.<Measure<?>>of(
-            share("in UTC", (ZonedDateTime time) -> time.getOffset().getTotalSeconds() == 0)));
+            share("in UTC", (ZonedDateTime time) -> time.getOffset().getTotalSeconds() == 0),
+            share("in another offset", (ZonedDateTime time) -> true)));
   }
 
   private static Entry zonesAny() {
@@ -452,11 +485,12 @@ class CatalogueTest {
         List.<Measure<?>>of(
             share("UTC", (java.time.ZoneId zone) -> zone.getRules().isFixedOffset()),
             share(
-                "not a whole hour from UTC",
+                "a zone not a whole hour from UTC",
                 (java.time.ZoneId zone) ->
                     zone.getRules().getStandardOffset(java.time.Instant.EPOCH).getTotalSeconds()
                             % 3600
-                        != 0)));
+                        != 0),
+            share("any other zone", (java.time.ZoneId zone) -> true)));
   }
 
   private static Entry dateTimesInRegionZones() {
@@ -466,10 +500,11 @@ class CatalogueTest {
         "2001-01-01T00:00Z[UTC]",
         dateTimes().inZones(zones()),
         List.<Measure<?>>of(
-            share("within a day of a transition", CatalogueTest::nearATransition),
             share(
                 "the later offset of a repeated hour",
-                (ZonedDateTime time) -> !time.equals(time.withEarlierOffsetAtOverlap()))));
+                (ZonedDateTime time) -> !time.equals(time.withEarlierOffsetAtOverlap())),
+            share("another within a day of a transition", CatalogueTest::nearATransition),
+            share("any other", (ZonedDateTime time) -> true)));
   }
 
   /** Whether {@code time} is within a day of one of its zone's transitions. */
@@ -488,7 +523,8 @@ class CatalogueTest {
         List.<Measure<?>>of(
             share("0", (Short number) -> number == 0),
             share("`Short.MAX_VALUE`", (Short number) -> number == Short.MAX_VALUE),
-            share("`Short.MIN_VALUE`", (Short number) -> number == Short.MIN_VALUE)));
+            share("`Short.MIN_VALUE`", (Short number) -> number == Short.MIN_VALUE),
+            share("any other `short`", (Short number) -> true)));
   }
 
   private static Entry charactersByType() {
@@ -501,7 +537,8 @@ class CatalogueTest {
             share(
                 "a letter or digit of ASCII",
                 (Character character) -> character < 128 && Character.isLetterOrDigit(character)),
-            share("past ASCII", (Character character) -> character > 127)));
+            share("another character of ASCII", (Character character) -> character < 128),
+            share("past ASCII", (Character character) -> true)));
   }
 
   private static Entry decimalsToCents() {
@@ -512,14 +549,13 @@ class CatalogueTest {
         decimals().places(2),
         List.<Measure<?>>of(
             share("zero", (BigDecimal amount) -> amount.signum() == 0),
-            share("a whole number", (BigDecimal amount) -> amount.scale() == 0),
-            share("2 places", (BigDecimal amount) -> amount.scale() == 2),
+            share("another whole number", (BigDecimal amount) -> amount.scale() == 0),
             share(
                 "a tie, ending in 5",
                 (BigDecimal amount) ->
-                    amount.scale() > 0
-                        && amount.unscaledValue().abs().mod(BigInteger.TEN).intValue() == 5),
-            share("negative", (BigDecimal amount) -> amount.signum() < 0)));
+                    amount.unscaledValue().abs().mod(BigInteger.TEN).intValue() == 5),
+            share("another of 1 place", (BigDecimal amount) -> amount.scale() == 1),
+            share("another of 2 places", (BigDecimal amount) -> true)));
   }
 
   private static Entry uuidsAny() {
@@ -547,9 +583,10 @@ class CatalogueTest {
         "36892.0, Monday 2001-01-01's serial",
         dates().inSerials(Serial.EXCEL_1900),
         List.<Measure<?>>of(
-            share("the fictitious 60, 29 February 1900", (Double serial) -> serial == 60),
             share("0, the day before serial 1", (Double serial) -> serial == 0),
-            share("before 61, 1 March 1900", (Double serial) -> serial < 61)));
+            share("the fictitious 60, 29 February 1900", (Double serial) -> serial == 60),
+            share("another before 61, 1 March 1900", (Double serial) -> serial < 61),
+            share("61 or later", (Double serial) -> true)));
   }
 
   private static boolean firstOrLastWeekday(LocalDate day) {
@@ -581,16 +618,7 @@ class CatalogueTest {
   void theCatalogueIsWhatEachDomainDraws() throws IOException {
     var domains = new ArrayList<Map<String, Object>>();
     for (var entry : catalogue()) {
-      var shown = new LinkedHashMap<String, Object>();
-      shown.put("code", entry.code());
-      shown.put("draws", entry.draws());
-      shown.put("shrinks", entry.shrinks());
-      var provisional = provisionalIn(entry.code());
-      if (!provisional.isEmpty()) {
-        shown.put("provisional", provisional);
-      }
-      shown.put("measured", measured(entry));
-      domains.add(shown);
+      domains.add(shown(entry));
     }
     var written =
         JsonMapper.shared().writerWithDefaultPrettyPrinter().writeValueAsString(page(domains))
@@ -602,6 +630,49 @@ class CatalogueTest {
       Files.writeString(file, written);
     }
     assertEquals(Files.readString(file), written, "docs/src/data/drawing.json");
+  }
+
+  /** {@code entry} as the page's data has it: its words, then its table and its averages. */
+  private static Map<String, Object> shown(Entry entry) {
+    var shown = new LinkedHashMap<String, Object>();
+    shown.put("code", entry.code());
+    shown.put("draws", entry.draws());
+    shown.put("shrinks", entry.shrinks());
+    var provisional = provisionalIn(entry.code());
+    if (!provisional.isEmpty()) {
+      shown.put("provisional", provisional);
+    }
+    shown.put("measured", measured(entry));
+    var averages = averages(entry);
+    if (!averages.isEmpty()) {
+      shown.put("averages", averages);
+    }
+    return shown;
+  }
+
+  /**
+   * Each table on the page is slices of the draws that add up: its rows sum to 100%, give or take
+   * the tenth rounding can cost, read from the page's own data, so a row added by hand that
+   * overlaps another, or a table that leaves draws out, fails here.
+   */
+  @Test
+  void everyTableAddsUpToAHundredPercent() throws IOException {
+    var file =
+        Path.of(Objects.requireNonNull(System.getProperty("docs.data"), "docs.data isn't set"))
+            .resolve("drawing.json");
+    var drawing = JsonMapper.shared().readTree(Files.readString(file));
+    var offTables = new ArrayList<String>();
+    for (var domain : drawing.get("domains").values()) {
+      double sum = 0;
+      for (var row : domain.get("measured").values()) {
+        var value = row.get("value").asString();
+        sum += Double.parseDouble(value.substring(0, value.length() - 1));
+      }
+      if (Math.abs(sum - 100) > 0.1) {
+        offTables.add(domain.get("code").asString() + " adds up to " + sum + "%");
+      }
+    }
+    assertEquals(List.of(), offTables, "tables whose rows don't add up to 100%");
   }
 
   /**
@@ -643,42 +714,69 @@ class CatalogueTest {
   }
 
   /**
-   * Each measure of {@code entry}'s draws, as the page shows it: a percentage, or an average. Each
-   * is tallied as the values are drawn, not kept: 40,000 of a domain's values needn't be.
+   * The table of {@code entry}'s draws, as the page shows it: each draw counted in the first share
+   * it fits, so the rows are slices that add up to 100%, rounded so their tenths still do. A draw
+   * no share fits fails the catalogue. Each is tallied as the values are drawn, not kept: 40,000 of
+   * a domain's values needn't be.
    */
   private static List<Map<String, String>> measured(Entry entry) {
-    var measures = entry.measures();
-    var tallies = new double[measures.size()];
+    var shares = entry.measures().stream().filter(measure -> measure.holds() != null).toList();
+    var counts = new long[shares.size()];
+    forAll(entry.domain())
+        .tries(TRIES)
+        .seed(0x5eedL)
+        .check(value -> counts[slice(shares, value, entry.code())]++);
+    var tenths = Shares.tenths(counts, TRIES);
+    var measured = new ArrayList<Map<String, String>>();
+    for (int at = 0; at < shares.size(); at++) {
+      measured.add(
+          row(shares.get(at).label(), "%d.%d%%".formatted(tenths[at] / 10, tenths[at] % 10)));
+    }
+    return measured;
+  }
+
+  /** The averages of {@code entry}'s draws, shown beside the table: elements, characters. */
+  private static List<Map<String, String>> averages(Entry entry) {
+    var averages = entry.measures().stream().filter(measure -> measure.holds() == null).toList();
+    var totals = new double[averages.size()];
     forAll(entry.domain())
         .tries(TRIES)
         .seed(0x5eedL)
         .check(
             value -> {
-              for (int at = 0; at < tallies.length; at++) {
-                tallies[at] += amount(measures.get(at), value);
+              for (int at = 0; at < totals.length; at++) {
+                totals[at] += amount(averages.get(at), value);
               }
             });
-    var measured = new ArrayList<Map<String, String>>();
-    for (int at = 0; at < tallies.length; at++) {
-      var measure = measures.get(at);
-      double mean = tallies[at] / TRIES;
-      var value = measure.holds() != null ? "%.1f%%".formatted(100 * mean) : "%.1f".formatted(mean);
-      var shown = new LinkedHashMap<String, String>();
-      shown.put("label", measure.label());
-      shown.put("value", value);
-      measured.add(shown);
+    var shown = new ArrayList<Map<String, String>>();
+    for (int at = 0; at < totals.length; at++) {
+      shown.add(row(averages.get(at).label(), "%.1f".formatted(totals[at] / TRIES)));
     }
-    return measured;
+    return shown;
   }
 
-  /** What one drawn value adds to {@code measure}'s tally: 1 or 0 for a share, else its number. */
+  private static Map<String, String> row(String label, String value) {
+    var row = new LinkedHashMap<String, String>();
+    row.put("label", label);
+    row.put("value", value);
+    return row;
+  }
+
+  /** The first of {@code shares} that {@code value} fits: its row. */
+  @SuppressWarnings("unchecked")
+  private static int slice(List<Measure<?>> shares, Object value, String code) {
+    for (int at = 0; at < shares.size(); at++) {
+      var holds = (Predicate<Object>) Objects.requireNonNull(shares.get(at).holds());
+      if (holds.test(value)) {
+        return at;
+      }
+    }
+    throw new AssertionError(code + " drew " + value + ", which no row of its table holds");
+  }
+
+  /** What one drawn value adds to an average's tally: its number. */
   @SuppressWarnings("unchecked")
   private static <T> double amount(Measure<T> measure, Object value) {
-    var drawn = (T) value;
-    var holds = measure.holds();
-    if (holds != null) {
-      return holds.test(drawn) ? 1 : 0;
-    }
-    return Objects.requireNonNull(measure.average()).apply(drawn).doubleValue();
+    return Objects.requireNonNull(measure.average()).apply((T) value).doubleValue();
   }
 }
