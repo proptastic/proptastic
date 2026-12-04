@@ -172,7 +172,7 @@ jobs:
           rustup toolchain install 1.100.0 --profile minimal
           cargo +1.100.0 install --locked proptastic-cli \
             --git https://github.com/proptastic/proptastic-rs \
-            --rev 543288e27320f50a5000403ca4d14cac8f4f5b5b
+            --rev 7729c0013d4892cedd815891a98cee998ecf8bd1
       # The corpus pull requests start from, kept between runs. v6.1.0
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
@@ -211,7 +211,7 @@ fuzz:
     - . "$HOME/.cargo/env"
     - cargo install --locked proptastic-cli
         --git https://github.com/proptastic/proptastic-rs
-        --rev 543288e27320f50a5000403ca4d14cac8f4f5b5b
+        --rev 7729c0013d4892cedd815891a98cee998ecf8bd1
   script:
     - proptastic fuzz --for=30m
   # The corpus pull requests start from, and the inputs the last search
@@ -249,7 +249,7 @@ pipeline {
             steps {
                 sh '''cargo install --locked proptastic-cli \\
                     --git https://github.com/proptastic/proptastic-rs \\
-                    --rev 543288e27320f50a5000403ca4d14cac8f4f5b5b'''
+                    --rev 7729c0013d4892cedd815891a98cee998ecf8bd1'''
             }
         }
         stage('Search') {

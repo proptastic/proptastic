@@ -290,7 +290,7 @@ public final class Proptastic {
 
   /**
    * Calendar dates, in 1 January 1900 to 31 December 2100 unless bounded, about one try in five a
-   * calendar edge: {@code dates().atLeast(LocalDate.of(2026, 1, 1)).except(SATURDAY, SUNDAY)}. A
+   * calendar edge: {@code dates().atLeast(LocalDate.of(2026, 1, 1)).excluding(SATURDAY, SUNDAY)}. A
    * counterexample shrinks toward Monday 1 January 2001, or the allowed day nearest it.
    */
   public static DateDomain dates() {
@@ -446,9 +446,7 @@ public final class Proptastic {
     if (copy.isEmpty()) {
       throw new IllegalArgumentException("elements() needs at least one value");
     }
-    return Domain.of(
-        "elements(" + copy.size() + ":" + Integer.toHexString(copy.toString().hashCode()) + ")",
-        source -> copy.get((int) source.even(copy.size() - 1)));
+    return new Elements<>(copy);
   }
 
   /**

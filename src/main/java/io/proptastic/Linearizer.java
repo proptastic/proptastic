@@ -26,13 +26,15 @@ final class Linearizer<S> {
   private final Optional<String> shared;
   private final Set<String> seen = new HashSet<>();
   private int taken;
-  private Closest closest = new Closest(List.of(), null, "");
+  private Closest closest = new Closest(List.of(), null, "", null);
 
   /**
    * The furthest the search got: the order that fitted, then the call that didn't fit after it and
-   * how it ended one at a time; no call when every one fitted but the state ended otherwise.
+   * how it ended one at a time; no call when every one fitted but the state ended otherwise. When
+   * the call ended as it did on its thread but broke an invariant, that invariant's name.
    */
-  record Closest(List<String> fitted, Schedule.@Nullable Call call, String got) {}
+  record Closest(
+      List<String> fitted, Schedule.@Nullable Call call, String got, @Nullable String invariant) {}
 
   Linearizer(Script<S> script, List<Schedule.Call> calls, Object state) {
     this.script = script;
@@ -84,26 +86,32 @@ final class Linearizer<S> {
   private boolean fits(int i, long done, List<Schedule.Call> order) throws Throwable {
     var call = calls.get(i);
     var state = replay(order);
-    String got;
+    @Nullable String got;
+    @Nullable String invariant = null;
     try {
       var outcome = Outcome.take(script, call.drawn(), state);
-      got = outcome.equals(call.outcome()) ? broken(state) : outcome.shown();
+      if (outcome.equals(call.outcome())) {
+        invariant = broken(state);
+        got = invariant == null ? null : "broke invariant " + Show.quoted(invariant);
+      } else {
+        got = outcome.shown();
+      }
     } catch (AssertionError failed) {
       got = "failed: " + failed.getMessage();
     }
     if (got != null) {
-      note(order, call, got);
+      note(order, call, got, invariant);
       return false;
     }
     var key = Trace.stateOf(state);
     return key.isEmpty() || seen.add((done | (1L << i)) + " " + key.get());
   }
 
-  /** The name of an invariant {@code state} breaks, as a failure says it; else none. */
+  /** The name of an invariant {@code state} breaks; else none. */
   private @Nullable String broken(S state) {
     for (var invariant : script.invariants()) {
       if (!invariant.holds().holds(state)) {
-        return "broke invariant " + Show.quoted(invariant.name());
+        return invariant.name();
       }
     }
     return null;
@@ -117,7 +125,7 @@ final class Linearizer<S> {
     if (ended.isEmpty() || ended.equals(shared)) {
       return true;
     }
-    note(order, null, ended.get());
+    note(order, null, ended.get(), null);
     return false;
   }
 
@@ -134,10 +142,14 @@ final class Linearizer<S> {
     return state;
   }
 
-  private void note(List<Schedule.Call> order, Schedule.@Nullable Call call, String got) {
+  private void note(
+      List<Schedule.Call> order,
+      Schedule.@Nullable Call call,
+      String got,
+      @Nullable String invariant) {
     if (closest.got().isEmpty() || order.size() > closest.fitted().size()) {
       var fitted = order.stream().map(this::said).toList();
-      closest = new Closest(fitted, call, got);
+      closest = new Closest(fitted, call, got, invariant);
     }
   }
 

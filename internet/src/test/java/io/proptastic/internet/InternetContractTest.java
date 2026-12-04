@@ -14,7 +14,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * The internet module is what the contract says (decision 92): its words are this jar's public
+ * The internet module is what the contract says (decision 94): its words are this jar's public
  * methods, each provisional, and its top-level domains and edges are the contract's.
  */
 class InternetContractTest {

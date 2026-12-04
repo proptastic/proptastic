@@ -4,8 +4,10 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Where a property's inputs come from: "for all x in the domain". A domain draws a value from a
@@ -21,6 +23,31 @@ public abstract class Domain<T> {
 
   /** One value, from the try's choices. */
   abstract T drawFrom(Source d);
+
+  /**
+   * The choices this domain's plain path, edges aside, draws {@code value} from, so an edge it drew
+   * is ordered by its value and shrinking can leave it (decision 80); null where the domain can't
+   * say, or the plain path never draws it.
+   */
+  long @Nullable [] plainChoices(T value) {
+    return null;
+  }
+
+  /**
+   * {@code value}, an edge drawn from {@code mark} on, said to the choices as the value the plain
+   * path draws: see {@link #plainChoices}.
+   */
+  final T edge(Source source, int mark, T value) {
+    source.plainly(mark, this, value, plainChoices(value));
+    return value;
+  }
+
+  /** {@code first}, then {@code rest}: a draw's choices after another's. */
+  static long[] then(long[] first, long... rest) {
+    var out = java.util.Arrays.copyOf(first, first.length + rest.length);
+    System.arraycopy(rest, 0, out, first.length, rest.length);
+    return out;
+  }
 
   /**
    * The domain's structure, for its fingerprint: the factories, their bounds and sizes, and how
@@ -54,7 +81,8 @@ public abstract class Domain<T> {
    * This domain, with {@code values} drawn often as well, one try in 8: edge values of your own,
    * such as {@code integers().atLeast(1).atMost(3000).edges(1900, 2000, 2100)} for a leap-year
    * rule. The rest of the tries draw from this domain as before. A counterexample found at an edge
-   * value shrinks among the edges, toward the first given, so put the plainest first.
+   * value shrinks among the edges, toward the first given, then, where this domain draws that value
+   * too, to the smallest value that fails, edge or not (decision 80).
    */
   @SafeVarargs
   public final Domain<T> edges(T... values) {
@@ -68,12 +96,11 @@ public abstract class Domain<T> {
 
   /** This domain, with {@code values} drawn often as well: see {@link #edges(Object[])}. */
   public final Domain<T> edges(Collection<? extends T> values) {
-    return Proptastic.oneOf(
-        Proptastic.weighted(EDGES_ONE_IN - 1, this), Proptastic.elements(values));
+    return new EdgesOfYourOwn<>(this, Proptastic.elements(values));
   }
 
   /** How often a domain's own edge values are drawn: one try in this many. */
-  private static final int EDGES_ONE_IN = 8;
+  static final int EDGES_ONE_IN = 8;
 
   /** Each value passed through {@code f}. */
   public final <R> Domain<R> map(Function<? super T, ? extends R> f) {
@@ -87,8 +114,41 @@ public abstract class Domain<T> {
    */
   public final Domain<T> filter(Predicate<? super T> keep) {
     Objects.requireNonNull(keep);
+    return kept("filter(" + shape() + ")", "a filter", keep);
+  }
+
+  /**
+   * This domain without {@code values}, each told apart by {@code equals}: {@code
+   * integers().excluding(0)}, {@code elements("buy", "sell", "hold").excluding("hold")}. A value
+   * the domain can't draw is no matter. Whole numbers, {@code elements(…)} and dates step over the
+   * values by their index, so none is ever drawn and a shrink never lands on one; any other domain
+   * rejects one as {@link #filter} does, and the discard health check counts it (decision 92). Say
+   * a domain's bounds first: what this returns is a plain domain.
+   */
+  @SafeVarargs
+  public final Domain<T> excluding(T... values) {
+    // Read one by one, as Proptastic.elements(T...) does.
+    List<T> each = new ArrayList<>(values.length);
+    for (T value : values) {
+      each.add(Objects.requireNonNull(value));
+    }
+    return without(List.copyOf(each));
+  }
+
+  /**
+   * This domain without {@code values}: here, each one drawn rejected as a filter rejects it. A
+   * domain that draws by index overrides it to step over them instead.
+   */
+  Domain<T> without(List<T> values) {
+    var out = Set.copyOf(values);
+    var shape = "excluding(" + out.size() + ":" + Integer.toHexString(out.hashCode()) + ")";
+    return kept(shape() + "." + shape, ".excluding(…)", value -> !out.contains(value));
+  }
+
+  /** The values that pass {@code keep}, a try discarded after 100 that don't, {@code by} saying. */
+  private Domain<T> kept(String shape, String by, Predicate<? super T> keep) {
     return of(
-        "filter(" + shape() + ")",
+        shape,
         source -> {
           for (int i = 0; i < Source.FILTER_ATTEMPTS; i++) {
             T value = drawFrom(source);
@@ -99,7 +159,7 @@ public abstract class Domain<T> {
             }
           }
           throw new Source.Rejected(
-              "a filter", "a filter rejected " + Source.FILTER_ATTEMPTS + " values in a row");
+              by, by + " rejected " + Source.FILTER_ATTEMPTS + " values in a row");
         });
   }
 

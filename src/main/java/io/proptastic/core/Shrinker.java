@@ -9,8 +9,10 @@ import java.util.function.LongPredicate;
  * Shrinks a failing choice sequence, knowing nothing of the domains that read it but each choice's
  * bound. A candidate is kept when the property still fails on it and the choices it actually drew
  * are simpler: fewer characters past printable ASCII, which a character's bound tells, then
- * shortlex order, fewer choices, then lower (decision 43). Passes repeat until none makes progress
- * or the budget is spent:
+ * shortlex order, fewer choices, then lower (decision 43). A draw that found an edge is ordered by
+ * the choices its domain's plain path draws the same value from, so an edge is no simpler than its
+ * value; between two ways to draw the same values, no edge is simpler, then shortlex (decision 80).
+ * Passes repeat until none makes progress or the budget is spent:
  *
  * <ol>
  *   <li>delete a span of choices, of each length from 8 to 1 (a list's element goes as its flag and
@@ -24,10 +26,16 @@ import java.util.function.LongPredicate;
  *   <li>swap two nearby choices of one bound when the later is lower, {@code [1, 0]} to {@code [0,
  *       1]}: no lowering of one choice gets there;
  *   <li>spread a choice's value over the room the others of its bound have, deleting it and its
- *       flag: a sum of items up to a bound shrinks to the fewest full ones;
+ *       flag, with any choices of bound 0 between them: a sum of items up to a bound shrinks to the
+ *       fewest full ones, and a stateful test's steps to the fewest;
  *   <li>once the others are stuck, lower a wide value as one number: a choice and the 64-bit
  *       choices after it (decision 87), where lowering one choice alone can't borrow from the one
- *       before, so {@code [1, 0]} reaches {@code [0, 2]}.
+ *       before, so {@code [1, 0]} reaches {@code [0, 2]};
+ *   <li>once even those are stuck, draw each edge by its domain's plain path, the same values: an
+ *       edge shrinks among its kind first, then leaves it for any smaller value that fails;
+ *   <li>and last, draw each plain value that is an edge as that edge, and shrink again from there,
+ *       keeping what that finds if it's simpler: a leap day drawn plainly shrinks among the leap
+ *       days, as one drawn as an edge does.
  * </ol>
  *
  * Choices under different bounds come from different draws (a list's flag and its element), so the
@@ -50,6 +58,13 @@ public final class Shrinker {
   private final int budget;
   private long[] best;
   private long[] bounds;
+
+  /** The best so far, with the plain choices of any edge it drew. */
+  private TypedChoices current;
+
+  /** Whether this shrinks from another's edges, so it doesn't do so again. */
+  private boolean nested;
+
   private int runs;
   private int steps;
 
@@ -57,6 +72,7 @@ public final class Shrinker {
     this.test = test;
     this.best = start.values();
     this.bounds = start.bounds();
+    this.current = start;
     this.budget = budget;
   }
 
@@ -87,7 +103,55 @@ public final class Shrinker {
         progress |= everydayEach();
         progress |= lowerWideEach();
       }
+      if (!progress) {
+        progress = plainer();
+      }
+      if (!progress) {
+        progress = amongEdges();
+      }
     }
+  }
+
+  /**
+   * The best's plain values that are edges each drawn as that edge, shrunk again from there with
+   * what's left of the budget, and taken if what that finds is simpler: so a value only an edge
+   * gives shrinks among the edges whether it was found plainly or as an edge (decision 80).
+   */
+  private boolean amongEdges() {
+    var asEdges = current.asEdges();
+    if (asEdges == null || nested || runs >= budget) {
+      return false;
+    }
+    runs++;
+    var start = test.failing(asEdges);
+    if (start.isEmpty()) {
+      return false;
+    }
+    var inner = new Shrinker(test, start.get(), budget - runs);
+    inner.nested = true;
+    inner.run();
+    runs += inner.runs;
+    if (!simpler(inner.current, current)) {
+      return false;
+    }
+    current = inner.current;
+    best = current.values();
+    bounds = current.bounds();
+    steps += inner.steps + 1;
+    return true;
+  }
+
+  /**
+   * The best's edges each drawn by its domain's plain path, the same values: tried once the other
+   * passes are stuck, so an edge has shrunk among its kind, and taken, as no edge is simpler, so
+   * the passes go on from the plain choices to any smaller value that fails (decision 80).
+   */
+  private boolean plainer() {
+    if (!current.edged() || runs >= budget) {
+      return false;
+    }
+    var plain = current.plain();
+    return tryIt(plain.values(), plain.bounds());
   }
 
   /**
@@ -134,18 +198,35 @@ public final class Shrinker {
   private boolean gatherEach() {
     boolean progress = false;
     for (int from = best.length - 1; from > 0 && runs < budget; from--) {
-      if (from < best.length && bounds[from - 1] == 1 && bounds[from] != 1 && best[from] > 0) {
-        progress |= spread(from);
+      if (from < best.length && Long.compareUnsigned(bounds[from], 1) > 0 && best[from] > 0) {
+        int flag = flagOf(from);
+        if (flag >= 0) {
+          progress |= spread(from, flag);
+        }
       }
     }
     return progress;
   }
 
   /**
-   * {@code from}'s value spread over the room the other choices of its bound have, first come first
-   * filled, then {@code from} and its flag deleted; nothing if they haven't room for it.
+   * The flag that drew the item {@code from} ends: the choice of bound 1 before it, past any of
+   * bound 0, which could be nothing else and say nothing, such as a stateful step's kind when there
+   * is one kind ({@code [1, 0, 7]} for {@code add(7)}); -1 if no flag is there.
    */
-  private boolean spread(int from) {
+  private int flagOf(int from) {
+    int flag = from - 1;
+    while (flag > 0 && bounds[flag] == 0) {
+      flag--;
+    }
+    return bounds[flag] == 1 ? flag : -1;
+  }
+
+  /**
+   * {@code from}'s value spread over the room the other choices of its bound have, first come first
+   * filled, then the item deleted, from its {@code flag} to {@code from}; nothing if they haven't
+   * room for it.
+   */
+  private boolean spread(int from, int flag) {
     var values = best.clone();
     long left = values[from];
     for (int to = 0; to < values.length && left > 0; to++) {
@@ -158,7 +239,8 @@ public final class Shrinker {
     if (left > 0) {
       return false;
     }
-    return tryIt(without(values, from - 1, 2), without(bounds, from - 1, 2));
+    int span = from - flag + 1;
+    return tryIt(without(values, flag, span), without(bounds, flag, span));
   }
 
   private boolean stepEachDown() {
@@ -422,9 +504,10 @@ public final class Shrinker {
   private boolean tryIt(long[] candidate, long[] typed) {
     runs++;
     var drawn = test.failing(TypedChoices.of(candidate, typed));
-    if (drawn.isPresent() && simpler(drawn.get(), TypedChoices.of(best, bounds))) {
-      best = drawn.get().values();
-      bounds = drawn.get().bounds();
+    if (drawn.isPresent() && simpler(drawn.get(), current)) {
+      current = drawn.get();
+      best = current.values();
+      bounds = current.bounds();
       steps++;
       return true;
     }
@@ -441,25 +524,26 @@ public final class Shrinker {
 
   /**
    * Fewer characters past printable ASCII, then shortlex (decision 43): everyday characters win
-   * before the number of choices, so {@code "aaaaaa"} is simpler than {@code "aa𐀀𐀀"}.
+   * before the number of choices, so {@code "aaaaaa"} is simpler than {@code "aa𐀀𐀀"}. Each is
+   * ordered by its plain choices, an edge by the choices its domain's plain path draws it from, so
+   * the smallest value wins however it was found; between the same values drawn two ways, the one
+   * with no edge, then shortlex (decision 80).
    */
   public static boolean simpler(TypedChoices a, TypedChoices b) {
-    int unusualA = Characters.unusual(a.values(), a.bounds());
-    int unusualB = Characters.unusual(b.values(), b.bounds());
-    return unusualA != unusualB ? unusualA < unusualB : smaller(a.values(), b.values());
+    int byValue = order(a.plain(), b.plain());
+    if (byValue != 0) {
+      return byValue < 0;
+    }
+    if (a.edged() != b.edged()) {
+      return !a.edged();
+    }
+    return order(a, b) < 0;
   }
 
-  /** Shortlex: fewer choices, then the first that differs is lower. */
-  public static boolean smaller(long[] a, long[] b) {
-    if (a.length != b.length) {
-      return a.length < b.length;
-    }
-    for (int i = 0; i < a.length; i++) {
-      int order = Long.compareUnsigned(a[i], b[i]);
-      if (order != 0) {
-        return order < 0;
-      }
-    }
-    return false;
+  /** Fewer characters past printable ASCII, then shortlex. */
+  private static int order(TypedChoices a, TypedChoices b) {
+    int unusualA = Characters.unusual(a.values(), a.bounds());
+    int unusualB = Characters.unusual(b.values(), b.bounds());
+    return unusualA != unusualB ? Integer.compare(unusualA, unusualB) : a.shortlex(b);
   }
 }

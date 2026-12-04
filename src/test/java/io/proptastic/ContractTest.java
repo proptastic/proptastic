@@ -444,7 +444,7 @@ class ContractTest {
 
   /**
    * The words of modules in jars of their own, which each jar's own contract test holds:
-   * proptastic-internet's {@code InternetContractTest} (decision 92).
+   * proptastic-internet's {@code InternetContractTest} (decision 94).
    */
   private static Set<String> inOtherJars() {
     var names = new TreeSet<String>();

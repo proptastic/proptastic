@@ -18,8 +18,8 @@ import java.util.function.Consumer;
  * domain's days, nearest the anchor first, a class with none left out. The classes, in order: the
  * range's ends; the days around 29 February; a leap year's 366th day; the 29th to the 31st of a
  * month; the ISO week-year's seam; quarter ends; where 32-bit seconds turn; and, after {@code
- * .except} or {@code .on}, each month's first and last allowed days, the days either side of a run
- * of left-out days, and those whose next day or the day after is left out or in the next month.
+ * .excluding} or {@code .on}, each month's first and last allowed days, the days either side of a
+ * run of left-out days, and those whose next day or the day after is left out or in the next month.
  */
 final class CalendarEdges {
   private CalendarEdges() {}

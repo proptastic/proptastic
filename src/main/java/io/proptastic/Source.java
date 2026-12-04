@@ -1,6 +1,9 @@
 package io.proptastic;
 
 import io.proptastic.core.Choices;
+import io.proptastic.core.TypedChoices;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The {@code source} in a named domain, {@code domain(source -> new Trade(source.draw(symbols()),
@@ -15,8 +18,16 @@ public final class Source {
   /** Whether a value drawn so far is in a region zone, whose rules come from the tz database. */
   private boolean regionZones;
 
+  /** Whether this draws only to check another way of drawing a value, which says nothing more. */
+  private final boolean checking;
+
   Source(Choices choices) {
+    this(choices, false);
+  }
+
+  private Source(Choices choices, boolean checking) {
     this.choices = choices;
+    this.checking = checking;
   }
 
   /** Marks that a value was drawn in a region zone, so a failure names the tzdb version. */
@@ -74,6 +85,63 @@ public final class Source {
   /** Whether to draw an edge value this time: see {@link Choices#edge}. */
   boolean edge(double p) {
     return choices.edge(p);
+  }
+
+  /** Where the next choice goes: the place a draw starts, for {@link #plainly}. */
+  int mark() {
+    return choices.mark();
+  }
+
+  /** The choices drawn from {@code mark} on, as {@link #mark} gave it. */
+  TypedChoices since(int mark) {
+    return choices.drawnSince(mark);
+  }
+
+  /**
+   * Says that {@code value}, an edge {@code domain} drew from {@code mark} on, is what its plain
+   * path draws from {@code plain}: so shrinking orders it by that value, and can go on from there
+   * to a smaller one (decision 80). Checked by drawing it, so choices that draw anything else, or
+   * none, say nothing.
+   */
+  <T> void plainly(int mark, Domain<T> domain, T value, long @Nullable [] plain) {
+    if (checking) {
+      return;
+    }
+    var drawing = drawing(domain, value, plain);
+    if (drawing != null) {
+      choices.plainly(mark, drawing.plain());
+    }
+  }
+
+  /**
+   * Says that {@code value}, which {@code domain}'s plain path drew from {@code mark} on, is one of
+   * its edges, which {@code edge} draws: so shrinking can go on among the edges (decision 80).
+   * Checked by drawing it, as {@link #plainly} is.
+   */
+  <T> void asEdge(int mark, Domain<T> domain, T value, long @Nullable [] edge) {
+    if (checking) {
+      return;
+    }
+    var drawing = drawing(domain, value, edge);
+    if (drawing != null) {
+      choices.asEdge(mark, drawing);
+    }
+  }
+
+  /** The choices {@code domain} draws {@code value} from, typed, if {@code from} draws it. */
+  private static <T> @Nullable TypedChoices drawing(
+      Domain<T> domain, T value, long @Nullable [] from) {
+    if (from == null) {
+      return null;
+    }
+    var replay = Choices.replay(TypedChoices.untyped(from));
+    T drawn;
+    try {
+      drawn = domain.drawFrom(new Source(replay, true));
+    } catch (RuntimeException e) {
+      return null;
+    }
+    return Objects.deepEquals(drawn, value) ? replay.drawn() : null;
   }
 
   /** Thrown to discard a try: an assumption or a filter rejected its input. */

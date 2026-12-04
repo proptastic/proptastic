@@ -184,6 +184,33 @@ void aRoundLotByFilterIsAWholeNumberOfHundreds() {
 }
 ```
 
+### Leave a few values out
+
+`.excluding(…)` leaves out the values you name. A divisor can be anything but zero:
+
+{/* snippet: excluding-zero */}
+```java title="DomainsTest.java"
+static Domain<Integer> divisors() {
+  return integers().atLeast(-1_000).atMost(1_000).excluding(0);
+}
+
+@Test
+void dividingThenMultiplyingGivesTheNumberBack() {
+  forAll(integers(), divisors())
+      .check(
+          (number, divisor) -> {
+            var back = number / divisor * divisor + number % divisor;
+            assertEquals(number, back);
+          });
+}
+```
+
+A whole number, one of `elements(…)` or a date steps over the values by its index, so none is ever
+drawn, nothing is thrown away, and a counterexample shrinks past them to the next simplest value,
+here 1. On any other domain `.excluding(…)` is a filter that names its values, and the health
+check counts what it rejects. A value the domain can't draw is no matter. Say the bounds first:
+like `.edges(…)`, it ends a chain.
+
 ## Skip a try with assume
 
 Some checks only make sense when the drawn values fit together. Clamping a value into a range only
@@ -479,7 +506,7 @@ everything the domain knows comes with it.
 
 ### Joda-Time
 
-`dates()` with `.except(…)` draws business days by construction, and `map` turns each into Joda's
+`dates()` with `.excluding(…)` draws business days by construction, and `map` turns each into Joda's
 `LocalDate`:
 
 {/* snippet: joda-dates */}
@@ -488,7 +515,7 @@ static Domain<org.joda.time.LocalDate> jodaWeekdays() {
   return dates()
       .atLeast(java.time.LocalDate.of(2026, 1, 1))
       .atMost(java.time.LocalDate.of(2026, 12, 31))
-      .except(SATURDAY, SUNDAY)
+      .excluding(SATURDAY, SUNDAY)
       .map(
           day ->
               new org.joda.time.LocalDate(
@@ -616,14 +643,16 @@ void roundingAFeeKeepsTheCurrencysPlaces() {
 }
 ```
 
-A fee of one percent, rounded half-even, is zero for any amount under half a cent's worth:
+A fee of one percent, rounded half-even, is zero whenever one percent of the amount is at most half
+a minor unit, as exactly half rounds to the even neighbour, 0: any amount up to and including 50
+cents. An amount of zero has a zero fee too, but that's no surprise, so the filter leaves it out:
 
 {/* snippet: joda-money-fee */}
 ```java title="JodaTest.java"
 @Test
 void aFeeIsNeverZero() {
   var onePercent = new BigDecimal("0.01");
-  forAll(money())
+  forAll(money().filter(amount -> !amount.isZero()))
       .check(
           amount -> {
             var fee = amount.multipliedBy(onePercent, RoundingMode.HALF_EVEN);
@@ -637,7 +666,7 @@ void aFeeIsNeverZero() {
 Expecting value to be false but was true
 
 aFeeIsNeverZero failed after 3 tries (seed 0x5eed)
-  shrunk counterexample: amount = USD 0.00
+  shrunk counterexample: amount = USD 0.01
                  pin it: .seed(0x5eed)  // no source form for this input
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'JodaTest.aFeeIsNeverZero'
 ```

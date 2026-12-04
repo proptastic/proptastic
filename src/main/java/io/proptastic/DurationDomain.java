@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Signed lengths of time, {@code Duration}s, between any two instants of the dates' window unless
@@ -88,6 +89,13 @@ public final class DurationDomain extends Domain<Duration> {
     return said + "." + word + "(" + Show.source(length).orElseThrow() + ")";
   }
 
+  /** Whether there's an edge, then the length's seconds and any fraction. */
+  @Override
+  long @Nullable [] plainChoices(Duration length) {
+    var parts = lengths.choicesOf(length.getSeconds(), length.getNano());
+    return parts == null || edges.isEmpty() ? parts : then(new long[] {0}, parts);
+  }
+
   @Override
   String shape() {
     return "durations[" + low + "," + high + "]";
@@ -95,8 +103,9 @@ public final class DurationDomain extends Domain<Duration> {
 
   @Override
   Duration drawFrom(Source source) {
+    int mark = source.mark();
     if (!edges.isEmpty() && source.edge(DateDomain.EDGE_SHARE)) {
-      return edges.get((int) source.even(edges.size() - 1L));
+      return edge(source, mark, edges.get((int) source.even(edges.size() - 1L)));
     }
     var drawn = lengths.draw(source);
     return Duration.ofSeconds(drawn[0], drawn[1]);

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.proptastic.core.Guides;
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Setting;
 import io.proptastic.core.Settings;
@@ -126,6 +127,9 @@ class ThreadsTest {
   void aPassSaysWhatItSearchedAndHowSure() {
     var steps =
         anAccount().invariant("never overdrawn", account -> !account.toString().contains("-"));
+    // The guide's line is printed once a run, after whichever pass comes first; HowSureTest holds
+    // it. Pointed to already here, so this claim reads the same in whatever order tests run.
+    Guides.once(Guides.HOW_SURE);
     var claim = printed(() -> forAll(steps).threads(2).seed(1).tries(30).check());
     assertTrue(
         claim.matches(
@@ -510,9 +514,33 @@ class ThreadsTest {
                             .step("increment", Count::increment)
                             .invariant("counts every increment", count -> count.value != 1))
                     .threads(2)
-                    .seed(8)
+                    .seed(1)
                     .check());
     assertTrue(message.startsWith("invariant \"counts every increment\" broke"), message);
     assertTrue(message.contains("thread(CountStep.increment())"), message);
+  }
+
+  /**
+   * Whatever the seed: seed 1 once reported two increments on one thread as "no order", as the
+   * second hid from the end state the invariant the first broke, and shrinking kept that bug.
+   */
+  @Test
+  void anInvariantOneStepBreaksIsReportedAsItsOwn() {
+    for (long each = 1; each <= 20; each++) {
+      long seed = each;
+      var message =
+          failureOf(
+              () ->
+                  forAll(
+                          generated(Count::new, "CountStep")
+                              .step("increment", Count::increment)
+                              .invariant("counts every increment", count -> count.value != 1))
+                      .threads(2)
+                      .seed(seed)
+                      .check());
+      assertTrue(
+          message.startsWith("invariant \"counts every increment\" broke after the threads' steps"),
+          message);
+    }
   }
 }

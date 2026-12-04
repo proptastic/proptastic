@@ -169,7 +169,12 @@ final class Threads<S> {
     if (checked.add(history(result.calls(), linearizer))) {
       var closest = linearizer.check();
       if (closest.isPresent()) {
-        throw new Interleaved(noOrder(linearizer, closest.get()), "no order", trace);
+        // Keyed by the invariant when, one at a time, a step that answered as on its thread broke
+        // it: the bug is the invariant's, as when the end state breaks it, so shrinking may take
+        // away the steps after it that hid it from the end state.
+        var invariant = closest.get().invariant();
+        var bug = invariant != null ? "invariant " + invariant : "no order";
+        throw new Interleaved(noOrder(linearizer, closest.get()), bug, trace);
       }
     }
   }

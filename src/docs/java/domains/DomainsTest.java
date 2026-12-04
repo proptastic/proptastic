@@ -103,6 +103,23 @@ class DomainsTest {
 
   // end snippet
 
+  // snippet: excluding-zero
+  static Domain<Integer> divisors() {
+    return integers().atLeast(-1_000).atMost(1_000).excluding(0);
+  }
+
+  @Test
+  void dividingThenMultiplyingGivesTheNumberBack() {
+    forAll(integers(), divisors())
+        .check(
+            (number, divisor) -> {
+              var back = number / divisor * divisor + number % divisor;
+              assertEquals(number, back);
+            });
+  }
+
+  // end snippet
+
   /** Every domain the page defines draws, inside its bounds, though the page shows no property. */
   @Test
   void everyDomainOnThePageDraws() {

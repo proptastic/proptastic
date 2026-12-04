@@ -133,6 +133,14 @@ public final class DateTimeDomain extends Domain<LocalDateTime> {
     return date.atTime(timesOn(date).drawFrom(source));
   }
 
+  /** The date's choices, then the time's on it. */
+  @Override
+  long @Nullable [] plainChoices(LocalDateTime time) {
+    var date = dates.plainChoices(time.toLocalDate());
+    var onIt = timesOn(time.toLocalDate()).plainChoices(time.toLocalTime());
+    return date == null || onIt == null ? null : then(date, onIt);
+  }
+
   /** The times allowed on {@code date}: all of them, but on a bound's own date. */
   private TimeDomain timesOn(LocalDate date) {
     boolean first = low != null && date.equals(low.toLocalDate());

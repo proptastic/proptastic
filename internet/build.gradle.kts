@@ -1,4 +1,4 @@
-// proptastic-internet: the internet module (decision 92). IP addresses, host names, emails and
+// proptastic-internet: the internet module (decision 94). IP addresses, host names, emails and
 // URLs, each drawn by construction in a profile it names, so a shrunk value is still one. Its
 // words are provisional: a profile may change in a minor release. It needs only the library, and
 // builds its domains from the library's public words, as any module of a user's own could.

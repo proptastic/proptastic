@@ -3,6 +3,7 @@ package io.proptastic;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Byte strings, {@code byte[]}s: {@code bytes().ofSize(atMost(64))}. Each byte from 0x00, the
@@ -33,8 +34,9 @@ public final class BytesDomain extends SizedDomain<byte[], BytesDomain> {
 
   @Override
   byte[] drawFrom(Source source) {
+    int mark = source.mark();
     if (source.edge(EDGE)) {
-      return edge(source, (int) source.even(2));
+      return edge(source, mark, edge(source, (int) source.even(2)));
     }
     var out = new byte[max];
     int size = 0;
@@ -42,6 +44,23 @@ public final class BytesDomain extends SizedDomain<byte[], BytesDomain> {
       out[size++] = (byte) BYTE.draw(source);
     }
     return Arrays.copyOf(out, size);
+  }
+
+  /** No edge, then each byte, past the least size each after a flag, then the end's flag. */
+  @Override
+  long @Nullable [] plainChoices(byte[] bytes) {
+    if (bytes.length < min || bytes.length > max) {
+      return null;
+    }
+    var choices = new long[1 + bytes.length + (bytes.length - min) + 1];
+    int at = 1;
+    for (int index = 0; index < bytes.length; index++) {
+      if (index >= min) {
+        choices[at++] = 1;
+      }
+      choices[at++] = bytes[index] & 0xff;
+    }
+    return Arrays.copyOf(choices, bytes.length < max ? at + 1 : at);
   }
 
   /** The least size's empty or zero bytes, or a drawn size of all zero or all 0xFF. */

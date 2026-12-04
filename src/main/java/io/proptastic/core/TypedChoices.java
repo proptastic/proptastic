@@ -20,9 +20,22 @@ public final class TypedChoices {
   private final long[] values;
   private final long[] bounds;
 
+  /** The same values drawn with no edge, each by its domain's plain path; null where none was. */
+  private final @Nullable TypedChoices plain;
+
+  /** The same values, each a plain path drew that is an edge drawn as that edge; null if none. */
+  private final @Nullable TypedChoices asEdges;
+
   private TypedChoices(long[] values, long[] bounds) {
+    this(values, bounds, null, null);
+  }
+
+  private TypedChoices(
+      long[] values, long[] bounds, @Nullable TypedChoices plain, @Nullable TypedChoices asEdges) {
     this.values = values;
     this.bounds = bounds;
+    this.plain = plain;
+    this.asEdges = asEdges;
   }
 
   /** Each value with the bound at the same place; the arrays are copied. */
@@ -65,6 +78,36 @@ public final class TypedChoices {
 
   public long[] bounds() {
     return bounds.clone();
+  }
+
+  /**
+   * These choices, knowing {@code plain}, the choices that draw the same values with no edge, and
+   * {@code asEdges}, those that draw each edge a plain path drew as that edge; either null where
+   * there are none. Not part of what the files keep, nor of {@link #equals}.
+   */
+  public TypedChoices withForms(@Nullable TypedChoices plain, @Nullable TypedChoices asEdges) {
+    return new TypedChoices(values, bounds, plain, asEdges);
+  }
+
+  /**
+   * The choices that draw the same values as these, each edge a plain path drew drawn as that edge
+   * instead, so shrinking can go on among the edges (decision 80); null where none was.
+   */
+  public @Nullable TypedChoices asEdges() {
+    return asEdges;
+  }
+
+  /**
+   * The choices that draw the same values as these with no edge, each by its domain's plain path,
+   * where a draw found an edge that path also draws (decision 80); these, where none did.
+   */
+  public TypedChoices plain() {
+    return plain == null ? this : plain;
+  }
+
+  /** Whether a draw found an edge its domain's plain path also draws: see {@link #plain}. */
+  public boolean edged() {
+    return plain != null;
   }
 
   /** As the files write it: {@code 1/1 124/255 0/1}. */

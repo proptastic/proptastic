@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * The internet module (decision 92): IP addresses, host names, emails and URLs. Each is drawn by
+ * The internet module (decision 94): IP addresses, host names, emails and URLs. Each is drawn by
  * construction in the profile its word names, so every value, and every value a failure shrinks to,
  * is in it. The words are provisional: a profile may change in a minor release (decision 83).
  *

@@ -58,19 +58,28 @@ class SerialsTest {
     return zero.plusDays(day).plus(Duration.ofMillis(millis));
   }
 
+  /**
+   * Whatever the seed: seeds 21, 30 and 64 once shrank Excel 1904 to its edge 0.0, and others Excel
+   * 1900 to 60.0, as an edge's choices were fewer than the anchor's.
+   */
   @Test
   void aFailureShrinksToTheAnchorsSerial() {
-    for (var system : List.of(EXCEL_1900, OLE_AUTOMATION)) {
-      assertThat(failure(dates().inSerials(system))).contains("value = 36892.0");
+    for (long seed = 1; seed <= 100; seed++) {
+      for (var system : List.of(EXCEL_1900, OLE_AUTOMATION)) {
+        assertThat(failure(dates().inSerials(system), seed)).contains("value = 36892.0");
+        assertThat(failure(dateTimes().inSerials(system), seed)).contains("value = 36892.0");
+      }
+      assertThat(failure(dates().inSerials(EXCEL_1904), seed)).contains("value = 35430.0");
+      assertThat(failure(dateTimes().inSerials(EXCEL_1904), seed)).contains("value = 35430.0");
     }
-    assertThat(failure(dates().inSerials(EXCEL_1904))).contains("value = 35430.0");
   }
 
-  private static String failure(Domain<Double> domain) {
+  private static String failure(Domain<Double> domain, long seed) {
     return assertThrows(
             PropertyFailure.class,
             () ->
                 forAll(domain)
+                    .seed(seed)
                     .check(
                         value -> {
                           throw new AssertionError("no");
@@ -89,7 +98,7 @@ class SerialsTest {
 
   @Test
   void refinementsCarryOver() {
-    var weekdays = dates().atLeast(LocalDate.of(2026, 1, 1)).except(SATURDAY, SUNDAY);
+    var weekdays = dates().atLeast(LocalDate.of(2026, 1, 1)).excluding(SATURDAY, SUNDAY);
     assertThat(drawn(weekdays.inSerials(EXCEL_1900), 2_000))
         .allMatch(
             serial ->
