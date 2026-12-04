@@ -1,6 +1,7 @@
 package io.proptastic;
 
 import io.proptastic.core.Colour;
+import io.proptastic.core.HowSure;
 import io.proptastic.core.Plain;
 import io.proptastic.core.Settings;
 import java.io.Serializable;

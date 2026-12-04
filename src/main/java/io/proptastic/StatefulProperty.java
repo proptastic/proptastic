@@ -1,5 +1,7 @@
 package io.proptastic;
 
+import io.proptastic.core.HowSure;
+
 /**
  * A stateful test, from {@code forAll(steps)}: {@code .tries}, {@code .seed}, {@code .id} and
  * {@code .example} as on any property, then {@code .check()}, whose check is the invariants and the

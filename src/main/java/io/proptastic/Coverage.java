@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import io.proptastic.core.HowSure;
 import io.proptastic.core.Plain;
 import java.util.ArrayList;
 import java.util.List;

@@ -1,7 +1,5 @@
-package io.proptastic;
+package io.proptastic.core;
 
-import io.proptastic.core.Guides;
-import io.proptastic.core.Plain;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
@@ -16,9 +14,9 @@ import java.util.Optional;
  * meets in use aren't drawn that way, so it says nothing of them, and the line says "drawn this
  * way" to keep that in view.
  */
-final class HowSure {
+public final class HowSure {
   /** The confidence the bound is stated at. */
-  static final double CONFIDENCE = 0.95;
+  public static final double CONFIDENCE = 0.95;
 
   /** The fewest draws from which 3/n is within a tenth of the exact bound. */
   private static final int RULE_OF_THREE_FROM = 20;
@@ -32,15 +30,15 @@ final class HowSure {
    * What a pass counted: a property's tries, a stateful test's runs, or runs on threads; {@code
    * json} is its name in an event's {@code howSure}.
    */
-  enum Unit {
+  public enum Unit {
     TRIES("try", "tries", "inputs", "tries"),
     RUNS("run", "runs", "runs", "runs"),
     THREADED_RUNS("run", "runs", "runs", "threadedRuns");
 
-    final String one;
-    final String many;
-    final String drawn;
-    final String json;
+    public final String one;
+    public final String many;
+    public final String drawn;
+    public final String json;
 
     Unit(String one, String many, String drawn, String json) {
       this.one = one;
@@ -49,7 +47,7 @@ final class HowSure {
       this.json = json;
     }
 
-    String counted(int passed) {
+    public String counted(int passed) {
       return Plain.format("%,d %s", passed, passed == 1 ? one : many);
     }
   }
@@ -58,7 +56,7 @@ final class HowSure {
    * {@code how sure: 0 of 100 tries failed, so under 3% of inputs drawn this way fail it (95%
    * confidence)}, or nothing when no random try ran, as with examples alone.
    */
-  static Optional<String> line(int passed, Unit unit) {
+  public static Optional<String> line(int passed, Unit unit) {
     if (passed <= 0) {
       return Optional.empty();
     }
@@ -73,7 +71,7 @@ final class HowSure {
    * PROPTASTIC_EXPLAIN} asks, and, the first time in a run, where the guide to it is. Each line
    * starts with a line break, to follow the claim; nothing when no random try ran.
    */
-  static String told(int passed, Unit unit) {
+  public static String told(int passed, Unit unit) {
     var line = line(passed, unit);
     if (line.isEmpty()) {
       return "";
@@ -91,7 +89,7 @@ final class HowSure {
    * The long form: what was counted, how the bound is worked out, what "drawn this way" covers and
    * doesn't, and why shrinking has no part in it.
    */
-  static List<String> explained(int passed, Unit unit) {
+  public static List<String> explained(int passed, Unit unit) {
     var lines = new ArrayList<>(counted(passed, unit));
     if (unit == Unit.THREADED_RUNS) {
       lines.addAll(
@@ -193,17 +191,17 @@ final class HowSure {
   }
 
   /** The upper bound on the failing share, after {@code passed} draws with no failure. */
-  static double bound(int passed) {
+  public static double bound(int passed) {
     return 1 - Math.pow(1 - CONFIDENCE, 1.0 / passed);
   }
 
   /** A share as a percentage, rounded up to two figures so "under" stays true: 0.0295 is 3. */
-  static String percent(double share) {
+  public static String percent(double share) {
     return figures(share, 2, RoundingMode.CEILING);
   }
 
   /** A share as a percentage to three figures, as the long form works it out: 0.029513 is 2.95. */
-  static String exact(double share) {
+  public static String exact(double share) {
     return figures(share, 3, RoundingMode.HALF_UP);
   }
 

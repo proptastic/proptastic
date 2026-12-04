@@ -1,5 +1,7 @@
 package io.proptastic;
 
+import io.proptastic.core.HowSure;
+
 /**
  * A stateful test's steps on several threads at once, from {@code forAll(steps).threads(2)}: {@code
  * .tries}, {@code .seed}, {@code .id} and {@code .example} as on any property, then {@code
