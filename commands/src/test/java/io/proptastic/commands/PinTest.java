@@ -1,0 +1,118 @@
+package io.proptastic.commands;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import org.junit.jupiter.api.Test;
+
+/** proptastic-rs's pin tests: where a pin goes, what's refused, and taking it out exactly. */
+class PinTest {
+  private static final String TEST =
+      """
+      class CalendarTest {
+        @Test
+        void novemberHas30Days() {
+          forAll(integers().atLeast(1).atMost(3_000))
+              .check(year -> assertTrue(Calendar.daysIn(11, year) == 30));
+        }
+      }
+      """;
+
+  @Test
+  void aPinGoesAfterTheForAllLineIndentedAsTheChain() throws Exception {
+    var pinned = Pin.insert(TEST, 4, ".example(1)", "c890c8808");
+    assertThat(pinned.line()).isEqualTo(5);
+    assertThat(pinned.inserted()).isEqualTo("        .example(1).via(\"proptastic: c890c8808\")");
+    assertThat(pinned.text())
+        .isEqualTo(
+            TEST.replace(
+                "        .check(",
+                "        .example(1).via(\"proptastic: c890c8808\")\n        .check("));
+  }
+
+  @Test
+  void aPinGoesAfterTheChainsLastExample() throws Exception {
+    var source =
+        """
+            forAll(lists(integers()))
+              .example(List.of())
+              .examples(List.of(1), List.of(2))
+              .seed(1)
+              .check(xs -> {});
+        """;
+    var pinned = Pin.insert(source, 1, ".example(List.of(0, 0))", "ca97c5d54");
+    assertThat(pinned.line()).isEqualTo(4);
+    assertThat(pinned.text().lines().skip(3).findFirst())
+        .contains("      .example(List.of(0, 0)).via(\"proptastic: ca97c5d54\")");
+  }
+
+  @Test
+  void aChainItDoesntEditIsRefused() {
+    assertThatThrownBy(() -> Pin.insert(TEST, 3, ".example(1)", "c1"))
+        .hasMessage(
+            "that line has no forAll( now: the code moved, or the chain is built elsewhere");
+    assertThatThrownBy(() -> Pin.insert(TEST, 40, ".example(1)", "c1"))
+        .hasMessage("the file is shorter than that now");
+    assertThatThrownBy(() -> Pin.insert(TEST, 0, ".example(1)", "c1"))
+        .hasMessage("the file is shorter than that now");
+    assertThatThrownBy(
+            () ->
+                Pin.insert(
+                    "forAll(integers(),\n    strings())\n    .check(x -> {});\n",
+                    1,
+                    ".example(1)",
+                    "c1"))
+        .hasMessage("its forAll(…) call spans more than one line");
+    assertThatThrownBy(
+            () -> Pin.insert("forAll(integers()).check(x -> {});\n}\n", 1, ".example(1)", "c1"))
+        .hasMessage("its chain doesn't go on to a line of its own after forAll(…)");
+    assertThatThrownBy(() -> Pin.insert("forAll(integers())\n", 1, ".example(1)", "c1"))
+        .hasMessage("its chain doesn't go on to a line of its own after forAll(…)");
+    assertThatThrownBy(
+            () ->
+                Pin.insert(
+                    "forAll(integers())\n  .example(\n    1)\n  .check(x -> {});\n",
+                    1,
+                    ".example(2)",
+                    "c1"))
+        .isInstanceOf(Pin.Refused.class)
+        .hasMessage("the .example(…) on line 2 spans more than one line");
+  }
+
+  @Test
+  void aStringWithAParenthesisDoesntCloseTheCall() throws Exception {
+    var source = "forAll(strings().filter(s -> !s.equals(\")\")))\n  .check(s -> {});\n";
+    assertThat(Pin.insert(source, 1, ".example(\"\")", "c1").line()).isEqualTo(2);
+    var escaped = "forAll(strings().filter(s -> !s.equals(\"\\\")(\")))\n  .check(s -> {});\n";
+    assertThat(Pin.insert(escaped, 1, ".example('a')", "c1").line()).isEqualTo(2);
+    var unclosed = "forAll(strings().example(\")\"\n  ).check(s -> {});\n";
+    assertThatThrownBy(() -> Pin.insert(unclosed, 1, ".example(1)", "c1"))
+        .hasMessage("its forAll(…) call spans more than one line");
+  }
+
+  @Test
+  void windowsLineEndingsAreKept() throws Exception {
+    var source = TEST.replace("\n", "\r\n");
+    var pinned = Pin.insert(source, 4, ".example(1)", "c890c8808");
+    assertThat(pinned.text()).contains("3_000))\r\n        .example(1)").endsWith("}\r\n");
+    assertThat(Pin.remove(pinned.text(), "c890c8808").orElseThrow().text()).isEqualTo(source);
+  }
+
+  @Test
+  void theLinePinnedIsFoundAndTakenOutExactly() throws Exception {
+    var pinned = Pin.insert(TEST, 4, ".example(1)", "c890c8808");
+    assertThat(Pin.mentions(pinned.text(), "c890c8808")).isTrue();
+    var found = Pin.find(pinned.text(), "c890c8808").orElseThrow();
+    assertThat(found.line()).isEqualTo(5);
+    var removed = Pin.remove(pinned.text(), "c890c8808").orElseThrow();
+    assertThat(removed.text()).isEqualTo(TEST);
+    assertThat(removed.found()).isEqualTo(found);
+    assertThat(Pin.remove(TEST, "c890c8808")).isEmpty();
+    var changed = pinned.text().replace(".example(1)", ".example(1).seed(2)");
+    assertThat(Pin.find(changed, "c890c8808")).isEmpty();
+    assertThat(Pin.mentions(changed, "c890c8808")).isTrue();
+    assertThat(Pin.find("  .example(\"x\".via(\"proptastic: c1\")\n", "c1")).isEmpty();
+    var noTrailing = TEST.stripTrailing();
+    assertThat(Pin.insert(noTrailing, 4, ".example(1)", "c1").text()).doesNotEndWith("\n");
+  }
+}

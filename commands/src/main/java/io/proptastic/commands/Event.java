@@ -1,0 +1,275 @@
+package io.proptastic.commands;
+
+import io.proptastic.core.Events;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * A property's last event, {@code events/<name>.json} in proptastic's directory, {@code
+ * proptastic.events/v1}: a pass, a failure, or a reason this doesn't know, as within v1 events gain
+ * reasons. Each of the library's events is stamped with its run and when its property started, so
+ * an event is a command's run's when it started at or after the command started the build (decision
+ * 61), never by a file's time.
+ */
+public sealed interface Event {
+  String DIR = "events";
+
+  /** The line as the library wrote it, for the formats that pass it on. */
+  String line();
+
+  /** The library's stamp; none for an event of a reason this doesn't know. */
+  Optional<Stamp> stamp();
+
+  /** Whether this is the library's event of a property that started at or after {@code start}. */
+  default boolean startedSince(long start) {
+    return stamp().flatMap(Stamp::startedAt).map(started -> started >= start).orElse(false);
+  }
+
+  /**
+   * What every one of the library's events carries.
+   *
+   * @param property the property as a failure's header names it, {@code SortTest#sortKeepsSize}
+   * @param run the run's 16 hex digits, the same in every event one test process writes
+   * @param started when the property started, as written: {@code 2026-12-02T21:24:13.120Z}
+   */
+  record Stamp(String edition, String property, String run, String started) {
+    /** When the property started, in milliseconds; none when it isn't a moment in UTC. */
+    public Optional<Long> startedAt() {
+      return Moment.parse(started);
+    }
+
+    static Stamp of(Fields fields) {
+      return new Stamp(
+          fields.needed("edition"),
+          fields.needed("property"),
+          fields.needed("run"),
+          fields.needed("started"));
+    }
+  }
+
+  /** What the {@code how sure:} line is worked from (decision 41). */
+  record HowSure(long passed, String unit, double bound) {}
+
+  /** The model or spec a pass followed. */
+  record Model(String name, Optional<String> version, String kind, List<String> proved) {}
+
+  /** One of a model's outcomes, or a spec's actions, with what the tries reached. */
+  record Outcome(
+      String name,
+      Optional<String> about,
+      long count,
+      Optional<String> unreachable,
+      Optional<String> smallest) {}
+
+  /** {@code property-passed}. */
+  record Passed(Stamp fixed, Fields fields, String line) implements Event {
+    @Override
+    public Optional<Stamp> stamp() {
+      return Optional.of(fixed);
+    }
+
+    public long tries() {
+      return fields.whole("tries");
+    }
+
+    public long discarded() {
+      return fields.whole("discarded");
+    }
+
+    public long corpus() {
+      return fields.whole("corpus");
+    }
+
+    public String seed() {
+      return fields.needed("seed");
+    }
+
+    public String profile() {
+      return fields.needed("profile");
+    }
+
+    public Optional<String> budget() {
+      return fields.text("budget");
+    }
+
+    public long durationMs() {
+      return fields.whole("durationMs");
+    }
+
+    /** What {@code classify} counted, by label, in order of label. */
+    public Map<String, Long> statistics() {
+      return Reasons.sorted(fields.counts("statistics"));
+    }
+
+    /** Each {@code target} label's best score, {@code ""} for a score with no label. */
+    public Optional<Map<String, Double>> targets() {
+      return fields.object("targets").map(Reasons::scores);
+    }
+
+    public Optional<HowSure> howSure() {
+      return fields
+          .object("howSure")
+          .map(
+              sure ->
+                  new HowSure(sure.whole("passed"), sure.needed("unit"), sure.decimal("bound")));
+    }
+
+    public Optional<Model> model() {
+      return fields.object("model").map(Reasons::model);
+    }
+
+    public Optional<List<Outcome>> outcomes() {
+      return fields
+          .objectsIfThere("outcomes")
+          .map(outcomes -> outcomes.stream().map(Reasons::outcome).toList());
+    }
+  }
+
+  /** {@code property-failed}: on a pinned example, or on an input it found. */
+  record Failed(Stamp fixed, Fields fields, String line) implements Event {
+    @Override
+    public Optional<Stamp> stamp() {
+      return Optional.of(fixed);
+    }
+
+    /** The counterexample's id, {@code c} and 8 hex digits, when it found one (decision 52). */
+    public Optional<String> id() {
+      return fields.text("id");
+    }
+
+    /** Which pinned example failed, counting from 1. */
+    public Optional<Long> example() {
+      return fields.number("example");
+    }
+
+    public Optional<Long> tries() {
+      return fields.number("tries");
+    }
+
+    public Optional<Long> discarded() {
+      return fields.number("discarded");
+    }
+
+    public Optional<Long> shrinkSteps() {
+      return fields.number("shrinkSteps");
+    }
+
+    public Optional<String> seed() {
+      return fields.text("seed");
+    }
+
+    public boolean shrunk() {
+      return fields.flag("shrunk");
+    }
+
+    public boolean flaky() {
+      return fields.flag("flaky");
+    }
+
+    /** The input as the failure printed it: {@code xs = [0, 0]}, or a stateful test's steps. */
+    public String input() {
+      return fields
+          .object("counterexample")
+          .orElseThrow(() -> new IllegalArgumentException("its counterexample isn't an object"))
+          .needed("text");
+    }
+
+    /** The {@code pin it:} line, as source. */
+    public Optional<String> pin() {
+      return fields.text("pin");
+    }
+
+    /** The draws whose values didn't matter. */
+    public List<String> failsForAny() {
+      return fields.strings("failsForAny");
+    }
+
+    /** The {@code rerun:} line. */
+    public Optional<String> rerun() {
+      return fields.text("rerun");
+    }
+
+    /** The check's own message. */
+    public Optional<String> assertion() {
+      return fields.text("assertion");
+    }
+
+    /** Where the check failed, in the test's own source. */
+    public Optional<Manifest.At> location() {
+      return fields
+          .object("location")
+          .map(at -> new Manifest.At(at.needed("path"), at.whole("line")));
+    }
+
+    public Optional<Map<String, Long>> statistics() {
+      return fields.raw("statistics") == null
+          ? Optional.empty()
+          : Optional.of(Reasons.sorted(fields.counts("statistics")));
+    }
+
+    public Optional<Long> durationMs() {
+      return fields.number("durationMs");
+    }
+
+    /** proptastic's report, as the failure printed it after the check's message. */
+    public String rendered() {
+      return fields.needed("rendered");
+    }
+  }
+
+  /** An event of a reason this doesn't know, or the CLI's own {@code run-failed}. */
+  record Other(String reason, String line) implements Event {
+    @Override
+    public Optional<Stamp> stamp() {
+      return Optional.empty();
+    }
+  }
+
+  /** The event's file of the property whose exact id is {@code id}, in proptastic's {@code dir}. */
+  static Path file(Path dir, String id) {
+    return Events.file(dir, id);
+  }
+
+  /** The last event of the property whose exact id is {@code id}; none when it has none. */
+  static Optional<Event> read(Path dir, String id) {
+    var file = file(dir, id);
+    String text;
+    try {
+      text = Files.readString(file, StandardCharsets.UTF_8);
+    } catch (NoSuchFileException e) {
+      return Optional.empty();
+    } catch (IOException e) {
+      throw Failure.unreadable(file, String.valueOf(e.getMessage()));
+    }
+    try {
+      return Optional.of(parse(text));
+    } catch (IllegalArgumentException e) {
+      throw Failure.unreadable(file, String.valueOf(e.getMessage()));
+    }
+  }
+
+  /** Every property's last event in proptastic's {@code dir}, in order of their files' names. */
+  static List<Event> readAll(Path dir) {
+    var events = new ArrayList<Event>();
+    for (var file : Listing.files(dir.resolve(DIR), ".json")) {
+      try {
+        events.add(parse(Files.readString(file, StandardCharsets.UTF_8)));
+      } catch (IOException | IllegalArgumentException e) {
+        throw Failure.unreadable(file, String.valueOf(e.getMessage()));
+      }
+    }
+    return events;
+  }
+
+  /** One event's line; throws {@link IllegalArgumentException} saying what's wrong with it. */
+  static Event parse(String text) {
+    return Reasons.parse(text.strip());
+  }
+}
