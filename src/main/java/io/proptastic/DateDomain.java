@@ -123,6 +123,11 @@ public final class DateDomain extends Domain<LocalDate> {
     return leave(shape, out::contains);
   }
 
+  @Override
+  Domain<LocalDate> without(List<LocalDate> days) {
+    return excluding(days);
+  }
+
   /**
    * Dates but those {@code leaveOut} holds for: {@code .excluding(day -> day.getDayOfMonth() ==
    * 1)}.

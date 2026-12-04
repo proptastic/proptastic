@@ -446,9 +446,7 @@ public final class Proptastic {
     if (copy.isEmpty()) {
       throw new IllegalArgumentException("elements() needs at least one value");
     }
-    return Domain.of(
-        "elements(" + copy.size() + ":" + Integer.toHexString(copy.toString().hashCode()) + ")",
-        source -> copy.get((int) source.even(copy.size() - 1)));
+    return new Elements<>(copy);
   }
 
   /**

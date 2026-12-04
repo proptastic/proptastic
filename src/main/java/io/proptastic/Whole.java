@@ -1,5 +1,10 @@
 package io.proptastic;
 
+import java.util.Collection;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
+
 /**
  * Whole numbers in {@code [min, max]} from one choice: choice 0 is the value nearest 0, then they
  * go outwards, the positive one before the negative: 0, 1, -1, 2, -2… So lowering the choice
@@ -10,6 +15,8 @@ package io.proptastic;
  * about as often as {@code Integer.MIN_VALUE}.
  */
 final class Whole {
+  private final long min;
+  private final long max;
   private final long origin;
   private final long span;
   private final long near;
@@ -18,13 +25,26 @@ final class Whole {
   /** The near end's choice, when it isn't {@code origin}: drawn as often as the far end. */
   private final long[] nearEnd;
 
+  /**
+   * The choices of the numbers {@link #without} left out, in order: a draw's choice skips each, so
+   * none is drawn and a shrink never lands on one.
+   */
+  private final long[] skipped;
+
   /** How often the near end is drawn: as often as any choice is its largest. */
   private static final double NEAR_END = 1.0 / 16;
 
   Whole(long min, long max) {
+    this(min, max, new long[0]);
+  }
+
+  private Whole(long min, long max, long[] skipped) {
     if (min > max) {
       throw new RangeDomain.Empty(min, max);
     }
+    this.min = min;
+    this.max = max;
+    this.skipped = skipped;
     origin = Math.max(min, Math.min(0, max));
     long up = max - origin;
     long down = origin - min;
@@ -33,11 +53,98 @@ final class Whole {
     near = Long.compareUnsigned(up, down) < 0 ? up : down;
     upper = Long.compareUnsigned(up, down) > 0;
     // origin + k is choice 2k - 1 and origin - k is 2k, so the near end is the last of the pairs
-    nearEnd = near == 0 ? new long[0] : new long[] {upper ? 2 * near : 2 * near - 1};
+    // A near end left out passes to the next number in on its side, as the far end does.
+    long nearChoice = upper ? 2 * near : 2 * near - 1;
+    long inward = 0;
+    while (inward < near && isSkipped(nearChoice)) {
+      nearChoice -= 2;
+      inward++;
+    }
+    nearEnd = inward == near ? new long[0] : new long[] {nearChoice - before(nearChoice)};
+  }
+
+  /**
+   * These numbers without {@code numbers}, each left out by its choice, so the rest are drawn in
+   * the same order; one outside the range is no matter. Null if none would be left.
+   */
+  @Nullable Whole without(Collection<Long> numbers) {
+    var choices = new TreeSet<Long>(Long::compareUnsigned);
+    for (long each : skippedNumbers()) {
+      choices.add(choiceOf(each));
+    }
+    for (long number : numbers) {
+      if (number >= min && number <= max) {
+        choices.add(choiceOf(number));
+      }
+    }
+    if (!choices.isEmpty() && Long.compareUnsigned(choices.size() - 1L, span) >= 0) {
+      return null;
+    }
+    return new Whole(min, max, choices.stream().mapToLong(Long::longValue).toArray());
+  }
+
+  /** How a shape shows {@code numbers} left out: {@code .excluding(0, 7)}. */
+  static String shape(Collection<Long> numbers) {
+    return ".excluding("
+        + numbers.stream().sorted().map(String::valueOf).collect(Collectors.joining(", "))
+        + ")";
+  }
+
+  private long[] skippedNumbers() {
+    var numbers = new long[skipped.length];
+    for (int at = 0; at < skipped.length; at++) {
+      numbers[at] = at(skipped[at]);
+    }
+    return numbers;
   }
 
   long draw(Source source) {
-    return at(source.choice(span, nearEnd, NEAR_END));
+    return at(past(source.choice(span - skipped.length, nearEnd, NEAR_END)));
+  }
+
+  /** The choice {@code index} picks once the skipped choices are stepped over. */
+  private long past(long index) {
+    long choice = index;
+    for (long each : skipped) {
+      if (Long.compareUnsigned(each, choice) > 0) {
+        break;
+      }
+      choice++;
+    }
+    return choice;
+  }
+
+  private boolean isSkipped(long choice) {
+    for (long each : skipped) {
+      if (each == choice) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** How many skipped choices are below {@code choice}. */
+  private long before(long choice) {
+    long count = 0;
+    for (long each : skipped) {
+      if (Long.compareUnsigned(each, choice) < 0) {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  /** The choice that draws {@code number}, one in the range: {@link #at}'s inverse. */
+  private long choiceOf(long number) {
+    long above = number - origin;
+    long below = origin - number;
+    if (number >= origin && Long.compareUnsigned(above, near) <= 0) {
+      return above == 0 ? 0 : 2 * above - 1;
+    }
+    if (number < origin && Long.compareUnsigned(below, near) <= 0) {
+      return 2 * below;
+    }
+    return 2 * near + ((number > origin ? above : below) - near);
   }
 
   /**
@@ -46,7 +153,7 @@ final class Whole {
    * leaning to the origin would crowd the draws around it.
    */
   long evenly(Source source) {
-    return at(source.even(span));
+    return at(past(source.even(span - skipped.length)));
   }
 
   private long at(long choice) {

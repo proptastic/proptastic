@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
@@ -87,8 +88,41 @@ public abstract class Domain<T> {
    */
   public final Domain<T> filter(Predicate<? super T> keep) {
     Objects.requireNonNull(keep);
+    return kept("filter(" + shape() + ")", "a filter", keep);
+  }
+
+  /**
+   * This domain without {@code values}, each told apart by {@code equals}: {@code
+   * integers().excluding(0)}, {@code elements("buy", "sell", "hold").excluding("hold")}. A value
+   * the domain can't draw is no matter. Whole numbers, {@code elements(…)} and dates step over the
+   * values by their index, so none is ever drawn and a shrink never lands on one; any other domain
+   * rejects one as {@link #filter} does, and the discard health check counts it (decision 92). Say
+   * a domain's bounds first: what this returns is a plain domain.
+   */
+  @SafeVarargs
+  public final Domain<T> excluding(T... values) {
+    // Read one by one, as Proptastic.elements(T...) does.
+    List<T> each = new ArrayList<>(values.length);
+    for (T value : values) {
+      each.add(Objects.requireNonNull(value));
+    }
+    return without(List.copyOf(each));
+  }
+
+  /**
+   * This domain without {@code values}: here, each one drawn rejected as a filter rejects it. A
+   * domain that draws by index overrides it to step over them instead.
+   */
+  Domain<T> without(List<T> values) {
+    var out = Set.copyOf(values);
+    var shape = "excluding(" + out.size() + ":" + Integer.toHexString(out.hashCode()) + ")";
+    return kept(shape() + "." + shape, ".excluding(…)", value -> !out.contains(value));
+  }
+
+  /** The values that pass {@code keep}, a try discarded after 100 that don't, {@code by} saying. */
+  private Domain<T> kept(String shape, String by, Predicate<? super T> keep) {
     return of(
-        "filter(" + shape() + ")",
+        shape,
         source -> {
           for (int i = 0; i < Source.FILTER_ATTEMPTS; i++) {
             T value = drawFrom(source);
@@ -99,7 +133,7 @@ public abstract class Domain<T> {
             }
           }
           throw new Source.Rejected(
-              "a filter", "a filter rejected " + Source.FILTER_ATTEMPTS + " values in a row");
+              by, by + " rejected " + Source.FILTER_ATTEMPTS + " values in a row");
         });
   }
 

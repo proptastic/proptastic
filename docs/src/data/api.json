@@ -442,6 +442,16 @@
             },
             {
               "kind": "method",
+              "name": "excluding",
+              "anchor": "excluding",
+              "signature": "Domain<T> excluding(T... values)",
+              "doc": "This domain without `values`, each told apart by `equals`: `integers().excluding(0)`, `elements(\"buy\", \"sell\", \"hold\").excluding(\"hold\")`. A value\n the domain can't draw is no matter. Whole numbers, `elements(…)` and dates step over the\n values by their index, so none is ever drawn and a shrink never lands on one; any other domain\n rejects one as [`filter`](#filter) does, and the discard health check counts it (decision 92). Say\n a domain's bounds first: what this returns is a plain domain.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
               "name": "flatMap",
               "anchor": "flatmap",
               "signature": "<R> Domain<R> flatMap(Function<? super T, ? extends Domain<? extends R>> f)",
