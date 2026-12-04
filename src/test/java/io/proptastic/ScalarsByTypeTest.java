@@ -100,8 +100,9 @@ class ScalarsByTypeTest {
                         }));
     assertThat(failure.getMessage())
         .contains(
-            "packet = new Packet(0, 0, 'a', 0.0, 0, [])",
-            ".example(new Packet((byte) 0, (short) 0, 'a', 0.0f, new BigInteger(\"0\"), new byte[] {}))");
+            "packet = new Packet(0, 0, 'a', 0.0, 0, HexFormat.of().parseHex(\"\"))",
+            "  pin it:\n    .example(\n        new Packet((byte) 0, (short) 0, 'a', 0.0f, new"
+                + " BigInteger(\"0\"), HexFormat.of().parseHex(\"\")))");
   }
 
   @Test

@@ -61,7 +61,10 @@ class BytesTest {
         assertThrows(
             PropertyFailure.class,
             () -> forAll(bytes()).check(data -> assertThat(data.length).isLessThan(3)));
-    assertThat(failure.getMessage()).contains("data = [0, 0, 0]", ".example(new byte[] {0, 0, 0})");
+    assertThat(failure.getMessage())
+        .contains(
+            "data = HexFormat.of().parseHex(\"000000\")",
+            ".example(HexFormat.of().parseHex(\"000000\"))");
   }
 
   @Test

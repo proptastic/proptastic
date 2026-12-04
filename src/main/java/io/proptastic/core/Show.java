@@ -163,7 +163,8 @@ public final class Show {
     if (value instanceof ThreadSteps || value instanceof Step) {
       return shownStep(value);
     }
-    if (value instanceof List<?> || value instanceof Set<?> || value.getClass().isArray()) {
+    // a byte string reads as its hex, which plain(…) gives it (decision 93)
+    if (value instanceof List<?> || value instanceof Set<?> || isArrayButBytes(value)) {
       return new Call("[", items(value).stream().map(this::shown).toList(), "]");
     }
     if (value instanceof Map<?, ?> map) {
@@ -183,6 +184,10 @@ public final class Show {
     return new Text(plain(value));
   }
 
+  private static boolean isArrayButBytes(Object value) {
+    return value.getClass().isArray() && !(value instanceof byte[]);
+  }
+
   /** A list's or a set's items, or a primitive array's elements, boxed. */
   private static Collection<?> items(Object value) {
     return value instanceof Collection<?> items ? items : Scalars.elements(value);
@@ -191,6 +196,7 @@ public final class Show {
   /** A scalar as people read it: a number as written, a date in ISO 8601, else as source. */
   private String plain(Object value) {
     return plainNumber(value)
+        .or(() -> Scalars.hex(value))
         .or(() -> TimeSource.plain(value))
         .or(() -> scalar(value))
         .orElseGet(() -> String.valueOf(value));
