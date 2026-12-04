@@ -59,17 +59,22 @@ final class SerialDomain extends Domain<Double> {
     return shape;
   }
 
+  /**
+   * The value first, then whether to put an edge in its place: so an edge's choices are the value's
+   * and more, never fewer, and a counterexample shrinks to the anchor's serial, not to the edge a
+   * shorter path reached first.
+   */
   @Override
   Double drawFrom(Source source) {
+    var value = values.drawFrom(source);
     int edges = serials.size() + (times ? TIMES.size() : 0);
     if (edges > 0 && source.edge(SHARE)) {
       var pick = (int) source.even(edges - 1L);
       if (pick < serials.size()) {
         return serials.get(pick);
       }
-      var day = values.drawFrom(source).toLocalDate();
-      return Serials.of(day.atTime(TIMES.get(pick - serials.size())), system);
+      return Serials.of(value.toLocalDate().atTime(TIMES.get(pick - serials.size())), system);
     }
-    return Serials.of(values.drawFrom(source), system);
+    return Serials.of(value, system);
   }
 }

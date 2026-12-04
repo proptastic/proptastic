@@ -508,16 +508,16 @@
     "shrinks" : "`00000000-0000-4000-8000-000000000000`",
     "measured" : [ {
       "label" : "version 4",
-      "value" : "39.9%"
+      "value" : "39.7%"
     }, {
       "label" : "version 7",
-      "value" : "39.9%"
+      "value" : "40.4%"
     }, {
       "label" : "the nil UUID",
-      "value" : "10.2%"
+      "value" : "9.8%"
     }, {
       "label" : "the max UUID",
-      "value" : "10.0%"
+      "value" : "10.1%"
     } ]
   }, {
     "code" : "dates().inSerials(Serial.EXCEL_1900)",
@@ -528,13 +528,13 @@
       "value" : "0.5%"
     }, {
       "label" : "the fictitious 60, 29 February 1900",
-      "value" : "0.5%"
+      "value" : "0.6%"
     }, {
       "label" : "another before 61, 1 March 1900",
-      "value" : "2.0%"
+      "value" : "2.1%"
     }, {
       "label" : "61 or later",
-      "value" : "97.0%"
+      "value" : "96.8%"
     } ]
   } ]
 }

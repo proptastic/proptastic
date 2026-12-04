@@ -1,6 +1,6 @@
 expected: <60.0> but was: <61.0>
 
-[1manImportedCellExportsAsItWas[0m [1;31mfailed[0m after 403 tries (seed [36m0x5eed[0m)
+[1manImportedCellExportsAsItWas[0m [1;31mfailed[0m after 56 tries (seed [36m0x5eed[0m)
   [2mshrunk counterexample:[0m [1mserial = 60.0[0m
                  [2mpin it:[0m [36m.example(60.0)[0m
                   [2mrerun:[0m [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DatesTest.anImportedCellExportsAsItWas'[0m
