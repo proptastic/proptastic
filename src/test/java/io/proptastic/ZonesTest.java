@@ -73,11 +73,22 @@ class ZonesTest {
     assertThat(failure(zones(), zone -> true).getMessage()).contains("value = UTC");
   }
 
+  /**
+   * About one try in five is an edge, a second, an hour or a day from a transition. Over 20 seeds,
+   * 1,000 tries had 166 or more within a day of one, so 120 holds whatever the run's stream.
+   */
   @Test
   void aZonesTransitionsAreEdges() {
     var zoned = dateTimes().inZones(elements(LONDON));
-    var near = drawn(zoned, 1_000).stream().filter(ZonesTest::nearATransition).count();
-    assertThat(near).isGreaterThan(100);
+    var near = drawn(zoned, 1_000).stream().filter(ZonesTest::withinADayOfATransition).count();
+    assertThat(near).isGreaterThan(120);
+  }
+
+  /** Whether {@code time} is within a day of one of its zone's transitions. */
+  private static boolean withinADayOfATransition(ZonedDateTime time) {
+    var at = time.toInstant();
+    var next = time.getZone().getRules().nextTransition(at.minus(Duration.ofDays(1)));
+    return next != null && !next.getInstant().isAfter(at.plus(Duration.ofDays(1)));
   }
 
   @Test

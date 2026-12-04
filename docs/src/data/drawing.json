@@ -341,7 +341,7 @@
       "value" : "13.1%"
     }, {
       "label" : "not a whole hour from UTC",
-      "value" : "20.8%"
+      "value" : "20.6%"
     } ]
   }, {
     "code" : "dateTimes().inZones(zones())",
@@ -350,10 +350,10 @@
     "provisional" : [ "inZones" ],
     "measured" : [ {
       "label" : "within a day of a transition",
-      "value" : "14.7%"
+      "value" : "15.1%"
     }, {
       "label" : "the later offset of a repeated hour",
-      "value" : "1.5%"
+      "value" : "1.4%"
     } ]
   }, {
     "code" : "any(short.class)",
