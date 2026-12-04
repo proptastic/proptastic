@@ -41,6 +41,9 @@ class SettingsPageTest {
               + "|-D(?<flag>proptastic\\.[a-z.]*[a-z])"
               + "|systemProperty\\(\"(?<property>proptastic\\.[a-z.]*[a-z])\"");
 
+  /** An option as the contract names it, {@code "--no-shrink"}. */
+  private static final Pattern OPTION = Pattern.compile("\"--(?<option>[a-z][a-z-]*)\"");
+
   private static final Pattern GROUP = Pattern.compile("<SettingsGroup group=\"(?<group>\\w+)\"");
 
   /** The table, as the page reads it. */
@@ -125,6 +128,7 @@ class SettingsPageTest {
             .flatMap(setting -> Stream.of(setting.property(), setting.env()))
             .collect(Collectors.toCollection(HashSet::new));
     known.addAll(installers());
+    known.addAll(options());
     var pages = pages();
     assertTrue(!pages.isEmpty(), "no pages");
     for (var page : pages) {
@@ -138,6 +142,30 @@ class SettingsPageTest {
         assertTrue(known.contains(name), page.getFileName() + " names " + name + ": no setting");
       }
     }
+  }
+
+  /**
+   * The build plugins' options, each a {@code -Dproptastic.<name>} on Maven (decision 102): the
+   * contract's options, and the words a command takes, {@code property}, {@code outcome} and {@code
+   * id}, each named in camel case, {@code noShrink}. A page may name them beside the settings.
+   */
+  private static Set<String> options() throws IOException {
+    var contract = Files.readString(setting("docs.root").resolve("contract/v1.json"));
+    var options =
+        new HashSet<String>(List.of("proptastic.property", "proptastic.outcome", "proptastic.id"));
+    var named = OPTION.matcher(contract);
+    while (named.find()) {
+      var camel = new StringBuilder();
+      var words = named.group("option").split("-", -1);
+      camel.append(words[0]);
+      for (int index = 1; index < words.length; index++) {
+        camel
+            .append(Character.toUpperCase(words[index].charAt(0)))
+            .append(words[index].substring(1));
+      }
+      options.add("proptastic." + camel);
+    }
+    return options;
   }
 
   /** The variables the command's installers read, {@code PROPTASTIC_HOME} and the rest. */

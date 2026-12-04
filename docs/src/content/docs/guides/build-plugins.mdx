@@ -1,0 +1,211 @@
+---
+title: Build plugins
+description: Run proptastic's five commands from your Gradle or Maven build, with no native command to install, each command it offers written as your build takes it.
+---
+
+import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
+import { release } from '../../../components/versions';
+
+export const gradle = `plugins {
+    java
+    id("io.proptastic") version "${release}"
+}
+
+proptastic {
+    tries = "200"
+}`;
+
+export const maven = `<plugin>
+  <groupId>io.proptastic</groupId>
+  <artifactId>proptastic-maven-plugin</artifactId>
+  <version>${release}</version>
+  <extensions>true</extensions>
+  <configuration>
+    <tries>200</tries>
+  </configuration>
+</plugin>`;
+
+Your build runs your properties without anything else, but the jobs around them, making a setting
+reach the tests, searching for longer, keeping a counterexample, need the `proptastic` command,
+which is one more thing to install on every machine and CI image. A Java project can skip it: the
+Gradle plugin and the Maven plugin run the same five commands from the build itself, `run`,
+`fuzz`, `explain`, `example` and `corpus`, and print what the command prints, with every command
+they offer written as your build takes it. The command stays the way in for the other editions.
+
+Every output on this page was captured from a real run of the plugin, on a project of two
+properties (Gradle) and on the repository's Maven sample.
+
+## Add the plugin
+
+<Tabs syncKey="build">
+<TabItem label="Gradle">
+
+<Code code={gradle} lang="kotlin" title="build.gradle.kts" />
+
+The tasks are `proptasticRun`, `proptasticFuzz`, `proptasticExplain`, `proptasticExample` and
+`proptasticCorpus`, in the group `proptastic`. The `proptastic { }` block takes each
+[setting](/reference/settings/) by its name in camel case without `PROPTASTIC_`: `seed`, `tries`,
+`corpusRecord`. The plugin sets each on every test task as its variable, so `./gradlew test` runs
+with them too, and a changed setting runs the tests again.
+
+</TabItem>
+<TabItem label="Maven">
+
+<Code code={maven} lang="xml" title="pom.xml" />
+
+The goals are `proptastic:run`, `proptastic:fuzz`, `proptastic:explain`, `proptastic:example` and
+`proptastic:corpus`. `<extensions>true</extensions>` makes the plugin a build extension: it sets
+each setting in its `<configuration>`, named as Gradle's, on Surefire and Failsafe, so `./mvnw
+test` runs with them too; and a goal runs the phase it needs first, so `./mvnw proptastic:run`
+compiles and runs the tests it answers of.
+
+</TabItem>
+</Tabs>
+
+## Options
+
+Each of the command's options is a property, named in camel case: `--only=X` is
+`-Pproptastic.only=X` on Gradle and `-Dproptastic.only=X` on Maven, `--no-shrink` is
+`-Pproptastic.noShrink`. The words a command takes are properties too: `explain`'s property and
+outcome are `proptastic.property` and `proptastic.outcome`, and `example`'s id is `proptastic.id`.
+A property beats the build file, as an option beats a setting. A repeated option takes its values
+a comma apart: `-Pproptastic.only=sortKeepsSize,sortIsOrdered`.
+
+## Running the properties
+
+The first run runs every test and registers the properties; later runs run only those, through
+the build's own test tasks, forced to run, and a failure is said once, in the summary.
+
+<Tabs syncKey="build">
+<TabItem label="Gradle">
+
+```sh
+./gradlew proptasticRun -Pproptastic.seed=0x5eed
+```
+
+```text
+ Failed ────────────────────────────────────────────────────────────────
+
+  ✗ SortTest#sortKeepsSize  counterexample ca87c5637
+    expected: <2> but was: <1>
+
+    sortKeepsSize failed after 1 try (seed 0x5eed)
+      shrunk counterexample: xs = [0, 0]
+                     pin it: .example(List.of(0, 0))
+                      rerun: ./gradlew proptasticRun -Pproptastic.only='com.example.SortTest#sortKeepsSize()' -Pproptastic.seed=0x5eed
+
+ Next: ./gradlew proptasticRun -Pproptastic.only='com.example.SortTest#sortKeepsSize()' -Pproptastic.seed=0x5eed
+
+ Properties  ✓ 1 passed · ✗ 1 failed (2)
+        Ran  ./gradlew proptasticRun -Pproptastic.seed=0x5eed
+    Reports  build/proptastic/report/report.json · build/proptastic/report/index.html
+
+registered 2 properties; later runs run only those
+```
+
+</TabItem>
+<TabItem label="Maven">
+
+```sh
+./mvnw proptastic:run -Dproptastic.seed=0x5eed
+```
+
+```text
+ Failed ────────────────────────────────────────────────────────────────
+
+  ✗ SurefireProperties#aFailurePrintsMavensRerunLine  counterexample ca1714346
+    expected: <2> but was: <1>
+
+    aFailurePrintsMavensRerunLine failed after 2 tries (seed 0x5eed)
+      shrunk counterexample: xs = [0, 0]
+                     pin it: .example(List.of(0, 0))
+                      rerun: ./mvnw proptastic:run -Dproptastic.only='com.example.SurefireProperties#aFailurePrintsMavensRerunLine()' -Dproptastic.seed=0x5eed
+
+ Next: ./mvnw proptastic:run -Dproptastic.only='com.example.SurefireProperties#aFailurePrintsMavensRerunLine()' -Dproptastic.seed=0x5eed
+
+ Properties  ✓ 4 passed · ✗ 1 failed (5)
+        Ran  ./mvnw proptastic:run -Dproptastic.seed=0x5eed
+    Reports  target/proptastic/report/report.json · target/proptastic/report/index.html
+
+registered 5 properties; later runs run only those
+```
+
+</TabItem>
+</Tabs>
+
+The `rerun:` line is the plugin's own: it sets `PROPTASTIC_COMMANDS` on the tests, so the library
+writes it the build's way. In a module, the line names it: `./gradlew :core:proptasticRun` or
+`./mvnw -pl core proptastic:run`. Choosing properties by name runs only theirs:
+
+```sh
+./gradlew proptasticRun -Pproptastic.only=sortIsOrdered
+```
+
+```text
+ Properties  ✓ 1 passed (1)
+        Ran  ./gradlew proptasticRun -Pproptastic.only=sortIsOrdered
+    Reports  build/proptastic/report/report.json · build/proptastic/report/index.html
+```
+
+## The other commands
+
+Each prints what the command prints, as its guide shows it, and offers the next command the
+build's way. `explain` reads the last run and runs no test unless a property has none:
+
+```sh
+./mvnw proptastic:explain
+```
+
+```text
+ ✓ CounterProperties#aCounterOfAdditionsNeverGoesBelowZero  passed 100 tries · com/example/CounterProperties.java:27
+ ✓ ListsProperties#reversesTwice                            passed 100 tries · com/example/ListsProperties.java:14
+ ✓ ListsProperties#sortsAsTheJdkDoes                        passed 100 tries · com/example/ListsProperties.java:20
+ ✗ SurefireProperties#aFailurePrintsMavensRerunLine         failed · counterexample ca1714346 · com/example/SurefireProperties.java:22
+ ✓ SurefireProperties#eventsGoUnderTarget                   passed 5 tries · com/example/SurefireProperties.java:37
+
+ Next: ./mvnw proptastic:explain -Dproptastic.property='CounterProperties#aCounterOfAdditionsNeverGoesBelowZero'
+```
+
+`example` lists what's waiting, and pins one before the build compiles the tests, then replays
+the property's examples alone ([Keeping a counterexample](/guides/keeping-an-example/)):
+
+```sh
+./gradlew proptasticExample
+```
+
+```text
+ Counterexamples ───────────────────────────────────────────────────────
+
+  ca87c5637  SortTest#sortKeepsSize  xs = [0, 0]
+             pin it: .example(List.of(0, 0))
+
+ Next: ./gradlew proptasticExample -Pproptastic.id=ca87c5637 · or propose: ./gradlew proptasticExample -Pproptastic.id=ca87c5637 -Pproptastic.propose -Pproptastic.reason="<why>"
+```
+
+`fuzz` searches as [Searching longer](/guides/searching-longer/) says, and `corpus` keeps the
+inputs as [Keeping the corpus](/guides/corpus/) says. `.proptastic/fuzz/` is Gradle's fuzz task's
+output, and the corpus and the settings are each test task's inputs, so a change to one runs the
+tests again.
+
+## Where the plugins differ from the command
+
+The plugins are held to the same contract as the command, and print the same thing for the same
+files. Where the command decides by the terminal, or the build tool decides, they differ:
+
+- **The format is decided once.** `concise` unless the `format` option says otherwise, or `agent`
+  under `PROPTASTIC_AGENT`; colour only with `color=always` or `FORCE_COLOR`.
+- **A fuzz run below JDK 24 is one round a build.** The worker that searches coverage-guided needs
+  the agent, which needs JDK 24 or later on the test task (Gradle) or Maven's own JDK (Maven). Below
+  it, the test task runs the properties once, as long as `for` says, or a minute, and the first
+  line says why the search isn't coverage-guided. The command runs round after round instead.
+- **A search says how it goes in lines, not a bar.** A build's log isn't a terminal, so the plugin
+  writes a heartbeat line where the command draws its progress bar.
+- **A cancelled build says what it stopped where the build tool shows it.** On Gradle, Ctrl-C ends
+  the terminal's client at once, so the stopped message reaches the daemon's log and the IDE's
+  run, not that terminal. On Maven, it's printed as Maven stops.
+- **A pin that doesn't compile is taken out after the build's own failure.** The build fails
+  compiling the tests before the plugin can answer; the plugin then takes the line out again and
+  says so below the compiler's errors, and the build's exit is the build tool's.
+- **Maven fetches a JUnit Platform Launcher for the fuzz worker** when the project names none, of
+  the version of its JUnit Platform engine: Surefire brings its own, so a Maven project seldom
+  does.

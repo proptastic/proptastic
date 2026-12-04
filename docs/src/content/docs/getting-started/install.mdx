@@ -6,9 +6,9 @@ description: Add proptastic to a Gradle or Maven build, and install the command 
 import { Aside, Code, Tabs, TabItem } from '@astrojs/starlight/components';
 import { release } from '../../../components/versions';
 
-proptastic is a library your tests call, so adding it is one test dependency. There's no plugin and
-no runner of its own to set up: your test framework runs the properties, and your build tool
-reports their failures as it reports any other.
+proptastic is a library your tests call, so adding it is one test dependency. There's no runner of
+its own to set up: your test framework runs the properties, and your build tool reports their
+failures as it reports any other.
 
 ## What you need
 
@@ -139,9 +139,44 @@ class's property, are in a jar of their own, which `just install` installs too:
 
 It brings the library with it, and Kotlin's standard library, which a Kotlin project has already.
 
+## The build plugins
+
+Your build runs your properties without anything else. The jobs around them, making a setting
+reach the tests, searching for longer, keeping a counterexample once you say so, are proptastic's
+commands, and a Java project runs them from its own build, with nothing else to install: the
+Gradle plugin `io.proptastic` and the Maven plugin `io.proptastic:proptastic-maven-plugin`, at the
+library's version. [Build plugins](/guides/build-plugins/) shows both, and how each command is
+spelled there.
+
+<Tabs syncKey="build">
+<TabItem label="Gradle">
+
+<Code code={`plugins {
+    java
+    id("io.proptastic") version "${release}"
+}`} lang="kotlin" title="build.gradle.kts" />
+
+Then `./gradlew proptasticRun` runs the properties and summarises them.
+
+</TabItem>
+<TabItem label="Maven">
+
+<Code code={`<plugin>
+  <groupId>io.proptastic</groupId>
+  <artifactId>proptastic-maven-plugin</artifactId>
+  <version>${release}</version>
+  <extensions>true</extensions>
+</plugin>`} lang="xml" title="pom.xml" />
+
+Then `./mvnw proptastic:run` runs the properties and summarises them.
+
+</TabItem>
+</Tabs>
+
 ## The command
 
-Your build runs your properties without anything else. The `proptastic` command runs them through
+For a build that isn't Java's, or to run the commands outside a build, there's the `proptastic`
+command. Your build runs your properties without anything else. The `proptastic` command runs them through
 that same build and does the jobs around them: making a setting reach the tests, searching for
 longer, and keeping a counterexample once you say so ([proptastic run](/reference/run/)). It
 needs nothing installed beside it: the build fetches the library, at the version your project

@@ -130,7 +130,12 @@ export default defineConfig({
             {
               label: 'The command line',
               collapsed: true,
-              items: ['guides/keeping-an-example', 'guides/searching-longer', 'guides/corpus'],
+              items: [
+                'guides/build-plugins',
+                'guides/keeping-an-example',
+                'guides/searching-longer',
+                'guides/corpus',
+              ],
             },
             {
               label: 'CI',
