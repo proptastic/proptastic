@@ -33,7 +33,10 @@ In the classes of the packages named, a switch point:
   which a thread waits for while another holds it;
 - **around each wait and signal,** `wait`/`notify` and conditions: a wait lets its lock go until
   signalled, and a timed one wakes when no thread could run;
-- **before each other call into `java.util.concurrent`.**
+- **before each other call into `java.util.concurrent`,** a `StampedLock`'s and `LockSupport`'s
+  among them;
+- **before each `VarHandle` access and fence,** `getVolatile`, `setRelease`, `compareAndSet`,
+  `getAndAdd`, `fullFence` and the rest, as the JDK makes the read or write where no point can go.
 
 It rewrites the packages named and no others, so name your own code's: the JDK's own classes and
 proptastic's are never meant to be rewritten. A preemption names its point,
@@ -70,3 +73,16 @@ as it was written.
   waits a lot runs slower on a schedule.
 - **Only the packages you name.** A race inside a library you didn't name happens between its
   points, not at them.
+- **No points where the JDK does the work.** A field read or written through a method handle
+  (`findGetter`, `findSetter`, `unreflectGetter` and the like), by reflection (`Field.get`,
+  `Field.set`) or through `Unsafe` has no point at the access. A method handle to a method of your
+  own needs none: `invoke` and `invokeExact` run that method, with its points.
+- **No points in hidden classes.** A class defined at run time with `Lookup.defineHiddenClass` is
+  never offered to the agent, so it runs as written.
+- **It says what it can tell.** When the rewritten code defines a hidden class, makes a field
+  handle or reaches a field by reflection, the next pass says so once, after its claim:
+  `! Minted.mint defines a hidden class, which the agent can't rewrite: a race there can be
+  missed`. `Unsafe`, and a hidden class a library you didn't name defines, it can't tell.
+- **A lock it doesn't schedule is real.** A `StampedLock`, `LockSupport.park` or a blocking queue
+  gets a point before its calls, but blocks for real: a thread that waits on one while another
+  holds it doesn't come back to a point, and after ten seconds the run fails, saying where.

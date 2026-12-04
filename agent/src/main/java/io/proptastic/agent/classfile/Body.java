@@ -24,7 +24,10 @@ import org.jspecify.annotations.Nullable;
  * scope's classes, bar this class's final ones, and none in a constructor, where no other thread
  * sees the object yet; each monitor told to proptastic before it's entered or left, naming the
  * field that holds it through the method's owner; a lock's, a condition's and a monitor's calls
- * sent to proptastic; and a point before each other call into {@code java.util.concurrent}.
+ * sent to proptastic; a point before each other call into {@code java.util.concurrent}, and before
+ * each VarHandle access and fence; and before a call that does what no point can be put inside, a
+ * hidden class defined, a field handle made, a field reached by reflection, a note for the pass to
+ * say.
  */
 final class Body implements CodeTransform {
   private static final MethodTypeDesc WHERE =
@@ -38,15 +41,21 @@ final class Body implements CodeTransform {
   record Context(Scope scope, Set<String> finals) {}
 
   /**
-   * What it knows of this method: its class, and whether it's static, synchronized or a
+   * What it knows of this method: its class, its name, and whether it's static, synchronized or a
    * constructor.
    */
-  record Shape(ClassDesc owner, boolean isStatic, boolean synchronizedMethod, boolean constructor) {
+  record Shape(
+      ClassDesc owner,
+      String method,
+      boolean isStatic,
+      boolean synchronizedMethod,
+      boolean constructor) {
     static Shape of(ClassModel type, MethodModel method) {
       int flags = method.flags().flagsMask();
       var name = method.methodName().stringValue();
       return new Shape(
           type.thisClass().asSymbol(),
+          name,
           (flags & ClassFile.ACC_STATIC) != 0,
           (flags & ClassFile.ACC_SYNCHRONIZED) != 0,
           name.equals("<init>") || name.equals("<clinit>"));
@@ -92,6 +101,7 @@ final class Body implements CodeTransform {
             builder,
             "calls " + simple(call.owner().asInternalName()) + "." + call.name().stringValue());
       }
+      Calls.unswitched(call).ifPresent(what -> unswitched(builder, what));
     }
     builder.with(element);
   }
@@ -157,6 +167,12 @@ final class Body implements CodeTransform {
     } else {
       builder.aload(0);
     }
+  }
+
+  /** Before a call no point can be put inside: {@code Minted.mint defines a hidden class}. */
+  private void unswitched(CodeBuilder builder, String what) {
+    builder.ldc(simple(shape.owner().displayName()) + "." + shape.method() + " " + what);
+    builder.invokestatic(Calls.POINTS, "unswitched", WHERE);
   }
 
   private static void point(CodeBuilder builder, String where) {

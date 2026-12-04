@@ -303,6 +303,49 @@ class PointsTest {
         .contains("! a step passed 100 switch points in its own code");
   }
 
+  /** A field read as the agent rewrites one by reflection: noted, not a point. */
+  static final class Reflected {
+    private int count;
+
+    synchronized void read() {
+      Points.unswitched("Reflected.read reads or writes a field by reflection, Field.getInt");
+      count = count + 0;
+    }
+
+    @Override
+    public synchronized String toString() {
+      return "count " + count;
+    }
+  }
+
+  /**
+   * A call no point can be put inside is said by the next pass, once (decision 65): the pass claims
+   * no more than it searched.
+   */
+  @Test
+  void aPassSaysOnceWhatTheCodeDidThatNoPointCanBePutInside() {
+    var reading =
+        forAll(steps(Reflected::new).step("read", Reflected::read)).threads(2).tries(3).seed(1);
+    var first = printed(reading::check);
+    assertThat(first)
+        .contains(
+            "\n! Reflected.read reads or writes a field by reflection, Field.getInt:"
+                + " a race there can be missed");
+    assertThat(printed(reading::check)).doesNotContain("Field.getInt");
+  }
+
+  private static String printed(Runnable run) {
+    var printed = new java.io.ByteArrayOutputStream();
+    var before = System.out;
+    System.setOut(new java.io.PrintStream(printed, true, java.nio.charset.StandardCharsets.UTF_8));
+    try {
+      run.run();
+    } finally {
+      System.setOut(before);
+    }
+    return printed.toString(java.nio.charset.StandardCharsets.UTF_8);
+  }
+
   @Test
   void aRaceWithinTheBudgetIsStillFound() {
     assertThrows(

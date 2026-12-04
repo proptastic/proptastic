@@ -4,8 +4,12 @@ import java.lang.classfile.instruction.InvokeInstruction;
 import java.lang.constant.ClassDesc;
 import java.lang.constant.ConstantDescs;
 import java.lang.constant.MethodTypeDesc;
+import java.lang.invoke.VarHandle;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * The calls the rewriter sends to {@code io.proptastic.Points} in place of the code's own: a lock's
@@ -60,6 +64,51 @@ final class Calls {
           entry("notify()V", "notifyOn", MethodTypeDesc.of(VOID, OBJECT)),
           entry("notifyAll()V", "notifyAllOn", MethodTypeDesc.of(VOID, OBJECT)));
 
+  /**
+   * A VarHandle's access modes, by method name: each reads or writes a variable, the JDK's code
+   * doing it where the rewriter can't put a point, so the point goes before the call.
+   */
+  private static final Set<String> ACCESS_MODES =
+      Arrays.stream(VarHandle.AccessMode.values())
+          .map(VarHandle.AccessMode::methodName)
+          .collect(Collectors.toUnmodifiableSet());
+
+  /** A VarHandle's fences, static: an order around the accesses each side of it. */
+  private static final Set<String> FENCES =
+      Set.of("fullFence", "acquireFence", "releaseFence", "loadLoadFence", "storeStoreFence");
+
+  /** The lookup's calls that make a field handle, whose reads and writes the JDK makes. */
+  private static final Set<String> FIELD_HANDLES =
+      Set.of(
+          "findGetter",
+          "findSetter",
+          "findStaticGetter",
+          "findStaticSetter",
+          "unreflectGetter",
+          "unreflectSetter");
+
+  /** A reflected field's reads and writes. */
+  private static final Set<String> REFLECTED =
+      Set.of(
+          "get",
+          "getBoolean",
+          "getByte",
+          "getChar",
+          "getShort",
+          "getInt",
+          "getLong",
+          "getFloat",
+          "getDouble",
+          "set",
+          "setBoolean",
+          "setByte",
+          "setChar",
+          "setShort",
+          "setInt",
+          "setLong",
+          "setFloat",
+          "setDouble");
+
   /** A Points method: its name and type. */
   record Redirect(String name, MethodTypeDesc type) {}
 
@@ -77,12 +126,40 @@ final class Calls {
   }
 
   /**
-   * Whether {@code call} goes into {@code java.util.concurrent}, bar its locks and constructors.
+   * Whether a point goes before {@code call}: a call into {@code java.util.concurrent} bar its
+   * constructors, a lock's that isn't sent to proptastic among them, such as a {@code
+   * StampedLock}'s or {@code LockSupport}'s; and a VarHandle's access or fence.
    */
   static boolean concurrent(InvokeInstruction call) {
     var owner = call.owner().asInternalName();
-    return owner.startsWith("java/util/concurrent/")
-        && !owner.startsWith("java/util/concurrent/locks/")
-        && !call.name().stringValue().equals("<init>");
+    var name = call.name().stringValue();
+    if (owner.equals("java/lang/invoke/VarHandle")) {
+      return ACCESS_MODES.contains(name) || FENCES.contains(name);
+    }
+    return owner.startsWith("java/util/concurrent/") && !name.equals("<init>");
+  }
+
+  /**
+   * What {@code call} does that no point can be put inside, if it does: it defines a hidden class,
+   * makes a field handle, or reads or writes a field by reflection. Said with the pass, as a race
+   * there can be missed.
+   */
+  static Optional<String> unswitched(InvokeInstruction call) {
+    var owner = call.owner().asInternalName();
+    var name = call.name().stringValue();
+    if (owner.equals("java/lang/invoke/MethodHandles$Lookup")) {
+      if (name.startsWith("defineHiddenClass")) {
+        return Optional.of("defines a hidden class, which the agent can't rewrite");
+      }
+      if (FIELD_HANDLES.contains(name)) {
+        return Optional.of(
+            "makes a field handle, Lookup." + name + ", whose reads and writes have no point");
+      }
+    }
+    if (owner.equals("java/lang/reflect/Field") && REFLECTED.contains(name)) {
+      return Optional.of(
+          "reads or writes a field by reflection, Field." + name + ", with no point");
+    }
+    return Optional.empty();
   }
 }

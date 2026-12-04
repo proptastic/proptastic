@@ -1,8 +1,14 @@
 package io.proptastic;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
+import java.util.Queue;
+import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.Lock;
@@ -19,7 +25,34 @@ public final class Points {
   private static final Map<Condition, Lock> CONDITIONS =
       Collections.synchronizedMap(new WeakHashMap<>());
 
+  /** Each call no point can be put inside that rewritten code has made, as it was first noted. */
+  private static final Set<String> NOTED = ConcurrentHashMap.newKeySet();
+
+  /** Those not yet said by a pass. */
+  private static final Queue<String> UNSAID = new ConcurrentLinkedQueue<>();
+
   private Points() {}
+
+  /**
+   * Before a call that does what no point can be put inside, {@code where}: {@code Minted.mint
+   * defines a hidden class, which the agent can't rewrite}. The next pass of steps on threads says
+   * it, once, as a race there can be missed.
+   */
+  public static void unswitched(String where) {
+    if (NOTED.add(where)) {
+      UNSAID.add(where);
+    }
+  }
+
+  /** The calls noted since a pass last said them, in order, each said once. */
+  static List<String> unsaid() {
+    var said = new ArrayList<String>();
+    for (var where = UNSAID.poll(); where != null; where = UNSAID.poll()) {
+      said.add(where);
+    }
+    Collections.sort(said);
+    return said;
+  }
 
   /** A point before {@code where}: a field read or write, a call to a concurrent class. */
   public static void point(String where) {
