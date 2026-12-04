@@ -4,7 +4,7 @@ import java.math.BigInteger;
 import java.util.List;
 
 /**
- * The identifiers the {@code identifiers} module draws (decision 95), each a body and the check
+ * The identifiers the {@code identifiers} module draws (decision 97), each a body and the check
  * that's computed from it, so every value drawn, and every value a failure shrinks to, passes its
  * check: Luhn numbers, IBANs, ISINs and ISBNs.
  */

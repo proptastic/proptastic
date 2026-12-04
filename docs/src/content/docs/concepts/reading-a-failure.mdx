@@ -127,8 +127,10 @@ aBasketCostsUnderAThousand failed after 4 tries (seed 0x5eed)
 
 The counterexample is the value's `toString`, shrunk as any other, since shrinking works on the
 choices the value was drawn from. The pin is the seed, which draws the same input again, with a
-comment saying why. To pin the input itself, draw a record, or draw the record's
-parts and build the class in `check`.
+comment saying why. To pin the input itself, say how to write it as source on its domain,
+`.map(Basket::new).writtenAs(basket -> "new Basket(" + … + ")")`, as
+[a type from another library](/guides/domains/#a-type-from-another-library) does; or draw a record,
+or draw the record's parts and build the class in `check`.
 
 ## A failure that doesn't come back
 

@@ -427,6 +427,36 @@ public final class Proptastic {
     return new StringDomain(0, StringDomain.MAX);
   }
 
+  /** The digits {@code 0} to {@code 9}, an alphabet for {@code strings().from(…)} (decision 96). */
+  public static final String DIGITS = "0123456789";
+
+  /** The digits, then {@code a} to {@code f}, then {@code A} to {@code F}: hex in either case. */
+  public static final String HEX_DIGITS = "0123456789abcdefABCDEF";
+
+  /** The ASCII letters {@code a} to {@code z}. */
+  public static final String LOWERCASE = "abcdefghijklmnopqrstuvwxyz";
+
+  /** The ASCII letters {@code A} to {@code Z}. */
+  public static final String UPPERCASE = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+  /** {@link #LOWERCASE}, then {@link #UPPERCASE}. */
+  public static final String LETTERS = LOWERCASE + UPPERCASE;
+
+  /** {@link #LETTERS}, then {@link #DIGITS}. */
+  public static final String ALPHANUMERIC = LETTERS + DIGITS;
+
+  /**
+   * The 95 printable ASCII characters, in the order {@code strings()} ranks them: the letters, the
+   * digits, the space, then the punctuation.
+   */
+  public static final String PRINTABLE_ASCII = StringDomain.ASCII;
+
+  /**
+   * ASCII whitespace, the space first: the space, tab, line feed, carriage return, vertical tab and
+   * form feed.
+   */
+  public static final String WHITESPACE = " \t\n\r\u000B\f";
+
   /**
    * Lists of values drawn from {@code elements}, shortest first: {@code
    * lists(integers()).ofSize(atMost(5))}.

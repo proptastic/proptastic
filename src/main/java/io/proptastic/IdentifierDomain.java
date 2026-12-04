@@ -1,7 +1,7 @@
 package io.proptastic;
 
 /**
- * Identifiers with a check (decision 95): a body drawn by construction, then its check, so every
+ * Identifiers with a check (decision 97): a body drawn by construction, then its check, so every
  * value passes; {@code .mistyped()} changes one character so the check catches it, for a
  * validator's other side. A counterexample shrinks toward the body of zeros, or the first letters,
  * and the first country.

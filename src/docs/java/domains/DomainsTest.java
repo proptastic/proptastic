@@ -65,6 +65,32 @@ class DomainsTest {
 
   // end snippet
 
+  // snippet: alphabets
+  static Domain<String> tickers() {
+    return strings().from(UPPERCASE).ofLength(atLeast(1), atMost(5));
+  }
+
+  static Domain<String> orderIds() {
+    return strings().from(UPPERCASE, DIGITS).ofLength(12);
+  }
+
+  // end snippet
+
+  // snippet: non-blank
+  static Domain<String> accountNames() {
+    return strings().nonBlank().singleLine().ofLength(atMost(40));
+  }
+
+  // end snippet
+
+  // snippet: names-are-never-blank
+  @Test
+  void anAccountNameStripsToSomething() {
+    forAll(accountNames()).check(name -> assertThat(name.strip()).isNotEmpty());
+  }
+
+  // end snippet
+
   // ---- collections
 
   // snippet: collections
