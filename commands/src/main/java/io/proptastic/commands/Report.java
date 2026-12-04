@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 
 /**
  * What a run found, from the events it wrote alone, never from the build's output: each property by
@@ -60,6 +61,9 @@ public final class Report {
   long durationMs;
 
   String started = "";
+
+  /** What {@code fuzz} searched, for the report's {@code fuzz}; none on {@code run}. */
+  Optional<Map<String, @Nullable Object>> fuzz = Optional.empty();
 
   /** The build's command, as the person would type it. */
   public void setRan(String ran) {

@@ -93,6 +93,14 @@ tasks.test {
         libs.versions.junit
             .get(),
     )
+    // a test build's test task on 25, so fuzz's worker can run there with the agent
+    systemProperty(
+        "jdk25.home",
+        javaToolchains
+            .launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+            .get()
+            .metadata.installationPath.asFile.path,
+    )
     systemProperty(
         "plugin.dir",
         layout.buildDirectory

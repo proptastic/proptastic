@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.gradle.testkit.runner.BuildResult;
 import org.gradle.testkit.runner.GradleRunner;
 import org.gradle.testkit.runner.TaskOutcome;
@@ -43,6 +44,11 @@ class ProptasticPluginTest {
 
   /** A build of its own, its build file ending in {@code extra}. */
   private static Path project(String name, String extra) throws IOException {
+    return project(name, extra, Map.of("SortTest.java", SORT));
+  }
+
+  /** A build of its own, its build file ending in {@code extra}, its tests {@code sources}. */
+  static Path project(String name, String extra, Map<String, String> sources) throws IOException {
     var dir = Path.of(System.getProperty("plugin.dir")).resolve(name);
     if (Files.exists(dir)) {
       try (var walk = Files.walk(dir)) {
@@ -75,13 +81,19 @@ class ProptasticPluginTest {
                 .replace("JAR", jar)
                 .replace("JUNIT", junit)
             + extra);
-    Files.writeString(dir.resolve("src/test/java/SortTest.java"), SORT);
+    for (var source : sources.entrySet()) {
+      var file = dir.resolve("src/test/java").resolve(source.getKey());
+      Files.createDirectories(file.getParent());
+      Files.writeString(file, source.getValue());
+    }
     return dir;
   }
 
-  private static GradleRunner gradle(Path project, String... args) {
+  static GradleRunner gradle(Path project, String... args) {
     var all = new ArrayList<>(List.of(args));
     all.add("--stacktrace");
+    // a deprecated API the plugin calls fails here, not in a reader's next Gradle
+    all.add("--warning-mode=fail");
     return GradleRunner.create()
         .withProjectDir(project.toFile())
         .withPluginClasspath()

@@ -6,16 +6,12 @@ import io.proptastic.commands.Options;
 import io.proptastic.commands.Report;
 import io.proptastic.commands.Run;
 import io.proptastic.commands.Spelling;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Stream;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.GradleException;
 import org.gradle.api.Project;
@@ -34,7 +30,8 @@ public abstract class ProptasticRun extends DefaultTask {
   private transient @Nullable Prepared prepared;
 
   /** What the run was set up with, as the task graph was ready. */
-  private record Prepared(Run run, Run.Plan plan, List<Test> tests, Report report, long began) {}
+  private record Prepared(
+      Run run, Run.Plan plan, List<Test> tests, Report report, long began, Run.Where where) {}
 
   static void register(Project project) {
     var run =
@@ -99,13 +96,14 @@ public abstract class ProptasticRun extends DefaultTask {
       var plan = run.plan(List.of(module(project)));
       var variables = run.variables(spelling.command("run") + " -Pproptastic.");
       var tests = Forced.tests(project, plan, variables);
-      prepared = new Prepared(run, plan, tests, report, System.currentTimeMillis());
+      prepared = new Prepared(run, plan, tests, report, System.currentTimeMillis(), where(project));
     } catch (Failure failure) {
       throw new GradleException(failure.rendered().strip(), failure);
     }
   }
 
-  private static String[] words(List<String> args) {
+  /** The options in {@code args}, past the command, each value quoted for a shell. */
+  static String[] words(List<String> args) {
     return args.subList(1, args.size()).stream()
         .map(
             arg ->
@@ -128,7 +126,7 @@ public abstract class ProptasticRun extends DefaultTask {
     report.setStarted(began, System.currentTimeMillis() - ready.began());
     Run.Answer answer;
     try {
-      answer = ready.run().after(ready.plan(), report, built(ready.tests()), where(getProject()));
+      answer = ready.run().after(ready.plan(), report, Forced.built(ready.tests()), ready.where());
     } catch (Failure failure) {
       throw new GradleException(failure.rendered().strip(), failure);
     }
@@ -141,33 +139,10 @@ public abstract class ProptasticRun extends DefaultTask {
     }
   }
 
-  private static Run.Where where(Project project) {
+  static Run.Where where(Project project) {
     var module = module(project);
     var cwd = project.getGradle().getStartParameter().getCurrentDir().toPath();
     return new Run.Where(List.of(module), module.files(), cwd, version());
-  }
-
-  /** Whether the tests that ran all passed, from their JUnit XML, and the ones that didn't. */
-  private static Run.Built built(List<Test> tests) {
-    var failing = new ArrayList<String>();
-    for (var test : tests) {
-      var dir = test.getReports().getJunitXml().getOutputLocation().get().getAsFile().toPath();
-      if (!Files.isDirectory(dir)) {
-        continue;
-      }
-      try (Stream<Path> files = Files.list(dir)) {
-        for (var file : files.filter(path -> path.toString().endsWith(".xml")).sorted().toList()) {
-          var text = Files.readString(file, StandardCharsets.UTF_8);
-          if (text.contains("<failure") || text.contains("<error")) {
-            failing.add(file.getFileName().toString());
-          }
-        }
-      } catch (IOException e) {
-        failing.add(dir.toString());
-      }
-    }
-    return new Run.Built(
-        failing.isEmpty(), "Its tests failed", failing.stream().limit(10).toList());
   }
 
   private static String version() {

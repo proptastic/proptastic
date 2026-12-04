@@ -1,11 +1,17 @@
 package io.proptastic.gradle;
 
 import io.proptastic.commands.Run;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.gradle.api.Project;
 import org.gradle.api.tasks.testing.Test;
 
@@ -53,5 +59,28 @@ final class Forced {
           .add(property.className() + "." + property.method());
     }
     return filters;
+  }
+
+  /** Whether the tests that ran all passed, from their JUnit XML, and the ones that didn't. */
+  static Run.Built built(List<Test> tests) {
+    var failing = new ArrayList<String>();
+    for (var test : tests) {
+      var dir = test.getReports().getJunitXml().getOutputLocation().get().getAsFile().toPath();
+      if (!Files.isDirectory(dir)) {
+        continue;
+      }
+      try (Stream<Path> files = Files.list(dir)) {
+        for (var file : files.filter(path -> path.toString().endsWith(".xml")).sorted().toList()) {
+          var text = Files.readString(file, StandardCharsets.UTF_8);
+          if (text.contains("<failure") || text.contains("<error")) {
+            failing.add(file.getFileName().toString());
+          }
+        }
+      } catch (IOException e) {
+        failing.add(dir.toString());
+      }
+    }
+    return new Run.Built(
+        failing.isEmpty(), "Its tests failed", failing.stream().limit(10).toList());
   }
 }
