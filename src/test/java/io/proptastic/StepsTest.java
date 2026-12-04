@@ -49,7 +49,7 @@ class StepsTest {
 
   @Test
   void anInvariantThatBreaksShrinksToTheFewestStepsAndPinsThem() {
-    var failure = assertThrows(PropertyFailure.class, () -> forAll(counting()).seed(2).check());
+    var failure = assertThrows(PropertyFailure.class, () -> forAll(counting()).seed(1).check());
     var message = failure.getMessage();
     assertTrue(
         message.startsWith("invariant \"stays below 15\" broke after step 2: add("), message);
@@ -60,6 +60,21 @@ class StepsTest {
     assertTrue(message.contains("step(\"add\", "), message);
     // a pin by name says where a pin the compiler checks comes from, dim, on a line of its own
     assertTrue(message.contains(")\n    // typed pins come from @StepBuilder"), message);
+  }
+
+  /**
+   * Whatever the seed: seed 1 once stopped at {@code add(2), add(3), add(10)}, as the step's kind,
+   * a choice of one, sat between its flag and its amount and kept the amounts from being gathered.
+   */
+  @Test
+  void aBrokenInvariantShrinksToTwoStepsWhateverTheSeed() {
+    for (long each = 1; each <= 30; each++) {
+      long seed = each;
+      var message =
+          assertThrows(PropertyFailure.class, () -> forAll(counting()).seed(seed).check())
+              .getMessage();
+      assertTrue(message.startsWith("invariant \"stays below 15\" broke after step 2"), message);
+    }
   }
 
   /** A step of a count, as a record. */
