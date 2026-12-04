@@ -159,7 +159,19 @@ final class Runner {
       int tried,
       int discarded,
       Map<String, Integer> counts,
-      boolean fromCorpus) {}
+      boolean fromCorpus,
+      @Nullable String savedUnder) {
+    Found(
+        Attempt attempt,
+        long seed,
+        String how,
+        int tried,
+        int discarded,
+        Map<String, Integer> counts,
+        boolean fromCorpus) {
+      this(attempt, seed, how, tried, discarded, counts, fromCorpus, null);
+    }
+  }
 
   /**
    * What shrinking left: the smallest failing try, whether it's smaller than the one found, whether
@@ -184,6 +196,19 @@ final class Runner {
     Shown explained(List<String> drawsThatDidntMatter) {
       return new Shown(values, input, pin, rerun, List.copyOf(drawsThatDidntMatter));
     }
+  }
+
+  /** The fact naming the tz database a region zone's rules came from (decision 91). */
+  static final String TZDB = "tzdb";
+
+  /**
+   * The warning when a counterexample saved under one tz database fails again under another: a
+   * zone's rules, and so the value its choices draw, may differ.
+   */
+  static String otherTzdb(String saved) {
+    return ("saved under tzdb %s, replayed under %s: a zone's rules may have changed, and with"
+            + " them the value its choices draw")
+        .formatted(saved, ZoneDomain.tzdb());
   }
 
   /** The fact naming the draws that fail whatever their value (decision 60). */
@@ -344,7 +369,15 @@ final class Runner {
         fail(
             store,
             Optional.empty(),
-            new Found(attempt, saved.get().seed(), how, 0, 0, new LinkedHashMap<>(), false));
+            new Found(
+                attempt,
+                saved.get().seed(),
+                how,
+                0,
+                0,
+                new LinkedHashMap<>(),
+                false,
+                saved.get().tzdb()));
       }
       store.delete(caller.id());
     }
@@ -613,12 +646,13 @@ final class Runner {
     private void fail(Store store, Optional<Corpus> corpus, Found found) {
       var outcome = shrink(found.attempt());
       var last = outcome.last();
+      var tzdb = drewRegionZones(last.drawn()) ? ZoneDomain.tzdb() : null;
       if (settings.replay()) {
-        store.save(caller.id(), found.seed(), last.drawn());
+        store.save(caller.id(), found.seed(), last.drawn(), tzdb);
       }
       var shown = explained(shown(corpus, found.seed(), last), outcome, found.seed());
       var hex = Settings.hex(found.seed());
-      var report = report(found, outcome, shown);
+      var report = report(found, outcome, shown, tzdb);
       Events.write(settings.dir(), caller.id(), failedEvent(found, outcome, shown, report));
       var verdict =
           "a property failed after %,d %s · seed %s"
@@ -708,7 +742,20 @@ final class Runner {
       return failure != null && Bug.of(failure, caller.type()).same(bug);
     }
 
-    private String report(Found found, Shrunk outcome, Shown shown) {
+    /** Whether the input {@code drawn} replays draws a value in a region zone (decision 91). */
+    private boolean drewRegionZones(TypedChoices drawn) {
+      var source = new Source(Choices.replay(drawn));
+      try {
+        for (var domain : spec.draws()) {
+          source.draw(domain);
+        }
+      } catch (RuntimeException e) {
+        return false;
+      }
+      return source.drewRegionZones();
+    }
+
+    private String report(Found found, Shrunk outcome, Shown shown, @Nullable String tzdb) {
       var hex = Settings.hex(found.seed());
       var header =
           outcome.flaky()
@@ -724,12 +771,41 @@ final class Runner {
       if (Report.stacks(facts, width)) {
         facts = stacked(key, shown, traced, noSourceForm);
       }
-      var warnings = outcome.flaky() ? List.of(FLAKY) : List.<String>of();
-      var report = Report.block(header, facts, warnings, width);
+      if (tzdb != null) {
+        facts = withTzdb(facts, tzdb);
+      }
+      var report = Report.block(header, facts, warnings(found, outcome), width);
       if (!found.counts().isEmpty()) {
         report += "\n\n" + Statistics.table(found.counts(), Math.max(1, found.tried()));
       }
       return report;
+    }
+
+    /**
+     * The {@code !} lines: a flaky input, and a counterexample saved under another tz database
+     * (decision 91).
+     */
+    private static List<String> warnings(Found found, Shrunk outcome) {
+      var warnings = new ArrayList<String>();
+      if (outcome.flaky()) {
+        warnings.add(FLAKY);
+      }
+      var savedUnder = found.savedUnder();
+      if (savedUnder != null && !savedUnder.equals(ZoneDomain.tzdb())) {
+        warnings.add(otherTzdb(savedUnder));
+      }
+      return warnings;
+    }
+
+    /** {@code facts} with the tz database's version before the pin line (decision 91). */
+    private static List<Fact> withTzdb(List<Fact> facts, String tzdb) {
+      var with = new ArrayList<>(facts);
+      int pin = 0;
+      while (pin < with.size() && !with.get(pin).key().equals("pin it")) {
+        pin++;
+      }
+      with.add(pin, new Fact(TZDB, tzdb));
+      return with;
     }
 
     /**

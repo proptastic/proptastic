@@ -333,6 +333,29 @@
       "value" : "2.1%"
     } ]
   }, {
+    "code" : "zones()",
+    "draws" : "a `ZoneId` from the contract's list of region zones, UTC first",
+    "shrinks" : "UTC",
+    "measured" : [ {
+      "label" : "UTC",
+      "value" : "13.1%"
+    }, {
+      "label" : "not a whole hour from UTC",
+      "value" : "20.8%"
+    } ]
+  }, {
+    "code" : "dateTimes().inZones(zones())",
+    "draws" : "a `ZonedDateTime` in a region zone, its transitions as edges",
+    "shrinks" : "2001-01-01T00:00Z[UTC]",
+    "provisional" : [ "inZones" ],
+    "measured" : [ {
+      "label" : "within a day of a transition",
+      "value" : "14.7%"
+    }, {
+      "label" : "the later offset of a repeated hour",
+      "value" : "1.5%"
+    } ]
+  }, {
     "code" : "any(short.class)",
     "draws" : "a `short`, an integer within its bounds, as `byte` is within its own",
     "shrinks" : "0",

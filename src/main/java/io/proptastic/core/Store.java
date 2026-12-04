@@ -15,9 +15,10 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Counterexamples saved under the build directory, one file per property: the counterexample's id,
- * the seed that found it and the shrunk choice sequence, each choice as its value and its bound.
- * The next run replays the choices first, then deletes the file once the property passes on them.
- * Each line ends with a line feed, on every platform.
+ * the seed that found it and the shrunk choice sequence, each choice as its value and its bound,
+ * then, when it drew a value in a region zone, the tz database's version its rules came from
+ * (decision 91). The next run replays the choices first, then deletes the file once the property
+ * passes on them. Each line ends with a line feed, on every platform.
  *
  * <pre>
  * id=c4f1a2b9e
@@ -39,8 +40,12 @@ public final class Store {
     this.dir = dir.resolve("counterexamples");
   }
 
-  /** A saved counterexample: its id, as the file holds it, its seed, and the choices to replay. */
-  public record Saved(String id, long seed, TypedChoices choices, Path file) {}
+  /**
+   * A saved counterexample: its id, as the file holds it, its seed, the choices to replay, and the
+   * tz database's version when it drew a value in a region zone.
+   */
+  public record Saved(
+      String id, long seed, TypedChoices choices, Path file, @Nullable String tzdb) {}
 
   /**
    * The id a counterexample of {@code property} with these choices has: the one its saved file
@@ -103,6 +108,7 @@ public final class Store {
     private @Nullable String id;
     private long seed;
     private String choices = "";
+    private @Nullable String tzdb;
     private boolean foreign;
 
     void line(String line) {
@@ -112,6 +118,8 @@ public final class Store {
         seed = Long.parseLong(line.substring(5));
       } else if (line.startsWith("choices=")) {
         choices = line.substring(8);
+      } else if (line.startsWith("tzdb=")) {
+        tzdb = line.substring(5);
       } else if (line.startsWith("format=")) {
         foreign = true;
       }
@@ -123,7 +131,7 @@ public final class Store {
       if (foreign || !ID.matcher(said).matches()) {
         return Optional.empty();
       }
-      return Optional.of(new Saved(said, seed, typed, file));
+      return Optional.of(new Saved(said, seed, typed, file, tzdb));
     }
   }
 
@@ -132,15 +140,30 @@ public final class Store {
    * when it holds the same choices, as when a replay finds it again, else a new one.
    */
   public Saved save(String property, long seed, TypedChoices choices) {
+    return save(property, seed, choices, null);
+  }
+
+  /**
+   * As {@link #save(String, long, TypedChoices)}, with {@code tzdb=} when {@code tzdb}, the tz
+   * database's version, is given: the counterexample drew a value in a region zone.
+   */
+  public Saved save(String property, long seed, TypedChoices choices, @Nullable String tzdb) {
     var file = file(property);
     var id = id(property, choices);
     try {
       Files.createDirectories(file.getParent());
       Files.writeString(
           file,
-          "id=" + id + "\nseed=" + seed + "\nchoices=" + choices.text() + "\n",
+          "id="
+              + id
+              + "\nseed="
+              + seed
+              + "\nchoices="
+              + choices.text()
+              + "\n"
+              + (tzdb == null ? "" : "tzdb=" + tzdb + "\n"),
           StandardCharsets.UTF_8);
-      return new Saved(id, seed, choices, file);
+      return new Saved(id, seed, choices, file, tzdb);
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }

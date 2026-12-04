@@ -95,14 +95,16 @@ public final class DateTimeDomain extends Domain<LocalDateTime> {
 
   /**
    * Each date-time placed in a zone drawn from {@code zones}, after it: {@code
-   * .inZones(offsets())}. A wall time the zone skips moves later by the gap; one it repeats takes
-   * the earlier offset. Provisional (decision 83).
+   * .inZones(offsets())}, the same on every machine, or {@code .inZones(zones())}, whose
+   * transitions are edges. A wall time the zone skips moves later by the gap; one it repeats takes
+   * the earlier offset, or the later as a choice. Provisional (decisions 83 and 91).
    */
   public Domain<ZonedDateTime> inZones(Domain<? extends ZoneId> zones) {
     Objects.requireNonNull(zones);
-    return Domain.of(
-        "inZones(" + shape() + "," + zones.shape() + ")",
-        source -> ZonedDateTime.ofLocal(drawFrom(source), source.draw(zones), null));
+    var range = dates.range();
+    var earliest = low != null ? low : range[0].atStartOfDay();
+    var latest = high != null ? high : range[1].atTime(LocalTime.MAX);
+    return new ZonedDomain(this, zones, earliest, latest, step != null);
   }
 
   /**

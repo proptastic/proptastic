@@ -177,6 +177,7 @@ forAll(dates().atLeast(jan1).atMost(dec31)
 | only these weekdays | `.on(SATURDAY, SUNDAY)` | dates on the days of the week given | the nearest such day to the anchor |
 | a step | `.every(Duration.ofMinutes(15))` | times, date-times or instants on that grid only, from midnight; the step divides a day | the grid point nearest the anchor |
 | a zone | `.inZones(offsets())` | the date-time placed in a zone drawn from the domain given | the first zone, then the anchor |
+| region zones (module) | `zones()` | a zone from the contract's list, UTC first; in `.inZones(zones())`, its transitions, a second, an hour or a day either side, about one try in five | UTC |
 | exact decimals | `decimals()`, `.places(2)` | an unscaled whole number in 64 bits and a scale up to the places (10 unless said) | fewer places, then zero |
 | UUIDs | `uuids()` | version 4 and 7, version and variant set by construction; the nil and max UUIDs as edges | `00000000-0000-4000-8000-000000000000` |
 
@@ -186,6 +187,7 @@ forAll(dates().atLeast(jan1).atMost(dec31)
 - **By construction:** `.except` and `.on` list the allowed days once and draw one by its index, so nothing is filtered away and no shrink leaves them. A range over 100,000 days is refused, as `.exhaustively()` refuses it.
 - **Holidays are the test's own**, a set or a predicate given to `.except(…)`: proptastic never bundles a calendar.
 - **Spreadsheet serials, the `serials` module** (decision 85): `.inSerials(Serial.EXCEL_1900)` on any `dates()` or `dateTimes()` domain draws each value's serial number, a double, in Excel's 1900 system, its 1904 system (`EXCEL_1904`), or OLE Automation's (`OLE_AUTOMATION`), so the refinements, edges and anchor carry over; it adds the serials no date gives, Excel 1900's 0 and fictitious 60 among them. The type is `Serial`: Java `io.proptastic.serials.Serial`, Rust `Serial::Excel1900` behind a `serials` feature, Swift `.excel1900`. The contract's `calendar.serials` pins golden serials every edition checks.
+- **Region zones, the `zones` module** (decision 91): `zones()` draws from `calendar.zones`, UTC first, with summer-time zones, zones not a whole hour from UTC, and zones whose rules changed lately. In `.inZones(zones())`, a zone's transitions are edges, found from its rules: a second, an hour or a day either side of the one nearest the anchor first. A wall time the zone repeats takes the earlier offset, or the later as a choice. Their rules are the runtime's tz database, so a failure that drew one says `tzdb: 2026e`, its counterexample file keeps `tzdb=`, and a replay under another version says so on a `!` line. `offsets()` gives the same values on every machine; `zones()` can't.
 - **Rust:** the type by a turbofish, `dates::<NaiveDate>()`, behind a feature named after its crate, `chrono` first; `.except` takes its three shapes through the helper trait `IntoExcept`. Casing as ever: `date_times`, `in_zones`.
 - **Swift:** `.except(.saturday, .sunday)`; its civil date type is settled before `dates()` binds, as Foundation's `Date` is an instant only.
 

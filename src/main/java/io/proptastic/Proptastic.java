@@ -336,6 +336,16 @@ public final class Proptastic {
   }
 
   /**
+   * Region zones from a list the contract pins, UTC first: zones with summer time, ones that aren't
+   * a whole hour from UTC, and ones whose rules changed lately. In {@code .inZones(zones())}, a
+   * zone's transitions are edges, and a failure names the tz database's version. A counterexample
+   * shrinks toward UTC.
+   */
+  public static Domain<java.time.ZoneId> zones() {
+    return new ZoneDomain();
+  }
+
+  /**
    * Exact decimals: a scale up to {@code .places(n)}'s most, 10 unless said, then an unscaled value
    * in 64 bits. A counterexample shrinks toward fewer places, then toward zero.
    */

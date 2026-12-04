@@ -102,6 +102,8 @@ class CatalogueTest {
         durationsAny(),
         offsetsAny(),
         dateTimesInZones(),
+        zonesAny(),
+        dateTimesInRegionZones(),
         shortsByType(),
         charactersByType(),
         decimalsToCents(),
@@ -439,6 +441,42 @@ class CatalogueTest {
         dateTimes().inZones(offsets()),
         List.<Measure<?>>of(
             share("in UTC", (ZonedDateTime time) -> time.getOffset().getTotalSeconds() == 0)));
+  }
+
+  private static Entry zonesAny() {
+    return new Entry(
+        "zones()",
+        "a `ZoneId` from the contract's list of region zones, UTC first",
+        "UTC",
+        zones(),
+        List.<Measure<?>>of(
+            share("UTC", (java.time.ZoneId zone) -> zone.getRules().isFixedOffset()),
+            share(
+                "not a whole hour from UTC",
+                (java.time.ZoneId zone) ->
+                    zone.getRules().getStandardOffset(java.time.Instant.EPOCH).getTotalSeconds()
+                            % 3600
+                        != 0)));
+  }
+
+  private static Entry dateTimesInRegionZones() {
+    return new Entry(
+        "dateTimes().inZones(zones())",
+        "a `ZonedDateTime` in a region zone, its transitions as edges",
+        "2001-01-01T00:00Z[UTC]",
+        dateTimes().inZones(zones()),
+        List.<Measure<?>>of(
+            share("within a day of a transition", CatalogueTest::nearATransition),
+            share(
+                "the later offset of a repeated hour",
+                (ZonedDateTime time) -> !time.equals(time.withEarlierOffsetAtOverlap()))));
+  }
+
+  /** Whether {@code time} is within a day of one of its zone's transitions. */
+  private static boolean nearATransition(ZonedDateTime time) {
+    var at = time.toInstant();
+    var next = time.getZone().getRules().nextTransition(at.minus(Duration.ofDays(1)));
+    return next != null && !next.getInstant().isAfter(at.plus(Duration.ofDays(1)));
   }
 
   private static Entry shortsByType() {

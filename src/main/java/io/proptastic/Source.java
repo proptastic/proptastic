@@ -12,8 +12,21 @@ public final class Source {
 
   private final Choices choices;
 
+  /** Whether a value drawn so far is in a region zone, whose rules come from the tz database. */
+  private boolean regionZones;
+
   Source(Choices choices) {
     this.choices = choices;
+  }
+
+  /** Marks that a value was drawn in a region zone, so a failure names the tzdb version. */
+  void drewRegionZone() {
+    regionZones = true;
+  }
+
+  /** Whether any value drawn from this source was in a region zone (decision 91). */
+  boolean drewRegionZones() {
+    return regionZones;
   }
 
   /** A value from {@code domain}. */

@@ -281,6 +281,21 @@ class ContractTest {
     assertThat(DateDomain.MOST_DAYS).isEqualTo(100_000);
   }
 
+  /** Java's zones and transition widths are the contract's, in its order (decision 91). */
+  @Test
+  void theZonesAreTheCalendars() {
+    var calendar = CONTRACT.get("calendar");
+    assertThat(ZoneDomain.ZONES)
+        .map(java.time.ZoneId::getId)
+        .containsExactlyElementsOf(strings(calendar.get("zones")));
+    assertThat(ZonedDomain.WIDTHS)
+        .map(java.time.Duration::getSeconds)
+        .containsExactlyElementsOf(
+            calendar.get("zoneEdgeSeconds").valueStream().map(JsonNode::asLong).toList());
+    assertThat(ZoneDomain.ZONES.get(0).getRules().isFixedOffset()).as("UTC first").isTrue();
+    assertThat(ZoneDomain.ZONES.stream().skip(1)).allMatch(ZoneDomain::region);
+  }
+
   @Test
   void eachGoldenSerialIsJavasSerial() {
     var golden = CONTRACT.get("calendar").get("serials").get("golden");

@@ -125,6 +125,11 @@ seed=5700478088505024352
 choices=50/1000000 0/1000000 49/999999
 ```
 
+A counterexample that drew a value in a region zone, from `zones()`, has one more line,
+`tzdb=2026e`: the version of the time zone database its zone's rules came from, as a replay under
+another version may not draw the same moment. [Dates and times](/guides/dates/#time-zones) shows
+one.
+
 [Counterexamples and ids](/concepts/counterexamples/) says what each line is, and [how the file is
 named](/concepts/counterexamples/#the-files-name): the test's name with anything but letters,
 digits, `.`, `_` and `-` made `_`, at most 80 characters of it, never starting with a dot, a `-` or
