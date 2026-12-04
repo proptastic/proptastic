@@ -192,16 +192,18 @@ public final class Shrinker {
   /**
    * Empties each choice into the room the others of its bound have, up to their bound, and deletes
    * it with the flag that drew it: a sum of 5,000 of items up to 1,000 shrinks to five 1,000s,
-   * where lowering or deleting any one item alone drops the sum below and passes. Each choice is
-   * one run a round.
+   * where lowering or deleting any one item alone drops the sum below and passes. An item drawn
+   * from 1, whose choice is one less than its value, is spread as one more than its choice too:
+   * withdrawals of 2 and 26 against 73 gather to one of 28, where 27 falls short. Each choice is
+   * one or two runs a round.
    */
   private boolean gatherEach() {
     boolean progress = false;
     for (int from = best.length - 1; from > 0 && runs < budget; from--) {
-      if (from < best.length && Long.compareUnsigned(bounds[from], 1) > 0 && best[from] > 0) {
+      if (from < best.length && Long.compareUnsigned(bounds[from], 1) > 0) {
         int flag = flagOf(from);
         if (flag >= 0) {
-          progress |= spread(from, flag);
+          progress |= (best[from] > 0 && spread(from, flag, 0)) || spread(from, flag, 1);
         }
       }
     }
@@ -222,13 +224,13 @@ public final class Shrinker {
   }
 
   /**
-   * {@code from}'s value spread over the room the other choices of its bound have, first come first
-   * filled, then the item deleted, from its {@code flag} to {@code from}; nothing if they haven't
-   * room for it.
+   * {@code from}'s value and {@code extra} spread over the room the other choices of its bound
+   * have, first come first filled, then the item deleted, from its {@code flag} to {@code from};
+   * nothing if they haven't room for it.
    */
-  private boolean spread(int from, int flag) {
+  private boolean spread(int from, int flag, long extra) {
     var values = best.clone();
-    long left = values[from];
+    long left = values[from] + extra;
     for (int to = 0; to < values.length && left > 0; to++) {
       if (to != from && bounds[to] == bounds[from] && values[to] >= 0 && bounds[to] > values[to]) {
         long moved = Math.min(left, bounds[to] - values[to]);

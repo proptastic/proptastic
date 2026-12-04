@@ -135,6 +135,23 @@ class ShrinkerTest {
     }
   }
 
+  /**
+   * Withdrawals of 1 to 100 that overdraw 100 shrink to two, from every seed: an item drawn from 1
+   * is worth one more than its choice, so gathering 2 into 26 beside 73 must carry 2, not 1.
+   */
+  @Test
+  void aSumOfItemsFromOneShrinksToTheFewest() {
+    var withdrawals = lists(integers().atLeast(1).atMost(100));
+    for (long seed = 1; seed <= 20; seed++) {
+      var shrunk =
+          shrunk(
+              withdrawals,
+              seed,
+              amounts -> amounts.stream().mapToLong(Integer::longValue).sum() > 100);
+      assertEquals(2, shrunk.size(), "seed " + seed + ": " + shrunk);
+    }
+  }
+
   @Test
   void aListWithASumOver100ShrinksToOneElement() {
     assertEquals(
