@@ -155,6 +155,10 @@ aNameHasNoControlCharacters failed after 1 try (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LayoutTest.aNameHasNoControlCharacters'
 ```
 
+  Which characters are escaped doesn't depend on your JDK: proptastic follows Unicode 16.0.0, so
+  controls, format characters, private-use and unassigned code points, lone surrogates and the line
+  and paragraph separators are escaped the same on Java 17 as on 25, and in every edition.
+
 - **No source form.** A value proptastic can't write as Java, such as a class that isn't a record,
   prints its `toString`, and the pin is the seed:
 

@@ -423,6 +423,28 @@ class ContractTest {
     return strings(hex).stream().mapToInt(point -> Integer.parseInt(point, 16)).toArray();
   }
 
+  /**
+   * The Unicode version escaping follows is the contract's, and each golden character is escaped,
+   * or not, as it says, in a value, a pin line and an event alike, whatever the JDK (decision 101).
+   */
+  @Test
+  void eachGoldenEscapeIsTheContracts() {
+    var escaping = CONTRACT.get("escaping");
+    assertThat(text(escaping.get("unicode"))).isEqualTo(io.proptastic.core.Escaped.UNICODE);
+    for (var golden : escaping.get("golden").values()) {
+      int point = Integer.parseInt(text(golden.get("point")), 16);
+      boolean escaped = golden.get("escaped").asBoolean();
+      var shown = io.proptastic.core.Show.quoted(new String(Character.toChars(point)));
+      var event = io.proptastic.core.Events.json(new String(Character.toChars(point)));
+      assertThat(shown.startsWith("\"\\u"))
+          .as("U+%s shown %s", text(golden.get("point")), shown)
+          .isEqualTo(escaped);
+      assertThat(event.startsWith("\"\\u"))
+          .as("U+%s in an event %s", text(golden.get("point")), event)
+          .isEqualTo(escaped);
+    }
+  }
+
   /** Each Java type in the scalar table is drawn by {@code any(…)}, as its row says. */
   @Test
   void javasScalarTypesAreDrawnByType() throws ClassNotFoundException {
