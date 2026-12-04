@@ -13,7 +13,7 @@ final class Reasons {
   private Reasons() {}
 
   /** Labels in order of their code points, as UTF-8's bytes sort and the CLI sorts them. */
-  private static final Comparator<String> BY_CODE_POINT =
+  static final Comparator<String> BY_CODE_POINT =
       (one, other) -> {
         var mine = one.codePoints().iterator();
         var theirs = other.codePoints().iterator();
