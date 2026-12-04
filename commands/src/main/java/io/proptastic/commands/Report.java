@@ -61,6 +61,23 @@ public final class Report {
 
   String started = "";
 
+  /** The build's command, as the person would type it. */
+  public void setRan(String ran) {
+    this.ran = ran;
+  }
+
+  /** The project's directory, and the host's name, {@code gradle} or {@code maven}. */
+  public void setProject(String project, String host) {
+    this.project = project;
+    this.host = host;
+  }
+
+  /** When the build started, as the events write a moment, and how long the run took. */
+  public void setStarted(String started, long durationMs) {
+    this.started = started;
+    this.durationMs = durationMs;
+  }
+
   /** Puts the run's event of the property {@code id}: a pass, a failure, or none at all. */
   void sort(String id, Optional<Event> event) {
     if (event.orElse(null) instanceof Event.Passed passed) {

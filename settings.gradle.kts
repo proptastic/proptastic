@@ -29,3 +29,8 @@ project(":proptastic-internet").projectDir = file("internet")
 // native CLI (decision 102).
 include("proptastic-commands")
 project(":proptastic-commands").projectDir = file("commands")
+
+// The Gradle plugin, `io.proptastic`: the commands as tasks, and the settings on every test task
+// (decision 102).
+include("proptastic-gradle-plugin")
+project(":proptastic-gradle-plugin").projectDir = file("gradle-plugin")
