@@ -591,8 +591,8 @@
           "slug": "identifierdomain",
           "kind": "class",
           "signature": "class IdentifierDomain",
-          "summary": "Identifiers with a check (decision 95): a body drawn by construction, then its check, so every  value passes; `.mistyped()` changes one character so the check catches it, for a  validator's other side.",
-          "doc": "Identifiers with a check (decision 95): a body drawn by construction, then its check, so every\n value passes; `.mistyped()` changes one character so the check catches it, for a\n validator's other side. A counterexample shrinks toward the body of zeros, or the first letters,\n and the first country.",
+          "summary": "Identifiers with a check (decision 97): a body drawn by construction, then its check, so every  value passes; `.mistyped()` changes one character so the check catches it, for a  validator's other side.",
+          "doc": "Identifiers with a check (decision 97): a body drawn by construction, then its check, so every\n value passes; `.mistyped()` changes one character so the check catches it, for a\n validator's other side. A counterexample shrinks toward the body of zeros, or the first letters,\n and the first country.",
           "params": [],
           "members": [
             {
