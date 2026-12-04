@@ -71,6 +71,7 @@ public final class ProptasticPlugin implements Plugin<Project> {
     Stopping.of(project, flows, outcome);
     ProptasticRun.register(project);
     ProptasticFuzz.register(project);
+    ProptasticExplain.register(project);
   }
 
   /**

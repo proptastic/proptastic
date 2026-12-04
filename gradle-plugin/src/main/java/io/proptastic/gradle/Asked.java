@@ -29,10 +29,16 @@ final class Asked {
     return Options.of(given);
   }
 
-  /** The line as the CLI would have it typed: the command, then each option given. */
+  /**
+   * The line as the CLI would have it typed: the command, each word it takes as the option of its
+   * name, {@code --property=X}, as a plugin spells it, then each option given.
+   */
   static List<String> args(String command, Options options) {
     var args = new ArrayList<String>();
     args.add(command);
+    for (var word : Options.WORDS.getOrDefault(command, List.of())) {
+      options.value(word).ifPresent(value -> args.add("--" + word + "=" + value));
+    }
     for (var name : Options.COMMANDS.getOrDefault(command, List.of())) {
       if (Options.FLAGS.contains(name)) {
         if (options.flag(name)) {

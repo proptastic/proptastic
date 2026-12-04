@@ -87,7 +87,7 @@ public abstract class ProptasticRun extends DefaultTask {
                         .get()
                         .getAsFile()
                         .toPath());
-    return new Module(dir, files);
+    return new Module(dir, files, project.getPath());
   }
 
   private void prepare(Project project) {

@@ -49,6 +49,11 @@ final class Forced {
     return forced;
   }
 
+  /** No test task runs: the command reads what's there, {@code why}. */
+  static void none(Project project, String why) {
+    project.getTasks().withType(Test.class).configureEach(test -> test.onlyIf(why, task -> false));
+  }
+
   /** Each test task's filters, {@code com.example.SortTest.sortKeepsSize}, by the task's name. */
   private static Map<String, Set<String>> filters(Run.Plan plan) {
     var filters = new LinkedHashMap<String, Set<String>>();

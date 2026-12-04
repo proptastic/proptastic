@@ -14,12 +14,17 @@ public final class Text {
   public static final String PASS = "✓";
   public static final String FAIL = "✗";
   public static final String RULE = "─";
+  public static final String OPEN = "○";
+  public static final String GUTTER = "│";
+  public static final String CORNER = "┌─";
 
   public static final String GREEN = "32";
   public static final String RED = "1;31";
+  public static final String AMBER = "33";
   public static final String BLUE = "1;34";
   public static final String CYAN = "36";
   public static final String BOLD = "1";
+  public static final String DIM = "2";
 
   /** How wide a section's rule is drawn, its name included. */
   static final int RULE_WIDTH = 72;

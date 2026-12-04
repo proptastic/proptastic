@@ -199,7 +199,7 @@ public record Select(List<Module.Known> known, List<String> args, Spelling spell
    * The line again, the word {@code typed} given as {@code instead}, either a word of its own or
    * after an option's {@code =}; none when it isn't there.
    */
-  private Optional<String> again(String typed, String instead) {
+  Optional<String> again(String typed, String instead) {
     int at = position(typed);
     if (at < 0) {
       return Optional.empty();
