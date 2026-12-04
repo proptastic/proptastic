@@ -4,7 +4,7 @@ description: The setup, the smallest property and what a failure looks like, for
 ---
 
 import { Aside, Code, Tabs, TabItem } from '@astrojs/starlight/components';
-import bank from '../../../data/colour/bank.BankAccountTest.aTransferWithAFeeKeepsTheTotal.0x5eed.ansi?raw';
+import bank from '../../../data/colour/bank.BankAccountTest.aTransferWithAFeeKeepsTheTotal.0x4f1c2a9e7b3d5f60.ansi?raw';
 import invariant from '../../../data/colour/stateful.StatefulBankTest.theBankKeepsItsBooks.0x1.ansi?raw';
 import model from '../../../data/colour/follows.DeskFollowsTheModelTest.theDeskFollowsTheModel.0x5eed.ansi?raw';
 import passed from '../../../data/colour/follows.DeskFollowsTheModelTest.smallOrdersAllFit.0x5eed.ansi?raw';
@@ -34,7 +34,8 @@ keeps the output to the message and its cause.
 
 Until proptastic is on Maven Central, the examples get it from your local Maven repository, where
 `just install` puts it: see [Install](/getting-started/install/). `just frameworks`, in a clone of proptastic,
-installs it and runs every example. The versions below are those the examples run with.
+installs it in a repository of the clone's own, `build/frameworks-maven`, and runs every example
+against that, so your own local repository is left as it was. The versions below are those the examples run with.
 
 ## JUnit 5
 

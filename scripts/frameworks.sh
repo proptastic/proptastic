@@ -26,10 +26,25 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 seed=0x5eed
 projects="quickstart junit5 junit4 testng kotest spock kotlin main"
 
-# Until proptastic is on Maven Central, its jar goes into the local repository, so both build
-# tools resolve it as a reader's would.
-sh "$root/scripts/install.sh"
+# Until proptastic is on Maven Central, its jar goes into a local repository, so both build
+# tools resolve it as a reader's would. The repository is the build's own, build/frameworks-maven,
+# not your ~/.m2: Maven's wrapper keeps its download there too (MAVEN_USER_HOME), Maven reads
+# the repository from -Dmaven.repo.local, and Gradle's mavenLocal() from the same property, so a
+# check leaves ~/.m2 as it was, and a jar it installed can't shadow one you installed yourself.
+maven=$root/build/frameworks-maven
+repository=$maven/repository
+export MAVEN_USER_HOME="$maven"
+mkdir -p "$repository"
+sh "$root/scripts/install.sh" "$repository"
 cd "$root/sample-frameworks"
+
+# Each build tool as the projects run it, in the current directory, reading that repository.
+gradle() {
+  ./gradlew --console=plain --max-workers=2 -Dmaven.repo.local="$repository" "$@"
+}
+maven() {
+  ./mvnw -B -Dmaven.repo.local="$repository" "$@"
+}
 
 log=$(mktemp)
 stage=$(mktemp -d)
@@ -119,12 +134,12 @@ for project in $projects; do
     cd "$project"
     if [ "$project" = main ]; then
       run "$project" gradle.txt 'shrunk counterexample' \
-        ./gradlew run --console=plain --max-workers=2
-      run "$project" maven.txt 'shrunk counterexample' ./mvnw -B compile exec:java
+        gradle run
+      run "$project" maven.txt 'shrunk counterexample' maven compile exec:java
     else
       run "$project" gradle.txt 'shrunk counterexample' \
-        ./gradlew test --console=plain --max-workers=2
-      run "$project" maven.txt 'shrunk counterexample' ./mvnw -B test
+        gradle test
+      run "$project" maven.txt 'shrunk counterexample' maven test
     fi
     same_report "$project" gradle.txt maven.txt
   )
@@ -142,32 +157,32 @@ rm -rf .gradle src/pin src/fix src/assertj src/assertj-pin ./*.txt
 echo "frameworks: quickstart, pinned"
 cp "$quickstart/src/pin/java/SortTest.java" src/test/java/
 run quickstart "$quickstart/pinned-gradle.txt" 'failed on example' \
-  ./gradlew test --console=plain --max-workers=2
-run quickstart "$quickstart/pinned-maven.txt" 'failed on example' ./mvnw -B test
+  gradle test
+run quickstart "$quickstart/pinned-maven.txt" 'failed on example' maven test
 same_report quickstart "$quickstart/pinned-gradle.txt" "$quickstart/pinned-maven.txt"
 
 echo "frameworks: quickstart, with AssertJ"
 cp "$quickstart/src/assertj/java/SortTest.java" src/test/java/
 run quickstart "$quickstart/assertj-gradle.txt" 'shrunk counterexample' \
-  ./gradlew test --console=plain --max-workers=2
-run quickstart "$quickstart/assertj-maven.txt" 'shrunk counterexample' ./mvnw -B test
+  gradle test
+run quickstart "$quickstart/assertj-maven.txt" 'shrunk counterexample' maven test
 same_report quickstart "$quickstart/assertj-gradle.txt" "$quickstart/assertj-maven.txt"
 
 echo "frameworks: quickstart, with AssertJ, pinned"
 cp "$quickstart/src/assertj-pin/java/SortTest.java" src/test/java/
 run quickstart "$quickstart/pinned-assertj-gradle.txt" 'failed on example' \
-  ./gradlew test --console=plain --max-workers=2
-run quickstart "$quickstart/pinned-assertj-maven.txt" 'failed on example' ./mvnw -B test
+  gradle test
+run quickstart "$quickstart/pinned-assertj-maven.txt" 'failed on example' maven test
 same_report quickstart "$quickstart/pinned-assertj-gradle.txt" \
   "$quickstart/pinned-assertj-maven.txt"
 
 echo "frameworks: quickstart, fixed"
 cp "$quickstart/src/fix/java/Sort.java" src/main/java/
-passes quickstart ./gradlew test --console=plain --max-workers=2
-passes quickstart ./mvnw -B test
+passes quickstart gradle test
+passes quickstart maven test
 cp "$quickstart/src/pin/java/SortTest.java" src/test/java/
-passes quickstart ./gradlew test --console=plain --max-workers=2
-passes quickstart ./mvnw -B test
+passes quickstart gradle test
+passes quickstart maven test
 cd "$root/sample-frameworks"
 
 if [ "$mode" = check ] && [ -n "$(git status --porcelain -- '*.txt')" ]; then
