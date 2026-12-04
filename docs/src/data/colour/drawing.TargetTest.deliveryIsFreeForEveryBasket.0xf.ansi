@@ -1,0 +1,46 @@
+expected: <true> but was: <false>
+
+[1mdeliveryIsFreeForEveryBasket[0m [1;31mfailed[0m after 48 tries (seed [36m0xf[0m)
+  [2mshrunk counterexample:[0m
+    [1mbasket = [[0m
+        [1m1000,[0m
+        [1m1000,[0m
+        [1m1000,[0m
+        [1m1000,[0m
+        [1m1000,[0m
+        [1m1000,[0m
+        [1m1000,[0m
+        [1m1000,[0m
+        [1m1000,[0m
+        [1m1000,[0m
+        [1m1000,[0m
+        [1m1000,[0m
+        [1m1000,[0m
+        [1m1000,[0m
+        [1m1000][0m
+  [2mpin it:[0m
+    [36m.example([0m
+        [36mList.of([0m
+            [36m1000,[0m
+            [36m1000,[0m
+            [36m1000,[0m
+            [36m1000,[0m
+            [36m1000,[0m
+            [36m1000,[0m
+            [36m1000,[0m
+            [36m1000,[0m
+            [36m1000,[0m
+            [36m1000,[0m
+            [36m1000,[0m
+            [36m1000,[0m
+            [36m1000,[0m
+            [36m1000,[0m
+            [36m1000))[0m
+  [2mrerun:[0m
+    [36mPROPTASTIC_SEED=0xf ./gradlew test --tests 'TargetTest.deliveryIsFreeForEveryBasket'[0m
+
+  classify                tries
+  10,000 cents or more       15   31.3%  ██████▎
+
+  sizes       p50   p90   p99
+  basket       13    32    32

@@ -87,7 +87,7 @@ out, and like any bound it's silent on code the tries never reached.
 ## A search that keeps what gets further
 
 The accent lines are guided searches of the same property, from the same ten seeds. Each found the
-bug, between try 1,167 and try 10,719, and the shrunk counterexample is the same every time:
+bug, between try 1,167 and try 7,166, and the shrunk counterexample is the same every time:
 
 ```text
 shrunk counterexample: bytes = HexFormat.of().parseHex("cafebabe0000")
@@ -140,7 +140,8 @@ A search doesn't change an input's bytes. It changes the [choices](/concepts/dom
 the domain made to draw them, as [shrinking](/concepts/shrinking/) does, and draws the input again
 from the changed choices. Each new input is one kept input with one to four changes:
 
-- one choice moved: one up or down, up to 16 either way, doubled, halved, to its largest or to 0;
+- one choice moved: one up or down, up to 16 either way, doubled, halved, to its largest, to 0,
+  or anywhere in its range;
 - a span of up to 8 choices deleted, or repeated;
 - spliced with another kept input: this one's choices up to a point, then the other's;
 - a span copied over from another kept input, at the same place.
@@ -231,8 +232,8 @@ means the classes the search's inputs made the JVM load in the packages it count
 in them, so the share isn't coverage of your code, and nothing a search keeps is called coverage.
 
 Nor does finding nothing say much about the next search. The ten guided searches above needed
-anywhere from 1,167 to 10,719 tries for the same bug, from the same code, by the same rules: one
-search took nine times what another did. Give a search a different seed, or a little less time,
+anywhere from 1,167 to 7,166 tries for the same bug, from the same code, by the same rules: one
+search took six times what another did. Give a search a different seed, or a little less time,
 and a bug one finds the next may miss.
 
 ## When to reach for it
@@ -269,7 +270,7 @@ each, found that a generator written for the job, one that builds only valid inp
 task, while coverage-guided fuzzers "exhibit more variance" from run to run: on one set of tasks,
 about 30 were solved at least once in ten runs, but fewer than 10 every time
 ([Keles et al., 2026](/further-reading/#keles-et-al-2026)). The ten guided searches above vary the
-same way, if less: each found the bug, but one took nine times as long as another.
+same way, if less: each found the bug, but one took six times as long as another.
 
 So reach for `proptastic fuzz` when valid inputs are hard to build: when what reaches the code is
 bytes or text from outside, a file, a message, a request, and the checks that guard it are what
