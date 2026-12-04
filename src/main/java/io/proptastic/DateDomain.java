@@ -17,15 +17,15 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Calendar dates, {@code LocalDate}s: {@code dates().atLeast(LocalDate.of(2026, 1, 1))
- * .except(SATURDAY, SUNDAY).except(holidays)}. Unbounded, a date is in 1 January 1900 to 31
+ * .excluding(SATURDAY, SUNDAY).excluding(holidays)}. Unbounded, a date is in 1 January 1900 to 31
  * December 2100. About one try in five is a calendar edge (decision 80): a leap day, a month end,
- * the ISO week-year's seam, a quarter end, and after {@code .except} or {@code .on} the days a
+ * the ISO week-year's seam, a quarter end, and after {@code .excluding} or {@code .on} the days a
  * business calendar turns on. A counterexample shrinks toward Monday 1 January 2001, or the allowed
  * day nearest it.
  *
- * <p>{@code .except} and {@code .on} are drawn by construction, never by filter (decision 79): the
- * days they allow are listed once, the first time the domain draws, and each draw picks one by its
- * index. So no try is discarded, and no shrink lands on a day left out.
+ * <p>{@code .excluding} and {@code .on} are drawn by construction, never by filter (decision 79):
+ * the days they allow are listed once, the first time the domain draws, and each draw picks one by
+ * its index. So no try is discarded, and no shrink lands on a day left out.
  */
 public final class DateDomain extends Domain<LocalDate> {
   /** What a counterexample shrinks toward: a Monday, ISO week 2001-W01-1, in no leap year. */
@@ -110,25 +110,26 @@ public final class DateDomain extends Domain<LocalDate> {
     return new DateDomain(word("lessThan", day), low, day.minusDays(1), leaving);
   }
 
-  /** Dates on any day of the week but {@code days}: {@code .except(SATURDAY, SUNDAY)}. */
-  public DateDomain except(DayOfWeek... days) {
+  /** Dates on any day of the week but {@code days}: {@code .excluding(SATURDAY, SUNDAY)}. */
+  public DateDomain excluding(DayOfWeek... days) {
     var out = weekdays(days);
-    return leave("except(" + names(out) + ")", day -> out.contains(day.getDayOfWeek()));
+    return leave("excluding(" + names(out) + ")", day -> out.contains(day.getDayOfWeek()));
   }
 
-  /** Dates but {@code days}: a test's own holidays, {@code .except(holidays)}. */
-  public DateDomain except(Collection<LocalDate> days) {
+  /** Dates but {@code days}: a test's own holidays, {@code .excluding(holidays)}. */
+  public DateDomain excluding(Collection<LocalDate> days) {
     var out = Set.copyOf(days);
-    var shape = "except(dates:" + out.size() + ":" + Integer.toHexString(out.hashCode()) + ")";
+    var shape = "excluding(dates:" + out.size() + ":" + Integer.toHexString(out.hashCode()) + ")";
     return leave(shape, out::contains);
   }
 
   /**
-   * Dates but those {@code leaveOut} holds for: {@code .except(day -> day.getDayOfMonth() == 1)}.
+   * Dates but those {@code leaveOut} holds for: {@code .excluding(day -> day.getDayOfMonth() ==
+   * 1)}.
    */
-  public DateDomain except(Predicate<? super LocalDate> leaveOut) {
+  public DateDomain excluding(Predicate<? super LocalDate> leaveOut) {
     Objects.requireNonNull(leaveOut);
-    return leave("except(predicate)", leaveOut::test);
+    return leave("excluding(predicate)", leaveOut::test);
   }
 
   /** Only dates on {@code days} of the week: {@code .on(SATURDAY, SUNDAY)}. */

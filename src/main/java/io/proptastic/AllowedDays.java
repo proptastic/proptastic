@@ -6,8 +6,8 @@ import java.util.function.Predicate;
 
 /**
  * The days a date domain draws from, each by its index, earliest first: every day of its range,
- * worked out, or the days {@code .except} and {@code .on} leave, listed once (decision 79). A draw
- * picks an index, so no day is filtered away and no shrink leaves them.
+ * worked out, or the days {@code .excluding} and {@code .on} leave, listed once (decision 79). A
+ * draw picks an index, so no day is filtered away and no shrink leaves them.
  */
 abstract sealed class AllowedDays {
   /** How many days there are. */

@@ -148,20 +148,20 @@ Design: `~/Code/mutastic/reports/Proptastic domain values and plugins.md`. "From
 
 ```java
 forAll(dates().atLeast(LocalDate.of(2026, 1, 1)).atMost(LocalDate.of(2026, 12, 31))
-        .except(SATURDAY, SUNDAY)
-        .except(holidays))                       // a Set<LocalDate> the test owns
+        .excluding(SATURDAY, SUNDAY)
+        .excluding(holidays))                    // a Set<LocalDate> the test owns
     .check(trade -> assertTrue(calendar.isBusinessDay(settle(trade, 1))));
 ```
 ```rust
 for_all(dates::<NaiveDate>().at_least(jan_1).at_most(dec_31)
-        .except([Weekday::Sat, Weekday::Sun])
-        .except(&holidays))
+        .excluding([Weekday::Sat, Weekday::Sun])
+        .excluding(&holidays))
     .check(|trade| assert!(calendar.is_business_day(settle(trade, 1))));
 ```
 ```swift
 forAll(dates().atLeast(jan1).atMost(dec31)
-        .except(.saturday, .sunday)
-        .except(holidays))
+        .excluding(.saturday, .sunday)
+        .excluding(holidays))
     .check { trade in #expect(calendar.isBusinessDay(settle(trade, 1))) }
 ```
 
@@ -173,7 +173,7 @@ forAll(dates().atLeast(jan1).atMost(dec31)
 | moments | `instants()` | a UTC instant in the same window | 2001-01-01T00:00:00Z |
 | lengths of time | `durations()` | signed lengths; edges at 0, a nanosecond, a second, 23 h, a day and 25 h, either way | zero |
 | fixed offsets | `offsets()` | whole minutes from -18:00 to +18:00; edges at half and quarter hours and the extremes | UTC |
-| leave days out | `.except(SATURDAY, SUNDAY)`, `.except(dates)`, `.except(d -> …)` | the allowed days only, by index, never by filter | the allowed day nearest the anchor |
+| leave days out | `.excluding(SATURDAY, SUNDAY)`, `.excluding(dates)`, `.excluding(d -> …)` | the allowed days only, by index, never by filter | the allowed day nearest the anchor |
 | only these weekdays | `.on(SATURDAY, SUNDAY)` | dates on the days of the week given | the nearest such day to the anchor |
 | a step | `.every(Duration.ofMinutes(15))` | times, date-times or instants on that grid only, from midnight; the step divides a day | the grid point nearest the anchor |
 | a zone | `.inZones(offsets())` | the date-time placed in a zone drawn from the domain given | the first zone, then the anchor |
@@ -181,15 +181,16 @@ forAll(dates().atLeast(jan1).atMost(dec31)
 | exact decimals | `decimals()`, `.places(2)` | an unscaled whole number in 64 bits and a scale up to the places (10 unless said) | fewer places, then zero |
 | UUIDs | `uuids()` | version 4 and 7, version and variant set by construction; the nil and max UUIDs as edges | `00000000-0000-4000-8000-000000000000` |
 
-- **The anchor** is Monday 1 January 2001: it survives `.except(SATURDAY, SUNDAY)`, it's ISO week 2001-W01-1, its year is neither leap nor a century, and it's Foundation's reference date. 1 January 2000 is a Saturday in ISO week-year 1999, and 1970 is most code's "unset".
+- **The anchor** is Monday 1 January 2001: it survives `.excluding(SATURDAY, SUNDAY)`, it's ISO week 2001-W01-1, its year is neither leap nor a century, and it's Foundation's reference date. 1 January 2000 is a Saturday in ISO week-year 1999, and 1970 is most code's "unset".
 - **The window** is 1 January 1900 to 31 December 2100, 73,414 days: every edition can hold it, and `.exhaustively()` can run it. Any bound the type allows is taken.
-- **Edges are rules, not dates** (decision 80): the range's ends, the days around each 29 February and a non-leap century year's end of February, a leap year's 366th day, month ends that `plusMonths` clamps, the ISO week-year seam, quarter ends and the 32-bit seconds' turns; after `.except` or `.on`, each month's first and last allowed days, the days either side of a run of left-out days, and the days whose T+1 or T+2 crosses one. An edge is its class, then its member, so a leap-day failure shrinks to 29 February 2000.
-- **By construction:** `.except` and `.on` list the allowed days once and draw one by its index, so nothing is filtered away and no shrink leaves them. A range over 100,000 days is refused, as `.exhaustively()` refuses it.
-- **Holidays are the test's own**, a set or a predicate given to `.except(…)`: proptastic never bundles a calendar.
+- **Edges are rules, not dates** (decision 80): the range's ends, the days around each 29 February and a non-leap century year's end of February, a leap year's 366th day, month ends that `plusMonths` clamps, the ISO week-year seam, quarter ends and the 32-bit seconds' turns; after `.excluding` or `.on`, each month's first and last allowed days, the days either side of a run of left-out days, and the days whose T+1 or T+2 crosses one. An edge is its class, then its member, so a leap-day failure shrinks to 29 February 2000.
+- **By construction:** `.excluding` and `.on` list the allowed days once and draw one by its index, so nothing is filtered away and no shrink leaves them. A range over 100,000 days is refused, as `.exhaustively()` refuses it.
+- **Holidays are the test's own**, a set or a predicate given to `.excluding(…)`: proptastic never bundles a calendar.
+- **`excluding`, not `except`** (decision 79, amended): `except` is a Python keyword, so an edition there couldn't write it, and `excluding(SATURDAY, SUNDAY)` reads as it means in every language. `.on` stays: `including` would read as "as well".
 - **Spreadsheet serials, the `serials` module** (decision 85): `.inSerials(Serial.EXCEL_1900)` on any `dates()` or `dateTimes()` domain draws each value's serial number, a double, in Excel's 1900 system, its 1904 system (`EXCEL_1904`), or OLE Automation's (`OLE_AUTOMATION`), so the refinements, edges and anchor carry over; it adds the serials no date gives, Excel 1900's 0 and fictitious 60 among them. The type is `Serial`: Java `io.proptastic.serials.Serial`, Rust `Serial::Excel1900` behind a `serials` feature, Swift `.excel1900`. The contract's `calendar.serials` pins golden serials every edition checks.
 - **Region zones, the `zones` module** (decision 91): `zones()` draws from `calendar.zones`, UTC first, with summer-time zones, zones not a whole hour from UTC, and zones whose rules changed lately. In `.inZones(zones())`, a zone's transitions are edges, found from its rules: a second, an hour or a day either side of the one nearest the anchor first. A wall time the zone repeats takes the earlier offset, or the later as a choice. Their rules are the runtime's tz database, so a failure that drew one says `tzdb: 2026e`, its counterexample file keeps `tzdb=`, and a replay under another version says so on a `!` line. `offsets()` gives the same values on every machine; `zones()` can't.
-- **Rust:** the type by a turbofish, `dates::<NaiveDate>()`, behind a feature named after its crate, `chrono` first; `.except` takes its three shapes through the helper trait `IntoExcept`. Casing as ever: `date_times`, `in_zones`.
-- **Swift:** `.except(.saturday, .sunday)`; its civil date type is settled before `dates()` binds, as Foundation's `Date` is an instant only.
+- **Rust:** the type by a turbofish, `dates::<NaiveDate>()`, behind a feature named after its crate, `chrono` first; `.excluding` takes its three shapes through the helper trait `IntoExcluding`. Casing as ever: `date_times`, `in_zones`.
+- **Swift:** `.excluding(.saturday, .sunday)`; its civil date type is settled before `dates()` binds, as Foundation's `Date` is an instant only.
 
 ## Types only some languages have (decided by Brian, 3 Dec 2026)
 
@@ -337,7 +338,7 @@ Some rules every edition keeps in its own form: how a test is named, the rerun l
 - Rust tuples for several draws, several-draw examples, and two size bounds (`of_size((at_least(1), at_most(50)))`): Rust has no variadics or overloads.
 - Rust `integers::<i32>()` turbofish: Rust can't default a function's type parameter.
 - Rust draws owned values only (R7): `String`, `Vec<u8>`, never `&str`; the check borrows.
-- Rust `IntoDomain`, `SourceForm`, `IntoExcept`: helper traits for range/tuple domains, pin lines, and the three shapes `.except(…)` takes.
+- Rust `IntoDomain`, `SourceForm`, `IntoExcluding`: helper traits for range/tuple domains, pin lines, and the three shapes `.excluding(…)` takes.
 - Rust `domain_of` for the combined form: Rust has no overloads, so `domain(|d| …)` keeps the name and the combined form takes a second one (Brian, 24 Nov).
 - Swift `into:` before a constructor in `domain(d1, d2, into: Trade.init)`: Swift requires a label on a parameter that follows a parameter pack. The trailing-closure form needs none.
 - Swift `try assume(…)`: Swift can only leave a closure by throwing. Write `try #expect(…)` when the checked expression throws (a Swift rule).

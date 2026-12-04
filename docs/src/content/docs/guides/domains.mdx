@@ -479,7 +479,7 @@ everything the domain knows comes with it.
 
 ### Joda-Time
 
-`dates()` with `.except(…)` draws business days by construction, and `map` turns each into Joda's
+`dates()` with `.excluding(…)` draws business days by construction, and `map` turns each into Joda's
 `LocalDate`:
 
 {/* snippet: joda-dates */}
@@ -488,7 +488,7 @@ static Domain<org.joda.time.LocalDate> jodaWeekdays() {
   return dates()
       .atLeast(java.time.LocalDate.of(2026, 1, 1))
       .atMost(java.time.LocalDate.of(2026, 12, 31))
-      .except(SATURDAY, SUNDAY)
+      .excluding(SATURDAY, SUNDAY)
       .map(
           day ->
               new org.joda.time.LocalDate(

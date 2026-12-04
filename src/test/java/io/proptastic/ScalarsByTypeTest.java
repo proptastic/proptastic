@@ -77,7 +77,7 @@ class ScalarsByTypeTest {
 
   @Test
   void withReachesADateComponent() {
-    var weekdays = any(Trade.class).with(Trade::tradeDate, dates().except(SATURDAY, SUNDAY));
+    var weekdays = any(Trade.class).with(Trade::tradeDate, dates().excluding(SATURDAY, SUNDAY));
     assertThat(drawn(weekdays, 2_000))
         .noneMatch(trade -> trade.tradeDate().getDayOfWeek().getValue() > 5);
   }

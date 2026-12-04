@@ -22,7 +22,7 @@ class JodaTest {
     return dates()
         .atLeast(java.time.LocalDate.of(2026, 1, 1))
         .atMost(java.time.LocalDate.of(2026, 12, 31))
-        .except(SATURDAY, SUNDAY)
+        .excluding(SATURDAY, SUNDAY)
         .map(
             day ->
                 new org.joda.time.LocalDate(
