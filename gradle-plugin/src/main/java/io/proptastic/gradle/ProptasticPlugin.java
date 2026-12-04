@@ -73,6 +73,7 @@ public final class ProptasticPlugin implements Plugin<Project> {
     ProptasticFuzz.register(project);
     ProptasticExplain.register(project);
     ProptasticExample.register(project);
+    ProptasticCorpus.register(project);
   }
 
   /**
