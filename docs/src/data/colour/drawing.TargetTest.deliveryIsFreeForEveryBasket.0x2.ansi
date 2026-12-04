@@ -65,3 +65,6 @@ expected: <true> but was: <false>
 
   classify                tries
   10,000 cents or more       42   46.7%  █████████▍
+
+  sizes       p50   p90   p99
+  basket       25    34    34

@@ -23,6 +23,12 @@ public final class Source {
   /** Whether this draws only to check another way of drawing a value, which says nothing more. */
   private final boolean checking;
 
+  /** Which of the property's draws is drawing now, by its place, for the sizes it draws. */
+  private int draw;
+
+  /** How many sized values the one drawing now is inside: 0 for a draw's own value. */
+  private int inside;
+
   /**
    * How to write each value a domain with {@code .writtenAs(…)} drew, by the value itself, not its
    * {@code equals}: so a value keeps its source form wherever it ends up, in a list or a record,
@@ -59,6 +65,29 @@ public final class Source {
   /** The source forms of the values drawn so far, by the value itself, for {@code Show}. */
   IdentityHashMap<Object, Supplier<String>> written() {
     return written;
+  }
+
+  /** Says the property's draw at {@code place} draws next, so its sizes are counted under it. */
+  void drawing(int place) {
+    draw = place;
+    inside = 0;
+  }
+
+  /** Starts a sized value: the depth it's at, for {@link #sized} once its size is known. */
+  int sizing() {
+    return inside++;
+  }
+
+  /**
+   * Says a sized value of {@code kind} that {@link #sizing} started at {@code depth} has {@code
+   * size} elements, for the run's statistics, when a try that is counted draws it (decision 100).
+   */
+  void sized(int depth, Sizes.Kind kind, int size) {
+    inside = depth;
+    var sizes = Runner.SIZES.get();
+    if (sizes != null && !checking) {
+      sizes.add(new Sizes.Drawn(draw, depth == 0, kind, size));
+    }
   }
 
   /** A value from {@code domain}. */

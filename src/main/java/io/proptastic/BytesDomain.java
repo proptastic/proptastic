@@ -34,6 +34,13 @@ public final class BytesDomain extends SizedDomain<byte[], BytesDomain> {
 
   @Override
   byte[] drawFrom(Source source) {
+    int depth = source.sizing();
+    var bytes = bytes(source);
+    source.sized(depth, Sizes.Kind.BYTES, bytes.length);
+    return bytes;
+  }
+
+  private byte[] bytes(Source source) {
     int mark = source.mark();
     if (source.edge(EDGE)) {
       return edge(source, mark, edge(source, (int) source.even(2)));

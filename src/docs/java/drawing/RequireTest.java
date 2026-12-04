@@ -41,6 +41,19 @@ class RequireTest {
 
   // end snippet
 
+  @Tag("failing")
+  // snippet: half-the-baskets
+  @Test
+  void halfTheLongerBasketsHoldTwenty() {
+    forAll(lists(integers().atLeast(1).atMost(99)).averageSize(20))
+        .check(
+            basket -> {
+              require(50, basket.size() >= 20, "twenty items or more");
+            });
+  }
+
+  // end snippet
+
   // snippet: require-an-example
   @Test
   void aFullBasketIsCheckedEveryRun() {
