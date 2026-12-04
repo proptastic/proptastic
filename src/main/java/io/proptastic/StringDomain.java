@@ -1,6 +1,7 @@
 package io.proptastic;
 
 import io.proptastic.core.Characters;
+import java.util.Arrays;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -20,7 +21,7 @@ public final class StringDomain extends Domain<String> {
   /** The longest a string is unless its length is said. */
   static final int MAX = 100;
 
-  private static final String ASCII =
+  static final String ASCII =
       "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
           + " !\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~";
 
@@ -96,57 +97,133 @@ public final class StringDomain extends Domain<String> {
   };
 
   /** Each edge character's choice, its place in the order. */
-  private static final long[] EDGE_CHOICES =
+  static final long[] EDGE_CHOICES =
       java.util.Arrays.stream(EDGES).mapToLong(StringDomain::choiceOf).toArray();
 
-  private final int min;
-  private final int max;
+  /**
+   * Whitespace, as {@code nonBlank()} knows it: Unicode's White_Space characters and the four
+   * separators below the space Java's {@code Character.isWhitespace} adds, so a string of none but
+   * these is blank in every language's sense (decision 96).
+   */
+  static final int[] WHITESPACE = {
+    0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x1C, 0x1D, 0x1E, 0x1F, 0x20, 0x85, 0xA0, 0x1680, 0x2000, 0x2001,
+    0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200A, 0x2028, 0x2029, 0x202F,
+    0x205F, 0x3000
+  };
 
-  /** The code points a string is drawn from, in order, the first the simplest; none for all. */
-  private final int @Nullable [] alphabet;
+  /**
+   * Line breaks, as {@code singleLine()} knows them: Unicode's mandatory breaks, line feed, the
+   * vertical tab, form feed, carriage return, next line and the line and paragraph separators
+   * (decision 96).
+   */
+  static final int[] LINE_BREAKS = {0x0A, 0x0B, 0x0C, 0x0D, 0x85, 0x2028, 0x2029};
 
-  /** The average length asked for, or NaN for the minimum and about 7 more. */
-  private final double average;
+  /** The lengths, the alphabet and the words, as given. */
+  // Never hashed; equal only to say a string domain is strings() as it comes, whose alphabet is
+  // null.
+  @SuppressWarnings("ArrayRecordComponent")
+  private record Spec(
+      int min,
+      int max,
+      int @Nullable [] alphabet,
+      double average,
+      boolean blankless,
+      boolean oneLine) {
+    Spec {
+      // a string that isn't blank has a character
+      min = blankless ? Math.max(1, min) : min;
+    }
 
-  StringDomain(int min, int max) {
-    this(min, max, null, Double.NaN);
+    Spec with(int min, int max) {
+      return new Spec(min, max, alphabet, average, blankless, oneLine);
+    }
   }
 
-  private StringDomain(int min, int max, int @Nullable [] alphabet, double average) {
-    this.min = min;
-    this.max = max;
-    this.alphabet = alphabet;
-    this.average = average;
+  private final Spec spec;
+
+  /**
+   * The characters drawn: the alphabet's, or every code point, either without line breaks when
+   * asked.
+   */
+  private final Letters letters;
+
+  /** The characters a blank string's repair draws from: {@link #letters} without whitespace. */
+  private final Letters solid;
+
+  StringDomain(int min, int max) {
+    this(new Spec(min, max, null, Double.NaN, false, false));
+  }
+
+  private StringDomain(Spec spec) {
+    this.spec = spec;
+    var lines = spec.oneLine() ? LINE_BREAKS : new int[0];
+    this.letters = Letters.of(spec.alphabet(), lines);
+    this.solid = spec.blankless() ? letters.without(WHITESPACE) : letters;
+    if (spec.blankless() && (spec.max() < 1 || solid.none())) {
+      throw new IllegalArgumentException(
+          spec.max() < 1
+              ? "nonBlank() needs room for a character: a longest length of 1 or more"
+              : "nonBlank() needs a character that isn't whitespace in the alphabet");
+    }
+    if (letters.none()) {
+      throw new IllegalArgumentException(
+          "singleLine() leaves no characters: the alphabet is only line breaks");
+    }
   }
 
   /** Exactly {@code n} code points. */
   public StringDomain ofLength(int n) {
-    return new StringDomain(n, n, alphabet, average);
+    return new StringDomain(spec.with(n, n));
   }
 
   /** One or two bounds: {@code ofLength(atLeast(1), atMost(8))}. */
   public StringDomain ofLength(Bound... bounds) {
     int[] range = Bound.apply("ofLength", MAX, bounds);
-    return new StringDomain(range[0], range[1], alphabet, average);
+    return new StringDomain(spec.with(range[0], range[1]));
   }
 
   /** At least one code point. */
   public StringDomain nonEmpty() {
-    return new StringDomain(Math.max(1, min), Math.max(1, max), alphabet, average);
+    return new StringDomain(spec.with(Math.max(1, spec.min()), Math.max(1, spec.max())));
   }
 
   /**
-   * Strings of {@code alphabet}'s characters only: {@code strings().from("ACGT")}. Each is drawn as
+   * At least one character that isn't whitespace, so {@code text.isBlank()} is false in every
+   * language: built so, never filtered. A string drawn all whitespace has one of its characters, at
+   * a drawn place, drawn again from those that aren't, so no try is discarded and a counterexample
+   * shrinks to {@code "a"}. Whitespace is Unicode's White_Space and the separators below the space
+   * (decision 96).
+   */
+  public StringDomain nonBlank() {
+    return new StringDomain(
+        new Spec(spec.min(), spec.max(), spec.alphabet(), spec.average(), true, spec.oneLine()));
+  }
+
+  /**
+   * No line breaks: line feed, carriage return, the vertical tab, form feed, next line, and the
+   * line and paragraph separators are never drawn, left out by index rather than filtered (decision
+   * 96). Other awkward characters stay.
+   */
+  public StringDomain singleLine() {
+    return new StringDomain(
+        new Spec(spec.min(), spec.max(), spec.alphabet(), spec.average(), spec.blankless(), true));
+  }
+
+  /**
+   * Strings of the alphabets' characters only: {@code strings().from("ACGT")}, {@code
+   * strings().from(LETTERS, DIGITS)} with proptastic's named alphabets. Each character is drawn as
    * often as another, so one given twice is drawn twice as often, and the first is the simplest,
    * the character a counterexample shrinks to. Its code points are its characters, a surrogate pair
-   * as one.
+   * as one. An alphabet turns off the awkward characters {@code strings()} leans to, so keep {@code
+   * strings()} where untrusted text comes in.
    */
-  public StringDomain from(String alphabet) {
-    int[] points = alphabet.codePoints().toArray();
+  public StringDomain from(String... alphabets) {
+    int[] points = String.join("", alphabets).codePoints().toArray();
     if (points.length == 0) {
       throw new IllegalArgumentException("from() needs at least one character");
     }
-    return new StringDomain(min, max, points, average);
+    return new StringDomain(
+        new Spec(spec.min(), spec.max(), points, spec.average(), spec.blankless(), spec.oneLine()));
   }
 
   /**
@@ -159,7 +236,7 @@ public final class StringDomain extends Domain<String> {
    * the length and the characters, so it takes no bounds or alphabet of its own.
    */
   public Domain<String> matching(String regex) {
-    if (min != 0 || max != MAX || alphabet != null || !Double.isNaN(average)) {
+    if (!spec.equals(new Spec(0, MAX, null, Double.NaN, false, false))) {
       throw new IllegalArgumentException(
           "matching() sets a string's length and characters itself: call it on strings() alone");
     }
@@ -175,30 +252,47 @@ public final class StringDomain extends Domain<String> {
     if (!(n >= 0) || Double.isInfinite(n)) {
       throw new IllegalArgumentException("averageLength() needs a length of 0 or more, not " + n);
     }
-    return new StringDomain(min, max, alphabet, n);
+    return new StringDomain(
+        new Spec(spec.min(), spec.max(), spec.alphabet(), n, spec.blankless(), spec.oneLine()));
   }
 
   @Override
   String shape() {
+    var alphabet = spec.alphabet();
     return "strings["
-        + min
+        + spec.min()
         + ","
-        + max
+        + spec.max()
         + (alphabet == null ? "" : "," + new String(alphabet, 0, alphabet.length))
         + "]"
-        + SizedDomain.averaged(average);
+        + (spec.blankless() ? ".nonBlank" : "")
+        + (spec.oneLine() ? ".singleLine" : "")
+        + SizedDomain.averaged(spec.average());
   }
 
   @Override
   String drawFrom(Source d) {
     var out = new StringBuilder();
     int length = 0;
-    while (length < min || (length < max && d.flag(SizedDomain.more(average, min)))) {
-      out.appendCodePoint(
-          alphabet == null ? codePoint(d) : alphabet[(int) d.even(alphabet.length - 1)]);
+    boolean blank = true;
+    while (length < spec.min()
+        || (length < spec.max() && d.flag(SizedDomain.more(spec.average(), spec.min())))) {
+      int point = letters.draw(d);
+      blank &= Arrays.binarySearch(WHITESPACE, point) >= 0;
+      out.appendCodePoint(point);
       length++;
     }
-    return out.toString();
+    return spec.blankless() && blank ? mended(out.toString(), length, d) : out.toString();
+  }
+
+  /**
+   * {@code text}, all whitespace, with a character at a drawn place drawn again from {@link
+   * #solid}.
+   */
+  private String mended(String text, int length, Source d) {
+    int[] points = text.codePoints().toArray();
+    points[(int) d.choice(length - 1L)] = solid.draw(d);
+    return new String(points, 0, points.length);
   }
 
   /**
@@ -206,7 +300,7 @@ public final class StringDomain extends Domain<String> {
    * character one time in four.
    */
   static int codePoint(Source d) {
-    return pointAt((int) d.choice(CODE_POINTS - 1, EDGE_CHOICES, EDGE));
+    return CodePoints.ALL.draw(d);
   }
 
   /** The choice of the last character of the Basic Multilingual Plane, U+FFFF, in the order. */

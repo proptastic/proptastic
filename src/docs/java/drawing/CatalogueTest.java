@@ -79,6 +79,8 @@ class CatalogueTest {
         elementsGiven(),
         stringsAny(),
         stringsFromAnAlphabet(),
+        stringsNonBlank(),
+        stringsSingleLine(),
         listsOfIntegers(),
         setsOfIntegers(),
         mapsOfStringsToIntegers(),
@@ -283,6 +285,36 @@ class CatalogueTest {
             share("1 to 30 characters", (String text) -> text.length() <= 30),
             share("over 30 characters", (String text) -> true),
             average("characters", String::length)));
+  }
+
+  private static Entry stringsNonBlank() {
+    return new Entry(
+        "strings().nonBlank()",
+        "strings with a character that isn't whitespace, built so, never filtered",
+        "`a`, each character toward `a`",
+        strings().nonBlank(),
+        List.<Measure<?>>of(
+            share("one character", (String text) -> text.codePointCount(0, text.length()) == 1),
+            share(
+                "another with whitespace among them",
+                (String text) -> text.codePoints().anyMatch(Character::isWhitespace)),
+            share("any other string", (String text) -> true),
+            average("characters", (String text) -> text.codePointCount(0, text.length()))));
+  }
+
+  private static Entry stringsSingleLine() {
+    return new Entry(
+        "strings().singleLine()",
+        "strings with no line break, every other code point among their characters",
+        "the empty string, each character toward `a`",
+        strings().singleLine(),
+        List.<Measure<?>>of(
+            share("empty", String::isEmpty),
+            share(
+                "another with a tab or a space",
+                (String text) -> text.indexOf('\t') >= 0 || text.indexOf(' ') >= 0),
+            share("any other string", (String text) -> true),
+            average("characters", (String text) -> text.codePointCount(0, text.length()))));
   }
 
   private static Entry listsOfIntegers() {

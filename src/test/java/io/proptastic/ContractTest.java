@@ -375,6 +375,35 @@ class ContractTest {
     }
   }
 
+  /**
+   * Each named alphabet is Java's constant of that name, character for character, and the
+   * whitespace and line breaks {@code nonBlank()} and {@code singleLine()} know are the contract's
+   * (decision 96).
+   */
+  @Test
+  void theAlphabetsWhitespaceAndLineBreaksAreTheContracts() throws ReflectiveOperationException {
+    var strings = CONTRACT.get("strings");
+    var names = new TreeSet<String>();
+    for (var entry : strings.get("alphabets").properties()) {
+      names.add(entry.getKey());
+      var constant = Proptastic.class.getField(entry.getKey()).get(null);
+      assertThat(constant).as("Proptastic.%s", entry.getKey()).isEqualTo(text(entry.getValue()));
+    }
+    var constants = new TreeSet<String>();
+    for (var field : Proptastic.class.getFields()) {
+      if (field.getType() == String.class && Modifier.isStatic(field.getModifiers())) {
+        constants.add(field.getName());
+      }
+    }
+    assertThat(constants).as("Proptastic's alphabets").isEqualTo(names);
+    assertThat(points(strings.get("whitespace"))).isEqualTo(StringDomain.WHITESPACE);
+    assertThat(points(strings.get("lineBreaks"))).isEqualTo(StringDomain.LINE_BREAKS);
+  }
+
+  private static int[] points(JsonNode hex) {
+    return strings(hex).stream().mapToInt(point -> Integer.parseInt(point, 16)).toArray();
+  }
+
   /** Each Java type in the scalar table is drawn by {@code any(…)}, as its row says. */
   @Test
   void javasScalarTypesAreDrawnByType() throws ClassNotFoundException {

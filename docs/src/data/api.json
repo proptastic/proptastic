@@ -1716,6 +1716,86 @@
               "throws": []
             },
             {
+              "kind": "field",
+              "name": "DIGITS",
+              "anchor": "digits",
+              "signature": "static final String DIGITS",
+              "doc": "The digits `0` to `9`, an alphabet for `strings().from(…)` (decision 96).",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "field",
+              "name": "HEX_DIGITS",
+              "anchor": "hex_digits",
+              "signature": "static final String HEX_DIGITS",
+              "doc": "The digits, then `a` to `f`, then `A` to `F`: hex in either case.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "field",
+              "name": "LOWERCASE",
+              "anchor": "lowercase",
+              "signature": "static final String LOWERCASE",
+              "doc": "The ASCII letters `a` to `z`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "field",
+              "name": "UPPERCASE",
+              "anchor": "uppercase",
+              "signature": "static final String UPPERCASE",
+              "doc": "The ASCII letters `A` to `Z`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "field",
+              "name": "LETTERS",
+              "anchor": "letters",
+              "signature": "static final String LETTERS",
+              "doc": "[`LOWERCASE`](#lowercase), then [`UPPERCASE`](#uppercase).",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "field",
+              "name": "ALPHANUMERIC",
+              "anchor": "alphanumeric",
+              "signature": "static final String ALPHANUMERIC",
+              "doc": "[`LETTERS`](#letters), then [`DIGITS`](#digits).",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "field",
+              "name": "PRINTABLE_ASCII",
+              "anchor": "printable_ascii",
+              "signature": "static final String PRINTABLE_ASCII",
+              "doc": "The 95 printable ASCII characters, in the order `strings()` ranks them: the letters, the\n digits, the space, then the punctuation.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "field",
+              "name": "WHITESPACE",
+              "anchor": "whitespace",
+              "signature": "static final String WHITESPACE",
+              "doc": "ASCII whitespace, the space first: the space, tab, line feed, carriage return, vertical tab and\n form feed.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
               "kind": "method",
               "name": "lists",
               "anchor": "lists",
@@ -2593,10 +2673,30 @@
             },
             {
               "kind": "method",
+              "name": "nonBlank",
+              "anchor": "nonblank",
+              "signature": "StringDomain nonBlank()",
+              "doc": "At least one character that isn't whitespace, so `text.isBlank()` is false in every\n language: built so, never filtered. A string drawn all whitespace has one of its characters, at\n a drawn place, drawn again from those that aren't, so no try is discarded and a counterexample\n shrinks to `\"a\"`. Whitespace is Unicode's White_Space and the separators below the space\n (decision 96).",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "singleLine",
+              "anchor": "singleline",
+              "signature": "StringDomain singleLine()",
+              "doc": "No line breaks: line feed, carriage return, the vertical tab, form feed, next line, and the\n line and paragraph separators are never drawn, left out by index rather than filtered (decision\n 96). Other awkward characters stay.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
               "name": "from",
               "anchor": "from",
-              "signature": "StringDomain from(String alphabet)",
-              "doc": "Strings of `alphabet`'s characters only: `strings().from(\"ACGT\")`. Each is drawn as\n often as another, so one given twice is drawn twice as often, and the first is the simplest,\n the character a counterexample shrinks to. Its code points are its characters, a surrogate pair\n as one.",
+              "signature": "StringDomain from(String... alphabets)",
+              "doc": "Strings of the alphabets' characters only: `strings().from(\"ACGT\")`, `strings().from(LETTERS, DIGITS)` with proptastic's named alphabets. Each character is drawn as\n often as another, so one given twice is drawn twice as often, and the first is the simplest,\n the character a counterexample shrinks to. Its code points are its characters, a surrogate pair\n as one. An alphabet turns off the awkward characters `strings()` leans to, so keep `strings()` where untrusted text comes in.",
               "params": [],
               "returns": "",
               "throws": []

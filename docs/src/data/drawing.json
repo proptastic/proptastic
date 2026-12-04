@@ -180,6 +180,42 @@
       "value" : "7.0"
     } ]
   }, {
+    "code" : "strings().nonBlank()",
+    "draws" : "strings with a character that isn't whitespace, built so, never filtered",
+    "shrinks" : "`a`, each character toward `a`",
+    "measured" : [ {
+      "label" : "one character",
+      "value" : "12.4%"
+    }, {
+      "label" : "another with whitespace among them",
+      "value" : "34.2%"
+    }, {
+      "label" : "any other string",
+      "value" : "53.4%"
+    } ],
+    "averages" : [ {
+      "label" : "characters",
+      "value" : "8.0"
+    } ]
+  }, {
+    "code" : "strings().singleLine()",
+    "draws" : "strings with no line break, every other code point among their characters",
+    "shrinks" : "the empty string, each character toward `a`",
+    "measured" : [ {
+      "label" : "empty",
+      "value" : "12.4%"
+    }, {
+      "label" : "another with a tab or a space",
+      "value" : "5.0%"
+    }, {
+      "label" : "any other string",
+      "value" : "82.6%"
+    } ],
+    "averages" : [ {
+      "label" : "characters",
+      "value" : "7.0"
+    } ]
+  }, {
     "code" : "lists(integers())",
     "draws" : "lists, each element drawn from the domain given",
     "shrinks" : "the empty list, each element shrunk too",
