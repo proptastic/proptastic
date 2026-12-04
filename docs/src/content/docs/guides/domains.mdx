@@ -94,6 +94,57 @@ a line break, an emoji, a combining accent, a character that reverses the text a
 allows, so what's left is the character that matters.
 </Aside>
 
+Some text has rules of its own: a ticker is a few capital letters, an order id letters and digits.
+`.from(…)` draws only the characters it's given, and takes the alphabets proptastic names, or a
+string of your own, `.from("ACGT")`:
+
+{/* snippet: alphabets */}
+```java title="DomainsTest.java"
+static Domain<String> tickers() {
+  return strings().from(UPPERCASE).ofLength(atLeast(1), atMost(5));
+}
+
+static Domain<String> orderIds() {
+  return strings().from(UPPERCASE, DIGITS).ofLength(12);
+}
+```
+
+The named alphabets are `DIGITS`, `HEX_DIGITS`, `LOWERCASE`, `UPPERCASE`, `LETTERS`,
+`ALPHANUMERIC`, `PRINTABLE_ASCII` and `WHITESPACE`, all ASCII. The first character given is the
+simplest, the one a failure shrinks to.
+
+<Aside type="caution" title="An alphabet turns off the awkward characters">
+A string drawn from an alphabet never holds a tab, an emoji or a character that reverses the text,
+so it can't find the bugs those cause. Use an alphabet where the code really does take only those
+characters, past a check that turned the rest away. Where text comes in from people or from
+another system, keep `strings()`.
+</Aside>
+
+Two words keep the awkward characters but leave out what the code can't take. `.nonBlank()`
+draws text with at least one character that isn't whitespace, so a name or a comment that has to
+say something does. `.singleLine()` leaves out line breaks, for a field that ends at the end of the
+line:
+
+{/* snippet: non-blank */}
+```java title="DomainsTest.java"
+static Domain<String> accountNames() {
+  return strings().nonBlank().singleLine().ofLength(atMost(40));
+}
+```
+
+{/* snippet: names-are-never-blank */}
+```java title="DomainsTest.java"
+@Test
+void anAccountNameStripsToSomething() {
+  forAll(accountNames()).check(name -> assertThat(name.strip()).isNotEmpty());
+}
+```
+
+Neither throws a value away: a string drawn all spaces and tabs gets one of its characters drawn
+again from the rest, and a line break is never drawn at all. A filter, `.filter(name ->
+!name.isBlank())`, would throw away a good share of what `strings()` draws, as it draws spaces and
+tabs often, and a failure would shrink less well.
+
 ## Collections
 
 `lists(…)`, `sets(…)` and `maps(…)` draw Java's own collections, of values from the domains you
