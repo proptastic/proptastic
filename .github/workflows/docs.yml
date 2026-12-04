@@ -1,0 +1,111 @@
+# The docs site, deployed to Cloudflare Pages, project `proptastic-docs`, as mutastic's docs.yml
+# deploys docs.mutastic.io (see docs/README.md). main and each pull request that changes the docs
+# deploy to a preview address of their own, <branch>.proptastic-docs.pages.dev; a run by hand with
+# `-f release=true` deploys this checkout to the production branch, `release`, which is
+# docs.proptastic.io. The merge queue never deploys. ci.yml's `docs` job is the check that the site
+# builds; this workflow builds it again only to deploy it.
+#
+# Until the two secrets docs/README.md names are set, the deploy step is skipped and says so, and
+# the job passes: a repository without them, or a pull request from a fork, which isn't given them,
+# keeps a green run.
+#
+# `docs-changes` reports on every run, so whatever waits on this workflow is never left waiting for
+# a job only some runs report; on a pull request that changes nothing the site reads, `deploy` is
+# skipped, and a skipped job counts as passed. Actions are pinned to a commit: a tag can be moved.
+name: Docs
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # The merge queue, once main has one: it reports, and never deploys.
+  merge_group:
+    types: [checks_requested]
+  # By hand, from the Actions tab or `gh workflow run docs.yml`: main's preview, or with
+  # `-f release=true` docs.proptastic.io itself.
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Deploy docs.proptastic.io from this checkout
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# A pull request's new push cancels the run for its last one, which no one will read. Every other
+# run has a group of its own, so a run of main is never cancelled, nor kept waiting behind another.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Whether to deploy: on a pull request, if it changes a file under docs/ or this workflow; never
+  # in the merge queue; otherwise always. The list comes from the API, so nothing is checked out,
+  # and if it can't be had in full, the site is deployed.
+  docs-changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      docs: ${{ steps.files.outputs.docs }}
+    steps:
+      - id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          COUNT: ${{ github.event.pull_request.changed_files }}
+          READ: '^(docs/.*|\.github/workflows/docs\.yml)$'
+        run: |
+          docs=true
+          if [ "$EVENT" = merge_group ]; then
+            docs=false
+          elif [ "$EVENT" = pull_request ] &&
+            gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/files" --jq '.[].filename' > files.txt &&
+            [ "$(wc -l < files.txt)" -eq "$COUNT" ]; then
+            if ! grep -qE "$READ" files.txt; then
+              docs=false
+            fi
+            echo "The pull request changes:"
+            sed 's/^/  /' files.txt
+          fi
+          echo "Deploy the docs: $docs"
+          echo "docs=$docs" >> "$GITHUB_OUTPUT"
+
+  # Skipped only when docs-changes said there's nothing to deploy: if it failed, the site is built
+  # and deployed anyway, rather than a skip passing for it.
+  deploy:
+    needs: docs-changes
+    if: ${{ !cancelled() && needs.docs-changes.outputs.docs != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    defaults:
+      run:
+        working-directory: docs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      # Without the secrets there's nowhere to deploy: say so, and pass.
+      - name: Say the deploy is skipped
+        if: env.CLOUDFLARE_API_TOKEN == '' || env.CLOUDFLARE_ACCOUNT_ID == ''
+        run: |
+          echo "::notice title=Docs not deployed::CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID aren't set, so the site was built but not deployed (docs/README.md)."
+      # A run by hand that asks is docs.proptastic.io; main or a pull request's branch, a preview.
+      # (Not `cond && '' || …`: an empty string counts as false in an expression, and picks the
+      # other side.)
+      - name: Deploy to Cloudflare Pages
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        env:
+          BRANCH: ${{ inputs.release == true && 'release' || github.head_ref || github.ref_name }}
+        run: npx --yes wrangler@4.151.1 pages deploy dist --project-name=proptastic-docs --branch="$BRANCH"
