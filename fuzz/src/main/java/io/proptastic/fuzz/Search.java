@@ -62,7 +62,7 @@ final class Search {
   /** A search's one last line, {@code FOUND} or {@code SEARCHED}, and what it kept, kept. */
   private void ended(String property, Fuzzing.Result result) {
     kept.put(property, result.kept());
-    written.write(property, result.kept());
+    written.write(property, result);
     last.put(property, result.progress());
     if (result.found()) {
       var id = result.counterexample();

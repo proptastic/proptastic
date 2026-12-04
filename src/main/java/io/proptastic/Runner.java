@@ -333,7 +333,8 @@ final class Runner {
       var fuzz = new Fuzz(this::attempt, plan);
       var outcome = fuzz.search(seeds);
       var failed = outcome.failed();
-      Fuzzing.ended(new Fuzzing.Result(outcome.progress(), false, null, fuzz.kept()));
+      Fuzzing.ended(
+          new Fuzzing.Result(outcome.progress(), false, null, fuzz.kept(), fuzz.reached()));
       if (failed != null) {
         long tried = outcome.progress().tries();
         var how = "failed after %,d tries of a search".formatted(tried);
@@ -345,7 +346,8 @@ final class Runner {
         } finally {
           // the id the store made, read back from it: the worker names the counterexample by it
           var saved = store.load(caller.id()).map(Store.Saved::id).orElse(null);
-          Fuzzing.ended(new Fuzzing.Result(outcome.progress(), true, saved, fuzz.kept()));
+          Fuzzing.ended(
+              new Fuzzing.Result(outcome.progress(), true, saved, fuzz.kept(), fuzz.reached()));
         }
       }
       return new Passed(0, 0, null, this, null);

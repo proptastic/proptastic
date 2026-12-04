@@ -101,6 +101,37 @@ public record Settings(
    */
   public static final int REDRAWS_BY_DEFAULT = 20;
 
+  /** The most inputs a search keeps for a property unless said (decision 99). */
+  public static final int FUZZ_KEEP_BY_DEFAULT = 1_000;
+
+  /**
+   * The most inputs a coverage-guided search keeps for a property, {@code PROPTASTIC_FUZZ_KEEP}: 0
+   * keeps none (decision 99).
+   */
+  public static int fuzzKeep() {
+    return fuzzKeep(System.getenv());
+  }
+
+  /** {@link #fuzzKeep()}, with {@code environment} in place of the process's. */
+  static int fuzzKeep(Map<String, String> environment) {
+    var said = Setting.FUZZ_KEEP.value(environment);
+    if (said == null) {
+      return FUZZ_KEEP_BY_DEFAULT;
+    }
+    try {
+      int keep = Integer.parseInt(said);
+      if (keep >= 0) {
+        return keep;
+      }
+    } catch (NumberFormatException e) {
+      // said as the error below
+    }
+    throw new IllegalArgumentException(
+        "proptastic: %s is %s, and takes a whole number: the most inputs a search keeps for a"
+                .formatted(Setting.FUZZ_KEEP.where(), said)
+            + " property, or 0 for none");
+  }
+
   /**
    * How many times each value of a shrunk counterexample is drawn afresh to tell which mattered,
    * {@code PROPTASTIC_REDRAWS}: 0 asks for none.

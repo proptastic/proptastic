@@ -78,6 +78,13 @@
     "default" : "`false`",
     "meaning" : "Whether each stale corpus entry, kept under the property's domains as they were, is written again under them as they are now when its choices still decode the same: drawn in order, each under the bound it was found with, none left over, and no filter rejecting it. One that doesn't stays stale. `proptastic corpus --prune` sets it, then drops the entries still stale."
   }, {
+    "env" : "PROPTASTIC_FUZZ_KEEP",
+    "property" : "proptastic.fuzz.keep",
+    "group" : "FILES",
+    "takes" : "a whole number, `0` keeps none",
+    "default" : "`1000`",
+    "meaning" : "The most inputs a coverage-guided search keeps for a property in `.proptastic/fuzz/`. Past it, the least useful go first: those the last search found reached nothing new, then those that first reached the fewest features, the longest first."
+  }, {
     "env" : "PROPTASTIC_MODELS",
     "property" : "proptastic.models",
     "group" : "FILES",

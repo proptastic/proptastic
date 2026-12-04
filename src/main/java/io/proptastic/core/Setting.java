@@ -99,6 +99,14 @@ public enum Setting {
           + " order, each under the bound it was found with, none left over, and no filter"
           + " rejecting it. One that doesn't stays stale. `proptastic corpus --prune` sets it,"
           + " then drops the entries still stale."),
+  FUZZ_KEEP(
+      "PROPTASTIC_FUZZ_KEEP",
+      Group.FILES,
+      "a whole number, `0` keeps none",
+      "`1000`",
+      "The most inputs a coverage-guided search keeps for a property in `.proptastic/fuzz/`. Past"
+          + " it, the least useful go first: those the last search found reached nothing new, then"
+          + " those that first reached the fewest features, the longest first."),
   MODELS(
       "PROPTASTIC_MODELS",
       Group.FILES,

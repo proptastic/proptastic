@@ -56,5 +56,10 @@ to the corpus, which every run replays: a search keeps far more inputs than a ru
 counterexample found in rounds is added to it. An input that hung is written to `fuzz/hang-…` in
 proptastic's directory.
 
+Night after night, a search keeps adding inputs, so a property keeps at most 1,000 of them, or as
+many as [`PROPTASTIC_FUZZ_KEEP`](/reference/settings/) says. Past that, the least useful go first:
+an input the last search started from that reached nothing the others didn't, then the inputs
+that were first to reach the fewest branches, the longest first. `0` keeps none.
+
 Searching the choices a generator makes, rather than bytes, is from
 [Padhye et al., 2019](/further-reading/#padhye-et-al-2019).
