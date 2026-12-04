@@ -31,12 +31,14 @@ class SurefireProperties {
     assertTrue(failed.report().contains("shrunk counterexample: xs = [0, 0]"), failed.report());
   }
 
+  /** The events file is named by decision 90: the id made safe, then its SHA-256's first 8. */
   @Test
   void eventsGoUnderTarget() {
     forAll(integers()).tries(5).check(number -> assertEquals(number, number));
-    assertTrue(
-        Files.exists(
-            Path.of(
-                "target/proptastic/events/com.example.SurefireProperties#eventsGoUnderTarget__.json")));
+    var events =
+        Path.of(
+            "target/proptastic/events",
+            "com.example.SurefireProperties_eventsGoUnderTarget__-f4b9c484.json");
+    assertTrue(Files.exists(events), events.toString());
   }
 }
