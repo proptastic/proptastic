@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Dates or date-times as serial numbers in one {@link Serial} system (decision 85): each drawn
@@ -66,15 +67,28 @@ final class SerialDomain extends Domain<Double> {
    */
   @Override
   Double drawFrom(Source source) {
+    int mark = source.mark();
     var value = values.drawFrom(source);
-    int edges = serials.size() + (times ? TIMES.size() : 0);
-    if (edges > 0 && source.edge(SHARE)) {
-      var pick = (int) source.even(edges - 1L);
+    if (edges() > 0 && source.edge(SHARE)) {
+      var pick = (int) source.even(edges() - 1L);
       if (pick < serials.size()) {
-        return serials.get(pick);
+        return edge(source, mark, serials.get(pick));
       }
-      return Serials.of(value.toLocalDate().atTime(TIMES.get(pick - serials.size())), system);
+      var at = value.toLocalDate().atTime(TIMES.get(pick - serials.size()));
+      return edge(source, mark, Serials.of(at, system));
     }
     return Serials.of(value, system);
+  }
+
+  private int edges() {
+    return serials.size() + (times ? TIMES.size() : 0);
+  }
+
+  /** The date-time's choices, where a real one has the serial, then no edge. */
+  @Override
+  long @Nullable [] plainChoices(Double serial) {
+    var at = Serials.at(serial, system);
+    var plain = at == null ? null : values.plainChoices(at);
+    return plain == null || edges() == 0 ? plain : then(plain, 0);
   }
 }

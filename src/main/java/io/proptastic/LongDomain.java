@@ -1,6 +1,7 @@
 package io.proptastic;
 
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /** {@code long}s, all of them unless bounded: {@code longs().atLeast(1).atMost(1_000_000)}. */
 public final class LongDomain extends RangeDomain<Long, LongDomain> {
@@ -53,5 +54,11 @@ public final class LongDomain extends RangeDomain<Long, LongDomain> {
   @Override
   Long drawFrom(Source d) {
     return whole.draw(d);
+  }
+
+  @Override
+  long @Nullable [] plainChoices(Long number) {
+    var index = whole.indexOf(number);
+    return index == null ? null : new long[] {index};
   }
 }

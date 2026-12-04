@@ -94,9 +94,10 @@ class ZonesTest {
   @Test
   void aFailureNearATransitionShrinksToTheOneNearestTheAnchorAndNamesTheTzdb() {
     var failure = failure(dateTimes().inZones(elements(LONDON)), ZonesTest::nearATransition);
-    // London's transition nearest 2001-01-01 is 2000-10-29T01:00Z, and a second before it
+    // London's transition nearest 2001-01-01 is 2000-10-29T01:00Z, found as an edge a second
+    // before it, then left for the earliest wall time within the hour: 01:00 BST, 00:00Z
     assertThat(failure.getMessage())
-        .contains("value = 2000-10-29T01:59:59+01:00[Europe/London]")
+        .contains("value = 2000-10-29T01:00+01:00[Europe/London]")
         .containsPattern("tzdb:\\s+" + ZoneDomain.tzdb());
   }
 

@@ -112,7 +112,9 @@ aNameFitsTheField failed after 1 try (seed 0x5eed)
 
 <Aside>
 The lean toward edge values, an emoji or a number's far end, is only in random tries. Shrinking
-ignores it, so an edge stays in a counterexample only when the failure needs it.
+ignores it, so an edge stays in a counterexample only when the failure needs it. An edge drawn as
+one of a kind, a calendar edge or one of your [`.edges(…)`](/concepts/how-values-are-drawn/),
+shrinks among its kind first, then leaves it for the smallest value that fails, an edge or not.
 </Aside>
 
 ## When a failure doesn't come back

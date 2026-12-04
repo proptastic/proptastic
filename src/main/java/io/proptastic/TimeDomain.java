@@ -115,6 +115,20 @@ public final class TimeDomain extends Domain<LocalTime> {
     return LocalTime.ofNanoOfDay(nanoOfDay(source));
   }
 
+  /** The grid point's place, or the second and any fraction. */
+  @Override
+  long @Nullable [] plainChoices(LocalTime time) {
+    long nano = time.toNanoOfDay();
+    if (grid instanceof OnGrid points) {
+      var index =
+          nano % points.step() == 0
+              ? points.points().indexOf(nano / points.step() - points.first())
+              : null;
+      return index == null ? null : new long[] {index};
+    }
+    return ((Free) grid).times().choicesOf(nano / Fractional.NANOS, nano % Fractional.NANOS);
+  }
+
   /** A drawn time as its nanosecond of the day. */
   long nanoOfDay(Source source) {
     if (grid instanceof OnGrid points) {

@@ -159,7 +159,7 @@ class DrawingTest {
                 forAll(years())
                     .seed(0x5eedL)
                     .check(year -> assertEquals(isLeap(year), isLeapForgetting400(year))));
-    assertThat(failure.report()).contains("year = 1600");
+    assertThat(failure.report()).contains("year = 400\n");
 
     var drawn = draws(years(), 0x5eedL);
     assertThat(share(drawn, year -> year % 100 == 0 && year >= 1600 && year <= 2100))

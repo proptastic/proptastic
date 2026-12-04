@@ -2,6 +2,7 @@ package io.proptastic;
 
 import java.util.List;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 /**
  * One of the values given, each as likely, the first the simplest: {@code elements("buy", "sell")}.
@@ -17,6 +18,12 @@ final class Elements<T> extends Domain<T> {
   @Override
   T drawFrom(Source d) {
     return values.get((int) d.even(values.size() - 1));
+  }
+
+  @Override
+  long @Nullable [] plainChoices(T value) {
+    int index = values.indexOf(value);
+    return index < 0 ? null : new long[] {index};
   }
 
   @Override

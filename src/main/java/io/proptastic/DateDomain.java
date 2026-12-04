@@ -4,6 +4,8 @@ import io.proptastic.core.Show;
 import io.proptastic.serials.Serial;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -152,7 +154,30 @@ public final class DateDomain extends Domain<LocalDate> {
   public Domain<Double> inSerials(Serial system) {
     var range = SerialDomain.range(said, new LocalDate[] {min, max}, low != null, system);
     var dates = range[0].equals(min) ? this : atLeast(range[0]);
-    return new SerialDomain(dates.map(LocalDate::atStartOfDay), system, range, false);
+    return new SerialDomain(dates.midnights(), system, range, false);
+  }
+
+  /** Each date at its start, as {@code map(LocalDate::atStartOfDay)} draws it, knowing its days. */
+  private Domain<LocalDateTime> midnights() {
+    var days = this;
+    return new Domain<>() {
+      @Override
+      LocalDateTime drawFrom(Source source) {
+        return days.drawFrom(source).atStartOfDay();
+      }
+
+      @Override
+      String shape() {
+        return "map(" + days.shape() + ")";
+      }
+
+      @Override
+      long @Nullable [] plainChoices(LocalDateTime time) {
+        return time.toLocalTime().equals(LocalTime.MIDNIGHT)
+            ? days.plainChoices(time.toLocalDate())
+            : null;
+      }
+    };
   }
 
   private DateDomain leave(String shape, Predicate<LocalDate> out) {
@@ -205,11 +230,24 @@ public final class DateDomain extends Domain<LocalDate> {
   @Override
   LocalDate drawFrom(Source source) {
     var drawn = drawing();
+    int mark = source.mark();
     if (source.edge(EDGE_SHARE)) {
       var members = drawn.edges().get((int) source.even(drawn.edges().size() - 1L));
-      return members[(int) source.even(members.length - 1L)];
+      return edge(source, mark, members[(int) source.even(members.length - 1L)]);
     }
     return drawn.days().at(drawn.anchor() + drawn.offsets().evenly(source));
+  }
+
+  /** No edge, then the day's place among the allowed days, from the anchor's. */
+  @Override
+  long @Nullable [] plainChoices(LocalDate day) {
+    var drawn = drawing();
+    long index = drawn.days().nearest(day);
+    if (!drawn.days().at(index).equals(day)) {
+      return null;
+    }
+    var offset = drawn.offsets().indexOf(index - drawn.anchor());
+    return offset == null ? null : new long[] {0, offset};
   }
 
   /** The allowed days and their edges, worked out the first time the domain draws. */

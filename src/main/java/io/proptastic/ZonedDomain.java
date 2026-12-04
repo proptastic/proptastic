@@ -11,6 +11,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Date-times placed in zones, {@code dateTimes().inZones(zones)}: a date-time, then a zone, as
@@ -64,21 +65,40 @@ final class ZonedDomain extends Domain<ZonedDateTime> {
 
   @Override
   ZonedDateTime drawFrom(Source source) {
+    int mark = source.mark();
     var local = times.drawFrom(source);
+    int zoneMark = source.mark();
     ZoneId zone = source.draw(zones);
     if (!ZoneDomain.region(zone)) {
       return ZonedDateTime.ofLocal(local, zone, null);
     }
     source.drewRegionZone();
     var edges = onGrid ? List.<Instant>of() : transitions.computeIfAbsent(zone, this::within);
+    var zoneChoices = source.since(zoneMark).values();
     if (!edges.isEmpty() && source.edge(DateDomain.EDGE_SHARE)) {
       var at = edges.get((int) source.even(edges.size() - 1L));
       var width = WIDTHS.get((int) source.even(WIDTHS.size() - 1L));
-      return at.plus(width).atZone(zone);
+      var edge = at.plus(width).atZone(zone);
+      source.plainly(mark, this, edge, plainChoices(edge, zoneChoices));
+      return edge;
     }
     var placed = ZonedDateTime.ofLocal(local, zone, null);
     boolean repeated = zone.getRules().getValidOffsets(local).size() == 2;
     return repeated && source.flag(0.5) ? placed.withLaterOffsetAtOverlap() : placed;
+  }
+
+  /**
+   * The choices the plain path draws {@code edge} from: its wall time, the zone as {@code
+   * zoneChoices} drew it, no edge, then the later offset where the zone repeats the wall time.
+   */
+  private long @Nullable [] plainChoices(ZonedDateTime edge, long[] zoneChoices) {
+    var wall = times.plainChoices(edge.toLocalDateTime());
+    if (wall == null) {
+      return null;
+    }
+    var placed = then(then(wall, zoneChoices), 0);
+    var earlier = ZonedDateTime.ofLocal(edge.toLocalDateTime(), edge.getZone(), null);
+    return earlier.equals(edge) ? placed : then(placed, 1);
   }
 
   /**

@@ -127,11 +127,23 @@ public final class DecimalDomain extends Domain<BigDecimal> {
 
   @Override
   BigDecimal drawFrom(Source source) {
+    int mark = source.mark();
     boolean edge = source.edge(DateDomain.EDGE_SHARE);
     int kind = edge ? (int) source.even(DecimalEdges.KINDS - 1L) : 0;
     int scale = fewest + (int) source.choice(places - fewest);
     var drawn = BigDecimal.valueOf(unscaled[scale].draw(source), scale);
-    return edge ? DecimalEdges.of(kind, drawn, this) : drawn;
+    return edge ? edge(source, mark, DecimalEdges.of(kind, drawn, this)) : drawn;
+  }
+
+  /** No edge, then the value's places and its unscaled value at them. */
+  @Override
+  long @Nullable [] plainChoices(BigDecimal value) {
+    int scale = value.scale();
+    if (!holds(value) || scale < fewest) {
+      return null;
+    }
+    var index = unscaled[scale].indexOf(value.unscaledValue().longValueExact());
+    return index == null ? null : new long[] {0, scale - fewest, index};
   }
 
   /** Whether {@code value} is within the bounds and the places, its unscaled value in 64 bits. */

@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Moments, {@code Instant}s: a date and a time in UTC, as {@code dateTimes()} draws them, in the
@@ -67,5 +68,10 @@ public final class InstantDomain extends Domain<Instant> {
   @Override
   Instant drawFrom(Source source) {
     return utc.drawFrom(source).toInstant(ZoneOffset.UTC);
+  }
+
+  @Override
+  long @Nullable [] plainChoices(Instant instant) {
+    return utc.plainChoices(local(instant));
   }
 }

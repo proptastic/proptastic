@@ -180,8 +180,9 @@ static Domain<Integer> years() {
 }
 ```
 
-A counterexample found at an edge value shrinks among the edges, toward the first, so this one reports
-`year = 1600`, not 400. Put the plainest first.
+A counterexample found at an edge value shrinks among the edges, toward the first, then leaves them
+for the smallest value that fails, an edge or not: this one is found at 1600 or 2000 and reports
+`year = 400`, a year none of the edges is.
 
 **`oneOf(…)`** adds values of your own to a domain, such as both sides of a price break:
 

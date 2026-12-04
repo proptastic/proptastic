@@ -20,9 +20,17 @@ public final class TypedChoices {
   private final long[] values;
   private final long[] bounds;
 
+  /** The same values drawn with no edge, each by its domain's plain path; null where none was. */
+  private final @Nullable TypedChoices plain;
+
   private TypedChoices(long[] values, long[] bounds) {
+    this(values, bounds, null);
+  }
+
+  private TypedChoices(long[] values, long[] bounds, @Nullable TypedChoices plain) {
     this.values = values;
     this.bounds = bounds;
+    this.plain = plain;
   }
 
   /** Each value with the bound at the same place; the arrays are copied. */
@@ -65,6 +73,27 @@ public final class TypedChoices {
 
   public long[] bounds() {
     return bounds.clone();
+  }
+
+  /**
+   * These choices, knowing {@code plain}: the choices that draw the same values with no edge, each
+   * value its domain's plain path draws. Not part of what the files keep, nor of {@link #equals}.
+   */
+  public TypedChoices withPlain(TypedChoices plain) {
+    return new TypedChoices(values, bounds, plain.plain());
+  }
+
+  /**
+   * The choices that draw the same values as these with no edge, each by its domain's plain path,
+   * where a draw found an edge that path also draws (decision 80); these, where none did.
+   */
+  public TypedChoices plain() {
+    return plain == null ? this : plain;
+  }
+
+  /** Whether a draw found an edge its domain's plain path also draws: see {@link #plain}. */
+  public boolean edged() {
+    return plain != null;
   }
 
   /** As the files write it: {@code 1/1 124/255 0/1}. */

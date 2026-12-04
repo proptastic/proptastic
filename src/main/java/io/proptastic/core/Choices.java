@@ -2,7 +2,9 @@ package io.proptastic.core;
 
 import java.math.BigInteger;
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.SplittableRandom;
 import org.jspecify.annotations.Nullable;
 
@@ -22,6 +24,12 @@ public abstract class Choices {
   private long[] drawn = new long[16];
   private long[] bounds = new long[16];
   private int size;
+
+  /** The spans an edge was drawn in that its domain's plain path draws too, in order, apart. */
+  private final List<Plain> plainly = new ArrayList<>();
+
+  /** The choices from {@code from} to {@code to} drew what {@code plain} draws with no edge. */
+  private record Plain(int from, int to, TypedChoices plain) {}
 
   /** The input can't be drawn from what's left: a byte buffer ran out. The try is discarded. */
   public static final class Overrun extends RuntimeException {
@@ -136,9 +144,55 @@ public abstract class Choices {
     return out;
   }
 
-  /** The choices drawn so far, in order, each with the bound it was drawn under. */
+  /** Where the next choice goes: the place a draw starts, for {@link #plainly}. */
+  public final int mark() {
+    return size;
+  }
+
+  /** The choices drawn from {@code from} on, each with its bound. */
+  public final TypedChoices drawnSince(int from) {
+    return TypedChoices.of(
+        Arrays.copyOfRange(drawn, from, size), Arrays.copyOfRange(bounds, from, size));
+  }
+
+  /**
+   * Says that the choices drawn from {@code from} on drew an edge, and that {@code plain} draws the
+   * same value by the domain's plain path: so a shrinker can order a counterexample by its value,
+   * not by the way it was found, and go on from the plain choices (decision 80). An edge drawn
+   * inside this one is this one's to say.
+   */
+  public final void plainly(int from, TypedChoices plain) {
+    plainly.removeIf(inner -> inner.from() >= from);
+    plainly.add(new Plain(from, size, plain));
+  }
+
+  /**
+   * The choices drawn so far, in order, each with the bound it was drawn under, and the choices
+   * that draw the same values with no edge.
+   */
   public final TypedChoices drawn() {
-    return TypedChoices.of(Arrays.copyOf(drawn, size), Arrays.copyOf(bounds, size));
+    var all = TypedChoices.of(Arrays.copyOf(drawn, size), Arrays.copyOf(bounds, size));
+    if (plainly.isEmpty()) {
+      return all;
+    }
+    var values = new long[0];
+    var types = new long[0];
+    int at = 0;
+    for (var span : plainly) {
+      values = joined(values, Arrays.copyOfRange(drawn, at, span.from()), span.plain().values());
+      types = joined(types, Arrays.copyOfRange(bounds, at, span.from()), span.plain().bounds());
+      at = span.to();
+    }
+    values = joined(values, Arrays.copyOfRange(drawn, at, size), new long[0]);
+    types = joined(types, Arrays.copyOfRange(bounds, at, size), new long[0]);
+    return all.withPlain(TypedChoices.of(values, types));
+  }
+
+  private static long[] joined(long[] first, long[] second, long[] third) {
+    var out = Arrays.copyOf(first, first.length + second.length + third.length);
+    System.arraycopy(second, 0, out, first.length, second.length);
+    System.arraycopy(third, 0, out, first.length + second.length, third.length);
+    return out;
   }
 
   private long record(long value, long max) {
