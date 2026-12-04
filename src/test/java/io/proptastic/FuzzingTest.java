@@ -121,4 +121,31 @@ class FuzzingTest {
     assertThat(Dictionary.fitted(7, 999)).isEqualTo(7);
     assertThat(Dictionary.fitted(1, 1)).isNull();
   }
+
+  /**
+   * The change to anywhere draws evenly in the choice's range: each of 0 to 9 about as often, not
+   * the bound every time, and the top half of a long's choice too.
+   */
+  @Test
+  void anywhereIsAnyValueInTheRangeAsLikely() {
+    var random = new SplittableRandom(7);
+    var counts = new int[10];
+    for (int each = 0; each < 10_000; each++) {
+      counts[(int) Mutations.anywhere(random, 9)]++;
+    }
+    for (var count : counts) {
+      assertThat(count).isBetween(850, 1_150);
+    }
+    var top = 0;
+    for (int each = 0; each < 1_000; each++) {
+      long drawn = Mutations.anywhere(random, Long.MAX_VALUE);
+      assertThat(drawn).isNotNegative();
+      top += Long.compareUnsigned(Mutations.anywhere(random, -1L), Long.MIN_VALUE) >= 0 ? 1 : 0;
+      long bound = Long.MIN_VALUE + 5;
+      assertThat(Long.compareUnsigned(Mutations.anywhere(random, bound), bound))
+          .isLessThanOrEqualTo(0);
+    }
+    assertThat(top).isBetween(400, 600);
+    assertThat(Mutations.anywhere(random, 1_000)).isBetween(0L, 1_000L);
+  }
 }

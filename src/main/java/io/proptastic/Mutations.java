@@ -32,14 +32,31 @@ final class Mutations {
           case 6 -> bound;
           default -> 0;
         };
-    if (random.nextInt(8) == 0 || bound == 0) {
-      moved = bound == 0 ? 0 : random.nextLong() & Long.MAX_VALUE;
+    boolean anywhere = random.nextInt(8) == 0;
+    if (bound == 0) {
+      return 0;
+    }
+    if (anywhere) {
+      return anywhere(random, bound);
     }
     boolean under = moved < 0 && value >= 0 && moved < value;
     if (under) {
       return 0;
     }
     return Long.compareUnsigned(moved, bound) > 0 ? bound : moved;
+  }
+
+  /** A value drawn evenly from {@code [0, bound]}, unsigned, up to a long's every value. */
+  static long anywhere(SplittableRandom random, long bound) {
+    if (bound >= 0 && bound < Long.MAX_VALUE) {
+      return random.nextLong(bound + 1);
+    }
+    // a bound of 2^63 - 1 or more: a draw past it is drawn again, at most one in two
+    long drawn = random.nextLong();
+    while (Long.compareUnsigned(drawn, bound) > 0) {
+      drawn = random.nextLong();
+    }
+    return drawn;
   }
 
   /**
