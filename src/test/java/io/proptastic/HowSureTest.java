@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.proptastic.core.Guides;
+import io.proptastic.core.HowSure;
 import io.proptastic.core.Setting;
 import java.io.IOException;
 import java.nio.file.Files;

@@ -7,6 +7,7 @@ import io.proptastic.core.Colour;
 import io.proptastic.core.Corpus;
 import io.proptastic.core.Events;
 import io.proptastic.core.Host;
+import io.proptastic.core.HowSure;
 import io.proptastic.core.Manifest;
 import io.proptastic.core.Names;
 import io.proptastic.core.Plain;

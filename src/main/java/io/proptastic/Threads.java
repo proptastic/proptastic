@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import io.proptastic.core.HowSure;
 import io.proptastic.core.Interleaved;
 import io.proptastic.core.Interleaving;
 import io.proptastic.core.Plain;

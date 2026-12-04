@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import io.proptastic.core.HowSure;
 import io.proptastic.core.Json;
 import io.proptastic.core.NotAllowed;
 import io.proptastic.core.Plain;
