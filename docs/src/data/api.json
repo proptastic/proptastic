@@ -432,6 +432,16 @@
             },
             {
               "kind": "method",
+              "name": "writtenAs",
+              "anchor": "writtenas",
+              "signature": "Domain<T> writtenAs(Function<? super T, String> form)",
+              "doc": "This domain, its values written as Java source as `form` says, for a type proptastic\n can't write itself: `money().writtenAs(amount -> \"Money.parse(\\\"\" + amount + \"\\\")\")`, so\n a failure's pin line reads `.example(Money.parse(\"USD 0.01\"))` rather than pinning the\n seed. The text goes into the pin line as it is, so make it compile where the test is. A value\n keeps its form wherever it ends up, in a list, a record or a value [`map`](#map) returns\n unchanged; a value `map` makes anew has none, unless that domain says how to write it\n too. It draws as this domain does, so no seed or corpus entry changes, and `form` is\n called only when a pin line is written. A `form` that throws leaves the value with no\n source form (decision 95).",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
               "name": "filter",
               "anchor": "filter",
               "signature": "Domain<T> filter(Predicate<? super T> keep)",

@@ -29,6 +29,7 @@ import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -38,6 +39,7 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
 import java.util.SplittableRandom;
+import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -79,7 +81,15 @@ final class Runner {
    * How one try went: {@code failure} is null unless it failed, and {@code by} says what discarded
    * it, if something did.
    */
-  record Attempt(TypedChoices drawn, @Nullable String by, @Nullable Throwable failure) {
+  record Attempt(
+      TypedChoices drawn,
+      @Nullable String by,
+      @Nullable Throwable failure,
+      IdentityHashMap<Object, Supplier<String>> written) {
+    Attempt(TypedChoices drawn, @Nullable String by, @Nullable Throwable failure) {
+      this(drawn, by, failure, new IdentityHashMap<>());
+    }
+
     boolean failed() {
       return failure != null;
     }
@@ -194,17 +204,18 @@ final class Runner {
   @SuppressWarnings("ArrayRecordComponent")
   private record Shown(
       Object[] values,
+      Show show,
       String input,
       Optional<String> pin,
       Optional<String> rerun,
       List<String> anyOf) {
-    Shown(Object[] values, String input, Optional<String> pin, Optional<String> rerun) {
-      this(values, input, pin, rerun, List.of());
+    Shown(Object[] values, Show show, String input, Optional<String> pin, Optional<String> rerun) {
+      this(values, show, input, pin, rerun, List.of());
     }
 
     /** This, saying which draws fail whatever their value (decision 60). */
     Shown explained(List<String> drawsThatDidntMatter) {
-      return new Shown(values, input, pin, rerun, List.copyOf(drawsThatDidntMatter));
+      return new Shown(values, show, input, pin, rerun, List.copyOf(drawsThatDidntMatter));
     }
   }
 
@@ -708,7 +719,10 @@ final class Runner {
      */
     private Shown shown(Optional<Corpus> corpus, long seed, Attempt last) {
       // drawn again, as the check may have changed the values it was given
-      var values = draw(Choices.replay(last.drawn()));
+      var source = new Source(Choices.replay(last.drawn()));
+      var values = draw(source);
+      // the values a domain said how to write, as drawn this time (decision 95)
+      var show = show().writing(source.written());
       var input = input(values);
       if (settings.record() && corpus.isPresent()) {
         // as found: unshrunk on a mutant's run, where shrinking is off
@@ -716,10 +730,18 @@ final class Runner {
       }
       var rerun = rerun(seed);
       if (last.failure() instanceof Traced traced) {
+        // the steps as the failing try took them, not as drawn again here
         var steps = traced.trace();
-        return new Shown(values, steps.steps(show()), steps.pin(show(), Integer.MAX_VALUE), rerun);
+        var stepsShow = show().writing(last.written());
+        return new Shown(
+            values,
+            stepsShow,
+            steps.steps(stepsShow),
+            steps.pin(stepsShow, Integer.MAX_VALUE),
+            rerun);
       }
-      return new Shown(values, input, pin(values), rerun);
+      return new Shown(
+          values, show, input, show.example(values, drawNames(), Integer.MAX_VALUE), rerun);
     }
 
     /** The smallest failing try shrinking finds from {@code found}, unless it's flaky or off. */
@@ -830,8 +852,8 @@ final class Runner {
       var pin =
           pinned(
               traced != null
-                  ? traced.pin(show(), width - 4)
-                  : show().example(shown.values(), drawNames(), width - 4),
+                  ? traced.pin(shown.show(), width - 4)
+                  : shown.show().example(shown.values(), drawNames(), width - 4),
               traced,
               noSourceForm);
       var input = traced != null ? shown.input() : input(shown.values(), width - 4);
@@ -954,17 +976,16 @@ final class Runner {
       return flat.length() <= width && !flat.contains("\n") ? flat : String.join(",\n", parts);
     }
 
-    private Optional<String> pin(Object[] values) {
-      return show().example(values, drawNames(), Integer.MAX_VALUE);
-    }
-
     /** The draws' names, as the check's parameters are named; none if javac kept none. */
     private List<String> drawNames() {
       return names.orElse(List.of());
     }
 
     private Object[] draw(Choices choices) {
-      var source = new Source(choices);
+      return draw(new Source(choices));
+    }
+
+    private Object[] draw(Source source) {
       var values = new Object[spec.draws().size()];
       for (int i = 0; i < values.length; i++) {
         values[i] = source.draw(spec.draws().get(i));
@@ -979,9 +1000,10 @@ final class Runner {
     /** A try, not run when its drawn choices are one of {@code skip}'s. */
     private Attempt attempt(Choices choices, @Nullable Set<TypedChoices> skip) {
       Object[] values;
+      var source = new Source(choices);
       long start = System.nanoTime();
       try {
-        values = draw(choices);
+        values = draw(source);
       } catch (Source.Rejected e) {
         return discarded(choices, e.by);
       } catch (Choices.Overrun e) {
@@ -995,11 +1017,15 @@ final class Runner {
       if (skip != null && !skip.isEmpty() && skip.contains(choices.drawn())) {
         return discarded(choices, DUPLICATE);
       }
-      return run(choices, values);
+      return run(choices, values, source.written());
     }
 
-    /** The check on {@code values}, drawn from {@code choices}. */
-    private Attempt run(Choices choices, Object[] values) {
+    /**
+     * The check on {@code values}, drawn from {@code choices}; a failure keeps how to write the
+     * values a domain said how to write, for the steps a stateful test's failure names.
+     */
+    private Attempt run(
+        Choices choices, Object[] values, IdentityHashMap<Object, Supplier<String>> written) {
       try {
         spec.body().run(values);
         return new Attempt(choices.drawn(), null, null);
@@ -1010,7 +1036,7 @@ final class Runner {
       } catch (Throwable failure) {
         return aborted(failure)
             ? discarded(choices, "assumeTrue()")
-            : new Attempt(choices.drawn(), null, failure);
+            : new Attempt(choices.drawn(), null, failure, written);
       }
     }
   }

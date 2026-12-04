@@ -26,7 +26,8 @@ class JodaTest {
         .map(
             day ->
                 new org.joda.time.LocalDate(
-                    day.getYear(), day.getMonthValue(), day.getDayOfMonth()));
+                    day.getYear(), day.getMonthValue(), day.getDayOfMonth()))
+        .writtenAs(day -> "org.joda.time.LocalDate.parse(\"" + day + "\")");
   }
 
   // end snippet
@@ -56,7 +57,8 @@ class JodaTest {
   /** An amount drawn as minor units: always valid for its currency. */
   static Domain<Money> money() {
     var minorUnits = longs().atLeast(-1_000_000_000).atMost(1_000_000_000);
-    return domain(elements(CURRENCIES), minorUnits, Money::ofMinor);
+    return domain(elements(CURRENCIES), minorUnits, Money::ofMinor)
+        .writtenAs(amount -> "Money.parse(\"" + amount + "\")");
   }
 
   // end snippet

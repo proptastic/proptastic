@@ -519,9 +519,15 @@ static Domain<org.joda.time.LocalDate> jodaWeekdays() {
       .map(
           day ->
               new org.joda.time.LocalDate(
-                  day.getYear(), day.getMonthValue(), day.getDayOfMonth()));
+                  day.getYear(), day.getMonthValue(), day.getDayOfMonth()))
+      .writtenAs(day -> "org.joda.time.LocalDate.parse(\"" + day + "\")");
 }
 ```
+
+`writtenAs` says how to write a value as Java source, which proptastic can't do for a type it
+doesn't know. With it, a failure's pin line is the value itself, ready to paste into
+`.example(…)`; without it, the pin is the seed, which stops drawing the same value the moment the
+domain changes.
 
 Here's a desk's settlement code, still on Joda, and the property it should keep:
 
@@ -558,13 +564,14 @@ to be less than or equal to:
 
 aTradeSettlesOnAWeekday failed after 2 tries (seed 0x5eed)
   shrunk counterexample: trade = 2026-01-02
-                 pin it: .seed(0x5eed)  // no source form for this input
+                 pin it: .example(org.joda.time.LocalDate.parse("2026-01-02"))
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'JodaTest.aTradeSettlesOnAWeekday'
 ```
 
 A Friday's settlement lands on a Sunday. It shrank to Friday 2 January 2026, the first in the
 range, because it was drawn as a `java.time` date: the weekdays-only construction, the calendar
-edges and the shrinking toward the start of the range all carried over. A Joda type has no source form proptastic can write, so the pin is the seed. Drawing Joda's
+edges and the shrinking toward the start of the range all carried over, and the pin line writes the
+day as `writtenAs` said. Drawing Joda's
 milliseconds since 1970 as a `long` instead would lose all of that: no weekends left out, no month
 ends or leap days aimed at, and a failure shrinking to 1 January 1970, the date most code reads as
 "unset". [Dates](/guides/dates/) says what the date domains draw.
@@ -588,12 +595,13 @@ static final CurrencyUnit[] CURRENCIES = {
 /** An amount drawn as minor units: always valid for its currency. */
 static Domain<Money> money() {
   var minorUnits = longs().atLeast(-1_000_000_000).atMost(1_000_000_000);
-  return domain(elements(CURRENCIES), minorUnits, Money::ofMinor);
+  return domain(elements(CURRENCIES), minorUnits, Money::ofMinor)
+      .writtenAs(amount -> "Money.parse(\"" + amount + "\")");
 }
 ```
 
 `domain(…)` draws the currency, then the minor units, then makes the `Money`. A counterexample
-shrinks toward zero in the first currency, `USD 0.00`. The properties money code should keep:
+shrinks toward zero in the first currency, `USD 0.00`, and pins as `Money.parse("USD 0.00")`. The properties money code should keep:
 adding then taking away gives the amount back, a split sums back to the whole, and a rounding with
 a `RoundingMode` keeps the currency's places and lands within half a minor unit:
 
@@ -667,7 +675,7 @@ Expecting value to be false but was true
 
 aFeeIsNeverZero failed after 4 tries (seed 0x5eed)
   shrunk counterexample: amount = USD 0.01
-                 pin it: .seed(0x5eed)  // no source form for this input
+                 pin it: .example(Money.parse("USD 0.01"))
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'JodaTest.aFeeIsNeverZero'
 ```
 

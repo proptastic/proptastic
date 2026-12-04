@@ -4,10 +4,12 @@ import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -30,7 +32,7 @@ import java.util.stream.Collectors;
  * last. It is still the same source, so a pin line broken over lines still compiles.
  */
 public final class Show {
-  private static final Show ANYWHERE = new Show(Object.class);
+  private static final Show ANYWHERE = new Show(Object.class, new IdentityHashMap<>());
 
   /** Values as written anywhere, each type named from its top-level class. */
   public static Show anywhere() {
@@ -40,13 +42,28 @@ public final class Show {
   /** The test's top-level class, whose nested types go by their names inside it. */
   private final Class<?> home;
 
-  private Show(Class<?> home) {
+  /**
+   * Values a domain said how to write, {@code .writtenAs(…)}, by the value itself (decision 95).
+   */
+  private final IdentityHashMap<Object, ? extends Supplier<String>> written;
+
+  private Show(Class<?> home, IdentityHashMap<Object, ? extends Supplier<String>> written) {
     this.home = home;
+    this.written = written;
   }
 
   /** Values as the test {@code test} would write them. */
   public static Show in(Class<?> test) {
-    return new Show(topLevel(test));
+    return new Show(topLevel(test), new IdentityHashMap<>());
+  }
+
+  /**
+   * This, writing each value in {@code forms}, found by the value itself rather than its {@code
+   * equals}, as its form says: the values a domain with {@code .writtenAs(…)} drew. A form that
+   * throws leaves its value with no source form.
+   */
+  public Show writing(IdentityHashMap<Object, ? extends Supplier<String>> forms) {
+    return new Show(home, forms);
   }
 
   /**
@@ -246,7 +263,9 @@ public final class Show {
     if (value instanceof Step step) {
       return spelledStep(step);
     }
-    return spelledValue(value);
+    // as its domain said to write it (decision 95)
+    var form = written.get(value);
+    return form != null ? writtenAs(form) : spelledValue(value);
   }
 
   /** A value but a step as source: a collection, an optional, a record or a scalar. */
@@ -273,6 +292,15 @@ public final class Show {
       return Scalars.arraySource(value).map(Text::new);
     }
     return scalar(value).map(Text::new);
+  }
+
+  /** The text {@code form} gives, or none if it throws or gives none. */
+  private static Optional<Node> writtenAs(Supplier<String> form) {
+    try {
+      return Optional.ofNullable(form.get()).map(Text::new);
+    } catch (RuntimeException e) {
+      return Optional.empty();
+    }
   }
 
   /**
