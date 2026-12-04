@@ -36,6 +36,12 @@ that a longer run can't find again. [The corpus](/concepts/corpus/)
 
 ## Your CI
 
+In a Java project, let the build plugin run the job: `./gradlew proptasticRun
+-Pproptastic.profile=pr` or `./mvnw proptastic:run -Dproptastic.profile=pr` runs the tests with
+the `pr` profile, says every failure once in a summary, and writes the report CI keeps, with
+nothing to install on the runner ([Build plugins](/guides/build-plugins/)). The examples below
+run the build's own test task, which needs nothing from proptastic but the library.
+
 Each does the same three things: runs the tests with the `pr` profile, restores and keeps the
 corpus, and keeps `build/proptastic/` when the tests fail. They use Gradle; under Maven, run
 `./mvnw test` and keep `target/proptastic/`.
