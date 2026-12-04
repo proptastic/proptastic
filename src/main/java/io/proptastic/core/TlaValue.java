@@ -154,6 +154,6 @@ public final class TlaValue {
 
   private IllegalArgumentException wrong(String expected) {
     return new IllegalArgumentException(
-        "not a TLA+ value: expected %s at %d of %s".formatted(expected, at, text));
+        Plain.format("not a TLA+ value: expected %s at %d of %s", expected, at, text));
   }
 }

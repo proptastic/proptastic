@@ -127,8 +127,9 @@ public record Settings(
       // said as the error below
     }
     throw new IllegalArgumentException(
-        "proptastic: %s is %s, and takes a whole number: the most inputs a search keeps for a"
-                .formatted(Setting.FUZZ_KEEP.where(), said)
+        Plain.format(
+                "proptastic: %s is %s, and takes a whole number: the most inputs a search keeps for a",
+                Setting.FUZZ_KEEP.where(), said)
             + " property, or 0 for none");
   }
 
@@ -155,8 +156,9 @@ public record Settings(
       // said as the error below
     }
     throw new IllegalArgumentException(
-        "proptastic: %s is %s, and takes a whole number: how many times each value is drawn"
-                .formatted(Setting.REDRAWS.where(), said)
+        Plain.format(
+                "proptastic: %s is %s, and takes a whole number: how many times each value is drawn",
+                Setting.REDRAWS.where(), said)
             + " afresh, or 0 for none");
   }
 
@@ -244,8 +246,9 @@ public record Settings(
       return Profile.valueOf(said.toUpperCase(java.util.Locale.ROOT));
     } catch (IllegalArgumentException e) {
       throw new IllegalArgumentException(
-          "proptastic: the profile is %s, which isn't one. Profiles are local, pr and nightly."
-              .formatted(said),
+          Plain.format(
+              "proptastic: the profile is %s, which isn't one. Profiles are local, pr and nightly.",
+              said),
           e);
     }
   }
@@ -284,8 +287,9 @@ public record Settings(
       return Duration.parse(said);
     } catch (java.time.format.DateTimeParseException e) {
       throw new IllegalArgumentException(
-          "proptastic: the budget is %s, which isn't a duration. Write it as 500ms, 2s, 1m, 1h or PT2S."
-              .formatted(said),
+          Plain.format(
+              "proptastic: the budget is %s, which isn't a duration. Write it as 500ms, 2s, 1m, 1h or PT2S.",
+              said),
           e);
     }
   }

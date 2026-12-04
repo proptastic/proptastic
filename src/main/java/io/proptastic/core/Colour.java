@@ -78,7 +78,8 @@ public final class Colour {
       case "auto" -> Optional.empty();
       default ->
           throw new IllegalArgumentException(
-              "%s is %s: it takes auto, always or never".formatted(Setting.COLOR.where(), said));
+              Plain.format(
+                  "%s is %s: it takes auto, always or never", Setting.COLOR.where(), said));
     };
   }
 

@@ -50,7 +50,7 @@ public final class Statistics {
           double share = tries == 0 ? 0 : 100.0 * count / tries;
           out.append("\n  ")
               .append(pad(name, label))
-              .append(String.format("%,5d %6.1f%%  %s", count, share, bar(share)).stripTrailing());
+              .append(Plain.format("%,5d %6.1f%%  %s", count, share, bar(share)).stripTrailing());
         });
     return out.toString();
   }
@@ -59,12 +59,12 @@ public final class Statistics {
    * The header a passing table goes under: {@code moneyIsConserved passed 100 tries · 4 discarded}.
    */
   public static String passed(String name, int tries, int discarded) {
-    return "%s passed %,d %s%s"
-        .formatted(
-            name,
-            tries,
-            tries == 1 ? "try" : "tries",
-            discarded == 0 ? "" : " · %,d discarded".formatted(discarded));
+    return Plain.format(
+        "%s passed %,d %s%s",
+        name,
+        tries,
+        tries == 1 ? "try" : "tries",
+        discarded == 0 ? "" : Plain.format(" · %,d discarded", discarded));
   }
 
   static String bar(double share) {

@@ -1,6 +1,7 @@
 package io.proptastic;
 
 import io.proptastic.core.Interleaving;
+import io.proptastic.core.Plain;
 import io.proptastic.core.Show;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -258,12 +259,12 @@ final class Schedule<S> {
     private void failed(int number, Script.Drawn drawn, Throwable thrown) {
       synchronized (monitor) {
         var line =
-            "step %d of thread %d %s: %s"
-                .formatted(
-                    number,
-                    thread + 1,
-                    thrown instanceof AssertionError ? "failed" : "threw",
-                    Show.anywhere().value(script.step(drawn)));
+            Plain.format(
+                "step %d of thread %d %s: %s",
+                number,
+                thread + 1,
+                thrown instanceof AssertionError ? "failed" : "threw",
+                Show.anywhere().value(script.step(drawn)));
         end(new Ended(line, null, thrown));
       }
     }
@@ -611,12 +612,14 @@ final class Schedule<S> {
       var lock = waits[thread].lock;
       if (lock != null) {
         stuck.add(
-            "thread %d holds %s, waits for %s"
-                .formatted(thread + 1, held(thread), names.getOrDefault(lock, "a lock")));
+            Plain.format(
+                "thread %d holds %s, waits for %s",
+                thread + 1, held(thread), names.getOrDefault(lock, "a lock")));
       } else if (waits[thread].condition != null) {
         stuck.add(
-            "thread %d holds %s, awaits a signal no thread will give"
-                .formatted(thread + 1, held(thread)));
+            Plain.format(
+                "thread %d holds %s, awaits a signal no thread will give",
+                thread + 1, held(thread)));
       }
     }
     return "deadlock: " + String.join("; ", stuck);
@@ -642,9 +645,12 @@ final class Schedule<S> {
             .limit(8)
             .map(frame -> "\n  at " + frame)
             .collect(Collectors.joining());
-    return ("%s didn't come back to proptastic in %s: it's waiting on something"
+    return Plain.format(
+        ("%s didn't come back to proptastic in %s: it's waiting on something"
             + " proptastic doesn't schedule (synchronized, a sleep, another thread), or it never"
-            + " ends. Take its locks from lock(…).%s")
-        .formatted(worker.getName().replace("proptastic ", ""), shown(stuckAfter), frames);
+            + " ends. Take its locks from lock(…).%s"),
+        worker.getName().replace("proptastic ", ""),
+        shown(stuckAfter),
+        frames);
   }
 }

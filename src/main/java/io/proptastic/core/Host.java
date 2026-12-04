@@ -31,7 +31,7 @@ public final class Host {
    */
   static Optional<String> command(Caller caller, @Nullable String commands) {
     if (CLI.equals(commands)) {
-      return Optional.of("%s run --only='%s'".formatted(CLI, caller.id()));
+      return Optional.of(Plain.format("%s run --only='%s'", CLI, caller.id()));
     }
     return hosts(caller);
   }
@@ -73,7 +73,7 @@ public final class Host {
       var gradle = Files.exists(Path.of("gradlew")) ? "./gradlew" : "gradle";
       var test = caller.selector().map(selector -> simple + "." + selector).orElse(simple);
       var task = task(System.getProperty("org.gradle.internal.worker.tmpdir")).orElse("test");
-      return Optional.of("%s %s --tests '%s'".formatted(gradle, task, test));
+      return Optional.of(Plain.format("%s %s --tests '%s'", gradle, task, test));
     }
     if (System.getProperty("surefire.real.class.path") != null
         || System.getProperty("surefire.test.class.path") != null) {
@@ -81,8 +81,8 @@ public final class Host {
       var test = caller.selector().map(selector -> simple + "#" + selector).orElse(simple);
       return Optional.of(
           failsafe(System.getProperty("surefire.test.class.path", ""))
-              ? "%s verify -Dit.test='%s'".formatted(maven, test)
-              : "%s test -Dtest='%s'".formatted(maven, test));
+              ? Plain.format("%s verify -Dit.test='%s'", maven, test)
+              : Plain.format("%s test -Dtest='%s'", maven, test));
     }
     return Optional.empty();
   }

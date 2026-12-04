@@ -2,6 +2,7 @@ package io.proptastic;
 
 import io.proptastic.core.Interleaved;
 import io.proptastic.core.Interleaving;
+import io.proptastic.core.Plain;
 import io.proptastic.core.Show;
 import io.proptastic.core.ThreadSteps;
 import java.util.ArrayList;
@@ -39,7 +40,7 @@ final class Threads<S> {
   Threads(Script<S> script, int count) {
     if (count < 1 || count > MOST) {
       throw new IllegalArgumentException(
-          ".threads(n) takes 1 to %,d threads: %,d".formatted(MOST, count));
+          Plain.format(".threads(n) takes 1 to %,d threads: %,d", MOST, count));
     }
     this.script = script;
     this.count = count;
@@ -79,8 +80,9 @@ final class Threads<S> {
   Run pinned(Object... threads) {
     if (threads.length != count) {
       throw new IllegalArgumentException(
-          "an example of steps on %,d threads is %,d thread(…)s: %,d given"
-              .formatted(count, count, threads.length));
+          Plain.format(
+              "an example of steps on %,d threads is %,d thread(…)s: %,d given",
+              count, count, threads.length));
     }
     var pinned = new ArrayList<List<Script.Drawn>>();
     for (var thread : threads) {
@@ -147,14 +149,14 @@ final class Threads<S> {
     }
     checks.add("each fits an order of its steps, one at a time");
     var claim =
-        "passed on %,d %s, %,d %s (%s) · %s"
-            .formatted(
-                count,
-                count == 1 ? "thread" : "threads",
-                searched.runs(),
-                searched.runs() == 1 ? "run" : "runs",
-                searched.said(),
-                String.join(" · ", checks));
+        Plain.format(
+            "passed on %,d %s, %,d %s (%s) · %s",
+            count,
+            count == 1 ? "thread" : "threads",
+            searched.runs(),
+            searched.runs() == 1 ? "run" : "runs",
+            searched.said(),
+            String.join(" · ", checks));
     return claim + HowSure.told(passed, HowSure.Unit.THREADED_RUNS) + searched.warning();
   }
 
@@ -195,7 +197,8 @@ final class Threads<S> {
     for (var invariant : script.invariants()) {
       if (!invariant.holds().holds(state)) {
         throw new Interleaved(
-            "invariant %s broke after the threads' steps".formatted(Show.quoted(invariant.name())),
+            Plain.format(
+                "invariant %s broke after the threads' steps", Show.quoted(invariant.name())),
             "invariant " + invariant.name(),
             trace);
       }
@@ -207,8 +210,8 @@ final class Threads<S> {
     return calls.stream()
             .map(
                 call ->
-                    "%d:%d-%d=%s"
-                        .formatted(call.thread(), call.start(), call.end(), call.outcome()))
+                    Plain.format(
+                        "%d:%d-%d=%s", call.thread(), call.start(), call.end(), call.outcome()))
             .collect(Collectors.joining(" "))
         + " | "
         + linearizer.shared().orElse("");
@@ -227,7 +230,7 @@ final class Threads<S> {
       var step = Show.anywhere().value(linearizer.shown(call));
       fitted.add(step + " → " + closest.got());
       lines.add("  one at a time: " + String.join(", ", fitted));
-      lines.add("  thread %d saw:  %s".formatted(call.thread() + 1, linearizer.said(call)));
+      lines.add(Plain.format("  thread %d saw:  %s", call.thread() + 1, linearizer.said(call)));
     } else {
       lines.add("  one at a time:      " + String.join(", ", fitted));
       lines.add("  the state ends as:  " + closest.got());

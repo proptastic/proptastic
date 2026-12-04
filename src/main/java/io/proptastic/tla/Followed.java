@@ -1,5 +1,6 @@
 package io.proptastic.tla;
 
+import io.proptastic.core.Plain;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -142,8 +143,9 @@ public final class Followed {
         .ifPresent(
             token -> {
               throw new NotFollowable(
-                  "the spec uses `%s` at line %d, a name proptastic adds"
-                      .formatted(token.text(), token.line()));
+                  Plain.format(
+                      "the spec uses `%s` at line %d, a name proptastic adds",
+                      token.text(), token.line()));
             });
   }
 

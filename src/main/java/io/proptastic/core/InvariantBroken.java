@@ -35,12 +35,12 @@ public final class InvariantBroken extends AssertionError implements Traced {
   private static String said(String invariant, Trace trace) {
     var steps = trace.taken();
     if (steps.isEmpty()) {
-      return "invariant %s broke at the start".formatted(Show.quoted(invariant));
+      return Plain.format("invariant %s broke at the start", Show.quoted(invariant));
     }
-    return "invariant %s broke after step %d: %s"
-        .formatted(
-            Show.quoted(invariant),
-            steps.size(),
-            trace.said(steps.get(steps.size() - 1), Show.anywhere()));
+    return Plain.format(
+        "invariant %s broke after step %d: %s",
+        Show.quoted(invariant),
+        steps.size(),
+        trace.said(steps.get(steps.size() - 1), Show.anywhere()));
   }
 }

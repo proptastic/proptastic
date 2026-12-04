@@ -511,7 +511,7 @@ public final class Show {
         if (invisible(point)) {
           // as escapes, which a reader can see and javac can read
           for (char unit : Character.toChars(point)) {
-            out.append(String.format("\\u%04x", (int) unit));
+            out.append(Plain.format("\\u%04x", (int) unit));
           }
         } else {
           out.appendCodePoint(point);

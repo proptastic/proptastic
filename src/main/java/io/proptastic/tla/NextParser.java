@@ -1,5 +1,6 @@
 package io.proptastic.tla;
 
+import io.proptastic.core.Plain;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -160,8 +161,9 @@ final class NextParser {
     }
     var token = tokens.get(at);
     return new NotFollowable(
-        "Next has `%s` at line %d, where it can have only actions joined by \\/, each perhaps"
-                .formatted(token.text(), token.line())
+        Plain.format(
+                "Next has `%s` at line %d, where it can have only actions joined by \\/, each perhaps",
+                token.text(), token.line())
             + " under \\E");
   }
 }

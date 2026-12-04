@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import io.proptastic.core.Plain;
 import java.math.BigInteger;
 import java.util.List;
 
@@ -57,7 +58,7 @@ enum Identifier {
       var country = body.substring(0, 2);
       var bban = body.substring(2);
       int remainder = mod97(bban + country + "00");
-      return country + String.format("%02d", 98 - remainder) + bban;
+      return country + Plain.format("%02d", 98 - remainder) + bban;
     }
 
     @Override

@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import io.proptastic.core.Plain;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -82,8 +83,8 @@ final class Coverage {
    * says it.
    */
   static String told(String label, int held, int tries, double asked) {
-    return "\"%s\" in %,d of %,d tries (%s%%), needs %s%%"
-        .formatted(
-            label, held, tries, HowSure.exact((double) held / tries), HowSure.exact(asked / 100));
+    return Plain.format(
+        "\"%s\" in %,d of %,d tries (%s%%), needs %s%%",
+        label, held, tries, HowSure.exact((double) held / tries), HowSure.exact(asked / 100));
   }
 }

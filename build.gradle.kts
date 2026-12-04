@@ -80,6 +80,9 @@ dependencies {
     // Annotations only: a project using proptastic needn't have them.
     compileOnly("org.jspecify:jspecify:1.0.1")
     testCompileOnly("org.jspecify:jspecify:1.0.1")
+    // @FormatMethod on Plain.format, so Error Prone checks each format string as it checked
+    // formatted(…): annotations only, like JSpecify's.
+    compileOnly("com.google.errorprone:error_prone_annotations:2.50.0")
 }
 tasks.withType<JavaCompile>().configureEach {
     (options as ExtensionAware).extensions.configure<net.ltgt.gradle.errorprone.ErrorProneOptions> {

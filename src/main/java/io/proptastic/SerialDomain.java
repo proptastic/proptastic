@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import io.proptastic.core.Plain;
 import io.proptastic.serials.Serial;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -49,8 +50,9 @@ final class SerialDomain extends Domain<Double> {
     var first = Serials.first(system);
     if (dates[1].isAfter(Serials.LAST) || (lowSaid && dates[0].isBefore(first))) {
       throw new IllegalArgumentException(
-          "proptastic: %s.inSerials(Serial.%s) draws dates from %s to %s, which %s holds; bound them within it"
-              .formatted(said, system, first, Serials.LAST, system));
+          Plain.format(
+              "proptastic: %s.inSerials(Serial.%s) draws dates from %s to %s, which %s holds; bound them within it",
+              said, system, first, Serials.LAST, system));
     }
     return new LocalDate[] {dates[0].isBefore(first) ? first : dates[0], dates[1]};
   }

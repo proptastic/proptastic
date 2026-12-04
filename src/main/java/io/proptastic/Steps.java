@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import io.proptastic.core.Plain;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -175,7 +176,8 @@ public class Steps<S> {
   private Steps<S> add(String name, List<Domain<?>> domains, Body<S> body) {
     if (kinds.stream().anyMatch(kind -> kind.name().equals(name))) {
       throw new IllegalArgumentException(
-          "there's a step called \"%s\" already: a pin names a step by its name".formatted(name));
+          Plain.format(
+              "there's a step called \"%s\" already: a pin names a step by its name", name));
     }
     kinds.add(new Kind<>(name, List.copyOf(domains), body, null));
     return this;

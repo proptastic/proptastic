@@ -308,6 +308,6 @@ public final class Json {
 
   private IllegalArgumentException wrong(String expected) {
     return new IllegalArgumentException(
-        "not JSON: expected %s at %d of %s".formatted(expected, at, text));
+        Plain.format("not JSON: expected %s at %d of %s", expected, at, text));
   }
 }

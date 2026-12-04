@@ -1,5 +1,6 @@
 package io.proptastic.generate;
 
+import io.proptastic.core.Plain;
 import io.proptastic.generate.StepInterface.Parameter;
 import io.proptastic.generate.StepInterface.StepMethod;
 import java.util.List;
@@ -43,39 +44,34 @@ final class StepSources {
   /** {@code BankingStep}: a static method for each step, which pins it. */
   static String step(StepInterface steps) {
     var pins = steps.steps().stream().map(step -> pin(steps, step)).collect(Collectors.joining());
-    return """
+    return Plain.format(
+        """
         %s/** One step of {@link %s}, for {@code .example(…)}, as a failure's pin line writes it. */
         @javax.annotation.processing.Generated("io.proptastic.generate.StepBuilderProcessor")
         %sfinal class %s {
           private %s() {}
         %s}
-        """
-        .formatted(
-            header(steps),
-            steps.type(),
-            visibility(steps),
-            steps.stepClass(),
-            steps.stepClass(),
-            pins);
+        """,
+        header(steps), steps.type(), visibility(steps), steps.stepClass(), steps.stepClass(), pins);
   }
 
   /** {@code deposit("alice", 1L)}: the step, pinned, as {@code BankingStep} prints it. */
   private static String pin(StepInterface steps, StepMethod step) {
-    return """
+    return Plain.format(
+        """
 
           /** The step {@link %s#%s}, pinned. */
           public static io.proptastic.core.Step %s(%s) {
             return new io.proptastic.core.Step("%s", %s, "%s");
           }
-        """
-        .formatted(
-            steps.type(),
-            step.name(),
-            step.name(),
-            declared(step.parameters()),
-            step.name(),
-            argumentList(step.parameters()),
-            steps.stepClass());
+        """,
+        steps.type(),
+        step.name(),
+        step.name(),
+        declared(step.parameters()),
+        step.name(),
+        argumentList(step.parameters()),
+        steps.stepClass());
   }
 
   /** {@code deposit(Domain<String> to, Domain<Long> amount)}: the step, its domains typed. */
@@ -110,7 +106,8 @@ final class StepSources {
 
   /** {@code .when} and {@code .invariant}, returning the generated class, so its steps follow. */
   private static String narrowed(String name) {
-    return """
+    return Plain.format(
+        """
 
           @Override
           public %s<S> when(io.proptastic.Steps.Precondition<S> holds) {
@@ -123,8 +120,8 @@ final class StepSources {
             super.invariant(name, holds);
             return this;
           }
-        """
-        .formatted(name, name);
+        """,
+        name, name);
   }
 
   /** The state's name in a step's lambda: {@code state}, unless a parameter has it. */
