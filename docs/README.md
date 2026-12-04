@@ -51,7 +51,13 @@ the CLI's `--help` and the site's sitemap and canonical links all say that addre
 `GuidesTest` holds the library's line to a page the site has. Links between pages are
 root-relative, so a preview on another address works too.
 
-Nothing deploys it yet. To serve it as docs.mutastic.io is served, on Cloudflare Pages:
+`.github/workflows/docs.yml` deploys it, on Cloudflare Pages, as mutastic's `docs.yml` deploys
+docs.mutastic.io: main and each pull request that changes the docs to a preview,
+`<branch>.proptastic-docs.pages.dev`, and a run by hand, `gh workflow run docs.yml -f
+release=true`, to the production branch, `release`, which is docs.proptastic.io. Until the
+secrets below are set it builds the site, skips the deploy with a notice saying why, and passes,
+so CI stays green; a pull request from a fork, which isn't given secrets, does the same. What it
+needs, once, on Cloudflare and GitHub:
 
 1. **A Cloudflare Pages project**, `proptastic-docs`, whose production branch is `release`:
    ```sh
@@ -59,9 +65,7 @@ Nothing deploys it yet. To serve it as docs.mutastic.io is served, on Cloudflare
    ```
 2. **Two repository secrets** on proptastic/proptastic: `CLOUDFLARE_ACCOUNT_ID`, from the
    account's overview page, and `CLOUDFLARE_API_TOKEN`, a token with *Cloudflare Pages: Edit*.
+   The next run of the workflow deploys.
 3. **The domain**: add `docs.proptastic.io` under the project's *Custom domains* first, then
    its DNS record, a `CNAME` from `docs` to `proptastic-docs.pages.dev`. In that order: a record
    pointing at a project that doesn't know the domain yet gives a 522 error.
-4. **A workflow that deploys** `docs/dist` with
-   `wrangler pages deploy dist --project-name=proptastic-docs`, as mutastic's `docs.yml` does: the
-   release to `release`, main and pull requests to previews. It isn't written yet.
