@@ -297,6 +297,25 @@ class ContractTest {
     assertThat(ZoneDomain.ZONES.stream().skip(1)).allMatch(ZoneDomain::region);
   }
 
+  /**
+   * Java's identifier countries are the contract's, and each golden one its check (decision 95).
+   */
+  @Test
+  void theGoldenIdentifiersAreJavas() {
+    var identifiers = CONTRACT.get("identifiers");
+    assertThat(Identifier.IBAN_COUNTRIES)
+        .containsExactlyElementsOf(strings(identifiers.get("ibanCountries")));
+    assertThat(Identifier.ISIN_COUNTRIES)
+        .containsExactlyElementsOf(strings(identifiers.get("isinCountries")));
+    for (var golden : identifiers.get("golden").values()) {
+      var kind = Identifier.valueOf(text(golden.get("kind")).toUpperCase(Locale.ROOT));
+      assertThat(kind.withCheck(text(golden.get("body"))))
+          .as("%s", golden)
+          .isEqualTo(text(golden.get("value")));
+      assertThat(kind.valid(text(golden.get("value")))).isTrue();
+    }
+  }
+
   @Test
   void eachGoldenSerialIsJavasSerial() {
     var golden = CONTRACT.get("calendar").get("serials").get("golden");
