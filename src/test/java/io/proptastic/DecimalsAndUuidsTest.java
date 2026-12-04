@@ -126,4 +126,24 @@ class DecimalsAndUuidsTest {
             "value = 00000000-0000-4000-8000-000000000000",
             ".example(UUID.fromString(\"00000000-0000-4000-8000-000000000000\"))");
   }
+
+  /** Whatever the seed: about one in five once shrank to the nil UUID, an edge of fewer choices. */
+  @Test
+  void aFailureShrinksToTheAnchorNotTheNilUuid() {
+    for (long each = 1; each <= 100; each++) {
+      long seed = each;
+      var shrunk =
+          assertThrows(
+                  PropertyFailure.class,
+                  () ->
+                      forAll(uuids())
+                          .seed(seed)
+                          .check(
+                              id -> {
+                                throw new AssertionError("no");
+                              }))
+              .getMessage();
+      assertThat(shrunk).as("seed %d", seed).contains("id = 00000000-0000-4000-8000-000000000000");
+    }
+  }
 }

@@ -494,7 +494,7 @@ void anImportedCellExportsAsItWas() {
 ```text
 expected: <60.0> but was: <61.0>
 
-anImportedCellExportsAsItWas failed after 403 tries (seed 0x5eed)
+anImportedCellExportsAsItWas failed after 56 tries (seed 0x5eed)
   shrunk counterexample: serial = 60.0
                  pin it: .example(60.0)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DatesTest.anImportedCellExportsAsItWas'
@@ -502,8 +502,9 @@ anImportedCellExportsAsItWas failed after 403 tries (seed 0x5eed)
 
 Serial 60 imports as 1 March 1900, which exports as 61. The importer has to refuse 60, or say what
 it maps it to. The serials no date gives are one class of edges among the calendar's, so 60 comes up
-about one try in two hundred: this property runs 1,000 tries, and met it after 403. A serial is a mapped date, so it shrinks with the date, to 36892.0 for 1 January
-2001; a failure found at one of the serial edges shrinks among them, to 60 first.
+about one try in two hundred: this property runs 1,000 tries, and met it after 56. A serial is a
+mapped date, so it shrinks with the date, to 36892.0 for 1 January 2001; a failure only a serial
+edge causes shrinks to that edge, here 60.
 
 For the time of day, a serial's fraction: draw date-times on a millisecond grid, convert each to a
 serial and back in both systems, and expect the start:

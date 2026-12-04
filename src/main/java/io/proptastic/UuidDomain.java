@@ -25,12 +25,14 @@ final class UuidDomain extends Domain<UUID> {
 
   @Override
   UUID drawFrom(Source source) {
-    if (source.edge(DateDomain.EDGE_SHARE)) {
-      return source.even(1) == 0 ? NIL : MAX;
-    }
+    // The bits first, then whether an edge takes their place: so the nil UUID's choices are the
+    // anchor's and more, and a counterexample shrinks to the anchor, not to the nil UUID.
     long version = source.even(1) == 0 ? 4 : 7;
     long high = source.even(HIGH_BITS);
     long low = source.even(LOW_BITS);
+    if (source.edge(DateDomain.EDGE_SHARE)) {
+      return source.even(1) == 0 ? NIL : MAX;
+    }
     long most = ((high >>> 12) << 16) | (version << 12) | (high & 0xFFF);
     return new UUID(most, Long.MIN_VALUE | low);
   }
