@@ -16,6 +16,11 @@ json-schema-validator = "3.0.9"
 joda-time = "2.15.1"
 # 1.x, as 2.x needs Java 21 and the docs' tests run on 17, the oldest a project using proptastic has.
 joda-money = "1.0.7"
+# The oldest Maven the Maven plugin compiles against: it runs inside the project's own Maven, as
+# mutastic's does, at mutastic's versions.
+maven = "3.9.9"
+# The Maven plugin's annotations, read at build time into its descriptor.
+maven-plugin-annotations = "3.15.2"
 
 [libraries]
 opentest4j = { module = "org.opentest4j:opentest4j", version.ref = "opentest4j" }
@@ -29,3 +34,6 @@ json-schema-validator = { module = "com.networknt:json-schema-validator", versio
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }
 joda-time = { module = "joda-time:joda-time", version.ref = "joda-time" }
 joda-money = { module = "org.joda:joda-money", version.ref = "joda-money" }
+maven-core = { module = "org.apache.maven:maven-core", version.ref = "maven" }
+maven-plugin-api = { module = "org.apache.maven:maven-plugin-api", version.ref = "maven" }
+maven-plugin-annotations = { module = "org.apache.maven.plugin-tools:maven-plugin-annotations", version.ref = "maven-plugin-annotations" }

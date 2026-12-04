@@ -161,33 +161,12 @@ public abstract class ProptasticRun extends DefaultTask {
     return version == null ? "dev" : version;
   }
 
-  /**
-   * How the answer is written: {@code -Pproptastic.format}, else the environment's, else concise.
-   */
+  /** How the answer is written: as the options and the build's environment say (decision 102). */
   static final class Said {
     private Said() {}
 
     static Run.Said of(Options options, Spelling spelling) {
-      var environment = Asked.environment();
-      var format =
-          options
-              .value("format")
-              .or(() -> Optional.ofNullable(environment.get("PROPTASTIC_FORMAT")))
-              .orElse(agent(environment) ? "agent" : "concise");
-      var color =
-          options.value("color").or(() -> Optional.ofNullable(environment.get("PROPTASTIC_COLOR")));
-      boolean colored =
-          color.map("always"::equals).orElse(false)
-              || (color.isEmpty() && !blank(environment.get("FORCE_COLOR")));
-      return new Run.Said(format, colored, spelling);
-    }
-
-    private static boolean agent(java.util.Map<String, String> environment) {
-      return List.of("1", "true", "on").contains(environment.getOrDefault("PROPTASTIC_AGENT", ""));
-    }
-
-    private static boolean blank(@Nullable String value) {
-      return value == null || value.isEmpty();
+      return Run.Said.of(options, spelling, Asked.environment());
     }
   }
 }

@@ -24,6 +24,30 @@ public record Run(Options asked, List<String> args, Said said) {
     public boolean streams() {
       return format.equals("agent") || format.equals("jsonl");
     }
+
+    /**
+     * How a plugin writes its answer, decided once where the CLI decides by the terminal (decision
+     * 102): {@code --format}, else {@code PROPTASTIC_FORMAT}, else {@code agent} under {@code
+     * PROPTASTIC_AGENT}, else {@code concise}; colour only when {@code --color=always} or {@code
+     * FORCE_COLOR} asks.
+     */
+    public static Said of(Options options, Spelling spelling, Map<String, String> environment) {
+      var format =
+          options
+              .value("format")
+              .or(() -> Optional.ofNullable(environment.get("PROPTASTIC_FORMAT")))
+              .orElse(agent(environment) ? "agent" : "concise");
+      var color =
+          options.value("color").or(() -> Optional.ofNullable(environment.get("PROPTASTIC_COLOR")));
+      boolean colored =
+          color.map("always"::equals).orElse(false)
+              || (color.isEmpty() && !environment.getOrDefault("FORCE_COLOR", "").isEmpty());
+      return new Said(format, colored, spelling);
+    }
+
+    private static boolean agent(Map<String, String> environment) {
+      return List.of("1", "true", "on").contains(environment.getOrDefault("PROPTASTIC_AGENT", ""));
+    }
   }
 
   /**
@@ -43,7 +67,40 @@ public record Run(Options asked, List<String> args, Said said) {
   }
 
   /** What the build did: whether it passed, and how it said it didn't. */
-  public record Built(boolean passed, String exited, List<String> tail) {}
+  public record Built(boolean passed, String exited, List<String> tail) {
+    /**
+     * Whether the tests that ran all passed, from the JUnit XML reports in {@code dirs}, and the
+     * reports of those that didn't, the first ten.
+     */
+    public static Built of(List<java.nio.file.Path> dirs) {
+      return of(dirs, 0);
+    }
+
+    /**
+     * As {@link #of(List)}, of the reports written at or after {@code since}, in milliseconds: a
+     * build tool that leaves the last run's reports, as Maven's Surefire does, isn't read as this
+     * run's.
+     */
+    public static Built of(List<java.nio.file.Path> dirs, long since) {
+      var failing = new ArrayList<String>();
+      for (var dir : dirs) {
+        for (var file : Listing.files(dir, ".xml")) {
+          try {
+            if (java.nio.file.Files.getLastModifiedTime(file).toMillis() < since) {
+              continue;
+            }
+            var text = java.nio.file.Files.readString(file);
+            if (text.contains("<failure") || text.contains("<error")) {
+              failing.add(file.getFileName().toString());
+            }
+          } catch (java.io.IOException e) {
+            failing.add(file.toString());
+          }
+        }
+      }
+      return new Built(failing.isEmpty(), "Its tests failed", failing.stream().limit(10).toList());
+    }
+  }
 
   /**
    * Where the run was: the build's modules, proptastic's directory of the project the reports go

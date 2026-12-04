@@ -5,6 +5,7 @@
 // fixtures, recordings of Java runs.
 plugins {
     `java-library`
+    `maven-publish`
     checkstyle
     id("net.ltgt.errorprone")
 }
@@ -93,4 +94,20 @@ tasks.test {
     systemProperty("contract", rootProject.file("contract/v1.json").path)
     inputs.dir("src/test/fixtures").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("fixtures", file("src/test/fixtures").path)
+}
+
+// Into the build's own repository, for the Maven plugin's tests (decision 102).
+publishing {
+    publications {
+        create<MavenPublication>("commands") {
+            artifactId = "proptastic-commands"
+            from(components["java"])
+        }
+    }
+    repositories {
+        maven {
+            name = "build"
+            url = uri(rootProject.layout.buildDirectory.dir("repo"))
+        }
+    }
 }

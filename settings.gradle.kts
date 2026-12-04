@@ -34,3 +34,8 @@ project(":proptastic-commands").projectDir = file("commands")
 // (decision 102).
 include("proptastic-gradle-plugin")
 project(":proptastic-gradle-plugin").projectDir = file("gradle-plugin")
+
+// The Maven plugin, `io.proptastic:proptastic-maven-plugin`: the commands as goals, and the settings
+// on Surefire and Failsafe as a lifecycle extension (decision 102).
+include("proptastic-maven-plugin")
+project(":proptastic-maven-plugin").projectDir = file("maven-plugin")
