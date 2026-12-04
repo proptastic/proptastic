@@ -24,7 +24,8 @@ import java.util.function.LongPredicate;
  *   <li>swap two nearby choices of one bound when the later is lower, {@code [1, 0]} to {@code [0,
  *       1]}: no lowering of one choice gets there;
  *   <li>spread a choice's value over the room the others of its bound have, deleting it and its
- *       flag: a sum of items up to a bound shrinks to the fewest full ones;
+ *       flag, with any choices of bound 0 between them: a sum of items up to a bound shrinks to the
+ *       fewest full ones, and a stateful test's steps to the fewest;
  *   <li>once the others are stuck, lower a wide value as one number: a choice and the 64-bit
  *       choices after it (decision 87), where lowering one choice alone can't borrow from the one
  *       before, so {@code [1, 0]} reaches {@code [0, 2]}.
@@ -134,18 +135,35 @@ public final class Shrinker {
   private boolean gatherEach() {
     boolean progress = false;
     for (int from = best.length - 1; from > 0 && runs < budget; from--) {
-      if (from < best.length && bounds[from - 1] == 1 && bounds[from] != 1 && best[from] > 0) {
-        progress |= spread(from);
+      if (from < best.length && Long.compareUnsigned(bounds[from], 1) > 0 && best[from] > 0) {
+        int flag = flagOf(from);
+        if (flag >= 0) {
+          progress |= spread(from, flag);
+        }
       }
     }
     return progress;
   }
 
   /**
-   * {@code from}'s value spread over the room the other choices of its bound have, first come first
-   * filled, then {@code from} and its flag deleted; nothing if they haven't room for it.
+   * The flag that drew the item {@code from} ends: the choice of bound 1 before it, past any of
+   * bound 0, which could be nothing else and say nothing, such as a stateful step's kind when there
+   * is one kind ({@code [1, 0, 7]} for {@code add(7)}); -1 if no flag is there.
    */
-  private boolean spread(int from) {
+  private int flagOf(int from) {
+    int flag = from - 1;
+    while (flag > 0 && bounds[flag] == 0) {
+      flag--;
+    }
+    return bounds[flag] == 1 ? flag : -1;
+  }
+
+  /**
+   * {@code from}'s value spread over the room the other choices of its bound have, first come first
+   * filled, then the item deleted, from its {@code flag} to {@code from}; nothing if they haven't
+   * room for it.
+   */
+  private boolean spread(int from, int flag) {
     var values = best.clone();
     long left = values[from];
     for (int to = 0; to < values.length && left > 0; to++) {
@@ -158,7 +176,8 @@ public final class Shrinker {
     if (left > 0) {
       return false;
     }
-    return tryIt(without(values, from - 1, 2), without(bounds, from - 1, 2));
+    int span = from - flag + 1;
+    return tryIt(without(values, flag, span), without(bounds, flag, span));
   }
 
   private boolean stepEachDown() {
