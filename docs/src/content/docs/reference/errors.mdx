@@ -94,7 +94,7 @@ its first draws.
 ```text
 aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
   filter:
-    filters rejected 1,577 of the 1,677 values they drew in the first 100 tries, over 3 in 4
+    filters rejected 1,130 of the 1,230 values they drew in the first 100 tries, over 3 in 4
   rerun:
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'HealthTest.aRoundLotIsAWholeNumberOfHundreds'
   ! build values that meet the filter, in place of discarding the rest
@@ -108,13 +108,13 @@ A `require(…)` that surely came up less often than it asks fails the run, with
 {/* throws: drawing.RequireTest#fullBasketsComeUp */}
 ```text
 fullBasketsComeUp covered too little in 1,600 tries (seed 0x5eed)
-  too rare: "twenty items or more" in 116 of 1,600 tries (7.25%), needs 10%
+  too rare: "twenty items or more" in 111 of 1,600 tries (6.94%), needs 10%
      rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'RequireTest.fullBasketsComeUp'
   ! draw it more often: weighted(…), .edges(…), averageSize(…) or a domain of its own
     or check one input you know every run: .example(…), in place of require
 
   classify                tries
-  twenty items or more      116    7.3%  █▌
+  twenty items or more      111    6.9%  █▍
 ```
 
 [Classify and require](/concepts/classify-and-require/) says how sure it has to be.

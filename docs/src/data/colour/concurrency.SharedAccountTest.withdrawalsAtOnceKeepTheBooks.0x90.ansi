@@ -1,21 +1,21 @@
 [1;31mno order[0m of the threads' steps, one at a time, gives what they saw
-  [2mone at a time:[0m withdraw(24) → true, withdraw(75) → true, withdraw(2) → false
-  [2mthread 1 saw:[0m  withdraw(2) → true
+  [2mone at a time:[0m withdraw(2) → true, withdraw(98) → true, withdraw(1) → false
+  [2mthread 1 saw:[0m  withdraw(1) → true
 
-[1mwithdrawalsAtOnceKeepTheBooks[0m [1;31mfailed[0m after 2 tries (seed [36m0x5eed[0m)
+[1mwithdrawalsAtOnceKeepTheBooks[0m [1;31mfailed[0m after 1 try (seed [36m0x90[0m)
   [2mshrunk steps:[0m
     [1mthread 1[0m                                [1mthread 2[0m
-    [2m1.[0m [1mwithdraw(2)[0m
+    [2m1.[0m [1mwithdraw(1)[0m
          [2mlocks[0m [1m"account"[0m
          [2munlocks[0m [1m"account"[0m
          paused before it takes "account"
-                                            [2m1.[0m [1mwithdraw(24)[0m
+                                            [2m1.[0m [1mwithdraw(2)[0m
                                                  [2mlocks[0m [1m"account"[0m
                                                  [2munlocks[0m [1m"account"[0m
                                                  [2mlocks[0m [1m"account"[0m
                                                  [2munlocks[0m [1m"account"[0m
                                                → true
-                                            [2m2.[0m [1mwithdraw(75)[0m
+                                            [2m2.[0m [1mwithdraw(98)[0m
                                                  [2mlocks[0m [1m"account"[0m
                                                  [2munlocks[0m [1m"account"[0m
                                                  [2mlocks[0m [1m"account"[0m
@@ -26,8 +26,8 @@
        → true
   [2mpin it:[0m
     [36m.example([0m
-        [36mthread(step("withdraw", 2L)),[0m
-        [36mthread(step("withdraw", 24L), step("withdraw", 75L)))[0m
+        [36mthread(step("withdraw", 1L)),[0m
+        [36mthread(step("withdraw", 2L), step("withdraw", 98L)))[0m
     [2m// typed pins come from @StepBuilder[0m
   [2mrerun:[0m
-    [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SharedAccountTest.withdrawalsAtOnceKeepTheBooks'[0m
+    [36mPROPTASTIC_SEED=0x90 ./gradlew test --tests 'SharedAccountTest.withdrawalsAtOnceKeepTheBooks'[0m

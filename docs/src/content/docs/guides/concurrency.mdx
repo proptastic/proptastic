@@ -127,23 +127,23 @@ Each try draws two lists of steps, one for each thread, two steps a thread on av
 {/* output: concurrency.SharedAccountTest#withdrawalsAtOnceKeepTheBooks */}
 ```text
 no order of the threads' steps, one at a time, gives what they saw
-  one at a time: withdraw(24) → true, withdraw(75) → true, withdraw(2) → false
-  thread 1 saw:  withdraw(2) → true
+  one at a time: withdraw(2) → true, withdraw(98) → true, withdraw(1) → false
+  thread 1 saw:  withdraw(1) → true
 
-withdrawalsAtOnceKeepTheBooks failed after 2 tries (seed 0x5eed)
+withdrawalsAtOnceKeepTheBooks failed after 1 try (seed 0x90)
   shrunk steps:
     thread 1                                thread 2
-    1. withdraw(2)
+    1. withdraw(1)
          locks "account"
          unlocks "account"
          paused before it takes "account"
-                                            1. withdraw(24)
+                                            1. withdraw(2)
                                                  locks "account"
                                                  unlocks "account"
                                                  locks "account"
                                                  unlocks "account"
                                                → true
-                                            2. withdraw(75)
+                                            2. withdraw(98)
                                                  locks "account"
                                                  unlocks "account"
                                                  locks "account"
@@ -154,23 +154,23 @@ withdrawalsAtOnceKeepTheBooks failed after 2 tries (seed 0x5eed)
        → true
   pin it:
     .example(
-        thread(step("withdraw", 2L)),
-        thread(step("withdraw", 24L), step("withdraw", 75L)))
+        thread(step("withdraw", 1L)),
+        thread(step("withdraw", 2L), step("withdraw", 98L)))
     // typed pins come from @StepBuilder
   rerun:
-    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SharedAccountTest.withdrawalsAtOnceKeepTheBooks'
+    PROPTASTIC_SEED=0x90 ./gradlew test --tests 'SharedAccountTest.withdrawalsAtOnceKeepTheBooks'
 ```
 
 ## Read the failure
 
 - **The first line says what went wrong:** no order of the steps, one at a time, gives what
   the threads saw. Under it is the closest order proptastic found. Taken one at a time, the
-  withdrawals of 24 and 75 leave 1 in the account, so a withdrawal of 2 is refused. Thread 1's
-  withdrawal of 2 said it was paid.
+  withdrawals of 2 and 98 leave nothing in the account, so a withdrawal of 1 is refused. Thread 1's
+  withdrawal of 1 said it was paid.
 - **`shrunk steps:` is the interleaving,** a column for each thread, time going down. Thread 1
-  checked the balance (it took the lock, and let it go), then thread 2 checked and took 24, and
-  checked and took 75, while thread 1 waited between its check and its take. Then thread 1 took its
-  2, from an account that no longer had it. Each `→` is what a step recorded, written where it
+  checked the balance (it took the lock, and let it go), then thread 2 checked and took 2, and
+  checked and took 98, while thread 1 waited between its check and its take. Then thread 1 took its
+  1, from an account that no longer had it. Each `→` is what a step recorded, written where it
   returned.
 - **`pin it:`** is each thread's steps, a `thread(…)` for each.
 
@@ -269,13 +269,13 @@ A pass says what it searched:
 
 {/* passes: concurrency.SharedAccountTest#theFixKeepsTheBooks */}
 ```text
-passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 2,085) · no deadlock · each fits an order of its steps, one at a time
+passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 1,878) · no deadlock · each fits an order of its steps, one at a time
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
 
 The first line is exact. Each of the 101 runs, the pinned one and 100 drawn, ran every schedule
-with up to two preemptions, 2,085 in all, and each schedule finished with every withdrawal fitting
+with up to two preemptions, 1,878 in all, and each schedule finished with every withdrawal fitting
 some order of them one at a time. The schedules come in a fixed order, not at random, so there's no
 estimate over them: a schedule within the bound was run, or the line doesn't say it was. A run with
 more than 1,000 schedules within the bound stops there, and the line then claims only the bounds it

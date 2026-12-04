@@ -1,6 +1,6 @@
 the heavier parcel costs 650 ==> expected: <true> but was: <false>
 
-[1maHeavierParcelNeverCostsLess[0m [1;31mfailed[0m after 11 tries (seed [36m0x562255fd672f7917[0m)
+[1maHeavierParcelNeverCostsLess[0m [1;31mfailed[0m after 10 tries (seed [36m0x562255fd672f7917[0m)
   [2mshrunk counterexample:[0m
     [1mweightInGrams = 1001, extraGrams = 4000[0m
   [2mpin it:[0m

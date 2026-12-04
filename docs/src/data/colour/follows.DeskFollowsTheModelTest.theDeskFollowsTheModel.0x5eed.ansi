@@ -1,7 +1,7 @@
 [1;31mdoes not follow[0m model [1mDesk.canExecute[0m (command)
 model Desk.canExecute said true, code said false (outcome fits)
 
-[1mtheDeskFollowsTheModel[0m [1;31mfailed[0m after 5 tries (seed [36m0x5eed[0m)
+[1mtheDeskFollowsTheModel[0m [1;31mfailed[0m after 3 tries (seed [36m0x5eed[0m)
   [2mshrunk counterexample:[0m [1morder = new Order(0, 1, 1)[0m[2m  // Order(held, quantity, limit)[0m
                  [2mpin it:[0m [36m.example(new Order(0L, 1L, 1L))[0m
                   [2mrerun:[0m [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DeskFollowsTheModelTest.theDeskFollowsTheModel'[0m

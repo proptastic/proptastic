@@ -65,7 +65,7 @@ The property finds the amounts the cases missed, and shrinks to the smallest:
 ```text
 expected: <1> but was: <10>
 
-aPriceReadsBackAsItsCents failed after 5 tries (seed 0x5eed)
+aPriceReadsBackAsItsCents failed after 1 try (seed 0x5eed)
   shrunk counterexample: cents = 1
                  pin it: .example(1L)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'MoneyTest.aPriceReadsBackAsItsCents'

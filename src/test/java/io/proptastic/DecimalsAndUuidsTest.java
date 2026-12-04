@@ -68,7 +68,7 @@ class DecimalsAndUuidsTest {
     assertThat(failure(decimals(), amount -> true))
         .contains("value = 0\n", ".example(new BigDecimal(\"0\"))");
     assertThat(failure(decimals().places(4), amount -> amount.scale() > 2))
-        .contains("value = 0.0000\n"); // zero at the most places, an edge
+        .contains("value = 0.000\n"); // zero at the fewest places that fail
     assertThat(failure(decimals(), amount -> amount.compareTo(new BigDecimal("2.5")) > 0))
         .contains("value = 3\n");
   }

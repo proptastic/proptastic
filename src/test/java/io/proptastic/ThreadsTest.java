@@ -323,14 +323,14 @@ class ThreadsTest {
                     .check());
     assertTrue(
         message.startsWith(
-            "deadlock: thread 1 holds \"London\", waits for \"NewYork\"; thread 2 holds"
-                + " \"NewYork\", waits for \"London\"\n"),
+            "deadlock: thread 1 holds \"NewYork\", waits for \"London\"; thread 2 holds"
+                + " \"London\", waits for \"NewYork\"\n"),
         message);
-    assertTrue(message.contains("waits for \"London\""), message);
+    assertTrue(message.contains("waits for \"NewYork\""), message);
     assertTrue(
         message.contains(
-            "thread(step(\"move\", \"London\", \"NewYork\")), thread(step(\"move\", \"NewYork\","
-                + " \"London\"))"),
+            "thread(step(\"move\", \"NewYork\", \"London\")), thread(step(\"move\", \"London\","
+                + " \"NewYork\"))"),
         message);
     assertTrue(message.contains(")\n    // typed pins come from @StepBuilder"), message);
   }
@@ -510,7 +510,7 @@ class ThreadsTest {
                             .step("increment", Count::increment)
                             .invariant("counts every increment", count -> count.value != 1))
                     .threads(2)
-                    .seed(1)
+                    .seed(8)
                     .check());
     assertTrue(message.startsWith("invariant \"counts every increment\" broke"), message);
     assertTrue(message.contains("thread(CountStep.increment())"), message);

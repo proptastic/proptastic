@@ -1,5 +1,5 @@
 [ERROR] Failed to execute goal org.codehaus.mojo:exec-maven-plugin:3.5.1:java (default-cli) on project main: An exception occurred while executing the Java class. sorted [0, 0] into [0]
 [ERROR]
-[ERROR] main (SortCheck.java:13) failed after 2 tries (seed 0x5eed)
+[ERROR] main (SortCheck.java:13) failed after 1 try (seed 0x5eed)
 [ERROR]   shrunk counterexample: xs = [0, 0]
 [ERROR]                  pin it: .example(List.of(0, 0))

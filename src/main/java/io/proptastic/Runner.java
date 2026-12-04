@@ -97,6 +97,8 @@ final class Runner {
    */
   private static final long TARGETING = 0x7A26E7ED5EEDL;
 
+  private static final long STREAM = 0x12E7177L;
+
   /** At most this many discarded tries per counted one before the property gives up. */
   static final int DISCARDS_PER_TRY = 10;
 
@@ -250,7 +252,7 @@ final class Runner {
       }
       long seed = settings.seed().orElseGet(() -> new SecureRandom().nextLong() & Long.MAX_VALUE);
       Manifest.record(settings.dir(), manifested(seed));
-      var random = new SplittableRandom(seed * 0x9E3779B97F4A7C15L + caller.signature().hashCode());
+      var random = stream(seed);
       var corpus = settings.corpus().map(root -> Corpus.of(root, key));
       corpus.ifPresent(found -> found.describe(key, fingerprint, shape));
       var entries = corpus.map(Corpus::entries).orElse(List.of());
@@ -263,6 +265,12 @@ final class Runner {
       tries.run(store, corpus, seed);
       covered(tries, store, corpus, seed);
       return passed(tries, seed);
+    }
+
+    /** The run's random stream for {@code seed}, keyed on the test's signature. */
+    private SplittableRandom stream(long seed) {
+      return new SplittableRandom(
+          (seed ^ STREAM) * 0x9E3779B97F4A7C15L + caller.signature().hashCode());
     }
 
     /**

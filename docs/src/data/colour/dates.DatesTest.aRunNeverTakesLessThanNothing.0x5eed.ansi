@@ -3,7 +3,7 @@ Expecting actual:
 to be greater than or equal to:
   0S
 
-[1maRunNeverTakesLessThanNothing[0m [1;31mfailed[0m after 3 tries (seed [36m0x5eed[0m)
+[1maRunNeverTakesLessThanNothing[0m [1;31mfailed[0m after 10 tries (seed [36m0x5eed[0m)
   [2mshrunk counterexample:[0m [1mreadings = [PT-1S][0m
                  [2mpin it:[0m [36m.example(List.of(Duration.parse("PT-1S")))[0m
                   [2mrerun:[0m [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DatesTest.aRunNeverTakesLessThanNothing'[0m

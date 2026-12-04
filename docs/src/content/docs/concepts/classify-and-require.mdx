@@ -50,13 +50,13 @@ void fullBasketsComeUp() {
 {/* throws: drawing.RequireTest#fullBasketsComeUp */}
 ```text
 fullBasketsComeUp covered too little in 1,600 tries (seed 0x5eed)
-  too rare: "twenty items or more" in 116 of 1,600 tries (7.25%), needs 10%
+  too rare: "twenty items or more" in 111 of 1,600 tries (6.94%), needs 10%
      rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'RequireTest.fullBasketsComeUp'
   ! draw it more often: weighted(…), .edges(…), averageSize(…) or a domain of its own
     or check one input you know every run: .example(…), in place of require
 
   classify                tries
-  twenty items or more      116    7.3%  █▌
+  twenty items or more      111    6.9%  █▍
 ```
 
 A basket is about 7 items long, so twenty or more comes up in about 7 tries in 100, short of the

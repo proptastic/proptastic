@@ -1,6 +1,6 @@
 expected: <false> but was: <true>
 
-[1maLargerCounterIsPast[0m [1;31mfailed[0m after 3 tries (seed [36m0x5eed[0m)
+[1maLargerCounterIsPast[0m [1;31mfailed[0m after 1 try (seed [36m0x5eed[0m)
   [2mshrunk counterexample:[0m
     [1mlater = 0, earlier = 9223372036854775808[0m
   [2mpin it:[0m

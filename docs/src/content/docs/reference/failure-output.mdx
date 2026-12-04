@@ -20,7 +20,7 @@ Expecting actual:
 to be less than:
   100
 
-aSmallBasketCostsUnderAHundred failed after 2 tries (seed 0x5eed)
+aSmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
   shrunk counterexample: prices = [100]
                  pin it: .example(List.of(100))
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ShrinkingTest.aSmallBasketCostsUnderAHundred'
@@ -43,7 +43,7 @@ rerun line doesn't count, as it's for copying:
 ```text
 expected: <50> but was: <51>
 
-aTransferWithAFeeKeepsTheTotal failed after 10 tries (seed 0x4f1c2a9e7b3d5f60)
+aTransferWithAFeeKeepsTheTotal failed after 1 try (seed 0x4f1c2a9e7b3d5f60)
   shrunk counterexample:
     aliceHas = 50, bobHas = 0, amount = 50
   fails for any:
@@ -122,11 +122,11 @@ aLongOrderStaysUnderAMillion failed after 1 try (seed 0x5eed)
 
 {/* output: domains.DomainsTest#aTradesValueIsItsQuantityTimesItsPrice */}
 ```text
-expected: <2147484480> but was: <-2147482816>
+expected: <2147484574> but was: <-2147482722>
 
-aTradesValueIsItsQuantityTimesItsPrice failed after 2 tries (seed 0xb6fa8422087bd6db)
-  shrunk counterexample: trade = new Trade("AAPL", Side.BUY, 2148, 999760)  // Trade(symbol, side, quantity, priceInCents)
-                 pin it: .example(new Trade("AAPL", Side.BUY, 2148, 999760))
+aTradesValueIsItsQuantityTimesItsPrice failed after 10 tries (seed 0xb6fa8422087bd6db)
+  shrunk counterexample: trade = new Trade("AAPL", Side.BUY, 3022, 710617)  // Trade(symbol, side, quantity, priceInCents)
+                 pin it: .example(new Trade("AAPL", Side.BUY, 3022, 710617))
                   rerun: PROPTASTIC_SEED=0xb6fa8422087bd6db ./gradlew test --tests 'DomainsTest.aTradesValueIsItsQuantityTimesItsPrice'
 ```
 
@@ -146,7 +146,7 @@ void aNameHasNoControlCharacters() {
 ```text
 expected: <false> but was: <true>
 
-aNameHasNoControlCharacters failed after 1 try (seed 0x5eed)
+aNameHasNoControlCharacters failed after 2 tries (seed 0x5eed)
   shrunk counterexample: name = "\u202e"
                  pin it: .example("\u202e")
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LayoutTest.aNameHasNoControlCharacters'
@@ -162,7 +162,7 @@ Expecting actual:
 to be less than:
   1000
 
-aBasketCostsUnderAThousand failed after 2 tries (seed 0x5eed)
+aBasketCostsUnderAThousand failed after 7 tries (seed 0x5eed)
   shrunk counterexample: basket = Basket[500, 500]
                  pin it: .seed(0x5eed)  // no source form for this input
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PinsTest.aBasketCostsUnderAThousand'
@@ -175,13 +175,13 @@ With `PROPTASTIC_SHRINK=false`, the input as found, under `counterexample`:
 {/* output: concepts.ShrinkingTest#asFound */}
 ```text
 Expecting actual:
-  224
+  493
 to be less than:
   100
 
-aSmallBasketCostsUnderAHundred failed after 2 tries (seed 0x5eed)
-  counterexample: prices = [2, 0, 1, 221]
-          pin it: .example(List.of(2, 0, 1, 221))
+aSmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
+  counterexample: prices = [249, 31, 94, 117, 2]
+          pin it: .example(List.of(249, 31, 94, 117, 2))
            rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ShrinkingTest.aSmallBasketCostsUnderAHundred'
 ```
 
@@ -206,11 +206,11 @@ A failure that passed when its input ran again, with a `!` line saying so:
 
 {/* output: concepts.FlakyTest#theCacheAnswersTheListPrice */}
 ```text
-expected: <108> but was: <0>
+expected: <102> but was: <0>
 
 theCacheAnswersTheListPrice failed on try 1, then passed when that input ran again (seed 0x5eed)
-  counterexample: sku = 8
-          pin it: .example(8)
+  counterexample: sku = 2
+          pin it: .example(2)
            rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'FlakyTest.theCacheAnswersTheListPrice'
   ! flaky: the same input passed and failed, so the result depends on more than the input:
     time, shared state, threads or iteration order. A pinned example will be flaky too.
@@ -225,7 +225,7 @@ a line, and a pin that replays them:
 ```text
 invariant "money is conserved" broke after step 3: withdraw("alice", 1)
 
-theBankKeepsItsBooks failed after 5 tries (seed 0x5eed)
+theBankKeepsItsBooks failed after 20 tries (seed 0x1)
   shrunk steps:
     1. deposit("alice", 1)
     2. transfer("alice", "bob", 1)
@@ -237,7 +237,7 @@ theBankKeepsItsBooks failed after 5 tries (seed 0x5eed)
         step("withdraw", "alice", 1L))
     // typed pins come from @StepBuilder
   rerun:
-    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'StatefulBankTest.theBankKeepsItsBooks'
+    PROPTASTIC_SEED=0x1 ./gradlew test --tests 'StatefulBankTest.theBankKeepsItsBooks'
 ```
 
 ## Threads
@@ -248,23 +248,23 @@ down, and a pin of a `thread(…)` per thread:
 {/* output: concurrency.SharedAccountTest#withdrawalsAtOnceKeepTheBooks */}
 ```text
 no order of the threads' steps, one at a time, gives what they saw
-  one at a time: withdraw(24) → true, withdraw(75) → true, withdraw(2) → false
-  thread 1 saw:  withdraw(2) → true
+  one at a time: withdraw(2) → true, withdraw(98) → true, withdraw(1) → false
+  thread 1 saw:  withdraw(1) → true
 
-withdrawalsAtOnceKeepTheBooks failed after 2 tries (seed 0x5eed)
+withdrawalsAtOnceKeepTheBooks failed after 1 try (seed 0x90)
   shrunk steps:
     thread 1                                thread 2
-    1. withdraw(2)
+    1. withdraw(1)
          locks "account"
          unlocks "account"
          paused before it takes "account"
-                                            1. withdraw(24)
+                                            1. withdraw(2)
                                                  locks "account"
                                                  unlocks "account"
                                                  locks "account"
                                                  unlocks "account"
                                                → true
-                                            2. withdraw(75)
+                                            2. withdraw(98)
                                                  locks "account"
                                                  unlocks "account"
                                                  locks "account"
@@ -275,11 +275,11 @@ withdrawalsAtOnceKeepTheBooks failed after 2 tries (seed 0x5eed)
        → true
   pin it:
     .example(
-        thread(step("withdraw", 2L)),
-        thread(step("withdraw", 24L), step("withdraw", 75L)))
+        thread(step("withdraw", 1L)),
+        thread(step("withdraw", 2L), step("withdraw", 98L)))
     // typed pins come from @StepBuilder
   rerun:
-    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SharedAccountTest.withdrawalsAtOnceKeepTheBooks'
+    PROPTASTIC_SEED=0x90 ./gradlew test --tests 'SharedAccountTest.withdrawalsAtOnceKeepTheBooks'
 ```
 
 A deadlock names what each thread holds and waits for:
@@ -288,7 +288,7 @@ A deadlock names what each thread holds and waits for:
 ```text
 deadlock: thread 1 holds "NewYork", waits for "London"; thread 2 holds "London", waits for "NewYork"
 
-theInheritedDeskNeverDeadlocks failed after 5 tries (seed 0x5eed)
+theInheritedDeskNeverDeadlocks failed after 6 tries (seed 0x1)
   shrunk steps:
     thread 1                               thread 2
     1. move("NewYork", "London", 1)
@@ -303,14 +303,14 @@ theInheritedDeskNeverDeadlocks failed after 5 tries (seed 0x5eed)
         thread(BookingStep.move("NewYork", "London", 1L)),
         thread(BookingStep.move("London", "NewYork", 1L)))
   rerun:
-    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'MovesAtOnceTest.theInheritedDeskNeverDeadlocks'
+    PROPTASTIC_SEED=0x1 ./gradlew test --tests 'MovesAtOnceTest.theInheritedDeskNeverDeadlocks'
 ```
 
 A pass on threads says what it searched, and claims no more:
 
 {/* passes: concurrency.SharedAccountTest#theFixKeepsTheBooks */}
 ```text
-passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 2,085) · no deadlock · each fits an order of its steps, one at a time
+passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 1,878) · no deadlock · each fits an order of its steps, one at a time
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
@@ -325,7 +325,7 @@ differed:
 does not follow model Desk.canExecute (command)
 model Desk.canExecute said true, code said false (outcome fits)
 
-theDeskFollowsTheModel failed after 5 tries (seed 0x5eed)
+theDeskFollowsTheModel failed after 3 tries (seed 0x5eed)
   shrunk counterexample: order = new Order(0, 1, 1)  // Order(held, quantity, limit)
                  pin it: .example(new Order(0L, 1L, 1L))
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DeskFollowsTheModelTest.theDeskFollowsTheModel'

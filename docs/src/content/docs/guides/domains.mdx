@@ -162,7 +162,7 @@ void aRoundLotIsAWholeNumberOfHundreds() {
 ```text
 aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
   filter:
-    filters rejected 1,577 of the 1,677 values they drew in the first 100 tries, over 3 in 4
+    filters rejected 1,130 of the 1,230 values they drew in the first 100 tries, over 3 in 4
   rerun:
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'HealthTest.aRoundLotIsAWholeNumberOfHundreds'
   ! build values that meet the filter, in place of discarding the rest
@@ -232,7 +232,7 @@ void clampingIntoOneValueGivesThatValue() {
 {/* throws: drawing.AssumeTest#clampingIntoOneValueGivesThatValue */}
 ```text
 clampingIntoOneValueGivesThatValue failed a health check (seed 0x5eed)
-  filter: 99 of the first 100 tries were discarded, over 3 in 4
+  filter: 96 of the first 100 tries were discarded, over 3 in 4
    rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'AssumeTest.clampingIntoOneValueGivesThatValue'
   ! build values that meet the filter, in place of discarding the rest
   ! or say why it's fine: .allow("filter", "…")
@@ -301,11 +301,11 @@ It fails:
 
 {/* output: domains.DomainsTest#aTradesValueIsItsQuantityTimesItsPrice */}
 ```text
-expected: <2147484480> but was: <-2147482816>
+expected: <2147484574> but was: <-2147482722>
 
-aTradesValueIsItsQuantityTimesItsPrice failed after 2 tries (seed 0xb6fa8422087bd6db)
-  shrunk counterexample: trade = new Trade("AAPL", Side.BUY, 2148, 999760)  // Trade(symbol, side, quantity, priceInCents)
-                 pin it: .example(new Trade("AAPL", Side.BUY, 2148, 999760))
+aTradesValueIsItsQuantityTimesItsPrice failed after 10 tries (seed 0xb6fa8422087bd6db)
+  shrunk counterexample: trade = new Trade("AAPL", Side.BUY, 3022, 710617)  // Trade(symbol, side, quantity, priceInCents)
+                 pin it: .example(new Trade("AAPL", Side.BUY, 3022, 710617))
                   rerun: PROPTASTIC_SEED=0xb6fa8422087bd6db ./gradlew test --tests 'DomainsTest.aTradesValueIsItsQuantityTimesItsPrice'
 ```
 
@@ -636,7 +636,7 @@ void aFeeIsNeverZero() {
 ```text
 Expecting value to be false but was true
 
-aFeeIsNeverZero failed after 1 try (seed 0x5eed)
+aFeeIsNeverZero failed after 3 tries (seed 0x5eed)
   shrunk counterexample: amount = USD 0.00
                  pin it: .seed(0x5eed)  // no source form for this input
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'JodaTest.aFeeIsNeverZero'

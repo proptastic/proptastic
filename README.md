@@ -43,7 +43,7 @@ proptastic finds the amount nobody thought to test:
 ```text
 expected: <50> but was: <51>
 
-aTransferWithAFeeKeepsTheTotal failed after 10 tries (seed 0x4f1c2a9e7b3d5f60)
+aTransferWithAFeeKeepsTheTotal failed after 1 try (seed 0x4f1c2a9e7b3d5f60)
   shrunk counterexample:
     aliceHas = 50, bobHas = 0, amount = 50
   fails for any:

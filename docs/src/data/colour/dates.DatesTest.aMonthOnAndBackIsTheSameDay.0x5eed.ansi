@@ -1,6 +1,6 @@
-expected: <1999-05-31> but was: <1999-05-30>
+expected: <1997-05-31> but was: <1997-05-30>
 
-[1maMonthOnAndBackIsTheSameDay[0m [1;31mfailed[0m after 11 tries (seed [36m0x5eed[0m)
-  [2mshrunk counterexample:[0m [1mday = 1999-05-31[0m
-                 [2mpin it:[0m [36m.example(LocalDate.of(1999, 5, 31))[0m
+[1maMonthOnAndBackIsTheSameDay[0m [1;31mfailed[0m after 35 tries (seed [36m0x5eed[0m)
+  [2mshrunk counterexample:[0m [1mday = 1997-05-31[0m
+                 [2mpin it:[0m [36m.example(LocalDate.of(1997, 5, 31))[0m
                   [2mrerun:[0m [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DatesTest.aMonthOnAndBackIsTheSameDay'[0m

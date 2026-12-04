@@ -1,6 +1,6 @@
 expected: <AAA-0000> but was: <AAA-0>
 
-[1maSkuReadsBackAsWritten[0m [1;31mfailed[0m after 12 tries (seed [36m0x5eed[0m)
+[1maSkuReadsBackAsWritten[0m [1;31mfailed[0m after 1 try (seed [36m0x5eed[0m)
   [2mshrunk counterexample:[0m [1msku = "AAA-0000"[0m
                  [2mpin it:[0m [36m.example("AAA-0000")[0m
                   [2mrerun:[0m [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SkuTest.aSkuReadsBackAsWritten'[0m

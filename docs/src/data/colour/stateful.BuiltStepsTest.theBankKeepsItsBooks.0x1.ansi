@@ -1,6 +1,6 @@
 invariant [1m"money is conserved"[0m [1;31mbroke[0m after step 3: withdraw("alice", 1)
 
-[1mtheBankKeepsItsBooks[0m [1;31mfailed[0m after 5 tries (seed [36m0x5eed[0m)
+[1mtheBankKeepsItsBooks[0m [1;31mfailed[0m after 20 tries (seed [36m0x1[0m)
   [2mshrunk steps:[0m
     [2m1.[0m [1mdeposit("alice", 1)[0m
     [2m2.[0m [1mtransfer("alice", "bob", 1)[0m
@@ -11,4 +11,4 @@ invariant [1m"money is conserved"[0m [1;31mbroke[0m after step 3: withdraw("
         [36mBankingStep.transfer("alice", "bob", 1L),[0m
         [36mBankingStep.withdraw("alice", 1L))[0m
   [2mrerun:[0m
-    [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'BuiltStepsTest.theBankKeepsItsBooks'[0m
+    [36mPROPTASTIC_SEED=0x1 ./gradlew test --tests 'BuiltStepsTest.theBankKeepsItsBooks'[0m

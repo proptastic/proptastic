@@ -77,9 +77,9 @@ prints. The bank's failure, laid out over lines:
   "run" : "d5955a8ef231c44d",
   "started" : "2026-12-03T07:13:14.345Z",
   "id" : "c8f0ad315",
-  "tries" : 10,
+  "tries" : 1,
   "discarded" : 0,
-  "shrinkSteps" : 20,
+  "shrinkSteps" : 49,
   "fromCorpus" : false,
   "seed" : "0x4f1c2a9e7b3d5f60",
   "shrunk" : true,
@@ -107,7 +107,7 @@ prints. The bank's failure, laid out over lines:
   },
   "statistics" : { },
   "durationMs" : 60,
-  "rendered" : "aTransferWithAFeeKeepsTheTotal failed after 10 tries (seed 0x4f1c2a9e7b3d5f60)\n  shrunk counterexample:\n    aliceHas = 50, bobHas = 0, amount = 50\n  fails for any:\n    bobHas\n  pin it:\n    .example(/* aliceHas */ 50L, /* bobHas */ 0L, /* amount */ 50L)\n  rerun:\n    PROPTASTIC_SEED=0x4f1c2a9e7b3d5f60 ./gradlew test --tests 'BankAccountTest.aTransferWithAFeeKeepsTheTotal'"
+  "rendered" : "aTransferWithAFeeKeepsTheTotal failed after 1 try (seed 0x4f1c2a9e7b3d5f60)\n  shrunk counterexample:\n    aliceHas = 50, bobHas = 0, amount = 50\n  fails for any:\n    bobHas\n  pin it:\n    .example(/* aliceHas */ 50L, /* bobHas */ 0L, /* amount */ 50L)\n  rerun:\n    PROPTASTIC_SEED=0x4f1c2a9e7b3d5f60 ./gradlew test --tests 'BankAccountTest.aTransferWithAFeeKeepsTheTotal'"
 }
 ```
 

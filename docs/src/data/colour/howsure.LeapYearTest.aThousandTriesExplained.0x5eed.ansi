@@ -1,4 +1,4 @@
-[32mfollowed[0m model [1mCalendar.isLeap[0m on 1,000 tries (command) · outcomes leap 225 · common 775
+[32mfollowed[0m model [1mCalendar.isLeap[0m on 1,000 tries (command) · outcomes leap 216 · common 784
   [2mhow sure:[0m 0 of 1,000 tries failed, so under [1m0.3%[0m of inputs drawn this way fail it (95% confidence)
     [2mthe tries:[0m 1,000, drawn at random, and none failed. Examples and corpus
       entries were chosen, not drawn, so they aren't counted.

@@ -50,7 +50,7 @@ void aCertificateIsValidForAYear() {
 ```text
 DateTimeException: Invalid date 'February 29' as '2001' is not a leap year
 
-aCertificateIsValidForAYear failed after 179 tries (seed 0x5eed)
+aCertificateIsValidForAYear failed after 238 tries (seed 0x5eed)
   shrunk counterexample: issued = 2000-02-29
                  pin it: .example(LocalDate.of(2000, 2, 29))
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DatesTest.aCertificateIsValidForAYear'
@@ -59,7 +59,7 @@ aCertificateIsValidForAYear failed after 179 tries (seed 0x5eed)
 `dates()` draws a `LocalDate` from 1 January 1900 to 31 December 2100. About one try in five it
 draws a calendar edge instead, and the days around 29 February are one class of them, so a leap day
 comes up about one try in a hundred, where an even draw would take about one in 1,500. This
-property runs 1,000 tries to be sure of meeting one; here it did after 179. Whichever leap day
+property runs 1,000 tries to be sure of meeting one; here it did after 238. Whichever leap day
 failed first, it shrinks to the one nearest 1 January 2001: 29 February 2000. The fix is
 `issued.plusYears(1)`, which gives 28 February.
 
@@ -102,11 +102,11 @@ void aMonthOnAndBackIsTheSameDay() {
 
 {/* output: dates.DatesTest#aMonthOnAndBackIsTheSameDay */}
 ```text
-expected: <1999-05-31> but was: <1999-05-30>
+expected: <1997-05-31> but was: <1997-05-30>
 
-aMonthOnAndBackIsTheSameDay failed after 11 tries (seed 0x5eed)
-  shrunk counterexample: day = 1999-05-31
-                 pin it: .example(LocalDate.of(1999, 5, 31))
+aMonthOnAndBackIsTheSameDay failed after 35 tries (seed 0x5eed)
+  shrunk counterexample: day = 1997-05-31
+                 pin it: .example(LocalDate.of(1997, 5, 31))
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DatesTest.aMonthOnAndBackIsTheSameDay'
 ```
 
@@ -378,7 +378,7 @@ Expecting actual:
 to be greater than or equal to:
   0S
 
-aRunNeverTakesLessThanNothing failed after 3 tries (seed 0x5eed)
+aRunNeverTakesLessThanNothing failed after 10 tries (seed 0x5eed)
   shrunk counterexample: readings = [PT-1S]
                  pin it: .example(List.of(Duration.parse("PT-1S")))
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DatesTest.aRunNeverTakesLessThanNothing'
@@ -440,7 +440,7 @@ void anImportedCellExportsAsItWas() {
 ```text
 expected: <60.0> but was: <61.0>
 
-anImportedCellExportsAsItWas failed after 720 tries (seed 0x5eed)
+anImportedCellExportsAsItWas failed after 403 tries (seed 0x5eed)
   shrunk counterexample: serial = 60.0
                  pin it: .example(60.0)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DatesTest.anImportedCellExportsAsItWas'
@@ -448,7 +448,7 @@ anImportedCellExportsAsItWas failed after 720 tries (seed 0x5eed)
 
 Serial 60 imports as 1 March 1900, which exports as 61. The importer has to refuse 60, or say what
 it maps it to. The serials no date gives are one class of edges among the calendar's, so 60 comes up
-about one try in two hundred: this property runs 1,000 tries, and met it after 720. A serial is a mapped date, so it shrinks with the date, to 36892.0 for 1 January
+about one try in two hundred: this property runs 1,000 tries, and met it after 403. A serial is a mapped date, so it shrinks with the date, to 36892.0 for 1 January
 2001; a failure found at one of the serial edges shrinks among them, to 60 first.
 
 For the time of day, a serial's fraction: draw date-times on a millisecond grid, convert each to a
@@ -492,7 +492,7 @@ void aCellsDateRoundTripsToTheNanosecond() {
 ```text
 expected: <2001-01-01T00:00:00.000000001> but was: <2001-01-01T00:00>
 
-aCellsDateRoundTripsToTheNanosecond failed after 7 tries (seed 0x5eed)
+aCellsDateRoundTripsToTheNanosecond failed after 5 tries (seed 0x5eed)
   shrunk counterexample: time = 2001-01-01T00:00:00.000000001
                  pin it: .example(LocalDateTime.of(2001, 1, 1, 0, 0, 0, 1))
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DatesTest.aCellsDateRoundTripsToTheNanosecond'

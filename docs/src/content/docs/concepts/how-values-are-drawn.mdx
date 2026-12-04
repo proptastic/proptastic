@@ -235,7 +235,7 @@ void aSkuReadsBackAsWritten() {
 ```text
 expected: <AAA-0000> but was: <AAA-0>
 
-aSkuReadsBackAsWritten failed after 12 tries (seed 0x5eed)
+aSkuReadsBackAsWritten failed after 1 try (seed 0x5eed)
   shrunk counterexample: sku = "AAA-0000"
                  pin it: .example("AAA-0000")
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SkuTest.aSkuReadsBackAsWritten'
