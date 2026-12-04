@@ -3,10 +3,13 @@ package io.proptastic.gradle;
 import java.io.Serializable;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import javax.inject.Inject;
 import org.gradle.api.Action;
 import org.gradle.api.Plugin;
 import org.gradle.api.Project;
 import org.gradle.api.Task;
+import org.gradle.api.flow.FlowProviders;
+import org.gradle.api.flow.FlowScope;
 import org.gradle.api.plugins.JavaPlugin;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.PathSensitivity;
@@ -18,6 +21,19 @@ import org.gradle.api.tasks.testing.Test;
  * {@code proptasticRun} first (decision 102).
  */
 public final class ProptasticPlugin implements Plugin<Project> {
+  private final FlowScope flows;
+  private final FlowProviders outcome;
+
+  /**
+   * The plugin, with where it says what a cancelled build stopped, and what the build's work came
+   * to.
+   */
+  @Inject
+  public ProptasticPlugin(FlowScope flows, FlowProviders outcome) {
+    this.flows = flows;
+    this.outcome = outcome;
+  }
+
   /** Where a test task keeps the variables {@code proptasticRun} asked for, for its run. */
   static final String RUN = "proptastic.run";
 
@@ -51,7 +67,8 @@ public final class ProptasticPlugin implements Plugin<Project> {
   }
 
   /** The commands as tasks, once the project has tests. */
-  private static void tasks(Project project) {
+  private void tasks(Project project) {
+    Stopping.of(project, flows, outcome);
     ProptasticRun.register(project);
     ProptasticFuzz.register(project);
   }

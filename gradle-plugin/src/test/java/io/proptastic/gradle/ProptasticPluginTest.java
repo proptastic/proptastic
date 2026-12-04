@@ -157,6 +157,36 @@ class ProptasticPluginTest {
   }
 
   @Test
+  void aClassAddedSinceTheManifestRunsWholeAndRegistersItsProperties() throws IOException {
+    var project = project("added", "");
+    gradle(project, "proptasticRun", "-Pproptastic.seed=0x5eed").buildAndFail();
+    Files.writeString(
+        project.resolve("src/test/java/AddedTest.java"),
+        """
+        import static io.proptastic.Proptastic.*;
+        import static org.junit.jupiter.api.Assertions.assertEquals;
+
+        import org.junit.jupiter.api.Test;
+
+        class AddedTest {
+          @Test
+          void addsZero() {
+            forAll(integers()).check(x -> assertEquals(x, x + 0));
+          }
+        }
+        """);
+    var output = gradle(project, "proptasticRun").buildAndFail().getOutput();
+    assertThat(output).contains("registered 1 new property: AddedTest#addsZero()");
+  }
+
+  @Test
+  void onlyACancelledBuildSaysWhatItStopped() {
+    var cancelled = new org.gradle.api.BuildCancelledException();
+    assertThat(Stopping.cancelled(new RuntimeException("task failed", cancelled))).isTrue();
+    assertThat(Stopping.cancelled(new RuntimeException("task failed"))).isFalse();
+  }
+
+  @Test
   void eachSettingIsAnEntryOfTheExtension() {
     var named = new ArrayList<String>();
     for (var setting : io.proptastic.core.Setting.values()) {

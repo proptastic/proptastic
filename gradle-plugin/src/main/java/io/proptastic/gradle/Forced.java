@@ -58,6 +58,11 @@ final class Forced {
           .computeIfAbsent(property.task().orElse(TASK), task -> new LinkedHashSet<>())
           .add(property.className() + "." + property.method());
     }
+    for (var whole : plan.whole()) {
+      filters
+          .computeIfAbsent(whole.task().orElse(TASK), task -> new LinkedHashSet<>())
+          .add(whole.className());
+    }
     return filters;
   }
 
