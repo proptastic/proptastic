@@ -131,10 +131,11 @@ the agent is held to finds, each the same way every run:
   call and takes it in another;
 - a `ReentrantLock` taken in `add` and forgotten in `addUnlocked`;
 - a `ConcurrentHashMap` checked with `containsKey`, then `put`, by two threads at once;
-- a `wait()` under `if` where it belongs under `while`, which takes a letter that wasn't there.
+- a `wait()` under `if` where it belongs under `while`, which takes a letter that wasn't there;
+- a count read, then set, through a `VarHandle`, `paused before it calls VarHandle.setVolatile`.
 
 And it passes what's right: a mailbox that waits in a loop, a timed wait nothing ends but its
-time, a total taken under its lock.
+time, a total taken under its lock, a count taken by `compareAndSet` in a loop.
 
 <Aside type="note" title="What it doesn't do">
 - **JDK 24 or later** in the test JVM: the agent rewrites with the JDK's own ClassFile API.
@@ -144,6 +145,10 @@ time, a total taken under its lock.
   millisecond, so code that waits a lot runs slower on a schedule than off one.
 - **Only the packages you name.** A race in a library you didn't name happens between its points,
   not at them.
+- **Not where the JDK does the work, nor in hidden classes.** A field reached through a field
+  handle, reflection or `Unsafe`, and a class defined with `defineHiddenClass`, have no points.
+  Where it can tell, the pass says so once, with a `!` line, rather than pass in silence; the
+  [reference](/reference/agent/#limits) lists them.
 - **100 switch points a step.** A step that loops over a field makes a point at every read, and
   each is a place another thread could run. Past 100 in one step, the rest of that step runs
   without switching, so the search still ends; a pass whose step went past them says so, with

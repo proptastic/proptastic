@@ -33,14 +33,23 @@ final class Searched {
     overBudget = true;
   }
 
-  /** The warning a pass gives when a step ran on past its points' budget, if one did. */
+  /**
+   * The warnings a pass gives: when a step ran on past its points' budget, if one did; and each
+   * call the rewritten code made that no point can be put inside, once (decision 65).
+   */
   String warning() {
-    return overBudget
-        ? Plain.format(
-            ("\n! a step passed %,d switch points in its own code: past them it ran without"
-                + " switching, so a race later in it can be missed"),
-            Schedule.POINT_BUDGET)
-        : "";
+    var warnings = new StringBuilder();
+    if (overBudget) {
+      warnings.append(
+          Plain.format(
+              ("\n! a step passed %,d switch points in its own code: past them it ran without"
+                  + " switching, so a race later in it can be missed"),
+              Schedule.POINT_BUDGET));
+    }
+    for (var where : Points.unsaid()) {
+      warnings.append("\n! ").append(where).append(": a race there can be missed");
+    }
+    return warnings.toString();
   }
 
   int runs() {

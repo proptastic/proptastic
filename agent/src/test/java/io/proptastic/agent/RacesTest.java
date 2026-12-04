@@ -7,13 +7,18 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.proptastic.ThreadedProperty;
 import io.proptastic.races.Counter;
+import io.proptastic.races.HandleCounter;
 import io.proptastic.races.Mailbox;
+import io.proptastic.races.Minted;
 import io.proptastic.races.Pacer;
 import io.proptastic.races.Registry;
 import io.proptastic.races.SyncAccount;
 import io.proptastic.races.Tally;
 import io.proptastic.races.Transfers;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -114,6 +119,49 @@ class RacesTest {
                         (mailbox, letter) -> record(mailbox.relay(letter))))
             .threads(2)
             .seed(1));
+  }
+
+  @Test
+  void aLostUpdateThroughAVarHandleIsFound() throws IOException {
+    var said =
+        found(
+            "var-handle",
+            forAll(steps(HandleCounter::new).step("increment", HandleCounter::increment))
+                .threads(2)
+                .seed(1));
+    assertThat(said).contains("paused before it calls VarHandle.setVolatile");
+  }
+
+  @Test
+  void aCompareAndSetLoopThroughAVarHandlePasses() {
+    forAll(steps(HandleCounter::new).step("increment", HandleCounter::incrementByCompareAndSet))
+        .threads(2)
+        .seed(1)
+        .check();
+  }
+
+  @Test
+  void aPassSaysOnceThatAHiddenClassWasDefined() {
+    var minting = forAll(steps(Minted::new).step("mint", Minted::mint)).threads(2).tries(5).seed(1);
+    var said = printed(minting::check);
+    assertThat(said)
+        .contains(
+            "\n! Minted.mint defines a hidden class, which the agent can't rewrite:"
+                + " a race there can be missed");
+    assertThat(printed(minting::check)).doesNotContain("hidden class");
+  }
+
+  /** What {@code run} prints. */
+  private static String printed(Runnable run) {
+    var printed = new ByteArrayOutputStream();
+    var before = System.out;
+    System.setOut(new PrintStream(printed, true, StandardCharsets.UTF_8));
+    try {
+      run.run();
+    } finally {
+      System.setOut(before);
+    }
+    return printed.toString(StandardCharsets.UTF_8);
   }
 
   @Test
