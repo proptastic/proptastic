@@ -149,7 +149,7 @@ public final class Reports {
     json.put("overridden", report.overridden.stream().map(Overridden::event).toList());
     json.put("warnings", List.copyOf(report.warnings));
     json.put("changes", previous.map(before -> changes(properties, before)));
-    json.put("fuzz", Optional.empty());
+    json.put("fuzz", report.fuzz);
     json.put("properties", properties);
     return json;
   }

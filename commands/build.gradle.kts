@@ -38,7 +38,20 @@ tasks.withType<JavaCompile>().configureEach {
     }
 }
 
+// fuzz's worker and the agent, inside the jar, so a plugin starts the worker of its own version
+// with nothing to fetch (decision 102); the agent is built for 24, so it's taken as 25's.
+val worker by configurations.creating {
+    isCanBeConsumed = false
+    isTransitive = false
+    attributes {
+        attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 25)
+        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
+    }
+}
+
 dependencies {
+    worker(project(":proptastic-agent"))
+    worker(project(":proptastic-fuzz"))
     errorprone("com.google.errorprone:error_prone_core:2.50.0")
     errorprone("com.uber.nullaway:nullaway:0.14.2")
     compileOnly("org.jspecify:jspecify:1.0.1")
@@ -55,6 +68,13 @@ checkstyle {
     toolVersion = "14.3.0"
     configFile = rootProject.file("config/checkstyle/checkstyle.xml")
     maxWarnings = 0
+}
+
+tasks.processResources {
+    from(worker) {
+        into("io/proptastic/commands/worker")
+        rename { name -> name.replace("-${project.version}", "") }
+    }
 }
 
 tasks.jar {
