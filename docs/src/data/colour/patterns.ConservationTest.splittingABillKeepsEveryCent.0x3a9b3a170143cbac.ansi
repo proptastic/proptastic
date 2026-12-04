@@ -1,6 +1,6 @@
 expected: <1> but was: <0>
 
-[1msplittingABillKeepsEveryCent[0m [1;31mfailed[0m after 2 tries (seed [36m0x3a9b3a170143cbac[0m)
+[1msplittingABillKeepsEveryCent[0m [1;31mfailed[0m after 1 try (seed [36m0x3a9b3a170143cbac[0m)
   [2mshrunk counterexample:[0m [1mtotalInCents = 1, people = 2[0m
                  [2mpin it:[0m [36m.example(/* totalInCents */ 1L, /* people */ 2)[0m
                   [2mrerun:[0m [36mPROPTASTIC_SEED=0x3a9b3a170143cbac ./gradlew test --tests 'ConservationTest.splittingABillKeepsEveryCent'[0m

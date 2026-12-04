@@ -152,7 +152,7 @@ fifty, takes them one after another on a new state, and checks every invariant a
 ```text
 invariant "money is conserved" broke after step 3: withdraw("alice", 1)
 
-theBankKeepsItsBooks failed after 5 tries (seed 0x5eed)
+theBankKeepsItsBooks failed after 20 tries (seed 0x1)
   shrunk steps:
     1. deposit("alice", 1)
     2. transfer("alice", "bob", 1)
@@ -164,7 +164,7 @@ theBankKeepsItsBooks failed after 5 tries (seed 0x5eed)
         step("withdraw", "alice", 1L))
     // typed pins come from @StepBuilder
   rerun:
-    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'StatefulBankTest.theBankKeepsItsBooks'
+    PROPTASTIC_SEED=0x1 ./gradlew test --tests 'StatefulBankTest.theBankKeepsItsBooks'
 ```
 
 Read it:
@@ -283,7 +283,7 @@ the record.
 ```text
 invariant "no balance goes below zero" broke after step 3: new Operation.Withdrawal("bob", 1)
 
-everyOperationKeepsTheBooks failed after 19 tries (seed 0x5eed)
+everyOperationKeepsTheBooks failed after 15 tries (seed 0x5eed)
   shrunk steps:
     1. new Operation.Deposit("bob", 1)
     2. new Operation.Transfer("bob", "alice", 1)
@@ -345,7 +345,7 @@ one the hand-written steps found, as the steps and their domains are the same:
 ```text
 invariant "money is conserved" broke after step 3: withdraw("alice", 1)
 
-theBankKeepsItsBooks failed after 5 tries (seed 0x5eed)
+theBankKeepsItsBooks failed after 20 tries (seed 0x1)
   shrunk steps:
     1. deposit("alice", 1)
     2. transfer("alice", "bob", 1)
@@ -356,7 +356,7 @@ theBankKeepsItsBooks failed after 5 tries (seed 0x5eed)
         BankingStep.transfer("alice", "bob", 1L),
         BankingStep.withdraw("alice", 1L))
   rerun:
-    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'BuiltStepsTest.theBankKeepsItsBooks'
+    PROPTASTIC_SEED=0x1 ./gradlew test --tests 'BuiltStepsTest.theBankKeepsItsBooks'
 ```
 
 {/* snippet: stateful-built-pinned */}

@@ -1,8 +1,8 @@
-expected: <108> but was: <0>
+expected: <102> but was: <0>
 
 theCacheAnswersTheListPrice failed on try 1, then passed when that input ran again (seed 0x5eed)
-  [2mcounterexample:[0m [1msku = 8[0m
-          [2mpin it:[0m [36m.example(8)[0m
+  [2mcounterexample:[0m [1msku = 2[0m
+          [2mpin it:[0m [36m.example(2)[0m
            [2mrerun:[0m [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'FlakyTest.theCacheAnswersTheListPrice'[0m
   ! flaky: the same input passed and failed, so the result depends on more than the input:
     time, shared state, threads or iteration order. A pinned example will be flaky too.

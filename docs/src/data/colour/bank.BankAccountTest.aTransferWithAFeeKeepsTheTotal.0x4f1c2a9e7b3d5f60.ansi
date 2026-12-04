@@ -1,6 +1,6 @@
 expected: <50> but was: <51>
 
-[1maTransferWithAFeeKeepsTheTotal[0m [1;31mfailed[0m after 10 tries (seed [36m0x4f1c2a9e7b3d5f60[0m)
+[1maTransferWithAFeeKeepsTheTotal[0m [1;31mfailed[0m after 1 try (seed [36m0x4f1c2a9e7b3d5f60[0m)
   [2mshrunk counterexample:[0m
     [1maliceHas = 50, bobHas = 0, amount = 50[0m
   fails for any:

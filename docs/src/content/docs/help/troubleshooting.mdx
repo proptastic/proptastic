@@ -53,11 +53,11 @@ field, a cache, a static, the clock. proptastic says so, and doesn't shrink it:
 
 {/* output: concepts.FlakyTest#theCacheAnswersTheListPrice */}
 ```text
-expected: <108> but was: <0>
+expected: <102> but was: <0>
 
 theCacheAnswersTheListPrice failed on try 1, then passed when that input ran again (seed 0x5eed)
-  counterexample: sku = 8
-          pin it: .example(8)
+  counterexample: sku = 2
+          pin it: .example(2)
            rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'FlakyTest.theCacheAnswersTheListPrice'
   ! flaky: the same input passed and failed, so the result depends on more than the input:
     time, shared state, threads or iteration order. A pinned example will be flaky too.
@@ -89,7 +89,7 @@ proptastic: the system property proptastic.seed is 12345, which isn't a seed. Se
 ```text
 aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
   filter:
-    filters rejected 1,577 of the 1,677 values they drew in the first 100 tries, over 3 in 4
+    filters rejected 1,130 of the 1,230 values they drew in the first 100 tries, over 3 in 4
   rerun:
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'HealthTest.aRoundLotIsAWholeNumberOfHundreds'
   ! build values that meet the filter, in place of discarding the rest

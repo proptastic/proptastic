@@ -49,7 +49,7 @@ class StepsTest {
 
   @Test
   void anInvariantThatBreaksShrinksToTheFewestStepsAndPinsThem() {
-    var failure = assertThrows(PropertyFailure.class, () -> forAll(counting()).seed(1).check());
+    var failure = assertThrows(PropertyFailure.class, () -> forAll(counting()).seed(2).check());
     var message = failure.getMessage();
     assertTrue(
         message.startsWith("invariant \"stays below 15\" broke after step 2: add("), message);

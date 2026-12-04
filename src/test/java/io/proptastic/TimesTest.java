@@ -137,7 +137,7 @@ class TimesTest {
     assertThat(failure(durations(), length -> true))
         .contains("value = PT0S", ".example(Duration.parse(\"PT0S\"))");
     assertThat(failure(durations(), length -> length.compareTo(Duration.ofHours(2)) > 0))
-        .contains("value = PT23H\n"); // found at an edge, it shrinks among them
+        .contains("value = PT2H1S\n");
     assertThat(drawn(durations().atLeast(Duration.ofSeconds(5)).atMost(Duration.ofSeconds(6)), 500))
         .allMatch(length -> length.toSeconds() == 5 || length.equals(Duration.ofSeconds(6)));
   }

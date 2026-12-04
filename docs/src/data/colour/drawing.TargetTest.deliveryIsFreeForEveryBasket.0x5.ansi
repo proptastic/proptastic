@@ -1,6 +1,6 @@
 expected: <true> but was: <false>
 
-[1mdeliveryIsFreeForEveryBasket[0m [1;31mfailed[0m after 81 tries (seed [36m0x5[0m)
+[1mdeliveryIsFreeForEveryBasket[0m [1;31mfailed[0m after 78 tries (seed [36m0x5[0m)
   [2mshrunk counterexample:[0m
     [1mbasket = [[0m
         [1m1000,[0m
@@ -40,4 +40,4 @@ expected: <true> but was: <false>
     [36mPROPTASTIC_SEED=0x5 ./gradlew test --tests 'TargetTest.deliveryIsFreeForEveryBasket'[0m
 
   classify                tries
-  10,000 cents or more       32   39.5%  ███████▉
+  10,000 cents or more       32   41.0%  ████████▎

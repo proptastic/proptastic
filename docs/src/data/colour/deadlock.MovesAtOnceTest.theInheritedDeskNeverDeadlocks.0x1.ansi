@@ -1,6 +1,6 @@
 [1;31mdeadlock[0m: thread 1 holds "NewYork", waits for "London"; thread 2 holds "London", waits for "NewYork"
 
-[1mtheInheritedDeskNeverDeadlocks[0m [1;31mfailed[0m after 5 tries (seed [36m0x5eed[0m)
+[1mtheInheritedDeskNeverDeadlocks[0m [1;31mfailed[0m after 6 tries (seed [36m0x1[0m)
   [2mshrunk steps:[0m
     [1mthread 1[0m                               [1mthread 2[0m
     [2m1.[0m [1mmove("NewYork", "London", 1)[0m
@@ -15,4 +15,4 @@
         [36mthread(BookingStep.move("NewYork", "London", 1L)),[0m
         [36mthread(BookingStep.move("London", "NewYork", 1L)))[0m
   [2mrerun:[0m
-    [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'MovesAtOnceTest.theInheritedDeskNeverDeadlocks'[0m
+    [36mPROPTASTIC_SEED=0x1 ./gradlew test --tests 'MovesAtOnceTest.theInheritedDeskNeverDeadlocks'[0m

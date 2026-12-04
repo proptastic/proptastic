@@ -1,6 +1,6 @@
 the playlist holds 6 ==> expected: <true> but was: <false>
 
-[1maPlaylistNeverHoldsMoreThanFiveSongs[0m [1;31mfailed[0m after 8 tries (seed [36m0x57b677fd5a08f80c[0m)
+[1maPlaylistNeverHoldsMoreThanFiveSongs[0m [1;31mfailed[0m after 22 tries (seed [36m0x57b677fd5a08f80c[0m)
   [2mshrunk counterexample:[0m
     [1mchanges = [[0m
         [1mnew AddSong("Blackbird"),[0m

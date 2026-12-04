@@ -2,7 +2,7 @@ Expecting size of:
   "aaaaaa"
 to be less than or equal to 5 but was 6
 
-[1maNameFitsTheField[0m [1;31mfailed[0m after 4 tries (seed [36m0x5eed[0m)
+[1maNameFitsTheField[0m [1;31mfailed[0m after 1 try (seed [36m0x5eed[0m)
   [2mshrunk counterexample:[0m [1mname = "aaaaaa"[0m
                  [2mpin it:[0m [36m.example("aaaaaa")[0m
                   [2mrerun:[0m [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ShrinkingTest.aNameFitsTheField'[0m

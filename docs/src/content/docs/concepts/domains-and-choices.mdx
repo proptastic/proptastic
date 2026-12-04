@@ -38,9 +38,9 @@ Expecting actual:
 to be less than:
   10
 
-digitsAddUpToUnderTen failed after 1 try (seed 0x5eed)
-  shrunk counterexample: digits = [3, 7]
-                 pin it: .example(List.of(3, 7))
+digitsAddUpToUnderTen failed after 4 tries (seed 0x5eed)
+  shrunk counterexample: digits = [2, 8]
+                 pin it: .example(List.of(2, 8))
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ChoicesTest.digitsAddUpToUnderTen'
 ```
 
@@ -49,9 +49,9 @@ it, each as the value chosen, a slash, and the most it could have been:
 
 {/* capture: docs/src/data/run/choices.txt */}
 ```text
-id=c7b1f9c94
+id=cb1e5d330
 seed=24301
-choices=1/1 3/9 1/1 7/9 0/1
+choices=1/1 2/9 1/1 8/9 0/1
 ```
 
 Read in order, the `choices` line is the list:
@@ -59,12 +59,12 @@ Read in order, the `choices` line is the list:
 | Choice | Read by | As |
 |---|---|---|
 | `1/1` | the list: is there another element? | yes |
-| `3/9` | the element, `integers().atLeast(0).atMost(9)` | 3 |
+| `2/9` | the element, `integers().atLeast(0).atMost(9)` | 2 |
 | `1/1` | the list: another? | yes |
-| `7/9` | the element | 7 |
-| `0/1` | the list: another? | no, so it ends: `[3, 7]` |
+| `8/9` | the element | 8 |
+| `0/1` | the list: another? | no, so it ends: `[2, 8]` |
 
-The list never saw a 3 or a 7, and the numbers never saw a list: each domain read the choices it
+The list never saw a 2 or an 8, and the numbers never saw a list: each domain read the choices it
 needed, in turn. A record of a list and a string would read the list's choices, then the string's,
 from the same sequence.
 

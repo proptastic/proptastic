@@ -1,21 +1,15 @@
 no order of the threads' steps, one at a time, gives what they saw
-  one at a time: withdraw(2) → true, withdraw(94) → true, withdraw(5) → false
-  thread 1 saw:  withdraw(5) → true
+  one at a time: withdraw(100) → true, withdraw(1) → false
+  thread 1 saw:  withdraw(1) → true
 
-aClassGuardedOnlyBySynchronizedIsFound failed after 2 tries (seed 0x1)
+aClassGuardedOnlyBySynchronizedIsFound failed after 1 try (seed 0x1)
   shrunk steps:
     thread 1                                                thread 2
-    1. withdraw(2)
-         locks monitor of SyncAccount #1
-         unlocks monitor of SyncAccount #1
-         locks monitor of SyncAccount #1
-         unlocks monitor of SyncAccount #1
-       → true
-    2. withdraw(5)
+    1. withdraw(1)
          locks monitor of SyncAccount #1
          unlocks monitor of SyncAccount #1
          paused before it takes monitor of SyncAccount #1
-                                                            1. withdraw(94)
+                                                            1. withdraw(100)
                                                                  locks monitor of SyncAccount #1
                                                                  unlocks monitor of SyncAccount #1
                                                                  locks monitor of SyncAccount #1
@@ -25,5 +19,5 @@ aClassGuardedOnlyBySynchronizedIsFound failed after 2 tries (seed 0x1)
          unlocks monitor of SyncAccount #1
        → true
   pin it:
-    .example(thread(step("withdraw", 2L), step("withdraw", 5L)), thread(step("withdraw", 94L)))
+    .example(thread(step("withdraw", 1L)), thread(step("withdraw", 100L)))
     // typed pins come from @StepBuilder

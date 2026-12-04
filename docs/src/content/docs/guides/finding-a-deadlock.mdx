@@ -419,7 +419,7 @@ can. On the inherited desk it fails, the same way every run:
 ```text
 deadlock: thread 1 holds "NewYork", waits for "London"; thread 2 holds "London", waits for "NewYork"
 
-theInheritedDeskNeverDeadlocks failed after 5 tries (seed 0x5eed)
+theInheritedDeskNeverDeadlocks failed after 6 tries (seed 0x1)
   shrunk steps:
     thread 1                               thread 2
     1. move("NewYork", "London", 1)
@@ -434,7 +434,7 @@ theInheritedDeskNeverDeadlocks failed after 5 tries (seed 0x5eed)
         thread(BookingStep.move("NewYork", "London", 1L)),
         thread(BookingStep.move("London", "NewYork", 1L)))
   rerun:
-    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'MovesAtOnceTest.theInheritedDeskNeverDeadlocks'
+    PROPTASTIC_SEED=0x1 ./gradlew test --tests 'MovesAtOnceTest.theInheritedDeskNeverDeadlocks'
 ```
 
 ### Read the failure
@@ -450,7 +450,7 @@ theInheritedDeskNeverDeadlocks failed after 5 tries (seed 0x5eed)
 - **`pin it:`** is each thread's moves, a `thread(…)` for each, written with `BookingStep`, the
   class generated from `Booking`. Paste it on a test and it replays those moves, on every schedule.
 
-It took 5 tries, not a few weeks, and it fails the same way on every run: the
+It took 6 tries, not a few weeks, and it fails the same way on every run: the
 schedules come in a fixed order, and the moves come from the seed.
 
 ### The fix, on two threads
@@ -469,13 +469,13 @@ It passes, and says what it searched:
 
 {/* passes: deadlock.MovesAtOnceTest#theFixNeverDeadlocks */}
 ```text
-passed on 2 threads, 100 runs (every schedule with up to 2 preemptions: 4,587) · no deadlock · held "no book passes its limit" · each fits an order of its steps, one at a time
+passed on 2 threads, 100 runs (every schedule with up to 2 preemptions: 4,986) · no deadlock · held "no book passes its limit" · each fits an order of its steps, one at a time
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
 
 The first line is exact. Each of the 100 runs drew a few moves for each thread, and proptastic ran
-them on every schedule with up to two preemptions, 4,587 schedules in all. On each, both threads
+them on every schedule with up to two preemptions, 4,986 schedules in all. On each, both threads
 finished, so no deadlock; no book passed its limit; and some order of the moves, one at a time on
 new books, left them where the threads left them, as `Books`'s `toString` says, so a move lost
 between the threads would show too. The schedules come in a fixed order, not at random, so the line

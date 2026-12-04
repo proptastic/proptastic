@@ -81,6 +81,7 @@ class ContractTest {
   private static final Pattern OPTION = Pattern.compile("--[a-z]+(?<word>-[a-z]+)*");
   private static final Set<String> OPTION_KINDS = Set.of("flag", "value", "repeated");
   private static final Set<String> WHO_ELSE = Set.of("library", "mutastic");
+  private static final Pattern PROVENANCE = Pattern.compile("^sha256:[0-9a-f]{64}$");
 
   @Test
   void theContractIsWellFormed() {
@@ -124,6 +125,12 @@ class ContractTest {
       }
     }
     assertThat(ids).as("difference ids").doesNotHaveDuplicates();
+  }
+
+  @Test
+  void theContractHasAProvenance() {
+    assertThat(CONTRACT.has("provenance")).as("provenance").isTrue();
+    assertThat(text(CONTRACT.get("provenance"))).matches(PROVENANCE);
   }
 
   @Test

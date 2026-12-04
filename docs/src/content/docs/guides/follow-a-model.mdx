@@ -192,7 +192,7 @@ static boolean approves(Order order) {
 does not follow model Desk.canExecute (command)
 model Desk.canExecute said true, code said false (outcome fits)
 
-theDeskFollowsTheModel failed after 5 tries (seed 0x5eed)
+theDeskFollowsTheModel failed after 3 tries (seed 0x5eed)
   shrunk counterexample: order = new Order(0, 1, 1)  // Order(held, quantity, limit)
                  pin it: .example(new Order(0L, 1L, 1L))
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DeskFollowsTheModelTest.theDeskFollowsTheModel'
@@ -489,7 +489,7 @@ void theDeskFollowsTheSpec() {
 
 {/* passes: spec.DeskFollowsTheSpecTest#theDeskFollowsTheSpec */}
 ```text
-followed spec Reserve 1 on 100 runs (TLC: 154 states, 50 of 204 edges reached) · actions Reserve 121 · Execute 18 · Crash 17 · Expire 6 · left the model 0%
+followed spec Reserve 1 on 100 runs (TLC: 154 states, 40 of 204 edges reached) · actions Reserve 89 · Execute 16 · Crash 12 · Expire 6 · left the model 0%
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```

@@ -1,6 +1,6 @@
 invariant [1m"no balance goes below zero"[0m [1;31mbroke[0m after step 3: new Operation.Withdrawal("bob", 1)
 
-[1meveryOperationKeepsTheBooks[0m [1;31mfailed[0m after 19 tries (seed [36m0x5eed[0m)
+[1meveryOperationKeepsTheBooks[0m [1;31mfailed[0m after 15 tries (seed [36m0x5eed[0m)
   [2mshrunk steps:[0m
     [2m1.[0m [1mnew Operation.Deposit("bob", 1)[0m
     [2m2.[0m [1mnew Operation.Transfer("bob", "alice", 1)[0m
