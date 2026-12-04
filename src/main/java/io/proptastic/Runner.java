@@ -99,6 +99,16 @@ final class Runner {
 
   private static final long STREAM = 0x12E7177L;
 
+  /**
+   * {@code value}'s bits spread over all 64, so inputs a few apart give outputs nothing alike: the
+   * finaliser {@code SplittableRandom} draws each value through (Stafford's mix 13).
+   */
+  static long mixed(long value) {
+    long bits = (value ^ (value >>> 30)) * 0xBF58476D1CE4E5B9L;
+    bits = (bits ^ (bits >>> 27)) * 0x94D049BB133111EBL;
+    return bits ^ (bits >>> 31);
+  }
+
   /** At most this many discarded tries per counted one before the property gives up. */
   static final int DISCARDS_PER_TRY = 10;
 
@@ -292,10 +302,12 @@ final class Runner {
       return passed(tries, seed);
     }
 
-    /** The run's random stream for {@code seed}, keyed on the test's signature. */
+    /**
+     * The run's random stream for {@code seed}, keyed on the test's signature: the seed and the
+     * signature mixed, so seeds a few apart draw unrelated streams, not one stream a few draws on.
+     */
     private SplittableRandom stream(long seed) {
-      return new SplittableRandom(
-          (seed ^ STREAM) * 0x9E3779B97F4A7C15L + caller.signature().hashCode());
+      return new SplittableRandom(mixed(mixed(seed ^ STREAM) + caller.signature().hashCode()));
     }
 
     /**

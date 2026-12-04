@@ -1,14 +1,16 @@
-invariant [1m"no balance goes below zero"[0m [1;31mbroke[0m after step 3: new Operation.Withdrawal("bob", 1)
+invariant [1m"no balance goes below zero"[0m [1;31mbroke[0m after step 4: new Operation.Withdrawal("alice", 100)
 
-[1meveryOperationKeepsTheBooks[0m [1;31mfailed[0m after 15 tries (seed [36m0x5eed[0m)
+[1meveryOperationKeepsTheBooks[0m [1;31mfailed[0m after 12 tries (seed [36m0x5eed[0m)
   [2mshrunk steps:[0m
-    [2m1.[0m [1mnew Operation.Deposit("bob", 1)[0m
-    [2m2.[0m [1mnew Operation.Transfer("bob", "alice", 1)[0m
-    [2m3.[0m [1mnew Operation.Withdrawal("bob", 1)[0m[2m    ← bob = -1, alice = 1[0m
+    [2m1.[0m [1mnew Operation.Deposit("alice", 60)[0m
+    [2m2.[0m [1mnew Operation.Transfer("alice", "bob", 1)[0m
+    [2m3.[0m [1mnew Operation.Deposit("alice", 40)[0m
+    [2m4.[0m [1mnew Operation.Withdrawal("alice", 100)[0m[2m    ← alice = -1, bob = 1[0m
   [2mpin it:[0m
     [36m.example([0m
-        [36mnew Operation.Deposit("bob", 1L),[0m
-        [36mnew Operation.Transfer("bob", "alice", 1L),[0m
-        [36mnew Operation.Withdrawal("bob", 1L))[0m
+        [36mnew Operation.Deposit("alice", 60L),[0m
+        [36mnew Operation.Transfer("alice", "bob", 1L),[0m
+        [36mnew Operation.Deposit("alice", 40L),[0m
+        [36mnew Operation.Withdrawal("alice", 100L))[0m
   [2mrerun:[0m
     [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'OperationsTest.everyOperationKeepsTheBooks'[0m

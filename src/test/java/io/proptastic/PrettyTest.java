@@ -43,7 +43,7 @@ class PrettyTest {
 
   private static final String THREE_LINES =
       """
-      aNestedRecordBreaksOverLines failed after 1 try (seed 0x1)
+      aNestedRecordBreaksOverLines failed after 4 tries (seed 0x1)
         shrunk counterexample:
           order = new Orders.Order(
               "",

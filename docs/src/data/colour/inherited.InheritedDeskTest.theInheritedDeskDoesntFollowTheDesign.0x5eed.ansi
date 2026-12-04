@@ -5,7 +5,7 @@ step 2 is not one spec Reserve allows: reserve("B")
   [2mdiffers[0m [33mreserved[0m 15 → 30 · [33mstatus[B][0m rejected → approved
   [32mkeeps[0m   [2minvariants[0m [1mWithin, Accounted[0m
 
-[1mtheInheritedDeskDoesntFollowTheDesign[0m [1;31mfailed[0m after 5 tries (seed [36m0x5eed[0m)
+[1mtheInheritedDeskDoesntFollowTheDesign[0m [1;31mfailed[0m after 2 tries (seed [36m0x5eed[0m)
   [2mshrunk steps:[0m
     [2m1.[0m [1mreserve("A")[0m
     [2m2.[0m [1mreserve("B")[0m[2m    ← position 80, {A=APPROVED, B=APPROVED}[0m

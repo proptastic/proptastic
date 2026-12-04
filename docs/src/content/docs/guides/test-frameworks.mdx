@@ -123,7 +123,7 @@ class SortTest {
 SortTest > sortKeepsSize() FAILED
     io.proptastic.core.PropertyFailure: expected: <2> but was: <1>
 
-    sortKeepsSize failed after 4 tries (seed 0x5eed)
+    sortKeepsSize failed after 1 try (seed 0x5eed)
       shrunk counterexample: xs = [0, 0]
                      pin it: .example(List.of(0, 0))
                       rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortTest.sortKeepsSize'
@@ -140,7 +140,7 @@ SortTest > sortKeepsSize() FAILED
 [ERROR] Failures:
 [ERROR]   SortTest.sortKeepsSize:16 expected: <2> but was: <1>
 
-sortKeepsSize failed after 4 tries (seed 0x5eed)
+sortKeepsSize failed after 1 try (seed 0x5eed)
   shrunk counterexample: xs = [0, 0]
                  pin it: .example(List.of(0, 0))
                   rerun: PROPTASTIC_SEED=0x5eed ./mvnw test -Dtest='SortTest#sortKeepsSize'
@@ -241,7 +241,7 @@ public class SortTest {
 SortTest > sortKeepsSize FAILED
     io.proptastic.core.PropertyFailure: expected:<2> but was:<1>
 
-    sortKeepsSize failed after 4 tries (seed 0x5eed)
+    sortKeepsSize failed after 1 try (seed 0x5eed)
       shrunk counterexample: xs = [0, 0]
                      pin it: .example(List.of(0, 0))
                       rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortTest.sortKeepsSize'
@@ -258,7 +258,7 @@ SortTest > sortKeepsSize FAILED
 [ERROR] Failures:
 [ERROR]   SortTest.sortKeepsSize:16 expected:<2> but was:<1>
 
-sortKeepsSize failed after 4 tries (seed 0x5eed)
+sortKeepsSize failed after 1 try (seed 0x5eed)
   shrunk counterexample: xs = [0, 0]
                  pin it: .example(List.of(0, 0))
                   rerun: PROPTASTIC_SEED=0x5eed ./mvnw test -Dtest='SortTest#sortKeepsSize'
@@ -355,7 +355,7 @@ public class SortTest {
 Gradle suite > Gradle test > SortTest > sortKeepsSize FAILED
     io.proptastic.core.PropertyFailure: expected [2] but found [1]
 
-    sortKeepsSize failed after 4 tries (seed 0x5eed)
+    sortKeepsSize failed after 1 try (seed 0x5eed)
       shrunk counterexample: xs = [0, 0]
                      pin it: .example(List.of(0, 0))
                       rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortTest.sortKeepsSize'
@@ -372,7 +372,7 @@ Gradle suite > Gradle test > SortTest > sortKeepsSize FAILED
 [ERROR] Failures:
 [ERROR]   SortTest.sortKeepsSize:16 expected [2] but found [1]
 
-sortKeepsSize failed after 4 tries (seed 0x5eed)
+sortKeepsSize failed after 1 try (seed 0x5eed)
   shrunk counterexample: xs = [0, 0]
                  pin it: .example(List.of(0, 0))
                   rerun: PROPTASTIC_SEED=0x5eed ./mvnw test -Dtest='SortTest#sortKeepsSize'
@@ -467,7 +467,7 @@ fun sort(xs: List<Int>): List<Int> = xs.toSortedSet().toList()
 SortTest > sortKeepsSize() FAILED
     io.proptastic.core.PropertyFailure: expected: <2> but was: <1>
 
-    sortKeepsSize failed after 4 tries (seed 0x5eed)
+    sortKeepsSize failed after 1 try (seed 0x5eed)
       shrunk counterexample: xs = [0, 0]
                      pin it: .example(List.of(0, 0))
                       rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortTest.sortKeepsSize'
@@ -484,7 +484,7 @@ SortTest > sortKeepsSize() FAILED
 [ERROR] Failures:
 [ERROR]   SortTest.sortKeepsSize:12 expected: <2> but was: <1>
 
-sortKeepsSize failed after 4 tries (seed 0x5eed)
+sortKeepsSize failed after 1 try (seed 0x5eed)
   shrunk counterexample: xs = [0, 0]
                  pin it: .example(List.of(0, 0))
                   rerun: PROPTASTIC_SEED=0x5eed ./mvnw test -Dtest='SortTest#sortKeepsSize'
@@ -590,7 +590,7 @@ fun sort(xs: List<Int>): List<Int> = xs.toSortedSet().toList()
 SortSpec > sort keeps the size FAILED
     io.proptastic.core.PropertyFailure: expected:<2> but was:<1>
 
-    SortSpec.kt:11 failed after 3 tries (seed 0x5eed)
+    SortSpec.kt:11 failed after 2 tries (seed 0x5eed)
       shrunk counterexample: xs = [0, 0]
                      pin it: .example(List.of(0, 0))
                       rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortSpec'
@@ -607,7 +607,7 @@ SortSpec > sort keeps the size FAILED
 [ERROR] Failures:
 [ERROR]   SortSpec expected:<2> but was:<1>
 
-SortSpec.kt:11 failed after 3 tries (seed 0x5eed)
+SortSpec.kt:11 failed after 2 tries (seed 0x5eed)
   shrunk counterexample: xs = [0, 0]
                  pin it: .example(List.of(0, 0))
                   rerun: PROPTASTIC_SEED=0x5eed ./mvnw test -Dtest='SortSpec'
@@ -733,7 +733,7 @@ SortSpec > sort keeps the size FAILED
          [0, 0]     |  [0, 0]
                     false
 
-    sort keeps the size failed after 6 tries (seed 0x5eed)
+    sort keeps the size failed after 2 tries (seed 0x5eed)
       shrunk counterexample: xs = [0, 0]
                      pin it: .example(List.of(0, 0))
                       rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortSpec.sort keeps the size'
@@ -762,7 +762,7 @@ sort(xs).size() == xs.size()
      [0, 0]     |  [0, 0]
                 false
 
-sort keeps the size failed after 6 tries (seed 0x5eed)
+sort keeps the size failed after 2 tries (seed 0x5eed)
   shrunk counterexample: xs = [0, 0]
                  pin it: .example(List.of(0, 0))
                   rerun: PROPTASTIC_SEED=0x5eed ./mvnw test -Dtest='SortSpec#sort keeps the size'

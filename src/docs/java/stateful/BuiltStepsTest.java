@@ -33,8 +33,8 @@ class BuiltStepsTest {
   void theBankKeepsItsBooksPinned() {
     forAll(theBank())
         .example(
-            BankingStep.deposit("alice", 1L),
-            BankingStep.transfer("alice", "bob", 1L),
+            BankingStep.deposit("bob", 1L),
+            BankingStep.transfer("bob", "alice", 1L),
             BankingStep.withdraw("alice", 1L))
         .tries(0)
         .check();

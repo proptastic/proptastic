@@ -162,7 +162,7 @@ void aRoundLotIsAWholeNumberOfHundreds() {
 ```text
 aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
   filter:
-    filters rejected 1,130 of the 1,230 values they drew in the first 100 tries, over 3 in 4
+    filters rejected 1,628 of the 1,728 values they drew in the first 100 tries, over 3 in 4
   rerun:
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'HealthTest.aRoundLotIsAWholeNumberOfHundreds'
   ! build values that meet the filter, in place of discarding the rest
@@ -259,7 +259,7 @@ void clampingIntoOneValueGivesThatValue() {
 {/* throws: drawing.AssumeTest#clampingIntoOneValueGivesThatValue */}
 ```text
 clampingIntoOneValueGivesThatValue failed a health check (seed 0x5eed)
-  filter: 96 of the first 100 tries were discarded, over 3 in 4
+  filter: 100 of the first 100 tries were discarded, over 3 in 4
    rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'AssumeTest.clampingIntoOneValueGivesThatValue'
   ! build values that meet the filter, in place of discarding the rest
   ! or say why it's fine: .allow("filter", "…")
@@ -328,11 +328,11 @@ It fails:
 
 {/* output: domains.DomainsTest#aTradesValueIsItsQuantityTimesItsPrice */}
 ```text
-expected: <2147484574> but was: <-2147482722>
+expected: <2147485880> but was: <-2147481416>
 
-aTradesValueIsItsQuantityTimesItsPrice failed after 10 tries (seed 0xb6fa8422087bd6db)
-  shrunk counterexample: trade = new Trade("AAPL", Side.BUY, 3022, 710617)  // Trade(symbol, side, quantity, priceInCents)
-                 pin it: .example(new Trade("AAPL", Side.BUY, 3022, 710617))
+aTradesValueIsItsQuantityTimesItsPrice failed after 28 tries (seed 0xb6fa8422087bd6db)
+  shrunk counterexample: trade = new Trade("AAPL", Side.BUY, 6520, 329369)  // Trade(symbol, side, quantity, priceInCents)
+                 pin it: .example(new Trade("AAPL", Side.BUY, 6520, 329369))
                   rerun: PROPTASTIC_SEED=0xb6fa8422087bd6db ./gradlew test --tests 'DomainsTest.aTradesValueIsItsQuantityTimesItsPrice'
 ```
 
@@ -556,7 +556,7 @@ Expecting actual:
 to be less than or equal to:
   5
 
-aTradeSettlesOnAWeekday failed after 1 try (seed 0x5eed)
+aTradeSettlesOnAWeekday failed after 2 tries (seed 0x5eed)
   shrunk counterexample: trade = 2026-01-02
                  pin it: .seed(0x5eed)  // no source form for this input
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'JodaTest.aTradeSettlesOnAWeekday'
@@ -665,7 +665,7 @@ void aFeeIsNeverZero() {
 ```text
 Expecting value to be false but was true
 
-aFeeIsNeverZero failed after 3 tries (seed 0x5eed)
+aFeeIsNeverZero failed after 4 tries (seed 0x5eed)
   shrunk counterexample: amount = USD 0.01
                  pin it: .seed(0x5eed)  // no source form for this input
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'JodaTest.aFeeIsNeverZero'

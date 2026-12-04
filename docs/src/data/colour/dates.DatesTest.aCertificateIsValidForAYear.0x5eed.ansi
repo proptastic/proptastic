@@ -1,6 +1,6 @@
 DateTimeException: Invalid date 'February 29' as '2001' is not a leap year
 
-[1maCertificateIsValidForAYear[0m [1;31mfailed[0m after 238 tries (seed [36m0x5eed[0m)
+[1maCertificateIsValidForAYear[0m [1;31mfailed[0m after 18 tries (seed [36m0x5eed[0m)
   [2mshrunk counterexample:[0m [1missued = 2000-02-29[0m
                  [2mpin it:[0m [36m.example(LocalDate.of(2000, 2, 29))[0m
                   [2mrerun:[0m [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DatesTest.aCertificateIsValidForAYear'[0m

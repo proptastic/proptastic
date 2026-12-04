@@ -18,19 +18,23 @@ class TargetTest {
     return basket.stream().mapToLong(Integer::longValue).sum();
   }
 
-  /** How many of 40 seeds find a basket of 15,000 or more, scoring each try by its total or not. */
+  /**
+   * How many of 40 seeds find a basket of 25,000 or more in 400 tries, scoring each try by its
+   * total or not.
+   */
   private static int found(boolean aim) {
     int found = 0;
     for (long seed = 1; seed <= 40; seed++) {
       try {
         forAll(lists(integers().atLeast(0).atMost(1_000)))
             .seed(seed)
+            .tries(400)
             .check(
                 basket -> {
                   if (aim) {
                     target(total(basket));
                   }
-                  assertThat(total(basket)).isLessThan(15_000);
+                  assertThat(total(basket)).isLessThan(25_000);
                 });
       } catch (PropertyFailure failure) {
         found++;
@@ -40,8 +44,8 @@ class TargetTest {
   }
 
   /**
-   * Over 40 seeds, random tries never reach a basket of 15,000; targeted ones do from most. A saved
-   * failure would replay for every seed after the first that found one, so neither is kept.
+   * Over 40 seeds, random tries never reach a basket of 25,000; targeted ones do from 15 or more. A
+   * saved failure would replay for every seed after the first that found one, so neither is kept.
    */
   @Test
   void targetedTriesFindWhatRandomOnesMiss() {

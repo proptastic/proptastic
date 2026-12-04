@@ -3,7 +3,7 @@ Expecting actual:
 to be less than:
   10
 
-[1mdigitsAddUpToUnderTen[0m [1;31mfailed[0m after 4 tries (seed [36m0x5eed[0m)
-  [2mshrunk counterexample:[0m [1mdigits = [2, 8][0m
-                 [2mpin it:[0m [36m.example(List.of(2, 8))[0m
+[1mdigitsAddUpToUnderTen[0m [1;31mfailed[0m after 1 try (seed [36m0x5eed[0m)
+  [2mshrunk counterexample:[0m [1mdigits = [1, 9][0m
+                 [2mpin it:[0m [36m.example(List.of(1, 9))[0m
                   [2mrerun:[0m [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ChoicesTest.digitsAddUpToUnderTen'[0m

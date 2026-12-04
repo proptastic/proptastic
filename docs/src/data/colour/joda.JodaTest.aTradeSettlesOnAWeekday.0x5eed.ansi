@@ -3,7 +3,7 @@ Expecting actual:
 to be less than or equal to:
   5
 
-[1maTradeSettlesOnAWeekday[0m [1;31mfailed[0m after 1 try (seed [36m0x5eed[0m)
+[1maTradeSettlesOnAWeekday[0m [1;31mfailed[0m after 2 tries (seed [36m0x5eed[0m)
   [2mshrunk counterexample:[0m [1mtrade = 2026-01-02[0m
                  [2mpin it:[0m [36m.seed(0x5eed)[0m[2m  // no source form for this input[0m
                   [2mrerun:[0m [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'JodaTest.aTradeSettlesOnAWeekday'[0m
