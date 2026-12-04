@@ -1,0 +1,76 @@
+// proptastic-internet: the internet module (decision 92). IP addresses, host names, emails and
+// URLs, each drawn by construction in a profile it names, so a shrunk value is still one. Its
+// words are provisional: a profile may change in a minor release. It needs only the library, and
+// builds its domains from the library's public words, as any module of a user's own could.
+plugins {
+    `java-library`
+    checkstyle
+    id("net.ltgt.errorprone")
+}
+
+group = "io.proptastic"
+version = rootProject.version
+
+repositories {
+    mavenCentral()
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    options.release = 17
+    options.compilerArgs.addAll(listOf("-Werror", "-Xlint:all"))
+    (options as ExtensionAware).extensions.configure<net.ltgt.gradle.errorprone.ErrorProneOptions> {
+        error("Varifier", "IdentifierName", "MissingDefault", "RedundantOverride")
+        if (name.contains("Test")) {
+            disable("NullAway")
+        } else {
+            error("NullAway")
+            option("NullAway:OnlyNullMarked", "true")
+            option("NullAway:JSpecifyMode", "true")
+        }
+    }
+}
+
+dependencies {
+    errorprone("com.google.errorprone:error_prone_core:2.50.0")
+    errorprone("com.uber.nullaway:nullaway:0.14.2")
+    compileOnly("org.jspecify:jspecify:1.0.1")
+    api(rootProject)
+    testCompileOnly("org.jspecify:jspecify:1.0.1")
+    testImplementation(libs.assertj)
+    testImplementation(libs.jackson.databind)
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.platform.launcher)
+}
+
+checkstyle {
+    toolVersion = "14.3.0"
+    configFile = rootProject.file("config/checkstyle/checkstyle.xml")
+}
+
+tasks.jar {
+    archiveBaseName = "proptastic-internet"
+    manifest {
+        attributes("Implementation-Version" to project.version)
+    }
+}
+
+// On 17, the oldest JDK a project using proptastic can have, as the library's tests run.
+tasks.test {
+    useJUnitPlatform()
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
+    systemProperty("contract", rootProject.file("contract/v1.json").path)
+    systemProperty(
+        "proptastic.dir",
+        layout.buildDirectory
+            .dir("proptastic-test")
+            .get()
+            .asFile.path,
+    )
+}

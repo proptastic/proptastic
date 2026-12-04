@@ -9,7 +9,8 @@
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
-./gradlew -q jar :proptastic-kotlin:jar :proptastic-agent:jar :proptastic-fuzz:jar
+./gradlew -q jar :proptastic-kotlin:jar :proptastic-agent:jar :proptastic-fuzz:jar \
+  :proptastic-internet:jar
 version=$(./gradlew -q properties --property version | awk '/^version:/ { print $2 }')
 opentest4j=$(awk -F'"' '/^opentest4j = "/ { print $2; exit }' gradle/libs.versions.toml)
 kotlin=$(awk -F'"' '/^kotlin = "/ { print $2; exit }' gradle/libs.versions.toml)
@@ -18,7 +19,8 @@ pom=$(mktemp)
 kotlin_pom=$(mktemp)
 agent_pom=$(mktemp)
 fuzz_pom=$(mktemp)
-trap 'rm -f "$pom" "$kotlin_pom" "$agent_pom" "$fuzz_pom"' EXIT
+internet_pom=$(mktemp)
+trap 'rm -f "$pom" "$kotlin_pom" "$agent_pom" "$fuzz_pom" "$internet_pom"' EXIT
 cat > "$pom" << EOF
 <project xmlns="http://maven.apache.org/POM/4.0.0">
   <modelVersion>4.0.0</modelVersion>
@@ -93,3 +95,24 @@ EOF
 ./mvnw -B -q install:install-file \
   -Dfile="$root/fuzz/build/libs/proptastic-fuzz-$version.jar" -DpomFile="$fuzz_pom"
 echo "install: io.proptastic:proptastic-fuzz:$version is in your local Maven repository"
+
+# proptastic-internet: the internet module's words, a jar of its own as they're provisional. It
+# needs the library alone.
+cat > "$internet_pom" << EOF
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>io.proptastic</groupId>
+  <artifactId>proptastic-internet</artifactId>
+  <version>$version</version>
+  <dependencies>
+    <dependency>
+      <groupId>io.proptastic</groupId>
+      <artifactId>proptastic</artifactId>
+      <version>$version</version>
+    </dependency>
+  </dependencies>
+</project>
+EOF
+./mvnw -B -q install:install-file \
+  -Dfile="$root/internet/build/libs/proptastic-internet-$version.jar" -DpomFile="$internet_pom"
+echo "install: io.proptastic:proptastic-internet:$version is in your local Maven repository"

@@ -1,0 +1,203 @@
+package io.proptastic.internet;
+
+import static io.proptastic.Proptastic.domain;
+import static io.proptastic.Proptastic.elements;
+import static io.proptastic.Proptastic.integers;
+import static io.proptastic.Proptastic.lists;
+import static io.proptastic.Proptastic.oneOf;
+import static io.proptastic.Proptastic.optionals;
+import static io.proptastic.Proptastic.strings;
+import static io.proptastic.bounds.Bounds.atMost;
+
+import io.proptastic.Domain;
+import java.net.Inet6Address;
+import java.net.InetAddress;
+import java.net.UnknownHostException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * The internet module (decision 92): IP addresses, host names, emails and URLs. Each is drawn by
+ * construction in the profile its word names, so every value, and every value a failure shrinks to,
+ * is in it. The words are provisional: a profile may change in a minor release (decision 83).
+ *
+ * <pre>{@code
+ * forAll(emails()).check(email -> assertThat(Address.parse(email)).isPresent());
+ * }</pre>
+ */
+public final class Internet {
+  private Internet() {}
+
+  /** The top-level domains {@link #domains()} draws under: common ones, and the reserved one. */
+  static final List<String> TOP_LEVEL = List.of("com", "org", "net", "io", "dev", "example");
+
+  /** A host name's label: letters, digits and hyphens, 1 to 63, no hyphen at either end. */
+  static final String LABEL = "[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?";
+
+  /** The most characters a host name has, without its trailing dot. */
+  static final int MOST_HOST = 253;
+
+  /** An email's local part: RFC 5322's dot-atom, up to three atoms of up to 16 characters. */
+  static final String LOCAL =
+      "[a-z0-9!#$%&'*+/=?^_`{|}~-]{1,16}(\\.[a-z0-9!#$%&'*+/=?^_`{|}~-]{1,16}){0,2}";
+
+  /** The most characters an email has, as a forward or reverse path allows. */
+  static final int MOST_EMAIL = 254;
+
+  /** A URL's path segment: unreserved and sub-delimiters, `:` and `@`, never `.` or `..`. */
+  static final String SEGMENT = "[A-Za-z0-9_~!$&'()*+,;=:@-][A-Za-z0-9._~!$&'()*+,;=:@-]{0,11}";
+
+  /** A URL's query: as a segment's characters, `/` and `?`, but `'`, which a parser escapes. */
+  static final String QUERY = "[A-Za-z0-9._~!$&()*+,;=:@/?-]{0,16}";
+
+  /** A URL's fragment: as a query's, and `'`. */
+  static final String FRAGMENT = "[A-Za-z0-9._~!$&'()*+,;=:@/?-]{0,16}";
+
+  /**
+   * IP addresses, {@code InetAddress}es: version 4 first, then version 6, each address's parts
+   * drawn as numbers. Edges include loopback, the private, link-local, shared and multicast ranges,
+   * the documentation range and an IPv4-mapped IPv6 address. A counterexample shrinks toward
+   * 0.0.0.0.
+   */
+  public static Domain<InetAddress> ipAddresses() {
+    var part = integers().atLeast(0).atMost(255);
+    var group = integers().atLeast(0).atMost(65_535);
+    Domain<InetAddress> v4 =
+        domain(
+            source -> {
+              var address = new byte[4];
+              for (int i = 0; i < address.length; i++) {
+                address[i] = (byte) (int) source.draw(part);
+              }
+              return address(address);
+            });
+    Domain<InetAddress> v6 =
+        domain(
+            source -> {
+              var address = new byte[16];
+              for (int i = 0; i < address.length; i += 2) {
+                int drawn = source.draw(group);
+                address[i] = (byte) (drawn >>> 8);
+                address[i + 1] = (byte) drawn;
+              }
+              return address(address);
+            });
+    return oneOf(v4, v6).edges(IpEdges.ALL);
+  }
+
+  /**
+   * Host names, RFC 1123's: one to three labels of letters, digits and hyphens, then a top-level
+   * domain, {@code com}, {@code org}, {@code net}, {@code io}, {@code dev} or the reserved {@code
+   * example}, at most 253 characters, lower case. Edges include a 63-character label, a label of
+   * digits only and an internationalized name's {@code xn--} form. A counterexample shrinks toward
+   * {@code a.com}.
+   */
+  public static Domain<String> domains() {
+    return domains(elements(TOP_LEVEL))
+        .edges("0.com", "a-b.com", "xn--bcher-kva.example", "a".repeat(63) + ".com", "a.b.c.org");
+  }
+
+  /**
+   * Host names as {@link #domains()} draws them, under the top-level domains {@code topLevel}
+   * draws: {@code domains(elements("test"))}.
+   */
+  public static Domain<String> domains(Domain<String> topLevel) {
+    Objects.requireNonNull(topLevel);
+    var labels = lists(strings().matching(LABEL)).ofSize(atMost(3));
+    return domain(
+        source -> {
+          var drawn = new ArrayList<String>();
+          for (var label : source.draw(labels)) {
+            // xn-- marks an internationalized name, which a drawn label isn't: a parser checks it
+            drawn.add(label.startsWith("xn--") ? "xa" + label.substring(2) : label);
+          }
+          if (drawn.isEmpty()) {
+            drawn.add("a");
+          }
+          drawn.add(source.draw(topLevel));
+          while (String.join(".", drawn).length() > MOST_HOST && drawn.size() > 2) {
+            drawn.remove(0);
+          }
+          return String.join(".", drawn);
+        });
+  }
+
+  /**
+   * Email addresses that RFC 5322's dot-atom and HTML's valid email address both accept: a local
+   * part of letters, digits and {@code !#$%&'*+/=?^_`{|}~-} in up to three atoms between dots, then
+   * {@code @} and a host name as {@link #domains()} draws it. No quoted local part, comment or
+   * address literal, which many validators refuse. At most 254 characters. A counterexample shrinks
+   * toward {@code a@a.com}.
+   */
+  public static Domain<String> emails() {
+    return emails(domains())
+        .edges(
+            "a+tag@example.com",
+            "first.last@example.com",
+            "!#$%&'*+/=?^_`{|}~-@example.com",
+            "0@a.io");
+  }
+
+  /** Email addresses as {@link #emails()} draws them, at hosts {@code hosts} draws. */
+  public static Domain<String> emails(Domain<String> hosts) {
+    Objects.requireNonNull(hosts);
+    var local = strings().matching(LOCAL);
+    return domain(
+        source -> {
+          var name = source.draw(local);
+          var host = source.draw(hosts);
+          int room = Math.max(1, MOST_EMAIL - 1 - host.length());
+          return (name.length() > room ? name.substring(0, room) : name) + "@" + host;
+        });
+  }
+
+  /**
+   * Absolute {@code https} and {@code http} URLs in RFC 3986's form that a WHATWG URL parser leaves
+   * as they are: a host as {@link #domains()} draws it, a port only when it isn't the scheme's own,
+   * a path of up to three segments, never {@code .} or {@code ..}, then an optional query and
+   * fragment. A counterexample shrinks toward {@code https://a.com/}.
+   */
+  public static Domain<String> urls() {
+    return urls(domains());
+  }
+
+  /** URLs as {@link #urls()} draws them, at hosts {@code hosts} draws. */
+  public static Domain<String> urls(Domain<String> hosts) {
+    Objects.requireNonNull(hosts);
+    var schemes = elements("https", "http");
+    var ports = optionals(integers().atLeast(1).atMost(65_534));
+    var path = lists(strings().matching(SEGMENT)).ofSize(atMost(3));
+    var query = optionals(strings().matching(QUERY));
+    var fragment = optionals(strings().matching(FRAGMENT));
+    return domain(
+        source -> {
+          var scheme = source.draw(schemes);
+          var url = new StringBuilder(scheme).append("://").append(source.draw(hosts));
+          source
+              .draw(ports)
+              .ifPresent(
+                  port -> {
+                    int own = scheme.equals("https") ? 443 : 80;
+                    url.append(':').append(port >= own ? port + 1 : port);
+                  });
+          url.append('/').append(String.join("/", source.draw(path)));
+          source.draw(query).ifPresent(text -> url.append('?').append(text));
+          source.draw(fragment).ifPresent(text -> url.append('#').append(text));
+          return url.toString();
+        });
+  }
+
+  /** The address {@code bytes} are: 4 for version 4, 16 for version 6, kept as version 6. */
+  static InetAddress address(byte[] bytes) {
+    try {
+      // getByAddress would make an IPv4-mapped IPv6 address an IPv4 one
+      return bytes.length == 16
+          ? Inet6Address.getByAddress(null, bytes, -1)
+          : InetAddress.getByAddress(bytes);
+    } catch (UnknownHostException impossible) {
+      // only for a length other than 4 or 16
+      throw new IllegalArgumentException(impossible);
+    }
+  }
+}

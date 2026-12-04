@@ -149,6 +149,7 @@ export default defineConfig({
             'reference/schemas',
             'reference/vocabulary',
             'reference/domains',
+            'reference/internet',
             'reference/agent',
             { label: 'API', link: '/reference/api/' },
           ],

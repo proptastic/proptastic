@@ -120,6 +120,7 @@ spotless {
             "src/**/*.java",
             "agent/src/**/*.java",
             "fuzz/src/**/*.java",
+            "internet/src/**/*.java",
             "sample/src/**/*.java",
             "sample-maven/src/**/*.java",
             "sample-frameworks/*/src/**/*.java",
@@ -145,6 +146,7 @@ spotless {
             "kotlin/*.gradle.kts",
             "agent/*.gradle.kts",
             "fuzz/*.gradle.kts",
+            "internet/*.gradle.kts",
             "sample/*.gradle.kts",
             "sample-frameworks/*/*.gradle.kts",
         )
