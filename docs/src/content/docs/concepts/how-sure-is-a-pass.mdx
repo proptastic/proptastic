@@ -104,12 +104,12 @@ PROPTASTIC_TRIES=10 ./gradlew test \
 
 {/* passes: howsure.LeapYearTest#tenTries */}
 ```text
-followed model Calendar.isLeap on 10 tries (command) · outcomes leap 2 · common 8
+followed model Calendar.isLeap on 10 tries (command) · outcomes leap 5 · common 5
   how sure: 0 of 10 tries failed, so under 26% of inputs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
 
-The first line says what passed: the calendar gave the model's answer for 10 years, 2 of them leap
+The first line says what passed: the calendar gave the model's answer for 10 years, 5 of them leap
 years. The second says how sure that is. None of 10 tries failed, so fewer than 26% of the years
 proptastic draws can fail.
 
@@ -129,7 +129,7 @@ PROPTASTIC_TRIES=100 ./gradlew test \
 
 {/* passes: howsure.LeapYearTest#aHundredTries */}
 ```text
-followed model Calendar.isLeap on 100 tries (command) · outcomes leap 24 · common 76
+followed model Calendar.isLeap on 100 tries (command) · outcomes leap 28 · common 72
   how sure: 0 of 100 tries failed, so under 3% of inputs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
@@ -153,7 +153,7 @@ PROPTASTIC_TRIES=1000 ./gradlew test \
 
 {/* passes: howsure.LeapYearTest#aThousandTries */}
 ```text
-followed model Calendar.isLeap on 1,000 tries (command) · outcomes leap 216 · common 784
+followed model Calendar.isLeap on 1,000 tries (command) · outcomes leap 219 · common 781
   how sure: 0 of 1,000 tries failed, so under 0.3% of inputs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
@@ -185,7 +185,7 @@ corpus entry was chosen, not drawn, so it says nothing of how rare a failure is.
 
 {/* passes: howsure.LeapYearTest#aThousandTriesExplained */}
 ```text
-followed model Calendar.isLeap on 1,000 tries (command) · outcomes leap 216 · common 784
+followed model Calendar.isLeap on 1,000 tries (command) · outcomes leap 219 · common 781
   how sure: 0 of 1,000 tries failed, so under 0.3% of inputs drawn this way fail it (95% confidence)
     the tries: 1,000, drawn at random, and none failed. Examples and corpus
       entries were chosen, not drawn, so they aren't counted.
@@ -225,13 +225,13 @@ PROPTASTIC_TRIES=10000 ./gradlew test \
 does not follow model Calendar.isLeap (command)
 model Calendar.isLeap said true, code said false (outcome leap)
 
-calendarFollowsTheModel failed after 1,234 tries (seed 0x5eed)
+calendarFollowsTheModel failed after 3,298 tries (seed 0x5eed)
   shrunk counterexample: year = 400
                  pin it: .example(400)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LeapYearTest.calendarFollowsTheModel'
 ```
 
-The same years again, carried on, and try 1,234 drew one of the 7, which shrinking took down to
+The same years again, carried on, and try 3,298 drew one of the 7, which shrinking took down to
 400. More tries make the bound smaller, but never zero: no number of tries says the code is right.
 
 ## Drawn this way
@@ -258,7 +258,7 @@ void thisCentury() {
 {/* passes: howsure.LeapYearTest#thisCentury */}
 ```text
 thisCentury passed 1,000 tries · this draws 99 values: .exhaustively() checks them all
-followed model Calendar.isLeap on 1,000 tries (command) · outcomes leap 210 · common 790
+followed model Calendar.isLeap on 1,000 tries (command) · outcomes leap 228 · common 772
   how sure: 0 of 1,000 tries failed, so under 0.3% of inputs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
@@ -322,13 +322,13 @@ void everyCase() {
 does not follow model Calendar.isLeap (command)
 model Calendar.isLeap said true, code said false (outcome every-400th)
 
-everyCase failed after 22 tries (seed 0x5eed)
+everyCase failed after 4 tries (seed 0x5eed)
   shrunk counterexample: year = 400
                  pin it: .example(400)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LeapYearTest.everyCase'
 ```
 
-Found in 22 tries, where the plain years took 1,234. With the rule written whole:
+Found in 4 tries, where the plain years took 3,298. With the rule written whole:
 
 {/* snippet: how-sure-fixed */}
 ```java
@@ -340,12 +340,12 @@ static boolean isLeap(int year) {
 
 {/* passes: howsure.LeapYearTest#everyCaseFixed */}
 ```text
-followed model Calendar.isLeap on 1,000 tries (command) · outcomes common 609 · leap 193 · century 129 · every-400th 69
+followed model Calendar.isLeap on 1,000 tries (command) · outcomes common 624 · leap 200 · century 122 · every-400th 54
   how sure: 0 of 1,000 tries failed, so under 0.3% of inputs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
 
-Now the two lines say two things together: every case of the rule came up, the 400th years 69
+Now the two lines say two things together: every case of the rule came up, the 400th years 54
 times, and of the years drawn this way, fewer than 0.3% can fail.
 
 ## Every year
@@ -389,12 +389,12 @@ two things:
 
 {/* passes: concurrency.SharedAccountTest#theFixKeepsTheBooks */}
 ```text
-passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 1,878) · no deadlock · each fits an order of its steps, one at a time
+passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 2,367) · no deadlock · each fits an order of its steps, one at a time
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
 
-The first line is exact: every schedule within the bound was run, 1,878 of them, and none was
+The first line is exact: every schedule within the bound was run, 2,367 of them, and none was
 sampled. The second is the rule of three again, over the runs, whose steps were drawn: under 3% of
 runs drawn this way fail. Schedules with more preemptions, like years outside a domain, are in
 neither. A spec checked by TLC is exact the same way, over every state its constants allow, as

@@ -1,7 +1,7 @@
 [ERROR] Failures:
 [ERROR]   SortTest.sortKeepsSize:16 expected: <2> but was: <1>
 
-sortKeepsSize failed after 4 tries (seed 0x5eed)
+sortKeepsSize failed after 1 try (seed 0x5eed)
   shrunk counterexample: xs = [0, 0]
                  pin it: .example(List.of(0, 0))
                   rerun: PROPTASTIC_SEED=0x5eed ./mvnw test -Dtest='SortTest#sortKeepsSize'

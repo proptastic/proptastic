@@ -1,7 +1,7 @@
 Gradle suite > Gradle test > SortTest > sortKeepsSize FAILED
     io.proptastic.core.PropertyFailure: expected [2] but found [1]
 
-    sortKeepsSize failed after 4 tries (seed 0x5eed)
+    sortKeepsSize failed after 1 try (seed 0x5eed)
       shrunk counterexample: xs = [0, 0]
                      pin it: .example(List.of(0, 0))
                       rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortTest.sortKeepsSize'

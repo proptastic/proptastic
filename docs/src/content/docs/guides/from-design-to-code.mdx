@@ -798,7 +798,7 @@ It passes, and says what it covered:
 
 {/* passes: spec.DeskFollowsTheSpecTest#theDeskFollowsTheSpec */}
 ```text
-followed spec Reserve 1 on 100 runs (TLC: 154 states, 40 of 204 edges reached) · actions Reserve 89 · Execute 16 · Crash 12 · Expire 6 · left the model 0%
+followed spec Reserve 1 on 100 runs (TLC: 154 states, 57 of 204 edges reached) · actions Reserve 118 · Execute 17 · Crash 20 · Expire 10 · left the model 0%
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
@@ -851,7 +851,7 @@ step 2 is not one spec Reserve allows: reserve("B")
   differs reserved 15 → 30 · status[B] rejected → approved
   keeps   invariants Within, Accounted
 
-aCheckThenExecuteDeskDoesnt failed after 2 tries (seed 0x5eed)
+aCheckThenExecuteDeskDoesnt failed after 3 tries (seed 0x5eed)
   shrunk steps:
     1. reserve("A")
     2. reserve("B")    ← position 80, reserved 30, {A=APPROVED, B=APPROVED}
@@ -964,7 +964,7 @@ It passes, naming the theorems the model proved and how often each outcome came 
 
 {/* passes: walkthrough.ReserveFollowsTheModelTest#theDeskFollowsTheModel */}
 ```text
-followed model Trading.reserve 0.1.0 on 100 tries (Lean; proved reserve_keeps_within, reserve_rejects_only_breaches) · outcomes fits 53 · fills 10 · breach 37
+followed model Trading.reserve 0.1.0 on 100 tries (Lean; proved reserve_keeps_within, reserve_rejects_only_breaches) · outcomes fits 47 · fills 12 · breach 41
   how sure: 0 of 100 tries failed, so under 3% of inputs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
@@ -1004,7 +1004,7 @@ void anOffByOneDeskDoesnt() {
 does not follow model Trading.reserve 0.1.0 (Lean)
 model Trading.reserve said true, code said false (outcome fills)
 
-anOffByOneDeskDoesnt failed after 37 tries (seed 0x5eed)
+anOffByOneDeskDoesnt failed after 9 tries (seed 0x5eed)
   shrunk counterexample: order = new Reservation(0, 0, 1, 1)  // Reservation(position, reserved, quantity, limit)
                  pin it: .example(new Reservation(0L, 0L, 1L, 1L))
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ReserveFollowsTheModelTest.anOffByOneDeskDoesnt'

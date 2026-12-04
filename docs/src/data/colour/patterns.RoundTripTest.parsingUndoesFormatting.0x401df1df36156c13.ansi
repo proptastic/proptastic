@@ -1,6 +1,6 @@
 expected: <1> but was: <10>
 
-[1mparsingUndoesFormatting[0m [1;31mfailed[0m after 4 tries (seed [36m0x401df1df36156c13[0m)
+[1mparsingUndoesFormatting[0m [1;31mfailed[0m after 1 try (seed [36m0x401df1df36156c13[0m)
   [2mshrunk counterexample:[0m [1mcents = 1[0m
                  [2mpin it:[0m [36m.example(1)[0m
                   [2mrerun:[0m [36mPROPTASTIC_SEED=0x401df1df36156c13 ./gradlew test --tests 'RoundTripTest.parsingUndoesFormatting'[0m

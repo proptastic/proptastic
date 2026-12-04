@@ -335,7 +335,8 @@ class OutputTest {
   void anAgentReadsTheVerdictTheRulesThenFencedData() {
     System.setProperty(Agent.SETTING, "1");
     var message = failure(() -> sortBySetKeepsSize(0x5eed)).getMessage().lines().toList();
-    assertEquals("proptastic: FAIL · a property failed after 1 try · seed 0x5eed", message.get(0));
+    assertEquals(
+        "proptastic: FAIL · a property failed after 3 tries · seed 0x5eed", message.get(0));
     assertTrue(message.get(1).startsWith("rules: fix the code, or the property"), message.get(1));
     var open =
         Pattern.compile(

@@ -327,14 +327,14 @@ class ThreadsTest {
                     .check());
     assertTrue(
         message.startsWith(
-            "deadlock: thread 1 holds \"NewYork\", waits for \"London\"; thread 2 holds"
-                + " \"London\", waits for \"NewYork\"\n"),
+            "deadlock: thread 1 holds \"London\", waits for \"NewYork\"; thread 2 holds"
+                + " \"NewYork\", waits for \"London\"\n"),
         message);
-    assertTrue(message.contains("waits for \"NewYork\""), message);
+    assertTrue(message.contains("waits for \"London\""), message);
     assertTrue(
         message.contains(
-            "thread(step(\"move\", \"NewYork\", \"London\")), thread(step(\"move\", \"London\","
-                + " \"NewYork\"))"),
+            "thread(step(\"move\", \"London\", \"NewYork\")), thread(step(\"move\", \"NewYork\","
+                + " \"London\"))"),
         message);
     assertTrue(message.contains(")\n    // typed pins come from @StepBuilder"), message);
   }

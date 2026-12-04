@@ -16,7 +16,7 @@ cent. [A bank account](/guides/a-bank-account/) finds that with a property, whic
 ```text
 expected: <50> but was: <51>
 
-aTransferWithAFeeKeepsTheTotal failed after 1 try (seed 0x4f1c2a9e7b3d5f60)
+aTransferWithAFeeKeepsTheTotal failed after 2 tries (seed 0x4f1c2a9e7b3d5f60)
   shrunk counterexample:
     aliceHas = 50, bobHas = 0, amount = 50
   fails for any:
@@ -119,7 +119,7 @@ Expecting actual:
 to be less than:
   1000
 
-aBasketCostsUnderAThousand failed after 7 tries (seed 0x5eed)
+aBasketCostsUnderAThousand failed after 4 tries (seed 0x5eed)
   shrunk counterexample: basket = Basket[500, 500]
                  pin it: .seed(0x5eed)  // no source form for this input
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PinsTest.aBasketCostsUnderAThousand'

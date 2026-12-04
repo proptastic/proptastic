@@ -62,7 +62,7 @@ void onlyOneTextDecodesToTheseBytes() {
 ```text
 expected: <AI==> but was: <AA==>
 
-onlyOneTextDecodesToTheseBytes failed after 1 try (seed 0x5eed)
+onlyOneTextDecodesToTheseBytes failed after 2 tries (seed 0x5eed)
   shrunk counterexample: text = "AI=="
                  pin it: .example("AI==")
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'FormatsTest.onlyOneTextDecodesToTheseBytes'
@@ -121,7 +121,7 @@ void aTitleLowersTheSameEverywhere() {
 ```text
 expected: <title> but was: <tıtle>
 
-aTitleLowersTheSameEverywhere failed after 7 tries (seed 0x5eed)
+aTitleLowersTheSameEverywhere failed after 3 tries (seed 0x5eed)
   shrunk counterexample: locale = tr
                  pin it: .seed(0x5eed)  // no source form for this input
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'FormatsTest.aTitleLowersTheSameEverywhere'

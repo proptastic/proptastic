@@ -1,6 +1,6 @@
 Expecting value to be false but was true
 
-[1maFeeIsNeverZero[0m [1;31mfailed[0m after 3 tries (seed [36m0x5eed[0m)
+[1maFeeIsNeverZero[0m [1;31mfailed[0m after 4 tries (seed [36m0x5eed[0m)
   [2mshrunk counterexample:[0m [1mamount = USD 0.01[0m
                  [2mpin it:[0m [36m.seed(0x5eed)[0m[2m  // no source form for this input[0m
                   [2mrerun:[0m [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'JodaTest.aFeeIsNeverZero'[0m

@@ -56,7 +56,7 @@ static Domain<String> names() {
 ```text
 expected: <Ada  Ada> but was: <Ada Ada>
 
-tidyingTwiceIsTidyingOnce failed after 4 tries (seed 0xeeb3afada5ff4021)
+tidyingTwiceIsTidyingOnce failed after 19 tries (seed 0xeeb3afada5ff4021)
   shrunk counterexample: name = "Ada   Ada"
                  pin it: .example("Ada   Ada")
                   rerun: PROPTASTIC_SEED=0xeeb3afada5ff4021 ./gradlew test --tests 'IdempotenceTest.tidyingTwiceIsTidyingOnce'

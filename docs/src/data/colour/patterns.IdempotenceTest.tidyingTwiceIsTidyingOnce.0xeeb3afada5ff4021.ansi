@@ -1,6 +1,6 @@
 expected: <Ada  Ada> but was: <Ada Ada>
 
-[1mtidyingTwiceIsTidyingOnce[0m [1;31mfailed[0m after 4 tries (seed [36m0xeeb3afada5ff4021[0m)
+[1mtidyingTwiceIsTidyingOnce[0m [1;31mfailed[0m after 19 tries (seed [36m0xeeb3afada5ff4021[0m)
   [2mshrunk counterexample:[0m [1mname = "Ada   Ada"[0m
                  [2mpin it:[0m [36m.example("Ada   Ada")[0m
                   [2mrerun:[0m [36mPROPTASTIC_SEED=0xeeb3afada5ff4021 ./gradlew test --tests 'IdempotenceTest.tidyingTwiceIsTidyingOnce'[0m

@@ -1,6 +1,6 @@
 expected: <false> but was: <true>
 
-[1maNameHasNoControlCharacters[0m [1;31mfailed[0m after 2 tries (seed [36m0x5eed[0m)
+[1maNameHasNoControlCharacters[0m [1;31mfailed[0m after 1 try (seed [36m0x5eed[0m)
   [2mshrunk counterexample:[0m [1mname = "\u202e"[0m
                  [2mpin it:[0m [36m.example("\u202e")[0m
                   [2mrerun:[0m [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LayoutTest.aNameHasNoControlCharacters'[0m

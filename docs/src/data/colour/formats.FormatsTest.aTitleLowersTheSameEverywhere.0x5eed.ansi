@@ -1,6 +1,6 @@
 expected: <title> but was: <tıtle>
 
-[1maTitleLowersTheSameEverywhere[0m [1;31mfailed[0m after 7 tries (seed [36m0x5eed[0m)
+[1maTitleLowersTheSameEverywhere[0m [1;31mfailed[0m after 3 tries (seed [36m0x5eed[0m)
   [2mshrunk counterexample:[0m [1mlocale = tr[0m
                  [2mpin it:[0m [36m.seed(0x5eed)[0m[2m  // no source form for this input[0m
                   [2mrerun:[0m [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'FormatsTest.aTitleLowersTheSameEverywhere'[0m

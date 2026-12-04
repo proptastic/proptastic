@@ -1,7 +1,7 @@
 [1;31mdoes not follow[0m model [1mTrading.reserve[0m [36m0.1.0[0m (Lean)
 model Trading.reserve said true, code said false (outcome fills)
 
-[1manOffByOneDeskDoesnt[0m [1;31mfailed[0m after 37 tries (seed [36m0x5eed[0m)
+[1manOffByOneDeskDoesnt[0m [1;31mfailed[0m after 9 tries (seed [36m0x5eed[0m)
   [2mshrunk counterexample:[0m [1morder = new Reservation(0, 0, 1, 1)[0m[2m  // Reservation(position, reserved, quantity, limit)[0m
                  [2mpin it:[0m [36m.example(new Reservation(0L, 0L, 1L, 1L))[0m
                   [2mrerun:[0m [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ReserveFollowsTheModelTest.anOffByOneDeskDoesnt'[0m

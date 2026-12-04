@@ -28,13 +28,13 @@ it was drawn:
 {/* output: concepts.ShrinkingTest#asFound */}
 ```text
 Expecting actual:
-  493
+  2892
 to be less than:
   100
 
 aSmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
-  counterexample: prices = [249, 31, 94, 117, 2]
-          pin it: .example(List.of(249, 31, 94, 117, 2))
+  counterexample: prices = [988, 135, 704, 1000, 65]
+          pin it: .example(List.of(988, 135, 704, 1000, 65))
            rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ShrinkingTest.aSmallBasketCostsUnderAHundred'
 ```
 
@@ -104,7 +104,7 @@ Expecting size of:
   "aaaaaa"
 to be less than or equal to 5 but was 6
 
-aNameFitsTheField failed after 1 try (seed 0x5eed)
+aNameFitsTheField failed after 3 tries (seed 0x5eed)
   shrunk counterexample: name = "aaaaaa"
                  pin it: .example("aaaaaa")
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ShrinkingTest.aNameFitsTheField'
@@ -137,11 +137,11 @@ void theCacheAnswersTheListPrice() {
 
 {/* output: concepts.FlakyTest#theCacheAnswersTheListPrice */}
 ```text
-expected: <102> but was: <0>
+expected: <101> but was: <0>
 
 theCacheAnswersTheListPrice failed on try 1, then passed when that input ran again (seed 0x5eed)
-  counterexample: sku = 2
-          pin it: .example(2)
+  counterexample: sku = 1
+          pin it: .example(1)
            rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'FlakyTest.theCacheAnswersTheListPrice'
   ! flaky: the same input passed and failed, so the result depends on more than the input:
     time, shared state, threads or iteration order. A pinned example will be flaky too.

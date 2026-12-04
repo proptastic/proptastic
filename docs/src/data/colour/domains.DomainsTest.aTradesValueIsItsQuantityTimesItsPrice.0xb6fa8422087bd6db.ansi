@@ -1,6 +1,6 @@
-expected: <2147484574> but was: <-2147482722>
+expected: <2147485880> but was: <-2147481416>
 
-[1maTradesValueIsItsQuantityTimesItsPrice[0m [1;31mfailed[0m after 10 tries (seed [36m0xb6fa8422087bd6db[0m)
-  [2mshrunk counterexample:[0m [1mtrade = new Trade("AAPL", Side.BUY, 3022, 710617)[0m[2m  // Trade(symbol, side, quantity, priceInCents)[0m
-                 [2mpin it:[0m [36m.example(new Trade("AAPL", Side.BUY, 3022, 710617))[0m
+[1maTradesValueIsItsQuantityTimesItsPrice[0m [1;31mfailed[0m after 28 tries (seed [36m0xb6fa8422087bd6db[0m)
+  [2mshrunk counterexample:[0m [1mtrade = new Trade("AAPL", Side.BUY, 6520, 329369)[0m[2m  // Trade(symbol, side, quantity, priceInCents)[0m
+                 [2mpin it:[0m [36m.example(new Trade("AAPL", Side.BUY, 6520, 329369))[0m
                   [2mrerun:[0m [36mPROPTASTIC_SEED=0xb6fa8422087bd6db ./gradlew test --tests 'DomainsTest.aTradesValueIsItsQuantityTimesItsPrice'[0m

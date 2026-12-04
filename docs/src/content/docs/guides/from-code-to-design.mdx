@@ -267,7 +267,7 @@ spec allows. Following a spec checks that code and spec agree, not that either i
 
 {/* passes: inherited.InheritedDeskTest#theDeskFollowsTheSpecBackedOutOfIt */}
 ```text
-followed spec CheckThenExecute 1 on 100 runs (TLC: 67 states, 67 of 87 edges reached) · actions Check 164 · Execute 72 · left the model 0%
+followed spec CheckThenExecute 1 on 100 runs (TLC: 67 states, 71 of 87 edges reached) · actions Check 160 · Execute 80 · left the model 0%
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
@@ -452,7 +452,7 @@ step 2 is not one spec Reserve allows: reserve("B")
   differs reserved 15 → 30 · status[B] rejected → approved
   keeps   invariants Within, Accounted
 
-theInheritedDeskDoesntFollowTheDesign failed after 5 tries (seed 0x5eed)
+theInheritedDeskDoesntFollowTheDesign failed after 2 tries (seed 0x5eed)
   shrunk steps:
     1. reserve("A")
     2. reserve("B")    ← position 80, {A=APPROVED, B=APPROVED}
@@ -550,7 +550,7 @@ void theDeskFollowsTheSpec() {
 
 {/* passes: spec.DeskFollowsTheSpecTest#theDeskFollowsTheSpec */}
 ```text
-followed spec Reserve 1 on 100 runs (TLC: 154 states, 40 of 204 edges reached) · actions Reserve 89 · Execute 16 · Crash 12 · Expire 6 · left the model 0%
+followed spec Reserve 1 on 100 runs (TLC: 154 states, 57 of 204 edges reached) · actions Reserve 118 · Execute 17 · Crash 20 · Expire 10 · left the model 0%
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
@@ -581,7 +581,7 @@ void theFixKeepsTheRaceOut() {
 
 {/* passes: spec.KeepTheFixTest#theFixKeepsTheRaceOut */}
 ```text
-followed spec Reserve 1 on 101 runs (TLC: 154 states, 54 of 204 edges reached) · actions Reserve 115 · Execute 20 · Crash 17 · Expire 6 · left the model 0%
+followed spec Reserve 1 on 101 runs (TLC: 154 states, 36 of 204 edges reached) · actions Reserve 93 · Execute 17 · Crash 6 · Expire 1 · left the model 0%
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```

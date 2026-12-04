@@ -48,8 +48,8 @@ class StatefulBankTest {
   void theBankKeepsItsBooksPinned() {
     forAll(theBank())
         .example(
-            step("deposit", "alice", 1L),
-            step("transfer", "alice", "bob", 1L),
+            step("deposit", "bob", 1L),
+            step("transfer", "bob", "alice", 1L),
             step("withdraw", "alice", 1L))
         .tries(0)
         .check();
