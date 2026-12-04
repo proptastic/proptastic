@@ -27,6 +27,7 @@ public final class SetDomain<T> extends SizedDomain<Set<T>, SetDomain<T>> {
 
   @Override
   Set<T> drawFrom(Source d) {
+    int depth = d.sizing();
     var out = new LinkedHashSet<T>();
     for (int drawn = 0; out.size() < min; drawn++) {
       if (drawn > 10 * min + Source.FILTER_ATTEMPTS) {
@@ -37,6 +38,7 @@ public final class SetDomain<T> extends SizedDomain<Set<T>, SetDomain<T>> {
     while (out.size() < max && d.flag(more())) {
       out.add(d.draw(element));
     }
+    d.sized(depth, Sizes.Kind.SET, out.size());
     return out;
   }
 }

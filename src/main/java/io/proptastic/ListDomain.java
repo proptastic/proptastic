@@ -27,6 +27,7 @@ public final class ListDomain<T> extends SizedDomain<List<T>, ListDomain<T>> {
 
   @Override
   List<T> drawFrom(Source d) {
+    int depth = d.sizing();
     var out = new ArrayList<T>();
     while (out.size() < min) {
       out.add(d.draw(element));
@@ -34,6 +35,7 @@ public final class ListDomain<T> extends SizedDomain<List<T>, ListDomain<T>> {
     while (out.size() < max && d.flag(more())) {
       out.add(d.draw(element));
     }
+    d.sized(depth, Sizes.Kind.LIST, out.size());
     return out;
   }
 }

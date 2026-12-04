@@ -56,6 +56,30 @@ public final class Statistics {
   }
 
   /**
+   * The sizes table (decision 100), each line indented two spaces: each sized draw, or the values
+   * of a kind inside one, and the 50th, 90th and 99th percentiles of the sizes drawn.
+   *
+   * <pre>
+   *   sizes            p50   p90   p99
+   *   xs                 5    15    30
+   *   strings in xs      6    16    33
+   * </pre>
+   */
+  public static String sizes(Map<String, int[]> rows) {
+    int label =
+        Math.max("sizes".length(), rows.keySet().stream().mapToInt(String::length).max().orElse(0))
+            + 4;
+    var out = new StringBuilder();
+    out.append("  ").append(pad("sizes", label)).append("  p50   p90   p99");
+    rows.forEach(
+        (name, row) ->
+            out.append("\n  ")
+                .append(pad(name, label))
+                .append(Plain.format("%,5d %,5d %,5d", row[0], row[1], row[2])));
+    return out.toString();
+  }
+
+  /**
    * The header a passing table goes under: {@code moneyIsConserved passed 100 tries · 4 discarded}.
    */
   public static String passed(String name, int tries, int discarded) {

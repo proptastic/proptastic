@@ -38,6 +38,7 @@ public final class MapDomain<K, V> extends SizedDomain<Map<K, V>, MapDomain<K, V
 
   @Override
   Map<K, V> drawFrom(Source d) {
+    int depth = d.sizing();
     var out = new LinkedHashMap<K, V>();
     for (int drawn = 0; out.size() < min; drawn++) {
       if (drawn > 10 * min + Source.FILTER_ATTEMPTS) {
@@ -48,6 +49,7 @@ public final class MapDomain<K, V> extends SizedDomain<Map<K, V>, MapDomain<K, V
     while (out.size() < max && d.flag(more())) {
       entry(d, out);
     }
+    d.sized(depth, Sizes.Kind.MAP, out.size());
     return out;
   }
 

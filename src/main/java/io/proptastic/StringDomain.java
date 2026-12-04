@@ -272,6 +272,13 @@ public final class StringDomain extends Domain<String> {
 
   @Override
   String drawFrom(Source d) {
+    int depth = d.sizing();
+    var text = text(d);
+    d.sized(depth, Sizes.Kind.STRING, text.codePointCount(0, text.length()));
+    return text;
+  }
+
+  private String text(Source d) {
     var out = new StringBuilder();
     int length = 0;
     boolean blank = true;

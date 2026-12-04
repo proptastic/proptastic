@@ -126,6 +126,9 @@ final class Runner {
   /** The labels {@code classify} marks in the try that's running, if one is. */
   static final ThreadLocal<Map<String, Boolean>> LABELS = new ThreadLocal<>();
 
+  /** The sizes the try that's running draws, if it's one the run counts (decision 100). */
+  static final ThreadLocal<List<Sizes.Drawn>> SIZES = new ThreadLocal<>();
+
   /**
    * For the health checks, what the try that's running took to draw: the nanoseconds, then how many
    * values filters drew and how many they rejected.
@@ -180,6 +183,7 @@ final class Runner {
       int tried,
       int discarded,
       Map<String, Integer> counts,
+      Map<String, Sizes.Percentiles> sizes,
       boolean fromCorpus,
       @Nullable String savedUnder) {
     Found(
@@ -190,7 +194,7 @@ final class Runner {
         int discarded,
         Map<String, Integer> counts,
         boolean fromCorpus) {
-      this(attempt, seed, how, tried, discarded, counts, fromCorpus, null);
+      this(attempt, seed, how, tried, discarded, counts, Map.of(), fromCorpus, null);
     }
   }
 
@@ -406,6 +410,7 @@ final class Runner {
                 0,
                 0,
                 new LinkedHashMap<>(),
+                Map.of(),
                 false,
                 saved.get().tzdb()));
       }
@@ -451,7 +456,8 @@ final class Runner {
               caller.name(), ran, Settings.hex(seed));
       return Report.block(header, facts, List.of(Coverage.HINT), Report.width())
           + "\n\n"
-          + Statistics.table(tries.counts, Math.max(1, ran));
+          + Statistics.table(tries.counts, Math.max(1, ran))
+          + sizesTable(tries.sizes());
     }
 
     /** A random pass over draws with no more values than it tried: how to check them all. */
@@ -481,12 +487,26 @@ final class Runner {
                 tries.limit == 1 ? "try" : "tries",
                 Settings.said(settings.budget().orElseThrow())));
       }
-      if (!tries.counts.isEmpty() && Statistics.onRequest()) {
-        System.out.println(Statistics.passed(caller.name(), ran, tries.discarded));
-        System.out.println(Statistics.table(tries.counts, Math.max(1, ran)));
-      }
+      printStatistics(tries, ran);
       return new Passed(
           tries.drawn(), ran - tries.fromCorpus, passedEvent(tries, seed, ran), this, seed);
+    }
+
+    /**
+     * A pass's statistics, when asked for and there are any: the header, the classify table and the
+     * sizes table.
+     */
+    private void printStatistics(Tries tries, int ran) {
+      if ((tries.counts.isEmpty() && tries.sizes.isEmpty()) || !Statistics.onRequest()) {
+        return;
+      }
+      System.out.println(Statistics.passed(caller.name(), ran, tries.discarded));
+      if (!tries.counts.isEmpty()) {
+        System.out.println(Statistics.table(tries.counts, Math.max(1, ran)));
+      }
+      if (!tries.sizes.isEmpty()) {
+        System.out.println(Statistics.sizes(rows(tries.sizes())));
+      }
     }
 
     private Map<String, Object> passedEvent(Tries tries, long seed, int ran) {
@@ -500,6 +520,7 @@ final class Runner {
         event.put("budget", Settings.said(settings.budget().orElseThrow()));
       }
       event.put("statistics", tries.counts);
+      putSizes(event, tries.sizes());
       if (tries.targeting.started()) {
         event.put("targets", tries.targeting.scores());
       }
@@ -824,11 +845,7 @@ final class Runner {
       if (tzdb != null) {
         facts = withTzdb(facts, tzdb);
       }
-      var report = Report.block(header, facts, warnings(found, outcome), width);
-      if (!found.counts().isEmpty()) {
-        report += "\n\n" + Statistics.table(found.counts(), Math.max(1, found.tried()));
-      }
-      return report;
+      return Report.block(header, facts, warnings(found, outcome), width) + statistics(found);
     }
 
     /**
@@ -896,6 +913,7 @@ final class Runner {
       event.put("assertion", failure.getMessage());
       event.put("location", location(failure));
       event.put("statistics", found.counts());
+      putSizes(event, found.sizes());
       event.put("durationMs", (System.nanoTime() - started) / 1_000_000);
       event.put("rendered", report);
       return event;
@@ -928,6 +946,49 @@ final class Runner {
         }
       }
       return null;
+    }
+
+    /** A failure's statistics, under it: the classify table and the sizes, if it classified. */
+    private static String statistics(Found found) {
+      if (found.counts().isEmpty()) {
+        return "";
+      }
+      return "\n\n"
+          + Statistics.table(found.counts(), Math.max(1, found.tried()))
+          + sizesTable(found.sizes());
+    }
+
+    /** The sizes table under the classify one, a blank line between; none without sizes. */
+    private static String sizesTable(Map<String, Sizes.Percentiles> sizes) {
+      if (sizes.isEmpty()) {
+        return "";
+      }
+      return "\n\n" + Statistics.sizes(rows(sizes));
+    }
+
+    /** Each row's percentiles, as the table takes them. */
+    private static Map<String, int[]> rows(Map<String, Sizes.Percentiles> sizes) {
+      var rows = new LinkedHashMap<String, int[]>();
+      sizes.forEach(
+          (label, said) -> rows.put(label, new int[] {said.p50(), said.p90(), said.p99()}));
+      return rows;
+    }
+
+    /** The event's {@code sizes}, each row's percentiles, when any sized value was drawn. */
+    private static void putSizes(Map<String, Object> event, Map<String, Sizes.Percentiles> sizes) {
+      if (sizes.isEmpty()) {
+        return;
+      }
+      var out = new LinkedHashMap<String, Object>();
+      sizes.forEach(
+          (label, said) -> {
+            var row = new LinkedHashMap<String, Object>();
+            row.put("p50", said.p50());
+            row.put("p90", said.p90());
+            row.put("p99", said.p99());
+            out.put(label, row);
+          });
+      event.put("sizes", out);
     }
 
     /** Values as the test's own class names their types. */
@@ -1004,6 +1065,7 @@ final class Runner {
     private Object[] draw(Source source) {
       var values = new Object[spec.draws().size()];
       for (int i = 0; i < values.length; i++) {
+        source.drawing(i);
         values[i] = source.draw(spec.draws().get(i));
       }
       return values;
@@ -1071,6 +1133,13 @@ final class Runner {
     final Set<TypedChoices> replayed = new HashSet<>();
     final Map<String, Integer> discards = new LinkedHashMap<>();
     final Map<String, Integer> counts = new LinkedHashMap<>();
+
+    /** The sizes the counted tries drew (decision 100). */
+    final Sizes sizes = new Sizes();
+
+    /** The sizes this try draws, added once it ran. */
+    private List<Sizes.Drawn> drawnSizes = Sizes.forATry();
+
     final Map<String, Double> required = new LinkedHashMap<>();
     final long[] drawing = new long[3];
     final Health health;
@@ -1152,7 +1221,13 @@ final class Runner {
     private void ran(Attempt attempt, Map<String, Boolean> labels, Map<String, Double> scores) {
       targeted += by.equals("targeted") ? 1 : 0;
       labels.forEach((label, held) -> counts.merge(label, held ? 1 : 0, Integer::sum));
+      sizes.add(drawnSizes);
       targeting.scored(scores, attempt.drawn());
+    }
+
+    /** The sizes the counted tries drew, each row by its draw's name. */
+    Map<String, Sizes.Percentiles> sizes() {
+      return sizes.rows(run::drawName);
     }
 
     /**
@@ -1207,6 +1282,8 @@ final class Runner {
     /** The next try: a corpus entry while there are any, then a random input. */
     private Attempt next(Map<String, Boolean> labels, Map<String, Double> scores) {
       LABELS.set(labels);
+      drawnSizes = Sizes.forATry();
+      SIZES.set(drawnSizes);
       TARGETS.set(scores);
       REQUIRED.set(required);
       java.util.Arrays.fill(drawing, 0);
@@ -1215,6 +1292,7 @@ final class Runner {
         return sourced();
       } finally {
         LABELS.remove();
+        SIZES.remove();
         TARGETS.remove();
         REQUIRED.remove();
         DRAWING.remove();
@@ -1260,7 +1338,10 @@ final class Runner {
     private void failed(Store store, Optional<Corpus> corpus, Attempt attempt, long seed) {
       var how = Plain.format("failed after %,d %s", tried, tried == 1 ? "try" : "tries");
       run.log("failed", tried, by, this);
-      run.fail(store, corpus, new Found(attempt, seed, how, tried, discarded, counts, entry()));
+      run.fail(
+          store,
+          corpus,
+          new Found(attempt, seed, how, tried, discarded, counts, sizes(), entry(), null));
     }
   }
 
