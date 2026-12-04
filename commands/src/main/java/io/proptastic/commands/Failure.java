@@ -77,6 +77,70 @@ public final class Failure extends RuntimeException {
     return String.valueOf(getMessage());
   }
 
+  /** What a person reads on stderr: {@code proptastic: } and the words, a line break after. */
+  public String rendered() {
+    return "proptastic: " + said() + "\n";
+  }
+
+  /**
+   * The {@code run-failed} event, the last line under {@code --format=agent} or {@code jsonl}, as
+   * the CLI writes it: each command the words end in, with whether it runs as it is.
+   */
+  public String event() {
+    return JsonOut.write(
+        JsonOut.object(
+            "schema",
+            io.proptastic.core.Events.SCHEMA,
+            "reason",
+            "run-failed",
+            "code",
+            code.spelled(),
+            "message",
+            said().split("\n", 2)[0],
+            "help",
+            help(),
+            "exitCode",
+            code.exit(),
+            "rendered",
+            rendered(),
+            "edition",
+            "java"));
+  }
+
+  /** Each command the words end in, with whether it runs as it is. */
+  private java.util.List<Object> help() {
+    var help = new java.util.ArrayList<Object>();
+    for (var line : said().split("\n", -1)) {
+      if (!line.startsWith("   ") && COMMANDS.matcher(line).lookingAt()) {
+        var command = line.substring(2);
+        help.add(JsonOut.object("command", command, "applicability", applicability(command)));
+      }
+    }
+    return help;
+  }
+
+  /** The tools a command the words end in starts with. */
+  private static final java.util.regex.Pattern COMMANDS =
+      java.util.regex.Pattern.compile("  (proptastic |\\./gradlew |gradle |\\./mvnw |mvn )");
+
+  /** {@code exact}, {@code placeholders} when it has some, or {@code maybe} when it's a guess. */
+  private String applicability(String command) {
+    if (command.contains("<") || command.contains("…")) {
+      return "placeholders";
+    }
+    var lead = "There's one called ";
+    int at = said().indexOf(lead);
+    if (at >= 0) {
+      var name = said().substring(at + lead.length()).split("[., \n]", 2)[0];
+      for (var word : command.split(" ", -1)) {
+        if (word.equals(name) || word.startsWith(name + "=") || word.endsWith("=" + name)) {
+          return "maybe";
+        }
+      }
+    }
+    return "exact";
+  }
+
   /** A file that's there and can't be read as what it should be, as every command says it. */
   static Failure unreadable(Object file, String problem) {
     return Code.DISK.with("couldn't read " + file + ": " + problem);
