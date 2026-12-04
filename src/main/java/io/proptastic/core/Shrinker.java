@@ -32,7 +32,10 @@ import java.util.function.LongPredicate;
  *       choices after it (decision 87), where lowering one choice alone can't borrow from the one
  *       before, so {@code [1, 0]} reaches {@code [0, 2]};
  *   <li>once even those are stuck, draw each edge by its domain's plain path, the same values: an
- *       edge shrinks among its kind first, then leaves it for any smaller value that fails.
+ *       edge shrinks among its kind first, then leaves it for any smaller value that fails;
+ *   <li>and last, draw each plain value that is an edge as that edge, and shrink again from there,
+ *       keeping what that finds if it's simpler: a leap day drawn plainly shrinks among the leap
+ *       days, as one drawn as an edge does.
  * </ol>
  *
  * Choices under different bounds come from different draws (a list's flag and its element), so the
@@ -58,6 +61,9 @@ public final class Shrinker {
 
   /** The best so far, with the plain choices of any edge it drew. */
   private TypedChoices current;
+
+  /** Whether this shrinks from another's edges, so it doesn't do so again. */
+  private boolean nested;
 
   private int runs;
   private int steps;
@@ -100,7 +106,39 @@ public final class Shrinker {
       if (!progress) {
         progress = plainer();
       }
+      if (!progress) {
+        progress = amongEdges();
+      }
     }
+  }
+
+  /**
+   * The best's plain values that are edges each drawn as that edge, shrunk again from there with
+   * what's left of the budget, and taken if what that finds is simpler: so a value only an edge
+   * gives shrinks among the edges whether it was found plainly or as an edge (decision 80).
+   */
+  private boolean amongEdges() {
+    var asEdges = current.asEdges();
+    if (asEdges == null || nested || runs >= budget) {
+      return false;
+    }
+    runs++;
+    var start = test.failing(asEdges);
+    if (start.isEmpty()) {
+      return false;
+    }
+    var inner = new Shrinker(test, start.get(), budget - runs);
+    inner.nested = true;
+    inner.run();
+    runs += inner.runs;
+    if (!simpler(inner.current, current)) {
+      return false;
+    }
+    current = inner.current;
+    best = current.values();
+    bounds = current.bounds();
+    steps += inner.steps + 1;
+    return true;
   }
 
   /**

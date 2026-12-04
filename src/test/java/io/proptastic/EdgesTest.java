@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.proptastic.core.Choices;
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Settings;
+import io.proptastic.core.Shrinker;
+import io.proptastic.core.TypedChoices;
 import io.proptastic.serials.Serial;
 import java.time.DayOfWeek;
 import java.time.Duration;
@@ -169,5 +171,28 @@ class EdgesTest {
       }
     }
     return edges;
+  }
+
+  /** A leap day drawn plainly, not as an edge, shrinks among the leap days too. */
+  @Test
+  void aLeapDayDrawnPlainlyShrinksAmongTheEdges() {
+    Predicate<LocalDate> leapDay = day -> day.getMonthValue() == 2 && day.getDayOfMonth() == 29;
+    assertThat(shrunkFrom(dates(), LocalDate.of(2088, 2, 29), leapDay))
+        .isEqualTo(LocalDate.of(2000, 2, 29));
+  }
+
+  /** What a failure on {@code fails} shrinks to from {@code found}, drawn by the plain path. */
+  private static <T> T shrunkFrom(Domain<T> domain, T found, Predicate<T> fails) {
+    var start = Choices.replay(TypedChoices.untyped(domain.plainChoices(found)));
+    assertThat(domain.drawFrom(new Source(start))).isEqualTo(found);
+    Shrinker.Test failing =
+        candidate -> {
+          var choices = Choices.replay(candidate);
+          return fails.test(domain.drawFrom(new Source(choices)))
+              ? Optional.of(choices.drawn())
+              : Optional.empty();
+        };
+    var shrunk = Shrinker.shrink(start.drawn(), failing, 10_000).choices();
+    return domain.drawFrom(new Source(Choices.replay(shrunk)));
   }
 }

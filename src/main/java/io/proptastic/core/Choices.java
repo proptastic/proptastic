@@ -26,10 +26,13 @@ public abstract class Choices {
   private int size;
 
   /** The spans an edge was drawn in that its domain's plain path draws too, in order, apart. */
-  private final List<Plain> plainly = new ArrayList<>();
+  private final List<Span> plainly = new ArrayList<>();
 
-  /** The choices from {@code from} to {@code to} drew what {@code plain} draws with no edge. */
-  private record Plain(int from, int to, TypedChoices plain) {}
+  /** The spans a plain path drew one of its domain's edges in, in order, apart. */
+  private final List<Span> asEdges = new ArrayList<>();
+
+  /** The choices from {@code from} to {@code to} drew what {@code other} draws another way. */
+  private record Span(int from, int to, TypedChoices other) {}
 
   /** The input can't be drawn from what's left: a byte buffer ran out. The try is discarded. */
   public static final class Overrun extends RuntimeException {
@@ -163,29 +166,47 @@ public abstract class Choices {
    */
   public final void plainly(int from, TypedChoices plain) {
     plainly.removeIf(inner -> inner.from() >= from);
-    plainly.add(new Plain(from, size, plain));
+    plainly.add(new Span(from, size, plain));
+  }
+
+  /**
+   * Says that the choices drawn from {@code from} on drew, by the domain's plain path, a value that
+   * is one of its edges, and that {@code edge} draws it as that edge: so a shrinker can go on from
+   * there among the edges, as it would had the edge been found (decision 80).
+   */
+  public final void asEdge(int from, TypedChoices edge) {
+    asEdges.removeIf(inner -> inner.from() >= from);
+    asEdges.add(new Span(from, size, edge));
   }
 
   /**
    * The choices drawn so far, in order, each with the bound it was drawn under, and the choices
-   * that draw the same values with no edge.
+   * that draw the same values with no edge, and with each edge a plain path drew as that edge.
    */
   public final TypedChoices drawn() {
     var all = TypedChoices.of(Arrays.copyOf(drawn, size), Arrays.copyOf(bounds, size));
-    if (plainly.isEmpty()) {
+    if (plainly.isEmpty() && asEdges.isEmpty()) {
       return all;
+    }
+    return all.withForms(replaced(plainly), replaced(asEdges));
+  }
+
+  /** The choices drawn, each of {@code spans} drawn its other way; null if there are none. */
+  private @Nullable TypedChoices replaced(List<Span> spans) {
+    if (spans.isEmpty()) {
+      return null;
     }
     var values = new long[0];
     var types = new long[0];
     int at = 0;
-    for (var span : plainly) {
-      values = joined(values, Arrays.copyOfRange(drawn, at, span.from()), span.plain().values());
-      types = joined(types, Arrays.copyOfRange(bounds, at, span.from()), span.plain().bounds());
+    for (var span : spans) {
+      values = joined(values, Arrays.copyOfRange(drawn, at, span.from()), span.other().values());
+      types = joined(types, Arrays.copyOfRange(bounds, at, span.from()), span.other().bounds());
       at = span.to();
     }
     values = joined(values, Arrays.copyOfRange(drawn, at, size), new long[0]);
     types = joined(types, Arrays.copyOfRange(bounds, at, size), new long[0]);
-    return all.withPlain(TypedChoices.of(values, types));
+    return TypedChoices.of(values, types);
   }
 
   private static long[] joined(long[] first, long[] second, long[] third) {

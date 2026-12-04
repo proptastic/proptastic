@@ -18,8 +18,16 @@ public final class Source {
   /** Whether a value drawn so far is in a region zone, whose rules come from the tz database. */
   private boolean regionZones;
 
+  /** Whether this draws only to check another way of drawing a value, which says nothing more. */
+  private final boolean checking;
+
   Source(Choices choices) {
+    this(choices, false);
+  }
+
+  private Source(Choices choices, boolean checking) {
     this.choices = choices;
+    this.checking = checking;
   }
 
   /** Marks that a value was drawn in a region zone, so a failure names the tzdb version. */
@@ -96,19 +104,44 @@ public final class Source {
    * none, say nothing.
    */
   <T> void plainly(int mark, Domain<T> domain, T value, long @Nullable [] plain) {
-    if (plain == null) {
+    if (checking) {
       return;
     }
-    var replay = Choices.replay(TypedChoices.untyped(plain));
+    var drawing = drawing(domain, value, plain);
+    if (drawing != null) {
+      choices.plainly(mark, drawing.plain());
+    }
+  }
+
+  /**
+   * Says that {@code value}, which {@code domain}'s plain path drew from {@code mark} on, is one of
+   * its edges, which {@code edge} draws: so shrinking can go on among the edges (decision 80).
+   * Checked by drawing it, as {@link #plainly} is.
+   */
+  <T> void asEdge(int mark, Domain<T> domain, T value, long @Nullable [] edge) {
+    if (checking) {
+      return;
+    }
+    var drawing = drawing(domain, value, edge);
+    if (drawing != null) {
+      choices.asEdge(mark, drawing);
+    }
+  }
+
+  /** The choices {@code domain} draws {@code value} from, typed, if {@code from} draws it. */
+  private static <T> @Nullable TypedChoices drawing(
+      Domain<T> domain, T value, long @Nullable [] from) {
+    if (from == null) {
+      return null;
+    }
+    var replay = Choices.replay(TypedChoices.untyped(from));
     T drawn;
     try {
-      drawn = domain.drawFrom(new Source(replay));
+      drawn = domain.drawFrom(new Source(replay, true));
     } catch (RuntimeException e) {
-      return;
+      return null;
     }
-    if (Objects.deepEquals(drawn, value)) {
-      choices.plainly(mark, replay.drawn().plain());
-    }
+    return Objects.deepEquals(drawn, value) ? replay.drawn() : null;
   }
 
   /** Thrown to discard a try: an assumption or a filter rejected its input. */

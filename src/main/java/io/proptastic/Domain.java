@@ -96,35 +96,11 @@ public abstract class Domain<T> {
 
   /** This domain, with {@code values} drawn often as well: see {@link #edges(Object[])}. */
   public final Domain<T> edges(Collection<? extends T> values) {
-    var listed = Proptastic.elements(values);
-    var shape = Proptastic.oneOf(Proptastic.weighted(EDGES_ONE_IN - 1, this), listed).shape();
-    var base = this;
-    return new Domain<>() {
-      @Override
-      T drawFrom(Source source) {
-        // As oneOf(weighted(7, this), elements(values)) draws: a part, then its value.
-        int mark = source.mark();
-        if (source.even(EDGES_ONE_IN - 1L) < EDGES_ONE_IN - 1L) {
-          return base.drawFrom(source);
-        }
-        return edge(source, mark, listed.drawFrom(source));
-      }
-
-      @Override
-      String shape() {
-        return shape;
-      }
-
-      @Override
-      long @Nullable [] plainChoices(T value) {
-        var plain = base.plainChoices(value);
-        return plain == null ? null : then(new long[] {0}, plain);
-      }
-    };
+    return new EdgesOfYourOwn<>(this, Proptastic.elements(values));
   }
 
   /** How often a domain's own edge values are drawn: one try in this many. */
-  private static final int EDGES_ONE_IN = 8;
+  static final int EDGES_ONE_IN = 8;
 
   /** Each value passed through {@code f}. */
   public final <R> Domain<R> map(Function<? super T, ? extends R> f) {

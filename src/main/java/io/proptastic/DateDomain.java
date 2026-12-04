@@ -10,7 +10,9 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -55,8 +57,16 @@ public final class DateDomain extends Domain<LocalDate> {
   /** Days a refinement leaves out, with how its shape shows it. */
   private record Leave(String shape, Predicate<LocalDate> out) {}
 
-  /** What a draw needs, worked out once: the allowed days and their edge classes. */
-  private record Drawing(AllowedDays days, List<LocalDate[]> edges, Whole offsets, long anchor) {}
+  /**
+   * What a draw needs, worked out once: the allowed days, their edge classes, and each edge's
+   * choices, its class's then its own, the first class it's in.
+   */
+  private record Drawing(
+      AllowedDays days,
+      List<LocalDate[]> edges,
+      Map<LocalDate, long[]> asEdges,
+      Whole offsets,
+      long anchor) {}
 
   /**
    * Dates from {@code low} to {@code high}, either the window's end where it isn't said, or, when
@@ -235,7 +245,9 @@ public final class DateDomain extends Domain<LocalDate> {
       var members = drawn.edges().get((int) source.even(drawn.edges().size() - 1L));
       return edge(source, mark, members[(int) source.even(members.length - 1L)]);
     }
-    return drawn.days().at(drawn.anchor() + drawn.offsets().evenly(source));
+    var day = drawn.days().at(drawn.anchor() + drawn.offsets().evenly(source));
+    source.asEdge(mark, this, day, drawn.asEdges().get(day));
+    return day;
   }
 
   /** No edge, then the day's place among the allowed days, from the anchor's. */
@@ -280,6 +292,14 @@ public final class DateDomain extends Domain<LocalDate> {
     }
     long anchor = days.nearest(ANCHOR);
     var offsets = new Whole(-anchor, days.count() - 1 - anchor);
-    return new Drawing(days, CalendarEdges.of(days, ANCHOR), offsets, anchor);
+    var edges = CalendarEdges.of(days, ANCHOR);
+    var asEdges = new HashMap<LocalDate, long[]>();
+    for (int kind = 0; kind < edges.size(); kind++) {
+      var members = edges.get(kind);
+      for (int member = 0; member < members.length; member++) {
+        asEdges.putIfAbsent(members[member], new long[] {1, kind, member});
+      }
+    }
+    return new Drawing(days, edges, Map.copyOf(asEdges), offsets, anchor);
   }
 }
