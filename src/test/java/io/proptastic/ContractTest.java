@@ -298,7 +298,7 @@ class ContractTest {
   }
 
   /**
-   * Java's identifier countries are the contract's, and each golden one its check (decision 97).
+   * Java's identifier countries are the contract's, and each golden one its check (decision 98).
    */
   @Test
   void theGoldenIdentifiersAreJavas() {
@@ -640,6 +640,20 @@ class ContractTest {
     assertThat(paths.get("counterexamples")).startsWith(dir.relativize(failure.getParent()) + "/");
     assertThat(paths.get("corpus"))
         .startsWith(io.proptastic.core.Setting.CORPUS.byDefault().replace("`", "") + "/");
+  }
+
+  /** The {@code .gitignore} a new {@code .proptastic/} gets is the contract's, byte for byte. */
+  @Test
+  void theFoldersGitignoreIsTheContracts() {
+    for (var store : CONTRACT.get("stores").values()) {
+      if (text(store.get("store")).equals("gitignore")) {
+        assertThat(text(store.get("path")))
+            .isEqualTo(io.proptastic.core.ProjectFolder.NAME + "/.gitignore");
+        assertThat(text(store.get("text"))).isEqualTo(io.proptastic.core.ProjectFolder.GITIGNORE);
+        return;
+      }
+    }
+    throw new AssertionError("the contract has no gitignore store");
   }
 
   /**

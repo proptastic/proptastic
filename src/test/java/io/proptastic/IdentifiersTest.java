@@ -14,7 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * The identifiers module: each value passes its check, and a mistyped one fails it (decision 97).
+ * The identifiers module: each value passes its check, and a mistyped one fails it (decision 98).
  */
 class IdentifiersTest {
   @BeforeEach

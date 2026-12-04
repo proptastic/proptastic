@@ -1,6 +1,7 @@
 package io.proptastic.fuzz;
 
 import io.proptastic.core.FileName;
+import io.proptastic.core.ProjectFolder;
 import io.proptastic.core.TypedChoices;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -72,7 +73,7 @@ final class Kept {
   void write(String property, List<TypedChoices> kept) {
     var dir = dir(property);
     try {
-      Files.createDirectories(dir);
+      ProjectFolder.createDirectories(dir);
       for (var choices : kept) {
         var text = choices.text();
         var file = dir.resolve(hash(text) + ".txt");
