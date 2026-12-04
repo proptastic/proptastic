@@ -29,6 +29,10 @@ final class Fuzz {
   private final Features features = new Features();
   private final Dictionary dictionary = new Dictionary();
   private final List<TypedChoices> kept = new ArrayList<>();
+
+  /** How many features each kept input was the first to reach, in the order they were kept. */
+  private final List<Integer> reached = new ArrayList<>();
+
   private long tries;
   private long valid;
 
@@ -91,8 +95,10 @@ final class Fuzz {
       return tried;
     }
     valid += tried.discarded() ? 0 : 1;
+    int before = features.count();
     if (features.add(Probes.live())) {
       kept.add(tried.drawn());
+      reached.add(features.count() - before);
     }
     return null;
   }
@@ -100,6 +106,11 @@ final class Fuzz {
   /** The inputs kept, in the order they were. */
   java.util.List<TypedChoices> kept() {
     return java.util.List.copyOf(kept);
+  }
+
+  /** How many features each of {@link #kept} was the first to reach, in the same order. */
+  java.util.List<Integer> reached() {
+    return java.util.List.copyOf(reached);
   }
 
   Fuzzing.Progress progress() {

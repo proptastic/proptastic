@@ -122,6 +122,17 @@ class SettingTest {
   }
 
   @Test
+  void fuzzKeep() {
+    assertThat(Settings.fuzzKeep(Map.of())).isEqualTo(1_000);
+    assertThat(Settings.fuzzKeep(Map.of("PROPTASTIC_FUZZ_KEEP", "50"))).isEqualTo(50);
+    assertThat(Settings.fuzzKeep(Map.of("PROPTASTIC_FUZZ_KEEP", "0"))).isZero();
+    assertThatThrownBy(() -> Settings.fuzzKeep(Map.of("PROPTASTIC_FUZZ_KEEP", "-1")))
+        .hasMessage(
+            "proptastic: PROPTASTIC_FUZZ_KEEP is -1, and takes a whole number: the most inputs a"
+                + " search keeps for a property, or 0 for none");
+  }
+
+  @Test
   void redrawsAreAWholeNumber() {
     for (var said : new String[] {"-1", "many", "2.5"}) {
       assertThatThrownBy(() -> Settings.redraws(Map.of("PROPTASTIC_REDRAWS", said)))

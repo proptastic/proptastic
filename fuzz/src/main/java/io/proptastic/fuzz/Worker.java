@@ -1,6 +1,7 @@
 package io.proptastic.fuzz;
 
 import io.proptastic.Fuzzing;
+import io.proptastic.core.Settings;
 import java.io.BufferedReader;
 import java.io.FileDescriptor;
 import java.io.FileOutputStream;
@@ -48,7 +49,7 @@ public final class Worker {
 
   private Worker(Protocol protocol) {
     this.protocol = protocol;
-    this.search = new Search(protocol, new Kept(Kept.BY_DEFAULT));
+    this.search = new Search(protocol, new Kept(Kept.BY_DEFAULT, Settings.fuzzKeep()));
   }
 
   public static void main(String[] arguments) throws IOException, InterruptedException {
