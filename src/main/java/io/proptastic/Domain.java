@@ -109,6 +109,22 @@ public abstract class Domain<T> {
   }
 
   /**
+   * This domain, its values written as Java source as {@code form} says, for a type proptastic
+   * can't write itself: {@code money().writtenAs(amount -> "Money.parse(\"" + amount + "\")")}, so
+   * a failure's pin line reads {@code .example(Money.parse("USD 0.01"))} rather than pinning the
+   * seed. The text goes into the pin line as it is, so make it compile where the test is. A value
+   * keeps its form wherever it ends up, in a list, a record or a value {@link #map} returns
+   * unchanged; a value {@code map} makes anew has none, unless that domain says how to write it
+   * too. It draws as this domain does, so no seed or corpus entry changes, and {@code form} is
+   * called only when a pin line is written. A {@code form} that throws leaves the value with no
+   * source form (decision 95).
+   */
+  public final Domain<T> writtenAs(Function<? super T, String> form) {
+    Objects.requireNonNull(form);
+    return new WrittenAs<>(this, form);
+  }
+
+  /**
    * Only the values that pass {@code keep}. A try that can't find one within 100 draws is
    * discarded, as an assumption would discard it.
    */

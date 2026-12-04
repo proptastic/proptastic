@@ -2,7 +2,9 @@ package io.proptastic;
 
 import io.proptastic.core.Choices;
 import io.proptastic.core.TypedChoices;
+import java.util.IdentityHashMap;
 import java.util.Objects;
+import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -21,6 +23,13 @@ public final class Source {
   /** Whether this draws only to check another way of drawing a value, which says nothing more. */
   private final boolean checking;
 
+  /**
+   * How to write each value a domain with {@code .writtenAs(…)} drew, by the value itself, not its
+   * {@code equals}: so a value keeps its source form wherever it ends up, in a list or a record,
+   * and an equal value drawn elsewhere isn't taken for it (decision 95).
+   */
+  private final IdentityHashMap<Object, Supplier<String>> written = new IdentityHashMap<>();
+
   Source(Choices choices) {
     this(choices, false);
   }
@@ -38,6 +47,18 @@ public final class Source {
   /** Whether any value drawn from this source was in a region zone (decision 91). */
   boolean drewRegionZones() {
     return regionZones;
+  }
+
+  /** Says that {@code value} is written as source as {@code form} says, when a pin line asks. */
+  void written(Object value, Supplier<String> form) {
+    if (!checking) {
+      written.put(value, form);
+    }
+  }
+
+  /** The source forms of the values drawn so far, by the value itself, for {@code Show}. */
+  IdentityHashMap<Object, Supplier<String>> written() {
+    return written;
   }
 
   /** A value from {@code domain}. */
