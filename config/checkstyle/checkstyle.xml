@@ -21,7 +21,22 @@
     <property name="files" value="[/\\]io[/\\]proptastic[/\\](Proptastic|Property[0-9]+|Steps)\.java$"/>
     <property name="checks" value="ParameterNumber"/>
   </module>
+  <!-- Tests and the docs' examples print nothing a user reads, so they may format as they like. -->
+  <module name="SuppressionSingleFilter">
+    <property name="files" value="[/\\]src[/\\](test|docs)[/\\]"/>
+    <property name="id" value="localeFreeFormat"/>
+  </module>
   <module name="TreeWalker">
+    <!-- Output reads the same on every machine (decision 72): String.format and formatted use
+         the JVM's default locale, so a German machine writes 1.234 for 1,234 and 2,5 for 2.5.
+         Every format goes through Plain.format, which formats in English, even one with no
+         number in it today, so a number added later can't bring the machine's locale back. -->
+    <module name="RegexpSinglelineJava">
+      <property name="id" value="localeFreeFormat"/>
+      <property name="format" value="\.formatted\(|\.printf\(|String\.format\((?!Locale\.ROOT, format, args\))"/>
+      <property name="ignoreComments" value="true"/>
+      <property name="message" value="Format with Plain.format(…): output is the same in every locale (decision 72)."/>
+    </module>
     <!-- A method reads in one screen: 25 lines of code, comments and blank lines not counted. -->
     <module name="MethodLength">
       <property name="max" value="25"/>

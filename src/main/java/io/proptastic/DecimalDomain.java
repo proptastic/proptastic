@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import io.proptastic.core.Plain;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.math.RoundingMode;
@@ -50,7 +51,7 @@ public final class DecimalDomain extends Domain<BigDecimal> {
     }
     if (first < 0) {
       throw new IllegalArgumentException(
-          "proptastic: %s has no values with at most %d places".formatted(said, places));
+          Plain.format("proptastic: %s has no values with at most %d places", said, places));
     }
     this.fewest = first;
   }
@@ -71,10 +72,12 @@ public final class DecimalDomain extends Domain<BigDecimal> {
     }
     if (least.compareTo(LONG_MIN) < 0 || most.compareTo(LONG_MAX) > 0) {
       throw new IllegalArgumentException(
-          ("proptastic: %s needs an unscaled value past 64 bits at %d places, the most one choice"
+          Plain.format(
+              ("proptastic: %s needs an unscaled value past 64 bits at %d places, the most one choice"
                   + " holds: bound it within ±9,223,372,036,854,775,807 at that scale, or draw"
-                  + " fewer places")
-              .formatted(said, scale));
+                  + " fewer places"),
+              said,
+              scale));
     }
     return new long[] {least.longValueExact(), most.longValueExact()};
   }

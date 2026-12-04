@@ -2,6 +2,7 @@ package io.proptastic;
 
 import io.proptastic.core.Json;
 import io.proptastic.core.NotAllowed;
+import io.proptastic.core.Plain;
 import io.proptastic.core.Show;
 import io.proptastic.core.Step;
 import io.proptastic.core.TlaValue;
@@ -77,19 +78,20 @@ public final class Spec<S> {
       lines = Files.readAllLines(graph);
     } catch (IOException e) {
       throw new UncheckedIOException(
-          "couldn't read spec %s's graph %s: run TLC with -dump dot,actionlabels"
-              .formatted(name, graph),
+          Plain.format(
+              "couldn't read spec %s's graph %s: run TLC with -dump dot,actionlabels", name, graph),
           e);
     }
     var spec = new Spec<>(name, graph, projection, within);
     lines.forEach(spec::line);
     if (spec.states.values().stream().anyMatch(state -> !state.containsKey("last"))) {
       throw new IllegalArgumentException(
-          ("spec %s's graph has no `last` history variable, which says which step each edge"
+          Plain.format(
+              ("spec %s's graph has no `last` history variable, which says which step each edge"
                   + " is: dump it from the module io.proptastic.tla.Followed writes, which adds"
                   + " it, or a step the code silently drops would pass, as every spec allows a"
-                  + " step that changes nothing")
-              .formatted(name));
+                  + " step that changes nothing"),
+              name));
     }
     spec.raw.forEach(spec::edge);
     return spec;
@@ -169,7 +171,7 @@ public final class Spec<S> {
     for (var action : unreachable.keySet()) {
       if (!actions.contains(action)) {
         throw new IllegalArgumentException(
-            "spec %s has no action %s: it has %s".formatted(name, action, actions));
+            Plain.format("spec %s has no action %s: it has %s", name, action, actions));
       }
     }
     return new Following(Map.copyOf(unreachable));
@@ -197,8 +199,9 @@ public final class Spec<S> {
       at = matching(initial, state, null);
       if (!out && at.isEmpty()) {
         throw new IllegalStateException(
-            "the state steps start from, %s, isn't one of spec %s's initial states"
-                .formatted(Show.of(projected(state)), name));
+            Plain.format(
+                "the state steps start from, %s, isn't one of spec %s's initial states",
+                Show.of(projected(state)), name));
       }
     }
 
@@ -232,8 +235,8 @@ public final class Spec<S> {
         S state, List<Step> steps, Set<String> allowed, List<@Nullable Object> last) {
       var reached = projected(state);
       var detail =
-          "  allowed %s\n  did     %s"
-                  .formatted(said(allowed, reached.keySet()), variables(reached))
+          Plain.format(
+                  "  allowed %s\n  did     %s", said(allowed, reached.keySet()), variables(reached))
               + differs(allowed, reached);
       return new NotAllowed(
           name,
@@ -313,7 +316,7 @@ public final class Spec<S> {
       for (var action : actions) {
         boolean came = taken.containsKey(action);
         if (unreachable.containsKey(action) && came) {
-          var what = "spec %s's action %s".formatted(name, action);
+          var what = Plain.format("spec %s's action %s", name, action);
           throw new AssertionError(
               io.proptastic.Following.cameUpAnyway(
                   what,
@@ -322,13 +325,23 @@ public final class Spec<S> {
                   again));
         }
         if (!came && !unreachable.containsKey(action)) {
-          throw new AssertionError(
-              ("spec %s's action %s never came up in %,d runs%s, so following it said nothing of"
-                      + " that step: widen the steps, or say why it can't with"
-                      + " .unreachable(\"%s\", \"…\")%s")
-                  .formatted(name, action, runs, again.seed(), action, again.rerun()));
+          throw new AssertionError(neverCameUp(action, again));
         }
       }
+    }
+
+    /** What an action that never came up fails with. */
+    private String neverCameUp(String action, Runner.Again again) {
+      return Plain.format(
+          ("spec %s's action %s never came up in %,d runs%s, so following it said nothing of"
+              + " that step: widen the steps, or say why it can't with"
+              + " .unreachable(\"%s\", \"…\")%s"),
+          name,
+          action,
+          runs,
+          again.seed(),
+          action,
+          again.rerun());
     }
 
     /** The spec as a pass's event names it: a model of the kind {@code TLA+}, which proves none. */
@@ -360,11 +373,12 @@ public final class Spec<S> {
                   action ->
                       unreachable.containsKey(action)
                           ? action + " unreachable (" + unreachable.get(action) + ")"
-                          : action + " " + "%,d".formatted(taken.getOrDefault(action, 0)))
+                          : action + " " + Plain.format("%,d", taken.getOrDefault(action, 0)))
               .collect(Collectors.joining(" · "));
       var claim =
-          "followed %s on %,d runs (TLC: %,d states, %,d of %,d edges reached) · actions %s · left the model %d%%"
-                  .formatted(named(), runs, states.size(), reached.size(), edges, counted, share)
+          Plain.format(
+                  "followed %s on %,d runs (TLC: %,d states, %,d of %,d edges reached) · actions %s · left the model %d%%",
+                  named(), runs, states.size(), reached.size(), edges, counted, share)
               + HowSure.told(passed, HowSure.Unit.RUNS);
       return share > 50
           ? claim

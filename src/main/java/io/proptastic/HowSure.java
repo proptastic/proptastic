@@ -1,6 +1,7 @@
 package io.proptastic;
 
 import io.proptastic.core.Guides;
+import io.proptastic.core.Plain;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
@@ -49,7 +50,7 @@ final class HowSure {
     }
 
     String counted(int passed) {
-      return "%,d %s".formatted(passed, passed == 1 ? one : many);
+      return Plain.format("%,d %s", passed, passed == 1 ? one : many);
     }
   }
 
@@ -62,8 +63,9 @@ final class HowSure {
       return Optional.empty();
     }
     return Optional.of(
-        "  how sure: 0 of %s failed, so under %s%% of %s drawn this way fail it (%d%% confidence)"
-            .formatted(unit.counted(passed), percent(bound(passed)), unit.drawn, confidence()));
+        Plain.format(
+            "  how sure: 0 of %s failed, so under %s%% of %s drawn this way fail it (%d%% confidence)",
+            unit.counted(passed), percent(bound(passed)), unit.drawn, confidence()));
   }
 
   /**
@@ -115,9 +117,11 @@ final class HowSure {
         };
     return fact(
         "the " + unit.many,
-        ("%,d, drawn at random,%s and none failed. Examples and corpus entries were chosen, not"
-                + " drawn, so they aren't counted.")
-            .formatted(passed, each));
+        Plain.format(
+            ("%,d, drawn at random,%s and none failed. Examples and corpus entries were chosen, not"
+                + " drawn, so they aren't counted."),
+            passed,
+            each));
   }
 
   /** The bound, worked out: the exact share, and the rule of three it's close to. */
@@ -125,23 +129,23 @@ final class HowSure {
     var exact = exact(bound(passed));
     var all = passed == 1 ? "the one " + unit.one : "all " + unit.counted(passed);
     // A non-breaking space keeps the formula on one line.
-    var formula = "1\u00a0-\u00a00.05^(1/%d)".formatted(passed);
+    var formula = Plain.format("1\u00a0-\u00a00.05^(1/%d)", passed);
     var rule =
-        passed < RULE_OF_THREE_FROM ? "" : ", about 3/%d: the rule of three".formatted(passed);
+        passed < RULE_OF_THREE_FROM ? "" : Plain.format(", about 3/%d: the rule of three", passed);
     return fact(
         "the bound",
-        ("if %s%% of %s drawn this way failed, %s would pass only 5%% of the time, and less"
+        Plain.format(
+            ("if %s%% of %s drawn this way failed, %s would pass only 5%% of the time, and less"
                 + " often if more failed. So, at %d%% confidence, under %s%% fail, shown rounded"
-                + " up as %s%%. That's %s%s.")
-            .formatted(
-                exact,
-                unit.drawn,
-                all,
-                confidence(),
-                exact,
-                percent(bound(passed)),
-                formula,
-                rule));
+                + " up as %s%%. That's %s%s."),
+            exact,
+            unit.drawn,
+            all,
+            confidence(),
+            exact,
+            percent(bound(passed)),
+            formula,
+            rule));
   }
 
   /** What "drawn this way" covers, and the edge cases it may not. */

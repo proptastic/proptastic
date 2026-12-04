@@ -9,6 +9,7 @@ import io.proptastic.core.Events;
 import io.proptastic.core.Host;
 import io.proptastic.core.Manifest;
 import io.proptastic.core.Names;
+import io.proptastic.core.Plain;
 import io.proptastic.core.Played;
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Report;
@@ -227,9 +228,11 @@ final class Runner {
    * zone's rules, and so the value its choices draw, may differ.
    */
   static String otherTzdb(String saved) {
-    return ("saved under tzdb %s, replayed under %s: a zone's rules may have changed, and with"
-            + " them the value its choices draw")
-        .formatted(saved, ZoneDomain.tzdb());
+    return Plain.format(
+        ("saved under tzdb %s, replayed under %s: a zone's rules may have changed, and with"
+            + " them the value its choices draw"),
+        saved,
+        ZoneDomain.tzdb());
   }
 
   /** The fact naming the draws that fail whatever their value (decision 60). */
@@ -263,9 +266,11 @@ final class Runner {
           .orElseThrow(
               () ->
                   new IllegalArgumentException(
-                      ("%s: .exhaustively() runs every value, but its draws have more than %,d:"
-                              + " bound them, or draw them at random")
-                          .formatted(caller.name(), Exhaustive.MOST)));
+                      Plain.format(
+                          ("%s: .exhaustively() runs every value, but its draws have more than %,d:"
+                              + " bound them, or draw them at random"),
+                          caller.name(),
+                          Exhaustive.MOST)));
     }
 
     /** The rerun line for {@code seed}, where the host's command is known and no chain set one. */
@@ -337,7 +342,7 @@ final class Runner {
           new Fuzzing.Result(outcome.progress(), false, null, fuzz.kept(), fuzz.reached()));
       if (failed != null) {
         long tried = outcome.progress().tries();
-        var how = "failed after %,d tries of a search".formatted(tried);
+        var how = Plain.format("failed after %,d tries of a search", tried);
         try {
           fail(
               store,
@@ -441,8 +446,9 @@ final class Runner {
       command.ifPresent(
           known -> facts.add(new Fact(Report.RERUN, Host.rerun(known, Settings.hex(seed)))));
       var header =
-          "%s covered too little in %,d tries (seed %s)"
-              .formatted(caller.name(), ran, Settings.hex(seed));
+          Plain.format(
+              "%s covered too little in %,d tries (seed %s)",
+              caller.name(), ran, Settings.hex(seed));
       return Report.block(header, facts, List.of(Coverage.HINT), Report.width())
           + "\n\n"
           + Statistics.table(tries.counts, Math.max(1, ran));
@@ -466,13 +472,14 @@ final class Runner {
       }
       log(tries.ranOut ? "budget" : "passed", ran, "-", tries);
       if (tries.ranOut) {
-        System.err.printf(
-            "proptastic: %s passed %,d of %,d %s before its budget of %s ran out%n",
-            caller.name(),
-            ran,
-            tries.limit,
-            tries.limit == 1 ? "try" : "tries",
-            Settings.said(settings.budget().orElseThrow()));
+        System.err.print(
+            Plain.format(
+                "proptastic: %s passed %,d of %,d %s before its budget of %s ran out%n",
+                caller.name(),
+                ran,
+                tries.limit,
+                tries.limit == 1 ? "try" : "tries",
+                Settings.said(settings.budget().orElseThrow())));
       }
       if (!tries.counts.isEmpty() && Statistics.onRequest()) {
         System.out.println(Statistics.passed(caller.name(), ran, tries.discarded));
@@ -606,18 +613,18 @@ final class Runner {
     private String gaveUp(Map<String, Integer> discards, int discarded, int checked) {
       var by = discards.entrySet().stream().max(Map.Entry.comparingByValue()).orElseThrow();
       int total = discarded + checked;
-      return ("proptastic: %s gave up after %,d tries: %s rejected %d%% of them (%,d), so only %,d %s checked.\n"
+      return Plain.format(
+          ("proptastic: %s gave up after %,d tries: %s rejected %d%% of them (%,d), so only %,d %s checked.\n"
               + "Build values that meet it, in place of discarding the rest: combine domains so every"
               + " value qualifies, as in\n"
-              + "  forAll(domain(integers(), integers(), (a, b) -> new Pair(Math.min(a, b), Math.max(a, b))))")
-          .formatted(
-              caller.name(),
-              total,
-              by.getKey(),
-              Math.round(100.0 * by.getValue() / total),
-              by.getValue(),
-              checked,
-              checked == 1 ? "was" : "were");
+              + "  forAll(domain(integers(), integers(), (a, b) -> new Pair(Math.min(a, b), Math.max(a, b))))"),
+          caller.name(),
+          total,
+          by.getKey(),
+          Math.round(100.0 * by.getValue() / total),
+          by.getValue(),
+          checked,
+          checked == 1 ? "was" : "were");
     }
 
     private void examples() {
@@ -648,9 +655,9 @@ final class Runner {
         int number, int examples, Example example, Throwable failure) {
       var traced = failure instanceof Traced;
       var input = traced ? ((Traced) failure).trace().steps(show()) : input(example.values());
-      var via = example.via() == null ? "" : " (via %s)".formatted(Show.quoted(example.via()));
+      var via = example.via() == null ? "" : Plain.format(" (via %s)", Show.quoted(example.via()));
       var header =
-          "%s failed on example %,d of %,d%s".formatted(caller.name(), number, examples, via);
+          Plain.format("%s failed on example %,d of %,d%s", caller.name(), number, examples, via);
       var fact = fact(key(traced, false), input, example.values());
       var report = Report.block(header, List.of(fact), List.of(), Report.width());
       var event = Events.event("property-failed", property(), began());
@@ -680,8 +687,9 @@ final class Runner {
       var report = report(found, outcome, shown, tzdb);
       Events.write(settings.dir(), caller.id(), failedEvent(found, outcome, shown, report));
       var verdict =
-          "a property failed after %,d %s · seed %s"
-              .formatted(found.tried(), found.tried() == 1 ? "try" : "tries", hex);
+          Plain.format(
+              "a property failed after %,d %s · seed %s",
+              found.tried(), found.tried() == 1 ? "try" : "tries", hex);
       throw PropertyFailure.of(
           Objects.requireNonNull(last.failure()),
           report,
@@ -791,15 +799,21 @@ final class Runner {
       return source.drewRegionZones();
     }
 
-    private String report(Found found, Shrunk outcome, Shown shown, @Nullable String tzdb) {
+    /** The failure's first line: what failed, after how many tries, and the seed. */
+    private String header(Found found, Shrunk outcome) {
       var hex = Settings.hex(found.seed());
-      var header =
-          outcome.flaky()
-              ? "%s failed on try %,d, then passed when that input ran again (seed %s)"
-                  .formatted(caller.name(), found.tried(), hex)
-              : "%s %s (seed %s)".formatted(caller.name(), found.how(), hex);
+      return outcome.flaky()
+          ? Plain.format(
+              "%s failed on try %,d, then passed when that input ran again (seed %s)",
+              caller.name(), found.tried(), hex)
+          : Plain.format("%s %s (seed %s)", caller.name(), found.how(), hex);
+    }
+
+    private String report(Found found, Shrunk outcome, Shown shown, @Nullable String tzdb) {
+      var header = header(found, outcome);
       var noSourceForm =
-          ".seed(%s)  // no source form for this input".formatted(Settings.literal(found.seed()));
+          Plain.format(
+              ".seed(%s)  // no source form for this input", Settings.literal(found.seed()));
       var traced = outcome.last().failure() instanceof Traced steps ? steps.trace() : null;
       var key = key(traced != null, outcome.shrunk());
       int width = Report.width();
@@ -1184,7 +1198,8 @@ final class Runner {
       health.slow(run.caller().name()).ifPresent(System.err::println);
       if (!failed.isEmpty()) {
         var header =
-            "%s failed a health check (seed %s)".formatted(run.caller().name(), Settings.hex(seed));
+            Plain.format(
+                "%s failed a health check (seed %s)", run.caller().name(), Settings.hex(seed));
         throw new IllegalStateException(Health.failure(header, failed, run.rerun(seed)));
       }
     }
@@ -1243,7 +1258,7 @@ final class Runner {
     }
 
     private void failed(Store store, Optional<Corpus> corpus, Attempt attempt, long seed) {
-      var how = "failed after %,d %s".formatted(tried, tried == 1 ? "try" : "tries");
+      var how = Plain.format("failed after %,d %s", tried, tried == 1 ? "try" : "tries");
       run.log("failed", tried, by, this);
       run.fail(store, corpus, new Found(attempt, seed, how, tried, discarded, counts, entry()));
     }
@@ -1289,7 +1304,7 @@ final class Runner {
         return new Again("", "");
       }
       var rerun = run.rerun(seed).map(line -> "\n  rerun: " + line).orElse("");
-      return new Again(" (seed %s)".formatted(Settings.hex(seed)), rerun);
+      return new Again(Plain.format(" (seed %s)", Settings.hex(seed)), rerun);
     }
 
     /** The random tries it passed: what a pass may claim about the inputs drawn. */

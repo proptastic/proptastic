@@ -54,7 +54,8 @@ public final class NotAllowed extends AssertionError implements Traced {
 
   private static String said(String spec, Trace trace) {
     var steps = trace.taken();
-    return "step %d is not one spec %s allows: %s"
-        .formatted(steps.size(), spec, trace.said(steps.get(steps.size() - 1), Show.anywhere()));
+    return Plain.format(
+        "step %d is not one spec %s allows: %s",
+        steps.size(), spec, trace.said(steps.get(steps.size() - 1), Show.anywhere()));
   }
 }

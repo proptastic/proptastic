@@ -1,5 +1,7 @@
 package io.proptastic;
 
+import io.proptastic.core.Plain;
+
 /**
  * One end of a size or a length, inclusive: {@code atLeast(1)} or {@code atMost(50)}, as in {@code
  * lists(integers()).ofSize(atLeast(1), atMost(50))}. Made by {@link io.proptastic.bounds.Bounds}.
@@ -46,8 +48,9 @@ public record Bound(boolean lower, int n) {
             + ")";
     var noun = word.equals("ofLength") ? "lengths" : "sizes";
     return new IllegalArgumentException(
-        "proptastic: %s has no %s, because %d is above %d.\nSwap the bounds, or drop one:\n  %s(atLeast(%d), atMost(%d))"
-            .formatted(written, noun, lo, hi, word, hi, lo));
+        Plain.format(
+            "proptastic: %s has no %s, because %d is above %d.\nSwap the bounds, or drop one:\n  %s(atLeast(%d), atMost(%d))",
+            written, noun, lo, hi, word, hi, lo));
   }
 
   @Override

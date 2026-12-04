@@ -1,6 +1,7 @@
 package io.proptastic;
 
 import io.proptastic.core.Choices;
+import io.proptastic.core.Plain;
 import io.proptastic.core.TypedChoices;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -65,8 +66,9 @@ final class Exhaustive {
    * checked, the discarded ones those a filter or an assumption rejected.
    */
   static String passed(String property, int ran, int discarded) {
-    return "%s passed every value, all %,d%s"
-        .formatted(property, ran, discarded == 0 ? "" : " · %,d discarded".formatted(discarded));
+    return Plain.format(
+        "%s passed every value, all %,d%s",
+        property, ran, discarded == 0 ? "" : Plain.format(" · %,d discarded", discarded));
   }
 
   /**
@@ -74,13 +76,9 @@ final class Exhaustive {
    * hint a random pass gives when its draws have no more values than it tried.
    */
   static String hint(String property, int tried, int values) {
-    return "%s passed %,d %s · this draws %,d %s: .exhaustively() checks them all"
-        .formatted(
-            property,
-            tried,
-            tried == 1 ? "try" : "tries",
-            values,
-            values == 1 ? "value" : "values");
+    return Plain.format(
+        "%s passed %,d %s · this draws %,d %s: .exhaustively() checks them all",
+        property, tried, tried == 1 ? "try" : "tries", values, values == 1 ? "value" : "values");
   }
 
   /** The sequence after {@code drawn}: its last choice below its bound raised by 1. */

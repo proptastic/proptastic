@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import io.proptastic.core.Plain;
 import io.proptastic.core.Show;
 import io.proptastic.serials.Serial;
 import java.time.DayOfWeek;
@@ -91,9 +92,12 @@ public final class DateDomain extends Domain<LocalDate> {
     }
     if (!leaving.isEmpty() && ChronoUnit.DAYS.between(min, max) + 1 > MOST_DAYS) {
       throw new IllegalArgumentException(
-          ("proptastic: %s lists the days it draws from, but its range has more than %,d:"
-                  + " bound it within %,d days")
-              .formatted(said, MOST_DAYS, MOST_DAYS));
+          Plain.format(
+              ("proptastic: %s lists the days it draws from, but its range has more than %,d:"
+                  + " bound it within %,d days"),
+              said,
+              MOST_DAYS,
+              MOST_DAYS));
     }
   }
 
@@ -288,7 +292,7 @@ public final class DateDomain extends Domain<LocalDate> {
             : AllowedDays.listed(min, max, this::allowed);
     if (days.count() == 0) {
       throw new IllegalArgumentException(
-          "proptastic: %s leaves no day to draw between %s and %s".formatted(said, min, max));
+          Plain.format("proptastic: %s leaves no day to draw between %s and %s", said, min, max));
     }
     long anchor = days.nearest(ANCHOR);
     var offsets = new Whole(-anchor, days.count() - 1 - anchor);

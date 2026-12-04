@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import io.proptastic.core.Plain;
 import io.proptastic.core.Setting;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -146,7 +147,7 @@ final class Invariants {
   }
 
   private List<String> unchecked(String why) {
-    return List.of("  invariants %s not checked: %s".formatted(String.join(", ", names), why));
+    return List.of(Plain.format("  invariants %s not checked: %s", String.join(", ", names), why));
   }
 
   /** {@code breaks invariant Within: …} for each broken, then {@code keeps invariants …}. */
@@ -265,9 +266,9 @@ final class Invariants {
     }
     out.append("HoldsInit ==\n");
     state.forEach(
-        (variable, value) -> out.append("  /\\ %s = %s\n".formatted(variable, text.of(value))));
+        (variable, value) -> out.append(Plain.format("  /\\ %s = %s\n", variable, text.of(value))));
     names.forEach(
-        invariant -> out.append("  /\\ PrintT(<<\"%1$s\", %1$s>>)\n".formatted(invariant)));
+        invariant -> out.append(Plain.format("  /\\ PrintT(<<\"%1$s\", %1$s>>)\n", invariant)));
     out.append("\nHoldsNext == UNCHANGED <<").append(String.join(", ", state.keySet()));
     return out.append(">>\n====\n").toString();
   }

@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import io.proptastic.core.Plain;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -39,8 +40,8 @@ final class PermittedOrder {
       return Class.forName(name, false, sealed.getClassLoader());
     } catch (ClassNotFoundException | LinkageError e) {
       throw new IllegalArgumentException(
-          "%s permits %s, which can't be loaded: %s"
-              .formatted(sealed.getName(), name, e.getMessage()),
+          Plain.format(
+              "%s permits %s, which can't be loaded: %s", sealed.getName(), name, e.getMessage()),
           e);
     }
   }

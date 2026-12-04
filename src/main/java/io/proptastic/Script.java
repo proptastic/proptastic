@@ -1,6 +1,7 @@
 package io.proptastic;
 
 import io.proptastic.core.InvariantBroken;
+import io.proptastic.core.Plain;
 import io.proptastic.core.Step;
 import io.proptastic.core.StepFailed;
 import io.proptastic.core.Trace;
@@ -135,13 +136,14 @@ final class Script<S> {
       if (known.name().equals(named.name())) {
         if (known.domains().size() != named.arguments().size()) {
           throw new IllegalArgumentException(
-              "step \"%s\" takes %,d arguments, and the example gives %,d"
-                  .formatted(named.name(), known.domains().size(), named.arguments().size()));
+              Plain.format(
+                  "step \"%s\" takes %,d arguments, and the example gives %,d",
+                  named.name(), known.domains().size(), named.arguments().size()));
         }
         return new Drawn(kind, named.arguments());
       }
     }
-    throw new IllegalArgumentException("there's no step called \"%s\"".formatted(named.name()));
+    throw new IllegalArgumentException(Plain.format("there's no step called \"%s\"", named.name()));
   }
 
   /** Takes {@code run}'s steps on a new state, checking every invariant at the start and after. */

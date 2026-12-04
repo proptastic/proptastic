@@ -46,7 +46,7 @@ final class Json {
         case '\r' -> out.append("\\r");
         default -> {
           if (character < 0x20) {
-            out.append("\\u%04x".formatted((int) character));
+            out.append("\\u").append(java.util.HexFormat.of().toHexDigits(character));
           } else {
             out.append(character);
           }

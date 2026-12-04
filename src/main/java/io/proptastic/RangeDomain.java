@@ -1,5 +1,7 @@
 package io.proptastic;
 
+import io.proptastic.core.Plain;
+
 /**
  * The bound words for numbers, all in this one class so they're easy to rename: {@code
  * integers().atLeast(1).atMost(100)}. Each bound replaces the one on its side; an empty range is
@@ -37,8 +39,9 @@ public abstract sealed class RangeDomain<T, S extends RangeDomain<T, S>> extends
     } catch (Empty e) {
       var base = said.contains(".") ? said.substring(0, said.indexOf('.')) : said;
       throw new IllegalArgumentException(
-          "proptastic: %s has no values, because %s is above %s.\nSwap the bounds, or drop one:\n  %s.atLeast(%s).atMost(%s)"
-              .formatted(written, e.min, e.max, base, e.max, e.min));
+          Plain.format(
+              "proptastic: %s has no values, because %s is above %s.\nSwap the bounds, or drop one:\n  %s.atLeast(%s).atMost(%s)",
+              written, e.min, e.max, base, e.max, e.min));
     }
   }
 

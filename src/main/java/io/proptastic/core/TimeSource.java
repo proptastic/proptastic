@@ -49,8 +49,8 @@ final class TimeSource {
     }
     if (value instanceof ZonedDateTime zoned) {
       var of =
-          "ZonedDateTime.of(%s, %s)"
-              .formatted(dateTime(zoned.toLocalDateTime()), zone(zoned.getZone()));
+          Plain.format(
+              "ZonedDateTime.of(%s, %s)", dateTime(zoned.toLocalDateTime()), zone(zoned.getZone()));
       // ZonedDateTime.of takes the earlier offset of a wall time the zone repeats
       boolean later = !zoned.equals(zoned.withEarlierOffsetAtOverlap());
       return Optional.of(later ? of + ".withLaterOffsetAtOverlap()" : of);
@@ -79,18 +79,15 @@ final class TimeSource {
   }
 
   static String date(LocalDate date) {
-    return "LocalDate.of(%d, %d, %d)"
-        .formatted(date.getYear(), date.getMonthValue(), date.getDayOfMonth());
+    return Plain.format(
+        "LocalDate.of(%d, %d, %d)", date.getYear(), date.getMonthValue(), date.getDayOfMonth());
   }
 
   private static String dateTime(LocalDateTime dateTime) {
     var date = dateTime.toLocalDate();
-    return "LocalDateTime.of(%d, %d, %d, %s)"
-        .formatted(
-            date.getYear(),
-            date.getMonthValue(),
-            date.getDayOfMonth(),
-            time(dateTime.toLocalTime()));
+    return Plain.format(
+        "LocalDateTime.of(%d, %d, %d, %s)",
+        date.getYear(), date.getMonthValue(), date.getDayOfMonth(), time(dateTime.toLocalTime()));
   }
 
   /** {@code 9, 30}, or with seconds and nanoseconds where they aren't 0: {@code of}'s arguments. */

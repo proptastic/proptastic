@@ -1,6 +1,7 @@
 package io.proptastic;
 
 import io.proptastic.core.Colour;
+import io.proptastic.core.Plain;
 import io.proptastic.core.Settings;
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -135,8 +136,9 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
           .ifPresent(
               outcome -> {
                 throw new IllegalArgumentException(
-                    "the model %s has no outcome \"%s\": it has %s"
-                        .formatted(running.name, outcome, named));
+                    Plain.format(
+                        "the model %s has no outcome \"%s\": it has %s",
+                        running.name, outcome, named));
               });
       var reached = new Following.Reached();
       var counts = reached.counts();

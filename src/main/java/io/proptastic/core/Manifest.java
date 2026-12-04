@@ -100,8 +100,9 @@ public final class Manifest {
     }
     lines.put(id, line);
     var text =
-        "{\"schema\":\"%s\",\"edition\":\"java\",\"properties\":[\n%s\n]}\n"
-            .formatted(SCHEMA, String.join(",\n", lines.values()));
+        Plain.format(
+            "{\"schema\":\"%s\",\"edition\":\"java\",\"properties\":[\n%s\n]}\n",
+            SCHEMA, String.join(",\n", lines.values()));
     var temp = Files.createTempFile(dir, "properties", ".tmp");
     Files.writeString(temp, text, StandardCharsets.UTF_8);
     Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);

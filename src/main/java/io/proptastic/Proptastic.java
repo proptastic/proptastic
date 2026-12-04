@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import io.proptastic.core.Plain;
 import io.proptastic.core.Settings;
 import io.proptastic.core.Step;
 import io.proptastic.core.ThreadSteps;
@@ -232,8 +233,9 @@ public final class Proptastic {
       var before = required.putIfAbsent(label, percent);
       if (before != null && before != percent) {
         throw new IllegalArgumentException(
-            "require() asked for \"%s\" at %s%% and at %s%%: one share for each label"
-                .formatted(label, before, percent));
+            Plain.format(
+                "require() asked for \"%s\" at %s%% and at %s%%: one share for each label",
+                label, before, percent));
       }
     }
   }
