@@ -2,15 +2,21 @@
 
 *Say what must hold for every input, and proptastic finds the input where it doesn't.*
 
+[![CI](https://github.com/proptastic/proptastic/actions/workflows/ci.yml/badge.svg)](https://github.com/proptastic/proptastic/actions/workflows/ci.yml)
+[![Docs](https://img.shields.io/badge/docs-docs.proptastic.io-blue)](https://docs.proptastic.io/)
 [![Licence](https://img.shields.io/badge/licence-Apache%202.0-blue)](LICENSE)
 
-proptastic is property-based testing for Java and Kotlin. A test you write by hand checks the
-inputs you thought of, and bugs live in the ones you didn't. A property says what must hold for
-every input; proptastic draws many inputs inside a plain `@Test`, and when one fails, shrinks it
-to the smallest that still does, and gives you the line that keeps it.
+A test you write by hand checks the inputs you thought of, and bugs live in the ones you didn't.
+proptastic is property-based testing for Java and Kotlin, and this is its Java edition. You say
+what must hold for every input, a **property**, inside a plain `@Test`. proptastic tries many
+inputs against it, and when one fails, shrinks it to the smallest that still does, and gives you
+the line that keeps it as a test.
 
-It's the Java edition of one library with one vocabulary across Java, Rust and Swift, so a
-property, a failure and a command read the same in each.
+**[Documentation](https://docs.proptastic.io/)** ·
+[Install](https://docs.proptastic.io/getting-started/install/) ·
+[Quickstart](https://docs.proptastic.io/getting-started/quickstart/) ·
+[Patterns](https://docs.proptastic.io/patterns/) ·
+[Settings](https://docs.proptastic.io/reference/settings/)
 
 ## What it looks like
 
@@ -61,6 +67,9 @@ aTransferWithAFeeKeepsTheTotal failed after 2 tries (seed 0x4f1c2a9e7b3d5f60)
 - **`pin it`** is a line to paste after `forAll(…)`, so this input runs first, every time.
 - **`rerun`** runs this one test again with the same seed, so it draws the same inputs.
 
+[A bank account](https://docs.proptastic.io/guides/a-bank-account/) builds this property up step
+by step.
+
 ## Install
 
 proptastic hasn't had its first release, so it isn't on Maven Central yet. Until then, build it
@@ -80,26 +89,56 @@ later:
 testImplementation("io.proptastic:proptastic:0.1.0")
 ```
 
-[Install](docs/src/content/docs/getting-started/install.mdx) has Maven, Kotlin and the agent jar.
+The [Install](https://docs.proptastic.io/getting-started/install/) page has Maven, Kotlin and the
+agent jar, and the [Quickstart](https://docs.proptastic.io/getting-started/quickstart/) takes you
+from a first property to its failure, the pin and the fix.
 
-## Read next
+## Documentation
 
-- [Quickstart](docs/src/content/docs/getting-started/quickstart.mdx): write a property, run it, read its failure, pin it, fix it.
-- [A bank account](docs/src/content/docs/guides/a-bank-account.mdx): the property above, built up in four steps.
-- [Patterns](docs/src/content/docs/patterns/index.mdx): round trips, invariants, oracles and the rest, each with a
-  property.
-- [Stateful testing](docs/src/content/docs/guides/stateful-testing.mdx), [Concurrency](docs/src/content/docs/guides/concurrency.mdx) and
-  [Follow a model](docs/src/content/docs/guides/follow-a-model.mdx): steps, threads, and checking code against a model.
-- [Settings](docs/src/content/docs/reference/settings.mdx): every `PROPTASTIC_*` setting.
+[docs.proptastic.io](https://docs.proptastic.io/) has the rest. Every example on it is code the
+build compiles and runs, and every failure is what that code prints.
 
-The docs are the pages under [docs/](docs/src/content/docs/), which GitHub renders until the site has an address of
-its own.
+- [Patterns](https://docs.proptastic.io/patterns/): round trips, invariants, comparing with a
+  reference and the rest, each with a property.
+- [Stateful testing](https://docs.proptastic.io/guides/stateful-testing/),
+  [concurrency](https://docs.proptastic.io/guides/concurrency/) and
+  [following a model](https://docs.proptastic.io/guides/follow-a-model/): steps, threads, and
+  checking code against a model.
+- [Coding agents](https://docs.proptastic.io/agents/): what an agent reads when a property fails,
+  and what stays a person's to decide.
+- [Reading a failure](https://docs.proptastic.io/concepts/reading-a-failure/) and
+  [settings](https://docs.proptastic.io/reference/settings/): every line a failure prints, and
+  every `PROPTASTIC_*` setting.
 
-## Working on proptastic
+## Editions
 
-`just start-here` says what the repository is and where things are. [AGENTS.md](AGENTS.md) is the
-conventions the code is held to, and [VOCABULARY.md](VOCABULARY.md) is the vocabulary and what a
-failure prints; [contract/v1.json](contract/v1.json) holds the same words in a form a test
-checks, for every edition.
+proptastic is one library with an edition for each language, checked against one contract, so a
+property, a failure and a command read the same in each. This repository is the Java edition, for
+Java and Kotlin. The Rust edition is being built to that contract, and the Swift edition is
+planned; neither has anything to install yet.
 
-Apache License 2.0: see [LICENSE](LICENSE).
+The `proptastic` command, which runs your properties through your own build, searches for longer,
+and keeps a counterexample as a test once you say so, is
+[proptastic-rs](https://github.com/proptastic/proptastic-rs). It isn't released yet either.
+[Editions](https://docs.proptastic.io/editions/) says how far along each one is.
+
+## Status
+
+The Java edition runs under Gradle or Maven, with JUnit 5, JUnit 4, TestNG, Kotest or Spock, on
+JDK 17 or later. It checks properties of values, of steps and of threads, shrinks what fails,
+keeps the inputs worth trying again, and prints a failure for people and one for coding agents.
+Nothing is released or promised yet: the changes waiting for the first release are in
+[changes/](changes/).
+
+## Contributing
+
+Issues and pull requests are welcome. `just start-here` says what the repository is and where
+things are, the build's commands are [just](https://just.systems) recipes (`just --list`), and
+`just check` runs everything a pull request needs to pass. [AGENTS.md](AGENTS.md) has the
+conventions the code is held to, and [VOCABULARY.md](VOCABULARY.md) the vocabulary and what a
+failure prints; [contract/v1.json](contract/v1.json) holds the same words in a form a test checks,
+for every edition.
+
+## Licence
+
+[Apache License 2.0](LICENSE).
