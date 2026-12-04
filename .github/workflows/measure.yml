@@ -28,7 +28,8 @@ jobs:
           curl -fsSL https://mutastic.io/install.sh | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - run: mutastic --version
-      - run: time mutastic mutants --estimate . ":"
+      - run: ./gradlew fetchTlaTools
+      - run: time mutastic mutants --estimate . ":" || true
       - run: time mutastic baseline . ":"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -58,12 +59,13 @@ jobs:
       - run: |
           curl -fsSL https://mutastic.io/install.sh | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: ./gradlew fetchTlaTools
       - run: time mutastic run . ":" --shard=${{ matrix.share }}/8 --threshold=0
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: share-${{ matrix.share }}
-          path: build/mutastic/shares/${{ matrix.share }}-of-8/
+          path: build/mutastic/
 
   together:
     needs: share
@@ -85,6 +87,7 @@ jobs:
         with:
           pattern: share-*
           path: shares
+      - run: ./gradlew fetchTlaTools
       - run: mutastic run . ":" --from-shards=shares --threshold=0 --format=jsonl > events.jsonl
       - run: tail -1 events.jsonl
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
