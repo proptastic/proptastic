@@ -13,7 +13,10 @@ import org.junit.jupiter.api.Test;
 class HealthTest {
   @Test
   void mostTriesDiscardedFailTheFilterCheck() {
-    assertThatThrownBy(() -> forAll(integers()).seed(2).check(number -> assume(number % 8 == 0)))
+    // n % 64 == 0 discards about 86% of integers(), well past the 3 in 4 the check allows, so
+    // seeds 1 to 50 all show it; n % 8 discarded about 77%, a coin toss for each seed
+    assertThatThrownBy(
+            () -> forAll(integers()).seed(0x5eedL).check(number -> assume(number % 64 == 0)))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("failed a health check")
         .hasMessageContaining("tries were discarded, over 3 in 4");
