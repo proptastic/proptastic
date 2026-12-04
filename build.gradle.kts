@@ -129,7 +129,8 @@ spotless {
             "sample-maven/src/**/*.java",
             "sample-frameworks/*/src/**/*.java",
         )
-        targetExclude("src/docs/**/*.java")
+        // proptastic-rs's fixtures are copied byte for byte: the CLI's goldens quote their lines
+        targetExclude("src/docs/**/*.java", "commands/src/test/fixtures/**")
         googleJavaFormat("1.36.1") // 1.35 turns a wrapped `///` comment into a dangling `//`
         removeUnusedImports()
         trimTrailingWhitespace()

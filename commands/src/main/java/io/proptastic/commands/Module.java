@@ -8,9 +8,20 @@ import java.util.Optional;
 /**
  * A module of the build: its directory, and proptastic's directory in its build's output, where the
  * manifest, the events and the counterexamples are ({@code PROPTASTIC_DIR}, else {@code
- * build/proptastic} under Gradle and {@code target/proptastic} under Maven).
+ * build/proptastic} under Gradle and {@code target/proptastic} under Maven), and its path in the
+ * build, {@code :} for the root, as Gradle writes it, or as Maven's {@code -pl} takes it.
  */
-public record Module(Path dir, Path files) {
+public record Module(Path dir, Path files, String path) {
+  /** The build's root module. */
+  public Module(Path dir, Path files) {
+    this(dir, files, ":");
+  }
+
+  /** Whether this is the build's root, as {@code explain}'s About says it. */
+  public boolean root() {
+    return path.equals(":") || path.isEmpty();
+  }
+
   /** A property the manifests have, and the module whose manifest it's in. */
   public record Known(Module module, Manifest.Property property) {}
 
