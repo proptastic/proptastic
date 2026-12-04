@@ -1,10 +1,10 @@
-# Proptastic vocabulary (fluent spike)
+# Proptastic vocabulary
 
 One vocabulary for Java, Rust and Swift. Casing follows each language: `forAll` / `for_all`, `atLeast` / `at_least`. Those count as the same word. Any other difference must be listed under "Allowed differences" below, with the reason.
 
 This file is the readable spec. [contract/v1.json](contract/v1.json) holds the same words, rules and differences in a form a test can check. Java's `ContractTest` holds the edition's public names to it, and holds this file to it too: every word and type the contract has must appear here in `code`. Change the two together.
 
-Design source: `~/Documents/Brain/Library/03 Resources/reports/Proptastic glanceable DSL across languages.md` (shape A). Brian's rules:
+The docs' [Vocabulary](https://docs.proptastic.io/reference/vocabulary/) page shows it in use. Brian's rules:
 - one vocabulary across all three languages;
 - no `gen` / `Gen` anywhere;
 - keep generic words (Size, Example, tries…); no renames made just to avoid other libraries;
@@ -148,7 +148,7 @@ A model is followed from any edition, so each writes the try's values and reads 
 
 ## Dates, times and other values (decided by Brian, 3 Dec 2026)
 
-Design: `~/Code/mutastic/reports/Proptastic domain values and plugins.md`. "From one date to another, except weekends" is two refinements on one core domain, not a plugin. Every word draws the language's own type (the contract's E24), and each is in the contract's `words` as `planned` until the edition builds it (decision 78).
+Docs: [Dates](https://docs.proptastic.io/guides/dates/) and [Domains](https://docs.proptastic.io/reference/domains/). "From one date to another, except weekends" is two refinements on one core domain, not a plugin. Every word draws the language's own type (the contract's E24), and each is in the contract's `words` as `planned` until the edition builds it (decision 78).
 
 ```java
 forAll(dates().atLeast(LocalDate.of(2026, 1, 1)).atMost(LocalDate.of(2026, 12, 31))
@@ -200,7 +200,7 @@ forAll(dates().atLeast(jan1).atMost(dec31)
 
 ## Types only some languages have (decided by Brian, 3 Dec 2026)
 
-Design: `~/Code/mutastic/reports/Proptastic language specific domains.md`. Each concept is named once; an edition binds it where its language has it natively, and where it doesn't, an `absent` difference says so, with a reason and a `substitute` (decision 86). No edition invents a type its language lacks, and no word is coined for a type only one language has: that edition's `any` draws it.
+Docs: [Types only some languages have](https://docs.proptastic.io/guides/language-types/). Each concept is named once; an edition binds it where its language has it natively, and where it doesn't, an `absent` difference says so, with a reason and a `substitute` (decision 86). No edition invents a type its language lacks, and no word is coined for a type only one language has: that edition's `any` draws it.
 
 - **Where a type lives**, the first that fits: a recipe of existing words; by type only, behind one edition's `any`; a row of the contract's `scalars` table under an existing word (`integers::<u64>()`, `integers(UInt64.self)`); a shared word; an edition's own spelling; a module.
 - **The scalar table**, `scalars` in the contract: `i8` to `i128`, `u8` to `u128`, the platform's width, `f32`, `f64`, a character, big integers and decimals, each with its simplest value, edges, choices and each edition's type or absence. Java lacks unsigned, 128-bit and platform-width integers (J9, use `bigIntegers()` bounded); Swift lacks big integers (S4, use `integers(Int128.self)`).
@@ -210,7 +210,7 @@ Design: `~/Code/mutastic/reports/Proptastic language specific domains.md`. Each 
 
 ## Failure output (decided by Brian, 24 Nov 2026)
 
-Design: `~/Documents/Brain/Library/03 Resources/reports/Proptastic output design.md`.
+Docs: [Failure output](https://docs.proptastic.io/reference/failure-output/).
 
 The user's assertion message comes first, untouched but for the blank lines at its ends (AssertJ's starts with a line break). Then a blank line, the header, and right-aligned facts. The counterexample key is always the longest, so its line keeps the two-space indent mutastic parses.
 

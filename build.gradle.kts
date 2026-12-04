@@ -116,7 +116,7 @@ checkstyle {
     maxWarnings = 0
 }
 
-// The sample is a build of its own, but it's code people read: held to the same layout.
+// The samples are builds of their own, but they're code people read: held to the same layout.
 spotless {
     java {
         target(
@@ -124,7 +124,6 @@ spotless {
             "agent/src/**/*.java",
             "fuzz/src/**/*.java",
             "internet/src/**/*.java",
-            "sample/src/**/*.java",
             "sample-maven/src/**/*.java",
             "sample-frameworks/*/src/**/*.java",
         )
@@ -150,7 +149,6 @@ spotless {
             "agent/*.gradle.kts",
             "fuzz/*.gradle.kts",
             "internet/*.gradle.kts",
-            "sample/*.gradle.kts",
             "sample-frameworks/*/*.gradle.kts",
         )
         ktlint()
