@@ -10,7 +10,7 @@ pipeline {
             steps {
                 sh '''cargo install --locked proptastic-cli \\
                     --git https://github.com/proptastic/proptastic-rs \\
-                    --rev f84805f91f42ca4d15e85bdd2317a8a50e588f34'''
+                    --rev f9bc725f15f212d47d1f82f3ba13520884bab9b4'''
             }
         }
         stage('Search') {
