@@ -3,6 +3,7 @@
 // proptastic-commands', held to the contract there; the tests here run real builds through TestKit.
 plugins {
     `java-gradle-plugin`
+    `maven-publish`
     checkstyle
     id("net.ltgt.errorprone")
 }
@@ -69,6 +70,16 @@ checkstyle {
 tasks.jar {
     manifest {
         attributes("Implementation-Version" to project.version)
+    }
+}
+
+// The plugin and its marker into the build's own repository, beside the library's (decision 102).
+publishing {
+    repositories {
+        maven {
+            name = "build"
+            url = uri(rootProject.layout.buildDirectory.dir("repo"))
+        }
     }
 }
 

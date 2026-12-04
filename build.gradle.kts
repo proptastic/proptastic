@@ -18,6 +18,11 @@ plugins {
     // library is Java and publishes no Kotlin: gradle.properties keeps the plugin's standard library
     // off every configuration but kotlinTest's.
     kotlin("jvm") version "2.2.21"
+    // The library's jar into a repository inside the build, beside the commands' and the Maven
+    // plugin's, which the Maven plugin's tests build a project against.
+    `maven-publish`
+    // The Maven plugin's descriptor, from its annotations, as mutastic's is made.
+    id("org.gradlex.maven-plugin-development") version "1.0.3" apply false
 }
 
 group = "io.proptastic"
@@ -126,6 +131,7 @@ spotless {
             "internet/src/**/*.java",
             "commands/src/**/*.java",
             "gradle-plugin/src/**/*.java",
+            "maven-plugin/src/**/*.java",
             "sample-maven/src/**/*.java",
             "sample-frameworks/*/src/**/*.java",
         )
@@ -842,4 +848,22 @@ if (lakefiles.any { leanModels.file(it).asFile.exists() }) {
         stamp = leanModels.file(".lake/build/sources.sha256")
     }
     docsTest.configure { dependsOn(leanModel) }
+}
+
+// A repository inside the build, never ~/.m2: the library, the commands and the Maven plugin are
+// published into it (publishAllPublicationsToBuildRepository), and the Maven plugin's tests build a
+// project against it.
+publishing {
+    publications {
+        create<MavenPublication>("library") {
+            artifactId = "proptastic"
+            from(components["java"])
+        }
+    }
+    repositories {
+        maven {
+            name = "build"
+            url = uri(layout.buildDirectory.dir("repo"))
+        }
+    }
 }
