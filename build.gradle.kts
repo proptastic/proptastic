@@ -266,6 +266,64 @@ val checkApiModel by tasks.registering {
 }
 tasks.check { dependsOn(checkApiModel) }
 
+// One Unicode version for escaping (decision 101): which characters a value, a pin line or an event
+// escapes is the contract's `escaping`, Unicode 16.0.0's general categories, not the data of the
+// JDK a test happens to run on (17 knows Unicode 13). The table is written from the data of the
+// JDK Gradle runs on, 25, whose Unicode is 16.0; `check` fails when it isn't what that data says.
+val escapedTable = file("src/main/resources/io/proptastic/core/escaped.txt")
+
+fun hex(point: Int) = Integer.toHexString(point).uppercase().padStart(4, '0')
+
+fun escapedRanges(): String {
+    val feature = Runtime.version().feature()
+    if (feature != 24 && feature != 25) {
+        throw GradleException("escaped.txt is Unicode 16.0's, which JDK 24 and 25 have; Gradle runs on $feature")
+    }
+    val categories =
+        setOf(
+            Character.CONTROL,
+            Character.FORMAT,
+            Character.SURROGATE,
+            Character.PRIVATE_USE,
+            Character.UNASSIGNED,
+            Character.LINE_SEPARATOR,
+            Character.PARAGRAPH_SEPARATOR,
+        ).map { it.toInt() }
+    val out = StringBuilder()
+    out.append("# The code points proptastic escapes, as ranges of hex, first and last: Unicode\n")
+    out.append("# 16.0.0's Cc, Cf, Cs, Co, Cn, Zl and Zp. Written by ./gradlew writeEscapedTable.\n")
+    var first = -1
+    for (point in 0..0x110000) {
+        val escaped = point <= 0x10FFFF && Character.getType(point) in categories
+        if (escaped && first < 0) {
+            first = point
+        } else if (!escaped && first >= 0) {
+            out
+                .append(hex(first))
+                .append(' ')
+                .append(hex(point - 1))
+                .append('\n')
+            first = -1
+        }
+    }
+    return out.toString()
+}
+tasks.register("writeEscapedTable") {
+    description = "Writes the table of what proptastic escapes, from Unicode 16.0's data."
+    outputs.file(escapedTable)
+    doLast { escapedTable.writeText(escapedRanges()) }
+}
+val checkEscapedTable by tasks.registering {
+    description = "Fails when the table of what proptastic escapes isn't Unicode 16.0's."
+    inputs.file(escapedTable)
+    doLast {
+        if (escapedTable.readText() != escapedRanges()) {
+            throw GradleException("src/main/resources/io/proptastic/core/escaped.txt is out of date: ./gradlew writeEscapedTable")
+        }
+    }
+}
+tasks.check { dependsOn(checkEscapedTable) }
+
 // The docs' examples, compiled and run by the build: every claim a page makes is checked by
 // running it. DocsTest holds each page's code blocks (docs/src/content/docs) to the code here,
 // and each failure a page shows to the failure the property prints.

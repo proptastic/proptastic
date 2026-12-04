@@ -520,16 +520,11 @@ public final class Show {
     }
   }
 
-  /** A control, format or separator character, a lone surrogate, or one Unicode hasn't defined. */
+  /**
+   * A control, format or separator character, a lone surrogate, private use, or one Unicode hasn't
+   * defined, as Unicode 16.0.0 says, whatever the JDK (decision 101).
+   */
   private static boolean invisible(int point) {
-    int type = Character.getType(point);
-    return point < 32
-        || point == 127
-        || !Character.isDefined(point)
-        || type == Character.PRIVATE_USE
-        || type == Character.FORMAT
-        || type == Character.LINE_SEPARATOR
-        || type == Character.PARAGRAPH_SEPARATOR
-        || type == Character.SURROGATE;
+    return Escaped.escaped(point);
   }
 }

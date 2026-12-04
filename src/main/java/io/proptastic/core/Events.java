@@ -123,13 +123,12 @@ public final class Events {
     }
   }
 
-  /** Controls, and the invisible ones a reader of the file couldn't see: format and separators. */
+  /**
+   * What a reader of the file couldn't see, as a value escapes it (decision 101): controls, format
+   * characters, separators, lone surrogates, private use and unassigned code points.
+   */
   private static boolean escaped(int point) {
-    return point < 0x20
-        || point == 0x7f
-        || Character.getType(point) == Character.FORMAT
-        || point == 0x2028
-        || point == 0x2029;
+    return Escaped.escaped(point);
   }
 
   private static String array(Collection<?> items) {
