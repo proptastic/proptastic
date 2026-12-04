@@ -44,6 +44,7 @@ public record Manifest(String edition, List<Manifest.Property> properties) {
    * @param domains the domains' shape, whose fingerprint marks corpus entries stale
    * @param seed this run's seed, {@code 0x} and hex digits
    * @param seeded where the seed came from: {@code chain}, {@code setting} or {@code random}
+   * @param tries the tries the run allows
    * @param profile the profile it ran under
    * @param at where its {@code forAll} is, when the edition can tell
    * @param task the build's task that ran it, {@code test}, when the library said (decision 75)
@@ -56,6 +57,7 @@ public record Manifest(String edition, List<Manifest.Property> properties) {
       String domains,
       String seed,
       String seeded,
+      long tries,
       String profile,
       Optional<At> at,
       Optional<String> task) {}
@@ -105,7 +107,6 @@ public record Manifest(String edition, List<Manifest.Property> properties) {
 
   private static Property property(Fields fields) {
     fields.needed("signature");
-    fields.whole("tries");
     var at = fields.object("at").map(place -> new At(place.needed("path"), place.whole("line")));
     return new Property(
         fields.needed("id"),
@@ -115,6 +116,7 @@ public record Manifest(String edition, List<Manifest.Property> properties) {
         fields.needed("domains"),
         fields.needed("seed"),
         fields.oneOf("seeded", SEEDED),
+        fields.whole("tries"),
         fields.oneOf("profile", PROFILES),
         at,
         fields.text("task"));
