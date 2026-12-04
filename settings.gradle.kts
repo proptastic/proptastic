@@ -19,3 +19,8 @@ project(":proptastic-agent").projectDir = file("agent")
 // over a line protocol (decision 70).
 include("proptastic-fuzz")
 project(":proptastic-fuzz").projectDir = file("fuzz")
+
+// The internet module: IP addresses, host names, emails and URLs, provisional words in a jar of
+// their own, as their profiles are contested (decision 94).
+include("proptastic-internet")
+project(":proptastic-internet").projectDir = file("internet")

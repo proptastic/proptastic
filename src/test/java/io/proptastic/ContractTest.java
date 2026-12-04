@@ -228,6 +228,7 @@ class ContractTest {
   void everyPublicNameIsAWordOrARegisteredDifference() {
     var expected = new TreeSet<>(words(CONTRACT.get("words"), "word"));
     expected.removeAll(planned());
+    expected.removeAll(inOtherJars());
     expected.addAll(registered("word", true));
     var found = publicNames();
 
@@ -440,6 +441,23 @@ class ContractTest {
           .isEqualTo(text(example.get("text")));
     }
   }
+
+  /**
+   * The words of modules in jars of their own, which each jar's own contract test holds:
+   * proptastic-internet's {@code InternetContractTest} (decision 94).
+   */
+  private static Set<String> inOtherJars() {
+    var names = new TreeSet<String>();
+    for (var word : CONTRACT.get("words").values()) {
+      if (word.has("module") && OTHER_JARS.contains(text(word.get("module")))) {
+        names.add(text(word.get("word")));
+      }
+    }
+    return names;
+  }
+
+  /** The modules whose words are in a jar of their own, not the library's. */
+  private static final Set<String> OTHER_JARS = Set.of("internet");
 
   /** The contract's words marked planned: decided, and in no edition yet (decision 78). */
   private static Set<String> planned() {
