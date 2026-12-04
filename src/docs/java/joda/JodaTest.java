@@ -121,4 +121,15 @@ class JodaTest {
   }
 
   // end snippet
+
+  /** The page's claim about the fee above: zero up to and including 50 cents, not past it. */
+  @Test
+  void aFeeIsZeroUpToHalfADollar() {
+    var onePercent = new BigDecimal("0.01");
+    var fiftyCents = Money.of(CurrencyUnit.USD, new BigDecimal("0.50"));
+    var fiftyOneCents = Money.of(CurrencyUnit.USD, new BigDecimal("0.51"));
+
+    assertThat(fiftyCents.multipliedBy(onePercent, RoundingMode.HALF_EVEN).isZero()).isTrue();
+    assertThat(fiftyOneCents.multipliedBy(onePercent, RoundingMode.HALF_EVEN).isZero()).isFalse();
+  }
 }

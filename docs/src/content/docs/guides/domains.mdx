@@ -643,9 +643,9 @@ void roundingAFeeKeepsTheCurrencysPlaces() {
 }
 ```
 
-A fee of one percent, rounded half-even, is zero whenever one percent of the amount is under half
-a minor unit: any amount under 50 cents. An amount of zero has a zero fee too, but that's no
-surprise, so the filter leaves it out:
+A fee of one percent, rounded half-even, is zero whenever one percent of the amount is at most half
+a minor unit, as exactly half rounds to the even neighbour, 0: any amount up to and including 50
+cents. An amount of zero has a zero fee too, but that's no surprise, so the filter leaves it out:
 
 {/* snippet: joda-money-fee */}
 ```java title="JodaTest.java"
