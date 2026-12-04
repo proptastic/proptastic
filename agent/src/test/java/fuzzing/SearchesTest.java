@@ -133,17 +133,18 @@ class SearchesTest {
             "each within %,d tries"
                 .formatted(built.stream().mapToLong(Search::tries).max().orElseThrow()),
             "%s guided searches of %,d tries each".formatted(WORDS.get(signed.size()), OTHER_TRIES),
+            "found the bug in every one, in %,d to %,d tries"
+                .formatted(
+                    signed.stream().mapToLong(Search::tries).min().orElseThrow(),
+                    signed.stream().mapToLong(Search::tries).max().orElseThrow()),
             "%s searches of %,d tries each found it in none"
                 .formatted(WORDS.get(whole.size()), OTHER_TRIES));
     for (var claim : said) {
       assertTrue(page.contains(claim), "the fuzzing page says: " + claim);
     }
     assertTrue(built.stream().allMatch(Search::found), "headers built whole found it");
-    assertTrue(signed.stream().noneMatch(Search::found), "the signed reader's searches didn't");
+    assertTrue(signed.stream().allMatch(Search::found), "the signed reader's searches found it");
     assertTrue(whole.stream().noneMatch(Search::found), "the whole int's searches didn't");
-    assertTrue(
-        signed.stream().allMatch(search -> search.first().get(3) == 0),
-        "no signed search got past CA FE");
   }
 
   /** The tries proptastic fuzz's own capture of its search of this reader says it took. */

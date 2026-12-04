@@ -93,4 +93,32 @@ class FuzzingTest {
                 .values())
         .isNotNull();
   }
+
+  /**
+   * A byte read and compared signed, {@code bytes[0] != (byte) 0xCA}, keeps -54: it goes into a
+   * byte's choice as 0xCA, under every seed, as into each wider choice in two's complement.
+   */
+  @Test
+  void aNegativeComparedNumberGoesInInTwosComplement() {
+    var dictionary = new Dictionary();
+    dictionary.add(new long[] {-54}, new String[0]);
+    var from = TypedChoices.of(new long[] {1, 0, 0}, new long[] {1, 255, 9});
+    for (int seed = 0; seed < 50; seed++) {
+      var into = dictionary.into(new SplittableRandom(seed), from);
+      // the flag and the choice of 0 to 9 can't hold it
+      assertThat(into.values()).containsExactly(1, 0xCA, 0);
+    }
+    assertThat(Dictionary.fitted(-54, 0xFFFF)).isEqualTo(0xFFCA);
+    assertThat(Dictionary.fitted(-54, 0xFFFF_FFFFL)).isEqualTo(0xFFFF_FFCAL);
+    assertThat(Dictionary.fitted(-54, -1)).isEqualTo(-54);
+    // the least a byte holds, and one past it, which only wider choices hold
+    assertThat(Dictionary.fitted(-128, 255)).isEqualTo(0x80);
+    assertThat(Dictionary.fitted(-129, 255)).isNull();
+    assertThat(Dictionary.fitted(-129, 0xFFFF)).isEqualTo(0xFF7F);
+    assertThat(Dictionary.fitted(Long.MIN_VALUE, -1)).isEqualTo(Long.MIN_VALUE);
+    // a choice no width of a type: 0 to 999 holds no negative number
+    assertThat(Dictionary.fitted(-1, 999)).isNull();
+    assertThat(Dictionary.fitted(7, 999)).isEqualTo(7);
+    assertThat(Dictionary.fitted(1, 1)).isNull();
+  }
 }

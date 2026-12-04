@@ -169,8 +169,9 @@ same check runs again and again, while the input's own side keeps changing, so t
 to the top. That's how the search guesses `CA`, then `FE`, `BA` and `BE`: it reads them off the
 comparisons that stopped it.
 
-It puts a compared value into a choice only as the number it is, and only where one choice can hold
-it. Two other ways to write the same check don't fit that.
+It puts a compared value into one choice: as the number it is, or a negative one as the bits it has
+in a `byte`, `short`, `int` or `long`, where a choice is that wide. Two other ways to write the same
+check show what that reaches and what it doesn't.
 
 Compared as Java compares a byte, signed, `(byte) 0xCA` is -54:
 
@@ -191,9 +192,9 @@ public static int blockSizeSigned(byte[] bytes) {
 }
 ```
 
-No byte's choice holds -54, so the compared values don't help, and the search is left to moving
-bytes about. Five guided searches of 50,000 tries each, from the seeds `0x1` to `0x5`, found the bug
-in none, and none got past `CA FE`.
+A byte's choice runs from 0 to 255, so -54 goes in as `CA`, the byte Java reads as -54. Five guided
+searches of 50,000 tries each, from the seeds `0x1` to `0x5`, found the bug in every one, in 2,346
+to 8,080 tries.
 
 Read as one `int`, the magic is a single comparison with `0xCAFEBABE`:
 
@@ -212,8 +213,8 @@ That's four bytes in four choices, which no one choice holds, and one branch: an
 of the four bytes right runs exactly what an input with none does, so there's nothing to keep and
 nowhere to climb. Five searches of 50,000 tries each found it in none.
 
-So a magic number compared whole, or bytes compared signed, keep a search out as surely as random
-tries. Comparing bytes unsigned, as `Byte.toUnsignedInt` does, lets it in.
+So a magic number compared whole keeps a search out as surely as random tries. Comparing it a byte
+at a time, signed or unsigned, lets it in.
 
 ## What a search claims
 
