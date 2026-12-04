@@ -1,0 +1,248 @@
+---
+// The fuzzing page's searches of codec's header reader, drawn from what they did. Every number
+// here is from data/fuzzing.json, which fuzzing.SearchesTest (in proptastic-agent's test kit, on
+// JDK 25 with the agent counting codec's branches) writes from the searches themselves, and fails
+// the build while it differs from what they do now. A search from the same seed does the same
+// every time, so nothing here moves until the code does.
+//
+// `climb`: how far into the header each search's tries got, and when, random tries against
+// guided searches, ten of each. `kept`: the inputs the first guided search kept, in order.
+// `searches`: each search's tries and branches, side by side.
+import data from '../data/fuzzing.json';
+
+interface Props {
+  view: 'climb' | 'kept' | 'searches';
+}
+
+const { view } = Astro.props;
+
+interface Search {
+  seed: number;
+  found: boolean;
+  tries: number;
+  branches: number;
+  first: number[];
+  kept: { hex: string; step: number }[];
+  counterexample: string;
+}
+
+const random = data.random.each as Search[];
+const guided = data.guided.each as Search[];
+const steps = data.steps;
+const count = (n: number) => n.toLocaleString('en-US');
+
+// The climb: tries on a log scale, 1 to the random searches' tries, and the steps into the header.
+const WIDTH = 640;
+const HEIGHT = 260;
+const LEFT = 92;
+const RIGHT = 16;
+const TOP = 12;
+const BOTTOM = 34;
+const most = data.random.tries;
+const decades = Math.log10(most);
+const x = (tries: number) => LEFT + (Math.log10(Math.max(1, tries)) / decades) * (WIDTH - LEFT - RIGHT);
+const y = (step: number) => TOP + (1 - step / (steps.length - 1)) * (HEIGHT - TOP - BOTTOM);
+
+/** A search as a line: up a step at each try that first reached it, to where it ended. */
+function line(search: Search): string {
+  let step = 0;
+  let at = 1;
+  let path = `M ${x(at).toFixed(1)} ${y(step).toFixed(1)}`;
+  search.first.forEach((first, index) => {
+    if (first > 0) {
+      path += ` H ${x(first).toFixed(1)} V ${y(index + 1).toFixed(1)}`;
+      step = index + 1;
+      at = first;
+    }
+  });
+  return `${path} H ${x(search.tries).toFixed(1)}`;
+}
+
+const ticks = Array.from({ length: Math.round(decades) + 1 }, (_, power) => 10 ** power);
+const tick = (n: number) => (n >= 1_000_000 ? `${n / 1_000_000}M` : n >= 1_000 ? `${n / 1_000}k` : `${n}`);
+
+/** How far a kept input got through the reader. */
+function reached(step: number): string {
+  if (step === 0) return 'not CA: the loop stops at the first byte';
+  if (step < 4) return `${steps[step]}, then a byte that isn't the next`;
+  return `${steps[step]}, then the division`;
+}
+
+/** `bytes = HexFormat.of().parseHex("cafebabe0000")` as `CA FE BA BE 00 00`. */
+function hex(counterexample: string): string {
+  const digits = counterexample.match(/"([0-9a-f]+)"/)?.[1] ?? '';
+  return (digits.toUpperCase().match(/../g) ?? []).join(' ');
+}
+
+const fewest = Math.min(...guided.map((search) => search.tries));
+const mostGuided = Math.max(...guided.map((search) => search.tries));
+const furthestRandom = Math.max(
+  ...random.map((search) => search.first.filter((first) => first > 0).length),
+);
+---
+
+{
+  view === 'climb' && (
+    <figure class="fuzz">
+      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-labelledby="fuzz-climb-title fuzz-climb-desc">
+        <title id="fuzz-climb-title">How far into the header each search got, try by try</title>
+        <desc id="fuzz-climb-desc">
+          {`A step chart. Across, the tries, on a scale where each mark is ten times the one before,
+          from 1 to ${count(most)}. Up, how far into the header an input got: ${steps.join(', then ')}.
+          ${random.length} searches of random tries, in grey, each reach ${steps[1]} within
+          ${count(Math.max(...random.map((s) => s.first[0])))} tries and ${steps[2]} within
+          ${count(Math.max(...random.map((s) => s.first[1])))},
+          and none gets further in ${count(most)} tries. ${guided.length} guided searches, in the
+          accent colour, each climb every step and reach ${steps[steps.length - 1]}, the bug, between
+          try ${count(fewest)} and try ${count(mostGuided)}.`}
+        </desc>
+        {ticks.map((n) => (
+          <g class="axis">
+            <line x1={x(n)} x2={x(n)} y1={TOP} y2={HEIGHT - BOTTOM} />
+            <text x={x(n)} y={HEIGHT - BOTTOM + 16} text-anchor="middle">{tick(n)}</text>
+          </g>
+        ))}
+        {steps.map((label, step) => (
+          <g class="axis">
+            <line x1={LEFT} x2={WIDTH - RIGHT} y1={y(step)} y2={y(step)} />
+            <text x={LEFT - 8} y={y(step) + 4} text-anchor="end">{label}</text>
+          </g>
+        ))}
+        <text class="label" x={(LEFT + WIDTH - RIGHT) / 2} y={HEIGHT - 4} text-anchor="middle">
+          tries
+        </text>
+        {random.map((search) => <path class="random" d={line(search)} />)}
+        {guided.map((search) => <path class="guided" d={line(search)} />)}
+        {guided.map((search) => (
+          <circle class="found" cx={x(search.tries)} cy={y(steps.length - 1)} r="3">
+            <title>{`seed ${search.seed}: found after ${count(search.tries)} tries`}</title>
+          </circle>
+        ))}
+      </svg>
+      <figcaption>
+        <span class="key random-key">random tries</span>, {random.length} searches of{' '}
+        {count(most)} each: none got past {steps[furthestRandom]}.{' '}
+        <span class="key guided-key">guided searches</span>, {guided.length}: each found the bug,
+        marked, between try {count(fewest)} and try {count(mostGuided)}.
+      </figcaption>
+    </figure>
+  )
+}
+
+{
+  view === 'kept' && (
+    <table class="kept">
+      <thead>
+        <tr>
+          <th>Kept</th>
+          <th>Its bytes</th>
+          <th>How far it got</th>
+        </tr>
+      </thead>
+      <tbody>
+        {guided[0].kept.map((input, index) => (
+          <tr>
+            <td>{index + 1}</td>
+            <td>
+              <code>{input.hex}</code>
+            </td>
+            <td>{reached(input.step)}</td>
+          </tr>
+        ))}
+        <tr class="found-row">
+          <td>found</td>
+          <td>
+            <code>{hex(guided[0].counterexample)}</code>
+          </td>
+          <td>{`${steps[4]}, a count of 0: / by zero, after ${count(guided[0].tries)} tries`}</td>
+        </tr>
+      </tbody>
+    </table>
+  )
+}
+
+{
+  view === 'searches' && (
+    <table class="searches">
+      <thead>
+        <tr>
+          <th>Seed</th>
+          <th>Random: {count(most)} tries</th>
+          <th>Branches</th>
+          <th>Guided: found after</th>
+          <th>Branches</th>
+        </tr>
+      </thead>
+      <tbody>
+        {random.map((search, index) => (
+          <tr>
+            <td>{`0x${search.seed.toString(16)}`}</td>
+            <td>{search.found ? 'found' : 'nothing found'}</td>
+            <td>{search.branches}</td>
+            <td>{`${count(guided[index].tries)} tries`}</td>
+            <td>{guided[index].branches}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+<style>
+  .fuzz {
+    margin: 2rem 0;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    color: var(--sl-color-gray-2);
+    font-size: 11px;
+  }
+  .axis line {
+    stroke: var(--sl-color-gray-5);
+    stroke-width: 0.6;
+  }
+  .axis text,
+  .label {
+    fill: var(--sl-color-gray-3);
+  }
+  path {
+    fill: none;
+    stroke-width: 1.4;
+  }
+  .random {
+    stroke: var(--sl-color-gray-3);
+    opacity: 0.55;
+  }
+  .guided {
+    stroke: var(--sl-color-text-accent);
+    opacity: 0.75;
+  }
+  .found {
+    fill: var(--sl-color-text-accent);
+  }
+  figcaption {
+    margin-top: 0.5rem;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-2);
+  }
+  .key::before {
+    content: '';
+    display: inline-block;
+    width: 1.2em;
+    height: 0;
+    margin-right: 0.35em;
+    vertical-align: middle;
+    border-top: 2px solid;
+  }
+  .random-key::before {
+    border-color: var(--sl-color-gray-3);
+  }
+  .guided-key::before {
+    border-color: var(--sl-color-text-accent);
+  }
+  .found-row td {
+    color: var(--sl-color-text-accent);
+  }
+</style>

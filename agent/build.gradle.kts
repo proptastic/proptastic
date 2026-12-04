@@ -88,4 +88,62 @@ tasks.test {
     systemProperty("captures.dir", file("captures").path)
     systemProperty("captures.write", providers.gradleProperty("captures.write").getOrElse("false"))
     inputs.dir("captures").withPathSensitivity(PathSensitivity.RELATIVE)
+    // the fuzzing page's searches run in a JVM of their own, below, and its reader's properties
+    // fail on purpose, so only those searches run them
+    filter {
+        excludeTestsMatching("fuzzing.*")
+        excludeTestsMatching("codec.*")
+    }
 }
+
+// The fuzzing page's searches (docs/src/content/docs/concepts/fuzzing.mdx): codec's header reader,
+// searched at random and by the library's coverage-guided search, on JDK 25 with the agent
+// counting codec's branches alone, as proptastic fuzz's worker searches it. A JVM of its own, so
+// the branches loaded are codec's. Every count the page shows is what these searches did, in
+// docs/src/data/fuzzing.json: -Pdocs.write=true (`just docs-output`) writes it again.
+val fuzzingSearches by tasks.registering(Test::class) {
+    description = "Runs the fuzzing page's searches, and checks the page's data is what they do."
+    group = "verification"
+    testClassesDirs =
+        sourceSets.test
+            .get()
+            .output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform()
+    filter { includeTestsMatching("fuzzing.*") }
+    dependsOn(tasks.jar)
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    val agentJar =
+        tasks.jar
+            .get()
+            .archiveFile
+            .get()
+            .asFile.path
+    // Once the JIT has seen the same exception thrown at one place many times, it throws a
+    // preallocated one with no message or stack, which proptastic can't tell is the same bug, so
+    // shrinking stops wherever that happens to be. Off, every search shrinks the same way.
+    jvmArgs("-javaagent:$agentJar=codec/;points,coverage", "-XX:-OmitStackTraceInFastThrow")
+    systemProperty(
+        "proptastic.dir",
+        layout.buildDirectory
+            .dir("proptastic-fuzzing")
+            .get()
+            .asFile.path,
+    )
+    systemProperty("proptastic.replay", "false")
+    systemProperty("proptastic.corpus", "off")
+    val data = rootProject.file("docs/src/data")
+    systemProperty("docs.data", data.path)
+    systemProperty("docs.write", providers.gradleProperty("docs.write").getOrElse("false"))
+    inputs.file(data.resolve("fuzzing.json")).withPathSensitivity(PathSensitivity.RELATIVE)
+    // the page, whose prose gives some of the counts
+    val page = rootProject.file("docs/src/content/docs/concepts/fuzzing.mdx")
+    systemProperty("docs.dir", rootProject.file("docs/src/content/docs").path)
+    inputs.file(page).withPathSensitivity(PathSensitivity.RELATIVE)
+    // and proptastic fuzz's capture of its own search of the reader, which the page shows
+    val cli = rootProject.file("docs/src/data/cli")
+    systemProperty("docs.cli", cli.path)
+    inputs.file(cli.resolve("docs/fuzz.md")).withPathSensitivity(PathSensitivity.RELATIVE)
+    shouldRunAfter(tasks.test)
+}
+tasks.check { dependsOn(fuzzingSearches) }

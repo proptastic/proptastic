@@ -10,8 +10,9 @@ almost never draw: a header whose first four bytes are a magic number, an option
 deep. `proptastic fuzz` searches for as long as you give it, starting from the
 [corpus](/concepts/corpus/), and stops at the first counterexample.
 
-Each output here is what the command printed searching a header reader that divides by a version
-byte only the magic bytes `CA FE BA BE` reach.
+Each output here is what the command printed searching a header reader that divides by a count of
+blocks only the magic bytes `CA FE BA BE` reach: the one [Coverage-guided fuzzing](/concepts/fuzzing/)
+follows through ten searches, at random and guided.
 
 ## A counterexample
 
