@@ -313,7 +313,7 @@
               "name": "inZones",
               "anchor": "inzones",
               "signature": "Domain<ZonedDateTime> inZones(Domain<? extends ZoneId> zones)",
-              "doc": "Each date-time placed in a zone drawn from `zones`, after it: `.inZones(offsets())`. A wall time the zone skips moves later by the gap; one it repeats takes\n the earlier offset. Provisional (decision 83).",
+              "doc": "Each date-time placed in a zone drawn from `zones`, after it: `.inZones(offsets())`, the same on every machine, or `.inZones(zones())`, whose\n transitions are edges. A wall time the zone skips moves later by the gap; one it repeats takes\n the earlier offset, or the later as a choice. Provisional (decisions 83 and 91).",
               "params": [],
               "returns": "",
               "throws": []
@@ -1611,6 +1611,16 @@
               "anchor": "offsets",
               "signature": "static Domain<ZoneOffset> offsets()",
               "doc": "Fixed offsets from UTC, in whole minutes from -18:00 to +18:00, edges at half and quarter hours\n and the extremes. A counterexample shrinks toward UTC.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "zones",
+              "anchor": "zones",
+              "signature": "static Domain<ZoneId> zones()",
+              "doc": "Region zones from a list the contract pins, UTC first: zones with summer time, ones that aren't\n a whole hour from UTC, and ones whose rules changed lately. In `.inZones(zones())`, a\n zone's transitions are edges, and a failure names the tz database's version. A counterexample\n shrinks toward UTC.",
               "params": [],
               "returns": "",
               "throws": []

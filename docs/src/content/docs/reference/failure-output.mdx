@@ -29,7 +29,10 @@ aSmallBasketCostsUnderAHundred failed after 2 tries (seed 0x5eed)
 - **The header** is `<test> failed after N tries (seed 0x…)`, or `failed on example N of M` for a
   pinned example, which has no seed.
 - **The facts**, in this order, each only when it applies: `shrunk counterexample` (or
-  `counterexample` when it wasn't shrunk), `fails for any`, `pin it`, `rerun`.
+  `counterexample` when it wasn't shrunk), `fails for any`, `tzdb`, `pin it`, `rerun`.
+- **`tzdb`** is the version of the time zone database, when the input drew a value in a region
+  zone: [Dates and times](/guides/dates/#time-zones) shows one. Replaying a counterexample saved
+  under another version, a `!` line says so, as the zone's rules may have changed.
 - **`rerun`** is printed when proptastic knows the command that ran the test, and selects exactly
   that one test.
 

@@ -85,6 +85,17 @@ class DocsTest {
   private static final Pattern AGENT_TOKEN =
       Pattern.compile("(?<end><<(?:end )?)proptastic-data [0-9a-f]{8}>>");
 
+  /**
+   * The version of the tz database a page shows in a failure's {@code tzdb} fact. Each JDK carries
+   * its own copy, so the build's version stands in for it, as the agent format's token does.
+   */
+  private static final String PAGE_TZDB = "2026e";
+
+  /** The {@code tzdb} fact's value, with any colour around it. */
+  private static final Pattern TZDB =
+      Pattern.compile(
+          "(?<fact>tzdb:(?:\\e\\[[0-9;]*m)?\\s+(?:\\e\\[[0-9;]*m)?)(?<version>[0-9]{4}[a-z]+)");
+
   /** A pinned example's failure's header, which names no seed. */
   private static final Pattern EXAMPLE = Pattern.compile(" failed on example [0-9,]+ of [0-9,]+");
 
@@ -331,14 +342,19 @@ class DocsTest {
     }
   }
 
+  /** {@code printed} as a page shows it: run under test, its tz database {@link #PAGE_TZDB}. */
+  private static String asAPageShowsIt(String printed) {
+    return TZDB.matcher(printed.replace(" ./gradlew docsTest --tests ", " ./gradlew test --tests "))
+        .replaceAll("${fact}" + PAGE_TZDB);
+  }
+
   /** What {@code class#method} prints: its failure, or the lines it prints as it passes. */
   private static String printedOrPassed(String property) throws ReflectiveOperationException {
     try {
       return passed(property);
     } catch (InvocationTargetException thrown) {
       var failure = assertInstanceOf(PropertyFailure.class, thrown.getCause(), property);
-      return Objects.requireNonNull(failure.getMessage())
-          .replace(" ./gradlew docsTest --tests ", " ./gradlew test --tests ");
+      return asAPageShowsIt(Objects.requireNonNull(failure.getMessage()));
     }
   }
 
@@ -352,9 +368,7 @@ class DocsTest {
     // reader's own runs under test, as the page shows.
     // The agent format fences its data with a token random each run; a page shows it as 0badc0de.
     return AGENT_TOKEN
-        .matcher(
-            Objects.requireNonNull(failure.getMessage())
-                .replace(" ./gradlew docsTest --tests ", " ./gradlew test --tests "))
+        .matcher(asAPageShowsIt(Objects.requireNonNull(failure.getMessage())))
         .replaceAll("${end}proptastic-data 0badc0de>>");
   }
 

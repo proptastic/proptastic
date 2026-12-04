@@ -16,6 +16,7 @@ import io.proptastic.serials.Serial;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Tag;
@@ -197,6 +198,29 @@ class DatesTest {
             readings -> {
               var took = elapsed(readings);
               assertThat(took).isGreaterThanOrEqualTo(Duration.ZERO);
+            });
+  }
+
+  // end snippet
+
+  // snippet: an-hour-later
+  /** The reminder for a meeting: an hour after it starts, on the wall clock. */
+  static ZonedDateTime anHourLater(ZonedDateTime start) {
+    var wall = start.toLocalDateTime().plusHours(1);
+    return wall.atZone(start.getZone());
+  }
+
+  // end snippet
+
+  @Tag("failing")
+  // snippet: an-hour-later-test
+  @Test
+  void aReminderComesAnHourAfterTheStart() {
+    forAll(dateTimes().inZones(zones()))
+        .check(
+            start -> {
+              var waited = Duration.between(start, anHourLater(start));
+              assertThat(waited).isEqualTo(Duration.ofHours(1));
             });
   }
 

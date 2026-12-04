@@ -48,9 +48,12 @@ final class TimeSource {
       return Optional.of(dateTime(dateTime));
     }
     if (value instanceof ZonedDateTime zoned) {
-      return Optional.of(
+      var of =
           "ZonedDateTime.of(%s, %s)"
-              .formatted(dateTime(zoned.toLocalDateTime()), zone(zoned.getZone())));
+              .formatted(dateTime(zoned.toLocalDateTime()), zone(zoned.getZone()));
+      // ZonedDateTime.of takes the earlier offset of a wall time the zone repeats
+      boolean later = !zoned.equals(zoned.withEarlierOffsetAtOverlap());
+      return Optional.of(later ? of + ".withLaterOffsetAtOverlap()" : of);
     }
     return parsed(value);
   }

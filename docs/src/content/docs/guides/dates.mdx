@@ -387,6 +387,60 @@ aRunNeverTakesLessThanNothing failed after 3 tries (seed 0x5eed)
 One reading a second back, the bound, is enough: the code has to decide what a run that took less
 than nothing means.
 
+## Time zones
+
+Twice a year most of the world's clocks jump, and code that adds hours on the wall clock is wrong
+for the hour around each jump: a reminder an hour after a meeting can come two hours later, or
+none. `offsets()` never jumps, as a fixed offset has no summer time. `zones()` draws region zones,
+London, New York, Lord Howe's half-hour summer time and others, and in `.inZones(zones())` about
+one try in five lands a second, an hour or a day either side of one of the zone's transitions:
+
+{/* snippet: an-hour-later */}
+```java title="DatesTest.java"
+/** The reminder for a meeting: an hour after it starts, on the wall clock. */
+static ZonedDateTime anHourLater(ZonedDateTime start) {
+  var wall = start.toLocalDateTime().plusHours(1);
+  return wall.atZone(start.getZone());
+}
+```
+
+{/* snippet: an-hour-later-test */}
+```java title="DatesTest.java"
+@Test
+void aReminderComesAnHourAfterTheStart() {
+  forAll(dateTimes().inZones(zones()))
+      .check(
+          start -> {
+            var waited = Duration.between(start, anHourLater(start));
+            assertThat(waited).isEqualTo(Duration.ofHours(1));
+          });
+}
+```
+
+{/* output: dates.DatesTest#aReminderComesAnHourAfterTheStart */}
+```text
+expected: 1H
+ but was: 2H
+
+aReminderComesAnHourAfterTheStart failed after 45 tries (seed 0x5eed)
+  shrunk counterexample:
+    start = 2000-10-29T01:59:59+01:00[Europe/London]
+  tzdb:
+    2026e
+  pin it:
+    .example(ZonedDateTime.of(LocalDateTime.of(2000, 10, 29, 1, 59, 59), ZoneId.of("Europe/London")))
+  rerun:
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DatesTest.aReminderComesAnHourAfterTheStart'
+```
+
+The counterexample is a second before the transition nearest the anchor in the first zone that
+has one: the clocks went back at 02:00 on 29 October 2000 in London, so an hour on the wall clock
+was two by the watch. `.plusHours(1)` on the `ZonedDateTime` itself counts real hours.
+
+`tzdb` is the version of the time zone database the zone's rules came from. Each JDK carries its
+own copy, which an update replaces, so a counterexample saved under one version and replayed under
+another may not be the same moment; the failure says so on a `!` line when that happens.
+
 ## Spreadsheet dates
 
 Code that imports or exports spreadsheet cells meets serial dates: a date as a number of days.
