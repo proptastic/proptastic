@@ -1,7 +1,7 @@
 expected: 1H
  but was: 2H
 
-[1maReminderComesAnHourAfterTheStart[0m [1;31mfailed[0m after 45 tries (seed [36m0x5eed[0m)
+[1maReminderComesAnHourAfterTheStart[0m [1;31mfailed[0m after 3 tries (seed [36m0x5eed[0m)
   [2mshrunk counterexample:[0m
     [1mstart = 2000-10-29T01:59:59+01:00[Europe/London][0m
   tzdb:
