@@ -1,0 +1,116 @@
+package io.proptastic.commands;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * What a command was asked, by the CLI's names for its options, {@code only} for {@code --only}:
+ * each option's values, as a build plugin read them from its own settings and the command line.
+ * The words a command takes that aren't options, {@code explain}'s property and outcome and {@code
+ * example}'s id, are read the same way, as {@code property}, {@code outcome} and {@code id}.
+ */
+public final class Options {
+  /**
+   * Each command's options, as the contract's {@code commands} has them, but {@code --edition}: a
+   * build plugin runs its own edition's build. {@code OptionsTest} holds this to the contract, so
+   * the plugins, which take their options from here, can't drift from the CLI.
+   */
+  public static final Map<String, List<String>> COMMANDS =
+      Map.of(
+          "run",
+          List.of(
+              "profile", "seed", "tries", "only", "at", "replay", "no-shrink", "statistics",
+              "report", "format", "color"),
+          "fuzz",
+          List.of(
+              "for", "tries", "only", "at", "cover", "workers", "progress", "report", "format",
+              "color"),
+          "explain",
+          List.of("at", "format", "color"),
+          "example",
+          List.of("propose", "reason", "accept", "remove", "prune", "format", "color"),
+          "corpus",
+          List.of("merge", "prune", "only", "format", "color"));
+
+  /** The words each command takes beside its options, as the CLI's synopsis has them. */
+  public static final Map<String, List<String>> WORDS =
+      Map.of(
+          "run", List.of(),
+          "fuzz", List.of(),
+          "explain", List.of("property", "outcome"),
+          "example", List.of("id"),
+          "corpus", List.of());
+
+  /** The options of the CLI's no build plugin takes, and why. */
+  public static final Map<String, String> LEFT_OUT =
+      Map.of("edition", "a build plugin runs its own edition's build, Java's");
+
+  /** The options that are flags, given or not; the rest take a value. */
+  public static final List<String> FLAGS =
+      List.of("replay", "no-shrink", "statistics", "propose", "accept", "remove", "prune");
+
+  /** The options given more than once, each value its own. */
+  public static final List<String> REPEATED = List.of("only", "at", "report");
+
+  private final Map<String, List<String>> given;
+
+  private Options(Map<String, List<String>> given) {
+    this.given = given;
+  }
+
+  /** {@code given}, by the CLI's names; a flag's value {@code true} or empty, given. */
+  public static Options of(Map<String, List<String>> given) {
+    var kept = new LinkedHashMap<String, List<String>>();
+    given.forEach(
+        (name, values) -> {
+          var present = values.stream().filter(value -> !value.isBlank() || FLAGS.contains(name));
+          var listed = present.toList();
+          if (!listed.isEmpty()) {
+            kept.put(name, listed);
+          }
+        });
+    return new Options(kept);
+  }
+
+  /** An option's value, when it was given. */
+  public Optional<String> value(String name) {
+    var values = given.getOrDefault(name, List.of());
+    return values.isEmpty() ? Optional.empty() : Optional.of(values.get(values.size() - 1));
+  }
+
+  /** A repeated option's values, in order. */
+  public List<String> values(String name) {
+    return given.getOrDefault(name, List.of());
+  }
+
+  /** Whether a flag was given, and not as {@code false}. */
+  public boolean flag(String name) {
+    return value(name).map(value -> !value.equalsIgnoreCase("false")).orElse(false);
+  }
+
+  /**
+   * The option's name as a build plugin spells it, a Java name: {@code no-shrink} is {@code
+   * noShrink}.
+   */
+  public static String camel(String name) {
+    var out = new StringBuilder();
+    boolean upper = false;
+    for (char c : name.toCharArray()) {
+      if (c == '-') {
+        upper = true;
+      } else {
+        out.append(upper ? Character.toUpperCase(c) : c);
+        upper = false;
+      }
+    }
+    return out.toString();
+  }
+
+  /** {@code noShrink} as the CLI spells it, {@code no-shrink}. */
+  public static String dashed(String camel) {
+    return camel.replaceAll("(?<upper>[A-Z])", "-${upper}").toLowerCase(Locale.ROOT);
+  }
+}
