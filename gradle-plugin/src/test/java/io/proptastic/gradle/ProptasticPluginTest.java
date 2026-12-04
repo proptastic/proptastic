@@ -1,0 +1,164 @@
+package io.proptastic.gradle;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import org.gradle.testkit.runner.BuildResult;
+import org.gradle.testkit.runner.GradleRunner;
+import org.gradle.testkit.runner.TaskOutcome;
+import org.junit.jupiter.api.Test;
+
+/**
+ * The plugin in real builds, through TestKit: a project of one passing property and one that fails,
+ * its tests on the library's jar, run as a reader would run it.
+ */
+class ProptasticPluginTest {
+  private static final String SORT =
+      """
+      import static io.proptastic.Proptastic.*;
+      import static org.junit.jupiter.api.Assertions.assertEquals;
+
+      import java.util.List;
+      import java.util.TreeSet;
+      import org.junit.jupiter.api.Test;
+
+      class SortTest {
+        @Test
+        void sortKeepsSize() {
+          forAll(lists(integers()))
+              .check(xs -> assertEquals(xs.size(), new TreeSet<>(xs).size()));
+        }
+
+        @Test
+        void sortIsOrdered() {
+          forAll(lists(integers()))
+              .check(xs -> assertEquals(xs.size(), List.copyOf(xs).size()));
+        }
+      }
+      """;
+
+  /** A build of its own, its build file ending in {@code extra}. */
+  private static Path project(String name, String extra) throws IOException {
+    var dir = Path.of(System.getProperty("plugin.dir")).resolve(name);
+    if (Files.exists(dir)) {
+      try (var walk = Files.walk(dir)) {
+        for (var path : walk.sorted(java.util.Comparator.reverseOrder()).toList()) {
+          Files.delete(path);
+        }
+      }
+    }
+    Files.createDirectories(dir.resolve("src/test/java"));
+    Files.writeString(dir.resolve("settings.gradle.kts"), "rootProject.name = \"" + name + "\"\n");
+    var jar = System.getProperty("library.jar").replace("\\", "/");
+    var junit = System.getProperty("junit.version");
+    Files.writeString(
+        dir.resolve("build.gradle.kts"),
+        """
+        plugins {
+            java
+            id("io.proptastic")
+        }
+        repositories { mavenCentral() }
+        dependencies {
+            testImplementation(files("JAR"))
+            testImplementation("org.opentest4j:opentest4j:1.3.0")
+            testImplementation(platform("org.junit:junit-bom:JUNIT"))
+            testImplementation("org.junit.jupiter:junit-jupiter")
+            testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+        }
+        tasks.test { useJUnitPlatform() }
+        """
+                .replace("JAR", jar)
+                .replace("JUNIT", junit)
+            + extra);
+    Files.writeString(dir.resolve("src/test/java/SortTest.java"), SORT);
+    return dir;
+  }
+
+  private static GradleRunner gradle(Path project, String... args) {
+    var all = new ArrayList<>(List.of(args));
+    all.add("--stacktrace");
+    return GradleRunner.create()
+        .withProjectDir(project.toFile())
+        .withPluginClasspath()
+        .withArguments(all);
+  }
+
+  @Test
+  void aFirstRunRegistersThePropertiesAndSaysTheFailureInThePluginsWords() throws IOException {
+    var project = project("first", "");
+    BuildResult result =
+        gradle(project, "proptasticRun", "-Pproptastic.seed=0x5eed").buildAndFail();
+    var output = result.getOutput();
+    assertThat(output)
+        .contains("✗ SortTest#sortKeepsSize  counterexample c")
+        .contains("rerun: gradle proptasticRun -Pproptastic.only='SortTest#sortKeepsSize()'")
+        .contains(" Properties  ✓ 1 passed · ✗ 1 failed (2)")
+        .contains("registered 2 properties; later runs run only those")
+        .contains("build/proptastic/report/report.json");
+    assertThat(project.resolve("build/proptastic/report/index.html")).exists();
+  }
+
+  @Test
+  void aPropertyIsChosenByNameAndRunsWithTheSettingsAsked() throws IOException {
+    var project = project("only", "proptastic {\n    tries = \"7\"\n}\n");
+    gradle(project, "proptasticRun", "-Pproptastic.seed=0x5eed").buildAndFail();
+    var built = gradle(project, "proptasticRun", "-Pproptastic.only=sortIsOrdered").build();
+    assertThat(built.getOutput())
+        .contains(" Properties  ✓ 1 passed (1)")
+        .contains("Ran  gradle proptasticRun -Pproptastic.only=sortIsOrdered");
+    var json = Files.readString(project.resolve("build/proptastic/report/report.json"));
+    assertThat(json).contains("\"tries\": 7");
+    var beaten =
+        gradle(project, "proptasticRun", "-Pproptastic.only=sortIsOrdered", "-Pproptastic.tries=9")
+            .build();
+    assertThat(beaten.getOutput()).contains(" Properties  ✓ 1 passed (1)");
+    assertThat(Files.readString(project.resolve("build/proptastic/report/report.json")))
+        .contains("\"tries\": 9");
+  }
+
+  @Test
+  void aSettingChangedRunsTheTestTaskAgain() throws IOException {
+    // a failure found on one seed or another mustn't decide whether the task ran
+    var project = project("settings", "tasks.test { ignoreFailures = true }\n");
+    gradle(project, "test", "-Pproptastic.seed=0x1", "-Pproptastic.tries=3").build();
+    var same = gradle(project, "test", "-Pproptastic.seed=0x1", "-Pproptastic.tries=3").build();
+    assertThat(same.task(":test").getOutcome())
+        .as(same.getOutput())
+        .isEqualTo(TaskOutcome.UP_TO_DATE);
+    var changed = gradle(project, "test", "-Pproptastic.seed=0x2", "-Pproptastic.tries=3").build();
+    assertThat(changed.task(":test").getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
+  }
+
+  @Test
+  void aNameNoPropertyHasOffersTheCloseOneInThePluginsWords() throws IOException {
+    var project = project("unknown", "");
+    gradle(project, "proptasticRun", "-Pproptastic.seed=0x5eed").buildAndFail();
+    var failed = gradle(project, "proptasticRun", "-Pproptastic.only=sortIsOrderd").buildAndFail();
+    assertThat(failed.getOutput())
+        .contains("there's no property sortIsOrderd. There's one called sortIsOrdered.")
+        .contains("  gradle proptasticRun -Pproptastic.only=sortIsOrdered");
+  }
+
+  @Test
+  void eachSettingIsAnEntryOfTheExtension() {
+    var named = new ArrayList<String>();
+    for (var setting : io.proptastic.core.Setting.values()) {
+      named.add(setting.env());
+    }
+    var entries = new ArrayList<String>();
+    for (var method : ProptasticExtension.class.getMethods()) {
+      if (method.getName().startsWith("get")
+          && method.getReturnType().getSimpleName().equals("Property")) {
+        var name = method.getName().substring(3);
+        entries.add(
+            ProptasticPlugin.variable(Character.toLowerCase(name.charAt(0)) + name.substring(1)));
+      }
+    }
+    assertThat(entries).containsExactlyInAnyOrderElementsOf(named);
+  }
+}

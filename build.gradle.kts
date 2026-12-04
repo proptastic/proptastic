@@ -125,6 +125,7 @@ spotless {
             "fuzz/src/**/*.java",
             "internet/src/**/*.java",
             "commands/src/**/*.java",
+            "gradle-plugin/src/**/*.java",
             "sample-maven/src/**/*.java",
             "sample-frameworks/*/src/**/*.java",
         )
@@ -151,6 +152,7 @@ spotless {
             "fuzz/*.gradle.kts",
             "internet/*.gradle.kts",
             "commands/*.gradle.kts",
+            "gradle-plugin/*.gradle.kts",
             "sample-frameworks/*/*.gradle.kts",
         )
         ktlint()
