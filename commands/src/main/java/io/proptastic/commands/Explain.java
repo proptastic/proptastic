@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
@@ -167,17 +168,18 @@ public record Explain(Options asked, List<String> args, Run.Said said) {
           "event",
           lastLine(),
           "counterexample",
-          saved.map(
-              each ->
-                  JsonOut.object(
-                      "id",
-                      each.idFor(property.id()),
-                      "file",
-                      Reports.shown(each.file(), project))),
+          savedJson(),
           "proposals",
           proposals.stream().map(Proposals.Proposal::id).toList(),
           "corpus",
           JsonOut.object("entries", kept.entries(), "stale", kept.stale()));
+    }
+
+    private Optional<Map<String, @Nullable Object>> savedJson() {
+      return saved.map(
+          each ->
+              JsonOut.object(
+                  "id", each.idFor(property.id()), "file", Reports.shown(each.file(), project)));
     }
 
     /** The last event as the library wrote it; none when there's none it can read. */
@@ -236,51 +238,58 @@ public record Explain(Options asked, List<String> args, Run.Said said) {
 
   /** Every property the manifests have, a line each: how its last run went, and where it is. */
   private String listed(List<Module.Known> known, Path project) {
-    boolean color = said.color();
     if (known.isEmpty()) {
       return "proptastic knows no property here yet: a first run registers them.\n\n "
-          + Text.paint(color, Text.BLUE, "Next:")
+          + Text.paint(said.color(), Text.BLUE, "Next:")
           + " "
           + said.spelling().command("run")
           + "\n";
     }
-    var lines = new StringBuilder();
-    var rows = new ArrayList<String[]>();
-    for (var each : known) {
-      Found found;
-      try {
-        found = Found.of(each, project);
-      } catch (Failure unreadable) {
-        continue;
-      }
-      if (said.format().equals("jsonl")) {
-        lines.append(JsonOut.write(found.json())).append('\n');
-        continue;
-      }
-      rows.add(new String[] {verdict(found), Module.header(each.property()), summary(found)});
-    }
+    var found = readable(known, project);
     if (said.format().equals("jsonl")) {
+      var lines = new StringBuilder();
+      found.forEach(each -> lines.append(JsonOut.write(each.json())).append('\n'));
       return lines.toString();
     }
-    int width = rows.stream().mapToInt(row -> length(row[1])).max().orElse(0);
-    for (var row : rows) {
+    var first = Module.header(known.get(0).property());
+    return table(found)
+        + "\n "
+        + Text.paint(said.color(), Text.BLUE, "Next:")
+        + " "
+        + said.spelling().command("explain", "--property=" + Text.quoted(first))
+        + "\n";
+  }
+
+  /** What's known of each property in {@code known}, those whose files can be read. */
+  private static List<Found> readable(List<Module.Known> known, Path project) {
+    var found = new ArrayList<Found>();
+    for (var each : known) {
+      try {
+        found.add(Found.of(each, project));
+      } catch (Failure unreadable) {
+        // as the CLI: a property whose files it can't read is left out of the list
+      }
+    }
+    return found;
+  }
+
+  /** A line a property: how its last run went, its name, padded, and its summary. */
+  private String table(List<Found> found) {
+    var names = found.stream().map(each -> Module.header(each.property())).toList();
+    int width = names.stream().mapToInt(Explain::length).max().orElse(0);
+    var lines = new StringBuilder();
+    for (int index = 0; index < found.size(); index++) {
+      var name = names.get(index);
       lines
           .append(' ')
-          .append(row[0])
+          .append(verdict(found.get(index)))
           .append(' ')
-          .append(row[1])
-          .append(" ".repeat(width - length(row[1])))
+          .append(name)
+          .append(" ".repeat(width - length(name)))
           .append("  ")
-          .append(row[2])
+          .append(summary(found.get(index)))
           .append('\n');
     }
-    var first = Module.header(known.get(0).property());
-    lines
-        .append("\n ")
-        .append(Text.paint(color, Text.BLUE, "Next:"))
-        .append(' ')
-        .append(said.spelling().command("explain", "--property=" + Text.quoted(first)))
-        .append('\n');
     return lines.toString();
   }
 
@@ -330,7 +339,17 @@ public record Explain(Options asked, List<String> args, Run.Said said) {
 
   /** A property's card: the headline, where its {@code forAll} is, its facts, Next, then About. */
   private String card(Found found) {
-    boolean color = said.color();
+    return headline(found)
+        + located(found)
+        + "\n"
+        + aligned(facts(found))
+        + "\n"
+        + next(found)
+        + about(found);
+  }
+
+  /** {@code ✓ PASSED SortTest#sorts}: how its last run went, and the property. */
+  private String headline(Found found) {
     var event = found.event().orElse(null);
     String label;
     String code;
@@ -345,16 +364,10 @@ public record Explain(Options asked, List<String> args, Run.Said said) {
       code = Text.AMBER;
     }
     return "  "
-        + Text.paint(color, code, label)
+        + Text.paint(said.color(), code, label)
         + "  "
-        + Text.paint(color, Text.BOLD, Module.header(found.property()))
-        + "\n"
-        + located(found)
-        + "\n"
-        + aligned(facts(found))
-        + "\n"
-        + next(found)
-        + about(found);
+        + Text.paint(said.color(), Text.BOLD, Module.header(found.property()))
+        + "\n";
   }
 
   /** Where the {@code forAll} is: the file and line, and the line itself, in mutastic's gutter. */
@@ -368,30 +381,29 @@ public record Explain(Options asked, List<String> args, Run.Said said) {
     }
     var file = found.source().get();
     var place = Reports.shown(file, found.project()) + ":" + at.get().line();
-    var out =
-        new StringBuilder("    " + Text.CORNER + " " + Text.paint(said.color(), Text.CYAN, place))
-            .append('\n');
+    return "    "
+        + Text.CORNER
+        + " "
+        + Text.paint(said.color(), Text.CYAN, place)
+        + "\n"
+        + gutter(file, at.get().line());
+  }
+
+  /** The line {@code number} of {@code file}, in mutastic's gutter; nothing when there's none. */
+  private static String gutter(Path file, long number) {
     String text;
     try {
       text = Files.readString(file, StandardCharsets.UTF_8);
     } catch (IOException e) {
       text = "";
     }
-    long number = at.get().line();
     var lines = text.lines().toList();
-    if (number >= 1 && number <= lines.size()) {
-      var gutter = " ".repeat(String.valueOf(number).length());
-      out.append(' ').append(gutter).append(' ').append(Text.GUTTER).append('\n');
-      out.append(' ')
-          .append(number)
-          .append(' ')
-          .append(Text.GUTTER)
-          .append(' ')
-          .append(lines.get((int) number - 1))
-          .append('\n');
-      out.append(' ').append(gutter).append(' ').append(Text.GUTTER).append('\n');
+    if (number < 1 || number > lines.size()) {
+      return "";
     }
-    return out.toString();
+    var blank = " " + " ".repeat(String.valueOf(number).length()) + " " + Text.GUTTER + "\n";
+    var code = " " + number + " " + Text.GUTTER + " " + lines.get((int) number - 1) + "\n";
+    return blank + code + blank;
   }
 
   /**
@@ -437,6 +449,22 @@ public record Explain(Options asked, List<String> args, Run.Said said) {
 
   /** A pass's facts: the run, how sure it is in full, the model and its outcomes, and the cases. */
   private static List<Fact> passedFacts(Event.Passed passed) {
+    var facts = new ArrayList<Fact>();
+    facts.add(new Fact("last run", runSaid(passed)));
+    facts.add(new Fact("started", passed.fixed().started()));
+    facts.add(new Fact("how sure", howSure(passed)));
+    passed.model().ifPresent(model -> facts.add(new Fact("model", modelSaid(model))));
+    passed
+        .outcomes()
+        .ifPresent(outcomes -> facts.add(new Fact("outcomes", outcomesSaid(outcomes))));
+    if (!passed.statistics().isEmpty()) {
+      facts.add(new Fact("cases", casesSaid(passed)));
+    }
+    return facts;
+  }
+
+  /** A pass's run: its tries, discards and corpus, its seed, profile and time. */
+  private static String runSaid(Event.Passed passed) {
     var run = new ArrayList<String>();
     run.add(passedSaid(passed));
     if (passed.discarded() > 0) {
@@ -448,49 +476,43 @@ public record Explain(Options asked, List<String> args, Run.Said said) {
     run.add("seed " + passed.seed());
     run.add(passed.profile() + " profile");
     run.add(Text.thousands(passed.durationMs()) + "ms");
-    var facts = new ArrayList<Fact>();
-    facts.add(new Fact("last run", String.join(" · ", run)));
-    facts.add(new Fact("started", passed.fixed().started()));
-    facts.add(new Fact("how sure", howSure(passed)));
+    return String.join(" · ", run);
+  }
+
+  /** {@code Calendar.isLeap 2 (command) · proved …}. */
+  private static String modelSaid(Event.Model model) {
+    var said =
+        model.name()
+            + model.version().map(version -> " " + version).orElse("")
+            + " ("
+            + model.kind()
+            + ")";
+    return model.proved().isEmpty()
+        ? said
+        : said + " · proved " + String.join(", ", model.proved());
+  }
+
+  /** Each outcome's share of the run: {@code leap 21 (21%) · common 79 (79%)}. */
+  private static String outcomesSaid(List<Event.Outcome> outcomes) {
+    long total = outcomes.stream().mapToLong(Event.Outcome::count).sum();
+    return String.join(" · ", outcomes.stream().map(each -> outcomeShare(each, total)).toList());
+  }
+
+  /** What {@code classify} counted, each label's share of the tries. */
+  private static String casesSaid(Event.Passed passed) {
+    var cases = new ArrayList<String>();
     passed
-        .model()
-        .ifPresent(
-            model -> {
-              var said =
-                  model.name()
-                      + model.version().map(version -> " " + version).orElse("")
-                      + " ("
-                      + model.kind()
-                      + ")";
-              if (!model.proved().isEmpty()) {
-                said += " · proved " + String.join(", ", model.proved());
-              }
-              facts.add(new Fact("model", said));
-            });
-    passed
-        .outcomes()
-        .ifPresent(
-            outcomes -> {
-              long total = outcomes.stream().mapToLong(Event.Outcome::count).sum();
-              var shares = outcomes.stream().map(each -> outcomeShare(each, total)).toList();
-              facts.add(new Fact("outcomes", String.join(" · ", shares)));
-            });
-    if (!passed.statistics().isEmpty()) {
-      var cases = new ArrayList<String>();
-      passed
-          .statistics()
-          .forEach(
-              (label, count) ->
-                  cases.add(
-                      label
-                          + " "
-                          + Text.thousands(count)
-                          + " ("
-                          + share(count, passed.tries())
-                          + ")"));
-      facts.add(new Fact("cases", String.join(" · ", cases)));
-    }
-    return facts;
+        .statistics()
+        .forEach(
+            (label, count) ->
+                cases.add(
+                    label
+                        + " "
+                        + Text.thousands(count)
+                        + " ("
+                        + share(count, passed.tries())
+                        + ")"));
+    return String.join(" · ", cases);
   }
 
   /**
@@ -668,12 +690,36 @@ public record Explain(Options asked, List<String> args, Run.Said said) {
     return Text.paint(said.color(), Text.BOLD, name + rule) + "\n" + aligned(facts);
   }
 
+  /** The model a pass followed, and its outcomes. */
+  private record Followed(Event.Model model, List<Event.Outcome> outcomes) {}
+
   /**
    * One outcome of the model a property followed: where it sits in the model, its share of the last
    * run, and the smallest input that reached it.
    */
   private String outcomeCard(Found found, String named) {
     var property = Module.header(found.property());
+    var followed = followed(found, property);
+    var names = followed.outcomes().stream().map(Event.Outcome::name).toList();
+    int place = names.indexOf(named);
+    if (place < 0) {
+      throw unknownOutcome(found, property, named, names);
+    }
+    boolean color = said.color();
+    return "  "
+        + Text.paint(color, Text.BOLD, "OUTCOME")
+        + "  "
+        + Text.paint(color, Text.BOLD, named)
+        + " "
+        + Text.paint(color, Text.DIM, "of " + followed.model().name())
+        + "\n"
+        + located(found)
+        + "\n"
+        + aligned(outcomeFacts(property, followed, place));
+  }
+
+  /** The model {@code found}'s last run followed; refused when it didn't pass, or followed none. */
+  private Followed followed(Found found, String property) {
     var again = said.spelling().command("explain", "--property=" + Text.quoted(property));
     var passed = found.passed();
     if (passed.isEmpty()) {
@@ -689,77 +735,58 @@ public record Explain(Options asked, List<String> args, Run.Said said) {
       throw Failure.Code.UNKNOWN_OUTCOME.with(
           property + " follows no model, so it has no outcomes. To see what it knows:\n  " + again);
     }
-    int place = -1;
-    for (int index = 0; index < outcomes.get().size(); index++) {
-      if (outcomes.get().get(index).name().equals(named)) {
-        place = index;
-        break;
-      }
-    }
-    if (place < 0) {
-      throw unknownOutcome(found, property, named, outcomes.get());
-    }
-    var outcome = outcomes.get().get(place);
-    boolean color = said.color();
-    return "  "
-        + Text.paint(color, Text.BOLD, "OUTCOME")
-        + "  "
-        + Text.paint(color, Text.BOLD, outcome.name())
-        + " "
-        + Text.paint(color, Text.DIM, "of " + model.get().name())
-        + "\n"
-        + located(found)
-        + "\n"
-        + aligned(outcomeFacts(property, model.get(), outcomes.get(), place));
+    return new Followed(model.get(), outcomes.get());
   }
 
   /**
    * An outcome's facts: the property, the model, where the outcome sits among the model's, what it
    * means, its share of the last run and the smallest input that reached it.
    */
-  private static List<Fact> outcomeFacts(
-      String property, Event.Model model, List<Event.Outcome> outcomes, int place) {
+  private static List<Fact> outcomeFacts(String property, Followed followed, int place) {
+    var model = followed.model();
+    var outcomes = followed.outcomes();
     var outcome = outcomes.get(place);
-    long total = outcomes.stream().mapToLong(Event.Outcome::count).sum();
     var names = outcomes.stream().map(Event.Outcome::name).toList();
     var version = model.version().map(each -> " " + each).orElse(", no version");
-    var facts = new ArrayList<Fact>();
-    facts.add(new Fact("property", property));
-    facts.add(new Fact("model", model.name() + version + " (" + model.kind() + ")"));
-    facts.add(
+    long total = outcomes.stream().mapToLong(Event.Outcome::count).sum();
+    return List.of(
+        new Fact("property", property),
+        new Fact("model", model.name() + version + " (" + model.kind() + ")"),
         new Fact(
             "place",
-            "outcome " + (place + 1) + " of " + names.size() + ": " + String.join(", ", names)));
-    facts.add(new Fact("means", outcome.about().orElse("the model doesn't say")));
-    var run =
-        outcome
-            .unreachable()
-            .map(why -> "unreachable, as .unreachable said: " + why)
-            .orElseGet(
-                () ->
-                    Text.thousands(outcome.count())
-                        + " of "
-                        + Text.thousands(total)
-                        + " tries ("
-                        + share(outcome.count(), total)
-                        + ")");
-    facts.add(new Fact("last run", run));
-    String smallest;
+            "outcome " + (place + 1) + " of " + names.size() + ": " + String.join(", ", names)),
+        new Fact("means", outcome.about().orElse("the model doesn't say")),
+        new Fact("last run", outcomeRun(outcome, total)),
+        new Fact("smallest", smallest(outcome)));
+  }
+
+  /** An outcome's share of the last run, or why it can't come up. */
+  private static String outcomeRun(Event.Outcome outcome, long total) {
+    return outcome
+        .unreachable()
+        .map(why -> "unreachable, as .unreachable said: " + why)
+        .orElseGet(
+            () ->
+                Text.thousands(outcome.count())
+                    + " of "
+                    + Text.thousands(total)
+                    + " tries ("
+                    + share(outcome.count(), total)
+                    + ")");
+  }
+
+  /** The smallest input that reached an outcome, or why there's none. */
+  private static String smallest(Event.Outcome outcome) {
     if (outcome.smallest().isPresent()) {
-      smallest = outcome.smallest().get();
-    } else if (outcome.count() == 0) {
-      smallest = "none: no try reached it";
-    } else {
-      smallest = "not kept: the library that ran it doesn't keep one";
+      return outcome.smallest().get();
     }
-    facts.add(new Fact("smallest", smallest));
-    return facts;
+    return outcome.count() == 0
+        ? "none: no try reached it"
+        : "not kept: the library that ran it doesn't keep one";
   }
 
   /** The model has no outcome {@code named}: the one close name, as typed again; else them all. */
-  private Failure unknownOutcome(
-      Found found, String property, String named, List<Event.Outcome> outcomes) {
-    var names = outcomes.stream().map(Event.Outcome::name).toList();
+  private Failure unknownOutcome(Found found, String property, String named, List<String> names) {
     var said = property + "'s model has no outcome " + named + ".";
     var known = List.of(new Module.Known(found.module(), found.property()));
     var close = Similar.closest(named, names);
