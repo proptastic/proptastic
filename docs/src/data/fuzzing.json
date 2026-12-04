@@ -55,13 +55,13 @@
   "signed": {
     "tries": 50000,
     "searches": 5,
-    "found": 0,
+    "found": 5,
     "each": [
-      {"seed": 1, "found": false, "tries": 50000, "branches": 5, "loaded": 66, "first": [5793, 0, 0, 0, 0], "counterexample": "", "kept": []},
-      {"seed": 2, "found": false, "tries": 50000, "branches": 5, "loaded": 66, "first": [2017, 0, 0, 0, 0], "counterexample": "", "kept": []},
-      {"seed": 3, "found": false, "tries": 50000, "branches": 7, "loaded": 66, "first": [4753, 10350, 0, 0, 0], "counterexample": "", "kept": []},
-      {"seed": 4, "found": false, "tries": 50000, "branches": 7, "loaded": 66, "first": [1393, 1960, 0, 0, 0], "counterexample": "", "kept": []},
-      {"seed": 5, "found": false, "tries": 50000, "branches": 5, "loaded": 66, "first": [465, 0, 0, 0, 0], "counterexample": "", "kept": []}
+      {"seed": 1, "found": true, "tries": 5370, "branches": 10, "loaded": 66, "first": [175, 458, 1373, 5370, 5370], "counterexample": "bytes = HexFormat.of().parseHex(\"cafebabe0000\")", "kept": []},
+      {"seed": 2, "found": true, "tries": 8080, "branches": 11, "loaded": 66, "first": [207, 255, 3160, 8022, 8080], "counterexample": "bytes = HexFormat.of().parseHex(\"cafebabe0000\")", "kept": []},
+      {"seed": 3, "found": true, "tries": 7068, "branches": 11, "loaded": 66, "first": [571, 2496, 4087, 6876, 7068], "counterexample": "bytes = HexFormat.of().parseHex(\"cafebabe0000\")", "kept": []},
+      {"seed": 4, "found": true, "tries": 3485, "branches": 11, "loaded": 66, "first": [195, 404, 1225, 3369, 3485], "counterexample": "bytes = HexFormat.of().parseHex(\"cafebabe0000\")", "kept": []},
+      {"seed": 5, "found": true, "tries": 2346, "branches": 10, "loaded": 66, "first": [122, 912, 1046, 2346, 2346], "counterexample": "bytes = HexFormat.of().parseHex(\"cafebabe0000\")", "kept": []}
     ]
   },
   "whole": {
@@ -69,11 +69,11 @@
     "searches": 5,
     "found": 0,
     "each": [
-      {"seed": 1, "found": false, "tries": 50000, "branches": 4, "loaded": 66, "first": [13564, 0, 0, 0, 0], "counterexample": "", "kept": []},
-      {"seed": 2, "found": false, "tries": 50000, "branches": 4, "loaded": 66, "first": [3617, 0, 0, 0, 0], "counterexample": "", "kept": []},
-      {"seed": 3, "found": false, "tries": 50000, "branches": 4, "loaded": 66, "first": [19969, 0, 0, 0, 0], "counterexample": "", "kept": []},
-      {"seed": 4, "found": false, "tries": 50000, "branches": 4, "loaded": 66, "first": [29185, 0, 0, 0, 0], "counterexample": "", "kept": []},
-      {"seed": 5, "found": false, "tries": 50000, "branches": 4, "loaded": 66, "first": [19697, 0, 0, 0, 0], "counterexample": "", "kept": []}
+      {"seed": 1, "found": false, "tries": 50000, "branches": 4, "loaded": 66, "first": [1361, 0, 0, 0, 0], "counterexample": "", "kept": []},
+      {"seed": 2, "found": false, "tries": 50000, "branches": 4, "loaded": 66, "first": [737, 0, 0, 0, 0], "counterexample": "", "kept": []},
+      {"seed": 3, "found": false, "tries": 50000, "branches": 4, "loaded": 66, "first": [24097, 0, 0, 0, 0], "counterexample": "", "kept": []},
+      {"seed": 4, "found": false, "tries": 50000, "branches": 4, "loaded": 66, "first": [6785, 0, 0, 0, 0], "counterexample": "", "kept": []},
+      {"seed": 5, "found": false, "tries": 50000, "branches": 4, "loaded": 66, "first": [3473, 0, 0, 0, 0], "counterexample": "", "kept": []}
     ]
   }
 }
