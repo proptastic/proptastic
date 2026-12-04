@@ -78,6 +78,9 @@ failed first, it shrinks to the one nearest 1 January 2001: 29 February 2000. Th
 A failure shrinks toward Monday 1 January 2001, or the bound nearest it. That day has nothing odd
 about it: a Monday, ISO week 1 of its own year, in a year that's neither leap nor a century, so a
 counterexample that lands there says the date didn't matter. One that doesn't says which day did.
+A failure found at an edge shrinks among its class first, so a leap-day bug stays on 29 February,
+then leaves the class for any day nearer the anchor that fails: one that every day before
+mid-2000 causes shrinks to the last of them, not to the month end it was found on.
 
 Bound a domain as you bound numbers, `dates().atLeast(LocalDate.of(2026, 1, 1))`, with `atMost`,
 `greaterThan` and `lessThan` too. `times()`, `dateTimes()`, `instants()`, `durations()` and
@@ -420,22 +423,23 @@ void aReminderComesAnHourAfterTheStart() {
 {/* output: dates.DatesTest#aReminderComesAnHourAfterTheStart */}
 ```text
 expected: 1H
- but was: 2H
+ but was: 45M
 
 aReminderComesAnHourAfterTheStart failed after 3 tries (seed 0x5eed)
   shrunk counterexample:
-    start = 2000-10-29T01:59:59+01:00[Europe/London]
+    start = 1985-12-31T23:15+05:30[Asia/Kathmandu]
   tzdb:
     2026e
   pin it:
-    .example(ZonedDateTime.of(LocalDateTime.of(2000, 10, 29, 1, 59, 59), ZoneId.of("Europe/London")))
+    .example(ZonedDateTime.of(LocalDateTime.of(1985, 12, 31, 23, 15), ZoneId.of("Asia/Kathmandu")))
   rerun:
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DatesTest.aReminderComesAnHourAfterTheStart'
 ```
 
-The counterexample is a second before the transition nearest the anchor in the first zone that
-has one: the clocks went back at 02:00 on 29 October 2000 in London, so an hour on the wall clock
-was two by the watch. `.plusHours(1)` on the `ZonedDateTime` itself counts real hours.
+The run found it a second before a transition, an edge, then shrank it to the simplest start that
+fails: Nepal moved its clocks from +05:30 to +05:45 at midnight on 1 January 1986, so an hour on
+the wall clock from 23:15 was 45 minutes by the watch. `.plusHours(1)` on the `ZonedDateTime`
+itself counts real hours.
 
 `tzdb` is the version of the time zone database the zone's rules came from. Each JDK carries its
 own copy, which an update replaces, so a counterexample saved under one version and replayed under

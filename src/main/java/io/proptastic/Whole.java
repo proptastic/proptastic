@@ -102,6 +102,18 @@ final class Whole {
     return at(past(source.choice(span - skipped.length, nearEnd, NEAR_END)));
   }
 
+  /**
+   * The choice {@link #draw} and {@link #evenly} draw {@code number} from: null where it's outside
+   * the range or left out.
+   */
+  @Nullable Long indexOf(long number) {
+    if (number < min || number > max) {
+      return null;
+    }
+    long choice = choiceOf(number);
+    return isSkipped(choice) ? null : choice - before(choice);
+  }
+
   /** The choice {@code index} picks once the skipped choices are stepped over. */
   private long past(long index) {
     long choice = index;

@@ -7,6 +7,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Where a property's inputs come from: "for all x in the domain". A domain draws a value from a
@@ -22,6 +23,31 @@ public abstract class Domain<T> {
 
   /** One value, from the try's choices. */
   abstract T drawFrom(Source d);
+
+  /**
+   * The choices this domain's plain path, edges aside, draws {@code value} from, so an edge it drew
+   * is ordered by its value and shrinking can leave it (decision 80); null where the domain can't
+   * say, or the plain path never draws it.
+   */
+  long @Nullable [] plainChoices(T value) {
+    return null;
+  }
+
+  /**
+   * {@code value}, an edge drawn from {@code mark} on, said to the choices as the value the plain
+   * path draws: see {@link #plainChoices}.
+   */
+  final T edge(Source source, int mark, T value) {
+    source.plainly(mark, this, value, plainChoices(value));
+    return value;
+  }
+
+  /** {@code first}, then {@code rest}: a draw's choices after another's. */
+  static long[] then(long[] first, long... rest) {
+    var out = java.util.Arrays.copyOf(first, first.length + rest.length);
+    System.arraycopy(rest, 0, out, first.length, rest.length);
+    return out;
+  }
 
   /**
    * The domain's structure, for its fingerprint: the factories, their bounds and sizes, and how
@@ -55,7 +81,8 @@ public abstract class Domain<T> {
    * This domain, with {@code values} drawn often as well, one try in 8: edge values of your own,
    * such as {@code integers().atLeast(1).atMost(3000).edges(1900, 2000, 2100)} for a leap-year
    * rule. The rest of the tries draw from this domain as before. A counterexample found at an edge
-   * value shrinks among the edges, toward the first given, so put the plainest first.
+   * value shrinks among the edges, toward the first given, then, where this domain draws that value
+   * too, to the smallest value that fails, edge or not (decision 80).
    */
   @SafeVarargs
   public final Domain<T> edges(T... values) {
@@ -69,8 +96,31 @@ public abstract class Domain<T> {
 
   /** This domain, with {@code values} drawn often as well: see {@link #edges(Object[])}. */
   public final Domain<T> edges(Collection<? extends T> values) {
-    return Proptastic.oneOf(
-        Proptastic.weighted(EDGES_ONE_IN - 1, this), Proptastic.elements(values));
+    var listed = Proptastic.elements(values);
+    var shape = Proptastic.oneOf(Proptastic.weighted(EDGES_ONE_IN - 1, this), listed).shape();
+    var base = this;
+    return new Domain<>() {
+      @Override
+      T drawFrom(Source source) {
+        // As oneOf(weighted(7, this), elements(values)) draws: a part, then its value.
+        int mark = source.mark();
+        if (source.even(EDGES_ONE_IN - 1L) < EDGES_ONE_IN - 1L) {
+          return base.drawFrom(source);
+        }
+        return edge(source, mark, listed.drawFrom(source));
+      }
+
+      @Override
+      String shape() {
+        return shape;
+      }
+
+      @Override
+      long @Nullable [] plainChoices(T value) {
+        var plain = base.plainChoices(value);
+        return plain == null ? null : then(new long[] {0}, plain);
+      }
+    };
   }
 
   /** How often a domain's own edge values are drawn: one try in this many. */

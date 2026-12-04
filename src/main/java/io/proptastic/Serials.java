@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Dates and times as serial numbers in each {@link Serial} system (decision 85), and the serials no
@@ -55,6 +56,20 @@ final class Serials {
     long day = day(time.toLocalDate(), system);
     double fraction = time.toLocalTime().toNanoOfDay() / DAY_NANOS;
     return day < 0 ? day - fraction : day + fraction;
+  }
+
+  /**
+   * The date-time whose serial in {@code system} is {@code serial}: null where none is, as for
+   * Excel 1900's 0 and 60.
+   */
+  static @Nullable LocalDateTime at(double serial, Serial system) {
+    var day = (long) (serial < 0 ? Math.ceil(serial) : Math.floor(serial));
+    var date = (system == Serial.EXCEL_1904 ? EXCEL_1904_ZERO : OLE_ZERO).plusDays(day);
+    if (system == Serial.EXCEL_1900 && date.isBefore(MARCH_1900)) {
+      date = date.plusDays(1);
+    }
+    var time = date.atStartOfDay().plusNanos(Math.round(Math.abs(serial - day) * DAY_NANOS));
+    return of(time, system) == serial ? time : null;
   }
 
   /**

@@ -4,6 +4,7 @@ import java.time.ZoneOffset;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Fixed offsets from UTC, {@code ZoneOffset}s, in whole minutes from -18:00 to +18:00, the same on
@@ -37,9 +38,18 @@ final class OffsetDomain extends Domain<ZoneOffset> {
 
   @Override
   ZoneOffset drawFrom(Source source) {
+    int mark = source.mark();
     if (source.edge(DateDomain.EDGE_SHARE)) {
-      return EDGES.get((int) source.even(EDGES.size() - 1L));
+      return edge(source, mark, EDGES.get((int) source.even(EDGES.size() - 1L)));
     }
     return ZoneOffset.ofTotalSeconds((int) minutes.evenly(source) * 60);
+  }
+
+  /** No edge, then the offset's whole minutes. */
+  @Override
+  long @Nullable [] plainChoices(ZoneOffset offset) {
+    int seconds = offset.getTotalSeconds();
+    var index = seconds % 60 == 0 ? minutes.indexOf(seconds / 60) : null;
+    return index == null ? null : new long[] {0, index};
   }
 }

@@ -1,6 +1,9 @@
 package io.proptastic;
 
 import io.proptastic.core.Choices;
+import io.proptastic.core.TypedChoices;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The {@code source} in a named domain, {@code domain(source -> new Trade(source.draw(symbols()),
@@ -74,6 +77,38 @@ public final class Source {
   /** Whether to draw an edge value this time: see {@link Choices#edge}. */
   boolean edge(double p) {
     return choices.edge(p);
+  }
+
+  /** Where the next choice goes: the place a draw starts, for {@link #plainly}. */
+  int mark() {
+    return choices.mark();
+  }
+
+  /** The choices drawn from {@code mark} on, as {@link #mark} gave it. */
+  TypedChoices since(int mark) {
+    return choices.drawnSince(mark);
+  }
+
+  /**
+   * Says that {@code value}, an edge {@code domain} drew from {@code mark} on, is what its plain
+   * path draws from {@code plain}: so shrinking orders it by that value, and can go on from there
+   * to a smaller one (decision 80). Checked by drawing it, so choices that draw anything else, or
+   * none, say nothing.
+   */
+  <T> void plainly(int mark, Domain<T> domain, T value, long @Nullable [] plain) {
+    if (plain == null) {
+      return;
+    }
+    var replay = Choices.replay(TypedChoices.untyped(plain));
+    T drawn;
+    try {
+      drawn = domain.drawFrom(new Source(replay));
+    } catch (RuntimeException e) {
+      return;
+    }
+    if (Objects.deepEquals(drawn, value)) {
+      choices.plainly(mark, replay.drawn().plain());
+    }
   }
 
   /** Thrown to discard a try: an assumption or a filter rejected its input. */

@@ -405,7 +405,7 @@
               "name": "edges",
               "anchor": "edges",
               "signature": "Domain<T> edges(T... values)",
-              "doc": "This domain, with `values` drawn often as well, one try in 8: edge values of your own,\n such as `integers().atLeast(1).atMost(3000).edges(1900, 2000, 2100)` for a leap-year\n rule. The rest of the tries draw from this domain as before. A counterexample found at an edge\n value shrinks among the edges, toward the first given, so put the plainest first.",
+              "doc": "This domain, with `values` drawn often as well, one try in 8: edge values of your own,\n such as `integers().atLeast(1).atMost(3000).edges(1900, 2000, 2100)` for a leap-year\n rule. The rest of the tries draw from this domain as before. A counterexample found at an edge\n value shrinks among the edges, toward the first given, then, where this domain draws that value\n too, to the smallest value that fails, edge or not (decision 80).",
               "params": [],
               "returns": "",
               "throws": []
