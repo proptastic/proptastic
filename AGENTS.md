@@ -53,10 +53,9 @@ The library is built for JDK 17, the oldest a project using it can have, and its
 It's compiled on 25 with `--release 17`, because Error Prone needs 21 or later; Gradle runs on 25
 too (`gradle/gradle-daemon-jvm.properties`). Gradle downloads both JDKs.
 
-`sample/` is a build of its own: code checked only by proptastic properties, for mutastic to run.
-Build the library first (`./gradlew jar`), then `./gradlew -p sample test`. `sample-maven/` runs properties
-through Maven's Surefire on the JUnit Platform: `just maven` builds the jar, installs it in the
-local Maven repository, runs the sample's properties, then the one test a rerun line names.
+`sample-maven/` runs properties through Maven's Surefire on the JUnit Platform: `just maven` builds
+the jar, installs it in the local Maven repository, runs the sample's properties, then the one test
+a rerun line names.
 `sample-frameworks/` is a build per test framework (JUnit 5, JUnit 4, TestNG, Kotest, Spock, Kotlin
 and a plain `main`), each with a Gradle and a Maven build. `just frameworks` runs each under both and
 writes what it printed to `gradle.txt` and `maven.txt` beside it, which the docs page "With your test
