@@ -40,7 +40,13 @@ public abstract class ProptasticFuzz extends DefaultTask {
    * round's command, as the person would type it.
    */
   private record Prepared(
-      Fuzz fuzz, Fuzz.Plan plan, Optional<String> why, List<Test> tests, long began, Place place) {}
+      Fuzz fuzz,
+      Fuzz.Plan plan,
+      Optional<String> why,
+      List<Test> tests,
+      long began,
+      Place place,
+      Stopping stopping) {}
 
   /** Where the search runs: the project, its workers' groups, and the command typed. */
   private record Place(
@@ -92,7 +98,10 @@ public abstract class ProptasticFuzz extends DefaultTask {
               project.getProjectDir().getPath(),
               (module, task) -> group(project, module, task, plan),
               spelling.command("fuzz", ProptasticRun.words(fuzz.args())));
-      prepared = new Prepared(fuzz, plan, why, tests, System.currentTimeMillis(), place);
+      var stopping = Stopping.of(project);
+      prepared = new Prepared(fuzz, plan, why, tests, System.currentTimeMillis(), place, stopping);
+      var rounds = prepared;
+      stopping.set(why.isEmpty() ? () -> "" : () -> stopped(rounds));
     } catch (Failure failure) {
       throw new GradleException(failure.rendered().strip(), failure);
     }
@@ -164,6 +173,7 @@ public abstract class ProptasticFuzz extends DefaultTask {
       throw new GradleException(
           "proptastic: proptasticFuzz wasn't set up as the task graph was ready");
     }
+    ready.stopping().clear();
     Run.Answer answer;
     try {
       var searched = ready.why().isEmpty() ? guided(ready) : rounds(ready);
@@ -187,6 +197,18 @@ public abstract class ProptasticFuzz extends DefaultTask {
     var began = Instant.ofEpochMilli(ready.began()).truncatedTo(ChronoUnit.MILLIS).toString();
     report.setStarted(began, 0);
     return report;
+  }
+
+  /** What a round the build tool stopped found, as the CLI says it when stopped. */
+  private String stopped(Prepared ready) {
+    try {
+      var searched = rounds(ready);
+      searched.setStopped(true);
+      var where = ready.place().where();
+      return ready.fuzz().answer(searched, ready.plan(), report(ready), where).stdout();
+    } catch (Failure failure) {
+      return failure.rendered();
+    }
   }
 
   private Searched guided(Prepared ready) {

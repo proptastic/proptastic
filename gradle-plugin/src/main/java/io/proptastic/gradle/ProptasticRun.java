@@ -31,7 +31,13 @@ public abstract class ProptasticRun extends DefaultTask {
 
   /** What the run was set up with, as the task graph was ready. */
   private record Prepared(
-      Run run, Run.Plan plan, List<Test> tests, Report report, long began, Run.Where where) {}
+      Run run,
+      Run.Plan plan,
+      List<Test> tests,
+      Report report,
+      long began,
+      Run.Where where,
+      Stopping stopping) {}
 
   static void register(Project project) {
     var run =
@@ -96,7 +102,11 @@ public abstract class ProptasticRun extends DefaultTask {
       var plan = run.plan(List.of(module(project)));
       var variables = run.variables(spelling.command("run") + " -Pproptastic.");
       var tests = Forced.tests(project, plan, variables);
-      prepared = new Prepared(run, plan, tests, report, System.currentTimeMillis(), where(project));
+      var stopping = Stopping.of(project);
+      stopping.set(run::stopped);
+      prepared =
+          new Prepared(
+              run, plan, tests, report, System.currentTimeMillis(), where(project), stopping);
     } catch (Failure failure) {
       throw new GradleException(failure.rendered().strip(), failure);
     }
@@ -121,6 +131,7 @@ public abstract class ProptasticRun extends DefaultTask {
       throw new GradleException(
           "proptastic: proptasticRun wasn't set up as the task graph was ready");
     }
+    ready.stopping().clear();
     var report = ready.report();
     var began = Instant.ofEpochMilli(ready.began()).truncatedTo(ChronoUnit.MILLIS).toString();
     report.setStarted(began, System.currentTimeMillis() - ready.began());

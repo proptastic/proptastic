@@ -68,9 +68,15 @@ public final class Searched {
     return copy;
   }
 
-  /** Whether the person stopped the search, as the build tool says. */
+  /**
+   * Whether the person stopped the search, as the build tool says: a round they stopped is no build
+   * that failed.
+   */
   public void setStopped(boolean stopped) {
     this.stopped = stopped;
+    if (stopped) {
+      hostFailed = Optional.empty();
+    }
   }
 
   /** How long it searched. */

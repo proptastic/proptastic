@@ -26,8 +26,16 @@ public record Run(Options asked, List<String> args, Said said) {
     }
   }
 
-  /** What a plugin needs before its build: the properties chosen, and what they were among. */
-  public record Plan(List<Module.Known> known, List<Module.Known> chosen) {
+  /**
+   * What a plugin needs before its build: the properties chosen, what they were among, and the
+   * classes to run whole beside them, as a property may have been added to one since the manifest.
+   */
+  public record Plan(List<Module.Known> known, List<Module.Known> chosen, List<Whole> whole) {
+    /** The properties chosen of those known, and no class run whole. */
+    public Plan(List<Module.Known> known, List<Module.Known> chosen) {
+      this(known, chosen, List.of());
+    }
+
     /** Whether no manifest has a property yet, so the build runs every test to register them. */
     public boolean first() {
       return known.isEmpty();
@@ -51,7 +59,11 @@ public record Run(Options asked, List<String> args, Said said) {
   public Plan plan(List<Module> modules) {
     var known = Module.known(modules);
     var select = new Select(known, args, said.spelling());
-    return new Plan(known, select.chosen(asked.values("only"), asked.values("at")));
+    var chosen = select.chosen(asked.values("only"), asked.values("at"));
+    boolean bare = asked.values("only").isEmpty() && asked.values("at").isEmpty();
+    var gradle = said.spelling().style() == Spelling.Style.TASK;
+    var whole = bare && !known.isEmpty() ? Whole.added(modules, known, gradle) : List.<Whole>of();
+    return new Plan(known, chosen, whole);
   }
 
   /**
