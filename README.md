@@ -119,7 +119,14 @@ planned; neither has anything to install yet.
 
 The `proptastic` command, which runs your properties through your own build, searches for longer,
 and keeps a counterexample as a test once you say so, is
-[proptastic-rs](https://github.com/proptastic/proptastic-rs). It isn't released yet either.
+[proptastic-rs](https://github.com/proptastic/proptastic-rs). It isn't released yet either. From
+its first release, one line installs it on macOS or Linux, and
+`irm https://proptastic.io/install.ps1 | iex` in PowerShell:
+
+```sh
+curl -fsSL https://proptastic.io/install.sh | sh
+```
+
 [Editions](https://docs.proptastic.io/editions/) says how far along each one is.
 
 ## Status

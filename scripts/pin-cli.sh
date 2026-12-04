@@ -7,7 +7,10 @@
 # from the declarations, and a page shows a capture with <CliOutput name="example/list" />, read
 # from the copy; proptastic-rs's own tests hold each capture to a real run of the CLI.
 # docs.CommandLinesTest and docs.CliOutputsTest check the copies are what the pin names. The CI
-# files under sample-frameworks/ci install the command at the same commit.
+# files under sample-frameworks/ci install the command at the same commit. The command's
+# installers, scripts/install.sh and scripts/install.ps1, are copied to docs/public, where
+# docs.proptastic.io serves them at /install.sh and /install.ps1, and listed under "served";
+# docs.InstallersTest checks the copies are what the pin names.
 #
 # A new pin that drops a capture the old one had is refused, so moving the pin never silently drops
 # an output from a page: name each one to drop with --drop.
@@ -26,7 +29,9 @@ done
 repo=proptastic/proptastic-rs
 path=docs/commands.json
 pages="run example explain corpus fuzz"
+installers="install.sh install.ps1"
 out=docs/src/data/cli
+public=docs/public
 commit=$(gh api "repos/$repo/commits/$ref" --jq .sha)
 date=$(gh api "repos/$repo/commits/$commit" --jq .commit.committer.date)
 
@@ -63,6 +68,14 @@ for page in $pages; do
 "
 done
 
+mkdir -p "$public"
+served=""
+for installer in $installers; do
+  fetch "scripts/$installer" "$public/$installer"
+  served="$served    { \"path\": \"scripts/$installer\", \"at\": \"$installer\", \"sha256\": \"$(sum "$public/$installer")\" },
+"
+done
+
 lost=""
 for capture in $before; do
   if ! printf '%s' "$now" | grep -qx "$capture"; then
@@ -73,7 +86,7 @@ for capture in $before; do
   fi
 done
 if [ -n "$lost" ]; then
-  git checkout -- "$out" 2> /dev/null || true
+  git checkout -- "$out" "$public" 2> /dev/null || true
   echo "pin-cli: the new pin drops captures a page may show:$lost" >&2
   echo "pin-cli: take each off its page, then pin again with --drop for each" >&2
   exit 1
@@ -84,6 +97,7 @@ fi
   printf '  "commit": "%s",\n  "date": "%s",\n  "sha256": "%s",\n' \
     "$commit" "$date" "$(sum "$out/commands.json")"
   printf '  "files": [\n%s\n  ],\n' "$(printf '%s' "$files" | sed '$ s/,$//')"
+  printf '  "served": [\n%s\n  ],\n' "$(printf '%s' "$served" | sed '$ s/,$//')"
   printf '  "captures": [\n'
   printf '%s' "$now" | sed '/^$/d; s/^/    "/; s/$/",/; $ s/,$//'
   printf '  ]\n}\n'

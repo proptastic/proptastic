@@ -1,6 +1,6 @@
 ---
 title: Install
-description: Add proptastic to a Gradle or Maven build. It isn't on Maven Central yet, so for now you build it from a clone.
+description: Add proptastic to a Gradle or Maven build, and install the command that runs it. Neither is released yet, so for now you build them from a clone.
 ---
 
 import { Aside, Code, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -138,6 +138,66 @@ class's property, are in a jar of their own, which `just install` installs too:
 />
 
 It brings the library with it, and Kotlin's standard library, which a Kotlin project has already.
+
+## The command
+
+Your build runs your properties without anything else. The `proptastic` command runs them through
+that same build and does the jobs around them: making a setting reach the tests, searching for
+longer, and keeping a counterexample once you say so ([proptastic run](/reference/run/)). It
+needs nothing installed beside it: the build fetches the library, at the version your project
+names.
+
+<Aside type="caution" title="From the first release">
+The command hasn't had its first release either. Until it has, the installer says so and installs
+nothing: build the command from a clone of
+[proptastic-rs](https://github.com/proptastic/proptastic-rs) with `just install`.
+</Aside>
+
+<Tabs syncKey="os">
+<TabItem label="macOS and Linux">
+
+```sh
+curl -fsSL https://proptastic.io/install.sh | sh
+```
+
+That installs the latest release for this machine: macOS on Apple silicon or Intel, or Linux on
+x86-64 or Arm64. The Linux builds are static, so one archive runs on any distribution. It needs
+`curl` and `tar`.
+
+It checks the download against the release's `SHA256SUMS`, and refuses one that doesn't match. It
+keeps the release in `~/.proptastic/native-<version>` and links `proptastic` into `~/.local/bin`.
+If `~/.local/bin` isn't on your `PATH`, it prints the line to add for your shell. It writes nowhere
+else, so removing those two directories uninstalls it.
+
+</TabItem>
+<TabItem label="Windows">
+
+In PowerShell, 5.1 or 7:
+
+```powershell
+irm https://proptastic.io/install.ps1 | iex
+```
+
+That installs the latest release for Windows on x64 or Arm64. It checks the download against the
+release's `SHA256SUMS`, keeps it in `%USERPROFILE%\.proptastic\native-<version>`, copies
+`proptastic.exe` into `%USERPROFILE%\.proptastic\bin`, and adds that folder to your user `Path`,
+so every terminal you open from then on finds it. To uninstall, delete
+`%USERPROFILE%\.proptastic`, and take its `bin` folder out of your user `Path`.
+
+In Git Bash, MSYS2 or Cygwin, the `curl` line installs the same release into the same folders.
+
+</TabItem>
+</Tabs>
+
+Run it again to update. These variables change what it does, named as mutastic's installer
+names its own:
+
+| Variable | Effect |
+|---|---|
+| `PROPTASTIC_NATIVE_VERSION` | The release to install, such as `0.1.0`: the latest unless set |
+| `PROPTASTIC_HOME` | Where releases are kept: `~/.proptastic` unless set |
+| `PROPTASTIC_BIN_DIR` | Where the command goes: `~/.local/bin` unless set, or on Windows the `bin` folder in `PROPTASTIC_HOME` |
+| `PROPTASTIC_NATIVE_RELEASES` | Where releases are downloaded from, for a mirror: GitHub's releases of `proptastic/proptastic-rs` unless set |
 
 ## Next
 
