@@ -63,7 +63,9 @@ class ProptasticExampleTest {
                 + id
                 + " -Pproptastic.propose -Pproptastic.reason=\"<why>\"");
     var pinned =
-        ProptasticPluginTest.gradle(project, "proptasticExample", "-Pproptastic.id=" + id).build();
+        ProptasticPluginTest.gradle(project, "proptasticExample", "-Pproptastic.id=" + id)
+            .withEnvironment(local())
+            .build();
     assertThat(pinned.task(":test").getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
     assertThat(pinned.getOutput())
         .contains(
@@ -108,6 +110,7 @@ class ProptasticExampleTest {
     var failed =
         ProptasticPluginTest.gradle(
                 project, "proptasticExample", "-Pproptastic.id=" + id, "-Pproptastic.accept")
+            .withEnvironment(local())
             .buildAndFail();
     assertThat(failed.task(":compileTestJava").getOutcome()).isEqualTo(TaskOutcome.FAILED);
     assertThat(failed.getOutput())
@@ -124,6 +127,13 @@ class ProptasticExampleTest {
   private static Map<String, String> ci() {
     var environment = new java.util.HashMap<>(System.getenv());
     environment.put("CI", "true");
+    return environment;
+  }
+
+  /** The test's own environment without {@code CI}, which refuses a pin, as CI sets it. */
+  private static Map<String, String> local() {
+    var environment = new java.util.HashMap<>(System.getenv());
+    environment.remove("CI");
     return environment;
   }
 
