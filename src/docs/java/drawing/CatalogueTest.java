@@ -106,6 +106,9 @@ class CatalogueTest {
         dateTimesInZones(),
         zonesAny(),
         dateTimesInRegionZones(),
+        luhnNumbersAny(),
+        ibansAny(),
+        isbnsMistyped(),
         shortsByType(),
         charactersByType(),
         decimalsToCents(),
@@ -537,6 +540,43 @@ class CatalogueTest {
                 (ZonedDateTime time) -> !time.equals(time.withEarlierOffsetAtOverlap())),
             share("another within a day of a transition", CatalogueTest::nearATransition),
             share("any other", (ZonedDateTime time) -> true)));
+  }
+
+  private static Entry luhnNumbersAny() {
+    return new Entry(
+        "luhnNumbers()",
+        "12 to 19 digits, the last the Luhn check digit of the rest",
+        "`\"000000000000\"`",
+        luhnNumbers(),
+        List.<Measure<?>>of(
+            share("16 digits, a card's usual length", (String number) -> number.length() == 16),
+            share("another length", (String number) -> true),
+            average("digits", (String number) -> number.length())));
+  }
+
+  private static Entry ibansAny() {
+    return new Entry(
+        "ibans()",
+        "an IBAN, its check digits by mod 97, from countries whose accounts have no check of their own",
+        "the shortest country's, `\"NL54AAAA0000000000\"`",
+        ibans(),
+        List.<Measure<?>>of(
+            share(
+                "with letters after the country",
+                (String iban) -> iban.substring(4).matches(".*[A-Z].*")),
+            share("digits only after the country", (String iban) -> true)));
+  }
+
+  private static Entry isbnsMistyped() {
+    return new Entry(
+        "isbns().mistyped()",
+        "an ISBN-13 with one digit typed wrong, which its check catches",
+        "the first digit wrong, `\"0780000000002\"`",
+        isbns().mistyped(),
+        List.<Measure<?>>of(
+            share("978 at the front", (String isbn) -> isbn.startsWith("978")),
+            share("979 at the front", (String isbn) -> isbn.startsWith("979")),
+            share("a typo in the prefix", (String isbn) -> true)));
   }
 
   /** Whether {@code time} is within a day of one of its zone's transitions. */

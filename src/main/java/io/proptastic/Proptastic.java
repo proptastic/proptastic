@@ -346,6 +346,38 @@ public final class Proptastic {
   }
 
   /**
+   * Luhn numbers, 12 to 19 digits as a payment card's, the last the Luhn check digit of the rest.
+   * {@code .mistyped()} gives ones a digit off. A counterexample shrinks toward 12 digits of zeros.
+   */
+  public static IdentifierDomain luhnNumbers() {
+    return new IdentifierDomain(Identifier.LUHN, false);
+  }
+
+  /**
+   * IBANs from countries whose account numbers carry no check of their own, their two check digits
+   * by ISO 13616's mod 97, with no spaces. {@code .mistyped()} gives ones a character off.
+   */
+  public static IdentifierDomain ibans() {
+    return new IdentifierDomain(Identifier.IBAN, false);
+  }
+
+  /**
+   * ISINs: a country, nine letters or digits, then the Luhn check digit of the whole, letters as
+   * numbers. {@code .mistyped()} gives ones a character off.
+   */
+  public static IdentifierDomain isins() {
+    return new IdentifierDomain(Identifier.ISIN, false);
+  }
+
+  /**
+   * ISBN-13s, 978 or 979 then nine digits and the check digit, digits weighted 1 and 3, with no
+   * hyphens. {@code .mistyped()} gives ones a digit off.
+   */
+  public static IdentifierDomain isbns() {
+    return new IdentifierDomain(Identifier.ISBN, false);
+  }
+
+  /**
    * Exact decimals: a scale up to {@code .places(n)}'s most, 10 unless said, then an unscaled value
    * in 64 bits. A counterexample shrinks toward fewer places, then toward zero.
    */

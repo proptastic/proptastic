@@ -488,6 +488,46 @@
       "value" : "85.2%"
     } ]
   }, {
+    "code" : "luhnNumbers()",
+    "draws" : "12 to 19 digits, the last the Luhn check digit of the rest",
+    "shrinks" : "`\"000000000000\"`",
+    "measured" : [ {
+      "label" : "16 digits, a card's usual length",
+      "value" : "7.6%"
+    }, {
+      "label" : "another length",
+      "value" : "92.4%"
+    } ],
+    "averages" : [ {
+      "label" : "digits",
+      "value" : "15.1"
+    } ]
+  }, {
+    "code" : "ibans()",
+    "draws" : "an IBAN, its check digits by mod 97, from countries whose accounts have no check of their own",
+    "shrinks" : "the shortest country's, `\"NL54AAAA0000000000\"`",
+    "measured" : [ {
+      "label" : "with letters after the country",
+      "value" : "61.2%"
+    }, {
+      "label" : "digits only after the country",
+      "value" : "38.8%"
+    } ]
+  }, {
+    "code" : "isbns().mistyped()",
+    "draws" : "an ISBN-13 with one digit typed wrong, which its check catches",
+    "shrinks" : "the first digit wrong, `\"0780000000002\"`",
+    "measured" : [ {
+      "label" : "978 at the front",
+      "value" : "30.0%"
+    }, {
+      "label" : "979 at the front",
+      "value" : "34.5%"
+    }, {
+      "label" : "a typo in the prefix",
+      "value" : "35.5%"
+    } ]
+  }, {
     "code" : "any(short.class)",
     "draws" : "a `short`, an integer within its bounds, as `byte` is within its own",
     "shrinks" : "0",

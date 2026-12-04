@@ -587,6 +587,27 @@
           ]
         },
         {
+          "name": "IdentifierDomain",
+          "slug": "identifierdomain",
+          "kind": "class",
+          "signature": "class IdentifierDomain",
+          "summary": "Identifiers with a check (decision 98): a body drawn by construction, then its check, so every  value passes; `.mistyped()` changes one character so the check catches it, for a  validator's other side.",
+          "doc": "Identifiers with a check (decision 98): a body drawn by construction, then its check, so every\n value passes; `.mistyped()` changes one character so the check catches it, for a\n validator's other side. A counterexample shrinks toward the body of zeros, or the first letters,\n and the first country.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "mistyped",
+              "anchor": "mistyped",
+              "signature": "Domain<String> mistyped()",
+              "doc": "Each identifier with one character typed wrong, a digit for another digit or a letter for\n another letter, which its check catches: what a validator must refuse.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
           "name": "InstantDomain",
           "slug": "instantdomain",
           "kind": "class",
@@ -1641,6 +1662,46 @@
               "anchor": "zones",
               "signature": "static Domain<ZoneId> zones()",
               "doc": "Region zones from a list the contract pins, UTC first: zones with summer time, ones that aren't\n a whole hour from UTC, and ones whose rules changed lately. In `.inZones(zones())`, a\n zone's transitions are edges, and a failure names the tz database's version. A counterexample\n shrinks toward UTC.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "luhnNumbers",
+              "anchor": "luhnnumbers",
+              "signature": "static IdentifierDomain luhnNumbers()",
+              "doc": "Luhn numbers, 12 to 19 digits as a payment card's, the last the Luhn check digit of the rest.\n `.mistyped()` gives ones a digit off. A counterexample shrinks toward 12 digits of zeros.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "ibans",
+              "anchor": "ibans",
+              "signature": "static IdentifierDomain ibans()",
+              "doc": "IBANs from countries whose account numbers carry no check of their own, their two check digits\n by ISO 13616's mod 97, with no spaces. `.mistyped()` gives ones a character off.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "isins",
+              "anchor": "isins",
+              "signature": "static IdentifierDomain isins()",
+              "doc": "ISINs: a country, nine letters or digits, then the Luhn check digit of the whole, letters as\n numbers. `.mistyped()` gives ones a character off.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "isbns",
+              "anchor": "isbns",
+              "signature": "static IdentifierDomain isbns()",
+              "doc": "ISBN-13s, 978 or 979 then nine digits and the check digit, digits weighted 1 and 3, with no\n hyphens. `.mistyped()` gives ones a digit off.",
               "params": [],
               "returns": "",
               "throws": []
