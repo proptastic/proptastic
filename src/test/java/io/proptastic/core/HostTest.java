@@ -56,4 +56,21 @@ class HostTest {
         "PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'HostTest.it'",
         Host.rerun("./gradlew test --tests 'HostTest.it'", "0x5eed"));
   }
+
+  /**
+   * A plugin's command and its option prefix: the plugin's line, by the manifest's id, the seed an
+   * option of its own (decision 102).
+   */
+  @Test
+  void aPluginsCommandsRerunAsItsOwnTask() {
+    var caller = new Caller(HostTest.class, "it", "it()", Optional.of("it"));
+    var gradle = Host.command(caller, "./gradlew :core:proptasticRun -Pproptastic.").orElseThrow();
+    assertEquals(
+        "./gradlew :core:proptasticRun -Pproptastic.only='io.proptastic.core.HostTest#it()'",
+        gradle);
+    assertEquals(gradle + " -Pproptastic.seed=0x5eed", Host.rerun(gradle, "0x5eed"));
+    var maven = Host.command(caller, "./mvnw -pl core proptastic:run -Dproptastic.").orElseThrow();
+    assertEquals(maven + " -Dproptastic.seed=0x5eed", Host.rerun(maven, "0x5eed"));
+    assertEquals(Host.command(caller, null), Host.command(caller, "-Pproptastic."));
+  }
 }

@@ -159,11 +159,14 @@ public enum Setting {
   COMMANDS(
       "PROPTASTIC_COMMANDS",
       Group.OUTPUT,
-      "`proptastic`",
+      "`proptastic`, or a build plugin's command and its option prefix",
       "the build's own commands",
       "Which commands a failure's `rerun:` line is written in. The proptastic CLI sets it to"
           + " `proptastic` on every build it starts, so a failure reruns as"
-          + " `proptastic run --only='…' --seed=0x…`, which works on any build as typed. Any other"
+          + " `proptastic run --only='…' --seed=0x…`, which works on any build as typed. The"
+          + " Gradle and Maven plugins set their own command, `./gradlew proptasticRun"
+          + " -Pproptastic.` or `./mvnw proptastic:run -Dproptastic.`, so it reruns as"
+          + " `./gradlew proptasticRun -Pproptastic.only='…' -Pproptastic.seed=0x…`. Any other"
           + " value leaves the build's own command, such as `./gradlew test --tests '…'`."),
   EVENTS(
       "PROPTASTIC_EVENTS",

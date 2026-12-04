@@ -130,9 +130,9 @@
     "env" : "PROPTASTIC_COMMANDS",
     "property" : "proptastic.commands",
     "group" : "OUTPUT",
-    "takes" : "`proptastic`",
+    "takes" : "`proptastic`, or a build plugin's command and its option prefix",
     "default" : "the build's own commands",
-    "meaning" : "Which commands a failure's `rerun:` line is written in. The proptastic CLI sets it to `proptastic` on every build it starts, so a failure reruns as `proptastic run --only='…' --seed=0x…`, which works on any build as typed. Any other value leaves the build's own command, such as `./gradlew test --tests '…'`."
+    "meaning" : "Which commands a failure's `rerun:` line is written in. The proptastic CLI sets it to `proptastic` on every build it starts, so a failure reruns as `proptastic run --only='…' --seed=0x…`, which works on any build as typed. The Gradle and Maven plugins set their own command, `./gradlew proptasticRun -Pproptastic.` or `./mvnw proptastic:run -Dproptastic.`, so it reruns as `./gradlew proptasticRun -Pproptastic.only='…' -Pproptastic.seed=0x…`. Any other value leaves the build's own command, such as `./gradlew test --tests '…'`."
   }, {
     "env" : "PROPTASTIC_EVENTS",
     "property" : "proptastic.events",
