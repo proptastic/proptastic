@@ -1,15 +1,15 @@
 {
   "repository": "https://github.com/proptastic/proptastic-rs",
   "path": "docs/commands.json",
-  "commit": "193f6f848dab6ac324366794766068ee16ae7679",
-  "date": "2026-12-04T06:06:10Z",
+  "commit": "7349002f99aa5437ad26042cf3fe18895eefe393",
+  "date": "2026-12-04T06:32:16Z",
   "sha256": "bb44f7f5086621fb01ab607b01356603444fe6519cf1128c048ae9ef1e2454ca",
   "files": [
     { "path": "docs/run.md", "sha256": "17d6d9f3864fd9d0593cc41a2a8e1a0ce942c8d40ea51a575941aedd79005e14" },
     { "path": "docs/example.md", "sha256": "c1251fa836a8fbd6fec8101fb99376f052a0fe16429b9e11ca348e364d9e91ef" },
     { "path": "docs/explain.md", "sha256": "f40e1fb7b3dcfeed559a9764f29067226db5df79b9bc439546d4e9598b3c06ec" },
     { "path": "docs/corpus.md", "sha256": "94a614ec114740add55114b901f823a3b3ea0fac9f871fbff93b0f878bc2cd4e" },
-    { "path": "docs/fuzz.md", "sha256": "225e89f6445eb90e8990c85f133556761ee48fcc987f9a71243590ec97781c7b" }
+    { "path": "docs/fuzz.md", "sha256": "65e3b91ae4a330f65933fac563a52d733a60352c80739d6bd28477a169356b48" }
   ],
   "served": [
     { "path": "scripts/install.sh", "at": "install.sh", "sha256": "fe638b535273261affdbb6b38e2b1832f81b7faedbdd7cad6949c1e82a5b0f96" },
