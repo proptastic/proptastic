@@ -84,6 +84,11 @@ same message once the values in it are taken out. So a shrink can't trade the bu
 easier one nearby, such as an index out of bounds in place of a wrong total. A stateful test's
 bug is the invariant that broke, by name.
 
+Once the JVM has compiled a line that throws one of its own exceptions often, such as a null
+pointer or an index out of bounds, it throws one made in advance, with no message and no stack.
+proptastic counts that as the same bug as any of its type, so shrinking goes all the way without
+`-XX:-OmitStackTraceInFastThrow`.
+
 ## Everyday characters first
 
 Between two strings of the same length, the one with fewer characters past printable ASCII is
