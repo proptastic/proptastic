@@ -80,7 +80,7 @@ public final class Corpus {
           && Files.readString(file, StandardCharsets.UTF_8).equals(said)) {
         return;
       }
-      Files.createDirectories(dir);
+      ProjectFolder.createDirectories(dir);
       var temp = Files.createTempFile(dir, "property", ".tmp");
       Files.writeString(temp, said, StandardCharsets.UTF_8);
       Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
@@ -189,7 +189,7 @@ public final class Corpus {
       }
     }
     try {
-      Files.createDirectories(dir);
+      ProjectFolder.createDirectories(dir);
       var temp = Files.createTempFile(dir, hash, ".tmp");
       Files.writeString(temp, text(choices, input, fingerprint), StandardCharsets.UTF_8);
       Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);

@@ -623,6 +623,20 @@ class ContractTest {
         .startsWith(io.proptastic.core.Setting.CORPUS.byDefault().replace("`", "") + "/");
   }
 
+  /** The {@code .gitignore} a new {@code .proptastic/} gets is the contract's, byte for byte. */
+  @Test
+  void theFoldersGitignoreIsTheContracts() {
+    for (var store : CONTRACT.get("stores").values()) {
+      if (text(store.get("store")).equals("gitignore")) {
+        assertThat(text(store.get("path")))
+            .isEqualTo(io.proptastic.core.ProjectFolder.NAME + "/.gitignore");
+        assertThat(text(store.get("text"))).isEqualTo(io.proptastic.core.ProjectFolder.GITIGNORE);
+        return;
+      }
+    }
+    throw new AssertionError("the contract has no gitignore store");
+  }
+
   /**
    * Each golden name is the one every store names its property's file or folder (decision 90): a
    * counterexample's, an event's and a corpus's here, a search's kept inputs' in fuzz's worker.
