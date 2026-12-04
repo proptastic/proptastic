@@ -119,10 +119,7 @@ val fuzzingSearches by tasks.registering(Test::class) {
             .archiveFile
             .get()
             .asFile.path
-    // Once the JIT has seen the same exception thrown at one place many times, it throws a
-    // preallocated one with no message or stack, which proptastic can't tell is the same bug, so
-    // shrinking stops wherever that happens to be. Off, every search shrinks the same way.
-    jvmArgs("-javaagent:$agentJar=codec/;points,coverage", "-XX:-OmitStackTraceInFastThrow")
+    jvmArgs("-javaagent:$agentJar=codec/;points,coverage")
     systemProperty(
         "proptastic.dir",
         layout.buildDirectory
