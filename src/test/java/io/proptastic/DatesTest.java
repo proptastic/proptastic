@@ -109,19 +109,19 @@ class DatesTest {
   }
 
   @Test
-  void exceptLeavesOutDaysOfTheWeekNeverDrawingThem() {
-    var days = drawn(dates().atLeast(JAN_1).atMost(DEC_31).except(SATURDAY, SUNDAY), 5_000);
+  void excludingLeavesOutDaysOfTheWeekNeverDrawingThem() {
+    var days = drawn(dates().atLeast(JAN_1).atMost(DEC_31).excluding(SATURDAY, SUNDAY), 5_000);
     assertThat(days)
         .noneMatch(day -> day.getDayOfWeek() == SATURDAY || day.getDayOfWeek() == SUNDAY);
     assertThat(new HashSet<>(days)).hasSizeGreaterThan(200);
   }
 
   @Test
-  void exceptTakesASetAndAPredicateAndOnKeepsOnlyItsDays() {
+  void excludingTakesASetAndAPredicateAndOnKeepsOnlyItsDays() {
     var holidays = Set.of(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 25));
-    var noHolidays = dates().atLeast(JAN_1).atMost(DEC_31).except(holidays);
+    var noHolidays = dates().atLeast(JAN_1).atMost(DEC_31).excluding(holidays);
     assertThat(drawn(noHolidays, 3_000)).noneMatch(holidays::contains);
-    var notFirsts = dates().except(day -> day.getDayOfMonth() == 1);
+    var notFirsts = dates().excluding(day -> day.getDayOfMonth() == 1);
     assertThat(drawn(notFirsts, 3_000)).noneMatch(day -> day.getDayOfMonth() == 1);
     var weekends = dates().atLeast(JAN_1).atMost(DEC_31).on(SATURDAY, SUNDAY);
     assertThat(drawn(weekends, 3_000))
@@ -130,8 +130,9 @@ class DatesTest {
 
   @Test
   void aRefinedFailureShrinksToTheAllowedDayNearestTheAnchor() {
-    assertThat(shrunk(dates().except(SATURDAY, SUNDAY), day -> true)).endsWith("day = 2001-01-01");
-    assertThat(shrunk(dates().except(MONDAY), day -> true)).endsWith("day = 2000-12-31");
+    assertThat(shrunk(dates().excluding(SATURDAY, SUNDAY), day -> true))
+        .endsWith("day = 2001-01-01");
+    assertThat(shrunk(dates().excluding(MONDAY), day -> true)).endsWith("day = 2000-12-31");
     assertThat(shrunk(dates().on(SATURDAY), day -> true)).endsWith("day = 2000-12-30");
     assertThat(shrunk(dates().on(FRIDAY), day -> day.isAfter(LocalDate.of(2001, 6, 1))))
         .endsWith("day = 2001-06-08");
@@ -140,7 +141,7 @@ class DatesTest {
   @Test
   void exhaustivelyRunsEachAllowedDayOnce() {
     var seen = new ArrayList<LocalDate>();
-    forAll(dates().atLeast(JAN_1).atMost(DEC_31).except(SATURDAY, SUNDAY))
+    forAll(dates().atLeast(JAN_1).atMost(DEC_31).excluding(SATURDAY, SUNDAY))
         .exhaustively()
         .check(seen::add);
     assertThat(seen).hasSize(261).doesNotHaveDuplicates();
@@ -182,9 +183,9 @@ class DatesTest {
     assertThatThrownBy(() -> dates().atLeast(DEC_31).atMost(JAN_1))
         .hasMessageContaining(
             "dates().atLeast(LocalDate.of(2026, 12, 31)).atMost(LocalDate.of(2026, 1, 1)) has no values");
-    assertThatThrownBy(() -> dates().atLeast(LocalDate.of(1700, 1, 1)).except(SUNDAY))
+    assertThatThrownBy(() -> dates().atLeast(LocalDate.of(1700, 1, 1)).excluding(SUNDAY))
         .hasMessageContaining("its range has more than 100,000");
-    assertThatThrownBy(() -> forAll(dates().on(MONDAY).except(MONDAY)).check(day -> {}))
+    assertThatThrownBy(() -> forAll(dates().on(MONDAY).excluding(MONDAY)).check(day -> {}))
         .hasMessageContaining("leaves no day to draw");
   }
 
@@ -196,7 +197,7 @@ class DatesTest {
 
   @Test
   void businessCalendarEdgesComeUp() {
-    var weekdays = dates().atLeast(JAN_1).atMost(DEC_31).except(SATURDAY, SUNDAY);
+    var weekdays = dates().atLeast(JAN_1).atMost(DEC_31).excluding(SATURDAY, SUNDAY);
     var days = drawn(weekdays, 10_000);
     long monthsEnds =
         days.stream()

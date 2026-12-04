@@ -1,16 +1,39 @@
 package io.proptastic;
 
+import java.util.List;
+
 /** {@code int}s, all of them unless bounded: {@code integers().atLeast(1).atMost(100)}. */
 public final class IntegerDomain extends RangeDomain<Integer, IntegerDomain> {
   private final int min;
   private final int max;
   private final Whole whole;
 
+  /** The numbers {@code .excluding(…)} left out, as its shape shows them, or empty. */
+  private final String left;
+
   IntegerDomain(int min, int max) {
+    this(min, max, new Whole(min, max), "");
+  }
+
+  private IntegerDomain(int min, int max, Whole whole, String left) {
     super("integers()");
     this.min = min;
     this.max = max;
-    this.whole = new Whole(min, max);
+    this.whole = whole;
+    this.left = left;
+  }
+
+  @Override
+  Domain<Integer> without(List<Integer> values) {
+    var numbers = values.stream().map(Integer::longValue).toList();
+    var rest = whole.without(numbers);
+    if (rest == null) {
+      throw new IllegalArgumentException(
+          "proptastic: " + said + ".excluding(…) leaves no value to draw");
+    }
+    var domain = new IntegerDomain(min, max, rest, left + Whole.shape(numbers));
+    domain.said = said + ".excluding(…)";
+    return domain;
   }
 
   @Override
@@ -32,7 +55,7 @@ public final class IntegerDomain extends RangeDomain<Integer, IntegerDomain> {
 
   @Override
   String shape() {
-    return "integers[" + min + "," + max + "]";
+    return "integers[" + min + "," + max + "]" + left;
   }
 
   @Override

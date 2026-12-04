@@ -6,7 +6,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * The edges a business calendar adds, once {@code .except} or {@code .on} has left days out
+ * The edges a business calendar adds, once {@code .excluding} or {@code .on} has left days out
  * (decision 80): each month's first and last allowed days, where a roll back keeps the month; the
  * allowed days either side of a run of left-out days; and the allowed days whose next day, or the
  * day after, is left out or in the next month, the shape of settling at T+1 or T+2.

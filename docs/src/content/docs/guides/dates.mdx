@@ -137,7 +137,7 @@ static final BusinessCalendar DESK =
     new BusinessCalendar(Set.of(SATURDAY, SUNDAY), HOLIDAYS_2025);
 ```
 
-`.except(…)` leaves days out: days of the week, a set of dates, or a predicate. `.on(…)` keeps only
+`.excluding(…)` leaves days out: days of the week, a set of dates, or a predicate. `.on(…)` keeps only
 the days of the week you give it:
 
 {/* snippet: days-in-2025 */}
@@ -149,21 +149,21 @@ static DateDomain daysIn2025() {
 }
 
 static DateDomain businessDays() {
-  return daysIn2025().except(SATURDAY, SUNDAY).except(HOLIDAYS_2025);
+  return daysIn2025().excluding(SATURDAY, SUNDAY).excluding(HOLIDAYS_2025);
 }
 ```
 
 A calendar library you already trust works the same way, through its own question: with Jollyday,
-`.except(day -> holidays.isHoliday(day))`, where `holidays` is its `HolidayManager`; with Strata,
-`.except(calendar::isHoliday)` on a `HolidayCalendar`.
+`.excluding(day -> holidays.isHoliday(day))`, where `holidays` is its `HolidayManager`; with Strata,
+`.excluding(calendar::isHoliday)` on a `HolidayCalendar`.
 
 <Aside title="Why not a filter?">
 `dates().filter(day -> calendar.isBusinessDay(day))` would work, but it throws away about two
 draws in seven, and more with a dense holiday list in a short range, where the
 [health check](/concepts/health-checks/) stops it. Worse, a shrink that lands on a weekend is
-thrown away, and an edge such as the range's end is lost when it falls on one. `.except` lists the
+thrown away, and an edge such as the range's end is lost when it falls on one. `.excluding` lists the
 allowed days once and draws one by its index, so every draw is a business day, every shrink stays
-one, and `.exhaustively()` runs each business day exactly once. After `.except` or `.on`, three more
+one, and `.exhaustively()` runs each business day exactly once. After `.excluding` or `.on`, three more
 edges join the rest: each month's first and last business days, the days either side of a run of
 days off, and the days whose next day or the one after is a day off or in the next month.
 </Aside>
@@ -315,7 +315,7 @@ steppingThereAndBackReturns failed after 1 try (seed 0x5eed)
 
 Since 28 May 2024, US trades settle one business day after the trade, T+1, where they settled at
 T+2 before ([SEC](https://www.sec.gov/news/press-release/2024-62)). The days whose next day is a
-day off are the ones that break a settlement date, and they're among the edges `.except` adds:
+day off are the ones that break a settlement date, and they're among the edges `.excluding` adds:
 
 {/* snippet: settlement */}
 ```java title="DatesTest.java"

@@ -343,10 +343,10 @@ class CatalogueTest {
 
   private static Entry datesWeekdays() {
     return new Entry(
-        "dates().except(SATURDAY, SUNDAY)",
+        "dates().excluding(SATURDAY, SUNDAY)",
         "a weekday in 1900 to 2100, never a weekend, drawn by its index among the weekdays",
         "Monday 2001-01-01, the weekday nearest it",
-        dates().except(SATURDAY, SUNDAY),
+        dates().excluding(SATURDAY, SUNDAY),
         List.<Measure<?>>of(
             share("a Saturday or a Sunday", (LocalDate day) -> day.getDayOfWeek().getValue() > 5),
             share("a Monday", (LocalDate day) -> day.getDayOfWeek() == DayOfWeek.MONDAY),

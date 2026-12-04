@@ -237,7 +237,7 @@
       "value" : "12.9%"
     } ]
   }, {
-    "code" : "dates().except(SATURDAY, SUNDAY)",
+    "code" : "dates().excluding(SATURDAY, SUNDAY)",
     "draws" : "a weekday in 1900 to 2100, never a weekend, drawn by its index among the weekdays",
     "shrinks" : "Monday 2001-01-01, the weekday nearest it",
     "measured" : [ {

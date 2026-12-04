@@ -53,7 +53,7 @@ class DatesTest {
   }
 
   static DateDomain businessDays() {
-    return daysIn2025().except(SATURDAY, SUNDAY).except(HOLIDAYS_2025);
+    return daysIn2025().excluding(SATURDAY, SUNDAY).excluding(HOLIDAYS_2025);
   }
 
   // end snippet

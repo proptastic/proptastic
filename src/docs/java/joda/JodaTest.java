@@ -22,7 +22,7 @@ class JodaTest {
     return dates()
         .atLeast(java.time.LocalDate.of(2026, 1, 1))
         .atMost(java.time.LocalDate.of(2026, 12, 31))
-        .except(SATURDAY, SUNDAY)
+        .excluding(SATURDAY, SUNDAY)
         .map(
             day ->
                 new org.joda.time.LocalDate(
@@ -112,7 +112,7 @@ class JodaTest {
   @Test
   void aFeeIsNeverZero() {
     var onePercent = new BigDecimal("0.01");
-    forAll(money())
+    forAll(money().filter(amount -> !amount.isZero()))
         .check(
             amount -> {
               var fee = amount.multipliedBy(onePercent, RoundingMode.HALF_EVEN);

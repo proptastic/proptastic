@@ -89,7 +89,7 @@ class SerialsTest {
 
   @Test
   void refinementsCarryOver() {
-    var weekdays = dates().atLeast(LocalDate.of(2026, 1, 1)).except(SATURDAY, SUNDAY);
+    var weekdays = dates().atLeast(LocalDate.of(2026, 1, 1)).excluding(SATURDAY, SUNDAY);
     assertThat(drawn(weekdays.inSerials(EXCEL_1900), 2_000))
         .allMatch(
             serial ->
