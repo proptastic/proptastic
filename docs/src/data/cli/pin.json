@@ -1,8 +1,8 @@
 {
   "repository": "https://github.com/proptastic/proptastic-rs",
   "path": "docs/commands.json",
-  "commit": "7729c0013d4892cedd815891a98cee998ecf8bd1",
-  "date": "2026-12-04T01:43:48Z",
+  "commit": "193f6f848dab6ac324366794766068ee16ae7679",
+  "date": "2026-12-04T06:06:10Z",
   "sha256": "bb44f7f5086621fb01ab607b01356603444fe6519cf1128c048ae9ef1e2454ca",
   "files": [
     { "path": "docs/run.md", "sha256": "17d6d9f3864fd9d0593cc41a2a8e1a0ce942c8d40ea51a575941aedd79005e14" },
@@ -10,6 +10,10 @@
     { "path": "docs/explain.md", "sha256": "f40e1fb7b3dcfeed559a9764f29067226db5df79b9bc439546d4e9598b3c06ec" },
     { "path": "docs/corpus.md", "sha256": "94a614ec114740add55114b901f823a3b3ea0fac9f871fbff93b0f878bc2cd4e" },
     { "path": "docs/fuzz.md", "sha256": "225e89f6445eb90e8990c85f133556761ee48fcc987f9a71243590ec97781c7b" }
+  ],
+  "served": [
+    { "path": "scripts/install.sh", "at": "install.sh", "sha256": "fe638b535273261affdbb6b38e2b1832f81b7faedbdd7cad6949c1e82a5b0f96" },
+    { "path": "scripts/install.ps1", "at": "install.ps1", "sha256": "70a27db38d890a7308c4ed5d54b4e3c21415bbf64fde09cf7e13782dfc26d8a5" }
   ],
   "captures": [
     "run/first",

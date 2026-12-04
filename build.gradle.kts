@@ -300,6 +300,9 @@ val docsTest by tasks.registering(Test::class) {
     systemProperty("docs.dir", file("docs/src/content/docs").path)
     // the CLI's declarations, pinned from proptastic-rs, which CommandLinesTest holds the pages to
     systemProperty("docs.cli", file("docs/src/data/cli").path)
+    // The CLI's installers, pinned from proptastic-rs too, as the site serves them (InstallersTest).
+    inputs.dir("docs/public").withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("docs.public", file("docs/public").path)
     systemProperty("docs.source", file("src/docs/java").path)
     // proptastic-kotlin's tests, where the Kotlin snippets live.
     systemProperty("docs.kotlin", file("kotlin/src/test/kotlin").path)
