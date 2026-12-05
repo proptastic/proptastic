@@ -29,6 +29,9 @@ In the classes of the packages named, a switch point:
 
 - **before each read and write of a field,** but a class's own final fields, and none in a
   constructor;
+- **before each read and write of an array's element,** `counts[0]++` on a final `int[]` among
+  them, but the stores that fill an array the method has only just made, an initializer's or a
+  varargs call's, and again none in a constructor;
 - **at each monitor or lock taken or let go,** `synchronized` and `java.util.concurrent`'s locks,
   which a thread waits for while another holds it;
 - **around each wait and signal,** `wait`/`notify` and conditions: a wait lets its lock go until
@@ -40,8 +43,9 @@ In the classes of the packages named, a switch point:
 
 It rewrites the packages named and no others, so name your own code's: the JDK's own classes and
 proptastic's are never meant to be rewritten. A preemption names its point,
-`paused before it writes Counter.count`; a lock or monitor is named by the field that holds it,
-else by its class.
+`paused before it writes Counter.count`, or for an element, by what its array holds,
+`paused before it writes an element of int[]`; a lock or monitor is named by the field that holds
+it, else by its class.
 
 ## Coverage
 
@@ -64,7 +68,8 @@ as it was written.
 
 ## Limits
 
-- **100 switch points a step** in the rewritten code. Past them, the rest of the step runs
+- **100 switch points a step** in the rewritten code, an array's elements counted with fields: a
+  step that loops over an array spends one at each element. Past them, the rest of the step runs
   without switching, so the search still finishes, and a pass whose step went past them says so
   with a `!` line.
 - **One thread at a time, in program order.** It explores interleavings, not the reorderings a
