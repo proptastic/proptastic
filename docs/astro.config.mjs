@@ -51,6 +51,7 @@ export default defineConfig({
             { label: 'Overview', link: '/' },
             'getting-started/install',
             'getting-started/quickstart',
+            'getting-started/follow-a-model',
           ],
         },
         {
@@ -114,7 +115,6 @@ export default defineConfig({
             },
             {
               label: 'Designs and models',
-              collapsed: true,
               items: [
                 'guides/follow-a-model',
                 'guides/from-design-to-code',

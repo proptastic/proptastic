@@ -72,7 +72,9 @@ dots it checks:
 An example test checks what you thought of. A property checks many inputs you didn't, leaning to
 the edges where bugs live, and shrinks a counterexample to the smallest input that still fails. A proof
 covers every input, at the cost of writing one. Mutation testing adds no dots: it changes the code
-on purpose, and checks that the dots you have would notice the wrong answer.
+on purpose, and checks that the dots you have would notice the wrong answer. Between a property and
+a proof sits a model: the code's behaviour written to be obviously right, which proptastic runs
+beside the code ([Follow a model](/getting-started/follow-a-model/)).
 
 ## Next
 
