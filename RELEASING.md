@@ -47,71 +47,55 @@ approve a release; asked to release, they prepare the release commit.
 ## Once
 
 `scripts/release-check.sh` and the dry run need none of this. A real release needs all of it.
+Bitwarden is the only place a secret is typed: `gh-secrets-bw` (from Brian's dotfiles-nix, with
+`bw`, `gh` and `gpg` beside it) makes the signing key and sets GitHub from Bitwarden, and only
+once every value checks out. [.github/secrets.yml](.github/secrets.yml) lists each environment's
+secrets and the Bitwarden item each comes from, never a value.
 
 1. **The namespace.** `io.proptastic` is verified on the
    [Central Portal](https://central.sonatype.com/publishing/namespaces). Done.
-2. **A Central token.** In the Central Portal, *View Account*, then *Generate User Token*. Keep the
-   username and password it shows for step 4. It's not your Central Portal login, and the portal
-   shows it once. Tokens belong to the account, not the namespace: mutastic's token works here
-   too, if it's still the account's latest, and generating a new one may retire it.
-3. **A signing key,** for proptastic's releases, used only by the `stage` environment, which
-   signs before the approval:
+2. **Bitwarden.** `bw login` once; then, in the shell the next steps run in,
+   `export BW_SESSION="$(bw unlock --raw)"`. The items go in the folder *Tastic releases*.
+3. **The Central token,** typed into Bitwarden: in the Central Portal, *View Account*, then
+   *Generate User Token*, and copy the username and password it shows into an item *Maven Central
+   token*, as custom fields named `username` and `password`. It's not your Central Portal login,
+   and the portal shows it once. Tokens belong to the account, not the namespace, so mutastic's
+   manifest names the same item, and generating a new one may retire the old.
+4. **The Gradle Plugin Portal key,** typed into Bitwarden: sign in at
+   [plugins.gradle.org](https://plugins.gradle.org), generate a key and secret on your profile's
+   *API Keys* tab, and copy them into an item *Gradle Plugin Portal key*, as custom fields `key`
+   and `secret` (mutastic's too, being your account's). The portal reviews a plugin's first
+   version by hand, usually in a few days, and asks for proof of `proptastic.io` with a DNS TXT
+   record: add it beside Central's, and keep both.
+5. **The signing key,** for proptastic's releases, used only by `stage`, which signs before the
+   approval:
    ```sh
-   brew install gnupg
-   # Your address is in $EMAIL. Give it a passphrase when asked: it protects the private key
-   # wherever a copy of it sits. Loopback asks in the terminal itself, as gpg's own box needs a
-   # taller window than an editor's terminal pane ("Screen or window too small").
-   gpg --pinentry-mode loopback --quick-gen-key "proptastic releases <$EMAIL>" rsa4096 sign 3y
-   # Its fingerprint, the 40 hex digits, and the short id Gradle takes, the last 8
-   FPR=$(gpg --list-secret-keys --with-colons "proptastic releases" | awk -F: '/^fpr/ {print $10; exit}')
-   KEY=${FPR: -8}
-   echo "$FPR $KEY"   # stop here if it's blank
-   # Central checks signatures against public keyservers.
-   gpg --keyserver keyserver.ubuntu.com --send-keys "$FPR"
-   gpg --keyserver keys.openpgp.org --send-keys "$FPR"   # emails a link: follow it
+   gh-secrets-bw keygen proptastic
    ```
-   Back up the private key and its revocation certificate (`~/.gnupg/openpgp-revocs.d/`), and add
-   its fingerprint to [Signing keys](#signing-keys).
-4. **Two environments and their secrets.** `stage` builds, signs and uploads a release before the
-   approval, so it has no reviewer; `release` publishes it, and has you as its required reviewer
-   already. Each lets only `v*` tags deploy to it. `stage` is new, and `release` lets any branch
-   deploy today:
+   No prompts: it makes the key in a folder of its own with a passphrase from Bitwarden, proves
+   the key signs before saving it as *proptastic signing key* (the private key, passphrase,
+   fingerprint, short id and revocation certificate), and sends the public key to both
+   keyservers Central checks. keys.openpgp.org emails a link: follow it, or the key stays
+   nameless there. Add the fingerprint it prints to [Signing keys](#signing-keys).
+6. **The environments and their secrets.** `stage` builds, signs and uploads a release before the
+   approval, so it has no reviewer; `release` publishes it, with you as its required reviewer.
+   Each lets only `v*` tags deploy to it:
    ```sh
-   for env in stage release; do
-     gh api -X PUT repos/proptastic/proptastic/environments/$env \
-       -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
-     gh api -X POST repos/proptastic/proptastic/environments/$env/deployment-branch-policies -f name='v*' -f type=tag
-   done
+   gh-secrets-bw envs --repo proptastic/proptastic   # the environments, tag rule and reviewer
+   gh-secrets-bw sync --repo proptastic/proptastic   # check, set, then prove
    ```
-   The PUT keeps `release`'s required reviewer. Then the secrets, the names mutastic's are:
-   ```sh
-   # In the shell that set FPR and KEY in step 3: unset, the export below would take every
-   # secret key you have. Check the passphrase first; this prints only the header line.
-   [ -n "$FPR" ] && gpg --pinentry-mode loopback --armor --export-secret-keys "$FPR" | head -1
-   # want: -----BEGIN PGP PRIVATE KEY BLOCK-----. gh saves whatever reaches it, even a failed
-   # export, so set the secret only once that line shows. It goes straight from gpg to GitHub.
-   gpg --pinentry-mode loopback --armor --export-secret-keys "$FPR" | gh secret set SIGNING_KEY --env stage --repo proptastic/proptastic
-   gh secret set SIGNING_KEY_ID --env stage --repo proptastic/proptastic --body "$KEY"   # the short id
-   # These prompt, so the values stay out of shell history.
-   gh secret set SIGNING_KEY_PASSWORD --env stage --repo proptastic/proptastic   # the key's passphrase
-   for env in stage release; do
-     gh secret set MAVEN_CENTRAL_USERNAME --env $env --repo proptastic/proptastic  # the token's username
-     gh secret set MAVEN_CENTRAL_PASSWORD --env $env --repo proptastic/proptastic  # the token's password
-     gh secret set GRADLE_PUBLISH_KEY --env $env --repo proptastic/proptastic      # step 5
-     gh secret set GRADLE_PUBLISH_SECRET --env $env --repo proptastic/proptastic   # step 5
-   done
-   ```
-   So `stage` has seven: `SIGNING_KEY`, `SIGNING_KEY_ID`, `SIGNING_KEY_PASSWORD`,
-   `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `GRADLE_PUBLISH_KEY` and
-   `GRADLE_PUBLISH_SECRET`; `release` has the last four. The release's `stage` job stops before
-   building if one is missing, naming it.
-5. **The Gradle Plugin Portal.** Sign in at [plugins.gradle.org](https://plugins.gradle.org), and
-   on your profile's *API Keys* tab generate a key and secret, for step 4 (mutastic's work too,
-   being your account's). Both environments have them: the portal checks the plugin
-   (`publishPlugins --validate-only`) in `stage` with the key it publishes with in `release`. The
-   portal reviews a plugin's first version by hand, usually in a few days, and asks for proof of
-   `proptastic.io` with a DNS TXT record: add it beside Central's, and keep both.
-6. **Tags.** The tag ruleset `release tags` on `v*`, with you able to bypass it, is in place and
+   `sync` checks everything first and sets nothing while anything is wrong, each problem with its
+   fix: Bitwarden unlocked, every item and field there and one line, the key readable, its short
+   id its own and the passphrase unlocking it, the key on a keyserver, and the environments as
+   above. Then it sets each secret from Bitwarden and runs
+   [secrets-check.yml](.github/workflows/secrets-check.yml) on a tag of `main` it deletes after,
+   which signs with the key as gpg and Gradle do, has Central take the token and the Plugin Portal
+   the key. `gh-secrets-bw check --repo proptastic/proptastic` checks without setting, and says
+   which secrets are older than Bitwarden's. So `stage` has seven: `SIGNING_KEY`,
+   `SIGNING_KEY_ID`, `SIGNING_KEY_PASSWORD`, `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`,
+   `GRADLE_PUBLISH_KEY` and `GRADLE_PUBLISH_SECRET`; `release` has the last four. A changed value
+   is changed in Bitwarden, then synced again.
+7. **Tags.** The tag ruleset `release tags` on `v*`, with you able to bypass it, is in place and
    active: only you can push a tag that starts a release.
 
 ## Each release
@@ -194,7 +178,7 @@ the Central Portal.
 ## Signing keys
 
 Every file on Central has a signature beside it (`.asc`). The key that signs proptastic's
-releases, *proptastic releases*, is listed here once it's made ([Once](#once), step 3), with its
+releases, its user id ending *(proptastic release signing)*, is listed here once it's made ([Once](#once), step 5), with its
 fingerprint, so anyone can check a file:
 ```sh
 gpg --keyserver keyserver.ubuntu.com --recv-keys <fingerprint>
