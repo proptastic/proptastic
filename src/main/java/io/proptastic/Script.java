@@ -8,6 +8,7 @@ import io.proptastic.core.StepFailed;
 import io.proptastic.core.Trace;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
@@ -42,8 +43,15 @@ final class Script<S> {
     this.pins = pins;
   }
 
-  /** One step as drawn: which step, and its arguments. */
-  record Drawn(int kind, List<Object> arguments) {}
+  /**
+   * One step as drawn: which step, its arguments, and whether it was drawn at all: a step drawn as
+   * the run goes whose precondition didn't hold has none.
+   */
+  record Drawn(int kind, List<Object> arguments, boolean taken) {
+    Drawn(int kind, List<Object> arguments) {
+      this(kind, arguments, true);
+    }
+  }
 
   /**
    * A try's steps: drawn before any is taken, the value a stateful property draws; or, when a step
@@ -84,46 +92,69 @@ final class Script<S> {
         source -> {
           var drawn = new ArrayList<Drawn>();
           while (drawn.size() < Steps.LONGEST && source.flag(ANOTHER)) {
-            drawn.add(draw(source, null));
+            drawn.add(draw(source));
           }
           return new Run(drawn);
         });
   }
 
   /**
-   * Whether a step's argument is drawn from what the run has done, the {@link Handles} it kept, so
-   * the steps are drawn as they're taken.
+   * Whether a step's argument is drawn from what the run has done, the {@link Handles} it kept or a
+   * domain {@code fromState} gives, so the steps are drawn as they're taken.
    */
   boolean drawsAsItGoes() {
     return kinds.stream()
-        .anyMatch(kind -> kind.domains().stream().anyMatch(Handles.class::isInstance));
+        .anyMatch(
+            kind -> kind.domains().stream().anyMatch(argument -> !(argument instanceof Domain)));
+  }
+
+  /** One step drawn ahead: its pick, then its arguments, each from its domain. */
+  Drawn draw(Source source) {
+    var kind = (int) source.choice(kinds.size() - 1L);
+    return new Drawn(kind, arguments(kind, source, null));
   }
 
   /**
-   * One step: its pick, then its arguments, each from its domain, or a handle from {@code pool},
-   * the run's.
+   * One step drawn as the run reaches it, on {@code state}: its pick, then, when its precondition
+   * holds, its arguments, each from its domain, a handle from the run's {@code pool}, or a domain
+   * the state gives. A step whose precondition doesn't hold draws no arguments: it's skipped.
    */
-  Drawn draw(Source source, @Nullable Pool pool) {
+  Drawn draw(Source source, S state, Pool pool) {
     var kind = (int) source.choice(kinds.size() - 1L);
+    var when = kinds.get(kind).when();
+    if (when != null && !when.holds(state)) {
+      return new Drawn(kind, List.of(), false);
+    }
+    return new Drawn(kind, arguments(kind, source, new Drawing<>(state, pool)));
+  }
+
+  /** What a step drawn as the run goes draws from: the state, and the handles the run kept. */
+  record Drawing<S>(S state, Pool pool) {}
+
+  private List<Object> arguments(int kind, Source source, @Nullable Drawing<S> drawing) {
     var arguments = new ArrayList<Object>();
     for (var argument : kinds.get(kind).domains()) {
-      arguments.add(drawn(argument, source, pool));
+      arguments.add(drawn(argument, source, drawing));
     }
-    return new Drawn(kind, arguments);
+    return arguments;
   }
 
-  private static Object drawn(Argument<?, ?> argument, Source source, @Nullable Pool pool) {
+  @SuppressWarnings("unchecked") // a step's fromState takes the steps' own state, as .step typed it
+  private Object drawn(Argument<?, ?> argument, Source source, @Nullable Drawing<S> drawing) {
+    if (argument instanceof Domain<?> domain) {
+      return source.draw(domain);
+    }
+    if (drawing == null) {
+      throw new IllegalStateException("handles and fromState are drawn as a run takes its steps");
+    }
     if (argument instanceof Handles<?> handles) {
-      if (pool == null) {
-        throw new IllegalStateException("handles are drawn as a run of steps takes them");
-      }
-      return handles.draw(source, pool);
+      return handles.draw(source, drawing.pool());
     }
-    return source.draw((Domain<?>) argument);
+    return source.draw(((FromState<S, ?>) argument).on(drawing.state()));
   }
 
-  /** The next step of {@code run}: none once it's done. */
-  private @Nullable Drawn next(Run run, int at, Pool pool) {
+  /** The next step of {@code run}, on {@code state}: none once it's done. */
+  private @Nullable Drawn next(Run run, int at, Drawing<S> drawing) {
     var source = run.source;
     if (source == null) {
       return at < run.steps.size() ? run.steps.get(at) : null;
@@ -131,7 +162,7 @@ final class Script<S> {
     if (run.steps.size() >= Steps.LONGEST || !source.flag(ANOTHER)) {
       return null;
     }
-    var drawn = draw(source, pool);
+    var drawn = draw(source, drawing.state(), drawing.pool());
     run.steps.add(drawn);
     return drawn;
   }
@@ -219,11 +250,12 @@ final class Script<S> {
       after.start(state);
     }
     holds(state, taken);
+    var drawing = new Drawing<>(state, pool);
     Drawn drawn;
-    for (int at = 0; (drawn = next(run, at, pool)) != null; at++) {
+    for (int at = 0; (drawn = next(run, at, drawing)) != null; at++) {
       var kind = kinds.get(drawn.kind());
-      var arguments = pool.resolved(drawn.arguments());
-      if ((kind.when() != null && !kind.when().holds(state)) || arguments.isEmpty()) {
+      var arguments = takeable(drawn, state, pool);
+      if (arguments.isEmpty()) {
         continue;
       }
       var step = new Step(kind.name(), drawn.arguments(), pins);
@@ -233,6 +265,19 @@ final class Script<S> {
         checked(state, taken, after);
       }
     }
+  }
+
+  /**
+   * The arguments {@code drawn} is taken with on {@code state}, each handle its value from {@code
+   * pool}: none when it's skipped, as it drew none, its precondition doesn't hold, or a handle
+   * isn't live.
+   */
+  Optional<Object[]> takeable(Drawn drawn, S state, Pool pool) {
+    var kind = kinds.get(drawn.kind());
+    if (!drawn.taken() || (kind.when() != null && !kind.when().holds(state))) {
+      return Optional.empty();
+    }
+    return pool.resolved(drawn.arguments());
   }
 
   /** Every check after a step was taken: {@code after}'s, then each invariant. */

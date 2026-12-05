@@ -51,12 +51,12 @@
           "slug": "argument",
           "kind": "interface",
           "signature": "sealed interface Argument<S, T>",
-          "summary": "What a step's argument is drawn from, in `.step(name, …, body)`: a [`Domain`](../domain/), or the  [`Handles`](../handles/) earlier steps kept, `.step(\"deposit\", accounts, amounts(), …)`.",
-          "doc": "What a step's argument is drawn from, in `.step(name, …, body)`: a [`Domain`](../domain/), or the\n [`Handles`](../handles/) earlier steps kept, `.step(\"deposit\", accounts, amounts(), …)`. Nothing\n else implements it.",
+          "summary": "What a step's argument is drawn from, in `.step(name, …, body)`: a [`Domain`](../domain/); the  [`Handles`](../handles/) earlier steps kept, `.step(\"deposit\", accounts, amounts(), …)`; or a domain  the state gives, `fromState(account -> longs().atLeast(1).atMost(account.balance()))`.",
+          "doc": "What a step's argument is drawn from, in `.step(name, …, body)`: a [`Domain`](../domain/); the\n [`Handles`](../handles/) earlier steps kept, `.step(\"deposit\", accounts, amounts(), …)`; or a domain\n the state gives, `fromState(account -> longs().atLeast(1).atMost(account.balance()))`.\n Nothing else implements it.",
           "params": [
             {
               "name": "<S>",
-              "doc": "the state a step is taken on, which a domain needn't see"
+              "doc": "the state a step is taken on, which only `fromState` sees"
             },
             {
               "name": "<T>",
@@ -1588,6 +1588,16 @@
               "anchor": "handles",
               "signature": "static <T> Handles<T> handles(String name)",
               "doc": "Values steps make that later steps use, named for what they are: `var accounts = handles(\"account\")`. A step keeps one, `accounts.keep(bank.open())`; as a later step's\n argument, `.step(\"deposit\", accounts, amounts(), …)`, they draw one the run kept. A\n failure prints each by its name and the order it was kept, `account1`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "fromState",
+              "anchor": "fromstate",
+              "signature": "static <S, T> Argument<S, T> fromState(Function<S, Domain<T>> domain)",
+              "doc": "A step's argument drawn from a domain the state gives, as it is when the run reaches the step:\n `.step(\"withdraw\", fromState(account -> longs().atLeast(1).atMost(account.balance())), …)`, where `assume(amount <= account.balance())` would throw most tries away. The step's\n precondition is checked first, so the domain can rely on it.",
               "params": [],
               "returns": "",
               "throws": []

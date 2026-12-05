@@ -161,7 +161,8 @@ class HandlesTest {
     Handles<int[]> made = handles("box");
     var refused =
         assertThrows(IllegalArgumentException.class, () -> forAll(boxes(made)).threads(2));
-    assertTrue(refused.getMessage().startsWith("steps that draw handles run on one thread"));
+    assertTrue(
+        refused.getMessage().startsWith("steps that draw handles or fromState run on one thread"));
   }
 
   @Test

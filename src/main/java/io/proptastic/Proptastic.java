@@ -189,6 +189,16 @@ public final class Proptastic {
   }
 
   /**
+   * A step's argument drawn from a domain the state gives, as it is when the run reaches the step:
+   * {@code .step("withdraw", fromState(account -> longs().atLeast(1).atMost(account.balance())),
+   * …)}, where {@code assume(amount <= account.balance())} would throw most tries away. The step's
+   * precondition is checked first, so the domain can rely on it.
+   */
+  public static <S, T> Argument<S, T> fromState(Function<S, Domain<T>> domain) {
+    return new FromState<>(domain);
+  }
+
+  /**
    * The {@code number}th value the handles named {@code name} kept in a run, from 1, as a step's
    * argument in {@code .example(…)}: {@code step("deposit", handle("account", 1), 5L)}, as a
    * failure's {@code pin it:} line writes it. A step whose handle the replay hasn't kept is
