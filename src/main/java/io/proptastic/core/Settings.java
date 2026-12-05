@@ -162,6 +162,68 @@ public record Settings(
             + " afresh, or 0 for none");
   }
 
+  /**
+   * How often a {@code require} call may be wrong, about each label in a run, unless said (decision
+   * 107): one in a billion.
+   */
+  public static final double CERTAINTY_BY_DEFAULT = 1e-9;
+
+  /** The most {@code PROPTASTIC_CERTAINTY} may be: a call wrong one run in 20. */
+  public static final double CERTAINTY_AT_MOST = 0.05;
+
+  /**
+   * How often a {@code require} call may be wrong, about each label in a run, {@code
+   * PROPTASTIC_CERTAINTY}: a chance above 0 and at most {@value #CERTAINTY_AT_MOST}.
+   */
+  public static double certainty() {
+    return certainty(System.getenv());
+  }
+
+  /** {@link #certainty()}, with {@code environment} in place of the process's. */
+  static double certainty(Map<String, String> environment) {
+    var said = Setting.CERTAINTY.value(environment);
+    if (said == null) {
+      return CERTAINTY_BY_DEFAULT;
+    }
+    try {
+      double chance = Double.parseDouble(said);
+      if (chance > 0 && chance <= CERTAINTY_AT_MOST) {
+        return chance;
+      }
+    } catch (NumberFormatException e) {
+      // said as the error below
+    }
+    throw new IllegalArgumentException(
+        Plain.format(
+                "proptastic: %s is %s, and takes a chance above 0 and at most 0.05: how often a",
+                Setting.CERTAINTY.where(), said)
+            + " require call may be wrong, such as 1e-9");
+  }
+
+  /**
+   * Whether a share {@code require} can't tell at the cap fails the property, {@code
+   * PROPTASTIC_INCOMPLETE=fail}, or is reported and passes, {@code report}, the default.
+   */
+  public static boolean incompleteFails() {
+    return incompleteFails(System.getenv());
+  }
+
+  /** {@link #incompleteFails()}, with {@code environment} in place of the process's. */
+  static boolean incompleteFails(Map<String, String> environment) {
+    var said = Setting.INCOMPLETE.value(environment);
+    if (said == null || said.equals("report")) {
+      return false;
+    }
+    if (said.equals("fail")) {
+      return true;
+    }
+    throw new IllegalArgumentException(
+        Plain.format(
+            "proptastic: %s is %s, and takes report or fail: what a property does with a share"
+                + " require can't tell",
+            Setting.INCOMPLETE.where(), said));
+  }
+
   /** The mutant {@link #MUTANT} names, if it names one. */
   public static Optional<String> mutant() {
     return Optional.ofNullable(Setting.MUTANT.value());

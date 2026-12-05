@@ -44,6 +44,10 @@ that rejects too much, inputs too large, drawing too slow. [Health checks](/conc
 **Id.** A counterexample's name, `c` and 8 hex digits, the same on every machine.
 [Counterexamples and ids](/concepts/counterexamples/#the-id)
 
+**Incomplete.** A `require` share the tries couldn't tell either way, even at 64 times the tries:
+reported on a pass, a failure with `PROPTASTIC_INCOMPLETE=fail`.
+[Classify and require](/concepts/classify-and-require/#when-it-cant-tell)
+
 **Invariant.** A rule a [stateful test](/guides/stateful-testing/) checks after every step.
 
 **Model.** A simpler version of what the code does, which a property checks the code against.
@@ -62,7 +66,8 @@ that rejects too much, inputs too large, drawing too slow. [Health checks](/conc
 [What a property is](/concepts/properties/)
 
 **Require.** Asking that a case come up in a share of tries, with `require(…)`, failing the run
-when it's surely rarer. [Classify and require](/concepts/classify-and-require/)
+when it's surely rarer, and saying it's incomplete when the tries can't tell.
+[Classify and require](/concepts/classify-and-require/)
 
 **Schedule.** One order of the threads' steps and the switches between them.
 [Concurrency](/guides/concurrency/)

@@ -63,6 +63,23 @@ public enum Setting {
       "none",
       "The most time a property may spend trying. When it runs out, the property passes, and"
           + " prints how many tries it made."),
+  CERTAINTY(
+      "PROPTASTIC_CERTAINTY",
+      Group.RUN,
+      "a chance above 0 and at most 0.05: `1e-9`, `0.001`",
+      "`1e-9`",
+      "How sure `require` must be before it calls a label's share enough or too rare: the most"
+          + " chance it may be wrong, about each label in a run. Unsure, the run draws more tries,"
+          + " doubling up to 64 times those asked; still unsure, the share is incomplete. A larger"
+          + " chance is told sooner, and wrong more often."),
+  INCOMPLETE(
+      "PROPTASTIC_INCOMPLETE",
+      Group.RUN,
+      "`report` or `fail`",
+      "`report`",
+      "What a property does with a `require` share still unsure at 64 times its tries: `report`"
+          + " passes it and prints which labels are incomplete and how sure it got; `fail` fails"
+          + " it, for CI."),
   REPLAY(
       "PROPTASTIC_REPLAY",
       Group.FILES,

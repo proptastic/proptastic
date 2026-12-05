@@ -22,8 +22,9 @@ When a test calls `forAll(…).check(…)`, proptastic:
    calls `target(score)` climbs toward the inputs that score highest as it goes. While they run,
    the health checks watch for a filter that rejects most inputs, inputs that are too large, and
    drawing that's too slow.
-6. **Checks what it was told to require:** if a `require` label came up too rarely, it runs more
-   tries while that's unsure, and fails when it's surely too rare.
+6. **Checks what it was told to require:** while it can't yet tell whether a `require` label came
+   up often enough, it runs more tries, up to 64 times as many; it fails when the label is surely
+   too rare, and says the label is incomplete when it still can't tell.
 
 If any input fails, from step 1 to 5, proptastic:
 

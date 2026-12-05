@@ -394,7 +394,8 @@ class DocsTest {
     } finally {
       System.setOut(out);
     }
-    return printed.toString(StandardCharsets.UTF_8).stripTrailing();
+    // a pass whose coverage is incomplete prints a rerun line, under docsTest as a failure's does
+    return asAPageShowsIt(printed.toString(StandardCharsets.UTF_8).stripTrailing());
   }
 
   /** A test class's method, and an instance of the class to call it on. */
