@@ -47,7 +47,7 @@ code. A hand-written block, such as a shell command, has no marker.
   locally and prints `/cheatsheet/` with Playwright's headless Chromium, pinned in
   `package.json`, through `src/styles/cheatsheet-print.css`, on A4 and US Letter, into
   `dist/cheatsheet/`. So the PDF is always the page as served. The build fails if either paper
-  takes more than two pages, or if Chromium isn't installed: `npx playwright install
+  takes more than three pages, or if Chromium isn't installed: `npx playwright install
   --only-shell chromium` here, which `just setup` runs.
 
 ## Serving docs.proptastic.io
@@ -57,6 +57,11 @@ The site is served at `https://docs.proptastic.io/`, each page at its path under
 the CLI's `--help` and the site's sitemap and canonical links all say that address, and
 `GuidesTest` holds the library's line to a page the site has. Links between pages are
 root-relative, so a preview on another address works too.
+
+The site counts its visits with Umami, cookie-free, as docs.mutastic.io does: `astro.config.mjs`
+loads Umami's script, counting only on docs.proptastic.io, never a preview, and its recorder, for
+replays and heatmaps of a sample of sessions, every form input masked. The cheatsheet's download
+buttons count as a `cheatsheet-pdf` event with the paper.
 
 `.github/workflows/docs.yml` deploys it, on Cloudflare Pages, as mutastic's `docs.yml` deploys
 docs.mutastic.io: main and each pull request that changes the docs to a preview,

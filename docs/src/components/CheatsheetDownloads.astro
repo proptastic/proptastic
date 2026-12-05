@@ -1,11 +1,18 @@
 ---
 // The cheatsheet as a PDF, in A4 and in US Letter. The build prints both from the page itself
-// (src/lib/cheatsheet-pdf.mjs), so the PDF is always the page as it's served.
+// (src/lib/cheatsheet-pdf.mjs), so the PDF is always the page as it's served. Umami counts each
+// download as a cheatsheet-pdf event, with the paper.
 import { LinkButton } from '@astrojs/starlight/components';
 ---
 
 <div class="cheatsheet-downloads" data-cheatsheet>
-  <LinkButton href="/cheatsheet/proptastic-cheatsheet-a4.pdf" icon="download" iconPlacement="start">
+  <LinkButton
+    href="/cheatsheet/proptastic-cheatsheet-a4.pdf"
+    icon="download"
+    iconPlacement="start"
+    data-umami-event="cheatsheet-pdf"
+    data-umami-event-paper="a4"
+  >
     Download PDF
   </LinkButton>
   <LinkButton
@@ -13,6 +20,8 @@ import { LinkButton } from '@astrojs/starlight/components';
     icon="download"
     iconPlacement="start"
     variant="secondary"
+    data-umami-event="cheatsheet-pdf"
+    data-umami-event-paper="letter"
   >
     US Letter
   </LinkButton>

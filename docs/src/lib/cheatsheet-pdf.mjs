@@ -2,7 +2,8 @@
 // than the page does. Once the site is built, the built site is served on a local port, and
 // Playwright's headless Chromium, pinned in package.json, prints /cheatsheet/ with its print
 // stylesheet (src/styles/cheatsheet-print.css), once on A4 and once on US Letter, into
-// dist/cheatsheet/. Links in it point at the site's own address, not the local one.
+// dist/cheatsheet/. Links in it point at the site's own address, not the local one, and nothing
+// is fetched from elsewhere while it prints.
 //
 // It needs Chromium where the site is built: `npx playwright install --only-shell chromium` in
 // docs/ (`just setup` runs it). Without it the build fails and says so, rather than serve a page
@@ -21,8 +22,11 @@ export const PAPERS = {
   Letter: 'cheatsheet/proptastic-cheatsheet-letter.pdf',
 };
 
-/** The most pages the sheet may print on, on either paper: past it the build fails. */
-const MOST_PAGES = 2;
+/**
+ * The most pages the sheet may print on, on either paper: past it the build fails. Three, since
+ * the advanced domains joined it: two held everything else at its type sizes, but not them too.
+ */
+const MOST_PAGES = 3;
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -79,6 +83,10 @@ export async function printCheatsheet(dist, site, logger) {
       );
     }
     const page = await browser.newPage({ colorScheme: 'light' });
+    // The built site alone: the analytics, and anything else from elsewhere, aren't loaded.
+    await page.route('**/*', (route) =>
+      route.request().url().startsWith(local) ? route.continue() : route.abort(),
+    );
     await page.goto(local + PAGE, { waitUntil: 'networkidle' });
     await page.emulateMedia({ media: 'print', colorScheme: 'light' });
     await page.evaluate(() => document.fonts.ready);

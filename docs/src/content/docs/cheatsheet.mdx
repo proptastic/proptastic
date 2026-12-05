@@ -77,7 +77,42 @@ var sized = lengths.flatMap(size -> lists(sides).ofSize(size));
   gives one component a domain of its own.
 - **`.filter`** throws away what it rejects: prefer a bound. `.flatMap` only when one value decides
   another's domain.
-- Dates, decimals, identifiers and the rest: [Domains](/reference/domains/).
+- Every domain, with what it draws and how often: [the catalogue](/reference/domains/).
+
+## More domains
+
+{/* snippet: cheatsheet-dates */}
+```java
+var days = dates().atLeast(LocalDate.of(2026, 1, 1));
+var weekdays = dates().excluding(SATURDAY, SUNDAY);
+var slots = times().atLeast(LocalTime.NOON).every(ofMinutes(15));
+var moments = instants();
+var waits = durations().atLeast(Duration.ZERO);
+var zoned = dateTimes().inZones(zones());
+var cells = dates().inSerials(Serial.EXCEL_1900);
+```
+
+Dates and times aim a share of their tries at the calendar's edges, such as 29 February and the
+month ends. `inZones` places a date-time in a zone, its transitions among the edges; it's
+provisional. `inSerials` draws a spreadsheet's date numbers. [Dates and times](/guides/dates/)
+
+{/* snippet: cheatsheet-formats */}
+```java
+var prices = decimals().places(2).atLeast(BigDecimal.ZERO);
+var huge = bigIntegers();
+var ids = uuids();
+var cards = luhnNumbers();
+var accounts = ibans();
+var typos = isbns().mistyped();
+var skus = strings().matching("[A-Z]{3}-[0-9]{4}");
+var payloads = bytes().ofSize(atMost(64));
+var encoded = bytes().inBase64();
+```
+
+Identifiers come with valid check digits; `.mistyped()` draws one with a digit typed wrong, which
+its check should catch. `matching` draws text for a regular expression. `bytes()` encodes as
+`.inBase64()` or `.inHex()`. [Formats](/guides/formats/),
+[Language types](/guides/language-types/)
 
 ## Inside the check
 

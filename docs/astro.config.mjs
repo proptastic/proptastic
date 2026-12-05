@@ -21,6 +21,31 @@ export default defineConfig({
       disable404Route: true,
       description:
         'Property-based testing for Java: say what must hold for every input, and proptastic finds the input where it doesn\'t.',
+      head: [
+        // Umami, the same cookie-free analytics as docs.mutastic.io, as its own website: counted
+        // only on docs.proptastic.io itself, never on a preview or a local build.
+        {
+          tag: 'script',
+          attrs: {
+            defer: true,
+            src: 'https://umami.wazolabs.co/script.js',
+            'data-website-id': '68c3df65-12ee-41c3-bd1a-66cda920f36b',
+            'data-domains': 'docs.proptastic.io',
+          },
+        },
+        // Umami's recorder, for its replays and heatmaps, which the standard script doesn't
+        // collect: a sample of sessions, the share set in Umami. It masks every form input at
+        // either mask level. It reads no data-domains, but sends only once the script above has
+        // a session, which it has only on docs.proptastic.io.
+        {
+          tag: 'script',
+          attrs: {
+            defer: true,
+            src: 'https://umami.wazolabs.co/recorder.js',
+            'data-website-id': '68c3df65-12ee-41c3-bd1a-66cda920f36b',
+          },
+        },
+      ],
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/proptastic/proptastic' }],
       editLink: { baseUrl: 'https://github.com/proptastic/proptastic/edit/main/docs/' },
       customCss: [
