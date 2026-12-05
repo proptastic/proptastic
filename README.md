@@ -1,5 +1,7 @@
 # proptastic
 
+<img src=".github/pom.webp" alt="Pom, proptastic's pomegranate mascot, smiling" width="150" align="right">
+
 *Say what must hold for every input, and proptastic finds the input where it doesn't.*
 
 [![CI](https://github.com/proptastic/proptastic/actions/workflows/ci.yml/badge.svg)](https://github.com/proptastic/proptastic/actions/workflows/ci.yml)
@@ -7,10 +9,13 @@
 [![Licence](https://img.shields.io/badge/licence-Apache%202.0-blue)](LICENSE)
 
 A test you write by hand checks the inputs you thought of, and bugs live in the ones you didn't.
-proptastic is property-based testing for Java and Kotlin, and this is its Java edition. You say
-what must hold for every input, a **property**, inside a plain `@Test`. proptastic tries many
-inputs against it, and when one fails, shrinks it to the smallest that still does, and gives you
-the line that keeps it as a test.
+proptastic is property-based testing for Java and Kotlin, with model-based testing,
+coverage-guided fuzzing and concurrency testing built on the same idea, and this is its Java
+edition. You say what must hold for every input, a **property**, inside a plain `@Test`.
+proptastic tries many inputs against it, and when one fails, shrinks it to the smallest that still
+does, and gives you the line that keeps it as a test. The same property can follow a model through
+a sequence of steps, be steered by coverage toward inputs that reach new code, or run across
+threads to find races and deadlocks.
 
 **[Documentation](https://docs.proptastic.io/)** ·
 [Install](https://docs.proptastic.io/getting-started/install/) ·
@@ -119,7 +124,14 @@ planned; neither has anything to install yet.
 
 The `proptastic` command, which runs your properties through your own build, searches for longer,
 and keeps a counterexample as a test once you say so, is
-[proptastic-rs](https://github.com/proptastic/proptastic-rs). It isn't released yet either.
+[proptastic-rs](https://github.com/proptastic/proptastic-rs). It isn't released yet either. From
+its first release, one line installs it on macOS or Linux, and
+`irm https://proptastic.io/install.ps1 | iex` in PowerShell:
+
+```sh
+curl -fsSL https://proptastic.io/install.sh | sh
+```
+
 [Editions](https://docs.proptastic.io/editions/) says how far along each one is.
 
 ## Status

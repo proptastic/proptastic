@@ -2,6 +2,7 @@ package io.proptastic.fuzz;
 
 import io.proptastic.Fuzzing;
 import java.io.PrintStream;
+import java.util.List;
 
 /**
  * Protocol 1's answers, one line each, tab-separated, to the stream the CLI reads (decision 70).
@@ -13,6 +14,17 @@ final class Protocol {
 
   Protocol(PrintStream out) {
     this.out = out;
+  }
+
+  /** A line to say, its fields in order. */
+  record Line(List<Object> fields) {
+    static Line of(Object... fields) {
+      return new Line(List.of(fields));
+    }
+  }
+
+  void say(Line line) {
+    say(line.fields().toArray());
   }
 
   synchronized void say(Object... fields) {
@@ -37,8 +49,8 @@ final class Protocol {
   }
 
   /** {@code SEARCHED <tries> <valid> <kept> <edges reached> <edges loaded>}. */
-  void searched(Fuzzing.Progress progress) {
-    say(
+  static Line searched(Fuzzing.Progress progress) {
+    return Line.of(
         "SEARCHED",
         progress.tries(),
         progress.valid(),

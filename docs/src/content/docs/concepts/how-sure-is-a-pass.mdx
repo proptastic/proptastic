@@ -104,7 +104,7 @@ PROPTASTIC_TRIES=10 ./gradlew test \
 
 {/* passes: howsure.LeapYearTest#tenTries */}
 ```text
-followed model Calendar.isLeap on 10 tries (command) · outcomes leap 5 · common 5
+followed model Calendar.isLeap on 10 tries (Java) · outcomes leap 5 · common 5
   how sure: 0 of 10 tries failed, so under 26% of inputs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
@@ -129,7 +129,7 @@ PROPTASTIC_TRIES=100 ./gradlew test \
 
 {/* passes: howsure.LeapYearTest#aHundredTries */}
 ```text
-followed model Calendar.isLeap on 100 tries (command) · outcomes leap 28 · common 72
+followed model Calendar.isLeap on 100 tries (Java) · outcomes leap 28 · common 72
   how sure: 0 of 100 tries failed, so under 3% of inputs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
@@ -153,7 +153,7 @@ PROPTASTIC_TRIES=1000 ./gradlew test \
 
 {/* passes: howsure.LeapYearTest#aThousandTries */}
 ```text
-followed model Calendar.isLeap on 1,000 tries (command) · outcomes leap 219 · common 781
+followed model Calendar.isLeap on 1,000 tries (Java) · outcomes leap 219 · common 781
   how sure: 0 of 1,000 tries failed, so under 0.3% of inputs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
@@ -185,7 +185,7 @@ corpus entry was chosen, not drawn, so it says nothing of how rare a failure is.
 
 {/* passes: howsure.LeapYearTest#aThousandTriesExplained */}
 ```text
-followed model Calendar.isLeap on 1,000 tries (command) · outcomes leap 219 · common 781
+followed model Calendar.isLeap on 1,000 tries (Java) · outcomes leap 219 · common 781
   how sure: 0 of 1,000 tries failed, so under 0.3% of inputs drawn this way fail it (95% confidence)
     the tries: 1,000, drawn at random, and none failed. Examples and corpus
       entries were chosen, not drawn, so they aren't counted.
@@ -222,7 +222,7 @@ PROPTASTIC_TRIES=10000 ./gradlew test \
 
 {/* output: howsure.LeapYearTest#tenThousandTries */}
 ```text
-does not follow model Calendar.isLeap (command)
+does not follow model Calendar.isLeap (Java)
 model Calendar.isLeap said true, code said false (outcome leap)
 
 calendarFollowsTheModel failed after 3,298 tries (seed 0x5eed)
@@ -258,7 +258,7 @@ void thisCentury() {
 {/* passes: howsure.LeapYearTest#thisCentury */}
 ```text
 thisCentury passed 1,000 tries · this draws 99 values: .exhaustively() checks them all
-followed model Calendar.isLeap on 1,000 tries (command) · outcomes leap 228 · common 772
+followed model Calendar.isLeap on 1,000 tries (Java) · outcomes leap 228 · common 772
   how sure: 0 of 1,000 tries failed, so under 0.3% of inputs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
@@ -319,7 +319,7 @@ void everyCase() {
 
 {/* output: howsure.LeapYearTest#everyCase */}
 ```text
-does not follow model Calendar.isLeap (command)
+does not follow model Calendar.isLeap (Java)
 model Calendar.isLeap said true, code said false (outcome every-400th)
 
 everyCase failed after 4 tries (seed 0x5eed)
@@ -340,7 +340,7 @@ static boolean isLeap(int year) {
 
 {/* passes: howsure.LeapYearTest#everyCaseFixed */}
 ```text
-followed model Calendar.isLeap on 1,000 tries (command) · outcomes common 624 · leap 200 · century 122 · every-400th 54
+followed model Calendar.isLeap on 1,000 tries (Java) · outcomes common 624 · leap 200 · century 122 · every-400th 54
   how sure: 0 of 1,000 tries failed, so under 0.3% of inputs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
@@ -367,7 +367,7 @@ void everyYear() {
 
 {/* passes: howsure.LeapYearTest#everyYear */}
 ```text
-followed model Calendar.isLeap on 3,000 tries (command) · outcomes leap 727 · common 2,273
+followed model Calendar.isLeap on 3,000 tries (Java) · outcomes leap 727 · common 2,273
 ```
 
 There's no `how sure:` line. Nothing was drawn, so nothing was left to chance and there's no bound
@@ -389,12 +389,12 @@ two things:
 
 {/* passes: concurrency.SharedAccountTest#theFixKeepsTheBooks */}
 ```text
-passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 2,367) · no deadlock · each fits an order of its steps, one at a time
+passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 3,906) · no deadlock · each fits an order of its steps, one at a time
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
 
-The first line is exact: every schedule within the bound was run, 2,367 of them, and none was
+The first line is exact: every schedule within the bound was run, 3,906 of them, and none was
 sampled. The second is the rule of three again, over the runs, whose steps were drawn: under 3% of
 runs drawn this way fail. Schedules with more preemptions, like years outside a domain, are in
 neither. A spec checked by TLC is exact the same way, over every state its constants allow, as
@@ -413,6 +413,27 @@ neither. A spec checked by TLC is exact the same way, over every state its const
 None of it says the code is right. Trying every input of a small domain does, for that domain, and
 so does a proof. Short of that, the line says how rare a failure could still be among what was
 drawn, and the outcomes say what was drawn.
+
+## How sure a share is
+
+[`require`](/concepts/classify-and-require/) asks a different question of the same tries: not how
+rare a failure could be, but whether a case came up often enough. It's held to more than 95%
+confidence, as a wrong answer fails a build or passes a gap. It calls a share too rare, or enough,
+only when the chance of that call being wrong is under one in a billion, `PROPTASTIC_CERTAINTY`,
+drawing more tries until it can, up to 64 times those asked:
+
+| The tries | Asked for | The line | What a run says |
+|---|---|---|---|
+| 7.1% of 800 | 20% | 18% | too rare: it fails |
+| 8.9% of 6,400 | 10% | 9% | incomplete: it can't tell, and says so |
+| 42% of 100 | 10% | 9% | enough |
+
+The line is nine tenths of the share asked for, so a share drawn at exactly what was asked is told
+as enough in a bounded number of tries, never failed by chance. The chance is worked out with
+Chernoff's bound on a count of independent tries, which holds for any number of them, and split
+across the run's looks, at most 7, so a run that looks again after each doubling is no less sure.
+Still unsure at the end, the share is incomplete, never a silent pass: the run says so, with how
+sure it got, and `PROPTASTIC_INCOMPLETE=fail` fails it.
 
 ## After the run
 

@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -18,6 +19,7 @@ import java.util.OptionalLong;
  * @param corpusCounts whether corpus entries count toward {@code tries}; false in the {@code pr}
  *     profile, where every entry runs and then {@code tries} random ones
  */
+@Internal
 public record Settings(
     OptionalLong seed,
     int tries,
@@ -101,6 +103,38 @@ public record Settings(
    */
   public static final int REDRAWS_BY_DEFAULT = 20;
 
+  /** The most inputs a search keeps for a property unless said (decision 99). */
+  public static final int FUZZ_KEEP_BY_DEFAULT = 1_000;
+
+  /**
+   * The most inputs a coverage-guided search keeps for a property, {@code PROPTASTIC_FUZZ_KEEP}: 0
+   * keeps none (decision 99).
+   */
+  public static int fuzzKeep() {
+    return fuzzKeep(System.getenv());
+  }
+
+  /** {@link #fuzzKeep()}, with {@code environment} in place of the process's. */
+  static int fuzzKeep(Map<String, String> environment) {
+    var said = Setting.FUZZ_KEEP.value(environment);
+    if (said == null) {
+      return FUZZ_KEEP_BY_DEFAULT;
+    }
+    try {
+      int keep = Integer.parseInt(said);
+      if (keep >= 0) {
+        return keep;
+      }
+    } catch (NumberFormatException e) {
+      // said as the error below
+    }
+    throw new IllegalArgumentException(
+        Plain.format(
+                "proptastic: %s is %s, and takes a whole number: the most inputs a search keeps for a",
+                Setting.FUZZ_KEEP.where(), said)
+            + " property, or 0 for none");
+  }
+
   /**
    * How many times each value of a shrunk counterexample is drawn afresh to tell which mattered,
    * {@code PROPTASTIC_REDRAWS}: 0 asks for none.
@@ -124,9 +158,72 @@ public record Settings(
       // said as the error below
     }
     throw new IllegalArgumentException(
-        "proptastic: %s is %s, and takes a whole number: how many times each value is drawn"
-                .formatted(Setting.REDRAWS.where(), said)
+        Plain.format(
+                "proptastic: %s is %s, and takes a whole number: how many times each value is drawn",
+                Setting.REDRAWS.where(), said)
             + " afresh, or 0 for none");
+  }
+
+  /**
+   * How often a {@code require} call may be wrong, about each label in a run, unless said (decision
+   * 107): one in a billion.
+   */
+  public static final double CERTAINTY_BY_DEFAULT = 1e-9;
+
+  /** The most {@code PROPTASTIC_CERTAINTY} may be: a call wrong one run in 20. */
+  public static final double CERTAINTY_AT_MOST = 0.05;
+
+  /**
+   * How often a {@code require} call may be wrong, about each label in a run, {@code
+   * PROPTASTIC_CERTAINTY}: a chance above 0 and at most {@value #CERTAINTY_AT_MOST}.
+   */
+  public static double certainty() {
+    return certainty(System.getenv());
+  }
+
+  /** {@link #certainty()}, with {@code environment} in place of the process's. */
+  static double certainty(Map<String, String> environment) {
+    var said = Setting.CERTAINTY.value(environment);
+    if (said == null) {
+      return CERTAINTY_BY_DEFAULT;
+    }
+    try {
+      double chance = Double.parseDouble(said);
+      if (chance > 0 && chance <= CERTAINTY_AT_MOST) {
+        return chance;
+      }
+    } catch (NumberFormatException e) {
+      // said as the error below
+    }
+    throw new IllegalArgumentException(
+        Plain.format(
+                "proptastic: %s is %s, and takes a chance above 0 and at most 0.05: how often a",
+                Setting.CERTAINTY.where(), said)
+            + " require call may be wrong, such as 1e-9");
+  }
+
+  /**
+   * Whether a share {@code require} can't tell at the cap fails the property, {@code
+   * PROPTASTIC_INCOMPLETE=fail}, or is reported and passes, {@code report}, the default.
+   */
+  public static boolean incompleteFails() {
+    return incompleteFails(System.getenv());
+  }
+
+  /** {@link #incompleteFails()}, with {@code environment} in place of the process's. */
+  static boolean incompleteFails(Map<String, String> environment) {
+    var said = Setting.INCOMPLETE.value(environment);
+    if (said == null || said.equals("report")) {
+      return false;
+    }
+    if (said.equals("fail")) {
+      return true;
+    }
+    throw new IllegalArgumentException(
+        Plain.format(
+            "proptastic: %s is %s, and takes report or fail: what a property does with a share"
+                + " require can't tell",
+            Setting.INCOMPLETE.where(), said));
   }
 
   /** The mutant {@link #MUTANT} names, if it names one. */
@@ -213,8 +310,9 @@ public record Settings(
       return Profile.valueOf(said.toUpperCase(java.util.Locale.ROOT));
     } catch (IllegalArgumentException e) {
       throw new IllegalArgumentException(
-          "proptastic: the profile is %s, which isn't one. Profiles are local, pr and nightly."
-              .formatted(said),
+          Plain.format(
+              "proptastic: the profile is %s, which isn't one. Profiles are local, pr and nightly.",
+              said),
           e);
     }
   }
@@ -253,8 +351,9 @@ public record Settings(
       return Duration.parse(said);
     } catch (java.time.format.DateTimeParseException e) {
       throw new IllegalArgumentException(
-          "proptastic: the budget is %s, which isn't a duration. Write it as 500ms, 2s, 1m, 1h or PT2S."
-              .formatted(said),
+          Plain.format(
+              "proptastic: the budget is %s, which isn't a duration. Write it as 500ms, 2s, 1m, 1h or PT2S.",
+              said),
           e);
     }
   }

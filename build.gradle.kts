@@ -18,10 +18,20 @@ plugins {
     // library is Java and publishes no Kotlin: gradle.properties keeps the plugin's standard library
     // off every configuration but kotlinTest's.
     kotlin("jvm") version "2.2.21"
+    // Maven Central: signing, the POM it requires, the sources and javadoc jars, and the Central
+    // Portal's upload, for every module (below), as mutastic's are published.
+    id("com.vanniktech.maven.publish.base") version "0.37.0"
+    // The Maven plugin's descriptor, from its annotations, as mutastic's is made.
+    id("org.gradlex.maven-plugin-development") version "1.0.3" apply false
+    // The Gradle Plugin Portal, for `plugins { id("io.proptastic") }` without adding a repository.
+    id("com.gradle.plugin-publish") version "2.2.1" apply false
 }
 
 group = "io.proptastic"
 version = "0.1.0"
+description =
+    "Property-based testing for Java: say what must hold for every input, inside a plain @Test, " +
+    "and proptastic finds the input where it doesn't, shrunk to the smallest."
 
 repositories {
     mavenCentral()
@@ -80,6 +90,9 @@ dependencies {
     // Annotations only: a project using proptastic needn't have them.
     compileOnly("org.jspecify:jspecify:1.0.1")
     testCompileOnly("org.jspecify:jspecify:1.0.1")
+    // @FormatMethod on Plain.format, so Error Prone checks each format string as it checked
+    // formatted(…): annotations only, like JSpecify's.
+    compileOnly("com.google.errorprone:error_prone_annotations:2.50.0")
 }
 tasks.withType<JavaCompile>().configureEach {
     (options as ExtensionAware).extensions.configure<net.ltgt.gradle.errorprone.ErrorProneOptions> {
@@ -113,7 +126,7 @@ checkstyle {
     maxWarnings = 0
 }
 
-// The sample is a build of its own, but it's code people read: held to the same layout.
+// The samples are builds of their own, but they're code people read: held to the same layout.
 spotless {
     java {
         target(
@@ -121,11 +134,14 @@ spotless {
             "agent/src/**/*.java",
             "fuzz/src/**/*.java",
             "internet/src/**/*.java",
-            "sample/src/**/*.java",
+            "commands/src/**/*.java",
+            "gradle-plugin/src/**/*.java",
+            "maven-plugin/src/**/*.java",
             "sample-maven/src/**/*.java",
             "sample-frameworks/*/src/**/*.java",
         )
-        targetExclude("src/docs/**/*.java")
+        // proptastic-rs's fixtures are copied byte for byte: the CLI's goldens quote their lines
+        targetExclude("src/docs/**/*.java", "commands/src/test/fixtures/**")
         googleJavaFormat("1.36.1") // 1.35 turns a wrapped `///` comment into a dangling `//`
         removeUnusedImports()
         trimTrailingWhitespace()
@@ -147,7 +163,8 @@ spotless {
             "agent/*.gradle.kts",
             "fuzz/*.gradle.kts",
             "internet/*.gradle.kts",
-            "sample/*.gradle.kts",
+            "commands/*.gradle.kts",
+            "gradle-plugin/*.gradle.kts",
             "sample-frameworks/*/*.gradle.kts",
         )
         ktlint()
@@ -195,18 +212,23 @@ tasks.withType<Test>().configureEach {
     environment("NO_COLOR", "1")
 }
 
+// Every test gets folders of its own for what proptastic saves and reads back, and starts from the
+// settings its JVM started with: OwnFolders, which src/isolation's junit-platform.properties
+// registers. Each test source set here and in the modules has it, so no test reads what another,
+// an earlier run or a run against a mutant left (LeftoversTest, scripts/test-twice.sh).
+val isolation = file("src/isolation")
+sourceSets.test {
+    java.srcDir(isolation.resolve("java"))
+    resources.srcDir(isolation.resolve("resources"))
+}
+
 tasks.test {
     useJUnitPlatform { excludeTags("failing") }
     // ContractTest reads them, so a change to either runs the tests again.
     inputs.file("contract/v1.json").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file("VOCABULARY.md").withPathSensitivity(PathSensitivity.RELATIVE)
-    systemProperty(
-        "proptastic.dir",
-        layout.buildDirectory
-            .dir("proptastic-test")
-            .get()
-            .asFile.path,
-    )
+    // InternalTest holds the API reference to what @Internal leaves public.
+    inputs.file("docs/src/data/api.json").withPathSensitivity(PathSensitivity.RELATIVE)
     proptasticProperties()
     testLogging { showStandardStreams = true }
 }
@@ -263,12 +285,72 @@ val checkApiModel by tasks.registering {
 }
 tasks.check { dependsOn(checkApiModel) }
 
+// One Unicode version for escaping (decision 101): which characters a value, a pin line or an event
+// escapes is the contract's `escaping`, Unicode 16.0.0's general categories, not the data of the
+// JDK a test happens to run on (17 knows Unicode 13). The table is written from the data of the
+// JDK Gradle runs on, 25, whose Unicode is 16.0; `check` fails when it isn't what that data says.
+val escapedTable = file("src/main/resources/io/proptastic/core/escaped.txt")
+
+fun hex(point: Int) = Integer.toHexString(point).uppercase().padStart(4, '0')
+
+fun escapedRanges(): String {
+    val feature = Runtime.version().feature()
+    if (feature != 24 && feature != 25) {
+        throw GradleException("escaped.txt is Unicode 16.0's, which JDK 24 and 25 have; Gradle runs on $feature")
+    }
+    val categories =
+        setOf(
+            Character.CONTROL,
+            Character.FORMAT,
+            Character.SURROGATE,
+            Character.PRIVATE_USE,
+            Character.UNASSIGNED,
+            Character.LINE_SEPARATOR,
+            Character.PARAGRAPH_SEPARATOR,
+        ).map { it.toInt() }
+    val out = StringBuilder()
+    out.append("# The code points proptastic escapes, as ranges of hex, first and last: Unicode\n")
+    out.append("# 16.0.0's Cc, Cf, Cs, Co, Cn, Zl and Zp. Written by ./gradlew writeEscapedTable.\n")
+    var first = -1
+    for (point in 0..0x110000) {
+        val escaped = point <= 0x10FFFF && Character.getType(point) in categories
+        if (escaped && first < 0) {
+            first = point
+        } else if (!escaped && first >= 0) {
+            out
+                .append(hex(first))
+                .append(' ')
+                .append(hex(point - 1))
+                .append('\n')
+            first = -1
+        }
+    }
+    return out.toString()
+}
+tasks.register("writeEscapedTable") {
+    description = "Writes the table of what proptastic escapes, from Unicode 16.0's data."
+    outputs.file(escapedTable)
+    doLast { escapedTable.writeText(escapedRanges()) }
+}
+val checkEscapedTable by tasks.registering {
+    description = "Fails when the table of what proptastic escapes isn't Unicode 16.0's."
+    inputs.file(escapedTable)
+    doLast {
+        if (escapedTable.readText() != escapedRanges()) {
+            throw GradleException("src/main/resources/io/proptastic/core/escaped.txt is out of date: ./gradlew writeEscapedTable")
+        }
+    }
+}
+tasks.check { dependsOn(checkEscapedTable) }
+
 // The docs' examples, compiled and run by the build: every claim a page makes is checked by
 // running it. DocsTest holds each page's code blocks (docs/src/content/docs) to the code here,
 // and each failure a page shows to the failure the property prints.
 val docs: SourceSet by sourceSets.creating {
     compileClasspath += sourceSets.main.get().output
     runtimeClasspath += sourceSets.main.get().output
+    java.srcDir(isolation.resolve("java"))
+    resources.srcDir(isolation.resolve("resources"))
 }
 configurations[docs.implementationConfigurationName].extendsFrom(configurations.testImplementation.get())
 configurations[docs.runtimeOnlyConfigurationName].extendsFrom(configurations.testRuntimeOnly.get())
@@ -300,6 +382,9 @@ val docsTest by tasks.registering(Test::class) {
     systemProperty("docs.dir", file("docs/src/content/docs").path)
     // the CLI's declarations, pinned from proptastic-rs, which CommandLinesTest holds the pages to
     systemProperty("docs.cli", file("docs/src/data/cli").path)
+    // The CLI's installers, pinned from proptastic-rs too, as the site serves them (InstallersTest).
+    inputs.dir("docs/public").withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("docs.public", file("docs/public").path)
     systemProperty("docs.source", file("src/docs/java").path)
     // proptastic-kotlin's tests, where the Kotlin snippets live.
     systemProperty("docs.kotlin", file("kotlin/src/test/kotlin").path)
@@ -334,13 +419,6 @@ val docsTest by tasks.registering(Test::class) {
             },
         ).withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("docs.samples", file("sample-frameworks").path)
-    systemProperty(
-        "proptastic.dir",
-        layout.buildDirectory
-            .dir("proptastic-docs")
-            .get()
-            .asFile.path,
-    )
     proptasticProperties()
     shouldRunAfter(tasks.test)
 }
@@ -352,6 +430,8 @@ tasks.check { dependsOn(docsTest) }
 val kotlinTest: SourceSet by sourceSets.creating {
     compileClasspath += sourceSets.main.get().output
     runtimeClasspath += sourceSets.main.get().output
+    java.srcDir(isolation.resolve("java"))
+    resources.srcDir(isolation.resolve("resources"))
 }
 configurations[kotlinTest.implementationConfigurationName].extendsFrom(configurations.testImplementation.get())
 configurations[kotlinTest.runtimeOnlyConfigurationName].extendsFrom(configurations.testRuntimeOnly.get())
@@ -362,7 +442,7 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile>().configureEa
     kotlinJavaToolchain.toolchain.use(javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) })
     compilerOptions.jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
 }
-// Its Java side, none, matches the Kotlin side's target, which Gradle checks.
+// Its Java side, OwnFolders alone, matches the Kotlin side's target, which Gradle checks.
 tasks.named<JavaCompile>(kotlinTest.compileJavaTaskName) { options.release = 17 }
 
 val kotlinTestRun by tasks.registering(Test::class) {
@@ -372,13 +452,6 @@ val kotlinTestRun by tasks.registering(Test::class) {
     classpath = kotlinTest.runtimeClasspath
     useJUnitPlatform()
     proptasticProperties()
-    systemProperty(
-        "proptastic.dir",
-        layout.buildDirectory
-            .dir("proptastic-kotlin")
-            .get()
-            .asFile.path,
-    )
     shouldRunAfter(tasks.test)
 }
 tasks.check { dependsOn(kotlinTestRun) }
@@ -517,6 +590,8 @@ followedSpecs.forEach { module ->
             // The module EXTENDS the spec, which TLC finds on its library path.
             jvmArgs("-DTLA-Library=" + tlaModels.asFile.path)
             workingDir = followed.get().asFile
+            // ${module}Graph stops TLC past the states a graph worth committing has: then there's
+            // no graph, and a test follows the spec by TLC traces.
             args(
                 "-deadlock",
                 "-workers",
@@ -529,28 +604,43 @@ followedSpecs.forEach { module ->
                     .dir("states")
                     .asFile.path,
                 "-config",
-                "${module}Followed.cfg",
+                "${module}Graph.cfg",
                 "-dump",
                 "dot,actionlabels",
                 out
                     .get()
                     .file(module)
                     .asFile.path,
-                "${module}Followed",
+                "${module}Graph",
             )
+            val printed = ByteArrayOutputStream()
+            standardOutput = printed
+            isIgnoreExitValue = true
+            doLast {
+                val dumped = out.get().file("$module.dot").asFile
+                if (printed.toString().contains("Invariant FollowedStates is violated")) {
+                    dumped.delete()
+                } else {
+                    check(executionResult.get().exitValue == 0) { "TLC couldn't check $module.tla:\n$printed" }
+                }
+            }
         }
     tlc { dependsOn(checked) }
     val compared =
         tasks.register("tlcCheck$module") {
-            description = "Fails when models/tla/$module.dot isn't the graph TLC dumps."
+            description = "Fails when models/tla/$module.dot isn't the graph TLC dumps, or is there with none."
             dependsOn(checked)
             val dumped = out.map { it.file("$module.dot") }
             val committed = file("models/tla/$module.dot")
             inputs.files(dumped, committed)
             doLast {
-                val lines = { path: File -> path.readLines().sorted() }
+                val lines = { path: File -> if (path.exists()) path.readLines().sorted() else null }
                 check(lines(dumped.get().asFile) == lines(committed)) {
-                    "models/tla/$module.dot isn't what TLC dumps: copy build/tlc/$module/$module.dot over it"
+                    if (dumped.get().asFile.exists()) {
+                        "models/tla/$module.dot isn't what TLC dumps: copy build/tlc/$module/$module.dot over it"
+                    } else {
+                        "models/tla/$module.tla has more than 10,000 states, so it has no graph: delete models/tla/$module.dot"
+                    }
                 }
             }
         }
@@ -776,3 +866,127 @@ if (lakefiles.any { leanModels.file(it).asFile.exists() }) {
     }
     docsTest.configure { dependsOn(leanModel) }
 }
+
+// Every module is published to Maven Central as io.proptastic:<module>, with the POM Central
+// requires, its sources and its javadoc, as mutastic's are: each module applies the plugin and
+// says what it is (a Java library, Kotlin, the Gradle plugin), and this is the rest. Signing uses
+// an in-memory key from `signingInMemoryKey`, `signingInMemoryKeyId` and
+// `signingInMemoryKeyPassword` (in the release workflow, secrets as ORG_GRADLE_PROJECT_
+// variables); without one, as on a laptop or in CI, publications are left unsigned, and Central
+// refuses them. A release is uploaded, then published once the `release` environment approves it
+// (RELEASING.md): until then it can be dropped, and afterwards it never can.
+//
+// Each is published into a repository inside the build too, never ~/.m2
+// (publishAllPublicationsToBuildRepository): the Maven plugin's tests build a project against it,
+// and the release's dry run checks what a release would upload there.
+allprojects {
+    plugins.withId("com.vanniktech.maven.publish.base") {
+        configure<PublishingExtension> {
+            repositories {
+                maven {
+                    name = "build"
+                    url = uri(rootProject.layout.buildDirectory.dir("repo"))
+                }
+            }
+        }
+        configure<com.vanniktech.maven.publish.MavenPublishBaseExtension> {
+            publishToMavenCentral(automaticRelease = false)
+            // Central counts every file of a release against a monthly limit, checksums and
+            // signatures too, and requires only an MD5 and a SHA-1 beside each file and none beside
+            // a signature (central.sonatype.org/publish/requirements), as mutastic's build says.
+            checksums(
+                com.vanniktech.maven.publish.Checksum.MD5,
+                com.vanniktech.maven.publish.Checksum.SHA1,
+            )
+            excludeSignatureChecksums()
+            if (providers.gradleProperty("signingInMemoryKey").isPresent) {
+                signAllPublications()
+            }
+            pom {
+                name = project.name
+                description = provider { project.description }
+                url = "https://docs.proptastic.io"
+                inceptionYear = "2026"
+                licenses {
+                    license {
+                        name = "Apache-2.0"
+                        url = "https://www.apache.org/licenses/LICENSE-2.0"
+                    }
+                }
+                developers {
+                    developer {
+                        id = "briancorbinxyz"
+                        name = "Brian Corbin"
+                        url = "https://github.com/briancorbinxyz"
+                    }
+                }
+                scm {
+                    url = "https://github.com/proptastic/proptastic"
+                    connection = "scm:git:https://github.com/proptastic/proptastic.git"
+                    developerConnection = "scm:git:ssh://git@github.com/proptastic/proptastic.git"
+                }
+            }
+        }
+        // Each module's javadoc jar held as the library's is (above): every warning fails it, but
+        // doclint's "missing" group, and without the web fonts.
+        tasks.withType<Javadoc>().configureEach {
+            (options as StandardJavadocDocletOptions).apply {
+                addBooleanOption("Xdoclint:all,-missing", true)
+                addBooleanOption("Xwerror", true)
+                addBooleanOption("quiet", true)
+                addBooleanOption("-no-fonts", true)
+            }
+        }
+    }
+}
+mavenPublishing {
+    configure(
+        com.vanniktech.maven.publish.JavaLibrary(
+            com.vanniktech.maven.publish.JavadocJar
+                .Javadoc(),
+            com.vanniktech.maven.publish.SourcesJar
+                .Sources(),
+        ),
+    )
+}
+
+// What a release uploads to Central, counted as Central counts it: each file a publication has (its
+// jars, POM and Gradle module metadata), with its signature, MD5 and SHA-1. Central's free limit is
+// a thousand files a month, and a release that fits four times leaves room for a fix after a
+// release, as mutastic's limit does. A new module adds to it, so it's held here rather than found
+// at upload.
+val centralFilesPerRelease = 250
+val checkCentralFiles by tasks.registering {
+    description = "Fails when a release would upload more than $centralFilesPerRelease files to Maven Central."
+    notCompatibleWithConfigurationCache("reads every module's publications")
+    doLast {
+        val files =
+            allprojects.sumOf { module ->
+                module.extensions
+                    .findByType<PublishingExtension>()
+                    ?.publications
+                    ?.withType<MavenPublication>()
+                    ?.sumOf { publication -> filesOf(module, publication) } ?: 0
+            }
+        logger.lifecycle("A release uploads $files files to Maven Central.")
+        if (files > centralFilesPerRelease) {
+            throw GradleException(
+                "A release would upload $files files to Maven Central, over $centralFilesPerRelease: " +
+                    "Central's monthly limit then fits fewer than four releases (RELEASING.md)",
+            )
+        }
+    }
+}
+
+// A publication's files, each with its signature, MD5 and SHA-1: its artifacts, its POM, and its
+// Gradle module metadata when it has one (a plugin marker has none).
+fun filesOf(
+    module: Project,
+    publication: MavenPublication,
+): Int {
+    val metadata = "generateMetadataFileFor${publication.name.replaceFirstChar { it.uppercase() }}Publication"
+    // A marker's task exists but writes nothing: it has no component, and so no artifacts.
+    val hasMetadata = module.tasks.findByName(metadata)?.enabled == true && publication.artifacts.isNotEmpty()
+    return 4 * (publication.artifacts.size + 1 + if (hasMetadata) 1 else 0)
+}
+tasks.check { dependsOn(checkCentralFiles) }

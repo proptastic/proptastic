@@ -1,4 +1,4 @@
-[1;31mdoes not follow[0m model [1mDesk.canExecute[0m (command)
+[1;31mdoes not follow[0m model [1mDesk.canExecute[0m (Java)
 model Desk.canExecute said true, code said false (outcome fits)
 
 [1mtheDeskFollowsTheModel[0m [1;31mfailed[0m after 2 tries (seed [36m0x5eed[0m)

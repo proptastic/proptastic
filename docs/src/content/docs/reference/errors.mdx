@@ -107,17 +107,23 @@ A `require(…)` that surely came up less often than it asks fails the run, with
 
 {/* throws: drawing.RequireTest#fullBasketsComeUp */}
 ```text
-fullBasketsComeUp covered too little in 1,600 tries (seed 0x5eed)
-  too rare: "twenty items or more" in 120 of 1,600 tries (7.5%), needs 10%
+fullBasketsComeUp covered too little in 800 tries (seed 0x5eed)
+  too rare: "twenty items or more" in 57 of 800 tries (7.12%), needs 20%
      rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'RequireTest.fullBasketsComeUp'
   ! draw it more often: weighted(…), .edges(…), averageSize(…) or a domain of its own
     or check one input you know every run: .example(…), in place of require
 
   classify                tries
-  twenty items or more      120    7.5%  █▌
+  twenty items or more       57    7.1%  █▍
+
+  sizes       p50   p90   p99
+  basket        5    17    31
 ```
 
-[Classify and require](/concepts/classify-and-require/) says how sure it has to be.
+[Classify and require](/concepts/classify-and-require/) says how sure it has to be. A share the
+tries can't tell either way, even at 64 times the tries, is *incomplete*: the property passes and
+says so, `passed, but its coverage is incomplete after 6,400 tries`, unless
+`PROPTASTIC_INCOMPLETE=fail`, when it fails with the same facts and the `classify` table.
 
 ### An outcome that never came up
 

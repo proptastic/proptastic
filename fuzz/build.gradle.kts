@@ -4,13 +4,15 @@
 // JUnit Platform Launcher, with a search armed for it (decision 69). It needs nothing of its own
 // at run time: the library and the Launcher are on the class path it's given.
 plugins {
-    java
+    `java-library`
+    id("com.vanniktech.maven.publish.base")
     checkstyle
     id("net.ltgt.errorprone")
 }
 
 group = "io.proptastic"
 version = rootProject.version
+description = "fuzz's worker: searches a project's properties for the proptastic fuzz command, on its own test class path."
 
 repositories {
     mavenCentral()
@@ -105,5 +107,17 @@ tasks.test {
             .dir("proptastic-worker")
             .get()
             .asFile.path,
+    )
+}
+
+// Published as io.proptastic:proptastic-fuzz (the root build has the rest).
+mavenPublishing {
+    configure(
+        com.vanniktech.maven.publish.JavaLibrary(
+            com.vanniktech.maven.publish.JavadocJar
+                .Javadoc(),
+            com.vanniktech.maven.publish.SourcesJar
+                .Sources(),
+        ),
     )
 }

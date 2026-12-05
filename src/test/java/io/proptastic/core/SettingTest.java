@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -122,6 +123,17 @@ class SettingTest {
   }
 
   @Test
+  void fuzzKeep() {
+    assertThat(Settings.fuzzKeep(Map.of())).isEqualTo(1_000);
+    assertThat(Settings.fuzzKeep(Map.of("PROPTASTIC_FUZZ_KEEP", "50"))).isEqualTo(50);
+    assertThat(Settings.fuzzKeep(Map.of("PROPTASTIC_FUZZ_KEEP", "0"))).isZero();
+    assertThatThrownBy(() -> Settings.fuzzKeep(Map.of("PROPTASTIC_FUZZ_KEEP", "-1")))
+        .hasMessage(
+            "proptastic: PROPTASTIC_FUZZ_KEEP is -1, and takes a whole number: the most inputs a"
+                + " search keeps for a property, or 0 for none");
+  }
+
+  @Test
   void redrawsAreAWholeNumber() {
     for (var said : new String[] {"-1", "many", "2.5"}) {
       assertThatThrownBy(() -> Settings.redraws(Map.of("PROPTASTIC_REDRAWS", said)))
@@ -176,6 +188,36 @@ class SettingTest {
   @Test
   void statistics() {
     assertThat(Statistics.onRequest(Map.of("PROPTASTIC_STATISTICS", "on"))).isTrue();
+  }
+
+  @Test
+  void certainty() {
+    assertThat(Settings.certainty(Map.of())).isEqualTo(1e-9);
+    assertThat(Settings.certainty(Map.of("PROPTASTIC_CERTAINTY", "1e-6"))).isEqualTo(1e-6);
+    assertThat(Settings.certainty(Map.of("PROPTASTIC_CERTAINTY", "0.05"))).isEqualTo(0.05);
+  }
+
+  @Test
+  void certaintyIsAChanceAbove0AndAtMostAOneInTwenty() {
+    for (var said : List.of("0", "0.06", "1", "-1e-9", "NaN", "one in a billion")) {
+      assertThatThrownBy(() -> Settings.certainty(Map.of("PROPTASTIC_CERTAINTY", said)))
+          .hasMessage(
+              "proptastic: PROPTASTIC_CERTAINTY is "
+                  + said
+                  + ", and takes a chance above 0 and at most 0.05: how often a require call may"
+                  + " be wrong, such as 1e-9");
+    }
+  }
+
+  @Test
+  void incomplete() {
+    assertThat(Settings.incompleteFails(Map.of())).isFalse();
+    assertThat(Settings.incompleteFails(Map.of("PROPTASTIC_INCOMPLETE", "report"))).isFalse();
+    assertThat(Settings.incompleteFails(Map.of("PROPTASTIC_INCOMPLETE", "fail"))).isTrue();
+    assertThatThrownBy(() -> Settings.incompleteFails(Map.of("PROPTASTIC_INCOMPLETE", "pass")))
+        .hasMessage(
+            "proptastic: PROPTASTIC_INCOMPLETE is pass, and takes report or fail: what a property"
+                + " does with a share require can't tell");
   }
 
   @Test

@@ -1,0 +1,12 @@
+a covered withdrawal is paid ==> expected: <true> but was: <false>
+step 2 [1;31mfailed[0m: withdraw(1)
+
+[1maWithdrawalThePurseCoversIsPaid[0m [1;31mfailed[0m after 1 try (seed [36m0x1[0m)
+  [2mshrunk steps:[0m
+    [2m1.[0m [1mdeposit(1)[0m
+    [2m2.[0m [1mwithdraw(1)[0m
+  [2mpin it:[0m
+    [36m.example(step("deposit", 1L), step("withdraw", 1L))[0m
+    [2m// typed pins come from @StepBuilder[0m
+  [2mrerun:[0m
+    [36mPROPTASTIC_SEED=0x1 ./gradlew test --tests 'FromStateTest.aWithdrawalThePurseCoversIsPaid'[0m

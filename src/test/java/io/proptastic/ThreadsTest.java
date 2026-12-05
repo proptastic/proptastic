@@ -7,11 +7,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.proptastic.core.Guides;
+import io.proptastic.core.Pins;
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Setting;
 import io.proptastic.core.Settings;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.locks.ReentrantLock;
 import org.junit.jupiter.api.AfterEach;
@@ -414,15 +416,35 @@ class ThreadsTest {
                                 longs().atLeast(1).atMost(100),
                                 (account, amount) -> assertTrue(amount < 50, "too much")))
                     .threads(2)
-                    .seed(1)
+                    .example(thread(), thread(step("withdraw", 60L)))
+                    .tries(0)
                     .check());
     assertTrue(
-        message.startsWith("too much ==> expected: <true> but was: <false>\nstep 1 of thread"),
+        message.startsWith(
+            "too much ==> expected: <true> but was: <false>\nstep 1 of thread 2 failed: withdraw(60)"),
         message);
   }
 
   @Test
   void aThreadStuckWhereProptasticCantSeeFailsSayingSo() {
+    Schedule.stuckAfter = Duration.ofMillis(300);
+    // each stuck run leaves its thread waiting for ever: one is enough
+    System.setProperty(Settings.SHRINK, "false");
+    var message =
+        failureOf(
+            () ->
+                forAll(steps(Count::new).step("wait", count -> Thread.sleep(60_000)))
+                    .threads(2)
+                    .example(thread(step("wait")), thread())
+                    .tries(0)
+                    .check());
+    assertTrue(
+        message.startsWith("thread 1 didn't come back to proptastic in 300 ms: it's waiting"),
+        message);
+  }
+
+  @Test
+  void aThreadBlockedInAConcurrentCallProptasticDoesntScheduleIsSaidToBe() {
     Schedule.stuckAfter = Duration.ofMillis(300);
     // each stuck run leaves its thread waiting for ever: one is enough
     System.setProperty(Settings.SHRINK, "false");
@@ -435,7 +457,10 @@ class ThreadsTest {
                     .tries(0)
                     .check());
     assertTrue(
-        message.startsWith("thread 1 didn't come back to proptastic in 300 ms: it's waiting"),
+        message.startsWith(
+            "thread 1 is blocked in CountDownLatch.await, which proptastic doesn't schedule: it"
+                + " runs one thread at a time, so the thread that would let this one go on can't"
+                + " run. That's proptastic's limit, not a deadlock it found in the code"),
         message);
   }
 
@@ -462,9 +487,10 @@ class ThreadsTest {
     record("heard by nobody");
   }
 
-  /** Steps as a step builder generates them: pinned by {@code pins}'s static methods. */
-  private static <S> Steps<S> generated(java.util.function.Supplier<S> start, String pins) {
-    return new Steps<>(start, pins);
+  /** Steps as a step builder generates them: {@code step} pinned by {@code type}'s method. */
+  private static <S> Steps<S> generated(
+      java.util.function.Supplier<S> start, String type, String step) {
+    return new Steps<>(start, new Pins("bank." + type, Set.of(step), Set.of()));
   }
 
   @Test
@@ -473,14 +499,17 @@ class ThreadsTest {
     var message =
         failureOf(
             () ->
-                forAll(generated(Books::new, "BooksStep").step("move", books, books, Books::move))
+                forAll(
+                        generated(Books::new, "BooksStep", "move")
+                            .step("move", books, books, Books::move))
                     .threads(2)
                     .seed(1)
                     .tries(50)
                     .check());
     assertTrue(message.startsWith("deadlock: "), message);
-    assertTrue(message.contains("thread(BooksStep.move(\"London\", \"NewYork\"))"), message);
-    assertTrue(message.contains("thread(BooksStep.move(\"NewYork\", \"London\"))"), message);
+    assertTrue(message.contains("thread(move(\"London\", \"NewYork\"))"), message);
+    assertTrue(message.contains("thread(move(\"NewYork\", \"London\"))"), message);
+    assertTrue(message.contains("// import static bank.BooksStep.*"), message);
     assertFalse(message.contains("typed pins come from"), message);
   }
 
@@ -490,7 +519,8 @@ class ThreadsTest {
         failureOf(
             () ->
                 forAll(
-                        generated(() -> new Account(100, lock("account")), "AccountStep")
+                        generated(
+                                () -> new Account(100, lock("account")), "AccountStep", "withdraw")
                             .step(
                                 "withdraw",
                                 longs().atLeast(1).atMost(100),
@@ -500,7 +530,8 @@ class ThreadsTest {
                     .tries(30)
                     .check());
     assertTrue(message.startsWith("no order of the threads' steps"), message);
-    assertTrue(message.contains("thread(AccountStep.withdraw("), message);
+    assertTrue(message.contains("thread(withdraw("), message);
+    assertTrue(message.contains("// import static bank.AccountStep.*"), message);
     assertFalse(message.contains("step(\"withdraw\""), message);
   }
 
@@ -510,19 +541,21 @@ class ThreadsTest {
         failureOf(
             () ->
                 forAll(
-                        generated(Count::new, "CountStep")
+                        generated(Count::new, "CountStep", "increment")
                             .step("increment", Count::increment)
                             .invariant("counts every increment", count -> count.value != 1))
                     .threads(2)
                     .seed(1)
                     .check());
     assertTrue(message.startsWith("invariant \"counts every increment\" broke"), message);
-    assertTrue(message.contains("thread(CountStep.increment())"), message);
+    assertTrue(message.contains("first(increment())"), message);
+    assertTrue(message.contains("// import static bank.CountStep.*"), message);
   }
 
   /**
    * Whatever the seed: seed 1 once reported two increments on one thread as "no order", as the
-   * second hid from the end state the invariant the first broke, and shrinking kept that bug.
+   * second hid from the end state the invariant the first broke, and shrinking kept that bug. One
+   * increment breaks it, so it shrinks to that one, before the threads.
    */
   @Test
   void anInvariantOneStepBreaksIsReportedAsItsOwn() {
@@ -532,15 +565,17 @@ class ThreadsTest {
           failureOf(
               () ->
                   forAll(
-                          generated(Count::new, "CountStep")
+                          generated(Count::new, "CountStep", "increment")
                               .step("increment", Count::increment)
                               .invariant("counts every increment", count -> count.value != 1))
                       .threads(2)
                       .seed(seed)
                       .check());
       assertTrue(
-          message.startsWith("invariant \"counts every increment\" broke after the threads' steps"),
+          message.startsWith(
+              "invariant \"counts every increment\" broke after step 1 of the first steps"),
           message);
+      assertTrue(message.contains("    first\n    1. increment()\n  pin it:"), message);
     }
   }
 }

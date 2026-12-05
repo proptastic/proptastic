@@ -25,6 +25,16 @@ class MatchingTest {
     return drawn;
   }
 
+  /**
+   * The same draws from {@code seed}: a count that's only likely, not certain, holds on every
+   * build.
+   */
+  private static List<String> drawn(String regex, long seed) {
+    var drawn = new ArrayList<String>();
+    forAll(strings().matching(regex)).tries(500).seed(seed).check(drawn::add);
+    return drawn;
+  }
+
   @ParameterizedTest
   @ValueSource(
       strings = {
@@ -75,7 +85,7 @@ class MatchingTest {
 
   @Test
   void eachAlternativeIsAsLikelyAsAnother() {
-    var animals = drawn("cat|dog|bird|fish");
+    var animals = drawn("cat|dog|bird|fish", 0x5eedL);
     for (var animal : List.of("cat", "dog", "bird", "fish")) {
       assertThat(animals.stream().filter(animal::equals).count()).isBetween(90L, 160L);
     }
@@ -83,7 +93,7 @@ class MatchingTest {
 
   @Test
   void aRepeatWithNoMostIsAboutSevenMore() {
-    double average = drawn("a*").stream().mapToInt(String::length).average().orElseThrow();
+    double average = drawn("a*", 0x5eedL).stream().mapToInt(String::length).average().orElseThrow();
     assertThat(average).isBetween(5.5, 8.5);
   }
 

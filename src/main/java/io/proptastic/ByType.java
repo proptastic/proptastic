@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import io.proptastic.core.Spans;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.ParameterizedType;
@@ -260,12 +261,12 @@ final class ByType {
             + ":"
             + String.join(",", java.util.Arrays.stream(domains).map(Domain::shape).toList())
             + ")";
-    return Domain.of(
+    return Domain.record(
         shape,
         source -> {
           var args = new Object[domains.length];
           for (int i = 0; i < args.length; i++) {
-            args[i] = source.draw(domains[i]);
+            args[i] = source.draw(Spans.Label.FIELD, domains[i]);
           }
           return make(constructor, args);
         });

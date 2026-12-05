@@ -1,8 +1,5 @@
 .gradle/
 build/
-sample/.gradle/
-sample/build/
-sample/.proptastic/
 .proptastic/
 sample-maven/target/
 # The frameworks' builds, each a build of its own.

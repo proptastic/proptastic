@@ -1,0 +1,13 @@
+deadlock: thread 1 waits for the write lock of StampedLock #2; thread 2 waits for the write lock of StampedLock #1
+
+aDeadlockThroughStampedLocksIsFound failed after 3 tries (seed 0x1)
+  shrunk steps:
+    thread 1                                            thread 2
+    1. move(false)
+         paused before it calls StampedLock.writeLock
+                                                        1. move(true)
+                                                             waits for the write lock of StampedLock #1
+         waits for the write lock of StampedLock #2
+  pin it:
+    .example(thread(step("move", false)), thread(step("move", true)))
+    // typed pins come from @StepBuilder

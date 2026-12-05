@@ -2,6 +2,7 @@ package io.proptastic;
 
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -26,13 +27,37 @@ final class Elements<T> extends Domain<T> {
     return index < 0 ? null : new long[] {index};
   }
 
+  /**
+   * {@code elements(2:<hash>)}, the hash of the values as a list prints them, but each value that
+   * prints as Object's own toString by its class instead, so the key file a corpus commits is the
+   * same on every run.
+   */
   @Override
   String shape() {
-    return "elements("
-        + values.size()
-        + ":"
-        + Integer.toHexString(values.toString().hashCode())
-        + ")";
+    var described =
+        values.stream().map(Elements::described).collect(Collectors.joining(", ", "[", "]"));
+    return "elements(" + values.size() + ":" + Integer.toHexString(described.hashCode()) + ")";
+  }
+
+  /**
+   * {@code value} as a list prints it, unless it prints as Object's toString, by an identity hash
+   * that differs on every run: then by its class's name, or {@code lambda} for a lambda, whose
+   * class is named by where the JVM put it.
+   */
+  static String described(@Nullable Object value) {
+    if (value == null || !printsByIdentity(value.getClass())) {
+      return String.valueOf(value);
+    }
+    return value.getClass().isHidden() ? "lambda" : value.getClass().getName();
+  }
+
+  /** Whether {@code type}'s toString is Object's own. */
+  private static boolean printsByIdentity(Class<?> type) {
+    try {
+      return type.getMethod("toString").getDeclaringClass() == Object.class;
+    } catch (NoSuchMethodException e) {
+      throw new IllegalStateException("every class has toString", e);
+    }
   }
 
   @Override

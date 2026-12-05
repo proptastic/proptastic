@@ -1,6 +1,6 @@
 ---
 title: proptastic
-description: Property-based testing for Java. Say what must hold for every input, and proptastic finds the input where it doesn't, shrunk to the smallest one.
+description: Property-based testing for Java, with model-based testing, coverage-guided fuzzing and concurrency testing built in. Say what must hold for every input, and proptastic finds the input where it doesn't, shrunk to the smallest one.
 template: splash
 hero:
   tagline: Property-based testing for Java. Say what must hold for every input, and proptastic finds the input where it doesn't, shrunk to the smallest one.
@@ -40,7 +40,10 @@ The bank has a bug. It charges the fee rounded down, but keeps it rounded to the
 100 cents the two agree, so the test can't see it. At 50 cents, alice pays no fee and the bank
 keeps one cent anyway: a cent appears from nowhere. Nobody thought to test 50.
 
-proptastic finds inputs like that for you.
+proptastic finds inputs like that for you. It's property-based testing, and the same property goes
+further: it can follow a model through a sequence of steps ([stateful testing](/guides/stateful-testing/)),
+be steered by coverage toward inputs that reach new code ([fuzzing](/concepts/fuzzing/)), or run
+across threads to find races and deadlocks ([concurrency](/guides/concurrency/)).
 
 ## What a property is
 
@@ -72,7 +75,9 @@ dots it checks:
 An example test checks what you thought of. A property checks many inputs you didn't, leaning to
 the edges where bugs live, and shrinks a counterexample to the smallest input that still fails. A proof
 covers every input, at the cost of writing one. Mutation testing adds no dots: it changes the code
-on purpose, and checks that the dots you have would notice the wrong answer.
+on purpose, and checks that the dots you have would notice the wrong answer. Between a property and
+a proof sits a model: the code's behaviour written to be obviously right, which proptastic runs
+beside the code ([Follow a model](/getting-started/follow-a-model/)).
 
 ## Next
 

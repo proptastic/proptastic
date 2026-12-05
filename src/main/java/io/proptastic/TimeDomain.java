@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import io.proptastic.core.Plain;
 import io.proptastic.core.Show;
 import java.time.Duration;
 import java.time.LocalTime;
@@ -49,8 +50,9 @@ public final class TimeDomain extends Domain<LocalTime> {
     long last = Math.floorDiv(high, nanos);
     if (first > last) {
       throw new IllegalArgumentException(
-          "proptastic: %s has no values: no time between its bounds is a whole %s from midnight"
-              .formatted(said, step));
+          Plain.format(
+              "proptastic: %s has no values: no time between its bounds is a whole %s from midnight",
+              said, step));
     }
     return new OnGrid(nanos, first, new Whole(0, last - first));
   }
@@ -60,8 +62,9 @@ public final class TimeDomain extends Domain<LocalTime> {
     long nanos = step.toNanos();
     if (nanos <= 0 || DAY % nanos != 0) {
       throw new IllegalArgumentException(
-          "proptastic: %s takes a step that divides a day, so its grid is the same every day: %s doesn't"
-              .formatted(said, step));
+          Plain.format(
+              "proptastic: %s takes a step that divides a day, so its grid is the same every day: %s doesn't",
+              said, step));
     }
     return nanos;
   }

@@ -1,6 +1,7 @@
 package io.proptastic;
 
 import io.proptastic.core.Choices;
+import io.proptastic.core.Spans;
 import io.proptastic.core.TypedChoices;
 import java.util.IdentityHashMap;
 import java.util.Objects;
@@ -22,6 +23,12 @@ public final class Source {
 
   /** Whether this draws only to check another way of drawing a value, which says nothing more. */
   private final boolean checking;
+
+  /** Which of the property's draws is drawing now, by its place, for the sizes it draws. */
+  private int draw;
+
+  /** How many sized values the one drawing now is inside: 0 for a draw's own value. */
+  private int inside;
 
   /**
    * How to write each value a domain with {@code .writtenAs(…)} drew, by the value itself, not its
@@ -61,6 +68,29 @@ public final class Source {
     return written;
   }
 
+  /** Says the property's draw at {@code place} draws next, so its sizes are counted under it. */
+  void drawing(int place) {
+    draw = place;
+    inside = 0;
+  }
+
+  /** Starts a sized value: the depth it's at, for {@link #sized} once its size is known. */
+  int sizing() {
+    return inside++;
+  }
+
+  /**
+   * Says a sized value of {@code kind} that {@link #sizing} started at {@code depth} has {@code
+   * size} elements, for the run's statistics, when a try that is counted draws it (decision 100).
+   */
+  void sized(int depth, Sizes.Kind kind, int size) {
+    inside = depth;
+    var sizes = Runner.SIZES.get();
+    if (sizes != null && !checking) {
+      sizes.add(new Sizes.Drawn(draw, depth == 0, kind, size));
+    }
+  }
+
   /** A value from {@code domain}. */
   public <T> T draw(Domain<T> domain) {
     return domain.drawFrom(this);
@@ -81,6 +111,14 @@ public final class Source {
    */
   long choice(long max, long[] likely, double p) {
     return choices.choice(max, likely, p);
+  }
+
+  /**
+   * As {@link #choice(long, long[], double)}, for a value {@code encoding} turns into the choice:
+   * see {@link Choices#choice(long, long[], double, TypedChoices.Encoding)}.
+   */
+  long choice(long max, long[] likely, double p, TypedChoices.Encoding encoding) {
+    return choices.choice(max, likely, p, encoding);
   }
 
   /** A choice in {@code [0, max]}, evenly at random: see {@link Choices#even}. */
@@ -106,6 +144,37 @@ public final class Source {
   /** Whether to draw an edge value this time: see {@link Choices#edge}. */
   boolean edge(double p) {
     return choices.edge(p);
+  }
+
+  /** Opens a span labelled {@code label} at the next choice: see {@link Choices#open}. */
+  int open(Spans.Label label) {
+    return choices.open(label);
+  }
+
+  /** Opens a span labelled {@code label} at {@code mark}, a choice already drawn. */
+  int open(Spans.Label label, int mark) {
+    return choices.open(label, mark);
+  }
+
+  /** Ends {@code span}, which {@link #open} gave, after the last choice drawn. */
+  void close(int span) {
+    choices.close(span);
+  }
+
+  /** A value from {@code domain}, in a span labelled {@code label}. */
+  <T> T draw(Spans.Label label, Domain<T> domain) {
+    return draw(label, choices.mark(), domain);
+  }
+
+  /**
+   * A value from {@code domain}, in a span labelled {@code label} from {@code mark}, a choice
+   * already drawn, such as the flag that said an element follows.
+   */
+  <T> T draw(Spans.Label label, int mark, Domain<T> domain) {
+    int span = choices.open(label, mark);
+    T value = domain.drawFrom(this);
+    choices.close(span);
+    return value;
   }
 
   /** Where the next choice goes: the place a draw starts, for {@link #plainly}. */

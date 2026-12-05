@@ -5,7 +5,6 @@ import io.proptastic.core.TypedChoices;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import org.junit.platform.engine.discovery.DiscoverySelectors;
 import org.junit.platform.launcher.core.LauncherDiscoveryRequestBuilder;
@@ -29,8 +28,11 @@ final class Search {
     this.written = written;
   }
 
-  /** {@code FUZZ <property id> <test> <seed> <millis>}. */
-  void fuzz(String property, String test, long seed, long millis) {
+  /**
+   * {@code FUZZ <property id> <test> <seed> <millis>}: says {@code STARTED} and the search's
+   * progress, and returns its one last line, for the worker to say once it's ready for the next.
+   */
+  Protocol.Line fuzz(String property, String test, long seed, long millis) {
     Fuzzing.arm(
         new Fuzzing.Plan(
             property,
@@ -39,37 +41,31 @@ final class Search {
             protocol::progress,
             kept.computeIfAbsent(property, written::read)));
     protocol.say("STARTED", property, Long.getLong("proptastic.probes", 0));
-    var summary = ran(test);
-    var result = Fuzzing.result();
-    if (summary.isEmpty() || result.isEmpty()) {
-      Fuzzing.disarm();
-      summary.ifPresent(found -> notSearched(test, found));
-      return;
-    }
-    ended(property, result.get());
-  }
-
-  /** The test run, or none when JUnit can't find it, which it says. */
-  private Optional<TestExecutionSummary> ran(String test) {
+    TestExecutionSummary summary;
     try {
-      return Optional.of(run(test));
+      summary = run(test);
     } catch (org.junit.platform.commons.JUnitException unfound) {
-      protocol.say("UNSTARTED", "no test " + test + ": " + unfound.getMessage());
-      return Optional.empty();
+      Fuzzing.disarm();
+      return Protocol.Line.of("UNSTARTED", "no test " + test + ": " + unfound.getMessage());
     }
+    var result = Fuzzing.result();
+    if (result.isEmpty()) {
+      Fuzzing.disarm();
+      return notSearched(test, summary);
+    }
+    return ended(property, result.get());
   }
 
   /** A search's one last line, {@code FOUND} or {@code SEARCHED}, and what it kept, kept. */
-  private void ended(String property, Fuzzing.Result result) {
+  private Protocol.Line ended(String property, Fuzzing.Result result) {
     kept.put(property, result.kept());
-    written.write(property, result.kept());
+    written.write(property, result);
     last.put(property, result.progress());
     if (result.found()) {
       var id = result.counterexample();
-      protocol.say("FOUND", id == null ? "-" : id, result.progress().tries());
-    } else {
-      protocol.searched(result.progress());
+      return Protocol.Line.of("FOUND", id == null ? "-" : id, result.progress().tries());
     }
+    return Protocol.searched(result.progress());
   }
 
   /** {@code CORPUS <property id>}: what this worker has kept for it. */
@@ -92,15 +88,15 @@ final class Search {
   }
 
   /** The test ran no search: it wasn't found, it failed first, or it isn't a property. */
-  private void notSearched(String test, TestExecutionSummary summary) {
+  private static Protocol.Line notSearched(String test, TestExecutionSummary summary) {
     if (summary.getTestsFoundCount() == 0) {
-      protocol.say("UNSTARTED", "no test " + test);
-    } else if (!summary.getFailures().isEmpty()) {
+      return Protocol.Line.of("UNSTARTED", "no test " + test);
+    }
+    if (!summary.getFailures().isEmpty()) {
       var failure = summary.getFailures().get(0).getException();
       var first = String.valueOf(failure.getMessage()).lines().findFirst().orElse("");
-      protocol.say("ERROR", test + " failed before its search: " + first);
-    } else {
-      protocol.say("NOT-A-PROPERTY", test);
+      return Protocol.Line.of("ERROR", test + " failed before its search: " + first);
     }
+    return Protocol.Line.of("NOT-A-PROPERTY", test);
   }
 }

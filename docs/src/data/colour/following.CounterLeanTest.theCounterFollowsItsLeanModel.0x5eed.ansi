@@ -1,0 +1,10 @@
+[1;31mdoes not follow[0m model [1mCounter[0m [36m0.1.0[0m (Lean)
+model Counter said [1, 2, 3, 4], code said [1, 2, 3, 0] (outcome counting)
+
+[1mtheCounterFollowsItsLeanModel[0m [1;31mfailed[0m after 3 tries (seed [36m0x5eed[0m)
+  [2mshrunk counterexample:[0m
+    [1mops = [Op.INCREMENT, Op.INCREMENT, Op.INCREMENT, Op.INCREMENT][0m
+  [2mpin it:[0m
+    [36m.example(List.of(Op.INCREMENT, Op.INCREMENT, Op.INCREMENT, Op.INCREMENT))[0m
+  [2mrerun:[0m
+    [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'CounterLeanTest.theCounterFollowsItsLeanModel'[0m

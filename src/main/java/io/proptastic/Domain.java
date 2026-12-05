@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import io.proptastic.core.Spans;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -18,7 +19,7 @@ import org.jspecify.annotations.Nullable;
  * Trade::new)}; by naming each draw, {@code domain(source -> new Trade(source.draw(symbols()),
  * …))}; or from one with {@link #map}, {@link #filter} and {@link #flatMap}.
  */
-public abstract class Domain<T> {
+public abstract non-sealed class Domain<T> implements Argument<Object, T> {
   Domain() {}
 
   /** One value, from the try's choices. */
@@ -70,6 +71,21 @@ public abstract class Domain<T> {
         return shape;
       }
     };
+  }
+
+  /**
+   * A domain whose value is made from several draws, each a field, with its {@code shape}: the
+   * whole drawn in a record's span (decision 108).
+   */
+  static <T> Domain<T> record(String shape, Body<T> body) {
+    return of(
+        shape,
+        source -> {
+          int span = source.open(Spans.Label.RECORD);
+          T value = body.draw(source);
+          source.close(span);
+          return value;
+        });
   }
 
   @FunctionalInterface
@@ -166,11 +182,13 @@ public abstract class Domain<T> {
     return of(
         shape,
         source -> {
+          int span = source.open(Spans.Label.FILTER);
           for (int i = 0; i < Source.FILTER_ATTEMPTS; i++) {
-            T value = drawFrom(source);
+            T value = source.draw(Spans.Label.ATTEMPT, this);
             boolean kept = keep.test(value);
             Runner.filtered(kept);
             if (kept) {
+              source.close(span);
               return value;
             }
           }

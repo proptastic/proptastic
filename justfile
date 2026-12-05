@@ -99,11 +99,11 @@ failing *args:
 frameworks *args:
     sh scripts/frameworks.sh "$@"
 
-# Writes the files the generated docs pages render, such as the Settings page's table, again
-# from the code; read the diff
+# Writes the files the generated docs pages render, such as the Settings page's table and the
+# fuzzing page's searches, again from the code; read the diff
 [group('docs')]
 docs-output:
-    {{ gradle }} docsTest -Pdocs.write=true
+    {{ gradle }} docsTest :proptastic-agent:fuzzingSearches -Pdocs.write=true
 
 # Serves the docs site at localhost:4321, reloading as you edit
 [group('docs')]
@@ -131,6 +131,35 @@ changelog-check *args:
 [group('merge')]
 merge N *body:
     sh .githooks/merge-pr "$@"
+
+# The release, in RELEASING.md's order. Agents may run release-prepare and release-check;
+# release is Brian's. [confirm] only asks: `--yes` skips it, so the `release` environment's
+# approval in CI is what stands between a recipe and a published release.
+
+# Makes the release commit on a branch release-VERSION, the version and the changelog: just release-prepare 0.9.0
+[group('release')]
+release-prepare VERSION:
+    sh scripts/release-prepare.sh "$@"
+
+# Checks what a release needs, all at once, building what it uploads into build/repo: just release-check 0.9.0
+[group('release')]
+release-check VERSION:
+    sh scripts/release-check.sh "$@"
+
+# Brian's: tags main's head vVERSION and pushes it, which stages the release for its one approval
+[confirm("Tag main's head and push it? release.yml then uploads it to Central unpublished, and publishes it only once the release environment's reviewer approves")]
+[group('release')]
+[script('bash')]
+release VERSION:
+    set -euo pipefail
+    [[ "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "release: '$1' isn't a version, X.Y.Z" >&2; exit 2; }
+    git fetch --quiet origin main
+    head=$(git rev-parse FETCH_HEAD)
+    declared=$(git show "$head:build.gradle.kts" | sed -n 's/^version = "\([^"]*\)"$/\1/p')
+    [[ "$declared" == "$1" ]] || { echo "release: main's build is version $declared, not $1: merge the release commit first" >&2; exit 1; }
+    git tag "v$1" "$head"
+    git push origin "refs/tags/v$1"
+    echo "Pushed v$1 at $head: approve its release run once its summary reads right (gh run watch)"
 
 # Checks the justfile's format, that its verbs are those .github/just-verbs.txt lists, and that
 # `just start-here` names only verbs and paths that are here

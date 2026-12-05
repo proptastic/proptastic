@@ -1,6 +1,7 @@
 package io.proptastic;
 
 import io.proptastic.core.Characters;
+import io.proptastic.core.Spans;
 import java.util.Arrays;
 import org.jspecify.annotations.Nullable;
 
@@ -272,12 +273,27 @@ public final class StringDomain extends Domain<String> {
 
   @Override
   String drawFrom(Source d) {
+    int depth = d.sizing();
+    int string = d.open(Spans.Label.STRING);
+    var text = text(d);
+    d.close(string);
+    d.sized(depth, Sizes.Kind.STRING, text.codePointCount(0, text.length()));
+    return text;
+  }
+
+  private String text(Source d) {
     var out = new StringBuilder();
     int length = 0;
     boolean blank = true;
-    while (length < spec.min()
-        || (length < spec.max() && d.flag(SizedDomain.more(spec.average(), spec.min())))) {
+    while (true) {
+      int flag = d.mark();
+      if (!(length < spec.min()
+          || (length < spec.max() && d.flag(SizedDomain.more(spec.average(), spec.min()))))) {
+        break;
+      }
+      int element = d.open(Spans.Label.ELEMENT, flag);
       int point = letters.draw(d);
+      d.close(element);
       blank &= Arrays.binarySearch(WHITESPACE, point) >= 0;
       out.appendCodePoint(point);
       length++;

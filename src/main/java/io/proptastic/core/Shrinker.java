@@ -1,9 +1,13 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.math.BigInteger;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.LongPredicate;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Shrinks a failing choice sequence, knowing nothing of the domains that read it but each choice's
@@ -15,9 +19,10 @@ import java.util.function.LongPredicate;
  * Passes repeat until none makes progress or the budget is spent:
  *
  * <ol>
- *   <li>delete a span of choices, of each length from 8 to 1 (a list's element goes as its flag and
- *       its own choices, two for a list of numbers, three for a map's entry);
- *   <li>set a span to 0;
+ *   <li>delete a run of choices, of each length from 8 to 1 (a list's element goes as its flag and
+ *       its own choices, two for a list of numbers, three for a map's entry), then each draw's span
+ *       longer than that, as the draws that read the choices say (decision 108);
+ *   <li>set a run to 0, then each draw's span longer than 8;
  *   <li>lower each choice: to 0, by binary search, then by halving it again while that still fails,
  *       as a failure can come and go along the way (1 to 9 cents in every hundred), where a binary
  *       search lands wherever the last pass in its path was; and, once the other passes are stuck,
@@ -25,9 +30,9 @@ import java.util.function.LongPredicate;
  *   <li>lower two equal choices of one bound together, as {@code [x, x]} needs both to stay equal;
  *   <li>swap two nearby choices of one bound when the later is lower, {@code [1, 0]} to {@code [0,
  *       1]}: no lowering of one choice gets there;
- *   <li>spread a choice's value over the room the others of its bound have, deleting it and its
- *       flag, with any choices of bound 0 between them: a sum of items up to a bound shrinks to the
- *       fewest full ones, and a stateful test's steps to the fewest;
+ *   <li>spread a choice's value over the room the others of its bound have, deleting the element,
+ *       entry or step that holds it, whatever sits between its flag and the value: a sum of items
+ *       up to a bound shrinks to the fewest full ones, and a stateful test's steps to the fewest;
  *   <li>once the others are stuck, lower a wide value as one number: a choice and the 64-bit
  *       choices after it (decision 87), where lowering one choice alone can't borrow from the one
  *       before, so {@code [1, 0]} reaches {@code [0, 2]};
@@ -41,6 +46,7 @@ import java.util.function.LongPredicate;
  * Choices under different bounds come from different draws (a list's flag and its element), so the
  * last two passes leave such pairs alone: their values mean different things.
  */
+@Internal
 public final class Shrinker {
   /** Runs the property on a candidate: the choices it drew if it failed, empty if it passed. */
   @FunctionalInterface
@@ -92,7 +98,9 @@ public final class Shrinker {
     while (progress && runs < budget) {
       // Every pass runs each round, whether or not one before it made progress.
       progress = deleteSpans();
+      progress |= deleteLongSpans();
       progress |= zeroSpans();
+      progress |= zeroLongSpans();
       progress |= lowerEach();
       progress |= lowerTogether();
       progress |= swapCloser();
@@ -201,38 +209,54 @@ public final class Shrinker {
     boolean progress = false;
     for (int from = best.length - 1; from > 0 && runs < budget; from--) {
       if (from < best.length && Long.compareUnsigned(bounds[from], 1) > 0) {
-        int flag = flagOf(from);
-        if (flag >= 0) {
-          progress |= (best[from] > 0 && spread(from, flag, 0)) || spread(from, flag, 1);
+        var item = itemOf(from);
+        if (item != null) {
+          progress |= (best[from] > 0 && spread(from, item, 0)) || spread(from, item, 1);
         }
       }
     }
     return progress;
   }
 
+  /** The choices an item is: from its flag, if it has one, to its last; or none. */
+  private record Item(int from, int length) {}
+
+  /** What a gathered item is: an element, an entry or a step, as the spans say. */
+  private static final Set<Spans.Label> ITEMS =
+      EnumSet.of(Spans.Label.ELEMENT, Spans.Label.ENTRY, Spans.Label.STEP);
+
   /**
-   * The flag that drew the item {@code from} ends: the choice of bound 1 before it, past any of
-   * bound 0, which could be nothing else and say nothing, such as a stateful step's kind when there
-   * is one kind ({@code [1, 0, 7]} for {@code add(7)}); -1 if no flag is there.
+   * The item the choice at {@code from} is part of: the innermost element, entry or step that holds
+   * it, as the draws' spans say, however many choices sit between its flag and this one, a step's
+   * pick of a sealed type's subtype or the account it's on among them (decision 108). Where no span
+   * says, as for choices written by hand, the choice and its flag, the choice of bound 1 before it
+   * past any of bound 0, which could be nothing else and say nothing, such as a stateful step's
+   * kind when there is one kind ({@code [1, 0, 7]} for {@code add(7)}); null if no flag is there.
    */
-  private int flagOf(int from) {
+  private @Nullable Item itemOf(int from) {
+    var spans = current.spans();
+    int span = spans.innermost(from, ITEMS);
+    if (span >= 0) {
+      return new Item(spans.from(span), spans.length(span));
+    }
     int flag = from - 1;
     while (flag > 0 && bounds[flag] == 0) {
       flag--;
     }
-    return bounds[flag] == 1 ? flag : -1;
+    return bounds[flag] == 1 ? new Item(flag, from - flag + 1) : null;
   }
 
   /**
-   * {@code from}'s value and {@code extra} spread over the room the other choices of its bound
-   * have, first come first filled, then the item deleted, from its {@code flag} to {@code from};
-   * nothing if they haven't room for it.
+   * {@code from}'s value and {@code extra} spread over the room the choices of its bound outside
+   * its {@code item} have, first come first filled, then the item deleted; nothing if they haven't
+   * room for it.
    */
-  private boolean spread(int from, int flag, long extra) {
+  private boolean spread(int from, Item item, long extra) {
     var values = best.clone();
     long left = values[from] + extra;
     for (int to = 0; to < values.length && left > 0; to++) {
-      if (to != from && bounds[to] == bounds[from] && values[to] >= 0 && bounds[to] > values[to]) {
+      boolean outside = to < item.from() || to >= item.from() + item.length();
+      if (outside && bounds[to] == bounds[from] && values[to] >= 0 && bounds[to] > values[to]) {
         long moved = Math.min(left, bounds[to] - values[to]);
         values[to] += moved;
         left -= moved;
@@ -241,8 +265,8 @@ public final class Shrinker {
     if (left > 0) {
       return false;
     }
-    int span = from - flag + 1;
-    return tryIt(without(values, flag, span), without(bounds, flag, span));
+    return tryIt(
+        without(values, item.from(), item.length()), without(bounds, item.from(), item.length()));
   }
 
   private boolean stepEachDown() {
@@ -265,6 +289,57 @@ public final class Shrinker {
       }
     }
     return progress;
+  }
+
+  /**
+   * Deletes each draw's span longer than the longest run {@link #deleteSpans} tries, outermost
+   * first, as the draws' spans say: a record or a step of more than 8 choices goes in one deletion
+   * (decision 108).
+   */
+  private boolean deleteLongSpans() {
+    boolean progress = false;
+    for (int span = 0; span < current.spans().size() && runs < budget; span++) {
+      var spans = current.spans();
+      int from = spans.from(span);
+      int length = spans.length(span);
+      if (length > SPANS[0]
+          && from + length <= best.length
+          && tryIt(without(best, from, length), without(bounds, from, length))) {
+        progress = true;
+        // the spans are the candidate's now: the one at this place is the next to try
+        span--;
+      }
+    }
+    return progress;
+  }
+
+  /**
+   * Sets each draw's span longer than the longest run {@link #zeroSpans} tries to 0, outermost
+   * first: a value of more than 8 choices made its simplest at once (decision 108).
+   */
+  private boolean zeroLongSpans() {
+    boolean progress = false;
+    for (int span = 0; span < current.spans().size() && runs < budget; span++) {
+      var spans = current.spans();
+      int from = spans.from(span);
+      int to = Math.min(spans.to(span), best.length);
+      if (to - from > SPANS[0] && !zero(from, to)) {
+        var candidate = best.clone();
+        Arrays.fill(candidate, from, to, 0);
+        progress |= tryIt(candidate);
+      }
+    }
+    return progress;
+  }
+
+  /** Whether the choices from {@code from} to {@code to} are all 0. */
+  private boolean zero(int from, int to) {
+    for (int at = from; at < to; at++) {
+      if (best[at] != 0) {
+        return false;
+      }
+    }
+    return true;
   }
 
   private boolean zeroSpans() {

@@ -40,17 +40,21 @@ record Outcome(String how, @Nullable Object value) {
   }
 
   /**
-   * Takes {@code drawn} on {@code state}: how it ended. A step's own assertion failing, or anything
-   * the host must see (an aborted test, the JVM's errors), is thrown.
+   * Takes {@code drawn} on {@code state}, its handles from {@code pool}: how it ended. A step's own
+   * assertion failing, or anything the host must see (an aborted test, the JVM's errors), is
+   * thrown.
    */
-  static <S> Outcome take(Script<S> script, Script.Drawn drawn, S state) throws Throwable {
+  static <S> Outcome take(Script<S> script, Script.Drawn drawn, S state, Pool pool)
+      throws Throwable {
     var kind = script.kind(drawn);
-    if (kind.when() != null && !kind.when().holds(state)) {
+    var arguments = script.takeable(drawn, state, pool);
+    if (arguments.isEmpty()) {
       return SKIPPED;
     }
     var slot = Recorded.open();
+    pool.open();
     try {
-      kind.body().take(state, drawn.arguments().toArray());
+      kind.body().take(state, arguments.get());
       return slot.given ? answer(slot.value) : DONE;
     } catch (Source.Rejected rejected) {
       // assume(…) on the step's arguments: skipped, as when its precondition doesn't hold
@@ -64,6 +68,7 @@ record Outcome(String how, @Nullable Object value) {
       return threw(thrown);
     } finally {
       Recorded.close();
+      pool.close();
     }
   }
 }

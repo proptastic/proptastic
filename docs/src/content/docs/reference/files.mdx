@@ -170,7 +170,9 @@ input=aliceHas = 50, bobHas = 0, amount = 50
 Each property a coverage-guided search ran has a folder under `.proptastic/fuzz/`, named as its
 counterexample's file is, and each input it kept is a file there, named by the hash of its choices
 and holding them on a `choices=` line. Only `proptastic fuzz` reads them, to start its next search
-of the property; a run never replays them. [Fuzzing](/concepts/fuzzing/) says what a search keeps.
+of the property; a run never replays them. A property keeps at most 1,000, or as many as
+`PROPTASTIC_FUZZ_KEEP` says, the least useful dropped first. [Fuzzing](/concepts/fuzzing/) says
+what a search keeps.
 
 ## In CI
 

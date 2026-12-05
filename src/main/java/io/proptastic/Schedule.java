@@ -1,10 +1,12 @@
 package io.proptastic;
 
 import io.proptastic.core.Interleaving;
+import io.proptastic.core.Plain;
 import io.proptastic.core.Show;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
@@ -14,9 +16,11 @@ import org.jspecify.annotations.Nullable;
  * after a thread's first, and before each {@link Proptastic#lock(String)} is taken. At each, {@link
  * Picker} says which thread goes on, so the same picks are the same run, every time.
  *
- * <p>A thread asking for a lock another holds waits, and another runs. When none can run and some
- * haven't finished, they're deadlocked. A thread that doesn't come back to a point in {@link
- * #STUCK} is waiting on something proptastic doesn't schedule, or never ends.
+ * <p>A thread asking for a lock another holds waits, and another runs. A thread waiting for what
+ * proptastic can only try again, a queue's element or a lock held through another of its views,
+ * waits until another thread moves, then tries again; a parked one, until it's unparked. When none
+ * can run and some haven't finished, they're deadlocked. A thread that doesn't come back to a point
+ * in {@link #STUCK} is blocked in something proptastic doesn't schedule, or never ends.
  */
 final class Schedule<S> {
   /** How long a running thread may go without reaching a point. */
@@ -28,7 +32,10 @@ final class Schedule<S> {
   private static final ThreadLocal<Schedule<?>.@Nullable Worker> CURRENT = new ThreadLocal<>();
 
   private final Script<S> script;
+  private final List<Script.Drawn> first;
   private final List<List<Script.Drawn>> threads;
+  private final Pool pool = new Pool();
+  private final List<io.proptastic.core.Step> firstTaken = new ArrayList<>();
   private final Picker picker;
   private final S state;
   private final Object monitor = new Object();
@@ -39,6 +46,13 @@ final class Schedule<S> {
   private int running = -1;
   private int clock;
   private long moves;
+
+  /**
+   * The moves that may have let a waiting thread go on: every move but a waiting thread's failed
+   * try again, so two such threads never wake each other for ever.
+   */
+  private long changes;
+
   private boolean over;
   private String pausedAt = "";
   private @Nullable Ended ended;
@@ -62,6 +76,21 @@ final class Schedule<S> {
 
     /** Whether its wait has a timeout: it wakes when no thread could run, as the time runs out. */
     boolean timed;
+
+    /** What it waits for that proptastic can only try again: {@code an element of …}. */
+    @Nullable String tries;
+
+    /** The changes it has tried at: once there are more, it tries again. */
+    long triedAt;
+
+    /** Whether its timed wait ran out. */
+    boolean expired;
+
+    /** Whether it's parked, until it's unparked. */
+    boolean parked;
+
+    /** An unpark given while it wasn't parked, which its next park takes at once. */
+    boolean permit;
 
     boolean done;
   }
@@ -118,7 +147,8 @@ final class Schedule<S> {
       List<Interleaving.Event> events,
       S state,
       @Nullable Ended ended,
-      boolean overBudget) {}
+      boolean overBudget,
+      List<io.proptastic.core.Step> first) {}
 
   /**
    * How many points in the code under test one step may switch at (decision 74): past them, it runs
@@ -129,9 +159,10 @@ final class Schedule<S> {
   /** Whether a step passed its points' budget in this schedule. */
   private boolean overBudget;
 
-  Schedule(Script<S> script, List<List<Script.Drawn>> threads, Picker picker) {
+  Schedule(Script<S> script, Threads.Run run, Picker picker) {
     this.script = script;
-    this.threads = threads;
+    this.first = run.first();
+    this.threads = run.threads();
     this.picker = picker;
     this.state = script.start();
     this.waits = new Waits[threads.size()];
@@ -145,8 +176,11 @@ final class Schedule<S> {
     return CURRENT.get();
   }
 
-  /** Runs the schedule to its end. */
+  /** Runs the schedule to its end: the first steps, on this thread, then the threads'. */
   Result<S> run() throws InterruptedException {
+    if (!takeFirst()) {
+      return result();
+    }
     for (int thread = 0; thread < threads.size(); thread++) {
       var worker = new Worker(thread);
       var started = new Thread(worker, "proptastic thread " + (thread + 1));
@@ -163,7 +197,70 @@ final class Schedule<S> {
         worker.join(stuckAfter.toMillis());
       }
     }
-    return new Result<>(List.copyOf(calls), List.copyOf(events), state, ended, overBudget);
+    return result();
+  }
+
+  private Result<S> result() {
+    return new Result<>(
+        List.copyOf(calls), List.copyOf(events), state, ended, overBudget, List.copyOf(firstTaken));
+  }
+
+  /**
+   * The steps before the threads, one at a time on this thread, where no point switches, each
+   * invariant checked after each, as on one thread: whether every one was taken without failing.
+   */
+  private boolean takeFirst() {
+    for (int number = 1; number <= first.size(); number++) {
+      var drawn = first.get(number - 1);
+      try {
+        var step = script.takeAlone(drawn, state, pool);
+        if (step != null) {
+          firstTaken.add(step);
+          if (!firstHolds()) {
+            return false;
+          }
+        }
+      } catch (Throwable thrown) {
+        firstFailed(drawn, thrown);
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /** A first step failed: it's shown last, and the schedule ends with its failure. */
+  private void firstFailed(Script.Drawn drawn, Throwable thrown) {
+    if (Script.unwrapped(thrown)) {
+      throw sneaky(thrown);
+    }
+    firstTaken.add(script.step(drawn));
+    var line =
+        Plain.format(
+            "step %d of the first steps %s: %s",
+            firstTaken.size(),
+            thrown instanceof AssertionError ? "failed" : "threw",
+            Show.anywhere().value(script.step(drawn)));
+    ended = new Ended(line, null, thrown);
+  }
+
+  /** Whether every invariant holds after the first steps so far; else the schedule has ended. */
+  private boolean firstHolds() {
+    for (var invariant : script.invariants()) {
+      if (!invariant.holds().holds(state)) {
+        var line =
+            Plain.format(
+                "invariant %s broke after step %d of the first steps",
+                Show.quoted(invariant.name()), firstTaken.size());
+        ended = new Ended(line, "invariant " + invariant.name(), null);
+        return false;
+      }
+    }
+    return true;
+  }
+
+  @SuppressWarnings("unchecked") // rethrows what a step threw, unwrapped, as Script does
+  private static <T extends Throwable> RuntimeException sneaky(Throwable thrown) throws T {
+    throw (T) thrown;
   }
 
   /**
@@ -239,7 +336,7 @@ final class Schedule<S> {
       }
       Outcome outcome;
       try {
-        outcome = Outcome.take(script, drawn, state);
+        outcome = Outcome.take(script, drawn, state, pool);
       } catch (Abandoned abandoned) {
         throw abandoned;
       } catch (Throwable thrown) {
@@ -258,12 +355,12 @@ final class Schedule<S> {
     private void failed(int number, Script.Drawn drawn, Throwable thrown) {
       synchronized (monitor) {
         var line =
-            "step %d of thread %d %s: %s"
-                .formatted(
-                    number,
-                    thread + 1,
-                    thrown instanceof AssertionError ? "failed" : "threw",
-                    Show.anywhere().value(script.step(drawn)));
+            Plain.format(
+                "step %d of thread %d %s: %s",
+                number,
+                thread + 1,
+                thrown instanceof AssertionError ? "failed" : "threw",
+                Show.anywhere().value(script.step(drawn)));
         end(new Ended(line, null, thrown));
       }
     }
@@ -312,16 +409,141 @@ final class Schedule<S> {
      * holds it; then {@code take} takes it for real, which can't block, as no other thread runs.
      */
     void acquire(Object key, String shown, Runnable take) {
+      acquireTrying(
+          key,
+          shown,
+          () -> {
+            take.run();
+            return true;
+          });
+    }
+
+    /**
+     * Takes {@code key} as {@link #acquire} does, {@code take} trying it for real: when it can't,
+     * as another thread holds it through another of its views, this one waits for another to move,
+     * then tries again.
+     */
+    void acquireTrying(Object key, String shown, BooleanSupplier take) {
       point("takes " + shown);
       synchronized (monitor) {
-        while (heldByAnother(key)) {
-          events.add(Interleaving.Event.detail(thread, "waits for " + shown));
-          waits[thread].lock = key;
-          decide(-1);
+        boolean again = false;
+        while (true) {
+          if (heldByAnother(key)) {
+            waitFor(key, shown);
+            again = false;
+          } else if (take.getAsBoolean()) {
+            break;
+          } else {
+            awaitChange(shown, false, again);
+            again = true;
+          }
         }
-        holdings.computeIfAbsent(key, unheld -> new Holding(thread)).count++;
-        take.run();
+        held(key);
         events.add(Interleaving.Event.detail(thread, "locks " + shown));
+      }
+    }
+
+    /**
+     * Tries {@code key} once, as {@code tryLock} does: whether it's free and {@code take} took it.
+     */
+    boolean tryAcquire(Object key, String shown, BooleanSupplier take) {
+      point("tries " + shown);
+      synchronized (monitor) {
+        if (heldByAnother(key) || !take.getAsBoolean()) {
+          return false;
+        }
+        held(key);
+        events.add(Interleaving.Event.detail(thread, "locks " + shown));
+        return true;
+      }
+    }
+
+    /** Holding the monitor: this thread holds {@code key} once more. */
+    private void held(Object key) {
+      holdings.computeIfAbsent(key, unheld -> new Holding(thread)).count++;
+    }
+
+    /** Holding the monitor: waits while another thread holds {@code key}. */
+    private void waitFor(Object key, String shown) {
+      events.add(Interleaving.Event.detail(thread, "waits for " + shown));
+      waits[thread].lock = key;
+      decide(-1);
+    }
+
+    /**
+     * Tries {@code attempt} until it's done, as for {@code shown}, which proptastic can only try
+     * again, such as a queue's element: between tries, waits for another thread to move. Whether it
+     * was done, or, {@code timed}, the time ran out first, when no thread could run.
+     */
+    boolean until(String shown, boolean timed, BooleanSupplier attempt) {
+      boolean again = false;
+      while (!attempt.getAsBoolean()) {
+        if (!awaitChange(shown, timed, again)) {
+          return false;
+        }
+        again = true;
+      }
+      return true;
+    }
+
+    /**
+     * Hands the turn on until another thread moves, which may let {@code shown} go on; {@code
+     * again} when this thread tried and failed once more since it last waited, which is no move.
+     * False when, {@code timed}, the time ran out.
+     */
+    private boolean awaitChange(String shown, boolean timed, boolean again) {
+      synchronized (monitor) {
+        var wait = waits[thread];
+        if (!again) {
+          events.add(Interleaving.Event.detail(thread, "waits for " + shown));
+        }
+        wait.tries = shown;
+        wait.timed = timed;
+        wait.expired = false;
+        wait.triedAt = again ? changes : changes + 1;
+        decide(-1, !again);
+        wait.tries = null;
+        wait.timed = false;
+        return !wait.expired;
+      }
+    }
+
+    /**
+     * Parks, as {@code LockSupport.park} does: on at once with an unpark given since the last park,
+     * else waiting for one, or, {@code timed}, until no thread could run.
+     */
+    void park(boolean timed) {
+      synchronized (monitor) {
+        var wait = waits[thread];
+        if (wait.permit) {
+          wait.permit = false;
+          return;
+        }
+        events.add(Interleaving.Event.detail(thread, "parks"));
+        wait.parked = true;
+        wait.timed = timed;
+        decide(-1);
+        wait.parked = false;
+        wait.timed = false;
+      }
+    }
+
+    /** Unparks {@code target}, as {@code LockSupport.unpark} does: whether it's this schedule's. */
+    boolean unpark(Thread target) {
+      synchronized (monitor) {
+        int unparked = workers.indexOf(target);
+        if (unparked < 0) {
+          return false;
+        }
+        var wait = waits[unparked];
+        if (wait.parked) {
+          wait.parked = false;
+          wait.timed = false;
+          events.add(Interleaving.Event.detail(thread, "unparks thread " + (unparked + 1)));
+        } else {
+          wait.permit = true;
+        }
+        return true;
       }
     }
 
@@ -483,10 +705,18 @@ final class Schedule<S> {
    * done, is a deadlock.
    */
   private void decide(int from) {
+    decide(from, true);
+  }
+
+  /** As {@link #decide(int)}; {@code changes} unless it's a waiting thread's failed try again. */
+  private void decide(int from, boolean changes) {
     if (over) {
       throw new Abandoned();
     }
     moves++;
+    if (changes) {
+      this.changes++;
+    }
     var options = optionsOrTimeout(from);
     var worker = current();
     if (options.isEmpty()) {
@@ -513,6 +743,7 @@ final class Schedule<S> {
       throw new Abandoned();
     }
     moves++;
+    changes++;
     var options = optionsOrTimeout(-1);
     if (options.isEmpty()) {
       end(allDone() ? null : new Ended(deadlock(), "deadlock", null));
@@ -536,9 +767,12 @@ final class Schedule<S> {
   private boolean timedOut() {
     for (int thread = 0; thread < waits.length; thread++) {
       var wait = waits[thread];
-      if (wait.condition != null && wait.timed) {
+      if (wait.timed && (wait.condition != null || wait.tries != null || wait.parked)) {
         wait.condition = null;
         wait.timed = false;
+        wait.expired = wait.tries != null;
+        wait.tries = null;
+        wait.parked = false;
         events.add(Interleaving.Event.detail(thread, "times out waiting"));
         return true;
       }
@@ -557,11 +791,19 @@ final class Schedule<S> {
           && !waits[thread].done
           && waits[thread].lock == null
           && waits[thread].condition == null
+          && !waits[thread].parked
+          && !waitsForNoChange(thread)
           && !mustRetake(thread)) {
         options.add(thread);
       }
     }
     return options;
+  }
+
+  /** Whether {@code thread} waits to try again, and no thread has moved since it last tried. */
+  private boolean waitsForNoChange(int thread) {
+    var wait = waits[thread];
+    return wait.tries != null && wait.triedAt >= changes;
   }
 
   /**
@@ -611,15 +853,31 @@ final class Schedule<S> {
       var lock = waits[thread].lock;
       if (lock != null) {
         stuck.add(
-            "thread %d holds %s, waits for %s"
-                .formatted(thread + 1, held(thread), names.getOrDefault(lock, "a lock")));
+            Plain.format(
+                "thread %d holds %s, waits for %s",
+                thread + 1, held(thread), names.getOrDefault(lock, "a lock")));
       } else if (waits[thread].condition != null) {
         stuck.add(
-            "thread %d holds %s, awaits a signal no thread will give"
-                .formatted(thread + 1, held(thread)));
+            Plain.format(
+                "thread %d holds %s, awaits a signal no thread will give",
+                thread + 1, held(thread)));
+      } else if (waits[thread].tries != null) {
+        stuck.add(holding(thread) + "waits for " + waits[thread].tries);
+      } else if (waits[thread].parked) {
+        stuck.add(holding(thread) + "parks, and no thread will unpark it");
       }
     }
     return "deadlock: " + String.join("; ", stuck);
+  }
+
+  /**
+   * {@code thread 1 } and what it holds that proptastic tracks, if anything: a lock it only tries,
+   * such as a {@code StampedLock}'s, isn't tracked, so it's never said to hold nothing.
+   */
+  private String holding(int thread) {
+    var held = held(thread);
+    return Plain.format("thread %d ", thread + 1)
+        + (held.equals("nothing") ? "" : Plain.format("holds %s, ", held));
   }
 
   private String held(int thread) {
@@ -636,15 +894,35 @@ final class Schedule<S> {
     return wait.toMillis() % 1000 == 0 ? wait.toSeconds() + " seconds" : wait.toMillis() + " ms";
   }
 
+  /** A thread blocked for real in {@code call}, which proptastic doesn't schedule, said so. */
+  private static String blockedIn(Thread worker, String call) {
+    return Plain.format(
+        ("%s is blocked in %s, which proptastic doesn't schedule: it runs one thread at a time,"
+            + " so the thread that would let this one go on can't run. That's proptastic's"
+            + " limit, not a deadlock it found in the code: schedule it with what proptastic"
+            + " does (synchronized, a Lock, a Condition, a blocking queue's put and take, a"
+            + " StampedLock, LockSupport.park), or take its locks from lock(…)."),
+        worker.getName().replace("proptastic ", ""),
+        call);
+  }
+
   private String stuck(Thread worker) {
+    var trace = worker.getStackTrace();
     var frames =
-        java.util.Arrays.stream(worker.getStackTrace())
+        java.util.Arrays.stream(trace)
             .limit(8)
             .map(frame -> "\n  at " + frame)
             .collect(Collectors.joining());
-    return ("%s didn't come back to proptastic in %s: it's waiting on something"
+    var blocked = Blocked.in(worker.getState(), trace);
+    if (blocked.isPresent()) {
+      return blockedIn(worker, blocked.get()) + frames;
+    }
+    return Plain.format(
+        ("%s didn't come back to proptastic in %s: it's waiting on something"
             + " proptastic doesn't schedule (synchronized, a sleep, another thread), or it never"
-            + " ends. Take its locks from lock(…).%s")
-        .formatted(worker.getName().replace("proptastic ", ""), shown(stuckAfter), frames);
+            + " ends. Take its locks from lock(…).%s"),
+        worker.getName().replace("proptastic ", ""),
+        shown(stuckAfter),
+        frames);
   }
 }

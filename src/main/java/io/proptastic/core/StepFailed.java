@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.util.Objects;
 
 /**
@@ -8,6 +9,7 @@ import java.util.Objects;
  * stands for its cause, the step's own failure: the report leads with that failure's message, and
  * the bug is the cause's ({@link Bug}).
  */
+@Internal
 public final class StepFailed extends RuntimeException implements Traced {
   private static final long serialVersionUID = 1L;
 
@@ -36,10 +38,10 @@ public final class StepFailed extends RuntimeException implements Traced {
 
   private static String line(Throwable cause, Trace trace) {
     var steps = trace.taken();
-    return "step %d %s: %s"
-        .formatted(
-            steps.size(),
-            cause instanceof AssertionError ? "failed" : "threw",
-            trace.said(steps.get(steps.size() - 1), Show.anywhere()));
+    return Plain.format(
+        "step %d %s: %s",
+        steps.size(),
+        cause instanceof AssertionError ? "failed" : "threw",
+        trace.said(steps.get(steps.size() - 1), Show.anywhere()));
   }
 }

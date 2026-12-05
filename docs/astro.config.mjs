@@ -51,6 +51,7 @@ export default defineConfig({
             { label: 'Overview', link: '/' },
             'getting-started/install',
             'getting-started/quickstart',
+            'getting-started/follow-a-model',
           ],
         },
         {
@@ -114,8 +115,9 @@ export default defineConfig({
             },
             {
               label: 'Designs and models',
-              collapsed: true,
               items: [
+                'guides/counter-in-tla',
+                'guides/counter-in-lean',
                 'guides/follow-a-model',
                 'guides/from-design-to-code',
                 'guides/from-code-to-design',
@@ -130,7 +132,12 @@ export default defineConfig({
             {
               label: 'The command line',
               collapsed: true,
-              items: ['guides/keeping-an-example', 'guides/searching-longer', 'guides/corpus'],
+              items: [
+                'guides/build-plugins',
+                'guides/keeping-an-example',
+                'guides/searching-longer',
+                'guides/corpus',
+              ],
             },
             {
               label: 'CI',

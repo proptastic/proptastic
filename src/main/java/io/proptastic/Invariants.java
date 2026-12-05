@@ -1,20 +1,16 @@
 package io.proptastic;
 
+import io.proptastic.core.Plain;
 import io.proptastic.core.Setting;
 import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -27,22 +23,8 @@ import java.util.stream.Collectors;
  * config declares is used, so it holds for any spec.
  */
 final class Invariants {
-  private static final Pattern SECTION =
-      Pattern.compile(
-          "\\b(?<keyword>CONSTANTS?|INIT|NEXT|SPECIFICATION|INVARIANTS?|PROPERTY|PROPERTIES"
-              + "|CONSTRAINTS?|ACTION_CONSTRAINTS?|SYMMETRY|VIEW|ALIAS|CHECK_DEADLOCK"
-              + "|POSTCONDITION)\\b");
-
-  /** {@code Limit = 100} or {@code Orders = {A, B, C}} in a config's constants. */
-  private static final Pattern ASSIGNED =
-      Pattern.compile("(?<name>\\w+)\\s*=\\s*(?<value>\\{[^}]*\\}|[^\\s{}]+)");
-
   private static final Pattern WORD = Pattern.compile("(?<word>[A-Za-z_]\\w*)");
   private static final Pattern STRING = Pattern.compile("\"(?:[^\"\\\\]|\\\\.)*\"");
-  private static final Pattern LINE_COMMENT = Pattern.compile("\\\\\\*[^\\n]*");
-  private static final Pattern BLOCK_COMMENT = Pattern.compile("\\(\\*.*?\\*\\)", Pattern.DOTALL);
-  private static final Pattern DECLARED =
-      Pattern.compile("\\bVARIABLES?\\b(?<names>(?:\\s*\\w+\\s*,)*\\s*\\w+)");
 
   /** {@code <<"Within", TRUE>>}: what the module TLC checks prints of each invariant. */
   private static final Pattern PRINTED =
@@ -53,23 +35,14 @@ final class Invariants {
 
   private static final long SECONDS = 60;
 
-  private final String name;
-  private final Path directory;
+  private final SpecConfig spec;
   private final List<String> names;
-  private final String constants;
   private final Map<String, String> values;
-  private final Set<String> modelValues;
-  private final String sources;
 
-  private Invariants(String name, Path directory, String config, String sources) {
-    this.name = name;
-    this.directory = directory;
-    var sections = sections(uncommented(config));
-    this.names = words(sections.getOrDefault("INVARIANT", ""));
-    this.constants = sections.getOrDefault("CONSTANT", "");
-    this.values = assigned(constants);
-    this.modelValues = modelValues(constants, values.keySet());
-    this.sources = sources;
+  Invariants(SpecConfig spec) {
+    this.spec = spec;
+    this.names = spec.invariants();
+    this.values = spec.values();
   }
 
   /**
@@ -77,15 +50,12 @@ final class Invariants {
    * either isn't there.
    */
   static Invariants beside(String name, Path graph) {
-    var directory = Objects.requireNonNull(graph.toAbsolutePath().getParent(), "a directory");
-    var config = directory.resolve(name + ".cfg");
-    var modules = ModelVersion.modules(directory, name, new LinkedHashSet<>());
-    if (!Files.exists(config) || modules.isEmpty()) {
-      return new Invariants(name, directory, "", "");
-    }
-    var sources = new StringBuilder();
-    modules.forEach(module -> sources.append(uncommented(read(module))).append('\n'));
-    return new Invariants(name, directory, read(config), sources.toString());
+    return new Invariants(SpecConfig.beside(name, graph));
+  }
+
+  /** The invariants the config names. */
+  List<String> names() {
+    return names;
   }
 
   /**
@@ -145,12 +115,12 @@ final class Invariants {
     return out;
   }
 
-  private List<String> unchecked(String why) {
-    return List.of("  invariants %s not checked: %s".formatted(String.join(", ", names), why));
+  List<String> unchecked(String why) {
+    return List.of(Plain.format("  invariants %s not checked: %s", String.join(", ", names), why));
   }
 
   /** {@code breaks invariant Within: …} for each broken, then {@code keeps invariants …}. */
-  private List<String> said(Map<String, Boolean> holds, Map<String, ?> state) {
+  List<String> said(Map<String, Boolean> holds, Map<String, ?> state) {
     var out = new ArrayList<String>();
     var kept = new ArrayList<String>();
     for (var invariant : names) {
@@ -207,7 +177,7 @@ final class Invariants {
 
   /** {@code position <= Limit}: the body of {@code Within ==}, on one line. */
   private Optional<String> definition(String operator) {
-    var lines = sources.split("\n", -1);
+    var lines = spec.sources().split("\n", -1);
     var start = Pattern.compile("^" + Pattern.quote(operator) + "\\s*==(?<body>.*)$");
     for (int index = 0; index < lines.length; index++) {
       var defined = start.matcher(lines[index]);
@@ -229,209 +199,55 @@ final class Invariants {
 
   /** Whether the spec declares {@code last} itself, rather than the module proptastic writes. */
   private boolean declaresLast() {
-    var declared = DECLARED.matcher(sources);
-    while (declared.find()) {
-      if (words(declared.group("names")).contains("last")) {
-        return true;
-      }
-    }
-    return false;
+    return spec.variables().contains("last");
   }
 
   /** What TLC printed of each invariant, run with {@code state} as the only initial state. */
   private Map<String, Boolean> checked(String tlc, Map<String, Object> state)
       throws IOException, InterruptedException {
-    var work = Files.createTempDirectory("proptastic-tlc");
-    try {
-      var module = name + "Holds";
-      Files.writeString(work.resolve(module + ".tla"), module(module, state));
-      Files.writeString(work.resolve(module + ".cfg"), config());
-      return printed(run(tlc, work, module));
-    } finally {
-      deleted(work);
-    }
+    var module = spec.name() + "Holds";
+    var config = spec.constantsConfig() + "INIT HoldsInit\nNEXT HoldsNext\n";
+    var job = new TlcProcess.Job(module, Map.of(module, module(module, state)), config);
+    return printed(TlcProcess.run(tlc, spec.directory(), job, SECONDS));
   }
 
   /** The module: the spec extended, its initial state the code's, printing each invariant. */
   private String module(String module, Map<String, Object> state) {
-    var text = new TlaText(modelValues);
+    var models = spec.modelValues();
+    var text = new TlaText(models);
     var out = new StringBuilder();
     out.append("---- MODULE ").append(module).append(" ----\n");
-    out.append("\\* Written by proptastic: spec ").append(name);
+    out.append("\\* Written by proptastic: spec ").append(spec.name());
     out.append("'s invariants, on the state the code reached.\n");
-    out.append("EXTENDS ").append(name).append(", TLC\n\n");
-    if (!modelValues.isEmpty()) {
-      out.append("CONSTANTS ").append(String.join(", ", modelValues)).append("\n\n");
+    out.append("EXTENDS ").append(spec.name()).append(", TLC\n\n");
+    if (!models.isEmpty()) {
+      out.append("CONSTANTS ").append(String.join(", ", models)).append("\n\n");
     }
     out.append("HoldsInit ==\n");
     state.forEach(
-        (variable, value) -> out.append("  /\\ %s = %s\n".formatted(variable, text.of(value))));
-    names.forEach(
-        invariant -> out.append("  /\\ PrintT(<<\"%1$s\", %1$s>>)\n".formatted(invariant)));
+        (variable, value) -> out.append(Plain.format("  /\\ %s = %s\n", variable, text.of(value))));
+    out.append(printing());
     out.append("\nHoldsNext == UNCHANGED <<").append(String.join(", ", state.keySet()));
     return out.append(">>\n====\n").toString();
   }
 
-  /** The config: the spec's constants as written, each model value, and the module's init. */
-  private String config() {
-    var out = new StringBuilder();
-    if (!constants.isBlank()) {
-      out.append("CONSTANTS").append(constants).append('\n');
-    }
-    if (!modelValues.isEmpty()) {
-      out.append("CONSTANTS\n");
-      modelValues.forEach(
-          value -> out.append("    ").append(value).append(" = ").append(value).append('\n'));
-    }
-    return out.append("INIT HoldsInit\nNEXT HoldsNext\n").toString();
-  }
-
-  /** What TLC printed, run on {@code module} in {@code work}. */
-  private String run(String tlc, Path work, String module)
-      throws IOException, InterruptedException {
-    var printed = work.resolve("tlc.out");
-    var process =
-        new ProcessBuilder(command(tlc, work, module))
-            .directory(work.toFile())
-            .redirectErrorStream(true)
-            .redirectOutput(printed.toFile())
-            .start();
-    if (!process.waitFor(SECONDS, TimeUnit.SECONDS)) {
-      process.destroyForcibly();
-      throw new IllegalStateException("nothing in " + SECONDS + "s");
-    }
-    return Files.readString(printed, StandardCharsets.UTF_8);
-  }
-
-  /** TLC on {@code module}, with this build's Java, finding the spec in its own directory. */
-  private List<String> command(String tlc, Path work, String module) {
-    var java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
-    var states = work.resolve("states").toString();
-    var library = "-DTLA-Library=" + directory;
-    return List.of(
-        java,
-        "-XX:+UseParallelGC",
-        library,
-        "-cp",
-        tlc,
-        "tlc2.TLC",
-        "-workers",
-        "1",
-        "-metadir",
-        states,
-        "-config",
-        module + ".cfg",
-        module);
+  /** {@code /\ PrintT(<<"Within", Within>>)}, a line for each invariant, for an initial state. */
+  String printing() {
+    return names.stream()
+        .map(invariant -> Plain.format("  /\\ PrintT(<<\"%1$s\", %1$s>>)\n", invariant))
+        .collect(Collectors.joining());
   }
 
   /** Each invariant's value, as TLC printed it; throws with TLC's error if one is missing. */
-  private Map<String, Boolean> printed(String output) {
+  Map<String, Boolean> printed(String output) {
     var out = new LinkedHashMap<String, Boolean>();
     var found = PRINTED.matcher(output);
     while (found.find()) {
       out.put(found.group("name"), found.group("value").equals("TRUE"));
     }
     if (!out.keySet().containsAll(names)) {
-      throw new IllegalStateException(error(output));
+      throw new IllegalStateException(TlcProcess.error(output, "nothing of them"));
     }
     return out;
-  }
-
-  /** TLC's first word on what went wrong. */
-  private static String error(String output) {
-    return output
-        .lines()
-        .map(String::strip)
-        .filter(line -> !line.isEmpty())
-        .filter(Invariants::wrong)
-        .findFirst()
-        .orElse("nothing of them");
-  }
-
-  private static boolean wrong(String line) {
-    return line.startsWith("Error") || line.startsWith("Unknown") || line.startsWith("Attempted");
-  }
-
-  private static void deleted(Path work) throws IOException {
-    try (var paths = Files.walk(work)) {
-      for (var path : paths.sorted(java.util.Comparator.reverseOrder()).toList()) {
-        Files.deleteIfExists(path);
-      }
-    }
-  }
-
-  /** The config's sections, each keyword's text after it; plurals under their singular. */
-  private static Map<String, String> sections(String config) {
-    var out = new LinkedHashMap<String, String>();
-    var found = SECTION.matcher(config);
-    if (!found.find()) {
-      return out;
-    }
-    while (true) {
-      var keyword = singular(found.group("keyword"));
-      int from = found.end();
-      boolean more = found.find();
-      var text = config.substring(from, more ? found.start() : config.length());
-      out.merge(keyword, text, String::concat);
-      if (!more) {
-        return out;
-      }
-    }
-  }
-
-  /** {@code CONSTANTS} as {@code CONSTANT}: a config may say either. */
-  private static String singular(String keyword) {
-    return switch (keyword) {
-      case "CONSTANTS" -> "CONSTANT";
-      case "INVARIANTS" -> "INVARIANT";
-      case "PROPERTIES" -> "PROPERTY";
-      case "CONSTRAINTS" -> "CONSTRAINT";
-      case "ACTION_CONSTRAINTS" -> "ACTION_CONSTRAINT";
-      default -> keyword;
-    };
-  }
-
-  private static Map<String, String> assigned(String constants) {
-    var out = new LinkedHashMap<String, String>();
-    var found = ASSIGNED.matcher(constants);
-    while (found.find()) {
-      out.put(found.group("name"), found.group("value").replaceAll("\\s+", " "));
-    }
-    return out;
-  }
-
-  /** The model values the constants declare: names in their values that aren't constants. */
-  private static Set<String> modelValues(String constants, Set<String> declared) {
-    var out = new LinkedHashSet<String>();
-    var found = ASSIGNED.matcher(constants);
-    while (found.find()) {
-      for (var word : words(found.group("value"))) {
-        if (!declared.contains(word) && !word.equals("TRUE") && !word.equals("FALSE")) {
-          out.add(word);
-        }
-      }
-    }
-    return out;
-  }
-
-  private static List<String> words(String text) {
-    var out = new ArrayList<String>();
-    var found = WORD.matcher(text);
-    while (found.find()) {
-      out.add(found.group("word"));
-    }
-    return out;
-  }
-
-  private static String uncommented(String source) {
-    return LINE_COMMENT.matcher(BLOCK_COMMENT.matcher(source).replaceAll(" ")).replaceAll("");
-  }
-
-  private static String read(Path file) {
-    try {
-      return Files.readString(file, StandardCharsets.UTF_8);
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    }
   }
 }

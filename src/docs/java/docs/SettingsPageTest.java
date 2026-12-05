@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,8 +30,9 @@ import tools.jackson.databind.json.JsonMapper;
  * while the committed file differs. {@code just docs-output} writes it again; read the diff.
  *
  * <p>It also holds every page to the table: each {@code PROPTASTIC_…} variable, {@code
- * -Dproptastic.…} or {@code systemProperty("proptastic.…")} a page shows must be a setting, and the
- * Settings page must list each group of settings once.
+ * -Dproptastic.…} or {@code systemProperty("proptastic.…")} a page shows must be a setting, or a
+ * variable the command's installers read (docs/public/install.sh and install.ps1, which the Install
+ * page names), and the Settings page must list each group of settings once.
  */
 class SettingsPageTest {
   private static final Pattern NAMED =
@@ -38,6 +40,9 @@ class SettingsPageTest {
           "(?<variable>\\bPROPTASTIC_[A-Z_]+)"
               + "|-D(?<flag>proptastic\\.[a-z.]*[a-z])"
               + "|systemProperty\\(\"(?<property>proptastic\\.[a-z.]*[a-z])\"");
+
+  /** An option as the contract names it, {@code "--no-shrink"}. */
+  private static final Pattern OPTION = Pattern.compile("\"--(?<option>[a-z][a-z-]*)\"");
 
   private static final Pattern GROUP = Pattern.compile("<SettingsGroup group=\"(?<group>\\w+)\"");
 
@@ -121,7 +126,9 @@ class SettingsPageTest {
     var known =
         Arrays.stream(Setting.values())
             .flatMap(setting -> Stream.of(setting.property(), setting.env()))
-            .collect(Collectors.toSet());
+            .collect(Collectors.toCollection(HashSet::new));
+    known.addAll(installers());
+    known.addAll(options());
     var pages = pages();
     assertTrue(!pages.isEmpty(), "no pages");
     for (var page : pages) {
@@ -135,6 +142,44 @@ class SettingsPageTest {
         assertTrue(known.contains(name), page.getFileName() + " names " + name + ": no setting");
       }
     }
+  }
+
+  /**
+   * The build plugins' options, each a {@code -Dproptastic.<name>} on Maven (decision 102): the
+   * contract's options, and the words a command takes, {@code property}, {@code outcome} and {@code
+   * id}, each named in camel case, {@code noShrink}. A page may name them beside the settings.
+   */
+  private static Set<String> options() throws IOException {
+    var contract = Files.readString(setting("docs.root").resolve("contract/v1.json"));
+    var options =
+        new HashSet<String>(List.of("proptastic.property", "proptastic.outcome", "proptastic.id"));
+    var named = OPTION.matcher(contract);
+    while (named.find()) {
+      var camel = new StringBuilder();
+      var words = named.group("option").split("-", -1);
+      camel.append(words[0]);
+      for (int index = 1; index < words.length; index++) {
+        camel
+            .append(Character.toUpperCase(words[index].charAt(0)))
+            .append(words[index].substring(1));
+      }
+      options.add("proptastic." + camel);
+    }
+    return options;
+  }
+
+  /** The variables the command's installers read, {@code PROPTASTIC_HOME} and the rest. */
+  private static Set<String> installers() throws IOException {
+    var read = new HashSet<String>();
+    for (var name : List.of("install.sh", "install.ps1")) {
+      var variable = NAMED.matcher(Files.readString(setting("docs.public").resolve(name)));
+      while (variable.find()) {
+        if (variable.group("variable") != null) {
+          read.add(variable.group("variable"));
+        }
+      }
+    }
+    return read;
   }
 
   /** Every page under docs/src/content/docs. */

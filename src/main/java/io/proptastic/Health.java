@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import io.proptastic.core.Plain;
 import io.proptastic.core.Report;
 import io.proptastic.core.Report.Fact;
 import java.util.ArrayList;
@@ -88,8 +89,9 @@ final class Health {
       failed.add(
           new Fact(
               "large",
-              "%,d of the first %,d draws took over %,d choices each, over 1 in 4"
-                  .formatted(large, draws, LARGE)));
+              Plain.format(
+                  "%,d of the first %,d draws took over %,d choices each, over 1 in 4",
+                  large, draws, LARGE)));
     }
     return failed;
   }
@@ -103,15 +105,16 @@ final class Health {
       return Optional.of(
           new Fact(
               "filter",
-              "%,d of the first %,d tries were discarded, over 3 in 4"
-                  .formatted(discarded, draws)));
+              Plain.format(
+                  "%,d of the first %,d tries were discarded, over 3 in 4", discarded, draws)));
     }
     if (filterDrew >= FEWEST && filterRejected * 4 > filterDrew * 3) {
       return Optional.of(
           new Fact(
               "filter",
-              "filters rejected %,d of the %,d values they drew in the first %,d tries, over 3 in 4"
-                  .formatted(filterRejected, filterDrew, draws)));
+              Plain.format(
+                  "filters rejected %,d of the %,d values they drew in the first %,d tries, over 3 in 4",
+                  filterRejected, filterDrew, draws)));
     }
     return Optional.empty();
   }
@@ -122,9 +125,12 @@ final class Health {
       return Optional.empty();
     }
     return Optional.of(
-        ("proptastic: %s drew slowly: drawing its first %,d tries' values took %.1f s, not counting"
-                + " the checks. Bound the sizes, or say why with .allow(\"slow\", \"…\")")
-            .formatted(property, draws, drawing / 1e9));
+        Plain.format(
+            ("proptastic: %s drew slowly: drawing its first %,d tries' values took %.1f s, not counting"
+                + " the checks. Bound the sizes, or say why with .allow(\"slow\", \"…\")"),
+            property,
+            draws,
+            drawing / 1e9));
   }
 
   /** The failure: a fact for each check failed, the rerun line, then what to do. */

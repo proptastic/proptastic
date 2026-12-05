@@ -45,4 +45,4 @@ sh scripts/test-changelog.sh                   # tests notes and check --for
 ```
 
 CI runs `check` on every pull request, and fails one that edits CHANGELOG.md unless it's a
-release, its subject `chore(release): version X.Y.Z`. There's no release workflow yet.
+release, its subject `chore(release): version X.Y.Z`. [RELEASING.md](../RELEASING.md) makes one.

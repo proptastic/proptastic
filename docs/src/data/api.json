@@ -47,6 +47,25 @@
           ]
         },
         {
+          "name": "Argument",
+          "slug": "argument",
+          "kind": "interface",
+          "signature": "sealed interface Argument<S, T>",
+          "summary": "What a step's argument is drawn from, in `.step(name, …, body)`: a [`Domain`](../domain/); the  [`Handles`](../handles/) earlier steps kept, `.step(\"deposit\", accounts, amounts(), …)`; or a domain  the state gives, `fromState(account -> longs().atLeast(1).atMost(account.balance()))`.",
+          "doc": "What a step's argument is drawn from, in `.step(name, …, body)`: a [`Domain`](../domain/); the\n [`Handles`](../handles/) earlier steps kept, `.step(\"deposit\", accounts, amounts(), …)`; or a domain\n the state gives, `fromState(account -> longs().atLeast(1).atMost(account.balance()))`.\n Nothing else implements it.",
+          "params": [
+            {
+              "name": "<S>",
+              "doc": "the state a step is taken on, which only `fromState` sees"
+            },
+            {
+              "name": "<T>",
+              "doc": "the argument's type"
+            }
+          ],
+          "members": []
+        },
+        {
           "name": "BigIntegerDomain",
           "slug": "bigintegerdomain",
           "kind": "class",
@@ -395,7 +414,7 @@
           "name": "Domain",
           "slug": "domain",
           "kind": "class",
-          "signature": "abstract class Domain<T>",
+          "signature": "abstract non-sealed class Domain<T> implements Argument<Object, T>",
           "summary": "Where a property's inputs come from: \"for all x in the domain\".",
           "doc": "Where a property's inputs come from: \"for all x in the domain\". A domain draws a value from a\n choice sequence and from nothing else, so a saved sequence replays a try exactly and a smaller\n sequence draws a simpler value.\n\nMake your own by combining domains, `domain(symbols(), quantities(), sides(), Trade::new)`; by naming each draw, `domain(source -> new Trade(source.draw(symbols()), …))`; or from one with [`map`](#map), [`filter`](#filter) and [`flatMap`](#flatmap).",
           "params": [],
@@ -587,6 +606,84 @@
           ]
         },
         {
+          "name": "Handle",
+          "slug": "handle",
+          "kind": "annotation",
+          "signature": "@interface Handle",
+          "summary": "Marks, in a [`StepBuilder`](../stepbuilder/) interface, a value steps make that later steps use, by the name  of its [`Handles`](../handles/): on a step's method, `@Handle(\"account\") long open()`, the step  keeps what the method returns; on a parameter, `void deposit(@Handle(\"account\") long account, long amount)`, the step draws one the run kept and hasn't dropped, so its generated  method takes no domain for it, `.deposit(amounts())`.",
+          "doc": "Marks, in a [`StepBuilder`](../stepbuilder/) interface, a value steps make that later steps use, by the name\n of its [`Handles`](../handles/): on a step's method, `@Handle(\"account\") long open()`, the step\n keeps what the method returns; on a parameter, `void deposit(@Handle(\"account\") long account, long amount)`, the step draws one the run kept and hasn't dropped, so its generated\n method takes no domain for it, `.deposit(amounts())`.\n\nThe generated class of one step then has a reference for each name, `account(1)`, the\n first account the run kept, which its pins take where the step drew one: a failure pins `.example(open(), deposit(account(1), 1L))`, line for line as its steps read, `var account1 = open()` then `deposit(account1, 1)`. A pin by name takes the same reference, `step(\"close\", account(1))`.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "value",
+              "anchor": "value",
+              "signature": "String value()",
+              "doc": "The handles' name, a word a number can follow, as `handles(name)` takes it.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Handles",
+          "slug": "handles",
+          "kind": "class",
+          "signature": "class Handles<T> implements Argument<Object, T>",
+          "summary": "Values a step makes that later steps use, such as an account it opens: `var accounts = handles(\"account\")`.",
+          "doc": "Values a step makes that later steps use, such as an account it opens: `var accounts = handles(\"account\")`. A step keeps one with [`keep`](#keep), `.step(\"open\", bank -> accounts.keep(bank.open()))`; as another step's argument, `.step(\"deposit\", accounts, amounts(), Bank::deposit)`, the handles draw one the run kept and hasn't dropped. A step with\n none to draw is skipped, as one whose precondition doesn't hold.\n\nA failure names each by its order, `var account1 = open()` then `deposit(account1, 1)`, and pins it `step(\"deposit\", handle(\"account\", 1), 1L)`. The pick is a choice among\n the live ones, the first kept the simplest, so when shrinking deletes the step that made one, the\n steps that used it use another, or are skipped when none is left.",
+          "params": [
+            {
+              "name": "<T>",
+              "doc": "the values kept"
+            }
+          ],
+          "members": [
+            {
+              "kind": "method",
+              "name": "keep",
+              "anchor": "keep",
+              "signature": "T keep(T value)",
+              "doc": "Keeps `value`, which the step running made, for later steps to draw: `accounts.keep(bank.open())`. Returns it. Outside a step it does nothing.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "drop",
+              "anchor": "drop",
+              "signature": "void drop(T value)",
+              "doc": "The step running is done with `value`, such as an account it closed: no later step draws\n it. Each live handle holding a value `equals` to it goes. Outside a step it does nothing.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "IdentifierDomain",
+          "slug": "identifierdomain",
+          "kind": "class",
+          "signature": "class IdentifierDomain",
+          "summary": "Identifiers with a check (decision 98): a body drawn by construction, then its check, so every  value passes; `.mistyped()` changes one character so the check catches it, for a  validator's other side.",
+          "doc": "Identifiers with a check (decision 98): a body drawn by construction, then its check, so every\n value passes; `.mistyped()` changes one character so the check catches it, for a\n validator's other side. A counterexample shrinks toward the body of zeros, or the first letters,\n and the first country.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "mistyped",
+              "anchor": "mistyped",
+              "signature": "Domain<String> mistyped()",
+              "doc": "Each identifier with one character typed wrong, a digit for another digit or a letter for\n another letter, which its check catches: what a validator must refuse.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
           "name": "InstantDomain",
           "slug": "instantdomain",
           "kind": "class",
@@ -658,6 +755,16 @@
           "members": []
         },
         {
+          "name": "Internal",
+          "slug": "internal",
+          "kind": "annotation",
+          "signature": "@interface Internal",
+          "summary": "Public only so proptastic's own code can reach it, never a test: what the agent's rewritten code  and fuzz's worker call, what a step builder's generated classes are built on, and what the  commands share with the library.",
+          "doc": "Public only so proptastic's own code can reach it, never a test: what the agent's rewritten code\n and fuzz's worker call, what a step builder's generated classes are built on, and what the\n commands share with the library. It may change or go in any release, a patch included. What this\n reference shows is the API a test is written against, kept from one release to the next; what\n this marks, it leaves out.\n\nKept at run time, so a test can hold the reference and the classes to the same line.",
+          "params": [],
+          "members": []
+        },
+        {
           "name": "ListDomain",
           "slug": "listdomain",
           "kind": "class",
@@ -694,6 +801,57 @@
           "signature": "class Model",
           "summary": "A model the code follows, from `lean(…)` or `command(…)`: a process that says, for  each try's values, what the code should answer, and which of the model's outcomes that is.",
           "doc": "A model the code follows, from `lean(…)` or `command(…)`: a process that says, for\n each try's values, what the code should answer, and which of the model's outcomes that is. It\n speaks one JSON line per line: first `{\"model\": \"Trading.reserve\", \"outcomes\": [{\"name\": \"approved\", \"about\": \"…\"}, …], \"proved\": [\"reserve_keeps_within\"], \"version\": \"0.1.0\"}`, then,\n for each line of values in, `{\"outcome\": \"approved\", \"answer\": …}` out. `version` is\n optional: without it, a Lean model's is its Lake package's, or a hash of its sources.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "outcome",
+              "anchor": "outcome",
+              "signature": "static Model.Outcome outcome(String name, String about)",
+              "doc": "One of a model's outcomes, and what it means.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "answer",
+              "anchor": "answer",
+              "signature": "static Model.Answer answer(String outcome, @Nullable Object value)",
+              "doc": "A model's answer to one try: its outcome, and what the code should answer.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "serve",
+              "anchor": "serve",
+              "signature": "static void serve(String name, List<Model.Outcome> outcomes, Function<List<@Nullable Object>, Model.Answer> answer)",
+              "doc": "Serves a model written in Java, from its `main`: says its name and outcomes, then answers\n each try's values, read from standard input as JSON (whole numbers as `Long`, past 64\n bits `BigInteger`; records and maps as `Map`s; lists, sets and arrays as `List`s), until the property is done. A test follows it with `java(TheModel.class)`:\n\n\n```java\npublic static void main(String[] arguments) {\n  Model.serve(\"LeapYear\", List.of(outcome(\"leap\", \"…\"), outcome(\"common\", \"…\")), values -> {\n    long year = (Long) values.get(0);\n    boolean leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);\n    return answer(leap ? \"leap\" : \"common\", leap);\n  });\n}\n```\n\n\n An answer that throws is said as the model's error, which fails the property.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Model.Answer",
+          "slug": "model-answer",
+          "kind": "record",
+          "signature": "record Answer(String outcome, @Nullable Object value)",
+          "summary": "A model's answer to one try: which of its outcomes it is, and what the code should answer,  written as the code's answer is (decision 33): `answer(\"leap\", true)`.",
+          "doc": "A model's answer to one try: which of its outcomes it is, and what the code should answer,\n written as the code's answer is (decision 33): `answer(\"leap\", true)`.",
+          "params": [],
+          "members": []
+        },
+        {
+          "name": "Model.Outcome",
+          "slug": "model-outcome",
+          "kind": "record",
+          "signature": "record Outcome(String name, String about)",
+          "summary": "One of a model's outcomes, and what it means: `outcome(\"leap\", \"divisible by 4, not by 100 unless by 400\")`.",
+          "doc": "One of a model's outcomes, and what it means: `outcome(\"leap\", \"divisible by 4, not by 100 unless by 400\")`. A model names every outcome it can give, and a pass needs each to come\n up.",
           "params": [],
           "members": []
         },
@@ -1397,10 +1555,20 @@
             },
             {
               "kind": "method",
+              "name": "java",
+              "anchor": "java",
+              "signature": "static Model java(Class<?> main, String... arguments)",
+              "doc": "A model written in Java: `main`'s class run as its own process with the tests' Java and\n class path, its `main` calling [`Model#serve`](../model/#serve): `java(LeapYearModel.class)`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
               "name": "spec",
               "anchor": "spec",
               "signature": "static <S> Spec<S> spec(String name, Function<S, Map<String, ?>> variables, Predicate<S> withinConstants)",
-              "doc": "A TLA+ spec a stateful test follows, where models go: `spec(\"Reserve\", …)` reads the\n state graph TLC dumped with `-dump dot,actionlabels` from `models/tla/Reserve.dot`,\n beside `Reserve.tla` and the `Reserve.cfg` TLC checked it by. Then the state's\n variables as the spec names them, and whether a state is within the constants TLC checked. The\n spec must keep a history variable, `last`. `PROPTASTIC_MODELS` moves the directory.",
+              "doc": "A TLA+ spec a stateful test follows, where models go: `spec(\"Reserve\", …)` reads the\n state graph TLC dumped with `-dump dot,actionlabels` from `models/tla/Reserve.dot`,\n beside `Reserve.tla` and the `Reserve.cfg` TLC checked it by. Then the state's\n variables as the spec names them, and whether a state is within the constants TLC checked. The\n spec must keep a history variable, `last`. `PROPTASTIC_MODELS` moves the directory.\n With no graph there, as for a spec too big for one, the spec is followed by TLC traces: each\n step the runs took is judged by TLC, at `Reserve.cfg`'s constants, so the state must give\n every variable the spec declares.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1441,6 +1609,46 @@
               "anchor": "step",
               "signature": "static Step step(String name, Object... arguments)",
               "doc": "One step for `.example(…)` on a stateful test, by its name and its arguments: `step(\"deposit\", \"alice\", 1L)`, as a failure's `pin it:` line writes it.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "handles",
+              "anchor": "handles",
+              "signature": "static <T> Handles<T> handles(String name)",
+              "doc": "Values steps make that later steps use, named for what they are: `var accounts = handles(\"account\")`. A step keeps one, `accounts.keep(bank.open())`; as a later step's\n argument, `.step(\"deposit\", accounts, amounts(), …)`, they draw one the run kept. A\n failure prints each by its name and the order it was kept, `account1`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "fromState",
+              "anchor": "fromstate",
+              "signature": "static <S, T> Argument<S, T> fromState(Function<S, Domain<T>> domain)",
+              "doc": "A step's argument drawn from a domain the state gives, as it is when the run reaches the step:\n `.step(\"withdraw\", fromState(account -> longs().atLeast(1).atMost(account.balance())), …)`, where `assume(amount <= account.balance())` would throw most tries away. The step's\n precondition is checked first, so the domain can rely on it.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "handle",
+              "anchor": "handle",
+              "signature": "static Handle handle(String name, int number)",
+              "doc": "The `number`th value the handles named `name` kept in a run, from 1, as a step's\n argument in `.example(…)`: `step(\"deposit\", handle(\"account\", 1), 5L)`, as a\n failure's `pin it:` line writes it. A step whose handle the replay hasn't kept is\n skipped.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "first",
+              "anchor": "first",
+              "signature": "static FirstSteps first(Object... steps)",
+              "doc": "The steps taken on one thread before the threads start, first in `.example(…)` on steps\n run on threads, as a failure's `pin it:` line writes them: `.example(first(step(\"deposit\", 100L)), thread(step(\"withdraw\", 60L)), thread(…))`.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1641,6 +1849,46 @@
               "anchor": "zones",
               "signature": "static Domain<ZoneId> zones()",
               "doc": "Region zones from a list the contract pins, UTC first: zones with summer time, ones that aren't\n a whole hour from UTC, and ones whose rules changed lately. In `.inZones(zones())`, a\n zone's transitions are edges, and a failure names the tz database's version. A counterexample\n shrinks toward UTC.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "luhnNumbers",
+              "anchor": "luhnnumbers",
+              "signature": "static IdentifierDomain luhnNumbers()",
+              "doc": "Luhn numbers, 12 to 19 digits as a payment card's, the last the Luhn check digit of the rest.\n `.mistyped()` gives ones a digit off. A counterexample shrinks toward 12 digits of zeros.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "ibans",
+              "anchor": "ibans",
+              "signature": "static IdentifierDomain ibans()",
+              "doc": "IBANs from countries whose account numbers carry no check of their own, their two check digits\n by ISO 13616's mod 97, with no spaces. `.mistyped()` gives ones a character off.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "isins",
+              "anchor": "isins",
+              "signature": "static IdentifierDomain isins()",
+              "doc": "ISINs: a country, nine letters or digits, then the Luhn check digit of the whole, letters as\n numbers. `.mistyped()` gives ones a character off.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "isbns",
+              "anchor": "isbns",
+              "signature": "static IdentifierDomain isbns()",
+              "doc": "ISBN-13s, 978 or 979 then nine digits and the check digit, digits weighted 1 and 3, with no\n hyphens. `.mistyped()` gives ones a digit off.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2262,7 +2510,7 @@
           "kind": "class",
           "signature": "class Spec<S>",
           "summary": "A TLA+ spec a stateful test follows, from `spec(…)`: every state TLC reached and every step  between them, read from its `-dump dot,actionlabels` file.",
-          "doc": "A TLA+ spec a stateful test follows, from `spec(…)`: every state TLC reached and every step\n between them, read from its `-dump dot,actionlabels` file. The graph keeps a history\n variable, `last = <<\"Reserve\", B>>`, so each step says which it is and for what: a step the\n code takes must reach the state the spec's step for it reaches, and a step that changes nothing\n is allowed only where the spec has no such step. `io.proptastic.tla.Followed` adds it to a\n spec written without it. A state outside the constants the spec was checked with left the model:\n counted, and the rest of that run isn't checked.",
+          "doc": "A TLA+ spec a stateful test follows, from `spec(…)`: every state TLC reached and every step\n between them, read from its `-dump dot,actionlabels` file. The graph keeps a history\n variable, `last = <<\"Reserve\", B>>`, so each step says which it is and for what: a step the\n code takes must reach the state the spec's step for it reaches, and a step that changes nothing\n is allowed only where the spec has no such step. `io.proptastic.tla.Followed` adds it to a\n spec written without it. A state outside the constants the spec was checked with left the model:\n counted, and the rest of that run isn't checked.\n\nWith no graph beside the spec, as the build writes none for a spec with more states than a\n graph worth committing, it's followed by TLC traces: once the runs are done, each distinct step\n they took goes to TLC, which judges it at the constants the spec's config sets.",
           "params": [
             {
               "name": "<S>",
@@ -2333,7 +2581,7 @@
           "kind": "annotation",
           "signature": "@interface StepBuilder",
           "summary": "Generates typed steps for a stateful test from an interface of them: each abstract method is a  step, named by the method, its arguments typed by its parameters.",
-          "doc": "Generates typed steps for a stateful test from an interface of them: each abstract method is a\n step, named by the method, its arguments typed by its parameters. For `@StepBuilder interface Banking`, proptastic's annotation processor writes two classes beside it:\n- `BankingSteps`, the steps: `BankingSteps.steps(Accounts::new).deposit(people(), amounts())`, a [`Steps`](../steps/) whose every step calls that method on a state that implements\n       `Banking`, then `.when` and `.invariant` as on any steps;\n- `BankingStep`, one step, for a pin: `.example(BankingStep.deposit(\"alice\", 1L), …)`, as a failure's `pin it:` line writes it.\n\n\nA renamed step, or one whose arguments change, then breaks the test and its pins when they're\n compiled, not when they run. The processor runs when proptastic is on the annotation processor\n path: Gradle's `testAnnotationProcessor`, or Maven's `annotationProcessorPaths`.",
+          "doc": "Generates typed steps for a stateful test from an interface of them: each abstract method is a\n step, named by the method, its arguments typed by its parameters. For `@StepBuilder interface Banking`, proptastic's annotation processor writes two classes beside it:\n- `BankingSteps`, the steps: `BankingSteps.steps(Accounts::new).deposit(people(), amounts())`, a [`Steps`](../steps/) whose every step calls that method on a state that implements\n       `Banking`, then `.when` and `.invariant` as on any steps;\n- `BankingStep`, one step, for a pin: `.example(deposit(\"alice\", 1L), …)` with\n       `import static bank.BankingStep.*`, as a failure's `pin it:` line writes it.\n\n\nA value a step makes that later steps use is a [`Handle`](../handle/): `@Handle(\"account\") long open()` keeps what it returns, `deposit(@Handle(\"account\") long account, long amount)`\n draws one, and `BankingStep.account(1)` names the first in a pin, `.example(open(), deposit(account(1), 1L))`.\n\nA renamed step, or one whose arguments change, then breaks the test and its pins when they're\n compiled, not when they run. The processor runs when proptastic is on the annotation processor\n path: Gradle's `testAnnotationProcessor`, or Maven's `annotationProcessorPaths`.",
           "params": [],
           "members": []
         },
@@ -2365,8 +2613,8 @@
               "kind": "method",
               "name": "step",
               "anchor": "step-2",
-              "signature": "<A> Steps<S> step(String name, Domain<A> a, Steps.Step1<S, A> body)",
-              "doc": "A step with one argument, drawn from `a`.",
+              "signature": "<A> Steps<S> step(String name, Argument<? super S, A> a, Steps.Step1<S, A> body)",
+              "doc": "A step with one argument, drawn from `a`: a domain, or the [`Handles`](../handles/) earlier steps\n kept.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2375,7 +2623,7 @@
               "kind": "method",
               "name": "step",
               "anchor": "step-3",
-              "signature": "<A, B> Steps<S> step(String name, Domain<A> a, Domain<B> b, Steps.Step2<S, A, B> body)",
+              "signature": "<A, B> Steps<S> step(String name, Argument<? super S, A> a, Argument<? super S, B> b, Steps.Step2<S, A, B> body)",
               "doc": "A step with two arguments.",
               "params": [],
               "returns": "",
@@ -2385,7 +2633,7 @@
               "kind": "method",
               "name": "step",
               "anchor": "step-4",
-              "signature": "<A, B, C> Steps<S> step(String name, Domain<A> a, Domain<B> b, Domain<C> c, Steps.Step3<S, A, B, C> body)",
+              "signature": "<A, B, C> Steps<S> step(String name, Argument<? super S, A> a, Argument<? super S, B> b, Argument<? super S, C> c, Steps.Step3<S, A, B, C> body)",
               "doc": "A step with three arguments.",
               "params": [],
               "returns": "",
@@ -2395,7 +2643,7 @@
               "kind": "method",
               "name": "step",
               "anchor": "step-5",
-              "signature": "<A, B, C, D> Steps<S> step(String name, Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Steps.Step4<S, A, B, C, D> body)",
+              "signature": "<A, B, C, D> Steps<S> step(String name, Argument<? super S, A> a, Argument<? super S, B> b, Argument<? super S, C> c, Argument<? super S, D> d, Steps.Step4<S, A, B, C, D> body)",
               "doc": "A step with four arguments.",
               "params": [],
               "returns": "",
@@ -2405,7 +2653,7 @@
               "kind": "method",
               "name": "step",
               "anchor": "step-6",
-              "signature": "<A, B, C, D, E> Steps<S> step(String name, Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Domain<E> e, Steps.Step5<S, A, B, C, D, E> body)",
+              "signature": "<A, B, C, D, E> Steps<S> step(String name, Argument<? super S, A> a, Argument<? super S, B> b, Argument<? super S, C> c, Argument<? super S, D> d, Argument<? super S, E> e, Steps.Step5<S, A, B, C, D, E> body)",
               "doc": "A step with five arguments.",
               "params": [],
               "returns": "",
@@ -2415,7 +2663,7 @@
               "kind": "method",
               "name": "step",
               "anchor": "step-7",
-              "signature": "<A, B, C, D, E, F> Steps<S> step(String name, Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Domain<E> e, Domain<F> f, Steps.Step6<S, A, B, C, D, E, F> body)",
+              "signature": "<A, B, C, D, E, F> Steps<S> step(String name, Argument<? super S, A> a, Argument<? super S, B> b, Argument<? super S, C> c, Argument<? super S, D> d, Argument<? super S, E> e, Argument<? super S, F> f, Steps.Step6<S, A, B, C, D, E, F> body)",
               "doc": "A step with six arguments.",
               "params": [],
               "returns": "",
@@ -2742,7 +2990,7 @@
               "name": "example",
               "anchor": "example",
               "signature": "ThreadedProperty<S> example(Object... threads)",
-              "doc": "Each thread's steps to take, before the random tries, as a failure's `pin it:` line gives\n them: `.example(thread(step(\"withdraw\", 60L)), thread(step(\"withdraw\", 60L)))`. Every\n schedule is tried, as for a drawn try.",
+              "doc": "Each thread's steps to take, before the random tries, as a failure's `pin it:` line gives\n them: `.example(thread(step(\"withdraw\", 60L)), thread(step(\"withdraw\", 60L)))`, after a\n `first(…)` of the steps taken before the threads, if any. Every schedule is tried, as for\n a drawn try.",
               "params": [],
               "returns": "",
               "throws": []

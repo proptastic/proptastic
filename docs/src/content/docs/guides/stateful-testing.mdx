@@ -50,7 +50,8 @@ final class LeakyBank {
 ## The state, and its model
 
 Each try starts a new *state*: the system under test, and a *model* that says what it should hold.
-The model is usually a few lines written by hand, here a map of what each balance should be:
+The model is usually a few lines written by hand, here a map of what each balance should be.
+[Follow a model](/getting-started/follow-a-model/) starts from a smaller one, a counter's `i`:
 
 {/* snippet: stateful-accounts */}
 ```java
@@ -207,11 +208,95 @@ the step, not at compile time. Record steps and steps from an interface, below, 
 compiler checks.
 </Aside>
 
-## Preconditions on a step's arguments
+## Arguments from the state
 
-`.when` sees the state. A precondition on a step's own arguments is an [`assume(…)`](/guides/domains/#skip-a-try-with-assume) at the start of
-its body: the step is skipped when it doesn't hold, as one whose `.when` doesn't, and the run goes
-on. Call it before the step changes anything.
+A step's domain can depend on the state: a withdrawal of at most the balance, a seat among those
+still free. `fromState(state -> domain)` in a domain's place gives the domain as the state is when
+the run reaches the step, so every amount drawn is one the step can take. This purse refuses a
+withdrawal of everything in it:
+
+{/* snippet: stateful-purse */}
+```java
+/**
+ * A purse that refuses a withdrawal of everything in it: it checks
+ * {@code amount >= balance} where it means {@code amount > balance}.
+ */
+final class Purse {
+  private long balance;
+
+  void deposit(long amount) {
+    balance += amount;
+  }
+
+  boolean withdraw(long amount) {
+    if (amount >= balance) {
+      return false;
+    }
+    balance -= amount;
+    return true;
+  }
+
+  long balance() {
+    return balance;
+  }
+}
+```
+
+{/* snippet: stateful-from-state */}
+```java
+static Steps<Purse> aPurse() {
+  return steps(Purse::new)
+      .step("deposit", amounts(), Purse::deposit)
+      .step(
+          "withdraw",
+          fromState(purse -> longs().atLeast(1).atMost(purse.balance())),
+          FromStateTest::withdraw)
+      .when(purse -> purse.balance() > 0);
+}
+
+/** A withdrawal the purse covers, which it must pay. */
+static void withdraw(Purse purse, long amount) {
+  assertTrue(purse.withdraw(amount), "a covered withdrawal is paid");
+}
+```
+
+The precondition is checked before the arguments are drawn, so the domain can rely on it: here, a
+balance of at least 1. A step whose precondition doesn't hold draws nothing and is skipped.
+
+{/* snippet: stateful-from-state-check */}
+```java
+@Test
+@Tag("failing")
+void aWithdrawalThePurseCoversIsPaid() {
+  forAll(aPurse()).check();
+}
+```
+
+{/* output: stateful.FromStateTest#aWithdrawalThePurseCoversIsPaid */}
+```text
+a covered withdrawal is paid ==> expected: <true> but was: <false>
+step 2 failed: withdraw(1)
+
+aWithdrawalThePurseCoversIsPaid failed after 1 try (seed 0x1)
+  shrunk steps:
+    1. deposit(1)
+    2. withdraw(1)
+  pin it:
+    .example(step("deposit", 1L), step("withdraw", 1L))
+    // typed pins come from @StepBuilder
+  rerun:
+    PROPTASTIC_SEED=0x1 ./gradlew test --tests 'FromStateTest.aWithdrawalThePurseCoversIsPaid'
+```
+
+The same check with `amounts()` and `assume(amount <= purse.balance())` at the start of the step
+would draw amounts up to 100 and skip most withdrawals, so a run would seldom take one, and the
+withdrawal of exactly the balance would come up rarely. Shrinking works on the amount as on any
+draw: it shrinks toward the domain's simplest, here 1.
+
+A precondition on the arguments that a domain can't say is still an
+[`assume(…)`](/guides/domains/#skip-a-try-with-assume) at the start of the step's body: the step
+is skipped when it doesn't hold, as one whose `.when` doesn't, and the run goes on. Call it before
+the step changes anything.
 
 ## Steps as records
 
@@ -281,20 +366,18 @@ the record.
 
 {/* output: stateful.OperationsTest#everyOperationKeepsTheBooks */}
 ```text
-invariant "no balance goes below zero" broke after step 4: new Operation.Withdrawal("alice", 100)
+invariant "no balance goes below zero" broke after step 3: new Operation.Withdrawal("alice", 1)
 
 everyOperationKeepsTheBooks failed after 12 tries (seed 0x5eed)
   shrunk steps:
-    1. new Operation.Deposit("alice", 60)
+    1. new Operation.Deposit("alice", 1)
     2. new Operation.Transfer("alice", "bob", 1)
-    3. new Operation.Deposit("alice", 40)
-    4. new Operation.Withdrawal("alice", 100)    ← alice = -1, bob = 1
+    3. new Operation.Withdrawal("alice", 1)    ← alice = -1, bob = 1
   pin it:
     .example(
-        new Operation.Deposit("alice", 60L),
+        new Operation.Deposit("alice", 1L),
         new Operation.Transfer("alice", "bob", 1L),
-        new Operation.Deposit("alice", 40L),
-        new Operation.Withdrawal("alice", 100L))
+        new Operation.Withdrawal("alice", 1L))
   rerun:
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'OperationsTest.everyOperationKeepsTheBooks'
 ```
@@ -340,8 +423,9 @@ static BankingSteps<Accounts> theBank() {
 }
 ```
 
-`BankingStep` is one step, for a pin, and a failure's `pin it:` line now writes it. The run is the
-one the hand-written steps found, as the steps and their domains are the same:
+`BankingStep` is one step, for a pin, and a failure's `pin it:` line now writes it, as calls that
+read as the steps do, with the import they need under them. The run is the one the hand-written
+steps found, as the steps and their domains are the same:
 
 {/* output: stateful.BuiltStepsTest#theBankKeepsItsBooks */}
 ```text
@@ -354,9 +438,10 @@ theBankKeepsItsBooks failed after 9 tries (seed 0x1)
     3. withdraw("alice", 1)    ← bob = 0, alice = 1
   pin it:
     .example(
-        BankingStep.deposit("bob", 1L),
-        BankingStep.transfer("bob", "alice", 1L),
-        BankingStep.withdraw("alice", 1L))
+        deposit("bob", 1L),
+        transfer("bob", "alice", 1L),
+        withdraw("alice", 1L))
+    // import static stateful.BankingStep.*
   rerun:
     PROPTASTIC_SEED=0x1 ./gradlew test --tests 'BuiltStepsTest.theBankKeepsItsBooks'
 ```
@@ -368,16 +453,17 @@ theBankKeepsItsBooks failed after 9 tries (seed 0x1)
 void theBankKeepsItsBooksPinned() {
   forAll(theBank())
       .example(
-          BankingStep.deposit("bob", 1L),
-          BankingStep.transfer("bob", "alice", 1L),
-          BankingStep.withdraw("alice", 1L))
+          deposit("bob", 1L), // pasted from the failure, as it printed it
+          transfer("bob", "alice", 1L),
+          withdraw("alice", 1L))
       .tries(0)
       .check();
 }
 ```
 
-Rename `deposit` in the interface and `.deposit(…)` and `BankingStep.deposit(…)` stop compiling,
-each at the line that uses it. Change its arguments and the domains and pins that no longer fit
+With `import static stateful.BankingStep.*`, as the note says, the pin pastes as it printed. Rename
+`deposit` in the interface and `.deposit(…)` and the pinned `deposit(…)` stop compiling, each at
+the line that uses it. Change its arguments and the domains and pins that no longer fit
 are compile errors too.
 
 The processor runs only when proptastic is on the annotation processor path, as well as the test
@@ -446,10 +532,280 @@ precondition no longer holds once an earlier one is deleted is skipped, its choi
 the steps after it keep theirs. The run ends at the first invariant that breaks, so a shrunk run
 always ends at the step that broke it.
 
-## Not yet
+## Values a step makes
 
-- **Values one step makes and a later one uses,** such as an account opened with an id that later
-  steps pay into. Name the accounts from a fixed list, as `people()` does here.
+The bank above names its accounts from a fixed list, `alice` and `bob`. Many systems hand out the
+names themselves: opening an account gives back its number, a connection gives back a session, and
+the steps after it need that value, not one drawn from a list. A step *keeps* such a value, and a
+later step draws one of the values kept so far.
+
+This bank numbers its accounts as it opens them. Its transfer reads both balances before it writes
+either, so a transfer from an account to itself pays it twice:
+
+{/* snippet: stateful-numbered-bank */}
+```java
+/**
+ * A bank whose accounts are opened as they're needed, each with a
+ * number of its own: a transfer reads both balances before it writes
+ * either, so a transfer to the same account pays it twice.
+ */
+final class NumberedBank {
+  private final Map<Long, Long> balances = new LinkedHashMap<>();
+  private long next = 1;
+
+  long open() {
+    var number = next++;
+    balances.put(number, 0L);
+    return number;
+  }
+
+  void deposit(long account, long amount) {
+    balances.merge(account, amount, Long::sum);
+  }
+
+  void transfer(long from, long to, long amount) {
+    long fromBalance = balances.getOrDefault(from, 0L);
+    long toBalance = balances.getOrDefault(to, 0L);
+    if (fromBalance >= amount) {
+      balances.put(from, fromBalance - amount);
+      balances.put(to, toBalance + amount);
+    }
+  }
+
+  /** Closes the account, paying out what's in it. */
+  long close(long account) {
+    var paid = balances.getOrDefault(account, 0L);
+    balances.remove(account);
+    return paid;
+  }
+```
+
+The state is the bank and what it should hold, money paid in less money paid out:
+
+{/* snippet: stateful-branch */}
+```java
+/** The bank under test, and what it should hold: paid in, less paid out. */
+final class Branch implements Branching {
+  final NumberedBank bank = new NumberedBank();
+  private long held;
+
+  @Override
+  public long open() {
+    return bank.open();
+  }
+
+  @Override
+  public void deposit(long account, long amount) {
+    bank.deposit(account, amount);
+    held += amount;
+  }
+
+  @Override
+  public void transfer(long from, long to, long amount) {
+    bank.transfer(from, to, amount);
+  }
+
+  void close(long account) {
+    held -= bank.close(account);
+  }
+
+  boolean moneyIsConserved() {
+    return bank.total() == held;
+  }
+
+  @Override
+  public String toString() {
+    return "holds " + bank.total() + ", should hold " + held;
+  }
+}
+```
+
+`handles("account")` names the values steps keep. The open step keeps the number the bank gave
+back, and the other steps take `accounts` where a domain would go, so each draws an account the run
+has opened. Closing an account drops it, so no later step draws it:
+
+{/* snippet: stateful-handles */}
+```java
+static Steps<Branch> theBank() {
+  Handles<Long> accounts = handles("account");
+  return steps(Branch::new)
+      .step("open", branch -> accounts.keep(branch.open()))
+      .step("deposit", accounts, amounts(), Branch::deposit)
+      .step("transfer", accounts, accounts, amounts(), Branch::transfer)
+      .step(
+          "close",
+          accounts,
+          (branch, account) -> {
+            branch.close(account);
+            accounts.drop(account);
+          })
+      .invariant("money is conserved", Branch::moneyIsConserved);
+}
+```
+
+- **`handles(name)`** is the values, named for what they are. Each prints as its name and the order
+  the run kept it: `account1`, `account2`.
+- **`.keep(value)`**, inside a step, keeps a value the step made, and returns it.
+- **In a domain's place**, the handles draw one of the values kept and not dropped. A step with
+  none to draw, such as a deposit before any account is open, is skipped, as one whose precondition
+  doesn't hold.
+- **`.drop(value)`**, inside a step, says the step is done with it: no later step draws it.
+
+{/* snippet: stateful-handles-check */}
+```java
+@Test
+@Tag("failing")
+void accountsOpenedAsNeededKeepTheBooks() {
+  forAll(theBank()).check();
+}
+```
+
+{/* output: stateful.HandlesTest#accountsOpenedAsNeededKeepTheBooks */}
+```text
+invariant "money is conserved" broke after step 3: transfer(account1, account1, 1)
+
+accountsOpenedAsNeededKeepTheBooks failed after 10 tries (seed 0x1)
+  shrunk steps:
+    1. var account1 = open()
+    2. deposit(account1, 1)
+    3. transfer(account1, account1, 1)    ← holds 2, should hold 1
+  pin it:
+    .example(
+        step("open"),
+        step("deposit", handle("account", 1), 1L),
+        step("transfer", handle("account", 1), handle("account", 1), 1L))
+    // typed pins come from @StepBuilder
+  rerun:
+    PROPTASTIC_SEED=0x1 ./gradlew test --tests 'HandlesTest.accountsOpenedAsNeededKeepTheBooks'
+```
+
+The step that made a value says so, `var account1 = open()`, and the steps after it name it. The
+pin gives each handle by its name and number, `handle("account", 1)`, the first account the run
+opened, whatever number the bank gave it. Written by hand, the steps pin by name; from an interface,
+below, the pin reads as the steps do:
+
+{/* snippet: stateful-handles-pinned */}
+```java
+@Test
+@Tag("failing")
+void accountsOpenedAsNeededKeepTheBooksPinned() {
+  forAll(theBank())
+      .example(
+          step("open"),
+          step("deposit", handle("account", 1), 1L),
+          step("transfer", handle("account", 1), handle("account", 1), 1L))
+      .tries(0)
+      .check();
+}
+```
+
+A handle is drawn as a choice among the values kept, the first the simplest. So when shrinking
+deletes the step that opened an account, the steps that used it use another one, or are skipped
+when none is left, and every run it tries still makes sense. A seed replays the same steps, as the
+choices are the same.
+
+### Handles from an interface
+
+In an interface of steps, `@Handle("account")` says which values are handles. On a method, the step
+keeps what the method returns; on a parameter, the step draws one the run kept, so its generated
+method takes no domain for it:
+
+{/* snippet: stateful-branching */}
+```java
+/** A branch's steps: open keeps an account, the others draw one. */
+@StepBuilder
+interface Branching {
+  @Handle("account")
+  long open();
+
+  void deposit(@Handle("account") long account, long amount);
+
+  void transfer(
+      @Handle("account") long from,
+      @Handle("account") long to, // perhaps the same account
+      long amount);
+}
+```
+
+`Branch` implements it, its `open()` the bank's. The closing step stays hand-written, as it drops
+the account it closes, and follows the generated ones:
+
+{/* snippet: stateful-handles-built */}
+```java
+static Steps<Branch> theBank() {
+  Handles<Long> accounts = handles("account");
+  return BranchingSteps.steps(Branch::new)
+      .open()
+      .deposit(amounts())
+      .transfer(amounts())
+      .step(
+          "close",
+          accounts,
+          (branch, account) -> {
+            branch.close(account);
+            accounts.drop(account);
+          })
+      .invariant("money is conserved", Branch::moneyIsConserved);
+}
+```
+
+{/* output: stateful.BuiltHandlesTest#accountsOpenedAsNeededKeepTheBooks */}
+```text
+invariant "money is conserved" broke after step 3: transfer(account1, account1, 1)
+
+accountsOpenedAsNeededKeepTheBooks failed after 10 tries (seed 0x1)
+  shrunk steps:
+    1. var account1 = open()
+    2. deposit(account1, 1)
+    3. transfer(account1, account1, 1)    ← holds 2, should hold 1
+  pin it:
+    .example(
+        open(),
+        deposit(account(1), 1L),
+        transfer(account(1), account(1), 1L))
+    // import static stateful.BranchingStep.*
+  rerun:
+    PROPTASTIC_SEED=0x1 ./gradlew test --tests 'BuiltHandlesTest.accountsOpenedAsNeededKeepTheBooks'
+```
+
+`BranchingStep` has a reference for each name, `account(1)`, the first account the run kept, and
+its pins take it where a step drew one. So the pin reads line for line as the steps do:
+`var account1 = open()` is `open()`, and `deposit(account1, 1)` is `deposit(account(1), 1L)`:
+
+{/* snippet: stateful-handles-built-pinned */}
+```java
+@Test
+@Tag("failing")
+void accountsOpenedAsNeededKeepTheBooksPinned() {
+  forAll(theBank())
+      .example(
+          open(), // pasted from the failure, as it printed it
+          deposit(account(1), 1L),
+          transfer(account(1), account(1), 1L))
+      .tries(0)
+      .check();
+}
+```
+
+A step pinned by name takes the same reference, `step("close", account(2))`; `handle("account", 2)`
+is the form for handles no step builder names:
+
+{/* snippet: stateful-handles-by-name */}
+```java
+@Test
+@Tag("failing")
+void aStepByNameTakesTheSameReference() {
+  forAll(theBank())
+      .example(
+          open(),
+          deposit(account(1), 1L),
+          open(),
+          step("close", account(2)),
+          transfer(account(1), account(1), 1L))
+      .tries(0)
+      .check();
+}
+```
 
 The same steps can run on several threads at once, sharing one state:
 [Concurrency](/guides/concurrency/) shows how.

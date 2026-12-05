@@ -7,8 +7,10 @@ import io.proptastic.core.Colour;
 import io.proptastic.core.Corpus;
 import io.proptastic.core.Events;
 import io.proptastic.core.Host;
+import io.proptastic.core.HowSure;
 import io.proptastic.core.Manifest;
 import io.proptastic.core.Names;
+import io.proptastic.core.Plain;
 import io.proptastic.core.Played;
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Report;
@@ -16,6 +18,7 @@ import io.proptastic.core.Report.Fact;
 import io.proptastic.core.Settings;
 import io.proptastic.core.Show;
 import io.proptastic.core.Shrinker;
+import io.proptastic.core.Spans;
 import io.proptastic.core.Statistics;
 import io.proptastic.core.Store;
 import io.proptastic.core.Traced;
@@ -39,6 +42,7 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
 import java.util.SplittableRandom;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
@@ -55,6 +59,16 @@ final class Runner {
   @FunctionalInterface
   interface Body {
     void run(Object[] values) throws Throwable;
+  }
+
+  /**
+   * A check made once a property's tries all ran, not as each runs: TLC judging the steps the runs
+   * of a spec with no graph took. If a try failed it, the tries run again, in the order they ran,
+   * each judged as it runs, so the first that failed it fails, and shrinks, as if judged then.
+   */
+  interface Later {
+    /** Whether a try failed it; from then on, each try is judged as it runs. */
+    boolean failed();
   }
 
   /** A pinned example: its values, and where it came from if {@code .via} said. */
@@ -75,7 +89,8 @@ final class Runner {
       boolean hintsExhaustively,
       Optional<Caller.Place> at,
       Serializable check,
-      Body body) {}
+      Body body,
+      @Nullable Later later) {}
 
   /**
    * How one try went: {@code failure} is null unless it failed, and {@code by} says what discarded
@@ -125,6 +140,9 @@ final class Runner {
   /** The labels {@code classify} marks in the try that's running, if one is. */
   static final ThreadLocal<Map<String, Boolean>> LABELS = new ThreadLocal<>();
 
+  /** The sizes the try that's running draws, if it's one the run counts (decision 100). */
+  static final ThreadLocal<List<Sizes.Drawn>> SIZES = new ThreadLocal<>();
+
   /**
    * For the health checks, what the try that's running took to draw: the nanoseconds, then how many
    * values filters drew and how many they rejected.
@@ -167,7 +185,8 @@ final class Runner {
             System.nanoTime(),
             key,
             shape,
-            Corpus.fingerprint(shape))
+            Corpus.fingerprint(shape),
+            new Ran())
         .go();
   }
 
@@ -179,6 +198,7 @@ final class Runner {
       int tried,
       int discarded,
       Map<String, Integer> counts,
+      Map<String, Sizes.Percentiles> sizes,
       boolean fromCorpus,
       @Nullable String savedUnder) {
     Found(
@@ -189,7 +209,7 @@ final class Runner {
         int discarded,
         Map<String, Integer> counts,
         boolean fromCorpus) {
-      this(attempt, seed, how, tried, discarded, counts, fromCorpus, null);
+      this(attempt, seed, how, tried, discarded, counts, Map.of(), fromCorpus, null);
     }
   }
 
@@ -227,9 +247,11 @@ final class Runner {
    * zone's rules, and so the value its choices draw, may differ.
    */
   static String otherTzdb(String saved) {
-    return ("saved under tzdb %s, replayed under %s: a zone's rules may have changed, and with"
-            + " them the value its choices draw")
-        .formatted(saved, ZoneDomain.tzdb());
+    return Plain.format(
+        ("saved under tzdb %s, replayed under %s: a zone's rules may have changed, and with"
+            + " them the value its choices draw"),
+        saved,
+        ZoneDomain.tzdb());
   }
 
   /** The fact naming the draws that fail whatever their value (decision 60). */
@@ -244,6 +266,15 @@ final class Runner {
    */
   static final String TYPED_PINS = "typed pins come from @StepBuilder";
 
+  /**
+   * What ran, in order, for a {@link Later} check to run again: the saved counterexample, if it
+   * passed, then each try.
+   */
+  private static final class Ran {
+    Optional<Store.Saved> saved = Optional.empty();
+    final List<TypedChoices> tries = new ArrayList<>();
+  }
+
   private record Run(
       Caller caller,
       Optional<String> command,
@@ -253,7 +284,8 @@ final class Runner {
       long started,
       String key,
       String shape,
-      String fingerprint) {
+      String fingerprint,
+      Ran ran) {
 
     /**
      * Every value the draws can take, for {@code .exhaustively()}; refused if there are too many.
@@ -263,9 +295,11 @@ final class Runner {
           .orElseThrow(
               () ->
                   new IllegalArgumentException(
-                      ("%s: .exhaustively() runs every value, but its draws have more than %,d:"
-                              + " bound them, or draw them at random")
-                          .formatted(caller.name(), Exhaustive.MOST)));
+                      Plain.format(
+                          ("%s: .exhaustively() runs every value, but its draws have more than %,d:"
+                              + " bound them, or draw them at random"),
+                          caller.name(),
+                          Exhaustive.MOST)));
     }
 
     /** The rerun line for {@code seed}, where the host's command is known and no chain set one. */
@@ -309,8 +343,24 @@ final class Runner {
       var tries = new Tries(this, entries, random, spec.exhaustively() ? every() : null);
       tries.targeting = new Targeting(new SplittableRandom(seed ^ TARGETING));
       tries.run(store, corpus, seed);
-      covered(tries, store, corpus, seed);
-      return passed(tries, seed);
+      var incomplete = covered(tries, store, corpus, seed);
+      later(tries, store, corpus, seed);
+      return passed(tries, seed, incomplete);
+    }
+
+    /**
+     * The {@link Later} check, once the tries ran: if a try failed it, the examples, the saved
+     * counterexample and the tries run again, in order, judged as they run, and the first to fail
+     * fails the property. The saved counterexample goes only once it's been judged.
+     */
+    private void later(Tries tries, Store store, Optional<Corpus> corpus, long seed) {
+      var later = spec.later();
+      if (later != null && later.failed()) {
+        examples();
+        ran.saved.ifPresent(saved -> replaySaved(store, saved));
+        tries.again(store, corpus, seed);
+      }
+      ran.saved.ifPresent(saved -> store.delete(caller.id()));
     }
 
     /**
@@ -333,10 +383,11 @@ final class Runner {
       var fuzz = new Fuzz(this::attempt, plan);
       var outcome = fuzz.search(seeds);
       var failed = outcome.failed();
-      Fuzzing.ended(new Fuzzing.Result(outcome.progress(), false, null, fuzz.kept()));
+      Fuzzing.ended(
+          new Fuzzing.Result(outcome.progress(), false, null, fuzz.kept(), fuzz.reached()));
       if (failed != null) {
         long tried = outcome.progress().tries();
-        var how = "failed after %,d tries of a search".formatted(tried);
+        var how = Plain.format("failed after %,d tries of a search", tried);
         try {
           fail(
               store,
@@ -345,7 +396,8 @@ final class Runner {
         } finally {
           // the id the store made, read back from it: the worker names the counterexample by it
           var saved = store.load(caller.id()).map(Store.Saved::id).orElse(null);
-          Fuzzing.ended(new Fuzzing.Result(outcome.progress(), true, saved, fuzz.kept()));
+          Fuzzing.ended(
+              new Fuzzing.Result(outcome.progress(), true, saved, fuzz.kept(), fuzz.reached()));
         }
       }
       return new Passed(0, 0, null, this, null);
@@ -386,7 +438,17 @@ final class Runner {
       if (saved.isEmpty()) {
         return;
       }
-      var attempt = attempt(Choices.replay(saved.get().choices()));
+      replaySaved(store, saved.get());
+      if (spec.later() == null) {
+        store.delete(caller.id());
+      } else {
+        ran.saved = saved; // deleted once the later check has judged it
+      }
+    }
+
+    /** The saved counterexample, run: it fails the property if it fails. */
+    private void replaySaved(Store store, Store.Saved saved) {
+      var attempt = attempt(Choices.replay(saved.choices()));
       if (attempt.failed()) {
         var how = "failed on its saved counterexample";
         fail(
@@ -394,37 +456,75 @@ final class Runner {
             Optional.empty(),
             new Found(
                 attempt,
-                saved.get().seed(),
+                saved.seed(),
                 how,
                 0,
                 0,
                 new LinkedHashMap<>(),
+                Map.of(),
                 false,
-                saved.get().tzdb()));
+                saved.tzdb()));
       }
-      store.delete(caller.id());
     }
 
     /**
      * Whether each label {@code require} asked for came up often enough: more tries while that's
-     * unsure, and a failure once a label is surely too rare (decision 45).
+     * unsure, a failure once a label is surely too rare, and the labels still unsure at the cap,
+     * incomplete, which fail the property when {@code PROPTASTIC_INCOMPLETE=fail} (decisions 45 and
+     * 107).
      */
-    private void covered(Tries tries, Store store, Optional<Corpus> corpus, long seed) {
+    private List<Coverage.Unsure> covered(
+        Tries tries, Store store, Optional<Corpus> corpus, long seed) {
+      if (tries.required.isEmpty()) {
+        return List.of();
+      }
+      double certainty = Settings.certainty();
+      var judge = new Coverage.Judge(tries.required, certainty, tries.every != null);
       int most = tries.limit * Coverage.MORE;
-      var verdict =
-          Coverage.judge(tries.required, tries.counts, tries.tried - 1, tries.every != null);
-      while (verdict.unsure()
+      var verdict = judge.look(tries.counts, tries.tried - 1);
+      while (!verdict.unsure().isEmpty()
           && verdict.tooRare().isEmpty()
           && tries.limit < most
           && settings.tries() > 0
           && !tries.ranOut) {
         tries.limit = Math.min(most, tries.limit * 2);
         tries.run(store, corpus, seed);
-        verdict = Coverage.judge(tries.required, tries.counts, tries.tried - 1);
+        verdict = judge.look(tries.counts, tries.tried - 1);
       }
       if (!verdict.tooRare().isEmpty()) {
         throw new AssertionError(tooRare(tries, verdict.tooRare(), seed));
       }
+      if (!verdict.unsure().isEmpty()) {
+        incomplete(tries, verdict.unsure(), certainty, seed);
+      }
+      return verdict.unsure();
+    }
+
+    /**
+     * Labels still unsure at the cap: printed under a pass, or, with {@code
+     * PROPTASTIC_INCOMPLETE=fail}, the property's failure with the {@code classify} table.
+     */
+    private void incomplete(
+        Tries tries, List<Coverage.Unsure> labels, double certainty, long seed) {
+      boolean fails = Settings.incompleteFails();
+      int ran = tries.tried - 1;
+      var facts = new ArrayList<>(Coverage.incomplete(labels, certainty));
+      command.ifPresent(
+          known -> facts.add(new Fact(Report.RERUN, Host.rerun(known, Settings.hex(seed)))));
+      var header =
+          Plain.format(
+              "%s %s incomplete after %,d tries (seed %s)",
+              caller.name(),
+              fails ? "failed: its coverage is" : "passed, but its coverage is",
+              ran,
+              Settings.hex(seed));
+      var warnings = fails ? List.of(Coverage.SETTLE) : List.of(Coverage.SETTLE, Coverage.TO_FAIL);
+      var block = Report.block(header, facts, warnings, Report.width());
+      if (fails) {
+        throw new AssertionError(
+            block + "\n\n" + Statistics.table(tries.counts, ran) + sizesTable(tries.sizes()));
+      }
+      System.out.println(Colour.painted(block));
     }
 
     /** The failure for labels surely too rare: a fact for each, the rerun line, then the table. */
@@ -439,11 +539,13 @@ final class Runner {
       command.ifPresent(
           known -> facts.add(new Fact(Report.RERUN, Host.rerun(known, Settings.hex(seed)))));
       var header =
-          "%s covered too little in %,d tries (seed %s)"
-              .formatted(caller.name(), ran, Settings.hex(seed));
+          Plain.format(
+              "%s covered too little in %,d tries (seed %s)",
+              caller.name(), ran, Settings.hex(seed));
       return Report.block(header, facts, List.of(Coverage.HINT), Report.width())
           + "\n\n"
-          + Statistics.table(tries.counts, Math.max(1, ran));
+          + Statistics.table(tries.counts, Math.max(1, ran))
+          + sizesTable(tries.sizes());
     }
 
     /** A random pass over draws with no more values than it tried: how to check them all. */
@@ -455,7 +557,7 @@ final class Runner {
                       Colour.painted(Exhaustive.hint(caller.name(), ran, every.size()))));
     }
 
-    private Passed passed(Tries tries, long seed) {
+    private Passed passed(Tries tries, long seed, List<Coverage.Unsure> incomplete) {
       int ran = tries.tried - 1;
       if (tries.every != null) {
         System.out.println(Colour.painted(Exhaustive.passed(caller.name(), ran, tries.discarded)));
@@ -464,20 +566,38 @@ final class Runner {
       }
       log(tries.ranOut ? "budget" : "passed", ran, "-", tries);
       if (tries.ranOut) {
-        System.err.printf(
-            "proptastic: %s passed %,d of %,d %s before its budget of %s ran out%n",
-            caller.name(),
-            ran,
-            tries.limit,
-            tries.limit == 1 ? "try" : "tries",
-            Settings.said(settings.budget().orElseThrow()));
+        System.err.print(
+            Plain.format(
+                "proptastic: %s passed %,d of %,d %s before its budget of %s ran out%n",
+                caller.name(),
+                ran,
+                tries.limit,
+                tries.limit == 1 ? "try" : "tries",
+                Settings.said(settings.budget().orElseThrow())));
       }
-      if (!tries.counts.isEmpty() && Statistics.onRequest()) {
-        System.out.println(Statistics.passed(caller.name(), ran, tries.discarded));
+      printStatistics(tries, ran);
+      var event = passedEvent(tries, seed, ran);
+      if (!incomplete.isEmpty()) {
+        event.put("incomplete", Coverage.recorded(incomplete, Settings.certainty()));
+      }
+      return new Passed(tries.drawn(), ran - tries.fromCorpus, event, this, seed);
+    }
+
+    /**
+     * A pass's statistics, when asked for and there are any: the header, the classify table and the
+     * sizes table.
+     */
+    private void printStatistics(Tries tries, int ran) {
+      if ((tries.counts.isEmpty() && tries.sizes.isEmpty()) || !Statistics.onRequest()) {
+        return;
+      }
+      System.out.println(Statistics.passed(caller.name(), ran, tries.discarded));
+      if (!tries.counts.isEmpty()) {
         System.out.println(Statistics.table(tries.counts, Math.max(1, ran)));
       }
-      return new Passed(
-          tries.drawn(), ran - tries.fromCorpus, passedEvent(tries, seed, ran), this, seed);
+      if (!tries.sizes.isEmpty()) {
+        System.out.println(Statistics.sizes(rows(tries.sizes())));
+      }
     }
 
     private Map<String, Object> passedEvent(Tries tries, long seed, int ran) {
@@ -491,6 +611,7 @@ final class Runner {
         event.put("budget", Settings.said(settings.budget().orElseThrow()));
       }
       event.put("statistics", tries.counts);
+      putSizes(event, tries.sizes());
       if (tries.targeting.started()) {
         event.put("targets", tries.targeting.scores());
       }
@@ -604,18 +725,18 @@ final class Runner {
     private String gaveUp(Map<String, Integer> discards, int discarded, int checked) {
       var by = discards.entrySet().stream().max(Map.Entry.comparingByValue()).orElseThrow();
       int total = discarded + checked;
-      return ("proptastic: %s gave up after %,d tries: %s rejected %d%% of them (%,d), so only %,d %s checked.\n"
+      return Plain.format(
+          ("proptastic: %s gave up after %,d tries: %s rejected %d%% of them (%,d), so only %,d %s checked.\n"
               + "Build values that meet it, in place of discarding the rest: combine domains so every"
               + " value qualifies, as in\n"
-              + "  forAll(domain(integers(), integers(), (a, b) -> new Pair(Math.min(a, b), Math.max(a, b))))")
-          .formatted(
-              caller.name(),
-              total,
-              by.getKey(),
-              Math.round(100.0 * by.getValue() / total),
-              by.getValue(),
-              checked,
-              checked == 1 ? "was" : "were");
+              + "  forAll(domain(integers(), integers(), (a, b) -> new Pair(Math.min(a, b), Math.max(a, b))))"),
+          caller.name(),
+          total,
+          by.getKey(),
+          Math.round(100.0 * by.getValue() / total),
+          by.getValue(),
+          checked,
+          checked == 1 ? "was" : "were");
     }
 
     private void examples() {
@@ -646,9 +767,9 @@ final class Runner {
         int number, int examples, Example example, Throwable failure) {
       var traced = failure instanceof Traced;
       var input = traced ? ((Traced) failure).trace().steps(show()) : input(example.values());
-      var via = example.via() == null ? "" : " (via %s)".formatted(Show.quoted(example.via()));
+      var via = example.via() == null ? "" : Plain.format(" (via %s)", Show.quoted(example.via()));
       var header =
-          "%s failed on example %,d of %,d%s".formatted(caller.name(), number, examples, via);
+          Plain.format("%s failed on example %,d of %,d%s", caller.name(), number, examples, via);
       var fact = fact(key(traced, false), input, example.values());
       var report = Report.block(header, List.of(fact), List.of(), Report.width());
       var event = Events.event("property-failed", property(), began());
@@ -678,8 +799,9 @@ final class Runner {
       var report = report(found, outcome, shown, tzdb);
       Events.write(settings.dir(), caller.id(), failedEvent(found, outcome, shown, report));
       var verdict =
-          "a property failed after %,d %s · seed %s"
-              .formatted(found.tried(), found.tried() == 1 ? "try" : "tries", hex);
+          Plain.format(
+              "a property failed after %,d %s · seed %s",
+              found.tried(), found.tried() == 1 ? "try" : "tries", hex);
       throw PropertyFailure.of(
           Objects.requireNonNull(last.failure()),
           report,
@@ -746,7 +868,9 @@ final class Runner {
 
     /** The smallest failing try shrinking finds from {@code found}, unless it's flaky or off. */
     private Shrunk shrink(Attempt found) {
-      if (!attempt(Choices.replay(found.drawn())).failed()) {
+      // Replayed keeping each draw's span, which a random try doesn't, for the shrinker
+      var again = attempt(Choices.spanned(found.drawn()));
+      if (!again.failed()) {
         // it failed, then passed on the same input: shrinking would chase noise
         return new Shrunk(found, false, true, 0);
       }
@@ -754,18 +878,52 @@ final class Runner {
         return new Shrunk(found, false, false, 0);
       }
       var bug = Bug.of(Objects.requireNonNull(found.failure()), caller.type());
+      var traced = new AtomicReference<@Nullable Throwable>(found.failure());
       var result =
           Shrinker.shrink(
-              found.drawn(),
-              candidate -> {
-                var attempt = attempt(Choices.replay(candidate));
-                return sameBug(attempt, bug) ? Optional.of(attempt.drawn()) : Optional.empty();
-              },
+              sameBug(again, bug) ? again.drawn() : found.drawn(),
+              candidate -> stillFails(candidate, bug, traced),
               settings.shrinkBudget());
       var smallest = attempt(Choices.replay(result.choices()));
       return sameBug(smallest, bug)
-          ? new Shrunk(smallest, true, false, result.steps())
+          ? new Shrunk(withTrace(smallest, traced.get()), true, false, result.steps())
           : new Shrunk(found, false, false, 0);
+    }
+
+    /**
+     * What {@code candidate} drew, if it fails as {@code bug}, its failure kept in {@code traced}
+     * when it has a message or a stack.
+     */
+    private Optional<TypedChoices> stillFails(
+        TypedChoices candidate, Bug bug, AtomicReference<@Nullable Throwable> traced) {
+      var attempt = attempt(Choices.spanned(candidate));
+      if (!sameBug(attempt, bug)) {
+        return Optional.empty();
+      }
+      var failure = attempt.failure();
+      if (failure != null && !traceless(failure)) {
+        traced.set(failure);
+      }
+      return Optional.of(attempt.drawn());
+    }
+
+    /**
+     * {@code smallest}, failing as {@code traced} did when the JIT threw its failure without a
+     * message or a stack ({@link Bug}): the latest failure of the same bug that had them, so the
+     * report still says what failed and where.
+     */
+    private static Attempt withTrace(Attempt smallest, @Nullable Throwable traced) {
+      var failure = smallest.failure();
+      if (failure == null || traced == null || !traceless(failure)) {
+        return smallest;
+      }
+      return new Attempt(smallest.drawn(), smallest.by(), traced, smallest.written());
+    }
+
+    /** Whether {@code failure} came with neither a message nor a stack, as a JIT's fast throw. */
+    private static boolean traceless(Throwable failure) {
+      // the stack first: a spec's failure says what the spec allowed only once its message is read
+      return failure.getStackTrace().length == 0 && failure.getMessage() == null;
     }
 
     /**
@@ -789,15 +947,21 @@ final class Runner {
       return source.drewRegionZones();
     }
 
-    private String report(Found found, Shrunk outcome, Shown shown, @Nullable String tzdb) {
+    /** The failure's first line: what failed, after how many tries, and the seed. */
+    private String header(Found found, Shrunk outcome) {
       var hex = Settings.hex(found.seed());
-      var header =
-          outcome.flaky()
-              ? "%s failed on try %,d, then passed when that input ran again (seed %s)"
-                  .formatted(caller.name(), found.tried(), hex)
-              : "%s %s (seed %s)".formatted(caller.name(), found.how(), hex);
+      return outcome.flaky()
+          ? Plain.format(
+              "%s failed on try %,d, then passed when that input ran again (seed %s)",
+              caller.name(), found.tried(), hex)
+          : Plain.format("%s %s (seed %s)", caller.name(), found.how(), hex);
+    }
+
+    private String report(Found found, Shrunk outcome, Shown shown, @Nullable String tzdb) {
+      var header = header(found, outcome);
       var noSourceForm =
-          ".seed(%s)  // no source form for this input".formatted(Settings.literal(found.seed()));
+          Plain.format(
+              ".seed(%s)  // no source form for this input", Settings.literal(found.seed()));
       var traced = outcome.last().failure() instanceof Traced steps ? steps.trace() : null;
       var key = key(traced != null, outcome.shrunk());
       int width = Report.width();
@@ -808,11 +972,7 @@ final class Runner {
       if (tzdb != null) {
         facts = withTzdb(facts, tzdb);
       }
-      var report = Report.block(header, facts, warnings(found, outcome), width);
-      if (!found.counts().isEmpty()) {
-        report += "\n\n" + Statistics.table(found.counts(), Math.max(1, found.tried()));
-      }
-      return report;
+      return Report.block(header, facts, warnings(found, outcome), width) + statistics(found);
     }
 
     /**
@@ -880,6 +1040,7 @@ final class Runner {
       event.put("assertion", failure.getMessage());
       event.put("location", location(failure));
       event.put("statistics", found.counts());
+      putSizes(event, found.sizes());
       event.put("durationMs", (System.nanoTime() - started) / 1_000_000);
       event.put("rendered", report);
       return event;
@@ -914,6 +1075,49 @@ final class Runner {
       return null;
     }
 
+    /** A failure's statistics, under it: the classify table and the sizes, if it classified. */
+    private static String statistics(Found found) {
+      if (found.counts().isEmpty()) {
+        return "";
+      }
+      return "\n\n"
+          + Statistics.table(found.counts(), Math.max(1, found.tried()))
+          + sizesTable(found.sizes());
+    }
+
+    /** The sizes table under the classify one, a blank line between; none without sizes. */
+    private static String sizesTable(Map<String, Sizes.Percentiles> sizes) {
+      if (sizes.isEmpty()) {
+        return "";
+      }
+      return "\n\n" + Statistics.sizes(rows(sizes));
+    }
+
+    /** Each row's percentiles, as the table takes them. */
+    private static Map<String, int[]> rows(Map<String, Sizes.Percentiles> sizes) {
+      var rows = new LinkedHashMap<String, int[]>();
+      sizes.forEach(
+          (label, said) -> rows.put(label, new int[] {said.p50(), said.p90(), said.p99()}));
+      return rows;
+    }
+
+    /** The event's {@code sizes}, each row's percentiles, when any sized value was drawn. */
+    private static void putSizes(Map<String, Object> event, Map<String, Sizes.Percentiles> sizes) {
+      if (sizes.isEmpty()) {
+        return;
+      }
+      var out = new LinkedHashMap<String, Object>();
+      sizes.forEach(
+          (label, said) -> {
+            var row = new LinkedHashMap<String, Object>();
+            row.put("p50", said.p50());
+            row.put("p90", said.p90());
+            row.put("p99", said.p99());
+            out.put(label, row);
+          });
+      event.put("sizes", out);
+    }
+
     /** Values as the test's own class names their types. */
     private Show show() {
       return Show.in(caller.type());
@@ -929,12 +1133,24 @@ final class Runner {
     }
 
     /**
-     * The pin line's fact: the pin, or the seed when there's no source form. A pin that names its
-     * steps by name notes that typed pins come from a step builder.
+     * The pin line's fact: the pin, or the seed when there's no source form. A pin that calls a
+     * step builder's methods notes their import; one that names its steps by name, that typed pins
+     * come from a step builder.
      */
     private static Fact pinned(Optional<String> pin, @Nullable Played traced, String noSourceForm) {
-      var note = pin.isPresent() && traced != null && traced.byName() ? TYPED_PINS : "";
-      return new Fact("pin it", pin.orElse(noSourceForm), note);
+      return new Fact("pin it", pin.orElse(noSourceForm), pin.isPresent() ? note(traced) : "");
+    }
+
+    /** {@code import static bank.BankingStep.*}, or that typed pins come from a step builder. */
+    private static String note(@Nullable Played traced) {
+      if (traced == null) {
+        return "";
+      }
+      var imports = traced.imports();
+      if (imports.isPresent()) {
+        return "import static " + imports.get() + ".*";
+      }
+      return traced.byName() ? TYPED_PINS : "";
     }
 
     private List<Fact> facts(String key, Shown shown, String input, Fact pin) {
@@ -988,7 +1204,8 @@ final class Runner {
     private Object[] draw(Source source) {
       var values = new Object[spec.draws().size()];
       for (int i = 0; i < values.length; i++) {
-        values[i] = source.draw(spec.draws().get(i));
+        source.drawing(i);
+        values[i] = source.draw(Spans.Label.DRAW, spec.draws().get(i));
       }
       return values;
     }
@@ -1055,6 +1272,13 @@ final class Runner {
     final Set<TypedChoices> replayed = new HashSet<>();
     final Map<String, Integer> discards = new LinkedHashMap<>();
     final Map<String, Integer> counts = new LinkedHashMap<>();
+
+    /** The sizes the counted tries drew (decision 100). */
+    final Sizes sizes = new Sizes();
+
+    /** The sizes this try draws, added once it ran. */
+    private List<Sizes.Drawn> drawnSizes = Sizes.forATry();
+
     final Map<String, Double> required = new LinkedHashMap<>();
     final long[] drawing = new long[3];
     final Health health;
@@ -1125,6 +1349,7 @@ final class Runner {
           continue;
         }
         ran(attempt, labels, scores);
+        later(attempt, store, corpus, seed);
         if (attempt.failed()) {
           failed(store, corpus, attempt, seed);
         }
@@ -1132,11 +1357,53 @@ final class Runner {
       }
     }
 
+    /**
+     * A try that ran, kept for a {@link Later} check to run again; if it failed, the check is made
+     * first, so a try before it, or a step of its own, that fails the check fails the property.
+     */
+    private void later(Attempt attempt, Store store, Optional<Corpus> corpus, long seed) {
+      var later = run.spec().later();
+      if (later == null) {
+        return;
+      }
+      run.ran().tries.add(attempt.drawn());
+      if (attempt.failed() && later.failed()) {
+        again(store, corpus, seed);
+      }
+    }
+
+    /**
+     * The tries that ran, run again in order, now a {@link Later} check judges each as it runs: the
+     * first to fail fails the property. One that fails nothing now, though it failed the check, is
+     * flaky.
+     */
+    void again(Store store, Optional<Corpus> corpus, long seed) {
+      var ran = List.copyOf(run.ran().tries);
+      for (int index = 0; index < ran.size(); index++) {
+        tried = index + 1;
+        var attempt = run.attempt(Choices.replay(ran.get(index)));
+        if (attempt.failed()) {
+          failed(store, corpus, attempt, seed);
+        }
+      }
+      throw new AssertionError(
+          Plain.format(
+              "%s: a step its runs took failed once they all ran, but no run fails when run"
+                  + " again: %s",
+              run.caller().name(), FLAKY));
+    }
+
     /** A try that ran: its labels counted, its scores kept if they're the best so far. */
     private void ran(Attempt attempt, Map<String, Boolean> labels, Map<String, Double> scores) {
       targeted += by.equals("targeted") ? 1 : 0;
       labels.forEach((label, held) -> counts.merge(label, held ? 1 : 0, Integer::sum));
+      sizes.add(drawnSizes);
       targeting.scored(scores, attempt.drawn());
+    }
+
+    /** The sizes the counted tries drew, each row by its draw's name. */
+    Map<String, Sizes.Percentiles> sizes() {
+      return sizes.rows(run::drawName);
     }
 
     /**
@@ -1182,7 +1449,8 @@ final class Runner {
       health.slow(run.caller().name()).ifPresent(System.err::println);
       if (!failed.isEmpty()) {
         var header =
-            "%s failed a health check (seed %s)".formatted(run.caller().name(), Settings.hex(seed));
+            Plain.format(
+                "%s failed a health check (seed %s)", run.caller().name(), Settings.hex(seed));
         throw new IllegalStateException(Health.failure(header, failed, run.rerun(seed)));
       }
     }
@@ -1190,6 +1458,8 @@ final class Runner {
     /** The next try: a corpus entry while there are any, then a random input. */
     private Attempt next(Map<String, Boolean> labels, Map<String, Double> scores) {
       LABELS.set(labels);
+      drawnSizes = Sizes.forATry();
+      SIZES.set(drawnSizes);
       TARGETS.set(scores);
       REQUIRED.set(required);
       java.util.Arrays.fill(drawing, 0);
@@ -1198,6 +1468,7 @@ final class Runner {
         return sourced();
       } finally {
         LABELS.remove();
+        SIZES.remove();
         TARGETS.remove();
         REQUIRED.remove();
         DRAWING.remove();
@@ -1241,9 +1512,12 @@ final class Runner {
     }
 
     private void failed(Store store, Optional<Corpus> corpus, Attempt attempt, long seed) {
-      var how = "failed after %,d %s".formatted(tried, tried == 1 ? "try" : "tries");
+      var how = Plain.format("failed after %,d %s", tried, tried == 1 ? "try" : "tries");
       run.log("failed", tried, by, this);
-      run.fail(store, corpus, new Found(attempt, seed, how, tried, discarded, counts, entry()));
+      run.fail(
+          store,
+          corpus,
+          new Found(attempt, seed, how, tried, discarded, counts, sizes(), entry(), null));
     }
   }
 
@@ -1287,7 +1561,7 @@ final class Runner {
         return new Again("", "");
       }
       var rerun = run.rerun(seed).map(line -> "\n  rerun: " + line).orElse("");
-      return new Again(" (seed %s)".formatted(Settings.hex(seed)), rerun);
+      return new Again(Plain.format(" (seed %s)", Settings.hex(seed)), rerun);
     }
 
     /** The random tries it passed: what a pass may claim about the inputs drawn. */

@@ -1,0 +1,12 @@
+deadlock: thread 2 parks, and no thread will unpark it
+
+aWakeupLostBeforeAParkIsFound failed after 2 tries (seed 0x1)
+  shrunk steps:
+    thread 1                                        thread 2
+    1. increment()
+         paused before it calls AtomicBoolean.set
+                                                    1. increment()
+                                                         parks
+  pin it:
+    .example(thread(step("increment")), thread(step("increment")))
+    // typed pins come from @StepBuilder

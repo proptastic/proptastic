@@ -1,5 +1,7 @@
 package io.proptastic;
 
+import io.proptastic.core.HowSure;
+
 /**
  * A stateful test's steps on several threads at once, from {@code forAll(steps).threads(2)}: {@code
  * .tries}, {@code .seed}, {@code .id} and {@code .example} as on any property, then {@code
@@ -24,8 +26,9 @@ public final class ThreadedProperty<S> extends PropertyChain<ThreadedProperty<S>
 
   /**
    * Each thread's steps to take, before the random tries, as a failure's {@code pin it:} line gives
-   * them: {@code .example(thread(step("withdraw", 60L)), thread(step("withdraw", 60L)))}. Every
-   * schedule is tried, as for a drawn try.
+   * them: {@code .example(thread(step("withdraw", 60L)), thread(step("withdraw", 60L)))}, after a
+   * {@code first(…)} of the steps taken before the threads, if any. Every schedule is tried, as for
+   * a drawn try.
    */
   public ThreadedProperty<S> example(Object... threads) {
     return add(this.threads.pinned(threads));

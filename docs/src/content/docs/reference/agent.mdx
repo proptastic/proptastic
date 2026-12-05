@@ -15,8 +15,17 @@ guide; this page is the reference.
 -javaagent:proptastic-agent.jar=com/example/,org/acme/;points
 ```
 
-After `=`, the packages whose classes are rewritten, comma-separated, as prefixes: `com/example/`
-covers every class under it. Dots are read as slashes, so `com.example.` works too. After `;`, the
+After `=`, the packages and classes to rewrite, comma-separated. A package ends in `/`, `.` or
+`.*` and covers every class under it: `com/example/`, `com.example.*`. A name whose last part
+starts with a capital, `com/example/Ledger`, is that one class and the classes nested in it. Any
+other name is a package, so `com.example` works too. Dots are read as slashes. A name no class
+that loaded matched, a misspelt class or one that never loaded, is said on stderr as the JVM ends:
+
+```text
+proptastic agent: no class that loaded matched com/example/Ledgr, so nothing was rewritten there; a package ends in /, as com/example/
+```
+
+After `;`, the
 modes, comma-separated: `points` for `.threads(n)`'s switch points, which is the default when
 there are none, and `coverage` for a search's probes. Both can run at once, `;points,coverage`.
 
@@ -29,16 +38,30 @@ In the classes of the packages named, a switch point:
 
 - **before each read and write of a field,** but a class's own final fields, and none in a
   constructor;
+- **before each read and write of an array's element,** `counts[0]++` on a final `int[]` among
+  them, but the stores that fill an array the method has only just made, an initializer's or a
+  varargs call's, and again none in a constructor;
 - **at each monitor or lock taken or let go,** `synchronized` and `java.util.concurrent`'s locks,
   which a thread waits for while another holds it;
 - **around each wait and signal,** `wait`/`notify` and conditions: a wait lets its lock go until
   signalled, and a timed one wakes when no thread could run;
-- **before each other call into `java.util.concurrent`.**
+- **at each call that waits but can be tried,** taken in the code's place: a blocking queue's
+  `put`, `take` and timed `offer` and `poll`, a `StampedLock`'s `writeLock` and `readLock`, and a
+  lock held through another of its views, as a `ReentrantReadWriteLock`'s are. Each is tried, and
+  while it can't go on, the thread waits for another to move, then tries again; a read lock is
+  held by many threads at once;
+- **at each park and unpark,** `LockSupport`'s: a park waits for its unpark, one given first lets
+  it go on at once, and a timed one wakes when no thread could run;
+- **before each other call into `java.util.concurrent`,** a `StampedLock`'s `unlockWrite` among
+  them;
+- **before each `VarHandle` access and fence,** `getVolatile`, `setRelease`, `compareAndSet`,
+  `getAndAdd`, `fullFence` and the rest, as the JDK makes the read or write where no point can go.
 
 It rewrites the packages named and no others, so name your own code's: the JDK's own classes and
 proptastic's are never meant to be rewritten. A preemption names its point,
-`paused before it writes Counter.count`; a lock or monitor is named by the field that holds it,
-else by its class.
+`paused before it writes Counter.count`, or for an element, by what its array holds,
+`paused before it writes an element of int[]`; a lock or monitor is named by the field that holds
+it, else by its class.
 
 ## Coverage
 
@@ -61,7 +84,8 @@ as it was written.
 
 ## Limits
 
-- **100 switch points a step** in the rewritten code. Past them, the rest of the step runs
+- **100 switch points a step** in the rewritten code, an array's elements counted with fields: a
+  step that loops over an array spends one at each element. Past them, the rest of the step runs
   without switching, so the search still finishes, and a pass whose step went past them says so
   with a `!` line.
 - **One thread at a time, in program order.** It explores interleavings, not the reorderings a
@@ -70,3 +94,22 @@ as it was written.
   waits a lot runs slower on a schedule.
 - **Only the packages you name.** A race inside a library you didn't name happens between its
   points, not at them.
+- **No points where the JDK does the work.** A field read or written through a method handle
+  (`findGetter`, `findSetter`, `unreflectGetter` and the like), by reflection (`Field.get`,
+  `Field.set`) or through `Unsafe` has no point at the access. A method handle to a method of your
+  own needs none: `invoke` and `invokeExact` run that method, with its points.
+- **No points in hidden classes.** A class defined at run time with `Lookup.defineHiddenClass` is
+  never offered to the agent, so it runs as written.
+- **It says what it can tell.** When the rewritten code defines a hidden class, makes a field
+  handle or reaches a field by reflection, the next pass says so once, after its claim:
+  `! Minted.mint defines a hidden class, which the agent can't rewrite: a race there can be
+  missed`. `Unsafe`, and a hidden class a library you didn't name defines, it can't tell.
+- **A park never wakes early.** A park waits for its unpark, or a timed one for no thread to be
+  able to run. A real park can return for no reason, so code that takes its return to mean it was
+  unparked can pass here and still fail for real.
+- **What it doesn't schedule blocks for real.** A `CountDownLatch`, a `Semaphore`, a
+  `CyclicBarrier`, a `Future`'s `get`, a `SynchronousQueue`, a `DelayQueue` and a blocking deque's
+  own `putFirst` and `takeLast` get a point before their calls, then block for real: with one
+  thread running at a time, the thread that would let one go on can't run. After ten seconds the
+  run fails, saying so: `thread 1 is blocked in CountDownLatch.await, which proptastic doesn't
+  schedule`, and that it's proptastic's limit, not a deadlock in the code.

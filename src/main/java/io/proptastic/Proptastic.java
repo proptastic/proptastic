@@ -1,6 +1,10 @@
 package io.proptastic;
 
+import io.proptastic.core.FirstSteps;
+import io.proptastic.core.Handle;
+import io.proptastic.core.Plain;
 import io.proptastic.core.Settings;
+import io.proptastic.core.Spans;
 import io.proptastic.core.Step;
 import io.proptastic.core.ThreadSteps;
 import java.util.ArrayList;
@@ -112,11 +116,22 @@ public final class Proptastic {
   }
 
   /**
+   * A model written in Java: {@code main}'s class run as its own process with the tests' Java and
+   * class path, its {@code main} calling {@link Model#serve}: {@code java(LeapYearModel.class)}.
+   */
+  public static Model java(Class<?> main, String... arguments) {
+    return Model.java(main, arguments);
+  }
+
+  /**
    * A TLA+ spec a stateful test follows, where models go: {@code spec("Reserve", …)} reads the
    * state graph TLC dumped with {@code -dump dot,actionlabels} from {@code models/tla/Reserve.dot},
    * beside {@code Reserve.tla} and the {@code Reserve.cfg} TLC checked it by. Then the state's
    * variables as the spec names them, and whether a state is within the constants TLC checked. The
    * spec must keep a history variable, {@code last}. {@code PROPTASTIC_MODELS} moves the directory.
+   * With no graph there, as for a spec too big for one, the spec is followed by TLC traces: each
+   * step the runs took is judged by TLC, at {@code Reserve.cfg}'s constants, so the state must give
+   * every variable the spec declares.
    */
   public static <S> Spec<S> spec(
       String name,
@@ -166,6 +181,45 @@ public final class Proptastic {
    */
   public static Step step(String name, Object... arguments) {
     return new Step(name, java.util.Arrays.asList(arguments));
+  }
+
+  /**
+   * Values steps make that later steps use, named for what they are: {@code var accounts =
+   * handles("account")}. A step keeps one, {@code accounts.keep(bank.open())}; as a later step's
+   * argument, {@code .step("deposit", accounts, amounts(), …)}, they draw one the run kept. A
+   * failure prints each by its name and the order it was kept, {@code account1}.
+   */
+  public static <T> Handles<T> handles(String name) {
+    return new Handles<>(name);
+  }
+
+  /**
+   * A step's argument drawn from a domain the state gives, as it is when the run reaches the step:
+   * {@code .step("withdraw", fromState(account -> longs().atLeast(1).atMost(account.balance())),
+   * …)}, where {@code assume(amount <= account.balance())} would throw most tries away. The step's
+   * precondition is checked first, so the domain can rely on it.
+   */
+  public static <S, T> Argument<S, T> fromState(Function<S, Domain<T>> domain) {
+    return new FromState<>(domain);
+  }
+
+  /**
+   * The {@code number}th value the handles named {@code name} kept in a run, from 1, as a step's
+   * argument in {@code .example(…)}: {@code step("deposit", handle("account", 1), 5L)}, as a
+   * failure's {@code pin it:} line writes it. A step whose handle the replay hasn't kept is
+   * skipped.
+   */
+  public static Handle handle(String name, int number) {
+    return new Handle(name, number);
+  }
+
+  /**
+   * The steps taken on one thread before the threads start, first in {@code .example(…)} on steps
+   * run on threads, as a failure's {@code pin it:} line writes them: {@code
+   * .example(first(step("deposit", 100L)), thread(step("withdraw", 60L)), thread(…))}.
+   */
+  public static FirstSteps first(Object... steps) {
+    return new FirstSteps(java.util.Arrays.asList(steps));
   }
 
   /**
@@ -232,8 +286,9 @@ public final class Proptastic {
       var before = required.putIfAbsent(label, percent);
       if (before != null && before != percent) {
         throw new IllegalArgumentException(
-            "require() asked for \"%s\" at %s%% and at %s%%: one share for each label"
-                .formatted(label, before, percent));
+            Plain.format(
+                "require() asked for \"%s\" at %s%% and at %s%%: one share for each label",
+                label, before, percent));
       }
     }
   }
@@ -346,6 +401,38 @@ public final class Proptastic {
   }
 
   /**
+   * Luhn numbers, 12 to 19 digits as a payment card's, the last the Luhn check digit of the rest.
+   * {@code .mistyped()} gives ones a digit off. A counterexample shrinks toward 12 digits of zeros.
+   */
+  public static IdentifierDomain luhnNumbers() {
+    return new IdentifierDomain(Identifier.LUHN, false);
+  }
+
+  /**
+   * IBANs from countries whose account numbers carry no check of their own, their two check digits
+   * by ISO 13616's mod 97, with no spaces. {@code .mistyped()} gives ones a character off.
+   */
+  public static IdentifierDomain ibans() {
+    return new IdentifierDomain(Identifier.IBAN, false);
+  }
+
+  /**
+   * ISINs: a country, nine letters or digits, then the Luhn check digit of the whole, letters as
+   * numbers. {@code .mistyped()} gives ones a character off.
+   */
+  public static IdentifierDomain isins() {
+    return new IdentifierDomain(Identifier.ISIN, false);
+  }
+
+  /**
+   * ISBN-13s, 978 or 979 then nine digits and the check digit, digits weighted 1 and 3, with no
+   * hyphens. {@code .mistyped()} gives ones a digit off.
+   */
+  public static IdentifierDomain isbns() {
+    return new IdentifierDomain(Identifier.ISBN, false);
+  }
+
+  /**
    * Exact decimals: a scale up to {@code .places(n)}'s most, 10 unless said, then an unscaled value
    * in 64 bits. A counterexample shrinks toward fewer places, then toward zero.
    */
@@ -453,7 +540,12 @@ public final class Proptastic {
     Objects.requireNonNull(values);
     return Domain.of(
         "optionals(" + values.shape() + ")",
-        source -> source.flag(0.75) ? Optional.of(source.draw(values)) : Optional.empty());
+        source -> {
+          int span = source.open(Spans.Label.OPTIONAL);
+          var value = source.flag(0.75) ? Optional.of(source.draw(values)) : Optional.<T>empty();
+          source.close(span);
+          return value;
+        });
   }
 
   /** One of {@code values}, the first the simplest. */
@@ -503,7 +595,12 @@ public final class Proptastic {
     long whole = total;
     return Domain.of(
         "oneOf(" + String.join(",", copy.stream().map(Domain::shape).toList()) + ")",
-        source -> source.draw(copy.get(part(upTo, source.even(whole - 1)))));
+        source -> {
+          int span = source.open(Spans.Label.VARIANT);
+          T value = source.draw(copy.get(part(upTo, source.even(whole - 1))));
+          source.close(span);
+          return value;
+        });
   }
 
   /** Which part a pick in {@code [0, total)} falls in, by each part's running total of weight. */
@@ -545,7 +642,8 @@ public final class Proptastic {
   public static <A, R> Domain<R> domain(Domain<A> a, Make1<A, R> make) {
     Objects.requireNonNull(a);
     Objects.requireNonNull(make);
-    return Domain.of(shapes("domain", a), source -> make.make(source.draw(a)));
+    return Domain.record(
+        shapes("domain", a), source -> make.make(source.draw(Spans.Label.FIELD, a)));
   }
 
   /**
@@ -556,7 +654,9 @@ public final class Proptastic {
     Objects.requireNonNull(a);
     Objects.requireNonNull(b);
     Objects.requireNonNull(make);
-    return Domain.of(shapes("domain", a, b), source -> make.make(source.draw(a), source.draw(b)));
+    return Domain.record(
+        shapes("domain", a, b),
+        source -> make.make(source.draw(Spans.Label.FIELD, a), source.draw(Spans.Label.FIELD, b)));
   }
 
   /**
@@ -569,9 +669,13 @@ public final class Proptastic {
     Objects.requireNonNull(b);
     Objects.requireNonNull(c);
     Objects.requireNonNull(make);
-    return Domain.of(
+    return Domain.record(
         shapes("domain", a, b, c),
-        source -> make.make(source.draw(a), source.draw(b), source.draw(c)));
+        source ->
+            make.make(
+                source.draw(Spans.Label.FIELD, a),
+                source.draw(Spans.Label.FIELD, b),
+                source.draw(Spans.Label.FIELD, c)));
   }
 
   /**
@@ -585,9 +689,14 @@ public final class Proptastic {
     Objects.requireNonNull(c);
     Objects.requireNonNull(d);
     Objects.requireNonNull(make);
-    return Domain.of(
+    return Domain.record(
         shapes("domain", a, b, c, d),
-        source -> make.make(source.draw(a), source.draw(b), source.draw(c), source.draw(d)));
+        source ->
+            make.make(
+                source.draw(Spans.Label.FIELD, a),
+                source.draw(Spans.Label.FIELD, b),
+                source.draw(Spans.Label.FIELD, c),
+                source.draw(Spans.Label.FIELD, d)));
   }
 
   /**
@@ -607,11 +716,15 @@ public final class Proptastic {
     Objects.requireNonNull(d);
     Objects.requireNonNull(e);
     Objects.requireNonNull(make);
-    return Domain.of(
+    return Domain.record(
         shapes("domain", a, b, c, d, e),
         source ->
             make.make(
-                source.draw(a), source.draw(b), source.draw(c), source.draw(d), source.draw(e)));
+                source.draw(Spans.Label.FIELD, a),
+                source.draw(Spans.Label.FIELD, b),
+                source.draw(Spans.Label.FIELD, c),
+                source.draw(Spans.Label.FIELD, d),
+                source.draw(Spans.Label.FIELD, e)));
   }
 
   /**
@@ -633,16 +746,16 @@ public final class Proptastic {
     Objects.requireNonNull(e);
     Objects.requireNonNull(f);
     Objects.requireNonNull(make);
-    return Domain.of(
+    return Domain.record(
         shapes("domain", a, b, c, d, e, f),
         source ->
             make.make(
-                source.draw(a),
-                source.draw(b),
-                source.draw(c),
-                source.draw(d),
-                source.draw(e),
-                source.draw(f)));
+                source.draw(Spans.Label.FIELD, a),
+                source.draw(Spans.Label.FIELD, b),
+                source.draw(Spans.Label.FIELD, c),
+                source.draw(Spans.Label.FIELD, d),
+                source.draw(Spans.Label.FIELD, e),
+                source.draw(Spans.Label.FIELD, f)));
   }
 
   /** {@code domain(integers[0,9],strings[0,100])}: a combined domain's shape, from its parts'. */

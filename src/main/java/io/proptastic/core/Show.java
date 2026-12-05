@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -7,10 +8,12 @@ import java.util.Collection;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Values as a failure names them, twice over:
@@ -31,6 +34,7 @@ import java.util.stream.Collectors;
  * argument or element on a line of its own, four spaces further in, the closing bracket after the
  * last. It is still the same source, so a pin line broken over lines still compiles.
  */
+@Internal
 public final class Show {
   private static final Show ANYWHERE = new Show(Object.class, new IdentityHashMap<>());
 
@@ -70,27 +74,27 @@ public final class Show {
    * For people: lists and sets in brackets, maps as {@code {k=v}}, numbers as written, the rest as
    * source.
    */
-  public static String of(Object value) {
+  public static String of(@Nullable Object value) {
     return ANYWHERE.value(value);
   }
 
   /** As Java source, or empty if the value, or anything in it, has no source form. */
-  public static Optional<String> source(Object value) {
+  public static Optional<String> source(@Nullable Object value) {
     return ANYWHERE.code(value);
   }
 
   /** {@link #of}, as this test names types. */
-  public String value(Object value) {
+  public String value(@Nullable Object value) {
     return flat(shown(value));
   }
 
   /** {@link #value}, broken over lines when it passes {@code width} from {@code column}. */
-  public String value(Object value, int column, int width) {
+  public String value(@Nullable Object value, int column, int width) {
     return render(shown(value), column, 0, width);
   }
 
   /** {@link #source}, as this test names types. */
-  public Optional<String> code(Object value) {
+  public Optional<String> code(@Nullable Object value) {
     return spelled(value).map(Show::flat);
   }
 
@@ -176,8 +180,12 @@ public final class Show {
         || (call.items().size() == 1 && call.items().get(0) instanceof Call);
   }
 
-  private Node shown(Object value) {
-    if (value instanceof ThreadSteps || value instanceof Step) {
+  /** A value as people read it; a null, such as a record's component left out, as {@code null}. */
+  private Node shown(@Nullable Object value) {
+    if (value == null) {
+      return new Text("null");
+    }
+    if (stateful(value)) {
       return shownStep(value);
     }
     // a byte string reads as its hex, which plain(…) gives it (decision 93)
@@ -193,12 +201,25 @@ public final class Show {
           .orElse(new Text("Optional.empty()"));
     }
     if (value instanceof Record record) {
-      return new Call(
-          "new " + constructor(record) + "(",
-          components(record).stream().map(this::shown).toList(),
-          ")");
+      return shownRecord(record);
     }
     return new Text(plain(value));
+  }
+
+  /** Whether {@code value} is a step, a pin's thread or first steps, or a handle a step drew. */
+  private static boolean stateful(Object value) {
+    return value instanceof ThreadSteps
+        || value instanceof FirstSteps
+        || value instanceof Step
+        || value instanceof Handle;
+  }
+
+  /** {@code new Trade("|", 5, Side.BUY)}, each component as people read it. */
+  private Node shownRecord(Record record) {
+    return new Call(
+        "new " + constructor(record) + "(",
+        components(record).stream().map(this::shown).toList(),
+        ")");
   }
 
   private static boolean isArrayButBytes(Object value) {
@@ -219,13 +240,33 @@ public final class Show {
         .orElseGet(() -> String.valueOf(value));
   }
 
-  /** {@code withdraw(60)}, a step as it's read; {@code thread(…)}, a thread's steps. */
+  /**
+   * {@code withdraw(60)}, a step as it's read; {@code thread(…)}, a thread's steps; {@code
+   * account1}, a handle a step drew.
+   */
   private Node shownStep(Object value) {
+    if (value instanceof Handle handle) {
+      return new Text(handle.toString());
+    }
     if (value instanceof ThreadSteps thread) {
       return new Call("thread(", thread.steps().stream().map(this::shown).toList(), ")");
     }
+    if (value instanceof FirstSteps first) {
+      return new Call("first(", first.steps().stream().map(this::shown).toList(), ")");
+    }
     var step = (Step) value;
-    return new Call(step.name() + "(", step.arguments().stream().map(this::shown).toList(), ")");
+    var call = step.name() + "(";
+    var kept = step.kept();
+    if (kept.size() == 1) {
+      // var account1 = open(): the step makes what later steps name
+      call = "var " + kept.get(0) + " = " + call;
+    }
+    var arguments = step.arguments().stream().map(this::shown).toList();
+    if (kept.size() > 1) {
+      var names = kept.stream().map(Handle::toString).collect(Collectors.joining(", "));
+      return new Call(call, arguments, ")  // keeps " + names);
+    }
+    return new Call(call, arguments, ")");
   }
 
   /** {@code {k=v, …}}, each value broken over lines as its own node. */
@@ -256,12 +297,22 @@ public final class Show {
     return Optional.empty();
   }
 
-  private Optional<Node> spelled(Object value) {
+  private Optional<Node> spelled(@Nullable Object value) {
+    if (value == null) {
+      return Optional.of(new Text("null"));
+    }
     if (value instanceof ThreadSteps thread) {
       return all(thread.steps()).map(items -> new Call("thread(", items, ")"));
     }
+    if (value instanceof FirstSteps first) {
+      return all(first.steps()).map(items -> new Call("first(", items, ")"));
+    }
     if (value instanceof Step step) {
       return spelledStep(step);
+    }
+    if (value instanceof Handle handle) {
+      return Optional.of(
+          new Text("handle(" + quoted(handle.name()) + ", " + handle.number() + ")"));
     }
     // as its domain said to write it (decision 95)
     var form = written.get(value);
@@ -271,10 +322,10 @@ public final class Show {
   /** A value but a step as source: a collection, an optional, a record or a scalar. */
   private Optional<Node> spelledValue(Object value) {
     if (value instanceof List<?> list) {
-      return all(list).map(items -> new Call("List.of(", items, ")"));
+      return collection("List.of(", list);
     }
     if (value instanceof Set<?> set) {
-      return all(set).map(items -> new Call("Set.of(", items, ")"));
+      return collection("Set.of(", set);
     }
     if (value instanceof Map<?, ?> map) {
       return mapSource(map);
@@ -294,6 +345,13 @@ public final class Show {
     return scalar(value).map(Text::new);
   }
 
+  /**
+   * {@code List.of(…)} or {@code Set.of(…)}, {@code open}; none if it holds a null, as they throw.
+   */
+  private Optional<Node> collection(String open, Collection<?> items) {
+    return holdsNull(items) ? Optional.empty() : all(items).map(said -> new Call(open, said, ")"));
+  }
+
   /** The text {@code form} gives, or none if it throws or gives none. */
   private static Optional<Node> writtenAs(Supplier<String> form) {
     try {
@@ -305,31 +363,42 @@ public final class Show {
 
   /**
    * {@code step("withdraw", "alice", 1L)}: a step as {@code .example(…)} pins it; or, when a step
-   * builder generated it, {@code BankingStep.withdraw("alice", 1L)}.
+   * builder generated it, {@code withdraw("alice", 1L)}, as the trace reads. A handle is its step
+   * builder's reference, {@code account(1)}, else {@code handle("account", 1)}. What it keeps isn't
+   * pinned: it keeps it again as it's replayed.
    */
   private Optional<Node> spelledStep(Step step) {
-    if (!step.pins().isEmpty()) {
-      return all(step.arguments())
-          .map(items -> new Call(step.pins() + "." + step.name() + "(", items, ")"));
+    var arguments = new ArrayList<Node>();
+    for (var argument : step.arguments()) {
+      var said =
+          argument instanceof Handle handle && step.referenced(handle)
+              ? Optional.<Node>of(new Text(handle.name() + "(" + handle.number() + ")"))
+              : spelled(argument);
+      if (said.isEmpty()) {
+        return Optional.empty();
+      }
+      arguments.add(said.get());
     }
-    return all(step.arguments())
-        .map(
-            items -> {
-              var named = new ArrayList<Node>();
-              named.add(new Text(quoted(step.name())));
-              named.addAll(items);
-              return new Call("step(", named, ")");
-            });
+    if (step.typed()) {
+      return Optional.of(new Call(step.name() + "(", arguments, ")"));
+    }
+    var named = new ArrayList<Node>();
+    named.add(new Text(quoted(step.name())));
+    named.addAll(arguments);
+    return Optional.of(new Call("step(", named, ")"));
   }
 
   /** {@code Map.of(k1, v1, …)}, or {@code Map.ofEntries(…)} past the ten pairs Map.of takes. */
   private Optional<Node> mapSource(Map<?, ?> map) {
-    var flat = new ArrayList<Object>();
+    var flat = new ArrayList<@Nullable Object>();
     map.forEach(
         (key, entryValue) -> {
           flat.add(key);
           flat.add(entryValue);
         });
+    if (holdsNull(flat)) {
+      return Optional.empty(); // as Map.of and Map.entry throw on a null
+    }
     return all(flat)
         .map(items -> map.size() <= 10 ? new Call("Map.of(", items, ")") : entries(items));
   }
@@ -371,6 +440,11 @@ public final class Show {
       return number > 0 ? "Double.POSITIVE_INFINITY" : "Double.NEGATIVE_INFINITY";
     }
     return number.toString();
+  }
+
+  /** Whether {@code values} holds a null, asked of each, since {@code List.of}'s throws. */
+  private static boolean holdsNull(Collection<?> values) {
+    return values.stream().anyMatch(Objects::isNull);
   }
 
   private Optional<List<Node>> all(Collection<?> values) {
@@ -415,7 +489,10 @@ public final class Show {
         .collect(Collectors.joining(", ", name(type) + "(", ")"));
   }
 
-  private static void collectRecords(Object value, Set<Class<?>> types) {
+  private static void collectRecords(@Nullable Object value, Set<Class<?>> types) {
+    if (value instanceof Handle) {
+      return; // printed by its name, account1, not as a record
+    }
     if (value instanceof Record record) {
       types.add(record.getClass());
       components(record).forEach(component -> collectRecords(component, types));
@@ -454,13 +531,13 @@ public final class Show {
     return outer == null ? type : topLevel(outer);
   }
 
-  private static List<Object> components(Record record) {
+  private static List<@Nullable Object> components(Record record) {
     return Arrays.stream(record.getClass().getRecordComponents())
-        .map(component -> read(component, record))
+        .<@Nullable Object>map(component -> read(component, record))
         .toList();
   }
 
-  private static Object read(RecordComponent component, Record record) {
+  private static @Nullable Object read(RecordComponent component, Record record) {
     try {
       var accessor = component.getAccessor();
       accessor.setAccessible(true);
@@ -511,7 +588,7 @@ public final class Show {
         if (invisible(point)) {
           // as escapes, which a reader can see and javac can read
           for (char unit : Character.toChars(point)) {
-            out.append(String.format("\\u%04x", (int) unit));
+            out.append(Plain.format("\\u%04x", (int) unit));
           }
         } else {
           out.appendCodePoint(point);
@@ -520,16 +597,11 @@ public final class Show {
     }
   }
 
-  /** A control, format or separator character, a lone surrogate, or one Unicode hasn't defined. */
+  /**
+   * A control, format or separator character, a lone surrogate, private use, or one Unicode hasn't
+   * defined, as Unicode 16.0.0 says, whatever the JDK (decision 101).
+   */
   private static boolean invisible(int point) {
-    int type = Character.getType(point);
-    return point < 32
-        || point == 127
-        || !Character.isDefined(point)
-        || type == Character.PRIVATE_USE
-        || type == Character.FORMAT
-        || type == Character.LINE_SEPARATOR
-        || type == Character.PARAGRAPH_SEPARATOR
-        || type == Character.SURROGATE;
+    return Escaped.escaped(point);
   }
 }

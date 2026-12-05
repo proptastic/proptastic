@@ -14,6 +14,11 @@ public interface Rewriter {
   /** Whether it can rewrite classes on {@code jdk}. */
   boolean runsOn(Runtime.Version jdk);
 
-  /** {@code bytes}, a class in {@code scope}, with its switch points; null leaves it as it was. */
-  byte @Nullable [] rewrite(byte[] bytes, Scope scope);
+  /**
+   * {@code bytes}, a class in {@code scope} that {@code loader} is defining (null for the bootstrap
+   * loader), with its switch points; null leaves it as it was. It loads no class while it works, as
+   * a class loaded from inside the loading of another can load that one a second time: what it
+   * needs to know of a class it reads from the class's file, through {@code loader}.
+   */
+  byte @Nullable [] rewrite(byte[] bytes, Scope scope, @Nullable ClassLoader loader);
 }

@@ -1,6 +1,7 @@
 package io.proptastic.fuzz;
 
 import io.proptastic.Fuzzing;
+import io.proptastic.core.Settings;
 import java.io.BufferedReader;
 import java.io.FileDescriptor;
 import java.io.FileOutputStream;
@@ -11,9 +12,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-import org.jspecify.annotations.Nullable;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Fuzz's worker (decision 70): searches a project's properties for the CLI. It speaks protocol 1,
@@ -44,11 +44,16 @@ public final class Worker {
   private final Protocol protocol;
   private final Search search;
   private final ExecutorService runner = Executors.newSingleThreadExecutor();
-  private @Nullable Future<?> running;
+
+  /**
+   * Whether a search is running: set when a {@code FUZZ} starts one, and cleared just before its
+   * last line is said, so a {@code FUZZ} the CLI sends as soon as it reads that line is taken.
+   */
+  private final AtomicBoolean searching = new AtomicBoolean();
 
   private Worker(Protocol protocol) {
     this.protocol = protocol;
-    this.search = new Search(protocol, new Kept(Kept.BY_DEFAULT));
+    this.search = new Search(protocol, new Kept(Kept.BY_DEFAULT, Settings.fuzzKeep()));
   }
 
   public static void main(String[] arguments) throws IOException, InterruptedException {
@@ -101,7 +106,7 @@ public final class Worker {
 
   /** {@code FUZZ <property id> <test> <seed> <millis>}, run while the worker reads on. */
   private void fuzz(String[] fields) {
-    if (running != null && !running.isDone()) {
+    if (searching.get()) {
       protocol.say("ERROR", "a search is already running: send STOP, then FUZZ");
       return;
     }
@@ -112,7 +117,8 @@ public final class Worker {
     try {
       long seed = Long.parseUnsignedLong(fields[3].replaceFirst("^0x", ""), 16);
       long millis = Long.parseLong(fields[4]);
-      running = runner.submit(() -> fuzz(fields[1], fields[2], seed, millis));
+      searching.set(true);
+      runner.execute(() -> fuzz(fields[1], fields[2], seed, millis));
     } catch (NumberFormatException notANumber) {
       protocol.say("ERROR", "FUZZ's seed is 0x and hex digits, its millis a number");
     }
@@ -120,12 +126,15 @@ public final class Worker {
 
   /** A search, whose every way of ending is a line: one that throws says what it threw. */
   private void fuzz(String property, String test, long seed, long millis) {
+    Protocol.Line last;
     try {
-      search.fuzz(property, test, seed, millis);
+      last = search.fuzz(property, test, seed, millis);
     } catch (RuntimeException | LinkageError broken) {
       broken.printStackTrace();
-      protocol.say("ERROR", "the search broke: " + broken);
+      last = Protocol.Line.of("ERROR", "the search broke: " + broken);
     }
+    searching.set(false);
+    protocol.say(last);
   }
 
   private static long inputLimit(String[] arguments) {

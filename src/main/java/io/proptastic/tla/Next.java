@@ -12,11 +12,19 @@ sealed interface Next {
   /** The relation written again, each action recording itself in {@code last}. */
   String followed();
 
+  /** The actions it's made of, by name, in the order it has them. */
+  List<String> actions();
+
   /** Any of several: {@code A \/ B}. */
   record Or(List<Next> choices) implements Next {
     @Override
     public String followed() {
       return choices.stream().map(Next::followed).collect(Collectors.joining(" \\/ ", "(", ")"));
+    }
+
+    @Override
+    public List<String> actions() {
+      return choices.stream().flatMap(choice -> choice.actions().stream()).toList();
     }
   }
 
@@ -25,6 +33,11 @@ sealed interface Next {
     @Override
     public String followed() {
       return "(\\E " + binders + " : " + body.followed() + ")";
+    }
+
+    @Override
+    public List<String> actions() {
+      return body.actions();
     }
   }
 
@@ -35,6 +48,11 @@ sealed interface Next {
       var called = arguments.isEmpty() ? name : name + "(" + arguments + ")";
       var recorded = arguments.isEmpty() ? "" : ", " + arguments;
       return "(" + called + " /\\ last' = <<\"" + name + "\"" + recorded + ">>)";
+    }
+
+    @Override
+    public List<String> actions() {
+      return List.of(name);
     }
   }
 }

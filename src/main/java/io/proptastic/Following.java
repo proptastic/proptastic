@@ -1,6 +1,8 @@
 package io.proptastic;
 
+import io.proptastic.core.HowSure;
 import io.proptastic.core.Json;
+import io.proptastic.core.Plain;
 import io.proptastic.core.Show;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -37,15 +39,31 @@ final class Following {
     reached.smallest().merge(said.outcome(), input, Following::smaller);
     if (!Json.same(said.value(), did)) {
       throw new AssertionError(
-          "does not follow %s (%s)\nmodel %s said %s, code said %s (outcome %s)"
-              .formatted(
-                  named(model),
-                  model.kind,
-                  model.name,
-                  shown(said.value()),
-                  shown(did),
-                  said.outcome()));
+          Plain.format(
+              "does not follow %s (%s)\nmodel %s said %s, code said %s (outcome %s)",
+              named(model),
+              model.kind,
+              model.name,
+              shown(said.value()),
+              shown(did),
+              said.outcome()));
     }
+  }
+
+  /** What a model's outcome that never came up in {@code tries} fails with. */
+  private static String neverCameUp(
+      Model.Running model, Model.Outcome outcome, int tries, Runner.Again again) {
+    return Plain.format(
+        ("model %s's outcome %s (%s) never came up in %,d tries%s, so following it said"
+            + " nothing of that case: widen the domains, or say why it can't with"
+            + " .unreachable(\"%s\", \"…\")%s"),
+        model.name,
+        outcome.name(),
+        outcome.about(),
+        tries,
+        again.seed(),
+        outcome.name(),
+        again.rerun());
   }
 
   /**
@@ -62,18 +80,13 @@ final class Following {
       var name = outcome.name();
       boolean came = counts.containsKey(name);
       if (unreachable.containsKey(name) && came) {
-        var what = "model %s's outcome %s".formatted(model.name, name);
+        var what = Plain.format("model %s's outcome %s", model.name, name);
         throw new AssertionError(
             cameUpAnyway(
                 what, counts.getOrDefault(name, 0), unreachable.getOrDefault(name, ""), again));
       }
       if (!came && !unreachable.containsKey(name)) {
-        throw new AssertionError(
-            ("model %s's outcome %s (%s) never came up in %,d tries%s, so following it said"
-                    + " nothing of that case: widen the domains, or say why it can't with"
-                    + " .unreachable(\"%s\", \"…\")%s")
-                .formatted(
-                    model.name, name, outcome.about(), tries, again.seed(), name, again.rerun()));
+        throw new AssertionError(neverCameUp(model, outcome, tries, again));
       }
     }
   }
@@ -84,8 +97,9 @@ final class Following {
    * it again.
    */
   static String cameUpAnyway(String what, int count, String said, Runner.Again again) {
-    return "%s came up %,d times%s, but .unreachable said: %s%s"
-        .formatted(what, count, again.seed(), said, again.rerun());
+    return Plain.format(
+        "%s came up %,d times%s, but .unreachable said: %s%s",
+        what, count, again.seed(), said, again.rerun());
   }
 
   /**
@@ -108,11 +122,12 @@ final class Following {
                         ? outcome.name() + " unreachable (" + unreachable.get(outcome.name()) + ")"
                         : outcome.name()
                             + " "
-                            + "%,d".formatted(counts.getOrDefault(outcome.name(), 0)))
+                            + Plain.format("%,d", counts.getOrDefault(outcome.name(), 0)))
             .collect(Collectors.joining(" · "));
     var claim =
-        "followed %s on %,d tries (%s%s) · outcomes %s"
-            .formatted(named(model), tries, model.kind, proved, outcomes);
+        Plain.format(
+            "followed %s on %,d tries (%s%s) · outcomes %s",
+            named(model), tries, model.kind, proved, outcomes);
     return claim + HowSure.told(passed, HowSure.Unit.TRIES);
   }
 

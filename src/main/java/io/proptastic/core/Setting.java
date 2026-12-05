@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.util.Locale;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -13,6 +14,7 @@ import org.jspecify.annotations.Nullable;
  * also reads it as a system property named from it, {@code proptastic.seed}, which wins over the
  * variable; a blank one counts as unset. Each setting's text is Markdown, for the page.
  */
+@Internal
 public enum Setting {
   SEED(
       "PROPTASTIC_SEED",
@@ -63,6 +65,23 @@ public enum Setting {
       "none",
       "The most time a property may spend trying. When it runs out, the property passes, and"
           + " prints how many tries it made."),
+  CERTAINTY(
+      "PROPTASTIC_CERTAINTY",
+      Group.RUN,
+      "a chance above 0 and at most 0.05: `1e-9`, `0.001`",
+      "`1e-9`",
+      "How sure `require` must be before it calls a label's share enough or too rare: the most"
+          + " chance it may be wrong, about each label in a run. Unsure, the run draws more tries,"
+          + " doubling up to 64 times those asked; still unsure, the share is incomplete. A larger"
+          + " chance is told sooner, and wrong more often."),
+  INCOMPLETE(
+      "PROPTASTIC_INCOMPLETE",
+      Group.RUN,
+      "`report` or `fail`",
+      "`report`",
+      "What a property does with a `require` share still unsure at 64 times its tries: `report`"
+          + " passes it and prints which labels are incomplete and how sure it got; `fail` fails"
+          + " it, for CI."),
   REPLAY(
       "PROPTASTIC_REPLAY",
       Group.FILES,
@@ -99,6 +118,14 @@ public enum Setting {
           + " order, each under the bound it was found with, none left over, and no filter"
           + " rejecting it. One that doesn't stays stale. `proptastic corpus --prune` sets it,"
           + " then drops the entries still stale."),
+  FUZZ_KEEP(
+      "PROPTASTIC_FUZZ_KEEP",
+      Group.FILES,
+      "a whole number, `0` keeps none",
+      "`1000`",
+      "The most inputs a coverage-guided search keeps for a property in `.proptastic/fuzz/`. Past"
+          + " it, the least useful go first: those the last search found reached nothing new, then"
+          + " those that first reached the fewest features, the longest first."),
   MODELS(
       "PROPTASTIC_MODELS",
       Group.FILES,
@@ -151,11 +178,14 @@ public enum Setting {
   COMMANDS(
       "PROPTASTIC_COMMANDS",
       Group.OUTPUT,
-      "`proptastic`",
+      "`proptastic`, or a build plugin's command and its option prefix",
       "the build's own commands",
       "Which commands a failure's `rerun:` line is written in. The proptastic CLI sets it to"
           + " `proptastic` on every build it starts, so a failure reruns as"
-          + " `proptastic run --only='…' --seed=0x…`, which works on any build as typed. Any other"
+          + " `proptastic run --only='…' --seed=0x…`, which works on any build as typed. The"
+          + " Gradle and Maven plugins set their own command, `./gradlew proptasticRun"
+          + " -Pproptastic.` or `./mvnw proptastic:run -Dproptastic.`, so it reruns as"
+          + " `./gradlew proptasticRun -Pproptastic.only='…' -Pproptastic.seed=0x…`. Any other"
           + " value leaves the build's own command, such as `./gradlew test --tests '…'`."),
   EVENTS(
       "PROPTASTIC_EVENTS",

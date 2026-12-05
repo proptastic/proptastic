@@ -24,3 +24,18 @@ project(":proptastic-fuzz").projectDir = file("fuzz")
 // their own, as their profiles are contested (decision 94).
 include("proptastic-internet")
 project(":proptastic-internet").projectDir = file("internet")
+
+// The CLI's commands in Java, which the Gradle and Maven plugins run, so a Java project needs no
+// native CLI (decision 102).
+include("proptastic-commands")
+project(":proptastic-commands").projectDir = file("commands")
+
+// The Gradle plugin, `io.proptastic`: the commands as tasks, and the settings on every test task
+// (decision 102).
+include("proptastic-gradle-plugin")
+project(":proptastic-gradle-plugin").projectDir = file("gradle-plugin")
+
+// The Maven plugin, `io.proptastic:proptastic-maven-plugin`: the commands as goals, and the settings
+// on Surefire and Failsafe as a lifecycle extension (decision 102).
+include("proptastic-maven-plugin")
+project(":proptastic-maven-plugin").projectDir = file("maven-plugin")

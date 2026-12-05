@@ -16,6 +16,9 @@ the rule is decision 65 in [contract/v1.json](../contract/v1.json).
 
 `src/test/java/io/proptastic/races` holds the races, written with no proptastic in them, and
 `io.proptastic.agent.RacesTest` runs them with the agent rewriting that package. `io.proptastic.branches` holds code with known branches, which `CoverageTest` holds the probes to.
+`io.proptastic.board` is a package rewritten whole, interfaces, records, a sealed hierarchy and
+classes whose code makes their own subclasses, which `LoadingTest` loads in several orders, each in
+a JVM of its own: every class loads, is rewritten and runs.
 A rewriter for another JDK, as its own jar, passes the same kit: each race found the same way twice, as
 `captures/<name>.txt` says, and the correct code passing. `./gradlew :proptastic-agent:test
 -Pcaptures.write=true` writes the captures from a run; read the diff.

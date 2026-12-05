@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
@@ -9,6 +10,7 @@ import org.jspecify.annotations.Nullable;
  * what the spec allowed and what the code did. Keyed on the spec's name, as an invariant is on its
  * own, so a new version of the spec is the same bug.
  */
+@Internal
 public final class NotAllowed extends AssertionError implements Traced {
   private static final long serialVersionUID = 1L;
 
@@ -54,7 +56,8 @@ public final class NotAllowed extends AssertionError implements Traced {
 
   private static String said(String spec, Trace trace) {
     var steps = trace.taken();
-    return "step %d is not one spec %s allows: %s"
-        .formatted(steps.size(), spec, trace.said(steps.get(steps.size() - 1), Show.anywhere()));
+    return Plain.format(
+        "step %d is not one spec %s allows: %s",
+        steps.size(), spec, trace.said(steps.get(steps.size() - 1), Show.anywhere()));
   }
 }

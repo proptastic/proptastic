@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import io.proptastic.core.Spans;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.Objects;
@@ -34,14 +35,29 @@ public final class BytesDomain extends SizedDomain<byte[], BytesDomain> {
 
   @Override
   byte[] drawFrom(Source source) {
+    int depth = source.sizing();
+    int span = source.open(Spans.Label.BYTES);
+    var bytes = bytes(source);
+    source.close(span);
+    source.sized(depth, Sizes.Kind.BYTES, bytes.length);
+    return bytes;
+  }
+
+  private byte[] bytes(Source source) {
     int mark = source.mark();
     if (source.edge(EDGE)) {
       return edge(source, mark, edge(source, (int) source.even(2)));
     }
     var out = new byte[max];
     int size = 0;
-    while (size < min || (size < max && source.flag(more()))) {
+    while (true) {
+      int flag = source.mark();
+      if (!(size < min || (size < max && source.flag(more())))) {
+        break;
+      }
+      int element = source.open(Spans.Label.ELEMENT, flag);
       out[size++] = (byte) BYTE.draw(source);
+      source.close(element);
     }
     return Arrays.copyOf(out, size);
   }

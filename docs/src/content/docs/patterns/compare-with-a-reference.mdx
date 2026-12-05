@@ -99,6 +99,13 @@ values it narrows down to, not just in lists of one.
   a binary search and a scan can give different, equally right, answers. Compare what both promise:
   here, whether the value is there.
 
+## When the reference has state
+
+A reference that's a few lines beside the code, run after every call rather than once, is a
+model: [Follow a model](/getting-started/follow-a-model/) checks a batching counter against
+`i = i + 1` after each step, and [Follow a model](/guides/follow-a-model/) in the guides runs a
+model as a program of its own, in any language.
+
 ## In the literature
 
 The reference is a [test oracle](https://en.wikipedia.org/wiki/Test_oracle): something that

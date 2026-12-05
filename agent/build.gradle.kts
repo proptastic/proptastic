@@ -6,13 +6,15 @@
 // The library is what the rewritten code calls, on the test's own class path: the agent needs
 // nothing else.
 plugins {
-    java
+    `java-library`
+    id("com.vanniktech.maven.publish.base")
     checkstyle
     id("net.ltgt.errorprone")
 }
 
 group = "io.proptastic"
 version = rootProject.version
+description = "The optional Java agent: switch points for .threads(n) in code that isn't written for them."
 
 repositories {
     mavenCentral()
@@ -63,6 +65,12 @@ tasks.jar {
     }
 }
 
+// Folders of its own for each test (the root build's OwnFolders).
+sourceSets.test {
+    java.srcDir(rootProject.file("src/isolation/java"))
+    resources.srcDir(rootProject.file("src/isolation/resources"))
+}
+
 // The test kit: the races in io.proptastic.races, run on JDK 25 with the agent rewriting that
 // package. Any rewriter must pass it (agent/README.md).
 tasks.test {
@@ -76,16 +84,71 @@ tasks.test {
             .get()
             .asFile.path
     jvmArgs("-javaagent:$agentJar=io/proptastic/races/,io/proptastic/branches/;points,coverage")
-    systemProperty(
-        "proptastic.dir",
-        layout.buildDirectory
-            .dir("proptastic-test")
-            .get()
-            .asFile.path,
-    )
+    // LoadingTest's JVMs, one per order of loading, run the agent on io.proptastic.board alone
+    systemProperty("agent.jar", agentJar)
     systemProperty("proptastic.replay", "false")
     systemProperty("proptastic.corpus", "off")
     systemProperty("captures.dir", file("captures").path)
     systemProperty("captures.write", providers.gradleProperty("captures.write").getOrElse("false"))
     inputs.dir("captures").withPathSensitivity(PathSensitivity.RELATIVE)
+    // the fuzzing page's searches run in a JVM of their own, below, and its reader's properties
+    // fail on purpose, so only those searches run them
+    filter {
+        excludeTestsMatching("fuzzing.*")
+        excludeTestsMatching("codec.*")
+    }
+}
+
+// The fuzzing page's searches (docs/src/content/docs/concepts/fuzzing.mdx): codec's header reader,
+// searched at random and by the library's coverage-guided search, on JDK 25 with the agent
+// counting codec's branches alone, as proptastic fuzz's worker searches it. A JVM of its own, so
+// the branches loaded are codec's. Every count the page shows is what these searches did, in
+// docs/src/data/fuzzing.json: -Pdocs.write=true (`just docs-output`) writes it again.
+val fuzzingSearches by tasks.registering(Test::class) {
+    description = "Runs the fuzzing page's searches, and checks the page's data is what they do."
+    group = "verification"
+    testClassesDirs =
+        sourceSets.test
+            .get()
+            .output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform()
+    filter { includeTestsMatching("fuzzing.*") }
+    dependsOn(tasks.jar)
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    val agentJar =
+        tasks.jar
+            .get()
+            .archiveFile
+            .get()
+            .asFile.path
+    jvmArgs("-javaagent:$agentJar=codec/;points,coverage")
+    systemProperty("proptastic.replay", "false")
+    systemProperty("proptastic.corpus", "off")
+    val data = rootProject.file("docs/src/data")
+    systemProperty("docs.data", data.path)
+    systemProperty("docs.write", providers.gradleProperty("docs.write").getOrElse("false"))
+    inputs.file(data.resolve("fuzzing.json")).withPathSensitivity(PathSensitivity.RELATIVE)
+    // the page, whose prose gives some of the counts
+    val page = rootProject.file("docs/src/content/docs/concepts/fuzzing.mdx")
+    systemProperty("docs.dir", rootProject.file("docs/src/content/docs").path)
+    inputs.file(page).withPathSensitivity(PathSensitivity.RELATIVE)
+    // and proptastic fuzz's capture of its own search of the reader, which the page shows
+    val cli = rootProject.file("docs/src/data/cli")
+    systemProperty("docs.cli", cli.path)
+    inputs.file(cli.resolve("docs/fuzz.md")).withPathSensitivity(PathSensitivity.RELATIVE)
+    shouldRunAfter(tasks.test)
+}
+tasks.check { dependsOn(fuzzingSearches) }
+
+// Published as io.proptastic:proptastic-agent (the root build has the rest).
+mavenPublishing {
+    configure(
+        com.vanniktech.maven.publish.JavaLibrary(
+            com.vanniktech.maven.publish.JavadocJar
+                .Javadoc(),
+            com.vanniktech.maven.publish.SourcesJar
+                .Sources(),
+        ),
+    )
 }

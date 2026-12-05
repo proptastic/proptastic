@@ -68,6 +68,19 @@
       "description": "What `classify` counted: each label, and the tries it held on.",
       "additionalProperties": { "type": "integer", "minimum": 0 }
     },
+    "sizes": {
+      "type": "object",
+      "description": "The sizes the counted tries drew (decision 100): each sized draw by its name, or each kind of sized value inside one, `strings in xs`, and the 50th, 90th and 99th percentiles, by nearest rank, of every such value's size; absent when no sized value was drawn.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["p50", "p90", "p99"],
+        "properties": {
+          "p50": { "type": "integer", "minimum": 0 },
+          "p90": { "type": "integer", "minimum": 0 },
+          "p99": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
     "durationMs": {
       "type": "integer",
       "minimum": 0,
@@ -144,6 +157,7 @@
           "description": "The time budget, as said (`2s`), when it ran out before the tries did; absent otherwise."
         },
         "statistics": { "$ref": "#/$defs/statistics" },
+        "sizes": { "$ref": "#/$defs/sizes" },
         "targets": {
           "type": "object",
           "additionalProperties": { "type": "number" },
@@ -169,6 +183,36 @@
               "exclusiveMinimum": 0,
               "maximum": 1,
               "description": "The share of what's drawn this way that may fail, at 95% confidence: `1 - 0.05^(1/passed)`, unrounded."
+            }
+          }
+        },
+        "incomplete": {
+          "type": "array",
+          "description": "Each `require` label the tries couldn't tell at 64 times those asked (decision 107), in the order they were asked for; absent when every label was told, and from an edition before decision 107.",
+          "items": {
+            "type": "object",
+            "required": ["label", "held", "tries", "needs", "leans", "chance", "certainty"],
+            "properties": {
+              "label": { "type": "string" },
+              "held": { "type": "integer", "minimum": 0, "description": "The tries the label held on." },
+              "tries": { "type": "integer", "minimum": 1, "description": "The tries it was judged on." },
+              "needs": { "type": "number", "exclusiveMinimum": 0, "maximum": 100, "description": "The percent `require` asked for." },
+              "leans": {
+                "enum": ["tooRare", "enough", "neither"],
+                "description": "Which side of the line, nine tenths of what was asked, the share is on; `neither` when a call that way would be wrong more often than not."
+              },
+              "chance": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "The most chance the lean is wrong, as the certainty counts it: Chernoff and Hoeffding's bound times the run's 7 looks, at most 1."
+              },
+              "certainty": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 0.05,
+                "description": "The chance a call needed, `PROPTASTIC_CERTAINTY`."
+              }
             }
           }
         },
@@ -292,6 +336,7 @@
           "description": "Where the check failed, in the test's own source, or `null` where that isn't known."
         },
         "statistics": { "$ref": "#/$defs/statistics" },
+        "sizes": { "$ref": "#/$defs/sizes" },
         "durationMs": { "$ref": "#/$defs/durationMs" },
         "rendered": {
           "type": "string",
@@ -420,6 +465,11 @@
           "type": "array",
           "items": { "type": "string" },
           "description": "The reports the run wrote (decision 76), each file as typed from where the CLI was run; empty with `--report=none`. Absent from a CLI before decision 76."
+        },
+        "incomplete": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "The properties that passed with a `require` label their tries couldn't tell (decision 107), by the manifest's ids; absent when there are none, and from a CLI before decision 107."
         },
         "durationMs": { "$ref": "#/$defs/durationMs" },
         "exitCode": {

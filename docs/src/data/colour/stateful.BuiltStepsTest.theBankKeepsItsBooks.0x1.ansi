@@ -7,8 +7,9 @@ invariant [1m"money is conserved"[0m [1;31mbroke[0m after step 3: withdraw("
     [2m3.[0m [1mwithdraw("alice", 1)[0m[2m    ← bob = 0, alice = 1[0m
   [2mpin it:[0m
     [36m.example([0m
-        [36mBankingStep.deposit("bob", 1L),[0m
-        [36mBankingStep.transfer("bob", "alice", 1L),[0m
-        [36mBankingStep.withdraw("alice", 1L))[0m
+        [36mdeposit("bob", 1L),[0m
+        [36mtransfer("bob", "alice", 1L),[0m
+        [36mwithdraw("alice", 1L))[0m
+    [2m// import static stateful.BankingStep.*[0m
   [2mrerun:[0m
     [36mPROPTASTIC_SEED=0x1 ./gradlew test --tests 'BuiltStepsTest.theBankKeepsItsBooks'[0m

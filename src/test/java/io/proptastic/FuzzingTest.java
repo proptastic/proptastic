@@ -4,6 +4,7 @@ import static io.proptastic.Proptastic.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import io.proptastic.core.Choices;
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.TypedChoices;
 import java.time.Duration;
@@ -92,5 +93,88 @@ class FuzzingTest {
             Mutations.mutated(random, TypedChoices.of(new long[0], new long[0]), List.of(other))
                 .values())
         .isNotNull();
+  }
+
+  /**
+   * A compared number goes into an int's or a long's choice as the choice that draws it, not as the
+   * choice itself: 1000 is choice 1999 and -1000 is 2000, as their choices go 0, 1, -1, 2…
+   */
+  @Test
+  void aComparedNumberGoesIntoAnIntAsTheNumberItIs() {
+    for (long compared : new long[] {1000, -1000}) {
+      var dictionary = new Dictionary();
+      dictionary.add(new long[] {compared}, new String[0]);
+      assertThat(redrawn(dictionary, integers())).isEqualTo((int) compared);
+      assertThat(redrawn(dictionary, longs())).isEqualTo(compared);
+      assertThat(redrawn(dictionary, integers().atLeast(-5000).atMost(2000)))
+          .isEqualTo((int) compared);
+    }
+    // a byte's 0 to 255 holds -54 only in two's complement, as before
+    var bytes = new Whole(0, 255);
+    assertThat(Dictionary.fitted(-54, 255, bytes::indexOf)).isEqualTo(0xCA);
+    assertThat(Dictionary.fitted(1000, 255, bytes::indexOf)).isNull();
+  }
+
+  /** A value drawn from {@code domain}, the dictionary's number put in, then drawn again. */
+  private static <T> T redrawn(Dictionary dictionary, Domain<T> domain) {
+    var choices = Choices.random(new SplittableRandom(1));
+    new Source(choices).draw(domain);
+    var into = dictionary.into(new SplittableRandom(2), choices.drawn());
+    return new Source(Choices.replay(into)).draw(domain);
+  }
+
+  /**
+   * A byte read and compared signed, {@code bytes[0] != (byte) 0xCA}, keeps -54: it goes into a
+   * byte's choice as 0xCA, under every seed, as into each wider choice in two's complement.
+   */
+  @Test
+  void aNegativeComparedNumberGoesInInTwosComplement() {
+    var dictionary = new Dictionary();
+    dictionary.add(new long[] {-54}, new String[0]);
+    var from = TypedChoices.of(new long[] {1, 0, 0}, new long[] {1, 255, 9});
+    for (int seed = 0; seed < 50; seed++) {
+      var into = dictionary.into(new SplittableRandom(seed), from);
+      // the flag and the choice of 0 to 9 can't hold it
+      assertThat(into.values()).containsExactly(1, 0xCA, 0);
+    }
+    assertThat(Dictionary.fitted(-54, 0xFFFF)).isEqualTo(0xFFCA);
+    assertThat(Dictionary.fitted(-54, 0xFFFF_FFFFL)).isEqualTo(0xFFFF_FFCAL);
+    assertThat(Dictionary.fitted(-54, -1)).isEqualTo(-54);
+    // the least a byte holds, and one past it, which only wider choices hold
+    assertThat(Dictionary.fitted(-128, 255)).isEqualTo(0x80);
+    assertThat(Dictionary.fitted(-129, 255)).isNull();
+    assertThat(Dictionary.fitted(-129, 0xFFFF)).isEqualTo(0xFF7F);
+    assertThat(Dictionary.fitted(Long.MIN_VALUE, -1)).isEqualTo(Long.MIN_VALUE);
+    // a choice no width of a type: 0 to 999 holds no negative number
+    assertThat(Dictionary.fitted(-1, 999)).isNull();
+    assertThat(Dictionary.fitted(7, 999)).isEqualTo(7);
+    assertThat(Dictionary.fitted(1, 1)).isNull();
+  }
+
+  /**
+   * The change to anywhere draws evenly in the choice's range: each of 0 to 9 about as often, not
+   * the bound every time, and the top half of a long's choice too.
+   */
+  @Test
+  void anywhereIsAnyValueInTheRangeAsLikely() {
+    var random = new SplittableRandom(7);
+    var counts = new int[10];
+    for (int each = 0; each < 10_000; each++) {
+      counts[(int) Mutations.anywhere(random, 9)]++;
+    }
+    for (var count : counts) {
+      assertThat(count).isBetween(850, 1_150);
+    }
+    var top = 0;
+    for (int each = 0; each < 1_000; each++) {
+      long drawn = Mutations.anywhere(random, Long.MAX_VALUE);
+      assertThat(drawn).isNotNegative();
+      top += Long.compareUnsigned(Mutations.anywhere(random, -1L), Long.MIN_VALUE) >= 0 ? 1 : 0;
+      long bound = Long.MIN_VALUE + 5;
+      assertThat(Long.compareUnsigned(Mutations.anywhere(random, bound), bound))
+          .isLessThanOrEqualTo(0);
+    }
+    assertThat(top).isBetween(400, 600);
+    assertThat(Mutations.anywhere(random, 1_000)).isBetween(0L, 1_000L);
   }
 }

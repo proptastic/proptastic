@@ -1,6 +1,8 @@
 package io.proptastic;
 
 import io.proptastic.core.Choices;
+import io.proptastic.core.Plain;
+import io.proptastic.core.Spans;
 import io.proptastic.core.TypedChoices;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -46,11 +48,13 @@ final class Exhaustive {
       } catch (Source.Rejected | Choices.Overrun rejected) {
         // still a sequence the domain draws: counted toward the most
       }
-      var drawn = choices.drawn();
+      // up to 100,000 sequences are kept, and none is searched: no encodings, for the memory
+      var drawn = choices.drawn().unencoded();
       if (drawn.values().length > LONGEST) {
         return Optional.empty();
       }
-      found.add(drawn);
+      // Up to 100,000 kept: without their spans, which a replay works out again (decision 108)
+      found.add(drawn.withSpans(Spans.none()));
       var next = next(drawn);
       if (next.isEmpty()) {
         return Optional.of(List.copyOf(found));
@@ -65,8 +69,9 @@ final class Exhaustive {
    * checked, the discarded ones those a filter or an assumption rejected.
    */
   static String passed(String property, int ran, int discarded) {
-    return "%s passed every value, all %,d%s"
-        .formatted(property, ran, discarded == 0 ? "" : " · %,d discarded".formatted(discarded));
+    return Plain.format(
+        "%s passed every value, all %,d%s",
+        property, ran, discarded == 0 ? "" : Plain.format(" · %,d discarded", discarded));
   }
 
   /**
@@ -74,13 +79,9 @@ final class Exhaustive {
    * hint a random pass gives when its draws have no more values than it tried.
    */
   static String hint(String property, int tried, int values) {
-    return "%s passed %,d %s · this draws %,d %s: .exhaustively() checks them all"
-        .formatted(
-            property,
-            tried,
-            tried == 1 ? "try" : "tries",
-            values,
-            values == 1 ? "value" : "values");
+    return Plain.format(
+        "%s passed %,d %s · this draws %,d %s: .exhaustively() checks them all",
+        property, tried, tried == 1 ? "try" : "tries", values, values == 1 ? "value" : "values");
   }
 
   /** The sequence after {@code drawn}: its last choice below its bound raised by 1. */

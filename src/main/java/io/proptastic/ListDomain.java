@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import io.proptastic.core.Spans;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -27,13 +28,21 @@ public final class ListDomain<T> extends SizedDomain<List<T>, ListDomain<T>> {
 
   @Override
   List<T> drawFrom(Source d) {
+    int depth = d.sizing();
+    int list = d.open(Spans.Label.LIST);
     var out = new ArrayList<T>();
     while (out.size() < min) {
-      out.add(d.draw(element));
+      out.add(d.draw(Spans.Label.ELEMENT, element));
     }
-    while (out.size() < max && d.flag(more())) {
-      out.add(d.draw(element));
+    while (out.size() < max) {
+      int flag = d.mark();
+      if (!d.flag(more())) {
+        break;
+      }
+      out.add(d.draw(Spans.Label.ELEMENT, flag, element));
     }
+    d.close(list);
+    d.sized(depth, Sizes.Kind.LIST, out.size());
     return out;
   }
 }

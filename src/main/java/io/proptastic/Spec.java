@@ -1,7 +1,9 @@
 package io.proptastic;
 
+import io.proptastic.core.HowSure;
 import io.proptastic.core.Json;
 import io.proptastic.core.NotAllowed;
+import io.proptastic.core.Plain;
 import io.proptastic.core.Show;
 import io.proptastic.core.Step;
 import io.proptastic.core.TlaValue;
@@ -36,6 +38,10 @@ import org.jspecify.annotations.Nullable;
  * spec written without it. A state outside the constants the spec was checked with left the model:
  * counted, and the rest of that run isn't checked.
  *
+ * <p>With no graph beside the spec, as the build writes none for a spec with more states than a
+ * graph worth committing, it's followed by TLC traces: once the runs are done, each distinct step
+ * they took goes to TLC, which judges it at the constants the spec's config sets.
+ *
  * @param <S> the state the steps are taken on
  */
 public final class Spec<S> {
@@ -51,6 +57,10 @@ public final class Spec<S> {
   private final Invariants invariants;
   private final Function<S, Map<String, ?>> projection;
   private final Predicate<S> within;
+
+  /** The spec's files, when it has no graph and its steps go to TLC. */
+  private final @Nullable SpecConfig traced;
+
   private final Map<String, Map<String, Object>> states = new HashMap<>();
   private final Set<String> initial = new LinkedHashSet<>();
   private final Map<String, Set<String>> next = new HashMap<>();
@@ -62,34 +72,56 @@ public final class Spec<S> {
   private record Edge(String from, String to, String label) {}
 
   private Spec(
-      String name, Path graph, Function<S, Map<String, ?>> projection, Predicate<S> within) {
+      String name,
+      Path graph,
+      Function<S, Map<String, ?>> projection,
+      Predicate<S> within,
+      @Nullable SpecConfig traced) {
     this.name = name;
     this.version = ModelVersion.tla(name, graph);
     this.invariants = Invariants.beside(name, graph);
     this.projection = projection;
     this.within = within;
+    this.traced = traced;
   }
 
+  /**
+   * Spec {@code name} by its graph; with none there, but the spec and its config beside where it
+   * goes, by TLC traces.
+   */
   static <S> Spec<S> read(
+      String name, Path graph, Function<S, Map<String, ?>> projection, Predicate<S> within) {
+    if (!Files.exists(graph)) {
+      var files = SpecConfig.beside(name, graph);
+      if (files.found()) {
+        return new Spec<>(name, graph, projection, within, files);
+      }
+    }
+    return graphed(name, graph, projection, within);
+  }
+
+  /** Spec {@code name} by its graph, TLC's dump of every state and step. */
+  private static <S> Spec<S> graphed(
       String name, Path graph, Function<S, Map<String, ?>> projection, Predicate<S> within) {
     List<String> lines;
     try {
       lines = Files.readAllLines(graph);
     } catch (IOException e) {
       throw new UncheckedIOException(
-          "couldn't read spec %s's graph %s: run TLC with -dump dot,actionlabels"
-              .formatted(name, graph),
+          Plain.format(
+              "couldn't read spec %s's graph %s: run TLC with -dump dot,actionlabels", name, graph),
           e);
     }
-    var spec = new Spec<>(name, graph, projection, within);
+    var spec = new Spec<>(name, graph, projection, within, null);
     lines.forEach(spec::line);
     if (spec.states.values().stream().anyMatch(state -> !state.containsKey("last"))) {
       throw new IllegalArgumentException(
-          ("spec %s's graph has no `last` history variable, which says which step each edge"
+          Plain.format(
+              ("spec %s's graph has no `last` history variable, which says which step each edge"
                   + " is: dump it from the module io.proptastic.tla.Followed writes, which adds"
                   + " it, or a step the code silently drops would pass, as every spec allows a"
-                  + " step that changes nothing")
-              .formatted(name));
+                  + " step that changes nothing"),
+              name));
     }
     spec.raw.forEach(spec::edge);
     return spec;
@@ -148,7 +180,7 @@ public final class Spec<S> {
   }
 
   /** A value as both sides compare it: numbers as longs, keys as strings, records as maps. */
-  private static @Nullable Object plain(@Nullable Object value) {
+  static @Nullable Object plain(@Nullable Object value) {
     if (value instanceof Set<?> set) {
       return set.stream().map(Spec::plain).collect(Collectors.toSet());
     }
@@ -164,21 +196,41 @@ public final class Spec<S> {
     return json instanceof Map<?, ?> || json instanceof Collection<?> ? plain(json) : json;
   }
 
-  /** What one property's runs follow: the spec, and what they reached of it. */
-  Following following(Map<String, String> unreachable) {
-    for (var action : unreachable.keySet()) {
-      if (!actions.contains(action)) {
-        throw new IllegalArgumentException(
-            "spec %s has no action %s: it has %s".formatted(name, action, actions));
-      }
+  /**
+   * One property's runs following the spec: checked as they go, by its graph, or by TLC once they
+   * ran, which then judges them as they go again to fail at the first step it didn't allow.
+   */
+  interface Route<S> extends Script.After<S> {
+    /** Fails when an action never came up and isn't said to be unreachable. */
+    void floor(Runner.Again again);
+
+    /** The spec as a pass's event names it. */
+    Map<String, Object> model();
+
+    /** Each of the spec's actions as a pass's event lists its outcomes. */
+    List<Map<String, Object>> outcomes();
+
+    /** What a pass prints: what was followed, and how sure it is. */
+    String claim(int passed);
+
+    /** What judges the runs once they all ran; none when each step was checked as it was taken. */
+    default Runner.@Nullable Later later() {
+      return null;
     }
-    return new Following(Map.copyOf(unreachable));
+  }
+
+  /** What one property's runs follow: the spec, and what they reached of it. */
+  Route<S> following(Map<String, String> unreachable) {
+    if (traced != null) {
+      return new SpecTraces<>(this, traced, unreachable);
+    }
+    return new Following(new SpecActions(name, List.copyOf(actions), unreachable));
   }
 
   /** Checks each step of one property's runs against the spec, and what they reached. */
-  final class Following implements Script.After<S> {
-    private final Map<String, String> unreachable;
-    private final Map<String, Integer> taken = new LinkedHashMap<>();
+  final class Following implements Route<S> {
+    private final SpecActions spec;
+    private final Map<String, Long> taken = new LinkedHashMap<>();
     private final Set<String> reached = new LinkedHashSet<>();
     private int runs;
     private int changed;
@@ -186,8 +238,8 @@ public final class Spec<S> {
     private Set<String> at = new LinkedHashSet<>();
     private boolean out;
 
-    private Following(Map<String, String> unreachable) {
-      this.unreachable = unreachable;
+    private Following(SpecActions spec) {
+      this.spec = spec;
     }
 
     @Override
@@ -196,9 +248,7 @@ public final class Spec<S> {
       out = !within.test(state);
       at = matching(initial, state, null);
       if (!out && at.isEmpty()) {
-        throw new IllegalStateException(
-            "the state steps start from, %s, isn't one of spec %s's initial states"
-                .formatted(Show.of(projected(state)), name));
+        throw startsElsewhere(projected(state));
       }
     }
 
@@ -231,10 +281,8 @@ public final class Spec<S> {
     private NotAllowed notAllowed(
         S state, List<Step> steps, Set<String> allowed, List<@Nullable Object> last) {
       var reached = projected(state);
-      var detail =
-          "  allowed %s\n  did     %s"
-                  .formatted(said(allowed, reached.keySet()), variables(reached))
-              + differs(allowed, reached);
+      var keys = reached.keySet();
+      var detail = detail(shownAll(allowed, keys), shownAll(at, keys), reached);
       return new NotAllowed(
           name,
           named() + " (TLA+)",
@@ -242,20 +290,9 @@ public final class Spec<S> {
           new Trace(steps, Trace.stateOf(state), false));
     }
 
-    /**
-     * {@code differs reserved 15 → 30 · status[B] rejected → approved}: what the code's state has
-     * that the nearest state the spec allowed doesn't; with none allowed, {@code changed}, from the
-     * state before the step.
-     */
-    private String differs(Set<String> allowed, Map<String, ?> did) {
-      var label = allowed.isEmpty() ? "changed" : "differs";
-      return (allowed.isEmpty() ? at : allowed)
-          .stream()
-              .map(spec -> Differences.between(shown(state(spec), did.keySet()), did))
-              .filter(found -> !found.isEmpty())
-              .min(Comparator.comparingInt(List::size))
-              .map(found -> "\n  " + label + " " + String.join(" · ", found))
-              .orElse("");
+    /** The spec's states by id, each its variables in {@code keys} only. */
+    private List<Map<String, Object>> shownAll(Set<String> ids, Set<String> keys) {
+      return ids.stream().map(id -> shown(state(id), keys)).toList();
     }
 
     /**
@@ -273,7 +310,7 @@ public final class Spec<S> {
     private void moved(Set<String> did, String action) {
       at.forEach(from -> did.forEach(to -> reached.add(from + " " + to)));
       at = did;
-      taken.merge(action, 1, Integer::sum);
+      taken.merge(action, 1L, Long::sum);
       changed++;
     }
 
@@ -295,55 +332,20 @@ public final class Spec<S> {
       return !matching(at, state, null).isEmpty();
     }
 
-    /** The states the spec allowed, as the code's state is shown: its projected variables. */
-    private String said(Set<String> allowed, Set<String> keys) {
-      if (allowed.isEmpty()) {
-        return "nothing: the spec has no such step here";
-      }
-      return allowed.stream()
-          .map(spec -> variables(shown(state(spec), keys)))
-          .collect(Collectors.joining(" or "));
-    }
-
-    /**
-     * Fails when an action of the spec never came up and isn't said to be unreachable, saying how
-     * to see it again: {@code again}, the seed and the rerun line.
-     */
-    void floor(Runner.Again again) {
-      for (var action : actions) {
-        boolean came = taken.containsKey(action);
-        if (unreachable.containsKey(action) && came) {
-          var what = "spec %s's action %s".formatted(name, action);
-          throw new AssertionError(
-              io.proptastic.Following.cameUpAnyway(
-                  what,
-                  taken.getOrDefault(action, 0),
-                  unreachable.getOrDefault(action, ""),
-                  again));
-        }
-        if (!came && !unreachable.containsKey(action)) {
-          throw new AssertionError(
-              ("spec %s's action %s never came up in %,d runs%s, so following it said nothing of"
-                      + " that step: widen the steps, or say why it can't with"
-                      + " .unreachable(\"%s\", \"…\")%s")
-                  .formatted(name, action, runs, again.seed(), action, again.rerun()));
-        }
-      }
+    @Override
+    public void floor(Runner.Again again) {
+      spec.floor(taken, runs, again);
     }
 
     /** The spec as a pass's event names it: a model of the kind {@code TLA+}, which proves none. */
-    Map<String, Object> model() {
+    @Override
+    public Map<String, Object> model() {
       return io.proptastic.Following.model(name, version, "TLA+", List.of());
     }
 
-    /** Each of the spec's actions as a pass's event lists its outcomes, with the steps it took. */
-    List<Map<String, Object>> outcomes() {
-      return actions.stream()
-          .map(
-              action ->
-                  io.proptastic.Following.outcome(
-                      action, null, taken.getOrDefault(action, 0), unreachable.get(action)))
-          .toList();
+    @Override
+    public List<Map<String, Object>> outcomes() {
+      return spec.outcomes(taken);
     }
 
     /**
@@ -351,35 +353,49 @@ public final class Spec<S> {
      * reached) · actions Reserve 412 · … · left the model 0%}, a warning when over half the
      * changing steps left it, then how sure it is of runs drawn as these were.
      */
-    String claim(int passed) {
-      int steps = changed + left;
-      long share = steps == 0 ? 0 : Math.round(100.0 * left / steps);
-      var counted =
-          actions.stream()
-              .map(
-                  action ->
-                      unreachable.containsKey(action)
-                          ? action + " unreachable (" + unreachable.get(action) + ")"
-                          : action + " " + "%,d".formatted(taken.getOrDefault(action, 0)))
-              .collect(Collectors.joining(" · "));
-      var claim =
-          "followed %s on %,d runs (TLC: %,d states, %,d of %,d edges reached) · actions %s · left the model %d%%"
-                  .formatted(named(), runs, states.size(), reached.size(), edges, counted, share)
-              + HowSure.told(passed, HowSure.Unit.RUNS);
-      return share > 50
-          ? claim
-              + "\n! most steps left the model: widen the constants TLC checked, or draw steps"
-              + " within them"
-          : claim;
+    @Override
+    public String claim(int passed) {
+      long share = SpecActions.share(left, changed + left);
+      return Plain.format(
+              "followed %s on %,d runs (TLC: %,d states, %,d of %,d edges reached) · actions %s · left the model %d%%",
+              named(), runs, states.size(), reached.size(), edges, spec.counted(taken), share)
+          + HowSure.told(passed, HowSure.Unit.RUNS)
+          + SpecActions.warned(share);
     }
   }
 
+  /**
+   * {@code allowed …}, {@code did …} and, nearest the state the code reached, {@code differs …}:
+   * what the spec allowed from {@code before}, what the code did, and what differs; with nothing
+   * allowed, what {@code changed} from the state before the step.
+   */
+  static String detail(
+      List<? extends Map<String, ?>> allowed,
+      List<? extends Map<String, ?>> before,
+      Map<String, ?> did) {
+    var said =
+        allowed.isEmpty()
+            ? "nothing: the spec has no such step here"
+            : allowed.stream().map(Spec::variables).collect(Collectors.joining(" or "));
+    var label = allowed.isEmpty() ? "changed" : "differs";
+    var differs =
+        (allowed.isEmpty() ? before : allowed)
+            .stream()
+                .map(spec -> Differences.between(spec, did))
+                .filter(found -> !found.isEmpty())
+                .min(Comparator.comparingInt(List::size))
+                .map(found -> "\n  " + label + " " + String.join(" · ", found))
+                .orElse("");
+    return Plain.format("  allowed %s\n  did     %s", said, variables(did)) + differs;
+  }
+
   /** {@code spec Reserve sha256:1a2b3c4d}: the spec, and which version of it was followed. */
-  private String named() {
+  String named() {
     return "spec " + name + " " + version;
   }
 
-  private Map<String, @Nullable Object> projected(S state) {
+  /** The spec's variables the state gives, each value as both sides compare it. */
+  Map<String, @Nullable Object> projected(S state) {
     var out = new TreeMap<String, @Nullable Object>();
     projection.apply(state).forEach((key, value) -> out.put(key, plain(value)));
     return out;
@@ -410,7 +426,7 @@ public final class Spec<S> {
   }
 
   /** {@code position = 80, status = {A=approved, B=new}}: a state's variables, for people. */
-  private static String variables(Map<String, ?> state) {
+  static String variables(Map<String, ?> state) {
     return state.entrySet().stream()
         .map(variable -> variable.getKey() + " = " + plainly(variable.getValue()))
         .collect(Collectors.joining(", "));
@@ -429,13 +445,36 @@ public final class Spec<S> {
     return Show.visible(String.valueOf(value));
   }
 
+  /** What a run whose first state isn't one the spec starts from fails with. */
+  IllegalStateException startsElsewhere(Map<String, ?> projected) {
+    return new IllegalStateException(
+        Plain.format(
+            "the state steps start from, %s, isn't one of spec %s's initial states",
+            Show.of(projected), name));
+  }
+
+  /** The spec's name. */
+  String name() {
+    return name;
+  }
+
+  /** The spec's version, as a pass names it. */
+  String version() {
+    return version;
+  }
+
+  /** Whether the state is within the constants the spec was checked with. */
+  boolean within(S state) {
+    return within.test(state);
+  }
+
   /** The spec's state by its id, which the graph gave. */
   private Map<String, Object> state(String id) {
     return java.util.Objects.requireNonNull(states.get(id), id);
   }
 
   /** {@code <<"Reserve", "B">>}: the history variable the spec's step for {@code step} leaves. */
-  private static List<@Nullable Object> lastOf(Step step) {
+  static List<@Nullable Object> lastOf(Step step) {
     var last = new ArrayList<@Nullable Object>();
     last.add(action(step));
     step.arguments().forEach(argument -> last.add(plain(argument)));
@@ -443,7 +482,7 @@ public final class Spec<S> {
   }
 
   /** {@code reserve} → {@code Reserve}: the spec's action for a step. */
-  private static String action(Step step) {
+  static String action(Step step) {
     return step.name().substring(0, 1).toUpperCase(Locale.ROOT) + step.name().substring(1);
   }
 }

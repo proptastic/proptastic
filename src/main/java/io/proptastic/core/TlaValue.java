@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -12,6 +13,7 @@ import java.util.Map;
  * <<…>>} as a list, a set as a set, and a function {@code (a :> 1 @@ b :> 2)} or a record {@code [a
  * |-> 1]} as a map.
  */
+@Internal
 public final class TlaValue {
   private final String text;
   private int at;
@@ -154,6 +156,6 @@ public final class TlaValue {
 
   private IllegalArgumentException wrong(String expected) {
     return new IllegalArgumentException(
-        "not a TLA+ value: expected %s at %d of %s".formatted(expected, at, text));
+        Plain.format("not a TLA+ value: expected %s at %d of %s", expected, at, text));
   }
 }

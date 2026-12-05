@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import io.proptastic.core.Spans;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -38,22 +39,33 @@ public final class MapDomain<K, V> extends SizedDomain<Map<K, V>, MapDomain<K, V
 
   @Override
   Map<K, V> drawFrom(Source d) {
+    int depth = d.sizing();
+    int map = d.open(Spans.Label.MAP);
     var out = new LinkedHashMap<K, V>();
     for (int drawn = 0; out.size() < min; drawn++) {
       if (drawn > 10 * min + Source.FILTER_ATTEMPTS) {
         throw new Source.Rejected("maps(…)", "too few distinct keys for a map of " + min);
       }
-      entry(d, out);
+      entry(d, d.mark(), out);
     }
-    while (out.size() < max && d.flag(more())) {
-      entry(d, out);
+    while (out.size() < max) {
+      int flag = d.mark();
+      if (!d.flag(more())) {
+        break;
+      }
+      entry(d, flag, out);
     }
+    d.close(map);
+    d.sized(depth, Sizes.Kind.MAP, out.size());
     return out;
   }
 
-  private void entry(Source d, Map<K, V> out) {
+  /** An entry, its span from {@code mark}: its flag, if it has one, then its key and value. */
+  private void entry(Source d, int mark, Map<K, V> out) {
+    int entry = d.open(Spans.Label.ENTRY, mark);
     K key = d.draw(keys);
     V value = d.draw(values);
+    d.close(entry);
     out.putIfAbsent(key, value);
   }
 }

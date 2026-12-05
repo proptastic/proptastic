@@ -43,6 +43,20 @@
     "default" : "none",
     "meaning" : "The most time a property may spend trying. When it runs out, the property passes, and prints how many tries it made."
   }, {
+    "env" : "PROPTASTIC_CERTAINTY",
+    "property" : "proptastic.certainty",
+    "group" : "RUN",
+    "takes" : "a chance above 0 and at most 0.05: `1e-9`, `0.001`",
+    "default" : "`1e-9`",
+    "meaning" : "How sure `require` must be before it calls a label's share enough or too rare: the most chance it may be wrong, about each label in a run. Unsure, the run draws more tries, doubling up to 64 times those asked; still unsure, the share is incomplete. A larger chance is told sooner, and wrong more often."
+  }, {
+    "env" : "PROPTASTIC_INCOMPLETE",
+    "property" : "proptastic.incomplete",
+    "group" : "RUN",
+    "takes" : "`report` or `fail`",
+    "default" : "`report`",
+    "meaning" : "What a property does with a `require` share still unsure at 64 times its tries: `report` passes it and prints which labels are incomplete and how sure it got; `fail` fails it, for CI."
+  }, {
     "env" : "PROPTASTIC_REPLAY",
     "property" : "proptastic.replay",
     "group" : "FILES",
@@ -77,6 +91,13 @@
     "takes" : "`true` or `false`",
     "default" : "`false`",
     "meaning" : "Whether each stale corpus entry, kept under the property's domains as they were, is written again under them as they are now when its choices still decode the same: drawn in order, each under the bound it was found with, none left over, and no filter rejecting it. One that doesn't stays stale. `proptastic corpus --prune` sets it, then drops the entries still stale."
+  }, {
+    "env" : "PROPTASTIC_FUZZ_KEEP",
+    "property" : "proptastic.fuzz.keep",
+    "group" : "FILES",
+    "takes" : "a whole number, `0` keeps none",
+    "default" : "`1000`",
+    "meaning" : "The most inputs a coverage-guided search keeps for a property in `.proptastic/fuzz/`. Past it, the least useful go first: those the last search found reached nothing new, then those that first reached the fewest features, the longest first."
   }, {
     "env" : "PROPTASTIC_MODELS",
     "property" : "proptastic.models",
@@ -123,9 +144,9 @@
     "env" : "PROPTASTIC_COMMANDS",
     "property" : "proptastic.commands",
     "group" : "OUTPUT",
-    "takes" : "`proptastic`",
+    "takes" : "`proptastic`, or a build plugin's command and its option prefix",
     "default" : "the build's own commands",
-    "meaning" : "Which commands a failure's `rerun:` line is written in. The proptastic CLI sets it to `proptastic` on every build it starts, so a failure reruns as `proptastic run --only='…' --seed=0x…`, which works on any build as typed. Any other value leaves the build's own command, such as `./gradlew test --tests '…'`."
+    "meaning" : "Which commands a failure's `rerun:` line is written in. The proptastic CLI sets it to `proptastic` on every build it starts, so a failure reruns as `proptastic run --only='…' --seed=0x…`, which works on any build as typed. The Gradle and Maven plugins set their own command, `./gradlew proptasticRun -Pproptastic.` or `./mvnw proptastic:run -Dproptastic.`, so it reruns as `./gradlew proptasticRun -Pproptastic.only='…' -Pproptastic.seed=0x…`. Any other value leaves the build's own command, such as `./gradlew test --tests '…'`."
   }, {
     "env" : "PROPTASTIC_EVENTS",
     "property" : "proptastic.events",

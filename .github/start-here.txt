@@ -13,7 +13,6 @@ Try it:
 Where things are:
   src/main/java/  the library
   src/test/java/  its tests and properties
-  sample/         code checked only by properties, for mutastic to run
   sample-maven/   properties run through Maven's Surefire
   sample-frameworks/  a property in each test framework, for the docs
   contract/       the vocabulary, in a form a test checks

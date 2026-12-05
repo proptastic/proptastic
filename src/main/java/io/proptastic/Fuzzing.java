@@ -14,6 +14,7 @@ import org.jspecify.annotations.Nullable;
  * its random tries, until its time is up, it finds a counterexample, or it's stopped. Nothing else
  * arms one, so a run is as it always was.
  */
+@Internal
 public final class Fuzzing {
   private Fuzzing() {}
 
@@ -48,13 +49,22 @@ public final class Fuzzing {
       long tries, long valid, int kept, int features, int edgesReached, long edgesLoaded) {}
 
   /**
-   * How a search ended: its last progress, whether it found a counterexample, and the id the store
-   * saved it under, when it was saved.
+   * How a search ended: its last progress, whether it found a counterexample, the id the store
+   * saved it under, when it was saved, the inputs it kept, and how many features each was the first
+   * to reach, which says which to drop first past the cap (decision 99).
    */
   public record Result(
-      Progress progress, boolean found, @Nullable String counterexample, List<TypedChoices> kept) {
+      Progress progress,
+      boolean found,
+      @Nullable String counterexample,
+      List<TypedChoices> kept,
+      List<Integer> reached) {
     public Result {
       kept = List.copyOf(kept);
+      reached = List.copyOf(reached);
+      if (reached.size() != kept.size()) {
+        throw new IllegalArgumentException("a count of features for each input kept");
+      }
     }
   }
 

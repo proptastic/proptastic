@@ -1,5 +1,6 @@
 package io.proptastic.tla;
 
+import io.proptastic.core.Plain;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -25,12 +26,41 @@ public final class Followed {
   private static final Pattern CONFIG_NAME =
       Pattern.compile("\\b(?<keyword>INIT|NEXT|SPECIFICATION)\\s+(?<name>\\w+)");
 
-  private static final List<String> ADDED = List.of("last", "FollowedInit", "FollowedNext");
+  /**
+   * The names proptastic adds: to the module TLC checks, the one it dumps the graph of, and the one
+   * it judges a property's steps by when there's no graph.
+   */
+  private static final List<String> ADDED =
+      List.of(
+          "last",
+          "FollowedInit",
+          "FollowedNext",
+          "FollowedTLC",
+          "FollowedStates",
+          "traced",
+          "TracedStates",
+          "TracedLasts",
+          "TracedSteps",
+          "TracedInit",
+          "TracedNext",
+          "TracedVerdict",
+          "TracedJudged");
+
+  /**
+   * The most states a graph is dumped with: about 3 MB of {@code .dot}, as much as is worth
+   * committing. A spec past it has no graph, and a test follows it by TLC traces.
+   */
+  public static final int MOST_STATES = 10_000;
 
   private Followed() {}
 
-  /** The module to check and its config, and whether proptastic added {@code last} to them. */
-  public record Written(String name, String module, String config, boolean added) {}
+  /**
+   * The module to check and its config, whether proptastic added {@code last} to them, and the
+   * actions {@code last} names, in the order {@code Next} has them: none when the spec keeps {@code
+   * last} itself.
+   */
+  public record Written(
+      String name, String module, String config, boolean added, List<String> actions) {}
 
   /**
    * The module and config TLC checks for {@code spec}, given the config it's checked with, which
@@ -43,18 +73,45 @@ public final class Followed {
     var name = module + "Followed";
     if (declaresLast(tokens)) {
       var passing = header(name, module) + "====\n";
-      return new Written(name, passing, config, false);
+      return new Written(name, passing, config, false, List.of());
     }
     refuseClashes(tokens);
     var relation = new NextParser(source, definition(tokens, configured(config, "NEXT"))).parse();
     return new Written(
-        name, added(name, module, configured(config, "INIT"), relation), rewritten(config), true);
+        name,
+        added(name, module, configured(config, "INIT"), relation),
+        rewritten(config),
+        true,
+        relation.actions().stream().distinct().toList());
   }
 
   /**
-   * Writes {@code <Module>Followed.tla} and {@code .cfg} into a directory: {@code Followed
-   * models/tla/Reserve.tla models/tla/Reserve.cfg build/tlc}. TLC finds the spec it extends with
-   * {@code -DTLA-Library=<the spec's directory>}.
+   * The module TLC dumps {@code followed}'s graph from, {@code <Spec>Graph}: the same states and
+   * steps, and an invariant that stops TLC past {@link #MOST_STATES}, so a graph too big to commit
+   * isn't explored to the end only to be thrown away.
+   */
+  public static Written graph(Written followed) {
+    var spec = followed.name().replaceFirst("Followed$", "");
+    var name = spec + "Graph";
+    var module =
+        Plain.format(
+            ("---- MODULE %s ----\n\\* Written by proptastic: spec %s's graph, dumped only up to"
+                + " %,d states.\nEXTENDS %s\n\nFollowedTLC == INSTANCE TLC\n\nFollowedStates =="
+                + " FollowedTLC!TLCGet(\"distinct\") <= %d\n====\n"),
+            name,
+            spec,
+            MOST_STATES,
+            followed.name(),
+            MOST_STATES);
+    var config = followed.config() + "INVARIANT FollowedStates\n";
+    return new Written(name, module, config, followed.added(), followed.actions());
+  }
+
+  /**
+   * Writes {@code <Module>Followed.tla} and {@code .cfg} into a directory, and {@code
+   * <Module>Graph}, which dumps the graph: {@code Followed models/tla/Reserve.tla
+   * models/tla/Reserve.cfg build/tlc}. TLC finds the spec they extend with {@code
+   * -DTLA-Library=<the spec's directory>}.
    */
   public static void main(String[] arguments) throws IOException {
     if (arguments.length != 3) {
@@ -65,8 +122,10 @@ public final class Followed {
             Files.readString(Path.of(arguments[0]), StandardCharsets.UTF_8),
             Files.readString(Path.of(arguments[1]), StandardCharsets.UTF_8));
     var directory = Files.createDirectories(Path.of(arguments[2]));
-    Files.writeString(directory.resolve(written.name() + ".tla"), written.module());
-    Files.writeString(directory.resolve(written.name() + ".cfg"), written.config());
+    for (var module : List.of(written, graph(written))) {
+      Files.writeString(directory.resolve(module.name() + ".tla"), module.module());
+      Files.writeString(directory.resolve(module.name() + ".cfg"), module.config());
+    }
     System.out.println(written.name());
   }
 
@@ -142,8 +201,9 @@ public final class Followed {
         .ifPresent(
             token -> {
               throw new NotFollowable(
-                  "the spec uses `%s` at line %d, a name proptastic adds"
-                      .formatted(token.text(), token.line()));
+                  Plain.format(
+                      "the spec uses `%s` at line %d, a name proptastic adds",
+                      token.text(), token.line()));
             });
   }
 

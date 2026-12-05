@@ -1,15 +1,15 @@
 [1;31mno order[0m of the threads' steps, one at a time, gives what they saw
-  [2mone at a time:[0m withdraw(94) → true, withdraw(7) → false
-  [2mthread 1 saw:[0m  withdraw(7) → true
+  [2mone at a time:[0m withdraw(100) → true, withdraw(1) → false
+  [2mthread 1 saw:[0m  withdraw(1) → true
 
-[1mwithdrawalsAtOnceKeepTheBooks[0m [1;31mfailed[0m after 6 tries (seed [36m0x90[0m)
+[1mwithdrawalsAtOnceKeepTheBooks[0m [1;31mfailed[0m after 1 try (seed [36m0x90[0m)
   [2mshrunk steps:[0m
     [1mthread 1[0m                                [1mthread 2[0m
-    [2m1.[0m [1mwithdraw(7)[0m
+    [2m1.[0m [1mwithdraw(1)[0m
          [2mlocks[0m [1m"account"[0m
          [2munlocks[0m [1m"account"[0m
          paused before it takes "account"
-                                            [2m1.[0m [1mwithdraw(94)[0m
+                                            [2m1.[0m [1mwithdraw(100)[0m
                                                  [2mlocks[0m [1m"account"[0m
                                                  [2munlocks[0m [1m"account"[0m
                                                  [2mlocks[0m [1m"account"[0m
@@ -19,7 +19,7 @@
          [2munlocks[0m [1m"account"[0m
        → true
   [2mpin it:[0m
-    [36m.example(thread(step("withdraw", 7L)), thread(step("withdraw", 94L)))[0m
+    [36m.example(thread(step("withdraw", 1L)), thread(step("withdraw", 100L)))[0m
     [2m// typed pins come from @StepBuilder[0m
   [2mrerun:[0m
     [36mPROPTASTIC_SEED=0x90 ./gradlew test --tests 'SharedAccountTest.withdrawalsAtOnceKeepTheBooks'[0m

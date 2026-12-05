@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
@@ -29,6 +30,7 @@ import java.util.regex.Pattern;
  * PROPTASTIC_EVENTS=false}, as on a mutant's run, writes nothing. A write that fails never fails
  * the test.
  */
+@Internal
 public final class Manifest {
   private Manifest() {}
 
@@ -100,8 +102,9 @@ public final class Manifest {
     }
     lines.put(id, line);
     var text =
-        "{\"schema\":\"%s\",\"edition\":\"java\",\"properties\":[\n%s\n]}\n"
-            .formatted(SCHEMA, String.join(",\n", lines.values()));
+        Plain.format(
+            "{\"schema\":\"%s\",\"edition\":\"java\",\"properties\":[\n%s\n]}\n",
+            SCHEMA, String.join(",\n", lines.values()));
     var temp = Files.createTempFile(dir, "properties", ".tmp");
     Files.writeString(temp, text, StandardCharsets.UTF_8);
     Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);

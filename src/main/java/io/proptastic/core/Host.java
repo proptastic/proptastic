@@ -1,9 +1,15 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -12,13 +18,20 @@ import org.jspecify.annotations.Nullable;
  * worker's work directory is {@code build/tmp/<task>/work}), or Maven's Surefire, or its Failsafe,
  * which runs the project's jar rather than its classes. Otherwise there's no rerun line, only the
  * seed. When the CLI started the build, {@code PROPTASTIC_COMMANDS=proptastic}, the line is the
- * CLI's, whatever the host.
+ * CLI's, whatever the host; when a build plugin did, {@code PROPTASTIC_COMMANDS} is its command
+ * that runs properties, ending in its option prefix, {@code ./gradlew proptasticRun -Pproptastic.},
+ * and the line is the plugin's (decision 102).
  */
+@Internal
 public final class Host {
   private Host() {}
 
   /** The CLI, which sets {@code PROPTASTIC_COMMANDS} to its name on every build it starts. */
   public static final String CLI = "proptastic";
+
+  /** A plugin's command that runs properties, and the prefix its options take. */
+  private static final Pattern PLUGIN =
+      Pattern.compile("(?<command>\\S.* )(?<prefix>-[PD]proptastic\\.)");
 
   /** The command that runs {@code caller}'s test alone, without the seed. */
   public static Optional<String> command(Caller caller) {
@@ -27,23 +40,34 @@ public final class Host {
 
   /**
    * {@link #command(Caller)}, {@code commands} being what {@code PROPTASTIC_COMMANDS} says: the
-   * CLI's {@code proptastic run --only='<id>'} when it's {@code proptastic}, else the host's own.
+   * CLI's {@code proptastic run --only='<id>'} when it's {@code proptastic}; a plugin's {@code
+   * ./gradlew proptasticRun -Pproptastic.only='<id>'} when it's the plugin's command and its option
+   * prefix; else the host's own.
    */
   static Optional<String> command(Caller caller, @Nullable String commands) {
     if (CLI.equals(commands)) {
-      return Optional.of("%s run --only='%s'".formatted(CLI, caller.id()));
+      return Optional.of(Plain.format("%s run --only='%s'", CLI, caller.id()));
+    }
+    if (commands != null && PLUGIN.matcher(commands).matches()) {
+      return Optional.of(Plain.format("%sonly='%s'", commands, caller.id()));
     }
     return hosts(caller);
   }
 
   /**
    * The rerun line: {@code command} with {@code seed}, {@code 0x} and hex digits, as an option of
-   * the CLI's, else before the host's command in the seed's variable.
+   * the CLI's or a plugin's, else before the host's command in the seed's variable.
    */
   public static String rerun(String command, String seed) {
-    return command.startsWith(CLI + " ")
-        ? command + " --seed=" + seed
-        : Settings.SEED_ENV + "=" + seed + " " + command;
+    if (command.startsWith(CLI + " ")) {
+      return command + " --seed=" + seed;
+    }
+    for (var prefix : new String[] {"-Pproptastic.", "-Dproptastic."}) {
+      if (command.contains(" " + prefix + "only=")) {
+        return command + " " + prefix + "seed=" + seed;
+      }
+    }
+    return Settings.SEED_ENV + "=" + seed + " " + command;
   }
 
   /**
@@ -70,10 +94,10 @@ public final class Host {
     var pkg = type.getPackageName();
     var simple = pkg.isEmpty() ? type.getName() : type.getName().substring(pkg.length() + 1);
     if (System.getProperty("org.gradle.test.worker") != null) {
-      var gradle = Files.exists(Path.of("gradlew")) ? "./gradlew" : "gradle";
       var test = caller.selector().map(selector -> simple + "." + selector).orElse(simple);
       var task = task(System.getProperty("org.gradle.internal.worker.tmpdir")).orElse("test");
-      return Optional.of("%s %s --tests '%s'".formatted(gradle, task, test));
+      var gradle = gradle(Path.of("").toAbsolutePath(), task);
+      return Optional.of(Plain.format("%s --tests '%s'", gradle, test));
     }
     if (System.getProperty("surefire.real.class.path") != null
         || System.getProperty("surefire.test.class.path") != null) {
@@ -81,10 +105,81 @@ public final class Host {
       var test = caller.selector().map(selector -> simple + "#" + selector).orElse(simple);
       return Optional.of(
           failsafe(System.getProperty("surefire.test.class.path", ""))
-              ? "%s verify -Dit.test='%s'".formatted(maven, test)
-              : "%s test -Dtest='%s'".formatted(maven, test));
+              ? Plain.format("%s verify -Dit.test='%s'", maven, test)
+              : Plain.format("%s test -Dtest='%s'", maven, test));
     }
     return Optional.empty();
+  }
+
+  /**
+   * Gradle running {@code task} for the project in {@code directory}, as typed at the build's root,
+   * the nearest folder up with a settings file: the wrapper when the root has one, and the
+   * project's path before the task when it isn't the root, {@code ./gradlew :api:test}. A project
+   * the settings give a directory of its own, {@code project(":api").projectDir = file("web")}, is
+   * named by its path; any other by its folders, as Gradle names an included one.
+   */
+  static String gradle(Path directory, String task) {
+    var root = settingsRoot(directory).orElse(directory);
+    var gradle = Files.exists(root.resolve("gradlew")) ? "./gradlew" : "gradle";
+    var relative = root.relativize(directory).toString().replace(File.separatorChar, '/');
+    if (relative.isEmpty()) {
+      return gradle + " " + task;
+    }
+    var path = declaredPath(root, relative).orElse(":" + relative.replace('/', ':'));
+    return gradle + " " + path + ":" + task;
+  }
+
+  /** The settings file's names, Kotlin's first. */
+  private static final List<String> SETTINGS = List.of("settings.gradle.kts", "settings.gradle");
+
+  /** The nearest folder from {@code directory} up that holds a settings file. */
+  private static Optional<Path> settingsRoot(Path directory) {
+    for (Path folder = directory; folder != null; folder = folder.getParent()) {
+      for (var name : SETTINGS) {
+        if (Files.isRegularFile(folder.resolve(name))) {
+          return Optional.of(folder);
+        }
+      }
+    }
+    return Optional.empty();
+  }
+
+  /**
+   * {@code project(":name").projectDir = file("dir")}, or {@code new File(settingsDir, 'dir')}, in
+   * Kotlin or Groovy.
+   */
+  private static final Pattern PROJECT_DIR =
+      Pattern.compile(
+          "project\\(\\s*[\"'](?<path>:[^\"']+)[\"']\\s*\\)\\.projectDir\\s*=\\s*"
+              + "(?<make>file|new\\s+File)\\(\\s*(?:(?<base>settingsDir|rootDir)\\s*,\\s*)?"
+              + "[\"'](?<dir>[^\"']+)[\"']\\s*\\)");
+
+  /** The path the root's settings give the project in {@code relative}, if they give one. */
+  private static Optional<String> declaredPath(Path root, String relative) {
+    var folder = Path.of(relative).normalize();
+    for (var name : SETTINGS) {
+      var settings = root.resolve(name);
+      if (Files.isRegularFile(settings)) {
+        var declared = PROJECT_DIR.matcher(read(settings));
+        while (declared.find()) {
+          if (Path.of(declared.group("dir")).normalize().equals(folder)) {
+            return Optional.of(declared.group("path"));
+          }
+        }
+      }
+    }
+    return Optional.empty();
+  }
+
+  /**
+   * {@code file}'s text, or none when it can't be read: the project is then named by its folders.
+   */
+  private static String read(Path file) {
+    try {
+      return Files.readString(file, StandardCharsets.UTF_8);
+    } catch (IOException e) {
+      return "";
+    }
   }
 
   /**

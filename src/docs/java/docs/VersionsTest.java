@@ -81,7 +81,7 @@ class VersionsTest {
   private List<Path> typing() throws IOException {
     var files = new ArrayList<Path>();
     files.add(root.resolve("README.md"));
-    for (var samples : List.of("sample", "sample-maven", "sample-frameworks")) {
+    for (var samples : List.of("sample-maven", "sample-frameworks")) {
       files.addAll(files(root.resolve(samples), "build.gradle.kts"));
       files.addAll(files(root.resolve(samples), "pom.xml"));
     }

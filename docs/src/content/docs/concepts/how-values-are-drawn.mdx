@@ -264,6 +264,45 @@ average, so the size still varies and the shortest is still the simplest, what a
 to. The longest bound still cuts a draw off, so an average near it comes out a little shorter, and a
 set or map of few distinct values comes out smaller, as above.
 
+To see the sizes a run drew, look at its statistics. Under the counts of what `classify` and
+`require` labelled, they show how big each sized draw came out, a list, set, map, string or byte
+string, and the strings or lists inside it: half the values were at most the `p50` size, nine in
+ten at most `p90`, 99 in 100 at most `p99`. A failure prints them under the counts, and so does a
+pass run with `PROPTASTIC_STATISTICS=on`. Asking for half the longer baskets to hold 20 items is
+asking too much:
+
+{/* snippet: half-the-baskets */}
+```java title="RequireTest.java"
+@Test
+void halfTheLongerBasketsHoldTwenty() {
+  forAll(lists(integers().atLeast(1).atMost(99)).averageSize(20))
+      .check(
+          basket -> {
+            require(50, basket.size() >= 20, "twenty items or more");
+          });
+}
+```
+
+{/* throws: drawing.RequireTest#halfTheLongerBasketsHoldTwenty */}
+```text
+halfTheLongerBasketsHoldTwenty covered too little in 1,600 tries (seed 0x5eed)
+  too rare: "twenty items or more" in 575 of 1,600 tries (35.9%), needs 50%
+     rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'RequireTest.halfTheLongerBasketsHoldTwenty'
+  ! draw it more often: weighted(…), .edges(…), averageSize(…) or a domain of its own
+    or check one input you know every run: .example(…), in place of require
+
+  classify                tries
+  twenty items or more      575   35.9%  ███████▎
+
+  sizes       p50   p90   p99
+  basket       13    45    89
+```
+
+About a third of the baskets held 20 items or more, so the run fails as too rare, once 1,600 tries
+make that sure. The sizes say why: half the baskets held 13 items or fewer, though they hold 20 on
+average, as the few long ones, a tenth past 45, pull the average up. An average size isn't a typical size: when every basket must hold
+20, say so with `.ofSize(atLeast(20), …)`.
+
 **`.map(…)` rather than `.filter(…)`** keeps the shares you'd expect, as above, and shrinks
 exactly. A failure under a filter shrinks past the values the filter rejects, an even number
 over 100 to `102`, but one that keeps few values, one in ten say, can stop a little short:

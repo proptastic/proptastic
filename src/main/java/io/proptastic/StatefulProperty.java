@@ -1,5 +1,7 @@
 package io.proptastic;
 
+import io.proptastic.core.HowSure;
+
 /**
  * A stateful test, from {@code forAll(steps)}: {@code .tries}, {@code .seed}, {@code .id} and
  * {@code .example} as on any property, then {@code .check()}, whose check is the invariants and the
@@ -31,7 +33,8 @@ public final class StatefulProperty<S> extends PropertyChain<StatefulProperty<S>
   public void follows(Spec<S> spec) {
     var following = spec.following(unreachable());
     Property1.Check<Script.Run> run = script::play;
-    var pass = passing(run, values -> script.play((Script.Run) values[0], following));
+    var pass =
+        passing(run, values -> script.play((Script.Run) values[0], following), following.later());
     following.floor(pass.again());
     int passed =
         pass.counted(HowSure.Unit.RUNS)

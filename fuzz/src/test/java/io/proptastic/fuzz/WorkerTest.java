@@ -24,7 +24,9 @@ import org.junit.jupiter.api.Timeout;
  * module's test class path with the agent adding coverage to {@code io.proptastic.targets}, and
  * holds each answer to the protocol.
  */
-@Timeout(value = 2, unit = TimeUnit.MINUTES)
+// A test waits on a worker's answers with a blocking read, which an interrupt can't end: in a
+// thread of its own, a test past its time fails, and stopping its worker ends the read.
+@Timeout(value = 2, unit = TimeUnit.MINUTES, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 class WorkerTest {
   private static final String PROPERTIES = "io.proptastic.targets.CodesProperties";
 
@@ -83,6 +85,7 @@ class WorkerTest {
               .directory(dir.toFile())
               .redirectError(ProcessBuilder.Redirect.DISCARD)
               .start();
+      STARTED.add(process);
       return new Worker(
           process,
           new BufferedReader(
@@ -194,6 +197,19 @@ class WorkerTest {
   }
 
   @Test
+  void aFuzzSentOnTheLastSearchsEndIsTaken() throws Exception {
+    var worker = Worker.start();
+    worker.next();
+    for (int round = 0; round < 500; round++) {
+      worker.send("FUZZ", id("notAProperty"), test("notAProperty"), "0x6", "500");
+      assertThat(worker.next()).as("round %d", round).startsWith("STARTED\t");
+      assertThat(worker.outcome()).isEqualTo("NOT-A-PROPERTY\t" + test("notAProperty"));
+    }
+    worker.send("HALT");
+    assertThat(worker.process().waitFor(30, TimeUnit.SECONDS)).isTrue();
+  }
+
+  @Test
   void anInputThatHangsIsWrittenAndTheWorkerEndsWithThree() throws Exception {
     var worker = Worker.start();
     worker.next();
@@ -216,6 +232,7 @@ class WorkerTest {
             "io.proptastic.fuzz.Worker");
     var process =
         new ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+    STARTED.add(process);
     var line =
         new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))
             .readLine();

@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.lang.reflect.Method;
 import java.util.Locale;
 import java.util.Map;
@@ -22,6 +23,7 @@ import java.util.regex.Pattern;
  * Gradle and Maven aren't: they pipe a test's output to their console and write the same text into
  * their XML and HTML reports, where colour shows as {@code ?[1;31m}, so auto leaves them plain.
  */
+@Internal
 public final class Colour {
   private Colour() {}
 
@@ -78,7 +80,8 @@ public final class Colour {
       case "auto" -> Optional.empty();
       default ->
           throw new IllegalArgumentException(
-              "%s is %s: it takes auto, always or never".formatted(Setting.COLOR.where(), said));
+              Plain.format(
+                  "%s is %s: it takes auto, always or never", Setting.COLOR.where(), said));
     };
   }
 

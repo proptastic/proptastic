@@ -22,6 +22,7 @@ final class Linearizer<S> {
   private static final int BUDGET = 200_000;
 
   private final Script<S> script;
+  private final List<Script.Drawn> first;
   private final List<Schedule.Call> calls;
   private final Optional<String> shared;
   private final Set<String> seen = new HashSet<>();
@@ -36,8 +37,9 @@ final class Linearizer<S> {
   record Closest(
       List<String> fitted, Schedule.@Nullable Call call, String got, @Nullable String invariant) {}
 
-  Linearizer(Script<S> script, List<Schedule.Call> calls, Object state) {
+  Linearizer(Script<S> script, List<Script.Drawn> first, List<Schedule.Call> calls, Object state) {
     this.script = script;
+    this.first = first;
     this.calls = calls;
     this.shared = Trace.stateOf(state);
   }
@@ -85,11 +87,12 @@ final class Linearizer<S> {
    */
   private boolean fits(int i, long done, List<Schedule.Call> order) throws Throwable {
     var call = calls.get(i);
-    var state = replay(order);
+    var replayed = replay(order);
+    var state = replayed.state();
     @Nullable String got;
     @Nullable String invariant = null;
     try {
-      var outcome = Outcome.take(script, call.drawn(), state);
+      var outcome = Outcome.take(script, call.drawn(), state, replayed.pool());
       if (outcome.equals(call.outcome())) {
         invariant = broken(state);
         got = invariant == null ? null : "broke invariant " + Show.quoted(invariant);
@@ -121,7 +124,7 @@ final class Linearizer<S> {
     if (shared.isEmpty()) {
       return true;
     }
-    var ended = Trace.stateOf(replay(order));
+    var ended = Trace.stateOf(replay(order).state());
     if (ended.isEmpty() || ended.equals(shared)) {
       return true;
     }
@@ -129,17 +132,24 @@ final class Linearizer<S> {
     return false;
   }
 
-  /** A new state with {@code order}'s steps taken on it, one at a time. */
-  private S replay(List<Schedule.Call> order) throws Throwable {
-    var state = script.start();
+  /**
+   * A new state with the first steps taken on it, then {@code order}'s, one at a time, and the
+   * handles they kept.
+   */
+  private Script.Drawing<S> replay(List<Schedule.Call> order) throws Throwable {
+    var drawing = script.drawing();
+    var state = drawing.state();
+    for (var drawn : first) {
+      script.takeAlone(drawn, state, drawing.pool());
+    }
     for (var call : order) {
       if (++taken > BUDGET) {
         throw new IllegalStateException(
             "too many orders of the threads' steps to search: fewer threads or steps would do");
       }
-      Outcome.take(script, call.drawn(), state);
+      Outcome.take(script, call.drawn(), state, drawing.pool());
     }
-    return state;
+    return drawing;
   }
 
   private void note(

@@ -30,6 +30,12 @@ just docs-build  # the docs site into docs/dist, failing on a broken link
 just docs-output  # the generated pages' data again, from the code: read the diff
 ```
 
+Each test gets folders of its own for what proptastic saves and reads back, and starts from the
+settings its JVM was started with: `src/isolation`'s `OwnFolders`, which every test source set
+has. A test never reads what another, an earlier run or a run against a mutant left, and
+`LeftoversTest` plants such leftovers to hold it to that. CI runs the tests a second time in the
+same tree, `sh scripts/test-twice.sh --again`, and fails if any ends otherwise.
+
 The docs site is Astro Starlight, in `docs/` (`just setup` installs its packages). Its pages show
 code from `src/docs/java`, which `just check` compiles and runs; `DocsTest` fails when a page's
 code block or failure output drifts from that code. The Settings page is generated from the
@@ -42,7 +48,8 @@ Models go where proptastic looks for them: TLA+ specs in `models/tla`, a Lake pr
 `models/lean` (VOCABULARY.md's "Where models go"). The guides show them, and `check` runs both,
 each only when its sources change. TLC is fetched by the build, pinned by checksum. A spec with a
 config of its own name, `Reserve.tla` and `Reserve.cfg`, is one a stateful test follows: `tlc`
-dumps its graph, and `check` fails until `models/tla/Reserve.dot` is that graph. `tlcDesigns`
+dumps its graph, and `check` fails until `models/tla/Reserve.dot` is that graph. A spec with more
+than 10,000 states, `BigCounter.tla`, gets none, and its tests follow it by TLC traces. `tlcDesigns`
 checks each design's config, and `check` fails until `models/tla/designs/*.txt` is what TLC found
 (copy `build/tlc-designs/*.txt` over it and read the diff). Lean needs
 [elan](https://lean-lang.org/install), so `lake` is on the PATH: it installs the Lean
@@ -53,10 +60,9 @@ The library is built for JDK 17, the oldest a project using it can have, and its
 It's compiled on 25 with `--release 17`, because Error Prone needs 21 or later; Gradle runs on 25
 too (`gradle/gradle-daemon-jvm.properties`). Gradle downloads both JDKs.
 
-`sample/` is a build of its own: code checked only by proptastic properties, for mutastic to run.
-Build the library first (`./gradlew jar`), then `./gradlew -p sample test`. `sample-maven/` runs properties
-through Maven's Surefire on the JUnit Platform: `just maven` builds the jar, installs it in the
-local Maven repository, runs the sample's properties, then the one test a rerun line names.
+`sample-maven/` runs properties through Maven's Surefire on the JUnit Platform: `just maven` builds
+the jar, installs it in the local Maven repository, runs the sample's properties, then the one test
+a rerun line names.
 `sample-frameworks/` is a build per test framework (JUnit 5, JUnit 4, TestNG, Kotest, Spock, Kotlin
 and a plain `main`), each with a Gradle and a Maven build. `just frameworks` runs each under both and
 writes what it printed to `gradle.txt` and `maven.txt` beside it, which the docs page "With your test
@@ -129,6 +135,12 @@ applied by google-java-format through Spotless: that is the spec, not taste.
 - **A seed draws the same inputs.** The random stream is keyed on the test's signature, never its
   class, so mutastic's renamed copies of a test draw what the original drew. A change to what a
   seed draws changes what every printed rerun line reproduces: its changelog entry says so.
+- **What isn't the API is `@Internal`.** A public type or member that only proptastic's own code
+  calls (rewritten code, fuzz's worker, generated step builders, the commands) is marked
+  `io.proptastic.Internal`: it may change in any release, and the API reference leaves it out.
+  Everything else public in `io.proptastic`, `bounds` and `serials`, and the five types of `core` a
+  test holds, is kept from one release to the next. `InternalTest` holds the reference, `core` and
+  the mark to one line, and the agent's `InternalCallsTest` holds what rewritten code calls to it.
 - **Escape what can't be seen.** Values, pin lines and events escape control, format and bidi
   characters, so a drawn string can't hide or reorder what a person or an agent reads.
 - **The changelog is files until a release.** An entry is `changes/<section>/<slug>.md`, the entry

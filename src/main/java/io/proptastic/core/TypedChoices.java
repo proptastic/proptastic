@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.util.Arrays;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -14,6 +15,7 @@ import org.jspecify.annotations.Nullable;
  * <p>A bound of -1 (every unsigned long) is also what a choice written without one reads as, and
  * what {@link #untyped} gives: any value fits it.
  */
+@Internal
 public final class TypedChoices {
   private static final TypedChoices EMPTY = new TypedChoices(new long[0], new long[0]);
 
@@ -26,16 +28,61 @@ public final class TypedChoices {
   /** The same values, each a plain path drew that is an edge drawn as that edge; null if none. */
   private final @Nullable TypedChoices asEdges;
 
-  private TypedChoices(long[] values, long[] bounds) {
-    this(values, bounds, null, null);
+  /** How each choice's domain turns a value into it, null where none said; null if none did. */
+  private final @Nullable Encoding @Nullable [] encodings;
+
+  /** Where each draw that read these choices starts and ends (decision 108); none if unknown. */
+  private final Spans spans;
+
+  /**
+   * How a domain turns one of its values into the choice that draws it, so fuzz can put a value the
+   * code compared with into a choice as that value: an int's 1000 is choice 1999, as its choices go
+   * 0, 1, -1, 2…
+   */
+  @FunctionalInterface
+  public interface Encoding {
+    /** The choice that draws {@code value}, or null where none does. */
+    @Nullable Long choiceOf(long value);
   }
 
-  private TypedChoices(
-      long[] values, long[] bounds, @Nullable TypedChoices plain, @Nullable TypedChoices asEdges) {
+  private TypedChoices(long[] values, long[] bounds) {
     this.values = values;
     this.bounds = bounds;
+    this.plain = null;
+    this.asEdges = null;
+    this.encodings = null;
+    this.spans = Spans.none();
+  }
+
+  /** {@code base}'s choices, with these other forms of them. */
+  private TypedChoices(
+      TypedChoices base, @Nullable TypedChoices plain, @Nullable TypedChoices asEdges) {
+    this.values = base.values;
+    this.bounds = base.bounds;
     this.plain = plain;
     this.asEdges = asEdges;
+    this.encodings = base.encodings;
+    this.spans = base.spans;
+  }
+
+  /** {@code base}'s choices and forms, with these encodings. */
+  private TypedChoices(TypedChoices base, @Nullable Encoding @Nullable [] encodings) {
+    this.values = base.values;
+    this.bounds = base.bounds;
+    this.plain = base.plain;
+    this.asEdges = base.asEdges;
+    this.encodings = encodings;
+    this.spans = base.spans;
+  }
+
+  /** {@code base}'s choices, forms and encodings, with these spans. */
+  private TypedChoices(TypedChoices base, Spans spans) {
+    this.values = base.values;
+    this.bounds = base.bounds;
+    this.plain = base.plain;
+    this.asEdges = base.asEdges;
+    this.encodings = base.encodings;
+    this.spans = spans;
   }
 
   /** Each value with the bound at the same place; the arrays are copied. */
@@ -86,7 +133,78 @@ public final class TypedChoices {
    * there are none. Not part of what the files keep, nor of {@link #equals}.
    */
   public TypedChoices withForms(@Nullable TypedChoices plain, @Nullable TypedChoices asEdges) {
-    return new TypedChoices(values, bounds, plain, asEdges);
+    return new TypedChoices(this, plain, asEdges);
+  }
+
+  /**
+   * These choices, knowing {@code spans}, where each draw that read them starts and ends (decision
+   * 108). Not part of what the files keep, nor of {@link #equals}: a replay works them out again.
+   */
+  public TypedChoices withSpans(Spans spans) {
+    return new TypedChoices(this, spans);
+  }
+
+  /** Where each draw that read these choices starts and ends; none where that isn't known. */
+  public Spans spans() {
+    return spans;
+  }
+
+  /**
+   * These choices, knowing how each one's domain turns a value into it, null where it didn't say:
+   * for fuzz's dictionary. Not part of what the files keep, nor of {@link #equals}.
+   */
+  public TypedChoices withEncodings(@Nullable Encoding[] encodings) {
+    if (encodings.length != values.length) {
+      throw new IllegalArgumentException(
+          values.length + " values but " + encodings.length + " encodings");
+    }
+    return new TypedChoices(this, encodings.clone());
+  }
+
+  /** These choices and their forms, without encodings: for what keeps many and searches none. */
+  public TypedChoices unencoded() {
+    return encodings == null ? this : new TypedChoices(this, (Encoding[]) null);
+  }
+
+  /** How the choice at {@code index}'s domain turns a value into it; null where it didn't say. */
+  public @Nullable Encoding encoding(int index) {
+    return encodings == null ? null : encodings[index];
+  }
+
+  /** The choices from {@code from} up to {@code to}, each with its bound and encoding. */
+  public TypedChoices slice(int from, int to) {
+    var slice =
+        new TypedChoices(
+            Arrays.copyOfRange(values, from, to), Arrays.copyOfRange(bounds, from, to));
+    return encodings == null
+        ? slice
+        : new TypedChoices(slice, Arrays.copyOfRange(encodings, from, to));
+  }
+
+  /** These choices with the one at {@code index} changed to {@code value}, its bound as it was. */
+  public TypedChoices with(int index, long value) {
+    var changed = values.clone();
+    changed[index] = value;
+    var out = new TypedChoices(changed, bounds);
+    return encodings == null ? out : new TypedChoices(out, encodings);
+  }
+
+  /** {@code parts}' choices one after another, each with its bound and encoding. */
+  public static TypedChoices joined(TypedChoices... parts) {
+    int size = Arrays.stream(parts).mapToInt(TypedChoices::size).sum();
+    var values = new long[size];
+    var bounds = new long[size];
+    var encodings = new @Nullable Encoding[size];
+    int at = 0;
+    for (var part : parts) {
+      System.arraycopy(part.values, 0, values, at, part.size());
+      System.arraycopy(part.bounds, 0, bounds, at, part.size());
+      if (part.encodings != null) {
+        System.arraycopy(part.encodings, 0, encodings, at, part.size());
+      }
+      at += part.size();
+    }
+    return new TypedChoices(new TypedChoices(values, bounds), encodings);
   }
 
   /**

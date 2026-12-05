@@ -1,5 +1,7 @@
 package io.proptastic;
 
+import io.proptastic.core.Pins;
+import io.proptastic.core.Plain;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -36,21 +38,24 @@ public class Steps<S> {
   private final List<Kind<S>> kinds = new ArrayList<>();
   private final List<Invariant<S>> invariants = new ArrayList<>();
   private final boolean records;
-  private final String pins;
+  private final Pins pins;
 
   Steps(Supplier<? extends S> start, boolean records) {
-    this(start, records, "");
+    this(start, records, Pins.BY_NAME);
   }
 
   /**
-   * For the class a {@code @StepBuilder} generates: steps on a state from {@code start}, pinned by
-   * the static methods of {@code pins}, the generated class of one step, {@code BankingStep}.
+   * For the class a {@code @StepBuilder} generates: steps on a state from {@code start}, the steps
+   * it generated pinned by the static methods of its class of one step, {@code BankingStep}, and
+   * the handles it names by that class's references, as {@code pins} says. Generated code's alone:
+   * it changes with the step builder, which writes it again on every compile.
    */
-  protected Steps(Supplier<? extends S> start, String pins) {
+  @Internal
+  protected Steps(Supplier<? extends S> start, Pins pins) {
     this(start, false, pins);
   }
 
-  private Steps(Supplier<? extends S> start, boolean records, String pins) {
+  private Steps(Supplier<? extends S> start, boolean records, Pins pins) {
     this.start = start;
     this.records = records;
     this.pins = pins;
@@ -61,15 +66,19 @@ public class Steps<S> {
     return add(name, List.of(), (state, arguments) -> body.take(state));
   }
 
-  /** A step with one argument, drawn from {@code a}. */
+  /**
+   * A step with one argument, drawn from {@code a}: a domain, or the {@link Handles} earlier steps
+   * kept.
+   */
   @SuppressWarnings("unchecked")
-  public <A> Steps<S> step(String name, Domain<A> a, Step1<S, A> body) {
+  public <A> Steps<S> step(String name, Argument<? super S, A> a, Step1<S, A> body) {
     return add(name, List.of(a), (state, arguments) -> body.take(state, (A) arguments[0]));
   }
 
   /** A step with two arguments. */
   @SuppressWarnings("unchecked")
-  public <A, B> Steps<S> step(String name, Domain<A> a, Domain<B> b, Step2<S, A, B> body) {
+  public <A, B> Steps<S> step(
+      String name, Argument<? super S, A> a, Argument<? super S, B> b, Step2<S, A, B> body) {
     return add(
         name,
         List.of(a, b),
@@ -79,7 +88,11 @@ public class Steps<S> {
   /** A step with three arguments. */
   @SuppressWarnings("unchecked")
   public <A, B, C> Steps<S> step(
-      String name, Domain<A> a, Domain<B> b, Domain<C> c, Step3<S, A, B, C> body) {
+      String name,
+      Argument<? super S, A> a,
+      Argument<? super S, B> b,
+      Argument<? super S, C> c,
+      Step3<S, A, B, C> body) {
     return add(
         name,
         List.of(a, b, c),
@@ -90,7 +103,12 @@ public class Steps<S> {
   /** A step with four arguments. */
   @SuppressWarnings("unchecked")
   public <A, B, C, D> Steps<S> step(
-      String name, Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Step4<S, A, B, C, D> body) {
+      String name,
+      Argument<? super S, A> a,
+      Argument<? super S, B> b,
+      Argument<? super S, C> c,
+      Argument<? super S, D> d,
+      Step4<S, A, B, C, D> body) {
     return add(
         name,
         List.of(a, b, c, d),
@@ -103,11 +121,11 @@ public class Steps<S> {
   @SuppressWarnings("unchecked")
   public <A, B, C, D, E> Steps<S> step(
       String name,
-      Domain<A> a,
-      Domain<B> b,
-      Domain<C> c,
-      Domain<D> d,
-      Domain<E> e,
+      Argument<? super S, A> a,
+      Argument<? super S, B> b,
+      Argument<? super S, C> c,
+      Argument<? super S, D> d,
+      Argument<? super S, E> e,
       Step5<S, A, B, C, D, E> body) {
     return add(
         name,
@@ -126,12 +144,12 @@ public class Steps<S> {
   @SuppressWarnings("unchecked")
   public <A, B, C, D, E, F> Steps<S> step(
       String name,
-      Domain<A> a,
-      Domain<B> b,
-      Domain<C> c,
-      Domain<D> d,
-      Domain<E> e,
-      Domain<F> f,
+      Argument<? super S, A> a,
+      Argument<? super S, B> b,
+      Argument<? super S, C> c,
+      Argument<? super S, D> d,
+      Argument<? super S, E> e,
+      Argument<? super S, F> f,
       Step6<S, A, B, C, D, E, F> body) {
     return add(
         name,
@@ -172,10 +190,11 @@ public class Steps<S> {
     return this;
   }
 
-  private Steps<S> add(String name, List<Domain<?>> domains, Body<S> body) {
+  private Steps<S> add(String name, List<Argument<?, ?>> domains, Body<S> body) {
     if (kinds.stream().anyMatch(kind -> kind.name().equals(name))) {
       throw new IllegalArgumentException(
-          "there's a step called \"%s\" already: a pin names a step by its name".formatted(name));
+          Plain.format(
+              "there's a step called \"%s\" already: a pin names a step by its name", name));
     }
     kinds.add(new Kind<>(name, List.copyOf(domains), body, null));
     return this;
@@ -197,7 +216,7 @@ public class Steps<S> {
 
   /** A step as {@code .step} gave it: its name, its domains, its body and its precondition. */
   record Kind<S>(
-      String name, List<Domain<?>> domains, Body<S> body, @Nullable Precondition<S> when) {}
+      String name, List<Argument<?, ?>> domains, Body<S> body, @Nullable Precondition<S> when) {}
 
   /** A named invariant. */
   record Invariant<S>(String name, Holds<S> holds) {}

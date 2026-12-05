@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.lang.StackWalker.StackFrame;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.InvocationTargetException;
@@ -26,6 +27,7 @@ import java.util.stream.Collectors;
  *     same seed must draw the same inputs there.
  * @param selector what a rerun line names in the class to run this test alone; none runs the class
  */
+@Internal
 public record Caller(Class<?> type, String name, String signature, Optional<String> selector) {
   private static final Set<String> TESTS =
       Set.of(

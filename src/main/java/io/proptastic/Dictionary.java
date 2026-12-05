@@ -7,13 +7,16 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.SplittableRandom;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The values a search's inputs were compared with (decision 71): the numbers and strings the
  * rewritten code's comparisons kept, each counted, at most {@value #MOST} of each. A change from it
- * puts one into an input, where it fits: a number into a choice whose bound holds it, a string's
- * characters where a string's characters start.
+ * puts one into an input, where it fits: a number into an int's or a long's choice as the choice
+ * that draws it, else into a choice whose bound holds it, a negative one in two's complement into a
+ * choice a byte, short, int or long wide; a string's characters where a string's characters start.
  */
 final class Dictionary {
   /** The values kept at most; past it, the least compared go. */
@@ -21,6 +24,9 @@ final class Dictionary {
 
   /** How many of the most compared values a change picks among. */
   static final int TOP = 16;
+
+  /** The widths a negative compared number is put into a choice at, in two's complement. */
+  private static final int[] WIDTHS = {Byte.SIZE, Short.SIZE, Integer.SIZE, Long.SIZE};
 
   private final Map<Long, Integer> numbers = new HashMap<>();
   private final Map<String, Integer> texts = new HashMap<>();
@@ -67,15 +73,57 @@ final class Dictionary {
     long number = pick(random, numbers);
     var fits = new ArrayList<Integer>();
     for (int at = 0; at < values.length; at++) {
-      if (number >= 0 && Long.compareUnsigned(number, bounds[at]) <= 0 && bounds[at] != 1) {
+      if (fitted(number, bounds[at], from.encoding(at)) != null) {
         fits.add(at);
       }
     }
     if (fits.isEmpty()) {
       return from;
     }
-    values[fits.get(random.nextInt(fits.size()))] = number;
+    int at = fits.get(random.nextInt(fits.size()));
+    values[at] = Objects.requireNonNull(fitted(number, bounds[at], from.encoding(at)));
     return TypedChoices.of(values, bounds);
+  }
+
+  /**
+   * {@code number} as a choice of {@code bound} whose domain turns a value into its choice by
+   * {@code encoding}: the choice that draws it, as an int's 1000 is choice 1999, else, negative,
+   * the choice that draws it in two's complement, as {@link #fitted(long, long)} has it. Where the
+   * domain didn't say, as {@link #fitted(long, long)} has it.
+   */
+  static @Nullable Long fitted(long number, long bound, TypedChoices.@Nullable Encoding encoding) {
+    if (encoding == null) {
+      return fitted(number, bound);
+    }
+    var choice = encoding.choiceOf(number);
+    if (choice != null || number >= 0) {
+      return choice;
+    }
+    var unsigned = fitted(number, bound);
+    return unsigned == null ? null : encoding.choiceOf(unsigned);
+  }
+
+  /**
+   * {@code number} as a choice of {@code bound}: as it is where the bound holds it, or, negative,
+   * in two's complement where the choice is as wide as a {@code byte}, {@code short}, {@code int}
+   * or {@code long} and holds it so, as Java compares a byte it reads signed: {@code (byte) 0xCA}
+   * is -54, which a byte's choice holds as 0xCA. Null where it can't be, and for a flag's choice.
+   */
+  static @Nullable Long fitted(long number, long bound) {
+    if (bound == 1) {
+      return null;
+    }
+    if (number >= 0) {
+      return Long.compareUnsigned(number, bound) <= 0 ? number : null;
+    }
+    for (int width : WIDTHS) {
+      long all = width == Long.SIZE ? -1L : (1L << width) - 1;
+      // the least a width holds in two's complement, Long.MIN_VALUE for a long's
+      if (bound == all && number >= -(1L << (width - 1))) {
+        return number & all;
+      }
+    }
+    return null;
   }
 
   /**
