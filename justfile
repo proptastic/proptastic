@@ -11,11 +11,13 @@ set positional-arguments
 # the wrapper is named with ./ there too.
 gradle := if os_family() == "windows" { "./gradlew.bat" } else { "./gradlew" }
 
-# Turns on the commit message hook and installs the docs site's packages
+# Turns on the commit message hook and installs the docs site's packages, and the Chromium its
+# build prints the cheatsheet's PDF with
 [group('setup')]
 setup:
     git config core.hooksPath .githooks
     npm ci --prefix docs
+    cd docs && npx playwright install --only-shell chromium
 
 # Says what this repository is, how to try it and where things are
 [group('setup')]

@@ -1,0 +1,32 @@
+---
+// The cheatsheet as a PDF, in A4 and in US Letter. The build prints both from the page itself
+// (src/lib/cheatsheet-pdf.mjs), so the PDF is always the page as it's served.
+import { LinkButton } from '@astrojs/starlight/components';
+---
+
+<div class="cheatsheet-downloads" data-cheatsheet>
+  <LinkButton href="/cheatsheet/proptastic-cheatsheet-a4.pdf" icon="download" iconPlacement="start">
+    Download PDF
+  </LinkButton>
+  <LinkButton
+    href="/cheatsheet/proptastic-cheatsheet-letter.pdf"
+    icon="download"
+    iconPlacement="start"
+    variant="secondary"
+  >
+    US Letter
+  </LinkButton>
+</div>
+
+<style>
+  .cheatsheet-downloads {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  @media print {
+    .cheatsheet-downloads {
+      display: none;
+    }
+  }
+</style>

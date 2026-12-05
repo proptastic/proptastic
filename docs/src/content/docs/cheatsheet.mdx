@@ -1,0 +1,329 @@
+---
+title: Cheatsheet
+description: proptastic on one page, to keep open or to print and pin up. A property, the domains, pins, seeds, a failure, steps and threads, the command line, coding agents and the settings.
+---
+
+import CheatsheetDownloads from '../../components/CheatsheetDownloads.astro';
+import CheatsheetSettings from '../../components/CheatsheetSettings.astro';
+import '../../styles/cheatsheet-print.css';
+
+What you reach for most while writing properties, on one page to keep open beside your editor, or
+to print and pin up. Each part links to its full page.
+
+<CheatsheetDownloads />
+
+## A property
+
+{/* snippet: cheatsheet-imports, cheatsheet-property */}
+```java title="SortTest.java"
+import static io.proptastic.Proptastic.*;
+import static io.proptastic.bounds.Bounds.*;
+
+@Test
+void sortKeepsSize() {
+  forAll(lists(integers())) // which inputs
+      .check(xs -> assertThat(sort(xs)).hasSameSizeAs(xs));
+}
+```
+
+`forAll(…)` says which inputs, `.check(…)` what must hold for every one. It's a plain `@Test`:
+assert as your tests already do. [Properties](/concepts/properties/)
+
+{/* snippet: cheatsheet-chain */}
+```java
+forAll(lists(integers()))
+    .example(List.of(0, 0)) // runs first, every run
+    .tries(1_000) // random tries after the examples
+    .seed(0x5eed) // the same tries every run
+    .check(xs -> assertThat(sort(xs)).hasSameSizeAs(xs));
+```
+
+{/* snippet: cheatsheet-two-draws */}
+```java
+forAll(integers(), integers()) // two draws, or more
+    .example(0, 1) // a value for each
+    .check((one, two) -> assertEquals(one + two, two + one));
+```
+
+`.exhaustively()` checks every value instead of random ones, when there are few enough.
+`.id("…")` keeps a property's [corpus](/concepts/corpus/) through a rename.
+
+## Domains
+
+{/* snippet: cheatsheet-domains */}
+```java
+var counts = longs().atLeast(1).atMost(1_000);
+var prices = doubles().finite().atLeast(0);
+var codes = strings().ofLength(3).from(UPPERCASE);
+var sides = elements("buy", "sell");
+var baskets = lists(counts).ofSize(atLeast(1));
+var tags = sets(codes);
+var stock = maps(codes, counts);
+var notes = optionals(strings());
+var nonZero = integers().excluding(0);
+var evens = integers().map(half -> half * 2);
+var small = integers().filter(number -> number < 100);
+var mixed = oneOf(weighted(3, evens), nonZero);
+var trades = domain(codes, counts, Trade::new);
+var typed = any(Trade.class).with(Trade::quantity, counts);
+var lengths = integers().atLeast(0).atMost(5);
+var sized = lengths.flatMap(size -> lists(sides).ofSize(size));
+```
+
+- **Bounds come first**: `.atLeast`, `.atMost`, `.ofSize`, `.ofLength`; then `.excluding(…)`, or
+  `.edges(…)` for values of your own to try more often.
+- **Combine** into your own types with `domain(…, Trade::new)`, or field by field with
+  `domain(source -> …)` and `source.draw(…)`. `any(Trade.class)` draws by type, a record by its components, and `.with(…)`
+  gives one component a domain of its own.
+- **`.filter`** throws away what it rejects: prefer a bound. `.flatMap` only when one value decides
+  another's domain.
+- Dates, decimals, identifiers and the rest: [Domains](/reference/domains/).
+
+## Inside the check
+
+{/* snippet: cheatsheet-inside */}
+```java
+forAll(integers(), integers())
+    .check(
+        (num, den) -> {
+          assume(den != 0); // not a try: draw again
+          classify(num == 0, "zero"); // counted
+          require(10, num < 0, "negative"); // or fail
+          assertThat(num / den * den + num % den).isEqualTo(num);
+        });
+```
+
+`assume` skips an input, `classify` counts how often a case came up, `require` fails the run when
+a case is too rare, and `target(score)` steers the tries toward a higher score.
+[Classify and require](/concepts/classify-and-require/),
+[Targeted tries](/concepts/targeted-tries/)
+
+## A failure
+
+{/* snippet: cheatsheet-failing */}
+```java
+@Test
+void bySetKeepsSize() {
+  forAll(lists(integers())) // sorts through a set
+      .check(xs -> assertThat(bySet(xs)).hasSize(xs.size()));
+}
+```
+
+{/* output: cheatsheet.CheatsheetTest#bySetKeepsSize */}
+```text
+Expected size: 2 but was: 1 in:
+[0]
+
+bySetKeepsSize failed after 2 tries (seed 0x5eed)
+  shrunk counterexample: xs = [0, 0]
+                 pin it: .example(List.of(0, 0))
+                  rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'CheatsheetTest.bySetKeepsSize'
+```
+
+- **Your assertion's message** first, then **the header**: the test, the tries, the seed.
+- **`shrunk counterexample`**: the smallest input that still fails. `fails for any` names the
+  values that played no part.
+- **`pin it`**: paste it after `forAll(…)`, and that input runs first, every time.
+- **`rerun`**: this one test again, from the same seed.
+
+[Reading a failure](/concepts/reading-a-failure/), [Failure output](/reference/failure-output/)
+
+## Pins, seeds and replay
+
+- **Pin** an input with the failure's `pin it` line, or `proptastic example ID`, which pastes it
+  and checks it. A value with no source form pins its seed: `.writtenAs(…)` on its domain says how
+  to write it.
+- **A seed** draws the same inputs on any machine. `.seed(0x…)` on the property wins over
+  `PROPTASTIC_SEED` for the run. Seeds are hex, as a failure prints them.
+- **A failure is saved** and tried first next run, until it passes: no seed to copy.
+  `PROPTASTIC_REPLAY=false` turns that off.
+- **The order** a run checks: the examples, the saved counterexample, the corpus, then random
+  tries.
+
+[Seeds and replay](/concepts/seeds-and-replay/), [Keeping an example](/guides/keeping-an-example/)
+
+## Steps
+
+{/* snippet: cheatsheet-steps */}
+```java
+static Steps<Bank> byHand() {
+  Handles<Long> accounts = handles("account");
+  return steps(Bank::new)
+      .step("open", bank -> accounts.keep(bank.open()))
+      .step("deposit", accounts, amounts(), Bank::deposit)
+      .step("withdraw", accounts, amounts(), Bank::withdraw)
+      .invariant("never below zero", Bank::noneBelowZero);
+}
+```
+
+A step is a name, a domain for each argument, and what it does
+([Stateful testing](/guides/stateful-testing/)). `.when(…)` after a step is its
+precondition; `.invariant(…)` holds after every step. A handle draws a value an earlier step kept.
+The same steps, typed, from an interface:
+
+{/* snippet: cheatsheet-step-builder */}
+```java
+@StepBuilder
+interface Banking {
+  @Handle("account")
+  long open();
+
+  void deposit(@Handle("account") long account, long amount);
+
+  void withdraw(@Handle("account") long account, long amount);
+}
+```
+
+{/* snippet: cheatsheet-built-steps, cheatsheet-built-check */}
+```java
+static Steps<Bank> built() {
+  return BankingSteps.steps(Bank::new)
+      .open()
+      .deposit(amounts())
+      .withdraw(amounts())
+      .invariant("never below zero", Bank::noneBelowZero);
+}
+
+@Test
+void theBankKeepsItsBooks() {
+  forAll(built()).check();
+}
+```
+
+{/* output: cheatsheet.StepsTest#theBankKeepsItsBooks */}
+```text
+invariant "never below zero" broke after step 2: withdraw(account1, 1)
+
+theBankKeepsItsBooks failed after 1 try (seed 0x5eed)
+  shrunk steps:
+    1. var account1 = open()
+    2. withdraw(account1, 1)    ← account 1 holds -1
+  pin it:
+    .example(open(), withdraw(account(1), 1L))
+    // import static cheatsheet.BankingStep.*
+  rerun:
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'StepsTest.theBankKeepsItsBooks'
+```
+
+The shrunk steps, the state after the last, and a pin that replays them, a handle pinned as
+`account(1)`:
+
+{/* snippet: cheatsheet-built-pinned */}
+```java
+forAll(built())
+    .example(open(), withdraw(account(1), 1L)) // pasted
+    .check();
+```
+
+## Threads
+
+{/* snippet: cheatsheet-threads, cheatsheet-threads-check */}
+```java
+static Steps<Counter> aCounter() {
+  return steps(() -> new Counter(lock("counter")))
+      .step("next", counter -> record(counter.next()));
+}
+
+@Test
+void eachNextIsNew() {
+  forAll(aCounter()).threads(2).check();
+}
+```
+
+`.threads(2)` runs the same steps on two threads, on every schedule with a few preemptions.
+`record(…)` is what a step saw; the threads' answers must fit some order of their steps, one at a
+time. `lock(…)` is a lock proptastic switches threads at, and names in a deadlock.
+
+<div class="cheatsheet-wide">
+
+{/* output: cheatsheet.StepsTest#eachNextIsNew */}
+```text
+no order of the threads' steps, one at a time, gives what they saw
+  they saw:       thread 1: next() → 1
+                  thread 2: next() → 1
+  one at a time:  next() → 1, then next() → 2
+  thread 1's next() → 1 began before thread 2's next() and ended after it
+
+eachNextIsNew failed after 4 tries (seed 0x5eed)
+  shrunk steps:
+    thread 1                                thread 2
+    1. next()
+         locks and unlocks "counter"
+         paused before it takes "counter"
+                                            1. next()
+                                                 locks and unlocks "counter"
+                                                 locks and unlocks
+                                               → 1
+         locks and unlocks
+       → 1
+  pin it:
+    .example(thread(step("next")), thread(step("next")))
+    // typed pins come from @StepBuilder
+  rerun:
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'StepsTest.eachNextIsNew'
+```
+
+</div>
+
+Pin a schedule's steps with `.example(thread(…), thread(…))`, and steps before the threads with
+`first(…)`. To switch inside plain code, at its fields, add the
+[agent jar](/reference/agent/). [Concurrency](/guides/concurrency/)
+
+## The command line
+
+```sh
+proptastic run                          # every property
+proptastic run --only=SortTest#sortKeepsSize
+proptastic run --seed=0x5eed            # the same tries again
+proptastic run --replay                 # no new tries
+proptastic run --profile=nightly        # search harder
+proptastic explain sortKeepsSize        # all that's known
+proptastic example                      # what's waiting
+proptastic example c4f1a2b9e            # pin it in the code
+proptastic example c4f1a2b9e --propose --reason="empty carts"
+proptastic example c4f1a2b9e --accept   # a person accepts
+proptastic fuzz --for=30m               # search for longer
+proptastic corpus --merge=ci-corpus     # take in CI's corpus
+```
+
+Exit 0 is a pass and 1 a counterexample. [`proptastic run`](/reference/run/),
+[Environment and exit codes](/reference/environment/)
+
+## Coding agents
+
+With `PROPTASTIC_AGENT=1`, or `proptastic run --format=agent`, a failure leads with the verdict
+and the rules, then the report fenced as data. An agent pins in a property it's writing, and
+proposes with `--propose` for one it isn't, so a person decides what's kept.
+[Coding agents](/agents/)
+
+## Settings
+
+Each is an environment variable, or in Java a system property:
+`PROPTASTIC_TRIES` is `proptastic.tries`.
+
+<CheatsheetSettings
+  names={[
+    'PROPTASTIC_SEED',
+    'PROPTASTIC_TRIES',
+    'PROPTASTIC_PROFILE',
+    'PROPTASTIC_BUDGET',
+    'PROPTASTIC_SHRINK',
+    'PROPTASTIC_REPLAY',
+    'PROPTASTIC_CORPUS',
+    'PROPTASTIC_STATISTICS',
+    'PROPTASTIC_COLOR',
+    'PROPTASTIC_AGENT',
+  ]}
+/>
+
+[Settings and environment](/reference/settings/) has every one.
+
+## The full pages
+
+- [Quickstart](/getting-started/quickstart/) and [Install](/getting-started/install/)
+- [Domains](/guides/domains/) and the [domains catalogue](/reference/domains/)
+- [Shrinking](/concepts/shrinking/) and [How sure is a pass](/concepts/how-sure-is-a-pass/)
+- [Follow a model](/getting-started/follow-a-model/) and [Fuzzing](/concepts/fuzzing/)
+- [Patterns](/patterns/): round trip, invariant, compare with a reference and more
+- [With your test framework](/guides/test-frameworks/) and [Running in CI](/guides/ci/)
+- [The API](/reference/api/) and the [Vocabulary](/reference/vocabulary/)

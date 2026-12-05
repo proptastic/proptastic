@@ -5,6 +5,7 @@ import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 import starlightLinksValidator from 'starlight-links-validator';
 import starlightLlmsTxt from 'starlight-llms-txt';
+import cheatsheetPdf from './src/lib/cheatsheet-pdf.mjs';
 import colouredOutput from './src/lib/coloured-output.mjs';
 export default defineConfig({
   // Where the site is served, for its sitemap and canonical links: docs/README.md says how
@@ -41,6 +42,7 @@ export default defineConfig({
           exclude: [
             '/reference/{run,fuzz,explain,example,corpus,environment,command-errors}/',
             '/reference/{run,fuzz,explain,example,corpus,environment,command-errors}/#*',
+            '/reference/api/',
             '/reference/api/*/',
           ],
         }),
@@ -56,6 +58,7 @@ export default defineConfig({
             'getting-started/follow-a-model',
           ],
         },
+        'cheatsheet',
         {
           label: 'Concepts',
           items: [
@@ -202,5 +205,8 @@ export default defineConfig({
         'further-reading',
       ],
     }),
+    // The cheatsheet as a PDF, printed from the built page by headless Chromium, so it's always
+    // the page as served (src/lib/cheatsheet-pdf.mjs).
+    cheatsheetPdf(),
   ],
 });

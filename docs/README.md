@@ -11,7 +11,8 @@ just docs-build   # the site into docs/dist, failing on a broken link
 just docs-output  # the captures and generated data again, from the code: read the diff
 ```
 
-`just setup` installs the site's packages once per clone.
+`just setup` installs the site's packages once per clone, and the headless Chromium the build
+prints the cheatsheet's PDF with.
 
 ## Where each kind of content comes from
 
@@ -42,6 +43,12 @@ code. A hand-written block, such as a shell command, has no marker.
 - `src/grammars/`: TextMate grammars for TLA+, PlusCal and TLC configs, from vscode-tlaplus.
 - `ec.config.mjs`: Expressive Code, the code blocks' styling.
 - `../src/docs/java/`: the code the pages show, and the tests that hold them.
+- `src/lib/cheatsheet-pdf.mjs`: the cheatsheet's PDF. Once the site is built, it serves `dist`
+  locally and prints `/cheatsheet/` with Playwright's headless Chromium, pinned in
+  `package.json`, through `src/styles/cheatsheet-print.css`, on A4 and US Letter, into
+  `dist/cheatsheet/`. So the PDF is always the page as served. The build fails if either paper
+  takes more than two pages, or if Chromium isn't installed: `npx playwright install
+  --only-shell chromium` here, which `just setup` runs.
 
 ## Serving docs.proptastic.io
 

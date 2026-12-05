@@ -20,6 +20,7 @@ threads to find races and deadlocks.
 **[Documentation](https://docs.proptastic.io/)** ·
 [Install](https://docs.proptastic.io/getting-started/install/) ·
 [Quickstart](https://docs.proptastic.io/getting-started/quickstart/) ·
+[Cheatsheet](https://docs.proptastic.io/cheatsheet/) ·
 [Patterns](https://docs.proptastic.io/patterns/) ·
 [Settings](https://docs.proptastic.io/reference/settings/)
 
@@ -103,6 +104,8 @@ from a first property to its failure, the pin and the fix.
 [docs.proptastic.io](https://docs.proptastic.io/) has the rest. Every example on it is code the
 build compiles and runs, and every failure is what that code prints.
 
+- [Cheatsheet](https://docs.proptastic.io/cheatsheet/): the API, a failure and the command line
+  on one page, with a PDF to print and pin up.
 - [Patterns](https://docs.proptastic.io/patterns/): round trips, invariants, comparing with a
   reference and the rest, each with a property.
 - [Stateful testing](https://docs.proptastic.io/guides/stateful-testing/),

@@ -143,6 +143,9 @@ jobs:
         with:
           tool: just@1.59.0
       - run: npm ci --prefix docs
+      # The Chromium the build prints the cheatsheet's PDF with, the one the pinned Playwright names.
+      - run: npx playwright install --only-shell chromium
+        working-directory: docs
       - run: just docs-build
       # The width check's tests: a snippet over 80 columns fails, and what's printed and a block kept
       # wide are listed (mutastic's check, ported).
