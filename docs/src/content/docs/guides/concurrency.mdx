@@ -362,9 +362,47 @@ always pays, which only the one-thread tests can catch.
 
 A deadlock is found and named, lock by lock, as two threads that each hold one lock and wait for
 the other's: [Finding a deadlock](/guides/finding-a-deadlock/) finds one in a real desk's moves. For races that only
-bytecode-level scheduling can reach, between plain reads and writes, the JVM's model checkers
-(Lincheck, Fray) instrument the code under test; proptastic doesn't, so its tests need no agent and
-no dependency.
+bytecode-level scheduling can reach, between plain reads and writes, proptastic's agent makes the
+code's own reads, writes and locks into points: [Races in plain code](/guides/races-in-plain-code/).
+
+### When you need jcstress instead
+
+Every schedule proptastic runs takes one thread's step at a time, each thread in its program
+order. That finds bugs in the *order of steps*: a lost update, a check and an act another thread
+gets between, a deadlock, a result no order of the steps one at a time could give. It can't find
+bugs in what the *memory model* lets a CPU or the JIT do: a write another thread sees late or not
+at all, or two writes it sees in the other order.
+
+Double-checked locking without `volatile` is the classic one:
+
+```java
+private Config config;          // not volatile
+
+Config config() {
+  if (config == null) {
+    synchronized (this) {
+      if (config == null) config = new Config(load());
+    }
+  }
+  return config;
+}
+```
+
+In every interleaving of these lines, a thread that sees `config` sees it built, so proptastic
+passes it. On real hardware another thread can see the reference before the fields the constructor
+wrote, a half-built `Config`. [jcstress](https://github.com/openjdk/jcstress), OpenJDK's
+concurrency stress harness, finds that: it runs a few fixed actions on real threads millions of
+times, across JVMs, and counts each outcome it sees, so it shows what the hardware and the JIT
+really do, and an ARM machine shows more than an x86 one.
+
+The two answer different questions, and a concurrent class can need both:
+
+- **proptastic:** do these steps, in any order on any number of threads, give a result the steps
+  one at a time could give? Generated steps, a search of the interleavings, the fewest steps and
+  the interleaving that fails, and a seed that replays it.
+- **jcstress:** is this publication, fence or lock-free read safe under the memory model? A
+  scenario you write and the outcomes you allow, run until the hardware shows its hand. It doesn't
+  generate steps, shrink, or replay a failure on demand.
 
 <Aside title="A model in the state">
 The [stateful guide](/guides/stateful-testing/) keeps a model beside the bank in its state, updated by

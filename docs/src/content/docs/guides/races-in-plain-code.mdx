@@ -148,7 +148,8 @@ written as they should be.
 <Aside type="note" title="What it doesn't do">
 - **JDK 24 or later** in the test JVM: the agent rewrites with the JDK's own ClassFile API.
 - **One thread at a time, in program order.** Like every schedule proptastic runs, it explores
-  interleavings, not the reorderings a weak memory model allows.
+  interleavings, not the reorderings a weak memory model allows: for those, see
+  [When you need jcstress instead](/guides/concurrency/#when-you-need-jcstress-instead).
 - **A real `wait` is polled.** A thread waiting on a monitor checks for its turn every
   millisecond, so code that waits a lot runs slower on a schedule than off one.
 - **Only the packages you name.** A race in a library you didn't name happens between its points,
