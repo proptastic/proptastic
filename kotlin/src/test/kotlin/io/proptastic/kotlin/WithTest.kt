@@ -32,9 +32,10 @@ class WithTest {
             .with(Line::quantity, longs().atLeast(1).atMost(9))
     // end snippet
 
+    // seeded, so what the tests count of the draws is the same on every build
     private fun drawn(): List<Order> {
         val drawn = mutableListOf<Order>()
-        forAll(orders()).tries(300).check { drawn.add(it) }
+        forAll(orders()).tries(300).seed(0x5eedL).check { drawn.add(it) }
         return drawn
     }
 
