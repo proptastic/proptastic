@@ -47,7 +47,7 @@ code. A hand-written block, such as a shell command, has no marker.
   locally and prints `/cheatsheet/` with Playwright's headless Chromium, pinned in
   `package.json`, through `src/styles/cheatsheet-print.css`, on A4 and US Letter, into
   `dist/cheatsheet/`. So the PDF is always the page as served. The build fails if either paper
-  takes more than three pages, or if Chromium isn't installed: `npx playwright install
+  takes more than two pages, or if Chromium isn't installed: `npx playwright install
   --only-shell chromium` here, which `just setup` runs.
 
 ## Serving docs.proptastic.io

@@ -72,13 +72,13 @@
       column-gap: 6mm;
     }
     & .sl-markdown-content > * {
-      margin-top: 0.45rem;
+      margin-top: 0.35rem;
     }
     & .sl-markdown-content > :first-child {
       margin-top: 0;
     }
     & .sl-markdown-content .sl-heading-wrapper {
-      margin-top: 0.8rem;
+      margin-top: 0.6rem;
       break-after: avoid;
     }
     & .sl-markdown-content h2 {
@@ -115,6 +115,11 @@
     & .expressive-code .frame.has-title pre,
     & .expressive-code .frame.is-terminal pre {
       border-top: var(--ec-brdWd) solid var(--ec-brdCol);
+    }
+
+    /* The settings start a column, so their heading isn't left behind at the foot of one. */
+    & .sl-markdown-content .sl-heading-wrapper:has(#settings) {
+      break-before: column;
     }
 
     /* A wide block, as threads' columns are, across both columns. */

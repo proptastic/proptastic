@@ -22,11 +22,8 @@ export const PAPERS = {
   Letter: 'cheatsheet/proptastic-cheatsheet-letter.pdf',
 };
 
-/**
- * The most pages the sheet may print on, on either paper: past it the build fails. Three, since
- * the advanced domains joined it: two held everything else at its type sizes, but not them too.
- */
-const MOST_PAGES = 3;
+/** The most pages the sheet may print on, on either paper: past it the build fails. */
+const MOST_PAGES = 2;
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',

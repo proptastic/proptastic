@@ -6,28 +6,15 @@ import static cheatsheet.BankingStep.withdraw;
 import static io.proptastic.Proptastic.*;
 
 import io.proptastic.Domain;
-import io.proptastic.Handles;
 import io.proptastic.Steps;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** docs/cheatsheet.mdx: steps by hand, steps from an interface, and steps on threads. */
+/** docs/cheatsheet.mdx: steps from an interface, and steps on threads. */
 class StepsTest {
   static Domain<Long> amounts() {
     return longs().atLeast(1).atMost(100);
   }
-
-  // snippet: cheatsheet-steps
-  static Steps<Bank> byHand() {
-    Handles<Long> accounts = handles("account");
-    return steps(Bank::new)
-        .step("open", bank -> accounts.keep(bank.open()))
-        .step("deposit", accounts, amounts(), Bank::deposit)
-        .step("withdraw", accounts, amounts(), Bank::withdraw)
-        .invariant("never below zero", Bank::noneBelowZero);
-  }
-
-  // end snippet
 
   // snippet: cheatsheet-built-steps
   static Steps<Bank> built() {
@@ -48,12 +35,6 @@ class StepsTest {
   }
 
   // end snippet
-
-  @Tag("failing")
-  @Test
-  void byHandKeepsItsBooks() {
-    forAll(byHand()).check();
-  }
 
   @Tag("failing")
   @Test

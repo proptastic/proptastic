@@ -26,8 +26,8 @@ void sortKeepsSize() {
 }
 ```
 
-`forAll(…)` says which inputs, `.check(…)` what must hold for every one. It's a plain `@Test`:
-assert as your tests already do. [Properties](/concepts/properties/)
+`forAll(…)` says which inputs, `.check(…)` what must hold for each, in a plain `@Test`.
+[Properties](/concepts/properties/)
 
 {/* snippet: cheatsheet-chain */}
 ```java
@@ -45,8 +45,8 @@ forAll(integers(), integers()) // two draws, or more
     .check((one, two) -> assertEquals(one + two, two + one));
 ```
 
-`.exhaustively()` checks every value instead of random ones, when there are few enough.
-`.id("…")` keeps a property's [corpus](/concepts/corpus/) through a rename.
+`.exhaustively()` checks every value when there are few enough; `.id("…")` keeps the
+[corpus](/concepts/corpus/) through a rename.
 
 ## Domains
 
@@ -70,14 +70,11 @@ var lengths = integers().atLeast(0).atMost(5);
 var sized = lengths.flatMap(size -> lists(sides).ofSize(size));
 ```
 
-- **Bounds come first**: `.atLeast`, `.atMost`, `.ofSize`, `.ofLength`; then `.excluding(…)`, or
-  `.edges(…)` for values of your own to try more often.
-- **Combine** into your own types with `domain(…, Trade::new)`, or field by field with
-  `domain(source -> …)` and `source.draw(…)`. `any(Trade.class)` draws by type, a record by its components, and `.with(…)`
-  gives one component a domain of its own.
-- **`.filter`** throws away what it rejects: prefer a bound. `.flatMap` only when one value decides
-  another's domain.
-- Every domain, with what it draws and how often: [the catalogue](/reference/domains/).
+- **Bounds first**, then `.excluding(…)` or `.edges(…)`. Prefer a bound to `.filter`, which
+  throws draws away.
+- **Combine** with `domain(…, Trade::new)`, or field by field with `domain(source -> …)`;
+  `any(Trade.class)` draws by type. `.flatMap` only when one value decides another's domain.
+- Every domain, and what it draws: [the catalogue](/reference/domains/).
 
 ## More domains
 
@@ -92,9 +89,8 @@ var zoned = dateTimes().inZones(zones());
 var cells = dates().inSerials(Serial.EXCEL_1900);
 ```
 
-Dates and times aim a share of their tries at the calendar's edges, such as 29 February and the
-month ends. `inZones` places a date-time in a zone, its transitions among the edges; it's
-provisional. `inSerials` draws a spreadsheet's date numbers. [Dates and times](/guides/dates/)
+Dates aim a share of their tries at the calendar's edges, such as 29 February and month ends;
+`inZones` is provisional. [Dates and times](/guides/dates/)
 
 {/* snippet: cheatsheet-formats */}
 ```java
@@ -109,10 +105,8 @@ var payloads = bytes().ofSize(atMost(64));
 var encoded = bytes().inBase64();
 ```
 
-Identifiers come with valid check digits; `.mistyped()` draws one with a digit typed wrong, which
-its check should catch. `matching` draws text for a regular expression. `bytes()` encodes as
-`.inBase64()` or `.inHex()`. [Formats](/guides/formats/),
-[Language types](/guides/language-types/)
+Identifiers have valid check digits; `.mistyped()` has one digit wrong. `matching` draws text
+for a regular expression. [Formats](/guides/formats/)
 
 ## Inside the check
 
@@ -128,10 +122,8 @@ forAll(integers(), integers())
         });
 ```
 
-`assume` skips an input, `classify` counts how often a case came up, `require` fails the run when
-a case is too rare, and `target(score)` steers the tries toward a higher score.
-[Classify and require](/concepts/classify-and-require/),
-[Targeted tries](/concepts/targeted-tries/)
+`target(score)` steers the tries toward a higher score.
+[Classify and require](/concepts/classify-and-require/), [Targeted tries](/concepts/targeted-tries/)
 
 ## A failure
 
@@ -155,46 +147,24 @@ bySetKeepsSize failed after 2 tries (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'CheatsheetTest.bySetKeepsSize'
 ```
 
-- **Your assertion's message** first, then **the header**: the test, the tries, the seed.
-- **`shrunk counterexample`**: the smallest input that still fails. `fails for any` names the
-  values that played no part.
-- **`pin it`**: paste it after `forAll(…)`, and that input runs first, every time.
-- **`rerun`**: this one test again, from the same seed.
-
-[Reading a failure](/concepts/reading-a-failure/), [Failure output](/reference/failure-output/)
+Your assertion's message, the header, then the **smallest input** that still fails (`fails for
+any` names values that played no part), **`pin it`** to paste after `forAll(…)`, and **`rerun`**
+from the same seed. [Reading a failure](/concepts/reading-a-failure/)
 
 ## Pins, seeds and replay
 
-- **Pin** an input with the failure's `pin it` line, or `proptastic example ID`, which pastes it
-  and checks it. A value with no source form pins its seed: `.writtenAs(…)` on its domain says how
-  to write it.
-- **A seed** draws the same inputs on any machine. `.seed(0x…)` on the property wins over
-  `PROPTASTIC_SEED` for the run. Seeds are hex, as a failure prints them.
-- **A failure is saved** and tried first next run, until it passes: no seed to copy.
-  `PROPTASTIC_REPLAY=false` turns that off.
-- **The order** a run checks: the examples, the saved counterexample, the corpus, then random
-  tries.
+- **Pin** with the `pin it` line, or `proptastic example ID`. A value with no source form pins
+  its seed; `.writtenAs(…)` on its domain fixes that.
+- **A seed** draws the same inputs anywhere. `.seed(0x…)` wins over `PROPTASTIC_SEED`.
+- **A failure is saved** and tried first next run, until it passes.
+- **The order**: examples, the saved counterexample, the corpus, then random tries.
 
 [Seeds and replay](/concepts/seeds-and-replay/), [Keeping an example](/guides/keeping-an-example/)
 
 ## Steps
 
-{/* snippet: cheatsheet-steps */}
-```java
-static Steps<Bank> byHand() {
-  Handles<Long> accounts = handles("account");
-  return steps(Bank::new)
-      .step("open", bank -> accounts.keep(bank.open()))
-      .step("deposit", accounts, amounts(), Bank::deposit)
-      .step("withdraw", accounts, amounts(), Bank::withdraw)
-      .invariant("never below zero", Bank::noneBelowZero);
-}
-```
-
-A step is a name, a domain for each argument, and what it does
-([Stateful testing](/guides/stateful-testing/)). `.when(…)` after a step is its
-precondition; `.invariant(…)` holds after every step. A handle draws a value an earlier step kept.
-The same steps, typed, from an interface:
+Steps from an interface; a `@Handle` is a value one step makes and others draw. By hand,
+`steps(…).step("name", domains…, action)`: [Stateful testing](/guides/stateful-testing/)
 
 {/* snippet: cheatsheet-step-builder */}
 ```java
@@ -240,8 +210,7 @@ theBankKeepsItsBooks failed after 1 try (seed 0x5eed)
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'StepsTest.theBankKeepsItsBooks'
 ```
 
-The shrunk steps, the state after the last, and a pin that replays them, a handle pinned as
-`account(1)`:
+Paste the pin; a handle pins as `account(1)`:
 
 {/* snippet: cheatsheet-built-pinned */}
 ```java
@@ -265,9 +234,8 @@ void eachNextIsNew() {
 }
 ```
 
-`.threads(2)` runs the same steps on two threads, on every schedule with a few preemptions.
-`record(…)` is what a step saw; the threads' answers must fit some order of their steps, one at a
-time. `lock(…)` is a lock proptastic switches threads at, and names in a deadlock.
+`.threads(2)` runs the steps on two threads, every schedule with a few preemptions. What each
+`record(…)`s must fit some order of the steps; `lock(…)` is a lock it switches at.
 
 <div class="cheatsheet-wide">
 
@@ -300,8 +268,7 @@ eachNextIsNew failed after 4 tries (seed 0x5eed)
 
 </div>
 
-Pin a schedule's steps with `.example(thread(…), thread(…))`, and steps before the threads with
-`first(…)`. To switch inside plain code, at its fields, add the
+Pin with `.example(first(…), thread(…), thread(…))`; to switch at plain fields, add the
 [agent jar](/reference/agent/). [Concurrency](/guides/concurrency/)
 
 ## The command line
@@ -321,20 +288,18 @@ proptastic fuzz --for=30m               # search for longer
 proptastic corpus --merge=ci-corpus     # take in CI's corpus
 ```
 
-Exit 0 is a pass and 1 a counterexample. [`proptastic run`](/reference/run/),
-[Environment and exit codes](/reference/environment/)
+Exit 0 is a pass, 1 a counterexample. [`proptastic run`](/reference/run/),
+[exit codes](/reference/environment/)
 
 ## Coding agents
 
-With `PROPTASTIC_AGENT=1`, or `proptastic run --format=agent`, a failure leads with the verdict
-and the rules, then the report fenced as data. An agent pins in a property it's writing, and
-proposes with `--propose` for one it isn't, so a person decides what's kept.
+`PROPTASTIC_AGENT=1`, or `proptastic run --format=agent`: the verdict and rules first, the report
+fenced as data. For a property it didn't write, an agent proposes with `--propose`, and a person accepts.
 [Coding agents](/agents/)
 
 ## Settings
 
-Each is an environment variable, or in Java a system property:
-`PROPTASTIC_TRIES` is `proptastic.tries`.
+Environment variables, or system properties: `PROPTASTIC_TRIES` is `proptastic.tries`.
 
 <CheatsheetSettings
   names={[
@@ -344,21 +309,18 @@ Each is an environment variable, or in Java a system property:
     'PROPTASTIC_BUDGET',
     'PROPTASTIC_SHRINK',
     'PROPTASTIC_REPLAY',
-    'PROPTASTIC_CORPUS',
     'PROPTASTIC_STATISTICS',
-    'PROPTASTIC_COLOR',
     'PROPTASTIC_AGENT',
   ]}
 />
 
-[Settings and environment](/reference/settings/) has every one.
+[Every setting](/reference/settings/)
 
 ## The full pages
 
-- [Quickstart](/getting-started/quickstart/) and [Install](/getting-started/install/)
-- [Domains](/guides/domains/) and the [domains catalogue](/reference/domains/)
-- [Shrinking](/concepts/shrinking/) and [How sure is a pass](/concepts/how-sure-is-a-pass/)
-- [Follow a model](/getting-started/follow-a-model/) and [Fuzzing](/concepts/fuzzing/)
-- [Patterns](/patterns/): round trip, invariant, compare with a reference and more
-- [With your test framework](/guides/test-frameworks/) and [Running in CI](/guides/ci/)
-- [The API](/reference/api/) and the [Vocabulary](/reference/vocabulary/)
+[Quickstart](/getting-started/quickstart/) · [Install](/getting-started/install/) ·
+[Domains](/guides/domains/) · [Shrinking](/concepts/shrinking/) ·
+[How sure is a pass](/concepts/how-sure-is-a-pass/) ·
+[Follow a model](/getting-started/follow-a-model/) · [Fuzzing](/concepts/fuzzing/) ·
+[Patterns](/patterns/) · [Test frameworks](/guides/test-frameworks/) · [CI](/guides/ci/) ·
+[API](/reference/api/) · [Vocabulary](/reference/vocabulary/)

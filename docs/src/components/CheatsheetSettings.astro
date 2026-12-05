@@ -26,35 +26,44 @@ const first = (meaning: string) => meaning.match(/^.*?\.(?=\s|$)/)?.[0] ?? meani
 const anchor = (env: string) => env.replace(/^PROPTASTIC_/, '').toLowerCase().replaceAll('_', '-');
 ---
 
-<dl class="cheatsheet-settings">
-  {
-    shown.map((setting) => (
-      <div>
-        <dt>
-          <a href={`/reference/settings/#${anchor(setting.env)}`}>
-            <code>{setting.env}</code>
-          </a>
-          <span class="default">
-            default <span set:html={inline(setting.default)} />
-          </span>
-        </dt>
-        <dd set:html={inline(first(setting.meaning))} />
-      </div>
-    ))
-  }
-</dl>
+<table class="cheatsheet-settings">
+  <thead>
+    <tr><th>Setting</th><th>Default</th><th>What it is</th></tr>
+  </thead>
+  <tbody>
+    {
+      shown.map((setting) => (
+        <tr>
+          <td>
+            <a href={`/reference/settings/#${anchor(setting.env)}`}>
+              <code>{setting.env}</code>
+            </a>
+          </td>
+          <td set:html={inline(setting.default)} />
+          <td set:html={inline(first(setting.meaning))} />
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
 
 <style>
-  .cheatsheet-settings > div {
-    margin-top: 0.5rem;
-    break-inside: avoid;
-  }
-  .cheatsheet-settings .default {
-    color: var(--sl-color-gray-3);
+  .cheatsheet-settings {
     font-size: var(--sl-text-sm);
-    margin-inline-start: 0.5rem;
   }
-  .cheatsheet-settings dd {
-    margin: 0;
+  .cheatsheet-settings td:first-child {
+    white-space: nowrap;
+  }
+  @media print {
+    .cheatsheet-settings {
+      font-size: inherit;
+    }
+    .cheatsheet-settings tr {
+      break-inside: avoid;
+    }
+    .cheatsheet-settings th,
+    .cheatsheet-settings td {
+      padding: 0.1rem 0.3rem;
+    }
   }
 </style>
