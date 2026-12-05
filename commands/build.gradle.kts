@@ -94,6 +94,10 @@ tasks.test {
     systemProperty("contract", rootProject.file("contract/v1.json").path)
     inputs.dir("src/test/fixtures").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("fixtures", file("src/test/fixtures").path)
+    // TLC as the library's build fetches it, which TlcTest runs
+    val tlc = rootProject.tasks.named("fetchTlaTools")
+    dependsOn(tlc)
+    systemProperty("tlc.jar", tlc.map { it.outputs.files.singleFile.path }.get())
 }
 
 // Into the build's own repository, for the Maven plugin's tests (decision 102).

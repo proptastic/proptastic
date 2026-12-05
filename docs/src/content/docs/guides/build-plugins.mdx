@@ -187,6 +187,31 @@ inputs as [Keeping the corpus](/guides/corpus/) says. `.proptastic/fuzz/` is Gra
 output, and the corpus and the settings are each test task's inputs, so a change to one runs the
 tests again.
 
+## Models
+
+A test that [follows a model](/guides/follow-a-model/) needs the model built first: a TLA+ spec's
+state graph dumped by TLC, a Lean model built by Lake. The Gradle plugin does both from where
+models go, `models/tla` and `models/lean`, so the build needs no tasks of its own.
+
+- **`proptasticTlc`** model-checks each spec a stateful test follows, a `models/tla/<Name>.tla`
+  with a `<Name>.cfg` beside it, and writes its state graph beside it, `models/tla/<Name>.dot`, for
+  you to commit.
+- **`proptasticTlcCheck`**, which `check` runs, fails until each graph there is the one TLC dumps,
+  so a spec and the graph its tests follow can't drift apart:
+
+  ```text
+  > proptastic: models/tla/Counter.dot isn't the graph TLC dumps from the spec: ./gradlew proptasticTlc writes it again, to commit
+  ```
+
+- **`proptasticLakeBuild`** runs `lake build` in `models/lean` before the tests, once for each
+  change to the Lean sources. Without Lean installed it says how to install it and the build goes
+  on; a property that follows a Lean model that isn't built still fails, naming how to build it.
+
+TLC is fetched into the build, at the version the plugin pins and checked against its checksum,
+only when there's a spec to check. The plugin then sets `PROPTASTIC_TLC` on every test task, so a
+failure says which of the spec's invariants the code broke. Set `tlc` in `proptastic { }` to use a
+TLC of your own instead.
+
 ## Where the plugins differ from the command
 
 The plugins are held to the same contract as the command, and print the same thing for the same

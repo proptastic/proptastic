@@ -109,7 +109,10 @@ path is looked for there, in every edition (decision 36).
 - **A path still works:** `spec(name, graph, …)` and `lean(project, executable)`.
 - **A build that checks models** finds them there with no list of its own: a spec with a config of
   its own name beside it is followed, so TLC checks it and dumps `<Name>.dot`; a Lake project in
-  `models/lean` is built.
+  `models/lean` is built. The Gradle plugin is such a build (decision 103): `proptasticTlc` writes
+  each spec's `<Name>.dot` beside it, `proptasticTlcCheck` (run by `check`) fails until the one there
+  is the graph TLC dumps, `proptasticLakeBuild` runs `lake build` before the tests, and the tests get
+  `PROPTASTIC_TLC` set to the TLC the plugin fetched, pinned by checksum.
 
 ## A model's JSON (decision 33)
 

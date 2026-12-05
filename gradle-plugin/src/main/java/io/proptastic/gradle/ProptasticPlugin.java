@@ -63,11 +63,15 @@ public final class ProptasticPlugin implements Plugin<Project> {
                   .optional();
               test.doFirst("proptastic's settings", new Environment(settings));
             });
-    project.getPlugins().withType(JavaPlugin.class, java -> tasks(project));
+    project.getPlugins().withType(JavaPlugin.class, java -> tasks(project, settings, outside));
   }
 
-  /** The commands as tasks, once the project has tests. */
-  private void tasks(Project project) {
+  /** The commands as tasks, and the models', once the project has tests. */
+  private void tasks(
+      Project project,
+      Provider<Map<String, String>> settings,
+      Provider<Map<String, String>> outside) {
+    Models.register(project, settings, outside);
     Stopping.of(project, flows, outcome);
     ProptasticRun.register(project);
     ProptasticFuzz.register(project);
