@@ -1,11 +1,13 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.util.Optional;
 
 /**
  * What a stateful test's run did, as its failure shows it: the steps under {@code shrunk steps:},
  * and the pin line that replays them.
  */
+@Internal
 public sealed interface Played permits Trace, Interleaving {
   /** The steps, a line each: what a failure shows under {@code shrunk steps:}. */
   String steps(Show show);

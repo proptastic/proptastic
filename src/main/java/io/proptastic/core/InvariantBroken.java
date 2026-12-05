@@ -1,11 +1,14 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
+
 /**
  * An invariant that didn't hold after a step, or at the start: {@code invariant "no balance goes
  * below zero" broke after step 3: withdraw("alice", 1)}. It's the same bug as another failure only
  * if that one broke the same invariant, by name, so shrinking can't trade one broken invariant for
  * another ({@link Bug}).
  */
+@Internal
 public final class InvariantBroken extends AssertionError implements Traced {
   private static final long serialVersionUID = 1L;
 

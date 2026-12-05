@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.util.Set;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
@@ -21,6 +22,7 @@ import org.jspecify.annotations.Nullable;
  *     assertion's line in the check, or the call into the code that threw
  * @param shape the message with the values in it taken out, {@code expected: <#> but was: <#>}
  */
+@Internal
 public record Bug(String type, String location, String shape) {
   private static final Pattern QUOTED = Pattern.compile("\"(?:[^\"\\\\]|\\\\.)*\"");
   private static final Pattern ANGLED = Pattern.compile("<[^<>]*(?:<[^<>]*>[^<>]*)*>");

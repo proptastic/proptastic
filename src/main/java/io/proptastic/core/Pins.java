@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.util.Set;
 
 /**
@@ -13,6 +14,7 @@ import java.util.Set;
  * @param steps the steps it has a method for
  * @param handles the names of the handles it has a reference for, {@code account(int)}
  */
+@Internal
 public record Pins(String type, Set<String> steps, Set<String> handles) {
   /** Steps no step builder generated: each pinned by name, each handle as {@code handle(…)}. */
   public static final Pins BY_NAME = new Pins("", Set.of(), Set.of());

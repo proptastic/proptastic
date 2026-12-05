@@ -1,5 +1,6 @@
 package io.proptastic.generate;
 
+import io.proptastic.Internal;
 import io.proptastic.generate.StepInterface.Parameter;
 import io.proptastic.generate.StepInterface.StepMethod;
 import java.io.IOException;
@@ -33,6 +34,7 @@ import javax.tools.Diagnostic;
  * A method or parameter marked {@code @Handle("account")} keeps or draws the handles of that name,
  * and {@code BankingStep} gets a reference to one, {@code account(1)}, for a pin.
  */
+@Internal
 public final class StepBuilderProcessor extends AbstractProcessor {
   private static final String ANNOTATION = "io.proptastic.StepBuilder";
 

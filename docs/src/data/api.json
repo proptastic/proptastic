@@ -755,6 +755,16 @@
           "members": []
         },
         {
+          "name": "Internal",
+          "slug": "internal",
+          "kind": "annotation",
+          "signature": "@interface Internal",
+          "summary": "Public only so proptastic's own code can reach it, never a test: what the agent's rewritten code  and fuzz's worker call, what a step builder's generated classes are built on, and what the  commands share with the library.",
+          "doc": "Public only so proptastic's own code can reach it, never a test: what the agent's rewritten code\n and fuzz's worker call, what a step builder's generated classes are built on, and what the\n commands share with the library. It may change or go in any release, a patch included. What this\n reference shows is the API a test is written against, kept from one release to the next; what\n this marks, it leaves out.\n\nKept at run time, so a test can hold the reference and the classes to the same line.",
+          "params": [],
+          "members": []
+        },
+        {
           "name": "ListDomain",
           "slug": "listdomain",
           "kind": "class",

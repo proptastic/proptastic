@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -41,6 +42,7 @@ import java.util.Optional;
  * <p>Entries replay in shortlex order of their choices (fewer choices first, then smaller ones), so
  * the order is the same on every machine and doesn't depend on when each entry was written.
  */
+@Internal
 public final class Corpus {
   public static final String HEADER = "proptastic.corpus/v1";
 

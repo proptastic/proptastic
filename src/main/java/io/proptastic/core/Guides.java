@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -10,6 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * doesn't follow says where it's explained without saying it under every property. A run is the
  * process the tests run in.
  */
+@Internal
 public final class Guides {
   private Guides() {}
 

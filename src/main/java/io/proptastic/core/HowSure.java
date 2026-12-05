@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
@@ -14,6 +15,7 @@ import java.util.Optional;
  * meets in use aren't drawn that way, so it says nothing of them, and the line says "drawn this
  * way" to keep that in view.
  */
+@Internal
 public final class HowSure {
   /** The confidence the bound is stated at. */
   public static final double CONFIDENCE = 0.95;
