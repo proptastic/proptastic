@@ -13,6 +13,7 @@ import io.proptastic.races.Minted;
 import io.proptastic.races.Pacer;
 import io.proptastic.races.Registry;
 import io.proptastic.races.SyncAccount;
+import io.proptastic.races.Tallies;
 import io.proptastic.races.Tally;
 import io.proptastic.races.Transfers;
 import java.io.ByteArrayOutputStream;
@@ -130,6 +131,15 @@ class RacesTest {
                 .threads(2)
                 .seed(1));
     assertThat(said).contains("paused before it calls VarHandle.setVolatile");
+  }
+
+  @Test
+  void aLostUpdateOnAnArrayElementIsFound() throws IOException {
+    var said =
+        found(
+            "array-element",
+            forAll(steps(Tallies::new).step("increment", Tallies::increment)).threads(2).seed(1));
+    assertThat(said).contains("paused before it writes an element of int[]");
   }
 
   @Test
