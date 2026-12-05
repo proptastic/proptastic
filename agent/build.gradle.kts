@@ -65,6 +65,12 @@ tasks.jar {
     }
 }
 
+// Folders of its own for each test (the root build's OwnFolders).
+sourceSets.test {
+    java.srcDir(rootProject.file("src/isolation/java"))
+    resources.srcDir(rootProject.file("src/isolation/resources"))
+}
+
 // The test kit: the races in io.proptastic.races, run on JDK 25 with the agent rewriting that
 // package. Any rewriter must pass it (agent/README.md).
 tasks.test {
@@ -80,13 +86,6 @@ tasks.test {
     jvmArgs("-javaagent:$agentJar=io/proptastic/races/,io/proptastic/branches/;points,coverage")
     // LoadingTest's JVMs, one per order of loading, run the agent on io.proptastic.board alone
     systemProperty("agent.jar", agentJar)
-    systemProperty(
-        "proptastic.dir",
-        layout.buildDirectory
-            .dir("proptastic-test")
-            .get()
-            .asFile.path,
-    )
     systemProperty("proptastic.replay", "false")
     systemProperty("proptastic.corpus", "off")
     systemProperty("captures.dir", file("captures").path)
@@ -124,13 +123,6 @@ val fuzzingSearches by tasks.registering(Test::class) {
             .get()
             .asFile.path
     jvmArgs("-javaagent:$agentJar=codec/;points,coverage")
-    systemProperty(
-        "proptastic.dir",
-        layout.buildDirectory
-            .dir("proptastic-fuzzing")
-            .get()
-            .asFile.path,
-    )
     systemProperty("proptastic.replay", "false")
     systemProperty("proptastic.corpus", "off")
     val data = rootProject.file("docs/src/data")

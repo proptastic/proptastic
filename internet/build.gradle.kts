@@ -68,13 +68,12 @@ tasks.test {
     useJUnitPlatform()
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
     systemProperty("contract", rootProject.file("contract/v1.json").path)
-    systemProperty(
-        "proptastic.dir",
-        layout.buildDirectory
-            .dir("proptastic-test")
-            .get()
-            .asFile.path,
-    )
+}
+
+// Folders of its own for each test (the root build's OwnFolders).
+sourceSets.test {
+    java.srcDir(rootProject.file("src/isolation/java"))
+    resources.srcDir(rootProject.file("src/isolation/resources"))
 }
 
 // Published as io.proptastic:proptastic-internet (the root build has the rest).

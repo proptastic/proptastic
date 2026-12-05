@@ -30,15 +30,14 @@ kotlin {
     compilerOptions.allWarningsAsErrors = true
 }
 
+// Folders of its own for each test (the root build's OwnFolders).
+sourceSets.test {
+    java.srcDir(rootProject.file("src/isolation/java"))
+    resources.srcDir(rootProject.file("src/isolation/resources"))
+}
+
 tasks.test {
     useJUnitPlatform()
-    systemProperty(
-        "proptastic.dir",
-        layout.buildDirectory
-            .dir("proptastic-test")
-            .get()
-            .asFile.path,
-    )
 }
 
 // Published as io.proptastic:proptastic-kotlin (the root build has the rest). Its javadoc jar is
