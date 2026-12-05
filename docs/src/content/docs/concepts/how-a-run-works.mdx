@@ -40,4 +40,5 @@ If any input fails, from step 1 to 5, proptastic:
 Whether it passes or fails, the run writes an event for the property, a JSON
 file under `build/proptastic/events/` that a tool can read. A pass prints nothing, unless the
 property follows a model or a spec, or runs on threads, which say what they checked and
-[how sure](/concepts/how-sure-is-a-pass/) the pass is.
+[how sure](/concepts/how-sure-is-a-pass/) the pass is, or its
+[`require`](/concepts/classify-and-require/) couldn't tell, which it says as an incomplete pass.
