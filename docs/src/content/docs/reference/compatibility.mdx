@@ -48,7 +48,7 @@ and says so in its notes. **Not promised** means any release may change it.
 | **Models:** the model tasks' and goals' names, `models/tla/` and `models/lean/`, the model's JSON lines, `Model.serve`, `outcome` and `answer` | Major | You commit the models you write. Which TLC version the build fetches may move in a minor. |
 | **The TLC trace route's names:** `allowed`, `did`, `differs`, the reserved names and `PROPTASTIC_TLC` | Major | The sentences around them, `(TLC traces: N steps, M distinct)` included, are wording. |
 | **What mutastic reads in a failure** (below) | Major | Another tool parses it. |
-| **Wording for people:** a failure's sentences, `how sure:`, `fails for any:`, the stateful and thread messages, help text and `Next:` hints | Minor | Wording gets better with use. |
+| **Wording for people:** a failure's sentences, `how sure:`, `fails for any:`, the stateful and thread messages (what the threads saw, the orders tried, the interleaving's lines), help text and `Next:` hints | Minor | Wording gets better with use. |
 | **What's marked [`@Internal`](/reference/api/internal/)**, colour, widths, the order of fields in JSON, and the caches under `.proptastic/fuzz/` and the build directory | Not promised | They're proptastic's own. Losing a cache loses nothing. |
 
 What's `@Internal` is public only for proptastic's own code: what the agent's rewritten code and
@@ -68,6 +68,9 @@ wording around them does:
 - The first fact is `shrunk counterexample:` or `counterexample:`, two spaces in. A value too wide
   for its line sits on the lines below its key, four spaces in.
 - `rerun:` holds `PROPTASTIC_SEED=0x…`. Seeds print and read as `0x` and hex.
+- A stateful or thread failure has `shrunk steps:` in place of a counterexample fact, so mutastic
+  names no input for it, and reads nothing of its steps, its interleaving or the lines above its
+  header.
 - The settings mutastic sets: `PROPTASTIC_SEED`, `PROPTASTIC_SHRINK`, `PROPTASTIC_REPLAY`,
   `PROPTASTIC_EVENTS`, `PROPTASTIC_CORPUS`, `PROPTASTIC_COLOR`.
 - A seed's draws are keyed on the test's signature, never its class, so mutastic's renamed copies of

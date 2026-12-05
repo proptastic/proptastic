@@ -60,9 +60,11 @@ forAll(steps(Counter::new).step("increment", Counter::increment))
 {/* capture: agent/captures/lost-update.txt */}
 ```text
 no order of the threads' steps, one at a time, gives what they saw
-  one at a time:      increment(), increment()
-  the state ends as:  count 2
-  the threads left:   count 1
+  they saw:          thread 1: increment()
+                     thread 2: increment()
+  one at a time:     increment(), then increment(), and the state ends as count 2
+  the threads left:  count 1
+  thread 1's increment() began before thread 2's increment() and ended after it
 
 aLostUpdateIsFound failed after 2 tries (seed 0x1)
   shrunk steps:

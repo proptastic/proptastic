@@ -62,6 +62,6 @@ class KotlinThreadsTest {
             }
         assertThat(failure.message)
             .startsWith("no order of the threads' steps, one at a time, gives what they saw")
-            .contains("thread 1 saw:  withdraw(60) → true")
+            .contains("they saw:       thread 1: withdraw(60) → true")
     }
 }

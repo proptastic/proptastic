@@ -128,24 +128,24 @@ two steps each on average. It fails:
 {/* output: concurrency.SharedAccountTest#withdrawalsAtOnceKeepTheBooks */}
 ```text
 no order of the threads' steps, one at a time, gives what they saw
-  one at a time: withdraw(100) → true, withdraw(1) → false
-  thread 1 saw:  withdraw(1) → true
+  they saw:       thread 1: withdraw(1) → true
+                  thread 2: withdraw(100) → true
+  one at a time:  withdraw(100) → true, then withdraw(1) → false
+                  withdraw(1) → true,   then withdraw(100) → false
+  thread 1's withdraw(1) → true began before thread 2's withdraw(100)
+  and ended after it
 
 withdrawalsAtOnceKeepTheBooks failed after 1 try (seed 0x90)
   shrunk steps:
     thread 1                                thread 2
     1. withdraw(1)
-         locks "account"
-         unlocks "account"
+         locks and unlocks "account"
          paused before it takes "account"
                                             1. withdraw(100)
-                                                 locks "account"
-                                                 unlocks "account"
-                                                 locks "account"
-                                                 unlocks "account"
+                                                 locks and unlocks "account"
+                                                 locks and unlocks
                                                → true
-         locks "account"
-         unlocks "account"
+         locks and unlocks
        → true
   pin it:
     .example(thread(step("withdraw", 1L)), thread(step("withdraw", 100L)))
@@ -157,13 +157,19 @@ withdrawalsAtOnceKeepTheBooks failed after 1 try (seed 0x90)
 ## Read the failure
 
 - **The first line says what went wrong:** no order of the steps, one at a time, gives what
-  the threads saw. Under it is the closest order proptastic found. Taken one at a time, the
-  withdrawal of 100 leaves nothing in the account, so a withdrawal of 1 is refused. Thread 1's
-  withdrawal of 1 said it was paid.
+  the threads saw.
+- **`they saw:`** is each thread's steps as they ended on it: both withdrawals were paid.
+- **`one at a time:`** is every order proptastic tried, and where each stopped fitting. Withdraw
+  100 first and the account is empty, so the 1 is refused; withdraw 1 first and 99 is left, so the
+  100 is refused. Neither order pays both. With more threads or steps there are more orders: it
+  shows the four that got furthest and says how many more it tried.
+- **The last line says which steps overlapped:** thread 1's withdrawal began before thread 2's and
+  ended after it, so either could have gone first, and something inside them let both through.
 - **`shrunk steps:` is the interleaving,** a column for each thread, time going down. Thread 1
-  checked the balance (it took the lock, and let it go), then thread 2 checked and took 100, while
-  thread 1 waited between its check and its take. Then thread 1 took its 1, from an account that no
-  longer had it. Each `→` is what a step recorded, written where it
+  checked the balance (`locks and unlocks "account"`: it took the lock and let it go, with nothing
+  in between), then thread 2 checked and took 100, while thread 1 waited between its check and its
+  take. Then thread 1 took its 1, from an account that no longer had it. Where there's one lock, a
+  column names it the first time and not after. Each `→` is what a step recorded, written where it
   returned.
 - **`pin it:`** is each thread's steps, a `thread(…)` for each, after a `first(…)` when any steps
   went before the threads.
@@ -192,8 +198,11 @@ void withdrawalsFromAnEmptyAccountKeepTheBooks() {
 {/* output: concurrency.SharedAccountTest#withdrawalsFromAnEmptyAccountKeepTheBooks */}
 ```text
 no order of the threads' steps, one at a time, gives what they saw
-  one at a time: withdraw(1) → true, withdraw(1) → false
-  thread 1 saw:  withdraw(1) → true
+  they saw:       thread 1: withdraw(1) → true
+                  thread 2: withdraw(1) → true
+  one at a time:  withdraw(1) → true, then withdraw(1) → false
+  thread 1's withdraw(1) → true began before thread 2's withdraw(1)
+  and ended after it
 
 withdrawalsFromAnEmptyAccountKeepTheBooks failed after 2 tries (seed 0x1)
   shrunk steps:
@@ -201,17 +210,13 @@ withdrawalsFromAnEmptyAccountKeepTheBooks failed after 2 tries (seed 0x1)
     1. deposit(1)
     thread 1                                thread 2
     1. withdraw(1)
-         locks "account"
-         unlocks "account"
+         locks and unlocks "account"
          paused before it takes "account"
                                             1. withdraw(1)
-                                                 locks "account"
-                                                 unlocks "account"
-                                                 locks "account"
-                                                 unlocks "account"
+                                                 locks and unlocks "account"
+                                                 locks and unlocks
                                                → true
-         locks "account"
-         unlocks "account"
+         locks and unlocks
        → true
   pin it:
     .example(

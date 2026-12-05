@@ -1,6 +1,8 @@
 no order of the threads' steps, one at a time, gives what they saw
-  one at a time: register("ada") → true, register("ada") → false
-  thread 1 saw:  register("ada") → true
+  they saw:       thread 1: register("ada") → true
+                  thread 2: register("ada") → true
+  one at a time:  register("ada") → true, then register("ada") → false
+  thread 1's register("ada") → true began before thread 2's register("ada") and ended after it
 
 aCheckThenPutOnAConcurrentMapIsFound failed after 8 tries (seed 0x1)
   shrunk steps:
