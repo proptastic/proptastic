@@ -48,7 +48,8 @@ Models go where proptastic looks for them: TLA+ specs in `models/tla`, a Lake pr
 `models/lean` (VOCABULARY.md's "Where models go"). The guides show them, and `check` runs both,
 each only when its sources change. TLC is fetched by the build, pinned by checksum. A spec with a
 config of its own name, `Reserve.tla` and `Reserve.cfg`, is one a stateful test follows: `tlc`
-dumps its graph, and `check` fails until `models/tla/Reserve.dot` is that graph. `tlcDesigns`
+dumps its graph, and `check` fails until `models/tla/Reserve.dot` is that graph. A spec with more
+than 10,000 states, `BigCounter.tla`, gets none, and its tests follow it by TLC traces. `tlcDesigns`
 checks each design's config, and `check` fails until `models/tla/designs/*.txt` is what TLC found
 (copy `build/tlc-designs/*.txt` over it and read the diff). Lean needs
 [elan](https://lean-lang.org/install), so `lake` is on the PATH: it installs the Lean

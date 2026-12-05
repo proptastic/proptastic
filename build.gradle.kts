@@ -588,6 +588,8 @@ followedSpecs.forEach { module ->
             // The module EXTENDS the spec, which TLC finds on its library path.
             jvmArgs("-DTLA-Library=" + tlaModels.asFile.path)
             workingDir = followed.get().asFile
+            // ${module}Graph stops TLC past the states a graph worth committing has: then there's
+            // no graph, and a test follows the spec by TLC traces.
             args(
                 "-deadlock",
                 "-workers",
@@ -600,28 +602,43 @@ followedSpecs.forEach { module ->
                     .dir("states")
                     .asFile.path,
                 "-config",
-                "${module}Followed.cfg",
+                "${module}Graph.cfg",
                 "-dump",
                 "dot,actionlabels",
                 out
                     .get()
                     .file(module)
                     .asFile.path,
-                "${module}Followed",
+                "${module}Graph",
             )
+            val printed = ByteArrayOutputStream()
+            standardOutput = printed
+            isIgnoreExitValue = true
+            doLast {
+                val dumped = out.get().file("$module.dot").asFile
+                if (printed.toString().contains("Invariant FollowedStates is violated")) {
+                    dumped.delete()
+                } else {
+                    check(executionResult.get().exitValue == 0) { "TLC couldn't check $module.tla:\n$printed" }
+                }
+            }
         }
     tlc { dependsOn(checked) }
     val compared =
         tasks.register("tlcCheck$module") {
-            description = "Fails when models/tla/$module.dot isn't the graph TLC dumps."
+            description = "Fails when models/tla/$module.dot isn't the graph TLC dumps, or is there with none."
             dependsOn(checked)
             val dumped = out.map { it.file("$module.dot") }
             val committed = file("models/tla/$module.dot")
             inputs.files(dumped, committed)
             doLast {
-                val lines = { path: File -> path.readLines().sorted() }
+                val lines = { path: File -> if (path.exists()) path.readLines().sorted() else null }
                 check(lines(dumped.get().asFile) == lines(committed)) {
-                    "models/tla/$module.dot isn't what TLC dumps: copy build/tlc/$module/$module.dot over it"
+                    if (dumped.get().asFile.exists()) {
+                        "models/tla/$module.dot isn't what TLC dumps: copy build/tlc/$module/$module.dot over it"
+                    } else {
+                        "models/tla/$module.tla has more than 10,000 states, so it has no graph: delete models/tla/$module.dot"
+                    }
                 }
             }
         }

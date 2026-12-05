@@ -23,7 +23,7 @@ import org.gradle.api.tasks.TaskAction;
  * Model-checks each spec in {@code models/tla} a stateful test follows, a {@code <M>.tla} with a
  * {@code <M>.cfg} beside it, and dumps its state graph into the build, {@code <M>.dot}, which
  * {@code proptasticTlc} writes beside the spec and {@code proptasticTlcCheck} compares with the one
- * there.
+ * there. A spec with more states than a graph worth committing gets none.
  */
 @CacheableTask
 public abstract class ProptasticTlcDump extends DefaultTask {
@@ -56,7 +56,9 @@ public abstract class ProptasticTlcDump extends DefaultTask {
       var checker = new Tlc.Checker(java, getTlc().get().getAsFile().toPath());
       for (var module : Tlc.specs(tla)) {
         var dot = checker.dump(tla, module, graphs.resolve("work").resolve(module));
-        Files.copy(dot, graphs.resolve(module + ".dot"));
+        if (dot.isPresent()) {
+          Files.copy(dot.get(), graphs.resolve(module + ".dot"));
+        }
       }
     } catch (IOException | IllegalArgumentException failed) {
       throw new GradleException("proptastic: " + failed.getMessage(), failed);

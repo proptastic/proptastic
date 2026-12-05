@@ -1537,7 +1537,7 @@
               "name": "spec",
               "anchor": "spec",
               "signature": "static <S> Spec<S> spec(String name, Function<S, Map<String, ?>> variables, Predicate<S> withinConstants)",
-              "doc": "A TLA+ spec a stateful test follows, where models go: `spec(\"Reserve\", …)` reads the\n state graph TLC dumped with `-dump dot,actionlabels` from `models/tla/Reserve.dot`,\n beside `Reserve.tla` and the `Reserve.cfg` TLC checked it by. Then the state's\n variables as the spec names them, and whether a state is within the constants TLC checked. The\n spec must keep a history variable, `last`. `PROPTASTIC_MODELS` moves the directory.",
+              "doc": "A TLA+ spec a stateful test follows, where models go: `spec(\"Reserve\", …)` reads the\n state graph TLC dumped with `-dump dot,actionlabels` from `models/tla/Reserve.dot`,\n beside `Reserve.tla` and the `Reserve.cfg` TLC checked it by. Then the state's\n variables as the spec names them, and whether a state is within the constants TLC checked. The\n spec must keep a history variable, `last`. `PROPTASTIC_MODELS` moves the directory.\n With no graph there, as for a spec too big for one, the spec is followed by TLC traces: each\n step the runs took is judged by TLC, at `Reserve.cfg`'s constants, so the state must give\n every variable the spec declares.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2479,7 +2479,7 @@
           "kind": "class",
           "signature": "class Spec<S>",
           "summary": "A TLA+ spec a stateful test follows, from `spec(…)`: every state TLC reached and every step  between them, read from its `-dump dot,actionlabels` file.",
-          "doc": "A TLA+ spec a stateful test follows, from `spec(…)`: every state TLC reached and every step\n between them, read from its `-dump dot,actionlabels` file. The graph keeps a history\n variable, `last = <<\"Reserve\", B>>`, so each step says which it is and for what: a step the\n code takes must reach the state the spec's step for it reaches, and a step that changes nothing\n is allowed only where the spec has no such step. `io.proptastic.tla.Followed` adds it to a\n spec written without it. A state outside the constants the spec was checked with left the model:\n counted, and the rest of that run isn't checked.",
+          "doc": "A TLA+ spec a stateful test follows, from `spec(…)`: every state TLC reached and every step\n between them, read from its `-dump dot,actionlabels` file. The graph keeps a history\n variable, `last = <<\"Reserve\", B>>`, so each step says which it is and for what: a step the\n code takes must reach the state the spec's step for it reaches, and a step that changes nothing\n is allowed only where the spec has no such step. `io.proptastic.tla.Followed` adds it to a\n spec written without it. A state outside the constants the spec was checked with left the model:\n counted, and the rest of that run isn't checked.\n\nWith no graph beside the spec, as the build writes none for a spec with more states than a\n graph worth committing, it's followed by TLC traces: once the runs are done, each distinct step\n they took goes to TLC, which judges it at the constants the spec's config sets.",
           "params": [
             {
               "name": "<S>",

@@ -282,24 +282,28 @@ final class Script<S> {
 
   /** Takes {@code run}'s steps on a new state, checking every invariant at the start and after. */
   void play(Run run) throws Throwable {
-    play(run, null);
+    play(run, new After<S>() {});
   }
 
-  /** A check after every step taken, as a spec the steps follow makes: told when a run starts. */
+  /**
+   * A check after every step taken, as a spec the steps follow makes: told when a run starts, and
+   * when it ends with no step failing.
+   */
   interface After<S> {
-    void start(S state);
+    default void start(S state) {}
 
-    void step(S state, List<Step> taken);
+    default void step(S state, List<Step> taken) {}
+
+    /** The run took its last step, and none failed: a check that waited for the end makes it. */
+    default void end() {}
   }
 
   /** {@link #play(Run)}, telling {@code after} of the start and of every step taken. */
-  void play(Run run, @Nullable After<S> after) throws Throwable {
+  void play(Run run, After<S> after) throws Throwable {
     S state = start.get();
     var pool = new Pool();
     var taken = new ArrayList<Step>();
-    if (after != null) {
-      after.start(state);
-    }
+    after.start(state);
     holds(state, taken);
     var drawing = new Drawing<>(state, pool);
     Drawn drawn;
@@ -316,6 +320,7 @@ final class Script<S> {
         checked(state, taken, after);
       }
     }
+    after.end();
   }
 
   /**
@@ -332,10 +337,8 @@ final class Script<S> {
   }
 
   /** Every check after a step was taken: {@code after}'s, then each invariant. */
-  private void checked(S state, List<Step> taken, @Nullable After<S> after) {
-    if (after != null) {
-      after.step(state, taken);
-    }
+  private void checked(S state, List<Step> taken, After<S> after) {
+    after.step(state, taken);
     holds(state, taken);
   }
 

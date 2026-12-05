@@ -8,6 +8,7 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalLong;
+import org.jspecify.annotations.Nullable;
 
 /**
  * What every {@code forAll(…)} chain says besides its examples: {@code .via}, {@code .tries} and
@@ -199,6 +200,11 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
 
   /** Runs the property; on a pass, the pass, its event left for the caller to finish and write. */
   final Runner.Passed passing(Serializable check, Runner.Body body) {
+    return passing(check, body, null);
+  }
+
+  /** {@link #passing(Serializable, Runner.Body)}, then {@code later}'s check of the tries. */
+  final Runner.Passed passing(Serializable check, Runner.Body body, Runner.@Nullable Later later) {
     return Runner.check(
         new Runner.Spec(
             draws,
@@ -211,6 +217,7 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
             hintsExhaustively(),
             at,
             check,
-            body));
+            body,
+            later));
   }
 }

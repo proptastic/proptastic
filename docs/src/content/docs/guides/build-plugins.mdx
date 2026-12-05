@@ -198,9 +198,12 @@ plugin, as a build extension, runs `lake-build` and fetches TLC before the tests
 
 - **`proptasticTlc`** model-checks each spec a stateful test follows, a `models/tla/<Name>.tla`
   with a `<Name>.cfg` beside it, and writes its state graph beside it, `models/tla/<Name>.dot`, for
-  you to commit.
+  you to commit. A spec with more than 10,000 states gets no graph, as one that big isn't worth
+  committing: TLC stops there, the task deletes any graph beside the spec and says why, and a test
+  follows the spec [by TLC traces](/guides/counter-in-tla/#follow-it-past-the-graph).
 - **`proptasticTlcCheck`**, which `check` runs (Maven's `tlc-check`, at `verify`), fails until each
-  graph there is the one TLC dumps, so a spec and the graph its tests follow can't drift apart:
+  graph there is the one TLC dumps, and that a spec with no graph has none there, so a spec and
+  the graph its tests follow can't drift apart:
 
   ```text
   > proptastic: models/tla/Counter.dot isn't the graph TLC dumps from the spec: ./gradlew proptasticTlc writes it again, to commit

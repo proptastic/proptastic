@@ -155,7 +155,10 @@ final class Models {
             });
   }
 
-  /** Each test task: the Lean models built, TLC fetched when it's needed, and set as it starts. */
+  /**
+   * Each test task: the Lean models built, TLC fetched when it's needed, and set as it starts; it
+   * runs again when a spec, its config or its graph changes, as a test reads them.
+   */
   private void tests(
       Test test, TaskProvider<ProptasticTlcFetch> fetch, TaskProvider<ProptasticLakeBuild> lake) {
     test.dependsOn(lake);
@@ -163,6 +166,13 @@ final class Models {
     test.getInputs()
         .files(lean.map(dir -> project.fileTree(dir.dir(".lake/build/bin"))))
         .withPropertyName("proptastic.leanModels")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .optional();
+    test.getInputs()
+        .files(
+            tla.map(
+                dir -> project.fileTree(dir, files -> files.include("*.tla", "*.cfg", "*.dot"))))
+        .withPropertyName("proptastic.tlaModels")
         .withPathSensitivity(PathSensitivity.RELATIVE)
         .optional();
     test.doFirst(

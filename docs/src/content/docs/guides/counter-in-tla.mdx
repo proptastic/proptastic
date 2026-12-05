@@ -196,6 +196,101 @@ end anywhere, so the build plugins run TLC with `-deadlock`, which turns that ch
 with nowhere to go is just the end of a run.
 </Aside>
 
+## Follow it past the graph
+
+A graph is worth committing up to about 10,000 states, 3 MB of `.dot`. Most real specs pass that
+at constants worth testing: the counter at `Max = 1000000` would be a million states and 300 MB.
+Past 10,000, the build writes no graph, and says why. Here the same spec, named `BigCounter`, is
+checked by a config that counts to a million:
+
+{/* capture: models/tla/BigCounter.cfg */}
+```text title="models/tla/BigCounter.cfg"
+CONSTANT Max = 1000000
+INIT Init
+NEXT Next
+```
+
+```text
+proptastic: models/tla/BigCounter.tla has more than 10,000 states, too many for a graph worth committing, so none is written: a test follows it by TLC traces
+```
+
+With no graph beside the spec, `spec(…)` follows it by *TLC traces*. Each run's steps are kept as
+it goes. Once the runs are done, every step goes to TLC in one job for the property, at the
+constants the config sets, and TLC judges each: is it the spec's step for that action, from the
+state before it? Each distinct step goes once, however many runs took it, so the job stays small:
+
+{/* snippet: big-counter-follows */}
+```java
+/** The same spec, counting to a million: no graph, so TLC judges the steps. */
+static Spec<BatchedCounter> bigCounter() {
+  Predicate<BatchedCounter> withinMax = counter -> counter.get() <= 1_000_000;
+  return spec("BigCounter", CounterSpecTest::state, withinMax);
+}
+
+@Test
+@Tag("failing")
+void theCounterFollowsItsSpecPastTheGraph() {
+  forAll(counting()).follows(bigCounter());
+}
+```
+
+The batching bug fails as it did, with the same message, at the same step:
+
+{/* output: following.CounterSpecTest#theCounterFollowsItsSpecPastTheGraph */}
+```text
+does not follow spec BigCounter sha256:685ac333 (TLA+)
+step 4 is not one spec BigCounter allows: increment()
+  allowed i = 4
+  did     i = 0
+  differs i 4 → 0
+
+theCounterFollowsItsSpecPastTheGraph failed after 1 try (seed 0x5eed)
+  shrunk steps:
+    1. increment()
+    2. increment()
+    3. increment()
+    4. increment()
+  pin it:
+    .example(
+        step("increment"),
+        step("increment"),
+        step("increment"),
+        step("increment"))
+    // typed pins come from @StepBuilder
+  rerun:
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'CounterSpecTest.theCounterFollowsItsSpecPastTheGraph'
+```
+
+When TLC finds a step it doesn't allow, the runs are run again, each step judged as it's taken, so
+the first run that took it fails there and shrinks as before. A step a shrink reaches that TLC
+hasn't judged goes to TLC as its run ends. The `allowed` line takes one more TLC run, made once,
+for the failure that's shown. Fixed, the pass says which way the spec was followed:
+
+{/* passes: following.fixed.CounterSpecTest#theCounterFollowsItsSpecPastTheGraph */}
+```text
+followed spec BigCounter sha256:685ac333 on 100 runs (TLC traces: 673 steps, 16 distinct) · actions Increment 322 · Reset 351 · left the model 0%
+  how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
+       why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
+```
+
+- **TLC traces: steps and distinct** count the steps the runs took, and how many of them TLC
+  judged: the counter's runs keep taking the same few steps.
+- **It costs a TLC job a property**, about 0.7 s, most of it starting TLC's JVM, where reading a
+  graph costs milliseconds. A graph stays the faster way while one fits.
+
+The two ways check different things, so the pass names its way. Followed by its graph, TLC checked
+every behaviour of the spec within its constants, and every step every run took was a step in that
+graph. Followed by TLC traces, every step every run took is one the spec allows, at the constants
+the config sets, however large; TLC explores nothing else, and checks the config's invariants only
+on the state a failure reached. Either way the runs are drawn, so the pass says how sure it is;
+neither covers sequences no run took, or liveness.
+
+TLC judges a step from the whole state, so `spec(…)`'s state must give every variable the spec
+declares, and a spec with one the code doesn't show is refused. TLC's integers are 32 bits: a state
+with a value past them has left the model, as a state outside the constants has. TLC traces need
+TLC where the tests run, which the build plugins set as `PROPTASTIC_TLC`; without it the pass says
+the steps weren't checked.
+
 ## Next
 
 - [The counter in Lean](/guides/counter-in-lean/): the same counter, its model a Lean function with

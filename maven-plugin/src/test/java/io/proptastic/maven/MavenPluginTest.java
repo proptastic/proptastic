@@ -301,5 +301,16 @@ class MavenPluginTest {
     Files.writeString(tla.resolve("Counter.cfg"), "CONSTANT Max = 4\nINIT Init\nNEXT Next\n");
     var drifted = mvn(project, "proptastic:tlc-check");
     assertThat(drifted.output()).contains("models/tla/Counter.dot isn't the graph TLC dumps");
+    Files.writeString(tla.resolve("Counter.cfg"), "CONSTANT Max = 100000\nINIT Init\nNEXT Next\n");
+    var past = mvn(project, "proptastic:tlc");
+    assertThat(past.exit()).as(past.output()).isZero();
+    assertThat(past.output())
+        .contains("proptastic: deleted models/tla/Counter.dot")
+        .contains("proptastic: models/tla/Counter.tla has more than 10,000 states");
+    assertThat(tla.resolve("Counter.dot")).doesNotExist();
+    var traced =
+        mvn(project, "verify", "-Dtest=CounterSpecTest", "-Dsurefire.failIfNoSpecifiedTests=false");
+    assertThat(traced.exit()).as(traced.output()).isZero();
+    assertThat(traced.output()).contains("(TLC traces: ").contains("Tests run: 2, Failures: 0");
   }
 }
