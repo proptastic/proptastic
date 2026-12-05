@@ -429,13 +429,34 @@ class ThreadsTest {
     var message =
         failureOf(
             () ->
-                forAll(steps(Count::new).step("wait", count -> new CountDownLatch(1).await()))
+                forAll(steps(Count::new).step("wait", count -> Thread.sleep(60_000)))
                     .threads(2)
                     .example(thread(step("wait")), thread())
                     .tries(0)
                     .check());
     assertTrue(
         message.startsWith("thread 1 didn't come back to proptastic in 300 ms: it's waiting"),
+        message);
+  }
+
+  @Test
+  void aThreadBlockedInAConcurrentCallProptasticDoesntScheduleIsSaidToBe() {
+    Schedule.stuckAfter = Duration.ofMillis(300);
+    // each stuck run leaves its thread waiting for ever: one is enough
+    System.setProperty(Settings.SHRINK, "false");
+    var message =
+        failureOf(
+            () ->
+                forAll(steps(Count::new).step("wait", count -> new CountDownLatch(1).await()))
+                    .threads(2)
+                    .example(thread(step("wait")), thread())
+                    .tries(0)
+                    .check());
+    assertTrue(
+        message.startsWith(
+            "thread 1 is blocked in CountDownLatch.await, which proptastic doesn't schedule: it"
+                + " runs one thread at a time, so the thread that would let this one go on can't"
+                + " run. That's proptastic's limit, not a deadlock it found in the code"),
         message);
   }
 
