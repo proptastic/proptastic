@@ -6,13 +6,15 @@
 // The library is what the rewritten code calls, on the test's own class path: the agent needs
 // nothing else.
 plugins {
-    java
+    `java-library`
+    id("com.vanniktech.maven.publish.base")
     checkstyle
     id("net.ltgt.errorprone")
 }
 
 group = "io.proptastic"
 version = rootProject.version
+description = "The optional Java agent: switch points for .threads(n) in code that isn't written for them."
 
 repositories {
     mavenCentral()
@@ -144,3 +146,15 @@ val fuzzingSearches by tasks.registering(Test::class) {
     shouldRunAfter(tasks.test)
 }
 tasks.check { dependsOn(fuzzingSearches) }
+
+// Published as io.proptastic:proptastic-agent (the root build has the rest).
+mavenPublishing {
+    configure(
+        com.vanniktech.maven.publish.JavaLibrary(
+            com.vanniktech.maven.publish.JavadocJar
+                .Javadoc(),
+            com.vanniktech.maven.publish.SourcesJar
+                .Sources(),
+        ),
+    )
+}

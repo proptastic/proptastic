@@ -1,0 +1,408 @@
+# A release, from a pushed tag like v0.9.0, with one approval: everything is built, uploaded and
+# drafted first, where it can still be thrown away, and only then is anything published. The same
+# as mutastic's release.yml, less what proptastic doesn't ship (a CLI's archives, docs per
+# release, the hold on the next release).
+#
+#   1. tested: the tag is the build's version, its commit is on main, and CI passed on it.
+#   2. stage: what ships built once and checked (scripts/release-check.sh), signed, uploaded to
+#      Maven Central as a deployment that isn't published, and validated there; the Gradle plugin
+#      checked by the Plugin Portal.
+#   3. draft: a draft GitHub release with the notes, and a summary for the approver, made by
+#      .github/release-summary.sh.
+#   4. publish, behind the `release` environment's required reviewer: Central publishes the
+#      deployment (scripts/central.sh), repo1 serves it, then the Gradle plugin goes to the
+#      Plugin Portal, whose build resolves its dependencies from there.
+#   5. undraft: the GitHub release published.
+#
+# Rejected, or failed before Central published it, the deployment is dropped (`drop`), and
+# nothing was published: the draft and the tag can be deleted and the version tagged again. Once
+# Central has published it, it can never be changed or removed, so a failure after that is fixed
+# forward: run the failed job again, or release X.Y.Z+1. RELEASING.md has the steps.
+#
+# A pull request that changes how a release is made, or a run by hand, is a dry run (`dry-run`):
+# what ships is built, signed with a key made for the run and thrown away, and checked as a
+# release checks it, and the approver's summary is written from a deployment that was never made.
+# It has no secrets, uploads nothing and publishes nothing.
+#
+# Secrets: `stage` (only v* tags may deploy to it, with no reviewer) has the signing key and the
+# tokens the upload and the portal's check need; `release` (v* tags, a required reviewer) has the
+# tokens that publish. Each is used only in the steps that need it, and no job with them can write
+# to the repository. Actions are pinned to a commit: a tag can be moved.
+name: Release
+
+on:
+  push:
+    # vX.Y.Z only: a tag with anything after it, such as v0.9.0-rc1, is never released to Central.
+    tags: ["v*", "!v*-*"]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - .github/release-*.sh
+      - scripts/central.sh
+      - scripts/changelog.sh
+      - scripts/release-*.sh
+      - "**/*.gradle.kts"
+      - gradle/**
+      - gradle.properties
+      - RELEASING.md
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # A pull request's or a hand-run's whole check of the release, with nothing uploaded: what ships
+  # built and signed as `stage` builds it, each signature checked, Central's script tested against
+  # a stand-in, and the approver's summary written. The version is the build's own.
+  dry-run:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the changelog orders entries by when each was added
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            25
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+      - name: The version, from the build
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"$/\1/p' build.gradle.kts)
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "A dry run of $version"
+      # A key made here, as the release's would sign, and gone with the runner.
+      - name: A signing key for this run
+        run: |
+          pass=$(openssl rand -hex 16)
+          echo "::add-mask::$pass"
+          gpg --batch --pinentry-mode loopback --passphrase "$pass" \
+            --quick-gen-key "proptastic dry run <dry-run@proptastic.invalid>" rsa3072 sign 1d
+          fpr=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/ { print $10; exit }')
+          {
+            echo "ORG_GRADLE_PROJECT_signingInMemoryKeyId=${fpr: -8}"
+            echo "ORG_GRADLE_PROJECT_signingInMemoryKeyPassword=$pass"
+            echo "ORG_GRADLE_PROJECT_signingInMemoryKey<<KEY"
+            gpg --batch --pinentry-mode loopback --passphrase "$pass" --armor --export-secret-keys "$fpr"
+            echo "KEY"
+          } >> "$GITHUB_ENV"
+      - name: What ships, built, signed and checked
+        run: sh scripts/release-check.sh --signed "$VERSION" | tee "$RUNNER_TEMP/release-check.txt"
+      - name: Each signature checks out
+        run: |
+          count=0
+          for asc in $(find build/repo/io/proptastic -path "*/$VERSION/*.asc"); do
+            gpg --verify "$asc" "${asc%.asc}" 2> /dev/null || { echo "::error::$asc doesn't verify"; exit 1; }
+            count=$((count + 1))
+          done
+          [[ "$count" -gt 0 ]] || { echo "::error::no signatures to check"; exit 1; }
+          echo "$count signatures verify"
+      - name: Central's script, against a stand-in
+        run: sh scripts/test-central.sh
+      # What the approver would read, from the notes as they stand and a deployment that's made up.
+      - name: The approver's summary, as it would read
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! sh scripts/changelog.sh notes "$VERSION" > "$RUNNER_TEMP/notes.md" 2> /dev/null; then
+            sh scripts/changelog.sh preview "$VERSION" | sed 1d > "$RUNNER_TEMP/notes.md"
+          fi
+          files=$(sed -n 's/.*A release uploads \([0-9]*\) files.*/\1/p' "$RUNNER_TEMP/release-check.txt")
+          purls=$(find build/repo/io/proptastic -mindepth 1 -maxdepth 1 -type d -exec basename {} \; | sort |
+            jq -R --arg v "$VERSION" '"pkg:maven/io.proptastic/\(.)@\($v)"' | jq -s .)
+          jq -n --argjson purls "$purls" \
+            '{deploymentId: "00000000-0000-0000-0000-000000000000 (a dry run: none was made)", deploymentState: "VALIDATED", purls: $purls}' \
+            > "$RUNNER_TEMP/central.json"
+          {
+            echo "> A dry run: nothing was uploaded or published. The Gradle Plugin Portal's check"
+            echo "> needs its key, so only a release runs it."
+            echo
+            sh .github/release-summary.sh "$VERSION" "$RUNNER_TEMP/central.json" "$files" "$RUNNER_TEMP/notes.md"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # Before anything is built: the tag is a version, the build's own, its commit is on main, and CI
+  # passed on it on the push to main. Otherwise it says which run is missing or red.
+  tested:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # to compare the commit with main
+      actions: read # to read CI's runs
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            .github
+            build.gradle.kts
+          sparse-checkout-cone-mode: false
+      - name: The version, from the tag
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::tag $TAG isn't vX.Y.Z, so it isn't released"; exit 1; }
+          declared=$(sed -n 's/^version = "\([^"]*\)"$/\1/p' build.gradle.kts)
+          [[ "$declared" == "${TAG#v}" ]] ||
+            { echo "::error::the build at $TAG is version ${declared:-(none)}, not ${TAG#v}: tag the release commit (RELEASING.md)"; exit 1; }
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+      - name: CI passed on the tag's commit, on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh .github/release-tested.sh "$GITHUB_REPOSITORY" "$(git rev-parse HEAD)"
+
+  # Built once, as it will ship; checked as only a release can be; uploaded to Central as a
+  # deployment that isn't published until `publish` says so, and validated there.
+  stage:
+    needs: tested
+    runs-on: ubuntu-latest
+    # A few minutes to build, and Central's validation usually a few more.
+    timeout-minutes: 40
+    environment: stage
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.tested.outputs.version }}
+    outputs:
+      deployment: ${{ steps.upload.outputs.deployment }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the changelog orders entries by when each was added
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            25
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+      # The notes are the release's section of CHANGELOG.md (RELEASING.md makes them with the same
+      # command). A tag with no section stops here, before anything is uploaded.
+      - name: The notes, from CHANGELOG.md
+        run: |
+          mkdir -p "$RUNNER_TEMP/release"
+          sh scripts/changelog.sh notes "$VERSION" > "$RUNNER_TEMP/release/notes.md"
+      # Unsigned uploads are refused by Central, but only after the upload: say so first.
+      - name: Every secret is set
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_KEY_ID: ${{ secrets.SIGNING_KEY_ID }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          GRADLE_PUBLISH_KEY: ${{ secrets.GRADLE_PUBLISH_KEY }}
+          GRADLE_PUBLISH_SECRET: ${{ secrets.GRADLE_PUBLISH_SECRET }}
+        run: |
+          for name in MAVEN_CENTRAL_USERNAME MAVEN_CENTRAL_PASSWORD SIGNING_KEY SIGNING_KEY_ID SIGNING_KEY_PASSWORD GRADLE_PUBLISH_KEY GRADLE_PUBLISH_SECRET; do
+            [[ -n "${!name}" ]] || { echo "::error::the stage environment has no $name secret (RELEASING.md, Once)"; exit 1; }
+          done
+      # What ships, built and signed as it will be uploaded, into the build's own repository, and
+      # checked there: every module with its sources, javadoc, POM and signatures, and within
+      # Central's limit on files. The count goes to the approver's summary.
+      - name: What ships, built, signed and checked
+        env:
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyId: ${{ secrets.SIGNING_KEY_ID }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          sh scripts/release-check.sh --signed "$VERSION" | tee "$RUNNER_TEMP/release-check.txt"
+          sed -n 's/.*A release uploads \([0-9]*\) files.*/\1/p' "$RUNNER_TEMP/release-check.txt" > "$RUNNER_TEMP/release/files"
+          [[ -s "$RUNNER_TEMP/release/files" ]] || { echo "::error::release-check didn't say how many files a release uploads"; exit 1; }
+      # The Gradle Plugin Portal's own checks, before anything is uploaded anywhere, so a plugin
+      # the portal would refuse costs no Central deployment. The publish waits for Central.
+      - name: Check the Gradle plugin for the portal
+        run: ./gradlew :proptastic-gradle-plugin:publishPlugins --validate-only
+        env:
+          GRADLE_PUBLISH_KEY: ${{ secrets.GRADLE_PUBLISH_KEY }}
+          GRADLE_PUBLISH_SECRET: ${{ secrets.GRADLE_PUBLISH_SECRET }}
+      # USER_MANAGED (`automaticRelease = false` in build.gradle.kts): Central validates the
+      # deployment and holds it until it's published or dropped. The plugin says the deployment's
+      # id as it uploads; the id is kept even when the build fails after that, so it's dropped.
+      - name: Upload to Maven Central
+        id: upload
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyId: ${{ secrets.SIGNING_KEY_ID }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          status=0
+          ./gradlew publishToMavenCentral 2>&1 | tee "$RUNNER_TEMP/upload.txt" || status=$?
+          deployment=$(sed -nE 's/.*deployment id: ([0-9a-fA-F-]+).*/\1/p' "$RUNNER_TEMP/upload.txt" | tail -n 1)
+          echo "deployment=$deployment" >> "$GITHUB_OUTPUT"
+          if [[ -z "$deployment" ]]; then
+            echo "::error::the upload named no deployment id: if one is in the Central Portal, drop it there"
+            exit 1
+          fi
+          echo "Central deployment $deployment"
+          exit "$status"
+      - name: Central validates it
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          DEPLOYMENT: ${{ steps.upload.outputs.deployment }}
+        run: |
+          sh scripts/central.sh wait "$DEPLOYMENT" VALIDATED 30
+          sh scripts/central.sh status "$DEPLOYMENT" > "$RUNNER_TEMP/release/central.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+      # Anything that failed after the upload leaves a deployment nothing will publish.
+      - name: Drop the deployment
+        if: failure() && steps.upload.outputs.deployment != ''
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          DEPLOYMENT: ${{ steps.upload.outputs.deployment }}
+        run: sh scripts/central.sh drop "$DEPLOYMENT"
+
+  # The draft release, with its notes, and the approver's summary. No secrets here, and no build.
+  draft:
+    needs: [tested, stage]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # to make the draft release
+    env:
+      VERSION: ${{ needs.tested.outputs.version }}
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # The summary's script, and the release's own limit on its files, from the tag.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            .github
+            build.gradle.kts
+          sparse-checkout-cone-mode: false
+          path: tree
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+      # A run again finds its own draft; a published release is never touched.
+      - name: The draft release
+        id: draft
+        run: |
+          if draft=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2> /dev/null); then
+            [[ "$draft" == true ]] || { echo "::error::$TAG is already published, so it isn't released again"; exit 1; }
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "$VERSION" --notes-file release/notes.md
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+              --title "$VERSION" --notes-file release/notes.md
+          fi
+          echo "url=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url --jq .url)" >> "$GITHUB_OUTPUT"
+      - name: The summary, for the approver
+        env:
+          DRAFT: ${{ steps.draft.outputs.url }}
+        run: |
+          sh tree/.github/release-summary.sh "$VERSION" "$PWD/release/central.json" "$(cat release/files)" \
+            "$PWD/release/notes.md" "$DRAFT" >> "$GITHUB_STEP_SUMMARY"
+
+  # The one approval: the `release` environment's required reviewer reads the summary, then
+  # approves or rejects. Central first, as everything else points at it; then the Plugin Portal,
+  # whose publish resolves the plugin's dependencies from repo1.
+  publish:
+    needs: [tested, stage, draft]
+    runs-on: ubuntu-latest
+    # Central says publishing takes up to about half an hour, and repo1 can lag behind it.
+    timeout-minutes: 120
+    environment: release
+    permissions:
+      contents: read
+    # Set once Central has published it, even when a later step fails, so drop doesn't try.
+    outputs:
+      published: ${{ steps.central.outputs.published }}
+    env:
+      VERSION: ${{ needs.tested.outputs.version }}
+      DEPLOYMENT: ${{ needs.stage.outputs.deployment }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # stage's central.json, the deployment's status while VALIDATED: the only one that lists
+      # its components, which served waits for.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+      - name: Central publishes it
+        id: central
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+        run: |
+          sh scripts/central.sh publish "$DEPLOYMENT"
+          sh scripts/central.sh wait "$DEPLOYMENT" PUBLISHED 60
+          echo "published=true" >> "$GITHUB_OUTPUT"
+      # Published isn't served: the Plugin Portal and everyone else download from repo1.
+      - name: repo1 serves it
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+        run: sh scripts/central.sh served "$DEPLOYMENT" "$RUNNER_TEMP/release/central.json" 45
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            25
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+      # The portal reviews a plugin's first version by hand before it's listed.
+      - name: Publish to the Gradle Plugin Portal
+        run: ./gradlew :proptastic-gradle-plugin:publishPlugins
+        env:
+          GRADLE_PUBLISH_KEY: ${{ secrets.GRADLE_PUBLISH_KEY }}
+          GRADLE_PUBLISH_SECRET: ${{ secrets.GRADLE_PUBLISH_SECRET }}
+
+  # The GitHub release published, once what it points at is. Latest only when it's the highest
+  # version, so a patch to an older line doesn't take that from the newest.
+  undraft:
+    needs: [tested, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # to publish the release
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Publish the GitHub release
+        run: |
+          newest=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases \
+            --limit 1000 --json tagName --jq '.[].tagName' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true)
+          highest=$({ printf '%s\n' "$newest"; echo "$TAG"; } | sort -V | tail -n 1)
+          latest=$([[ "$highest" == "$TAG" ]] && echo true || echo false)
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest="$latest"
+          echo "Published $TAG (latest: $latest): $(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url --jq .url)"
+
+  # Rejected, or failed anywhere before Central published it: the deployment is dropped, and
+  # nothing was published. Once Central has published it, this doesn't run; were it to, drop
+  # refuses and says to fix forward. A failure in stage drops its own deployment there.
+  drop:
+    needs: [stage, draft, publish]
+    if: >-
+      always() && needs.stage.result == 'success' && needs.publish.result != 'success'
+      && needs.publish.outputs.published != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: stage
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts
+      - name: Drop the deployment
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          DEPLOYMENT: ${{ needs.stage.outputs.deployment }}
+        run: sh scripts/central.sh drop "$DEPLOYMENT"

@@ -5,7 +5,7 @@
 // run real builds of sample-maven through its Maven wrapper.
 plugins {
     `java-library`
-    `maven-publish`
+    id("com.vanniktech.maven.publish.base")
     checkstyle
     id("net.ltgt.errorprone")
     id("org.gradlex.maven-plugin-development")
@@ -74,21 +74,19 @@ tasks.jar {
     }
 }
 
-publishing {
-    publications {
-        create<MavenPublication>("plugin") {
-            artifactId = "proptastic-maven-plugin"
-            from(components["java"])
-            pom {
-                packaging = "maven-plugin"
-            }
-        }
-    }
-    repositories {
-        maven {
-            name = "build"
-            url = uri(rootProject.layout.buildDirectory.dir("repo"))
-        }
+// Published as io.proptastic:proptastic-maven-plugin, and into the build's own repository for its
+// tests; the root build has the rest.
+mavenPublishing {
+    configure(
+        com.vanniktech.maven.publish.JavaLibrary(
+            com.vanniktech.maven.publish.JavadocJar
+                .Javadoc(),
+            com.vanniktech.maven.publish.SourcesJar
+                .Sources(),
+        ),
+    )
+    pom {
+        packaging = "maven-plugin"
     }
 }
 

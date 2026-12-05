@@ -4,12 +4,14 @@
 // builds its domains from the library's public words, as any module of a user's own could.
 plugins {
     `java-library`
+    id("com.vanniktech.maven.publish.base")
     checkstyle
     id("net.ltgt.errorprone")
 }
 
 group = "io.proptastic"
 version = rootProject.version
+description = "IP addresses, host names, emails and URLs for proptastic, each drawn in a profile it names."
 
 repositories {
     mavenCentral()
@@ -72,5 +74,17 @@ tasks.test {
             .dir("proptastic-test")
             .get()
             .asFile.path,
+    )
+}
+
+// Published as io.proptastic:proptastic-internet (the root build has the rest).
+mavenPublishing {
+    configure(
+        com.vanniktech.maven.publish.JavaLibrary(
+            com.vanniktech.maven.publish.JavadocJar
+                .Javadoc(),
+            com.vanniktech.maven.publish.SourcesJar
+                .Sources(),
+        ),
     )
 }

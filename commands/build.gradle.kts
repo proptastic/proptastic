@@ -5,13 +5,14 @@
 // fixtures, recordings of Java runs.
 plugins {
     `java-library`
-    `maven-publish`
+    id("com.vanniktech.maven.publish.base")
     checkstyle
     id("net.ltgt.errorprone")
 }
 
 group = "io.proptastic"
 version = rootProject.version
+description = "proptastic's commands in Java, run, fuzz, explain, example and corpus, for the Gradle and Maven plugins."
 
 repositories {
     mavenCentral()
@@ -100,18 +101,15 @@ tasks.test {
     systemProperty("tlc.jar", tlc.map { it.outputs.files.singleFile.path }.get())
 }
 
-// Into the build's own repository, for the Maven plugin's tests (decision 102).
-publishing {
-    publications {
-        create<MavenPublication>("commands") {
-            artifactId = "proptastic-commands"
-            from(components["java"])
-        }
-    }
-    repositories {
-        maven {
-            name = "build"
-            url = uri(rootProject.layout.buildDirectory.dir("repo"))
-        }
-    }
+// Published as io.proptastic:proptastic-commands, and into the build's own repository for the
+// Maven plugin's tests (decision 102); the root build has the rest.
+mavenPublishing {
+    configure(
+        com.vanniktech.maven.publish.JavaLibrary(
+            com.vanniktech.maven.publish.JavadocJar
+                .Javadoc(),
+            com.vanniktech.maven.publish.SourcesJar
+                .Sources(),
+        ),
+    )
 }

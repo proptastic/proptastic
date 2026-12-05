@@ -4,10 +4,12 @@
 // Kotlin project has.
 plugins {
     id("org.jetbrains.kotlin.jvm")
+    id("com.vanniktech.maven.publish.base")
 }
 
 group = "io.proptastic"
 version = rootProject.version
+description = "Kotlin's ways into proptastic, such as .with(Line::quantity, …) by a data class's property."
 
 repositories {
     mavenCentral()
@@ -36,5 +38,18 @@ tasks.test {
             .dir("proptastic-test")
             .get()
             .asFile.path,
+    )
+}
+
+// Published as io.proptastic:proptastic-kotlin (the root build has the rest). Its javadoc jar is
+// empty: Central requires one, and its API's docs are the site's Kotlin pages.
+mavenPublishing {
+    configure(
+        com.vanniktech.maven.publish.KotlinJvm(
+            com.vanniktech.maven.publish.JavadocJar
+                .Empty(),
+            com.vanniktech.maven.publish.SourcesJar
+                .Sources(),
+        ),
     )
 }
