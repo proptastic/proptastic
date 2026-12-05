@@ -58,15 +58,17 @@ approve a release; asked to release, they prepare the release commit.
    signs before the approval:
    ```sh
    brew install gnupg
-   # Give it a passphrase when asked: it protects the private key wherever a copy of it sits.
-   gpg --quick-gen-key "proptastic releases <your email>" rsa4096 sign 3y
-   gpg --list-secret-keys   # the 40 hex digits under `sec` are its fingerprint
-   FPR=<fingerprint>
-   # Gradle takes only the short id, the fingerprint's last 8 digits.
+   # Your address is in $EMAIL. Give it a passphrase when asked: it protects the private key
+   # wherever a copy of it sits. Loopback asks in the terminal itself, as gpg's own box needs a
+   # taller window than an editor's terminal pane ("Screen or window too small").
+   gpg --pinentry-mode loopback --quick-gen-key "proptastic releases <$EMAIL>" rsa4096 sign 3y
+   # Its fingerprint, the 40 hex digits, and the short id Gradle takes, the last 8
+   FPR=$(gpg --list-secret-keys --with-colons "proptastic releases" | awk -F: '/^fpr/ {print $10; exit}')
    KEY=${FPR: -8}
+   echo "$FPR $KEY"   # stop here if it's blank
    # Central checks signatures against public keyservers.
-   gpg --keyserver keyserver.ubuntu.com --send-keys $FPR
-   gpg --keyserver keys.openpgp.org --send-keys $FPR   # emails a link: follow it
+   gpg --keyserver keyserver.ubuntu.com --send-keys "$FPR"
+   gpg --keyserver keys.openpgp.org --send-keys "$FPR"   # emails a link: follow it
    ```
    Back up the private key and its revocation certificate (`~/.gnupg/openpgp-revocs.d/`), and add
    its fingerprint to [Signing keys](#signing-keys).
@@ -83,9 +85,13 @@ approve a release; asked to release, they prepare the release commit.
    ```
    The PUT keeps `release`'s required reviewer. Then the secrets, the names mutastic's are:
    ```sh
-   # The private key goes straight from gpg to GitHub: it's never printed.
-   gpg --armor --export-secret-keys $KEY | gh secret set SIGNING_KEY --env stage --repo proptastic/proptastic
-   gh secret set SIGNING_KEY_ID --env stage --repo proptastic/proptastic --body $KEY   # the short id
+   # In the shell that set FPR and KEY in step 3: unset, the export below would take every
+   # secret key you have. Check the passphrase first; this prints only the header line.
+   [ -n "$FPR" ] && gpg --pinentry-mode loopback --armor --export-secret-keys "$FPR" | head -1
+   # want: -----BEGIN PGP PRIVATE KEY BLOCK-----. gh saves whatever reaches it, even a failed
+   # export, so set the secret only once that line shows. It goes straight from gpg to GitHub.
+   gpg --pinentry-mode loopback --armor --export-secret-keys "$FPR" | gh secret set SIGNING_KEY --env stage --repo proptastic/proptastic
+   gh secret set SIGNING_KEY_ID --env stage --repo proptastic/proptastic --body "$KEY"   # the short id
    # These prompt, so the values stay out of shell history.
    gh secret set SIGNING_KEY_PASSWORD --env stage --repo proptastic/proptastic   # the key's passphrase
    for env in stage release; do
