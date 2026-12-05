@@ -53,7 +53,7 @@ public final class LongDomain extends RangeDomain<Long, LongDomain> {
 
   @Override
   Long drawFrom(Source d) {
-    return whole.draw(d);
+    return whole.number(d);
   }
 
   @Override

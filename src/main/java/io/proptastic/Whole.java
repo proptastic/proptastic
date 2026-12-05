@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import io.proptastic.core.TypedChoices;
 import java.util.Collection;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
@@ -30,6 +31,9 @@ final class Whole {
    * none is drawn and a shrink never lands on one.
    */
   private final long[] skipped;
+
+  /** {@link #indexOf}, made once, as every choice {@link #number} draws keeps it. */
+  private final TypedChoices.Encoding encoding = this::indexOf;
 
   /** How often the near end is drawn: as often as any choice is its largest. */
   private static final double NEAR_END = 1.0 / 16;
@@ -100,6 +104,15 @@ final class Whole {
 
   long draw(Source source) {
     return at(past(source.choice(span - skipped.length, nearEnd, NEAR_END)));
+  }
+
+  /**
+   * A number drawn as {@link #draw} draws it, for a domain whose value it is, an int's or a long's:
+   * so a number the code compared with goes into its choice as {@link #indexOf} has it, not as the
+   * choice itself, 1000 as choice 1999 (decision 71).
+   */
+  long number(Source source) {
+    return at(past(source.choice(span - skipped.length, nearEnd, NEAR_END, encoding)));
   }
 
   /**

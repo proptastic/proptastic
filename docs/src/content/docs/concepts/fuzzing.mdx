@@ -171,8 +171,9 @@ to the top. That's how the search guesses `CA`, then `FE`, `BA` and `BE`: it rea
 comparisons that stopped it.
 
 It puts a compared value into one choice: as the number it is, or a negative one as the bits it has
-in a `byte`, `short`, `int` or `long`, where a choice is that wide. Two other ways to write the same
-check show what that reaches and what it doesn't.
+in a `byte`, `short`, `int` or `long`, where a choice is that wide. A choice of `integers()` or
+`longs()` takes it as the choice that draws it, as theirs go 0, 1, -1, 2 and on: `x == 1000` puts
+in choice 1999. Two other ways to write the same check show what that reaches and what it doesn't.
 
 Compared as Java compares a byte, signed, `(byte) 0xCA` is -54:
 
