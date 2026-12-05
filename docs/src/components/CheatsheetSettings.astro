@@ -1,0 +1,69 @@
+---
+// The cheatsheet's settings: the ones named, each with its default and the first sentence of what
+// it does, from data/settings.json, which SettingsPageTest writes from the library's own Setting
+// table. A name the table no longer has fails the build, so the sheet can't keep a dropped one.
+import settings from '../data/settings.json';
+import { inline } from './inline';
+
+interface Props {
+  /** The settings to show, in order, by their variables: PROPTASTIC_SEED. */
+  names: string[];
+}
+
+const { names } = Astro.props;
+const shown = names.map((name) => {
+  const setting = settings.settings.find((candidate) => candidate.env === name);
+  if (setting === undefined) {
+    throw new Error(`settings.json has no setting ${name}`);
+  }
+  return setting;
+});
+
+/** A setting's meaning up to its first full stop: what it is, without the detail. */
+const first = (meaning: string) => meaning.match(/^.*?\.(?=\s|$)/)?.[0] ?? meaning;
+
+/** The anchor the Settings page gives it: #corpus-record for PROPTASTIC_CORPUS_RECORD. */
+const anchor = (env: string) => env.replace(/^PROPTASTIC_/, '').toLowerCase().replaceAll('_', '-');
+---
+
+<table class="cheatsheet-settings">
+  <thead>
+    <tr><th>Setting</th><th>Default</th><th>What it is</th></tr>
+  </thead>
+  <tbody>
+    {
+      shown.map((setting) => (
+        <tr>
+          <td>
+            <a href={`/reference/settings/#${anchor(setting.env)}`}>
+              <code>{setting.env}</code>
+            </a>
+          </td>
+          <td set:html={inline(setting.default)} />
+          <td set:html={inline(first(setting.meaning))} />
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+
+<style>
+  .cheatsheet-settings {
+    font-size: var(--sl-text-sm);
+  }
+  .cheatsheet-settings td:first-child {
+    white-space: nowrap;
+  }
+  @media print {
+    .cheatsheet-settings {
+      font-size: inherit;
+    }
+    .cheatsheet-settings tr {
+      break-inside: avoid;
+    }
+    .cheatsheet-settings th,
+    .cheatsheet-settings td {
+      padding: 0.1rem 0.3rem;
+    }
+  }
+</style>

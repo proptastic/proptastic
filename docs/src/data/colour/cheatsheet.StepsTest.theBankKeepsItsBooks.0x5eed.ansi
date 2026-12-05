@@ -1,0 +1,11 @@
+invariant [1m"never below zero"[0m [1;31mbroke[0m after step 2: withdraw(account1, 1)
+
+[1mtheBankKeepsItsBooks[0m [1;31mfailed[0m after 1 try (seed [36m0x5eed[0m)
+  [2mshrunk steps:[0m
+    [2m1.[0m [1mvar account1 = open()[0m
+    [2m2.[0m [1mwithdraw(account1, 1)[0m[2m    ← account 1 holds -1[0m
+  [2mpin it:[0m
+    [36m.example(open(), withdraw(account(1), 1L))[0m
+    [2m// import static cheatsheet.BankingStep.*[0m
+  [2mrerun:[0m
+    [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'StepsTest.theBankKeepsItsBooks'[0m

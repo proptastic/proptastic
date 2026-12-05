@@ -11,7 +11,8 @@ just docs-build   # the site into docs/dist, failing on a broken link
 just docs-output  # the captures and generated data again, from the code: read the diff
 ```
 
-`just setup` installs the site's packages once per clone.
+`just setup` installs the site's packages once per clone, and the headless Chromium the build
+prints the cheatsheet's PDF with.
 
 ## Where each kind of content comes from
 
@@ -42,6 +43,12 @@ code. A hand-written block, such as a shell command, has no marker.
 - `src/grammars/`: TextMate grammars for TLA+, PlusCal and TLC configs, from vscode-tlaplus.
 - `ec.config.mjs`: Expressive Code, the code blocks' styling.
 - `../src/docs/java/`: the code the pages show, and the tests that hold them.
+- `src/lib/cheatsheet-pdf.mjs`: the cheatsheet's PDF. Once the site is built, it serves `dist`
+  locally and prints `/cheatsheet/` with Playwright's headless Chromium, pinned in
+  `package.json`, through `src/styles/cheatsheet-print.css`, on A4 and US Letter, into
+  `dist/cheatsheet/`. So the PDF is always the page as served. The build fails if either paper
+  takes more than two pages, or if Chromium isn't installed: `npx playwright install
+  --only-shell chromium` here, which `just setup` runs.
 
 ## Serving docs.proptastic.io
 
@@ -50,6 +57,11 @@ The site is served at `https://docs.proptastic.io/`, each page at its path under
 the CLI's `--help` and the site's sitemap and canonical links all say that address, and
 `GuidesTest` holds the library's line to a page the site has. Links between pages are
 root-relative, so a preview on another address works too.
+
+The site counts its visits with Umami, cookie-free, as docs.mutastic.io does: `astro.config.mjs`
+loads Umami's script, counting only on docs.proptastic.io, never a preview, and its recorder, for
+replays and heatmaps of a sample of sessions, every form input masked. The cheatsheet's download
+buttons count as a `cheatsheet-pdf` event with the paper.
 
 `.github/workflows/docs.yml` deploys it, on Cloudflare Pages, as mutastic's `docs.yml` deploys
 docs.mutastic.io: main and each pull request that changes the docs to a preview,
