@@ -1,0 +1,184 @@
+---
+title: The counter in TLA+
+description: Follow the same batching counter against a TLA+ spec, checked by TLC, so a failure names the step the spec doesn't allow and what it did.
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+[Follow a model](/getting-started/follow-a-model/) kept the counter's model in the test, in Java.
+That works until the model is a design several people read, or more than one test follows: then it
+belongs in a language made for designs, checked by a tool of its own. TLA+ is one. Its model
+checker, TLC, explores every state the spec allows, and proptastic follows the code through that
+graph, checking after every step that the step is one the spec allows.
+
+This page follows the same `BatchedCounter`, bug and all, against a spec of a few lines.
+
+## The spec
+
+`models/tla/Counter.tla`, where models go:
+
+{/* snippet: counter-spec */}
+```tla title="models/tla/Counter.tla"
+EXTENDS Naturals
+
+CONSTANT Max
+VARIABLE i
+
+Init == i = 0
+
+Increment == i < Max /\ i' = i + 1
+
+Reset == i' = 0
+
+Next == Increment \/ Reset
+```
+
+- **`i`** is the count. **`Init`** starts it at 0.
+- **`Increment`** adds one, while `i` is below `Max`: TLC explores a finite graph, so the spec
+  stops counting somewhere.
+- **`Reset`** clears it. **`Next`** is either step.
+
+TLC checks it by the config of its own name, `models/tla/Counter.cfg`, which says how far to count:
+
+{/* capture: models/tla/Counter.cfg */}
+```text title="models/tla/Counter.cfg"
+CONSTANT Max = 8
+INIT Init
+NEXT Next
+```
+
+## Dump the graph
+
+proptastic doesn't run TLC during the tests. The build does, once for each change to the spec, and
+writes the graph of every state the spec allows beside it, `models/tla/Counter.dot`, to commit:
+
+<Tabs syncKey="build">
+<TabItem label="Gradle">
+
+```sh
+./gradlew proptasticTlc
+```
+
+`./gradlew check` runs `proptasticTlcCheck`, which fails until the committed graph is the one TLC
+dumps from the spec. See [Build plugins](/guides/build-plugins/#models).
+
+</TabItem>
+<TabItem label="Maven">
+
+```sh
+./mvnw proptastic:tlc
+```
+
+`./mvnw verify` runs `proptastic:tlc-check`, which fails until the committed graph is the one TLC
+dumps from the spec. See [Build plugins](/guides/build-plugins/#models).
+
+</TabItem>
+</Tabs>
+
+## Follow it
+
+The test takes the counter's two steps, and names the spec: its variable `i` is the counter's
+`get()`, and a counter is within what TLC checked while it's at most `Max`.
+
+{/* snippet: counter-spec-steps */}
+```java
+static Steps<BatchedCounter> counting() {
+  return steps(BatchedCounter::new)
+      .step("increment", BatchedCounter::increment)
+      .step("reset", BatchedCounter::reset);
+}
+
+/** The spec: its variable i is the counter's get(), checked up to Max. */
+static Spec<BatchedCounter> counter() {
+  return spec("Counter", CounterSpecTest::state, CounterSpecTest::withinMax);
+}
+
+static Map<String, Long> state(BatchedCounter counter) {
+  return Map.of("i", counter.get());
+}
+
+static boolean withinMax(BatchedCounter counter) {
+  return counter.get() <= 8;
+}
+```
+
+{/* snippet: counter-spec-follows */}
+```java
+@Test
+@Tag("failing")
+void theCounterFollowsItsSpec() {
+  forAll(counting()).follows(counter());
+}
+```
+
+A step named `increment` is the spec's action `Increment`. There's no model in the test now:
+after each step, the counter's `i` must be one the spec's matching action reaches.
+
+## Read the failure
+
+{/* output: following.CounterSpecTest#theCounterFollowsItsSpec */}
+```text
+does not follow spec Counter sha256:989bea44 (TLA+)
+step 4 is not one spec Counter allows: increment()
+  allowed i = 4
+  did     i = 0
+  differs i 4 → 0
+
+theCounterFollowsItsSpec failed after 7 tries (seed 0x5eed)
+  shrunk steps:
+    1. increment()
+    2. increment()
+    3. increment()
+    4. increment()
+  pin it:
+    .example(
+        step("increment"),
+        step("increment"),
+        step("increment"),
+        step("increment"))
+    // typed pins come from @StepBuilder
+  rerun:
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'CounterSpecTest.theCounterFollowsItsSpec'
+```
+
+The same bug, named at the step: after the fourth increment the spec's `Increment` allows only
+`i = 4`, and the counter did `i = 0`. The shrunk run is the same four increments as before, and
+there's no model in the test to get wrong.
+
+## Fix it, and read the pass
+
+With the two lines swapped, as in the quickstart, the counter follows the spec:
+
+{/* passes: following.fixed.CounterSpecTest#theCounterFollowsItsSpec */}
+```text
+followed spec Counter sha256:989bea44 on 100 runs (TLC: 10 states, 15 of 19 edges reached) · actions Increment 310 · Reset 348 · left the model 0%
+  how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
+       why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
+```
+
+- **TLC: states and edges** is the size of the graph, and how much of it the runs reached.
+- **actions** counts the steps of each kind. Every action must come up, or the pass fails.
+- **left the model** is the share of steps taken past what TLC checked, here increments past
+  `Max`. The rest of such a run is counted, not checked.
+
+## Choose the bound
+
+`Max` bounds the graph TLC explores, and every increment past it leaves the model. Runs average
+eight steps, so with `Max = 8` most stay inside; with `Max = 3` most would leave, and the pass
+warns when more than half of the changing steps do. Either raise the constant (the graph grows by
+one state for each) or keep the step inside it with a precondition:
+`.step("increment", BatchedCounter::increment).when(counter -> counter.get() < 8)`.
+
+<Aside>
+TLC stops with an error when it reaches a state with no step out, a *deadlock*: a spec whose
+`Reset` only ran above 0 would have one at `Max` once nothing else could happen. A test's run can
+end anywhere, so the build plugins run TLC with `-deadlock`, which turns that check off: a state
+with nowhere to go is just the end of a run.
+</Aside>
+
+## Next
+
+- [The counter in Lean](/guides/counter-in-lean/): the same counter, its model a Lean function with
+  a theorem about it.
+- [Follow a model](/guides/follow-a-model/#follow-a-tla-spec): a spec with arguments, invariants
+  and a failure that names which one broke.

@@ -1,0 +1,21 @@
+[1;31mdoes not follow[0m spec [1mCounter[0m [36msha256:989bea44[0m (TLA+)
+step 4 is not one spec Counter allows: increment()
+  [2mallowed[0m i = 4
+  [2mdid[0m     i = 0
+  [2mdiffers[0m [33mi[0m 4 → 0
+
+[1mtheCounterFollowsItsSpec[0m [1;31mfailed[0m after 7 tries (seed [36m0x5eed[0m)
+  [2mshrunk steps:[0m
+    [2m1.[0m [1mincrement()[0m
+    [2m2.[0m [1mincrement()[0m
+    [2m3.[0m [1mincrement()[0m
+    [2m4.[0m [1mincrement()[0m
+  [2mpin it:[0m
+    [36m.example([0m
+        [36mstep("increment"),[0m
+        [36mstep("increment"),[0m
+        [36mstep("increment"),[0m
+        [36mstep("increment"))[0m
+    [2m// typed pins come from @StepBuilder[0m
+  [2mrerun:[0m
+    [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'CounterSpecTest.theCounterFollowsItsSpec'[0m
