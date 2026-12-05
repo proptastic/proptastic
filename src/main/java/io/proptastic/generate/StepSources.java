@@ -74,7 +74,7 @@ final class StepSources {
         steps.stepClass());
   }
 
-  /** {@code deposit(Domain<String> to, Domain<Long> amount)}: the step, its domains typed. */
+  /** {@code deposit(Argument<…, String> to, …)}: the step, what it draws from typed. */
   private static String typedStep(StepInterface steps, StepMethod step) {
     var parameters = step.parameters();
     var state = stateName(parameters);
@@ -99,9 +99,12 @@ final class StepSources {
         .replace("{drawn}", drawn);
   }
 
-  /** {@code io.proptastic.Domain<java.lang.Long> amount}: a parameter's domain. */
+  /**
+   * {@code io.proptastic.Argument<? super S, java.lang.Long> amount}: what a parameter is drawn
+   * from, a domain or handles.
+   */
   private static String domain(Parameter parameter) {
-    return "io.proptastic.Domain<" + parameter.drawn() + "> " + parameter.name();
+    return "io.proptastic.Argument<? super S, " + parameter.drawn() + "> " + parameter.name();
   }
 
   /** {@code .when} and {@code .invariant}, returning the generated class, so its steps follow. */

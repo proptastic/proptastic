@@ -43,6 +43,10 @@ final class Threads<S> {
       throw new IllegalArgumentException(
           Plain.format(".threads(n) takes 1 to %,d threads: %,d", MOST, count));
     }
+    if (script.drawsAsItGoes()) {
+      throw new IllegalArgumentException(
+          "steps that draw handles run on one thread: on threads, no step has kept one first");
+    }
     this.script = script;
     this.count = count;
   }
@@ -69,7 +73,7 @@ final class Threads<S> {
           for (int thread = 0; thread < count; thread++) {
             var steps = new ArrayList<Script.Drawn>();
             while (steps.size() < LONGEST && source.flag(ANOTHER)) {
-              steps.add(script.draw(source));
+              steps.add(script.draw(source, null));
             }
             threads.add(steps);
           }

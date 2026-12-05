@@ -62,15 +62,19 @@ public class Steps<S> {
     return add(name, List.of(), (state, arguments) -> body.take(state));
   }
 
-  /** A step with one argument, drawn from {@code a}. */
+  /**
+   * A step with one argument, drawn from {@code a}: a domain, or the {@link Handles} earlier steps
+   * kept.
+   */
   @SuppressWarnings("unchecked")
-  public <A> Steps<S> step(String name, Domain<A> a, Step1<S, A> body) {
+  public <A> Steps<S> step(String name, Argument<? super S, A> a, Step1<S, A> body) {
     return add(name, List.of(a), (state, arguments) -> body.take(state, (A) arguments[0]));
   }
 
   /** A step with two arguments. */
   @SuppressWarnings("unchecked")
-  public <A, B> Steps<S> step(String name, Domain<A> a, Domain<B> b, Step2<S, A, B> body) {
+  public <A, B> Steps<S> step(
+      String name, Argument<? super S, A> a, Argument<? super S, B> b, Step2<S, A, B> body) {
     return add(
         name,
         List.of(a, b),
@@ -80,7 +84,11 @@ public class Steps<S> {
   /** A step with three arguments. */
   @SuppressWarnings("unchecked")
   public <A, B, C> Steps<S> step(
-      String name, Domain<A> a, Domain<B> b, Domain<C> c, Step3<S, A, B, C> body) {
+      String name,
+      Argument<? super S, A> a,
+      Argument<? super S, B> b,
+      Argument<? super S, C> c,
+      Step3<S, A, B, C> body) {
     return add(
         name,
         List.of(a, b, c),
@@ -91,7 +99,12 @@ public class Steps<S> {
   /** A step with four arguments. */
   @SuppressWarnings("unchecked")
   public <A, B, C, D> Steps<S> step(
-      String name, Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Step4<S, A, B, C, D> body) {
+      String name,
+      Argument<? super S, A> a,
+      Argument<? super S, B> b,
+      Argument<? super S, C> c,
+      Argument<? super S, D> d,
+      Step4<S, A, B, C, D> body) {
     return add(
         name,
         List.of(a, b, c, d),
@@ -104,11 +117,11 @@ public class Steps<S> {
   @SuppressWarnings("unchecked")
   public <A, B, C, D, E> Steps<S> step(
       String name,
-      Domain<A> a,
-      Domain<B> b,
-      Domain<C> c,
-      Domain<D> d,
-      Domain<E> e,
+      Argument<? super S, A> a,
+      Argument<? super S, B> b,
+      Argument<? super S, C> c,
+      Argument<? super S, D> d,
+      Argument<? super S, E> e,
       Step5<S, A, B, C, D, E> body) {
     return add(
         name,
@@ -127,12 +140,12 @@ public class Steps<S> {
   @SuppressWarnings("unchecked")
   public <A, B, C, D, E, F> Steps<S> step(
       String name,
-      Domain<A> a,
-      Domain<B> b,
-      Domain<C> c,
-      Domain<D> d,
-      Domain<E> e,
-      Domain<F> f,
+      Argument<? super S, A> a,
+      Argument<? super S, B> b,
+      Argument<? super S, C> c,
+      Argument<? super S, D> d,
+      Argument<? super S, E> e,
+      Argument<? super S, F> f,
       Step6<S, A, B, C, D, E, F> body) {
     return add(
         name,
@@ -173,7 +186,7 @@ public class Steps<S> {
     return this;
   }
 
-  private Steps<S> add(String name, List<Domain<?>> domains, Body<S> body) {
+  private Steps<S> add(String name, List<Argument<?, ?>> domains, Body<S> body) {
     if (kinds.stream().anyMatch(kind -> kind.name().equals(name))) {
       throw new IllegalArgumentException(
           Plain.format(
@@ -199,7 +212,7 @@ public class Steps<S> {
 
   /** A step as {@code .step} gave it: its name, its domains, its body and its precondition. */
   record Kind<S>(
-      String name, List<Domain<?>> domains, Body<S> body, @Nullable Precondition<S> when) {}
+      String name, List<Argument<?, ?>> domains, Body<S> body, @Nullable Precondition<S> when) {}
 
   /** A named invariant. */
   record Invariant<S>(String name, Holds<S> holds) {}

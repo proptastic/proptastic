@@ -446,10 +446,169 @@ precondition no longer holds once an earlier one is deleted is skipped, its choi
 the steps after it keep theirs. The run ends at the first invariant that breaks, so a shrunk run
 always ends at the step that broke it.
 
-## Not yet
+## Values a step makes
 
-- **Values one step makes and a later one uses,** such as an account opened with an id that later
-  steps pay into. Name the accounts from a fixed list, as `people()` does here.
+The bank above names its accounts from a fixed list, `alice` and `bob`. Many systems hand out the
+names themselves: opening an account gives back its number, a connection gives back a session, and
+the steps after it need that value, not one drawn from a list. A step *keeps* such a value, and a
+later step draws one of the values kept so far.
+
+This bank numbers its accounts as it opens them. Its transfer reads both balances before it writes
+either, so a transfer from an account to itself pays it twice:
+
+{/* snippet: stateful-numbered-bank */}
+```java
+/**
+ * A bank whose accounts are opened as they're needed, each with a
+ * number of its own: a transfer reads both balances before it writes
+ * either, so a transfer to the same account pays it twice.
+ */
+final class NumberedBank {
+  private final Map<Long, Long> balances = new LinkedHashMap<>();
+  private long next = 1;
+
+  long open() {
+    var number = next++;
+    balances.put(number, 0L);
+    return number;
+  }
+
+  void deposit(long account, long amount) {
+    balances.merge(account, amount, Long::sum);
+  }
+
+  void transfer(long from, long to, long amount) {
+    long fromBalance = balances.getOrDefault(from, 0L);
+    long toBalance = balances.getOrDefault(to, 0L);
+    if (fromBalance >= amount) {
+      balances.put(from, fromBalance - amount);
+      balances.put(to, toBalance + amount);
+    }
+  }
+
+  /** Closes the account, paying out what's in it. */
+  long close(long account) {
+    var paid = balances.getOrDefault(account, 0L);
+    balances.remove(account);
+    return paid;
+  }
+```
+
+The state is the bank and what it should hold, money paid in less money paid out:
+
+{/* snippet: stateful-branch */}
+```java
+/** The bank under test, and what it should hold: paid in, less paid out. */
+final class Branch {
+  final NumberedBank bank = new NumberedBank();
+  private long held;
+
+  void deposit(long account, long amount) {
+    bank.deposit(account, amount);
+    held += amount;
+  }
+
+  void transfer(long from, long to, long amount) {
+    bank.transfer(from, to, amount);
+  }
+
+  void close(long account) {
+    held -= bank.close(account);
+  }
+
+  boolean moneyIsConserved() {
+    return bank.total() == held;
+  }
+
+  @Override
+  public String toString() {
+    return "holds " + bank.total() + ", should hold " + held;
+  }
+}
+```
+
+`handles("account")` names the values steps keep. The open step keeps the number the bank gave
+back, and the other steps take `accounts` where a domain would go, so each draws an account the run
+has opened. Closing an account drops it, so no later step draws it:
+
+{/* snippet: stateful-handles */}
+```java
+static Steps<Branch> theBank() {
+  Handles<Long> accounts = handles("account");
+  return steps(Branch::new)
+      .step("open", branch -> accounts.keep(branch.bank.open()))
+      .step("deposit", accounts, amounts(), Branch::deposit)
+      .step("transfer", accounts, accounts, amounts(), Branch::transfer)
+      .step(
+          "close",
+          accounts,
+          (branch, account) -> {
+            branch.close(account);
+            accounts.drop(account);
+          })
+      .invariant("money is conserved", Branch::moneyIsConserved);
+}
+```
+
+- **`handles(name)`** is the values, named for what they are. Each prints as its name and the order
+  the run kept it: `account1`, `account2`.
+- **`.keep(value)`**, inside a step, keeps a value the step made, and returns it.
+- **In a domain's place**, the handles draw one of the values kept and not dropped. A step with
+  none to draw, such as a deposit before any account is open, is skipped, as one whose precondition
+  doesn't hold.
+- **`.drop(value)`**, inside a step, says the step is done with it: no later step draws it.
+
+{/* snippet: stateful-handles-check */}
+```java
+@Test
+@Tag("failing")
+void accountsOpenedAsNeededKeepTheBooks() {
+  forAll(theBank()).check();
+}
+```
+
+{/* output: stateful.HandlesTest#accountsOpenedAsNeededKeepTheBooks */}
+```text
+invariant "money is conserved" broke after step 3: transfer(account1, account1, 1)
+
+accountsOpenedAsNeededKeepTheBooks failed after 10 tries (seed 0x1)
+  shrunk steps:
+    1. var account1 = open()
+    2. deposit(account1, 1)
+    3. transfer(account1, account1, 1)    ← holds 2, should hold 1
+  pin it:
+    .example(
+        step("open"),
+        step("deposit", handle("account", 1), 1L),
+        step("transfer", handle("account", 1), handle("account", 1), 1L))
+    // typed pins come from @StepBuilder
+  rerun:
+    PROPTASTIC_SEED=0x1 ./gradlew test --tests 'HandlesTest.accountsOpenedAsNeededKeepTheBooks'
+```
+
+The step that made a value says so, `var account1 = open()`, and the steps after it name it. The
+pin gives each handle by its name and number, `handle("account", 1)`, the first account the run
+opened, whatever number the bank gave it:
+
+{/* snippet: stateful-handles-pinned */}
+```java
+@Test
+@Tag("failing")
+void accountsOpenedAsNeededKeepTheBooksPinned() {
+  forAll(theBank())
+      .example(
+          step("open"),
+          step("deposit", handle("account", 1), 1L),
+          step("transfer", handle("account", 1), handle("account", 1), 1L))
+      .tries(0)
+      .check();
+}
+```
+
+A handle is drawn as a choice among the values kept, the first the simplest. So when shrinking
+deletes the step that opened an account, the steps that used it use another one, or are skipped
+when none is left, and every run it tries still makes sense. A seed replays the same steps, as the
+choices are the same.
 
 The same steps can run on several threads at once, sharing one state:
 [Concurrency](/guides/concurrency/) shows how.

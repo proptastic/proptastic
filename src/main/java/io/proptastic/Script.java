@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import io.proptastic.core.Handle;
 import io.proptastic.core.InvariantBroken;
 import io.proptastic.core.Plain;
 import io.proptastic.core.Step;
@@ -44,16 +45,28 @@ final class Script<S> {
   /** One step as drawn: which step, and its arguments. */
   record Drawn(int kind, List<Object> arguments) {}
 
-  /** A try's steps as drawn, before any is taken: the value a stateful property draws. */
+  /**
+   * A try's steps: drawn before any is taken, the value a stateful property draws; or, when a step
+   * draws an argument from what the run has done, drawn one at a time as the run takes them, from
+   * the try's own source, so the choices are the same flag, pick and arguments in the same order.
+   */
   static final class Run {
     private final List<Drawn> steps;
+    private final @Nullable Source source;
 
     Run(List<Drawn> steps) {
       this.steps = List.copyOf(steps);
+      this.source = null;
     }
 
+    private Run(Source source) {
+      this.steps = new ArrayList<>();
+      this.source = source;
+    }
+
+    /** The steps drawn so far: all of them, unless they're drawn as the run goes. */
     List<Drawn> steps() {
-      return steps;
+      return List.copyOf(steps);
     }
 
     @Override
@@ -64,24 +77,63 @@ final class Script<S> {
 
   /** The runs: steps drawn one after another until the flag says stop, or {@link Steps#LONGEST}. */
   Domain<Run> runs() {
+    if (drawsAsItGoes()) {
+      return Proptastic.domain(Run::new);
+    }
     return Proptastic.domain(
         source -> {
           var drawn = new ArrayList<Drawn>();
           while (drawn.size() < Steps.LONGEST && source.flag(ANOTHER)) {
-            drawn.add(draw(source));
+            drawn.add(draw(source, null));
           }
           return new Run(drawn);
         });
   }
 
-  /** One step: its pick, then its arguments, each from its domain. */
-  Drawn draw(Source source) {
+  /**
+   * Whether a step's argument is drawn from what the run has done, the {@link Handles} it kept, so
+   * the steps are drawn as they're taken.
+   */
+  boolean drawsAsItGoes() {
+    return kinds.stream()
+        .anyMatch(kind -> kind.domains().stream().anyMatch(Handles.class::isInstance));
+  }
+
+  /**
+   * One step: its pick, then its arguments, each from its domain, or a handle from {@code pool},
+   * the run's.
+   */
+  Drawn draw(Source source, @Nullable Pool pool) {
     var kind = (int) source.choice(kinds.size() - 1L);
     var arguments = new ArrayList<Object>();
-    for (var domain : kinds.get(kind).domains()) {
-      arguments.add(source.draw(domain));
+    for (var argument : kinds.get(kind).domains()) {
+      arguments.add(drawn(argument, source, pool));
     }
     return new Drawn(kind, arguments);
+  }
+
+  private static Object drawn(Argument<?, ?> argument, Source source, @Nullable Pool pool) {
+    if (argument instanceof Handles<?> handles) {
+      if (pool == null) {
+        throw new IllegalStateException("handles are drawn as a run of steps takes them");
+      }
+      return handles.draw(source, pool);
+    }
+    return source.draw((Domain<?>) argument);
+  }
+
+  /** The next step of {@code run}: none once it's done. */
+  private @Nullable Drawn next(Run run, int at, Pool pool) {
+    var source = run.source;
+    if (source == null) {
+      return at < run.steps.size() ? run.steps.get(at) : null;
+    }
+    if (run.steps.size() >= Steps.LONGEST || !source.flag(ANOTHER)) {
+      return null;
+    }
+    var drawn = draw(source, pool);
+    run.steps.add(drawn);
+    return drawn;
   }
 
   /** A new state, as a try starts with. */
@@ -161,44 +213,60 @@ final class Script<S> {
   /** {@link #play(Run)}, telling {@code after} of the start and of every step taken. */
   void play(Run run, @Nullable After<S> after) throws Throwable {
     S state = start.get();
+    var pool = new Pool();
     var taken = new ArrayList<Step>();
     if (after != null) {
       after.start(state);
     }
     holds(state, taken);
-    for (var drawn : run.steps()) {
+    Drawn drawn;
+    for (int at = 0; (drawn = next(run, at, pool)) != null; at++) {
       var kind = kinds.get(drawn.kind());
-      if (kind.when() != null && !kind.when().holds(state)) {
+      var arguments = pool.resolved(drawn.arguments());
+      if ((kind.when() != null && !kind.when().holds(state)) || arguments.isEmpty()) {
         continue;
       }
       var step = new Step(kind.name(), drawn.arguments(), pins);
-      if (take(kind, state, step, taken)) {
-        taken.add(step);
-        if (after != null) {
-          after.step(state, taken);
-        }
-        holds(state, taken);
+      var kept = take(kind, state, arguments.get(), new Taking(step, taken, pool));
+      if (kept != null) {
+        taken.add(step.keeping(kept));
+        checked(state, taken, after);
       }
     }
   }
 
+  /** Every check after a step was taken: {@code after}'s, then each invariant. */
+  private void checked(S state, List<Step> taken, @Nullable After<S> after) {
+    if (after != null) {
+      after.step(state, taken);
+    }
+    holds(state, taken);
+  }
+
+  /** A step about to be taken: as a failure names it, the steps before it, and the run's pool. */
+  private record Taking(Step step, List<Step> before, Pool pool) {}
+
   /**
-   * Takes {@code step} on {@code state}: whether it was taken, not skipped by an assumption. A
-   * failure in it ends the run, naming it.
+   * Takes {@code taking}'s step on {@code state}, with {@code arguments}: the handles it kept, or
+   * none if an assumption skipped it. A failure in it ends the run, naming it.
    */
-  private boolean take(Steps.Kind<S> kind, S state, Step step, List<Step> taken) throws Throwable {
+  private @Nullable List<Handle> take(
+      Steps.Kind<S> kind, S state, Object[] arguments, Taking taking) throws Throwable {
+    taking.pool().open();
     try {
-      kind.body().take(state, step.arguments().toArray());
-      return true;
+      kind.body().take(state, arguments);
+      return taking.pool().close();
     } catch (Source.Rejected rejected) {
       // assume(…) on the step's arguments: as its precondition not holding, the step is skipped
-      return false;
+      taking.pool().close();
+      return null;
     } catch (Throwable thrown) {
+      var kept = taking.pool().close();
       if (unwrapped(thrown)) {
         throw thrown;
       }
-      var through = new ArrayList<>(taken);
-      through.add(step);
+      var through = new ArrayList<>(taking.before());
+      through.add(taking.step().keeping(kept));
       throw new StepFailed(thrown, trace(through, state));
     }
   }
