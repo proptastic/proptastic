@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -25,6 +26,7 @@ import java.util.List;
 import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -493,6 +495,27 @@ class OutputTest {
     assertEquals(
         "                 pin it: .example(new Order(0L, 1L, 0L))",
         failed.report().lines().toList().get(2));
+  }
+
+  /** A note whose text may be missing, as a record in a real project's model may hold. */
+  record Note(String owner, @Nullable String text) {}
+
+  @Test
+  void aNullInARecordPrintsAsNull() {
+    var failed =
+        failure(
+            () ->
+                forAll(
+                        domain(
+                            integers().atLeast(0).atMost(9),
+                            number -> new Note("ann", number < 5 ? null : "seen")))
+                    .seed(0x5eed)
+                    .check(note -> assertNotNull(note.text())));
+    var lines = failed.report().lines().toList();
+    assertEquals(
+        "  shrunk counterexample: note = new Note(\"ann\", null)  // Note(owner, text)",
+        lines.get(1));
+    assertEquals("                 pin it: .example(new Note(\"ann\", null))", lines.get(2));
   }
 
   @Test

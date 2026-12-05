@@ -6,10 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -117,6 +120,27 @@ class StoreAndShowTest {
     assertEquals(Optional.of("-0.5"), Show.source(-0.5));
     // an object proptastic can't spell has no source form, nor does a list holding one
     assertEquals(Optional.empty(), Show.source(List.of(new Object())));
+  }
+
+  /** A trade whose symbol may be missing. */
+  record Unnamed(@Nullable String symbol, long quantity) {}
+
+  @Test
+  void aNullPrintsAsNull() {
+    var here = Show.in(StoreAndShowTest.class);
+    assertEquals("new Unnamed(null, 1)", here.value(new Unnamed(null, 1)));
+    assertEquals(Optional.of("new Unnamed(null, 1L)"), here.code(new Unnamed(null, 1)));
+    assertEquals("[1, null]", Show.of(Arrays.asList(1, null)));
+    assertEquals(Optional.empty(), Show.source(Arrays.asList(1, null)));
+    assertEquals("{\"a\"=null}", Show.of(Collections.singletonMap("a", null)));
+    // List.of and Map.of throw on a null, so a collection holding one has no source form
+    assertEquals(Optional.empty(), Show.source(Collections.singletonMap("a", null)));
+    assertEquals(
+        Optional.of(".example(new Unnamed(null, 1L))"),
+        here.example(new Object[] {new Unnamed(null, 1)}, 100));
+    assertEquals(
+        Optional.of("Unnamed(symbol, quantity)"),
+        here.recordShapes(new Object[] {new Unnamed(null, 1)}));
   }
 
   @Test
