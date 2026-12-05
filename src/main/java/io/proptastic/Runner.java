@@ -18,6 +18,7 @@ import io.proptastic.core.Report.Fact;
 import io.proptastic.core.Settings;
 import io.proptastic.core.Show;
 import io.proptastic.core.Shrinker;
+import io.proptastic.core.Spans;
 import io.proptastic.core.Statistics;
 import io.proptastic.core.Store;
 import io.proptastic.core.Traced;
@@ -819,7 +820,9 @@ final class Runner {
 
     /** The smallest failing try shrinking finds from {@code found}, unless it's flaky or off. */
     private Shrunk shrink(Attempt found) {
-      if (!attempt(Choices.replay(found.drawn())).failed()) {
+      // Replayed keeping each draw's span, which a random try doesn't, for the shrinker
+      var again = attempt(Choices.spanned(found.drawn()));
+      if (!again.failed()) {
         // it failed, then passed on the same input: shrinking would chase noise
         return new Shrunk(found, false, true, 0);
       }
@@ -829,9 +832,9 @@ final class Runner {
       var bug = Bug.of(Objects.requireNonNull(found.failure()), caller.type());
       var result =
           Shrinker.shrink(
-              found.drawn(),
+              sameBug(again, bug) ? again.drawn() : found.drawn(),
               candidate -> {
-                var attempt = attempt(Choices.replay(candidate));
+                var attempt = attempt(Choices.spanned(candidate));
                 return sameBug(attempt, bug) ? Optional.of(attempt.drawn()) : Optional.empty();
               },
               settings.shrinkBudget());
@@ -1108,7 +1111,7 @@ final class Runner {
       var values = new Object[spec.draws().size()];
       for (int i = 0; i < values.length; i++) {
         source.drawing(i);
-        values[i] = source.draw(spec.draws().get(i));
+        values[i] = source.draw(Spans.Label.DRAW, spec.draws().get(i));
       }
       return values;
     }

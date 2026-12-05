@@ -29,6 +29,9 @@ public final class TypedChoices {
   /** How each choice's domain turns a value into it, null where none said; null if none did. */
   private final @Nullable Encoding @Nullable [] encodings;
 
+  /** Where each draw that read these choices starts and ends (decision 108); none if unknown. */
+  private final Spans spans;
+
   /**
    * How a domain turns one of its values into the choice that draws it, so fuzz can put a value the
    * code compared with into a choice as that value: an int's 1000 is choice 1999, as its choices go
@@ -46,6 +49,7 @@ public final class TypedChoices {
     this.plain = null;
     this.asEdges = null;
     this.encodings = null;
+    this.spans = Spans.none();
   }
 
   /** {@code base}'s choices, with these other forms of them. */
@@ -56,6 +60,7 @@ public final class TypedChoices {
     this.plain = plain;
     this.asEdges = asEdges;
     this.encodings = base.encodings;
+    this.spans = base.spans;
   }
 
   /** {@code base}'s choices and forms, with these encodings. */
@@ -65,6 +70,17 @@ public final class TypedChoices {
     this.plain = base.plain;
     this.asEdges = base.asEdges;
     this.encodings = encodings;
+    this.spans = base.spans;
+  }
+
+  /** {@code base}'s choices, forms and encodings, with these spans. */
+  private TypedChoices(TypedChoices base, Spans spans) {
+    this.values = base.values;
+    this.bounds = base.bounds;
+    this.plain = base.plain;
+    this.asEdges = base.asEdges;
+    this.encodings = base.encodings;
+    this.spans = spans;
   }
 
   /** Each value with the bound at the same place; the arrays are copied. */
@@ -116,6 +132,19 @@ public final class TypedChoices {
    */
   public TypedChoices withForms(@Nullable TypedChoices plain, @Nullable TypedChoices asEdges) {
     return new TypedChoices(this, plain, asEdges);
+  }
+
+  /**
+   * These choices, knowing {@code spans}, where each draw that read them starts and ends (decision
+   * 108). Not part of what the files keep, nor of {@link #equals}: a replay works them out again.
+   */
+  public TypedChoices withSpans(Spans spans) {
+    return new TypedChoices(this, spans);
+  }
+
+  /** Where each draw that read these choices starts and ends; none where that isn't known. */
+  public Spans spans() {
+    return spans;
   }
 
   /**

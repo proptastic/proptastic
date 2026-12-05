@@ -7,6 +7,7 @@ import io.proptastic.core.Choices;
 import io.proptastic.core.Corpus;
 import io.proptastic.core.Events;
 import io.proptastic.core.FileName;
+import io.proptastic.core.Spans;
 import io.proptastic.core.Store;
 import io.proptastic.core.TypedChoices;
 import java.io.IOException;
@@ -770,6 +771,70 @@ class ContractTest {
           .isInstanceOf(IllegalArgumentException.class);
     }
   }
+
+  /** The span labels are the contract's, in its order: each kind of draw's (decision 108). */
+  @Test
+  void theSpanLabelsAreTheContracts() {
+    var labels = new ArrayList<String>();
+    for (var label : COUNTEREXAMPLES.get("spans").get("labels").values()) {
+      labels.add(text(label.get("label")));
+    }
+    assertThat(labels)
+        .isEqualTo(Arrays.stream(Spans.Label.values()).map(Spans.Label::word).toList());
+  }
+
+  /**
+   * Each golden span tree is what its domain draws from its choices, as a property's one draw
+   * (decision 108), and the text reads as the contract's grammar says.
+   */
+  @Test
+  void eachGoldenSpanTreeIsWhatItsDomainDraws() {
+    var span = Pattern.compile("[a-z]+\\[(?:0|[1-9][0-9]*),(?:0|[1-9][0-9]*)\\)[{} ]*");
+    for (var example : COUNTEREXAMPLES.get("spans").get("examples").values()) {
+      var choices = text(example.get("choices"));
+      var replay = Choices.spanned(TypedChoices.parse(choices));
+      new Source(replay).draw(Spans.Label.DRAW, SPANNED.get(text(example.get("domain"))));
+      var drawn = replay.drawn();
+      assertThat(drawn.text()).as("%s draws all its choices", choices).isEqualTo(choices);
+      assertThat(drawn.spans().text())
+          .as("%s from %s", text(example.get("domain")), choices)
+          .isEqualTo(text(example.get("spans")))
+          .matches("(?:" + span.pattern() + ")+");
+    }
+  }
+
+  /** The domains the golden span trees name, as Java writes each. */
+  private static final java.util.Map<String, Domain<?>> SPANNED =
+      java.util.Map.ofEntries(
+          java.util.Map.entry("lists(integers())", Proptastic.lists(Proptastic.integers())),
+          java.util.Map.entry(
+              "lists(integers()).ofSize(atLeast(1))",
+              Proptastic.lists(Proptastic.integers())
+                  .ofSize(io.proptastic.bounds.Bounds.atLeast(1))),
+          java.util.Map.entry(
+              "lists(lists(integers()))",
+              Proptastic.lists(Proptastic.lists(Proptastic.integers()))),
+          java.util.Map.entry("sets(integers())", Proptastic.sets(Proptastic.integers())),
+          java.util.Map.entry(
+              "maps(integers(), strings())",
+              Proptastic.maps(Proptastic.integers(), Proptastic.strings())),
+          java.util.Map.entry("strings()", Proptastic.strings()),
+          java.util.Map.entry(
+              "domain(integers(), strings(), constructor)",
+              Proptastic.domain(Proptastic.integers(), Proptastic.strings(), List::of)),
+          java.util.Map.entry(
+              "oneOf(integers(), strings())",
+              Proptastic.<Object>oneOf(Proptastic.integers(), Proptastic.strings())),
+          java.util.Map.entry("optionals(integers())", Proptastic.optionals(Proptastic.integers())),
+          java.util.Map.entry(
+              "integers().filter(even)", Proptastic.integers().filter(number -> number % 2 == 0)),
+          java.util.Map.entry(
+              "steps(start).step(\"add\", integers(), add).step(\"clear\", clear)",
+              Proptastic.steps(StringBuilder::new)
+                  .step("add", Proptastic.integers(), (text, number) -> text.append(number))
+                  .step("clear", text -> text.setLength(0))
+                  .script()
+                  .runs()));
 
   /** The source that replays the golden choices of {@code property}. */
   private static Source replayed(String property) {

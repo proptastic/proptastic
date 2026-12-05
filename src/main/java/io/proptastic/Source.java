@@ -1,6 +1,7 @@
 package io.proptastic;
 
 import io.proptastic.core.Choices;
+import io.proptastic.core.Spans;
 import io.proptastic.core.TypedChoices;
 import java.util.IdentityHashMap;
 import java.util.Objects;
@@ -143,6 +144,37 @@ public final class Source {
   /** Whether to draw an edge value this time: see {@link Choices#edge}. */
   boolean edge(double p) {
     return choices.edge(p);
+  }
+
+  /** Opens a span labelled {@code label} at the next choice: see {@link Choices#open}. */
+  int open(Spans.Label label) {
+    return choices.open(label);
+  }
+
+  /** Opens a span labelled {@code label} at {@code mark}, a choice already drawn. */
+  int open(Spans.Label label, int mark) {
+    return choices.open(label, mark);
+  }
+
+  /** Ends {@code span}, which {@link #open} gave, after the last choice drawn. */
+  void close(int span) {
+    choices.close(span);
+  }
+
+  /** A value from {@code domain}, in a span labelled {@code label}. */
+  <T> T draw(Spans.Label label, Domain<T> domain) {
+    return draw(label, choices.mark(), domain);
+  }
+
+  /**
+   * A value from {@code domain}, in a span labelled {@code label} from {@code mark}, a choice
+   * already drawn, such as the flag that said an element follows.
+   */
+  <T> T draw(Spans.Label label, int mark, Domain<T> domain) {
+    int span = choices.open(label, mark);
+    T value = domain.drawFrom(this);
+    choices.close(span);
+    return value;
   }
 
   /** Where the next choice goes: the place a draw starts, for {@link #plainly}. */

@@ -3,6 +3,7 @@ package io.proptastic;
 import io.proptastic.core.Handle;
 import io.proptastic.core.Plain;
 import io.proptastic.core.Settings;
+import io.proptastic.core.Spans;
 import io.proptastic.core.Step;
 import io.proptastic.core.ThreadSteps;
 import java.util.ArrayList;
@@ -526,7 +527,12 @@ public final class Proptastic {
     Objects.requireNonNull(values);
     return Domain.of(
         "optionals(" + values.shape() + ")",
-        source -> source.flag(0.75) ? Optional.of(source.draw(values)) : Optional.empty());
+        source -> {
+          int span = source.open(Spans.Label.OPTIONAL);
+          var value = source.flag(0.75) ? Optional.of(source.draw(values)) : Optional.<T>empty();
+          source.close(span);
+          return value;
+        });
   }
 
   /** One of {@code values}, the first the simplest. */
@@ -576,7 +582,12 @@ public final class Proptastic {
     long whole = total;
     return Domain.of(
         "oneOf(" + String.join(",", copy.stream().map(Domain::shape).toList()) + ")",
-        source -> source.draw(copy.get(part(upTo, source.even(whole - 1)))));
+        source -> {
+          int span = source.open(Spans.Label.VARIANT);
+          T value = source.draw(copy.get(part(upTo, source.even(whole - 1))));
+          source.close(span);
+          return value;
+        });
   }
 
   /** Which part a pick in {@code [0, total)} falls in, by each part's running total of weight. */
@@ -618,7 +629,8 @@ public final class Proptastic {
   public static <A, R> Domain<R> domain(Domain<A> a, Make1<A, R> make) {
     Objects.requireNonNull(a);
     Objects.requireNonNull(make);
-    return Domain.of(shapes("domain", a), source -> make.make(source.draw(a)));
+    return Domain.record(
+        shapes("domain", a), source -> make.make(source.draw(Spans.Label.FIELD, a)));
   }
 
   /**
@@ -629,7 +641,9 @@ public final class Proptastic {
     Objects.requireNonNull(a);
     Objects.requireNonNull(b);
     Objects.requireNonNull(make);
-    return Domain.of(shapes("domain", a, b), source -> make.make(source.draw(a), source.draw(b)));
+    return Domain.record(
+        shapes("domain", a, b),
+        source -> make.make(source.draw(Spans.Label.FIELD, a), source.draw(Spans.Label.FIELD, b)));
   }
 
   /**
@@ -642,9 +656,13 @@ public final class Proptastic {
     Objects.requireNonNull(b);
     Objects.requireNonNull(c);
     Objects.requireNonNull(make);
-    return Domain.of(
+    return Domain.record(
         shapes("domain", a, b, c),
-        source -> make.make(source.draw(a), source.draw(b), source.draw(c)));
+        source ->
+            make.make(
+                source.draw(Spans.Label.FIELD, a),
+                source.draw(Spans.Label.FIELD, b),
+                source.draw(Spans.Label.FIELD, c)));
   }
 
   /**
@@ -658,9 +676,14 @@ public final class Proptastic {
     Objects.requireNonNull(c);
     Objects.requireNonNull(d);
     Objects.requireNonNull(make);
-    return Domain.of(
+    return Domain.record(
         shapes("domain", a, b, c, d),
-        source -> make.make(source.draw(a), source.draw(b), source.draw(c), source.draw(d)));
+        source ->
+            make.make(
+                source.draw(Spans.Label.FIELD, a),
+                source.draw(Spans.Label.FIELD, b),
+                source.draw(Spans.Label.FIELD, c),
+                source.draw(Spans.Label.FIELD, d)));
   }
 
   /**
@@ -680,11 +703,15 @@ public final class Proptastic {
     Objects.requireNonNull(d);
     Objects.requireNonNull(e);
     Objects.requireNonNull(make);
-    return Domain.of(
+    return Domain.record(
         shapes("domain", a, b, c, d, e),
         source ->
             make.make(
-                source.draw(a), source.draw(b), source.draw(c), source.draw(d), source.draw(e)));
+                source.draw(Spans.Label.FIELD, a),
+                source.draw(Spans.Label.FIELD, b),
+                source.draw(Spans.Label.FIELD, c),
+                source.draw(Spans.Label.FIELD, d),
+                source.draw(Spans.Label.FIELD, e)));
   }
 
   /**
@@ -706,16 +733,16 @@ public final class Proptastic {
     Objects.requireNonNull(e);
     Objects.requireNonNull(f);
     Objects.requireNonNull(make);
-    return Domain.of(
+    return Domain.record(
         shapes("domain", a, b, c, d, e, f),
         source ->
             make.make(
-                source.draw(a),
-                source.draw(b),
-                source.draw(c),
-                source.draw(d),
-                source.draw(e),
-                source.draw(f)));
+                source.draw(Spans.Label.FIELD, a),
+                source.draw(Spans.Label.FIELD, b),
+                source.draw(Spans.Label.FIELD, c),
+                source.draw(Spans.Label.FIELD, d),
+                source.draw(Spans.Label.FIELD, e),
+                source.draw(Spans.Label.FIELD, f)));
   }
 
   /** {@code domain(integers[0,9],strings[0,100])}: a combined domain's shape, from its parts'. */

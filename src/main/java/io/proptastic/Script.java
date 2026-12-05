@@ -3,6 +3,7 @@ package io.proptastic;
 import io.proptastic.core.Handle;
 import io.proptastic.core.InvariantBroken;
 import io.proptastic.core.Plain;
+import io.proptastic.core.Spans;
 import io.proptastic.core.Step;
 import io.proptastic.core.StepFailed;
 import io.proptastic.core.Trace;
@@ -90,10 +91,18 @@ final class Script<S> {
     }
     return Proptastic.domain(
         source -> {
+          int steps = source.open(Spans.Label.STEPS);
           var drawn = new ArrayList<Drawn>();
-          while (drawn.size() < Steps.LONGEST && source.flag(ANOTHER)) {
+          while (drawn.size() < Steps.LONGEST) {
+            int flag = source.mark();
+            if (!source.flag(ANOTHER)) {
+              break;
+            }
+            int step = source.open(Spans.Label.STEP, flag);
             drawn.add(draw(source));
+            source.close(step);
           }
+          source.close(steps);
           return new Run(drawn);
         });
   }
@@ -134,7 +143,9 @@ final class Script<S> {
   private List<Object> arguments(int kind, Source source, @Nullable Drawing<S> drawing) {
     var arguments = new ArrayList<Object>();
     for (var argument : kinds.get(kind).domains()) {
+      int span = source.open(Spans.Label.ARGUMENT);
       arguments.add(drawn(argument, source, drawing));
+      source.close(span);
     }
     return arguments;
   }
@@ -159,10 +170,13 @@ final class Script<S> {
     if (source == null) {
       return at < run.steps.size() ? run.steps.get(at) : null;
     }
+    int flag = source.mark();
     if (run.steps.size() >= Steps.LONGEST || !source.flag(ANOTHER)) {
       return null;
     }
+    int step = source.open(Spans.Label.STEP, flag);
     var drawn = draw(source, drawing.state(), drawing.pool());
+    source.close(step);
     run.steps.add(drawn);
     return drawn;
   }
