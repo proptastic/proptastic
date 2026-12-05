@@ -190,14 +190,17 @@ tests again.
 ## Models
 
 A test that [follows a model](/guides/follow-a-model/) needs the model built first: a TLA+ spec's
-state graph dumped by TLC, a Lean model built by Lake. The Gradle plugin does both from where
-models go, `models/tla` and `models/lean`, so the build needs no tasks of its own.
+state graph dumped by TLC, a Lean model built by Lake. Both plugins do it from where models go,
+`models/tla` and `models/lean`, so the build needs no tasks of its own. Gradle's tasks are below;
+Maven's goals are `proptastic:tlc`, `proptastic:tlc-check` and `proptastic:lake-build`, and the
+plugin, as a build extension, runs `lake-build` and fetches TLC before the tests and `tlc-check` at
+`verify`, in each module that has models.
 
 - **`proptasticTlc`** model-checks each spec a stateful test follows, a `models/tla/<Name>.tla`
   with a `<Name>.cfg` beside it, and writes its state graph beside it, `models/tla/<Name>.dot`, for
   you to commit.
-- **`proptasticTlcCheck`**, which `check` runs, fails until each graph there is the one TLC dumps,
-  so a spec and the graph its tests follow can't drift apart:
+- **`proptasticTlcCheck`**, which `check` runs (Maven's `tlc-check`, at `verify`), fails until each
+  graph there is the one TLC dumps, so a spec and the graph its tests follow can't drift apart:
 
   ```text
   > proptastic: models/tla/Counter.dot isn't the graph TLC dumps from the spec: ./gradlew proptasticTlc writes it again, to commit
@@ -209,8 +212,8 @@ models go, `models/tla` and `models/lean`, so the build needs no tasks of its ow
 
 TLC is fetched into the build, at the version the plugin pins and checked against its checksum,
 only when there's a spec to check. The plugin then sets `PROPTASTIC_TLC` on every test task, so a
-failure says which of the spec's invariants the code broke. Set `tlc` in `proptastic { }` to use a
-TLC of your own instead.
+failure says which of the spec's invariants the code broke. Set `tlc` in `proptastic { }`, or in
+the Maven plugin's `<configuration>`, to use a TLC of your own instead.
 
 ## Where the plugins differ from the command
 
