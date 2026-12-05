@@ -91,7 +91,7 @@ Then add it to your tests, beside JUnit 5 or any test framework you use. It need
 later:
 
 ```kotlin
-testImplementation("io.proptastic:proptastic:0.1.0")
+testImplementation("io.proptastic:proptastic:1.0.0")
 ```
 
 The [Install](https://docs.proptastic.io/getting-started/install/) page has Maven, Kotlin and the
