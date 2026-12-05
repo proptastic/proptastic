@@ -42,6 +42,7 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
 import java.util.SplittableRandom;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
@@ -830,18 +831,51 @@ final class Runner {
         return new Shrunk(found, false, false, 0);
       }
       var bug = Bug.of(Objects.requireNonNull(found.failure()), caller.type());
+      var traced = new AtomicReference<@Nullable Throwable>(found.failure());
       var result =
           Shrinker.shrink(
               sameBug(again, bug) ? again.drawn() : found.drawn(),
-              candidate -> {
-                var attempt = attempt(Choices.spanned(candidate));
-                return sameBug(attempt, bug) ? Optional.of(attempt.drawn()) : Optional.empty();
-              },
+              candidate -> stillFails(candidate, bug, traced),
               settings.shrinkBudget());
       var smallest = attempt(Choices.replay(result.choices()));
       return sameBug(smallest, bug)
-          ? new Shrunk(smallest, true, false, result.steps())
+          ? new Shrunk(withTrace(smallest, traced.get()), true, false, result.steps())
           : new Shrunk(found, false, false, 0);
+    }
+
+    /**
+     * What {@code candidate} drew, if it fails as {@code bug}, its failure kept in {@code traced}
+     * when it has a message or a stack.
+     */
+    private Optional<TypedChoices> stillFails(
+        TypedChoices candidate, Bug bug, AtomicReference<@Nullable Throwable> traced) {
+      var attempt = attempt(Choices.spanned(candidate));
+      if (!sameBug(attempt, bug)) {
+        return Optional.empty();
+      }
+      var failure = attempt.failure();
+      if (failure != null && !traceless(failure)) {
+        traced.set(failure);
+      }
+      return Optional.of(attempt.drawn());
+    }
+
+    /**
+     * {@code smallest}, failing as {@code traced} did when the JIT threw its failure without a
+     * message or a stack ({@link Bug}): the latest failure of the same bug that had them, so the
+     * report still says what failed and where.
+     */
+    private static Attempt withTrace(Attempt smallest, @Nullable Throwable traced) {
+      var failure = smallest.failure();
+      if (failure == null || traced == null || !traceless(failure)) {
+        return smallest;
+      }
+      return new Attempt(smallest.drawn(), smallest.by(), traced, smallest.written());
+    }
+
+    /** Whether {@code failure} came with neither a message nor a stack, as a JIT's fast throw. */
+    private static boolean traceless(Throwable failure) {
+      return failure.getMessage() == null && failure.getStackTrace().length == 0;
     }
 
     /**

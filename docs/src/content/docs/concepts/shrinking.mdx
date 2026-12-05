@@ -87,7 +87,8 @@ bug is the invariant that broke, by name.
 Once the JVM has compiled a line that throws one of its own exceptions often, such as a null
 pointer or an index out of bounds, it throws one made in advance, with no message and no stack.
 proptastic counts that as the same bug as any of its type, so shrinking goes all the way without
-`-XX:-OmitStackTraceInFastThrow`.
+`-XX:-OmitStackTraceInFastThrow`. When the smallest input fails that way, the report shows the
+message and stack of the latest failure of the bug that had them, so it still says where it threw.
 
 ## Everyday characters first
 
