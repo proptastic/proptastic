@@ -55,25 +55,25 @@ secrets and the Bitwarden item each comes from, never a value.
 1. **The namespace.** `io.proptastic` is verified on the
    [Central Portal](https://central.sonatype.com/publishing/namespaces). Done.
 2. **Bitwarden.** `bw login` once; then, in the shell the next steps run in,
-   `export BW_SESSION="$(bw unlock --raw)"`. The items go in the folder *Tastic releases*.
+   `export BW_SESSION="$(bw unlock --raw)"`. The items go in the folder *tastic.releases*.
 3. **The Central token,** typed into Bitwarden: in the Central Portal, *View Account*, then
    *Generate User Token*, and copy the username and password it shows into an item *Maven Central
    token*, as custom fields named `username` and `password`. It's not your Central Portal login,
    and the portal shows it once. Tokens belong to the account, not the namespace, so mutastic's
    manifest names the same item, and generating a new one may retire the old.
-4. **The Gradle Plugin Portal key,** typed into Bitwarden: sign in at
+4. **The gradle.plugin.portal.key,** typed into Bitwarden: sign in at
    [plugins.gradle.org](https://plugins.gradle.org), generate a key and secret on your profile's
-   *API Keys* tab, and copy them into an item *Gradle Plugin Portal key*, as custom fields `key`
+   *API Keys* tab, and copy them into an item *gradle.plugin.portal.key*, as custom fields `key`
    and `secret` (mutastic's too, being your account's). The portal reviews a plugin's first
    version by hand, usually in a few days, and asks for proof of `proptastic.io` with a DNS TXT
    record: add it beside Central's, and keep both.
 5. **The signing key,** for proptastic's releases, used only by `stage`, which signs before the
    approval:
    ```sh
-   gh-secrets-bw keygen proptastic
+   gh-secrets-bw keygen proptastic --repo proptastic/proptastic --email "$EMAIL"
    ```
    No prompts: it makes the key in a folder of its own with a passphrase from Bitwarden, proves
-   the key signs before saving it as *proptastic signing key* (the private key, passphrase,
+   the key signs before saving it as *proptastic.signing.key* (the private key, passphrase,
    fingerprint, short id and revocation certificate), and sends the public key to both
    keyservers Central checks. keys.openpgp.org emails a link: follow it, or the key stays
    nameless there. Add the fingerprint it prints to [Signing keys](#signing-keys).
