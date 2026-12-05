@@ -5,11 +5,17 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /** The command that reruns a test, from what its build tool leaves in the test JVM. */
 class HostTest {
+  @TempDir Path dir;
+
   /** Gradle's worker works in {@code build/tmp/<task>/work}: the rerun runs that task. */
   @Test
   void aGradleWorkerNamesItsTask() {
@@ -37,6 +43,55 @@ class HostTest {
     var command =
         Host.command(new Caller(HostTest.class, "it", "it()", Optional.of("it"))).orElseThrow();
     assertTrue(command.contains(" test --tests 'HostTest.it'"), command);
+  }
+
+  /**
+   * A worker works in its project's directory; the line runs from the build's root, where the
+   * settings file is, with the wrapper when the root has one, and the project's path before the
+   * task when it isn't the root.
+   */
+  @Test
+  void aGradleLineRunsFromTheRootWithTheWrapperAndTheProjectsPath() throws IOException {
+    var single = build("rootProject.name = \"app\"\n", "settings.gradle.kts");
+    assertEquals("gradle test", Host.gradle(single, "test"));
+    Files.writeString(single.resolve("gradlew"), "");
+    assertEquals("./gradlew test", Host.gradle(single, "test"));
+
+    var multi = build("include(\"api\", \"libs:core\")\n", "settings.gradle.kts");
+    var api = Files.createDirectories(multi.resolve("api"));
+    var core = Files.createDirectories(multi.resolve("libs/core"));
+    assertEquals("gradle :api:test", Host.gradle(api, "test"));
+    assertEquals("gradle :libs:core:docsTest", Host.gradle(core, "docsTest"));
+    Files.writeString(multi.resolve("gradlew"), "");
+    assertEquals("./gradlew :api:test", Host.gradle(api, "test"));
+    assertEquals("./gradlew :libs:core:test", Host.gradle(core, "test"));
+  }
+
+  /** A project whose directory the settings name, as this build names its own, by its path. */
+  @Test
+  void aProjectInADirectoryOfItsOwnNameIsNamedByItsPath() throws IOException {
+    var kotlin =
+        build(
+            """
+            include("proptastic-agent")
+            project(":proptastic-agent").projectDir = file("agent")
+            """,
+            "settings.gradle.kts");
+    var agent = Files.createDirectories(kotlin.resolve("agent"));
+    assertEquals("gradle :proptastic-agent:test", Host.gradle(agent, "test"));
+    var groovy =
+        build(
+            "include ':web'\nproject(':web').projectDir = new File(settingsDir, 'front/web')\n",
+            "settings.gradle");
+    var web = Files.createDirectories(groovy.resolve("front/web"));
+    assertEquals("gradle :web:test", Host.gradle(web, "test"));
+  }
+
+  /** A folder of its own under the test's temporary one, holding a settings file saying this. */
+  private Path build(String settings, String file) throws IOException {
+    var root = Files.createTempDirectory(dir, "build");
+    Files.writeString(root.resolve(file), settings);
+    return root;
   }
 
   /**

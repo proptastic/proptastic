@@ -1,8 +1,12 @@
 package io.proptastic.core;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
@@ -88,10 +92,10 @@ public final class Host {
     var pkg = type.getPackageName();
     var simple = pkg.isEmpty() ? type.getName() : type.getName().substring(pkg.length() + 1);
     if (System.getProperty("org.gradle.test.worker") != null) {
-      var gradle = Files.exists(Path.of("gradlew")) ? "./gradlew" : "gradle";
       var test = caller.selector().map(selector -> simple + "." + selector).orElse(simple);
       var task = task(System.getProperty("org.gradle.internal.worker.tmpdir")).orElse("test");
-      return Optional.of(Plain.format("%s %s --tests '%s'", gradle, task, test));
+      var gradle = gradle(Path.of("").toAbsolutePath(), task);
+      return Optional.of(Plain.format("%s --tests '%s'", gradle, test));
     }
     if (System.getProperty("surefire.real.class.path") != null
         || System.getProperty("surefire.test.class.path") != null) {
@@ -103,6 +107,77 @@ public final class Host {
               : Plain.format("%s test -Dtest='%s'", maven, test));
     }
     return Optional.empty();
+  }
+
+  /**
+   * Gradle running {@code task} for the project in {@code directory}, as typed at the build's root,
+   * the nearest folder up with a settings file: the wrapper when the root has one, and the
+   * project's path before the task when it isn't the root, {@code ./gradlew :api:test}. A project
+   * the settings give a directory of its own, {@code project(":api").projectDir = file("web")}, is
+   * named by its path; any other by its folders, as Gradle names an included one.
+   */
+  static String gradle(Path directory, String task) {
+    var root = settingsRoot(directory).orElse(directory);
+    var gradle = Files.exists(root.resolve("gradlew")) ? "./gradlew" : "gradle";
+    var relative = root.relativize(directory).toString().replace(File.separatorChar, '/');
+    if (relative.isEmpty()) {
+      return gradle + " " + task;
+    }
+    var path = declaredPath(root, relative).orElse(":" + relative.replace('/', ':'));
+    return gradle + " " + path + ":" + task;
+  }
+
+  /** The settings file's names, Kotlin's first. */
+  private static final List<String> SETTINGS = List.of("settings.gradle.kts", "settings.gradle");
+
+  /** The nearest folder from {@code directory} up that holds a settings file. */
+  private static Optional<Path> settingsRoot(Path directory) {
+    for (Path folder = directory; folder != null; folder = folder.getParent()) {
+      for (var name : SETTINGS) {
+        if (Files.isRegularFile(folder.resolve(name))) {
+          return Optional.of(folder);
+        }
+      }
+    }
+    return Optional.empty();
+  }
+
+  /**
+   * {@code project(":name").projectDir = file("dir")}, or {@code new File(settingsDir, 'dir')}, in
+   * Kotlin or Groovy.
+   */
+  private static final Pattern PROJECT_DIR =
+      Pattern.compile(
+          "project\\(\\s*[\"'](?<path>:[^\"']+)[\"']\\s*\\)\\.projectDir\\s*=\\s*"
+              + "(?<make>file|new\\s+File)\\(\\s*(?:(?<base>settingsDir|rootDir)\\s*,\\s*)?"
+              + "[\"'](?<dir>[^\"']+)[\"']\\s*\\)");
+
+  /** The path the root's settings give the project in {@code relative}, if they give one. */
+  private static Optional<String> declaredPath(Path root, String relative) {
+    var folder = Path.of(relative).normalize();
+    for (var name : SETTINGS) {
+      var settings = root.resolve(name);
+      if (Files.isRegularFile(settings)) {
+        var declared = PROJECT_DIR.matcher(read(settings));
+        while (declared.find()) {
+          if (Path.of(declared.group("dir")).normalize().equals(folder)) {
+            return Optional.of(declared.group("path"));
+          }
+        }
+      }
+    }
+    return Optional.empty();
+  }
+
+  /**
+   * {@code file}'s text, or none when it can't be read: the project is then named by its folders.
+   */
+  private static String read(Path file) {
+    try {
+      return Files.readString(file, StandardCharsets.UTF_8);
+    } catch (IOException e) {
+      return "";
+    }
   }
 
   /**
