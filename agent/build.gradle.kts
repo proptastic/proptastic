@@ -78,6 +78,8 @@ tasks.test {
             .get()
             .asFile.path
     jvmArgs("-javaagent:$agentJar=io/proptastic/races/,io/proptastic/branches/;points,coverage")
+    // LoadingTest's JVMs, one per order of loading, run the agent on io.proptastic.board alone
+    systemProperty("agent.jar", agentJar)
     systemProperty(
         "proptastic.dir",
         layout.buildDirectory
