@@ -212,18 +212,21 @@ tasks.withType<Test>().configureEach {
     environment("NO_COLOR", "1")
 }
 
+// Every test gets folders of its own for what proptastic saves and reads back, and starts from the
+// settings its JVM started with: OwnFolders, which src/isolation's junit-platform.properties
+// registers. Each test source set here and in the modules has it, so no test reads what another,
+// an earlier run or a run against a mutant left (LeftoversTest, scripts/test-twice.sh).
+val isolation = file("src/isolation")
+sourceSets.test {
+    java.srcDir(isolation.resolve("java"))
+    resources.srcDir(isolation.resolve("resources"))
+}
+
 tasks.test {
     useJUnitPlatform { excludeTags("failing") }
     // ContractTest reads them, so a change to either runs the tests again.
     inputs.file("contract/v1.json").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file("VOCABULARY.md").withPathSensitivity(PathSensitivity.RELATIVE)
-    systemProperty(
-        "proptastic.dir",
-        layout.buildDirectory
-            .dir("proptastic-test")
-            .get()
-            .asFile.path,
-    )
     proptasticProperties()
     testLogging { showStandardStreams = true }
 }
@@ -344,6 +347,8 @@ tasks.check { dependsOn(checkEscapedTable) }
 val docs: SourceSet by sourceSets.creating {
     compileClasspath += sourceSets.main.get().output
     runtimeClasspath += sourceSets.main.get().output
+    java.srcDir(isolation.resolve("java"))
+    resources.srcDir(isolation.resolve("resources"))
 }
 configurations[docs.implementationConfigurationName].extendsFrom(configurations.testImplementation.get())
 configurations[docs.runtimeOnlyConfigurationName].extendsFrom(configurations.testRuntimeOnly.get())
@@ -412,13 +417,6 @@ val docsTest by tasks.registering(Test::class) {
             },
         ).withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("docs.samples", file("sample-frameworks").path)
-    systemProperty(
-        "proptastic.dir",
-        layout.buildDirectory
-            .dir("proptastic-docs")
-            .get()
-            .asFile.path,
-    )
     proptasticProperties()
     shouldRunAfter(tasks.test)
 }
@@ -430,6 +428,8 @@ tasks.check { dependsOn(docsTest) }
 val kotlinTest: SourceSet by sourceSets.creating {
     compileClasspath += sourceSets.main.get().output
     runtimeClasspath += sourceSets.main.get().output
+    java.srcDir(isolation.resolve("java"))
+    resources.srcDir(isolation.resolve("resources"))
 }
 configurations[kotlinTest.implementationConfigurationName].extendsFrom(configurations.testImplementation.get())
 configurations[kotlinTest.runtimeOnlyConfigurationName].extendsFrom(configurations.testRuntimeOnly.get())
@@ -440,7 +440,7 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile>().configureEa
     kotlinJavaToolchain.toolchain.use(javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) })
     compilerOptions.jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
 }
-// Its Java side, none, matches the Kotlin side's target, which Gradle checks.
+// Its Java side, OwnFolders alone, matches the Kotlin side's target, which Gradle checks.
 tasks.named<JavaCompile>(kotlinTest.compileJavaTaskName) { options.release = 17 }
 
 val kotlinTestRun by tasks.registering(Test::class) {
@@ -450,13 +450,6 @@ val kotlinTestRun by tasks.registering(Test::class) {
     classpath = kotlinTest.runtimeClasspath
     useJUnitPlatform()
     proptasticProperties()
-    systemProperty(
-        "proptastic.dir",
-        layout.buildDirectory
-            .dir("proptastic-kotlin")
-            .get()
-            .asFile.path,
-    )
     shouldRunAfter(tasks.test)
 }
 tasks.check { dependsOn(kotlinTestRun) }

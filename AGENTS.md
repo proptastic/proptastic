@@ -30,6 +30,12 @@ just docs-build  # the docs site into docs/dist, failing on a broken link
 just docs-output  # the generated pages' data again, from the code: read the diff
 ```
 
+Each test gets folders of its own for what proptastic saves and reads back, and starts from the
+settings its JVM was started with: `src/isolation`'s `OwnFolders`, which every test source set
+has. A test never reads what another, an earlier run or a run against a mutant left, and
+`LeftoversTest` plants such leftovers to hold it to that. CI runs the tests a second time in the
+same tree, `sh scripts/test-twice.sh --again`, and fails if any ends otherwise.
+
 The docs site is Astro Starlight, in `docs/` (`just setup` installs its packages). Its pages show
 code from `src/docs/java`, which `just check` compiles and runs; `DocsTest` fails when a page's
 code block or failure output drifts from that code. The Settings page is generated from the

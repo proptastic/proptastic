@@ -69,6 +69,9 @@ jobs:
           rm "$archive"
           echo "$RUNNER_TEMP/lean/bin" >> "$GITHUB_PATH"
       - run: just ci
+      # The tests once more in the same tree, failing if any ends otherwise than in `just ci`: a
+      # test that reads what an earlier run left (scripts/test-twice.sh).
+      - run: sh scripts/test-twice.sh --again
       # The reports, kept when the build fails too. Named for the attempt: a rerun can't replace an
       # artifact, and a rerun's reports are the ones wanted when it fails.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
