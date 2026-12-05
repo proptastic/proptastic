@@ -52,7 +52,7 @@ public final class Agent {
         return null;
       }
       try {
-        return rewriter.rewrite(bytes, scope);
+        return rewriter.rewrite(bytes, scope, loader);
       } catch (RuntimeException | LinkageError broken) {
         System.err.println("proptastic agent: left " + name + " as it was: " + broken);
         return null;
