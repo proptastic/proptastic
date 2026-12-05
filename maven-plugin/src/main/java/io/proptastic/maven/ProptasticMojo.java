@@ -33,6 +33,10 @@ abstract class ProptasticMojo extends AbstractMojo {
 
   @Parameter @Nullable String budget;
 
+  @Parameter @Nullable String certainty;
+
+  @Parameter @Nullable String incomplete;
+
   @Parameter @Nullable String replay;
 
   @Parameter @Nullable String dir;

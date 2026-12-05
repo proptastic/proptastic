@@ -68,6 +68,19 @@ public sealed interface Event {
       Optional<String> unreachable,
       Optional<String> smallest) {}
 
+  /**
+   * A {@code require} label a pass couldn't tell at the cap (decision 107): its count, the percent
+   * asked, which way it leans, the chance the lean is wrong and the chance a call needed.
+   */
+  record Incomplete(
+      String label,
+      long held,
+      long tries,
+      double needs,
+      String leans,
+      double chance,
+      double certainty) {}
+
   /** {@code property-passed}. */
   record Passed(Stamp fixed, Fields fields, String line) implements Event {
     @Override
@@ -123,6 +136,14 @@ public sealed interface Event {
 
     public Optional<Model> model() {
       return fields.object("model").map(Reasons::model);
+    }
+
+    /** The {@code require} labels it couldn't tell at the cap; none when it told them all. */
+    public List<Incomplete> incomplete() {
+      return fields
+          .objectsIfThere("incomplete")
+          .map(labels -> labels.stream().map(Reasons::incomplete).toList())
+          .orElse(List.of());
     }
 
     public Optional<List<Outcome>> outcomes() {

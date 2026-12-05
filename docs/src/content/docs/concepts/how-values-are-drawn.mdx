@@ -285,22 +285,22 @@ void halfTheLongerBasketsHoldTwenty() {
 
 {/* throws: drawing.RequireTest#halfTheLongerBasketsHoldTwenty */}
 ```text
-halfTheLongerBasketsHoldTwenty covered too little in 100 tries (seed 0x5eed)
-  too rare: "twenty items or more" in 33 of 100 tries (33%), needs 50%
+halfTheLongerBasketsHoldTwenty covered too little in 1,600 tries (seed 0x5eed)
+  too rare: "twenty items or more" in 575 of 1,600 tries (35.9%), needs 50%
      rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'RequireTest.halfTheLongerBasketsHoldTwenty'
   ! draw it more often: weighted(…), .edges(…), averageSize(…) or a domain of its own
     or check one input you know every run: .example(…), in place of require
 
   classify                tries
-  twenty items or more       33   33.0%  ██████▋
+  twenty items or more      575   35.9%  ███████▎
 
   sizes       p50   p90   p99
-  basket       11    48    84
+  basket       13    45    89
 ```
 
-A third of the baskets held 20 items or more, so the run fails as too rare. The sizes say why: half
-the baskets held 11 items or fewer, though they hold 20 on average, as the few long ones, a tenth
-past 48, pull the average up. An average size isn't a typical size: when every basket must hold
+About a third of the baskets held 20 items or more, so the run fails as too rare, once 1,600 tries
+make that sure. The sizes say why: half the baskets held 13 items or fewer, though they hold 20 on
+average, as the few long ones, a tenth past 45, pull the average up. An average size isn't a typical size: when every basket must hold
 20, say so with `.ofSize(atLeast(20), …)`.
 
 **`.map(…)` rather than `.filter(…)`** keeps the shares you'd expect, as above, and shrinks

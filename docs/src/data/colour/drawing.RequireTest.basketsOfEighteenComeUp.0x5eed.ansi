@@ -1,0 +1,7 @@
+basketsOfEighteenComeUp passed, but its coverage is incomplete after 6,400 tries (seed 0x5eed)
+  incomplete: "eighteen items or more" in 567 of 6,400 tries (8.86%), needs 10%
+     leaning: neither way yet; a call needs 1 in 1,000,000,000
+       [2mrerun:[0m [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'RequireTest.basketsOfEighteenComeUp'[0m
+  ! more tries settle it, .tries(…), and so does drawing it more often: weighted(…), .edges(…),
+    averageSize(…), or a share asked for that the tries clear
+  ! PROPTASTIC_INCOMPLETE=fail fails the property on it, as for CI

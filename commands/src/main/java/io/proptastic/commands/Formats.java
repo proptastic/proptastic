@@ -44,9 +44,24 @@ public record Formats(Spelling spelling) {
     event.put("overridden", report.overridden.stream().map(Overridden::event).toList());
     event.put("warnings", report.warnings);
     event.put("reports", report.reports);
+    var incomplete = incomplete(report);
+    if (!incomplete.isEmpty()) {
+      event.put("incomplete", incomplete);
+    }
     event.put("durationMs", report.durationMs);
     event.put("exitCode", exit);
     return event;
+  }
+
+  /**
+   * The properties that passed with a {@code require} label it couldn't tell at the cap, by id
+   * (decision 107).
+   */
+  private static List<String> incomplete(Report report) {
+    return report.passed.stream()
+        .filter(pass -> !pass.event().incomplete().isEmpty())
+        .map(Report.Pass::id)
+        .toList();
   }
 
   private static Map<String, Object> event(String reason) {
@@ -109,6 +124,7 @@ public record Formats(Spelling spelling) {
     var notes = new ArrayList<String>();
     report.overridden.forEach(overridden -> notes.add(overridden.said()));
     notes.addAll(report.warnings);
+    notes.addAll(Summary.incomplete(report));
     if (!report.missing.isEmpty()) {
       notes.add("didn't run, though the manifest has them: " + String.join(", ", report.missing));
     }

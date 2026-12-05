@@ -120,6 +120,17 @@ final class Reasons {
         model.needed("name"), model.text("version"), model.needed("kind"), model.strings("proved"));
   }
 
+  static Event.Incomplete incomplete(Fields label) {
+    return new Event.Incomplete(
+        label.needed("label"),
+        label.whole("held"),
+        label.whole("tries"),
+        label.decimal("needs"),
+        label.needed("leans"),
+        label.decimal("chance"),
+        label.decimal("certainty"));
+  }
+
   static Event.Outcome outcome(Fields outcome) {
     return new Event.Outcome(
         outcome.needed("name"),

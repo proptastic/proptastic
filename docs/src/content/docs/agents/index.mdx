@@ -43,6 +43,14 @@ next. It offers only `--propose`, so a person decides what's pinned:
 
 <CliOutput name="run/maven-agent" />
 
+A pass that couldn't tell whether a [`require`](/concepts/classify-and-require/#when-it-cant-tell)
+share was met still says `PASS`, with a note under it for each such label, saying how sure the run
+got, so an agent doesn't read the pass as more than it is:
+
+```text
+note: incomplete: A#b's "x" in 480 of 6,400 tries (7.5%), needs 10%: too rare, wrong at most 1 time in 2,100; a call needs 1 in 1,000,000,000
+```
+
 `--format=jsonl` is the same run as [events](/reference/schemas/#events), for a tool.
 
 ## What stays a person's

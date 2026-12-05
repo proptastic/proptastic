@@ -1,5 +1,7 @@
 package io.proptastic.commands;
 
+import io.proptastic.core.HowSure;
+import io.proptastic.core.Plain;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -36,6 +38,9 @@ public record Summary(boolean color, boolean concise, Spelling spelling) {
     for (var warning : report.warnings) {
       out.append("\n ! ").append(warning).append('\n');
     }
+    for (var incomplete : incomplete(report)) {
+      out.append("\n ! ").append(incomplete).append('\n');
+    }
     if (!report.missing.isEmpty()) {
       out.append('\n').append(missing(report.missing)).append('\n');
     }
@@ -68,12 +73,7 @@ public record Summary(boolean color, boolean concise, Spelling spelling) {
     for (var pass : report.passed) {
       var passed = pass.event();
       var name = property(passed);
-      var said = new ArrayList<String>();
-      said.add(Text.counted(passed.tries(), "try", "tries"));
-      if (passed.discarded() > 0) {
-        said.add(Text.thousands(passed.discarded()) + " discarded");
-      }
-      said.add("seed " + passed.seed());
+      var said = said(passed);
       out.append(' ')
           .append(Text.paint(color, Text.GREEN, Text.PASS))
           .append(' ')
@@ -182,6 +182,49 @@ public record Summary(boolean color, boolean concise, Spelling spelling) {
         + (one ? "it's" : "they're")
         + " gone or renamed, delete the manifest, properties.json, and run again to register the"
         + " properties afresh.";
+  }
+
+  /** What a pass's line says of it: its tries, its discards, its seed and its labels untold. */
+  private static List<String> said(Event.Passed passed) {
+    var said = new ArrayList<String>();
+    said.add(Text.counted(passed.tries(), "try", "tries"));
+    if (passed.discarded() > 0) {
+      said.add(Text.thousands(passed.discarded()) + " discarded");
+    }
+    said.add("seed " + passed.seed());
+    if (!passed.incomplete().isEmpty()) {
+      said.add("incomplete: " + labels(passed.incomplete()));
+    }
+    return said;
+  }
+
+  /** {@code "one in eleven", "two"}: the labels, quoted as a failure quotes them. */
+  private static String labels(List<Event.Incomplete> labels) {
+    return String.join(", ", labels.stream().map(label -> '"' + label.label() + '"').toList());
+  }
+
+  /**
+   * A line for each {@code require} label a pass couldn't tell at the cap (decision 107): {@code
+   * incomplete: A#b's "one in eleven" in 581 of 6,400 tries (9.08%), needs 10%: neither way yet; a
+   * call needs 1 in 1,000,000,000}.
+   */
+  static List<String> incomplete(Report report) {
+    var lines = new ArrayList<String>();
+    for (var pass : report.passed) {
+      for (var label : pass.event().incomplete()) {
+        lines.add(
+            Plain.format(
+                "incomplete: %s's \"%s\" in %s of %s (%s%%), needs %s%%: %s",
+                property(pass.event()),
+                label.label(),
+                Text.thousands(label.held()),
+                Text.counted(label.tries(), "try", "tries"),
+                HowSure.exact((double) label.held() / label.tries()),
+                HowSure.exact(label.needs() / 100),
+                HowSure.leaning(label.leans(), label.chance(), label.certainty())));
+      }
+    }
+    return lines;
   }
 
   /** The properties a later run registered: {@code registered 1 new property: SortTest#sorts()}. */

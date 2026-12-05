@@ -99,6 +99,37 @@ class SummaryTest {
         .startsWith(" \u001b[32m✓\u001b[0m A#b  100 tries · 3 discarded · seed 0x1\n");
   }
 
+  /**
+   * A pass with a {@code require} label it couldn't tell is said on its line, in a {@code !} line
+   * with how sure it got, as an agent's note, and on {@code run-finished} (decision 107).
+   */
+  @Test
+  void anIncompleteLabelIsSaidEveryWayARunAnswers() {
+    var report = new Report();
+    report.sort(
+        "A#b()",
+        Optional.of(
+            Event.parse(
+                "{\"schema\":\"proptastic.events/v1\",\"edition\":\"java\","
+                    + "\"reason\":\"property-passed\",\"property\":\"A#b\",\"run\":\"1\","
+                    + "\"started\":\"2026-12-03T03:56:14.945Z\",\"tries\":6400,\"discarded\":0,"
+                    + "\"seed\":\"0x1\",\"corpus\":0,\"profile\":\"local\","
+                    + "\"statistics\":{\"x\":480},\"durationMs\":26,\"incomplete\":[{\"label\":\"x\","
+                    + "\"held\":480,\"tries\":6400,\"needs\":10.0,\"leans\":\"tooRare\","
+                    + "\"chance\":4.7E-4,\"certainty\":1.0E-9}]}")));
+    report.ran = "x";
+    var note =
+        "incomplete: A#b's \"x\" in 480 of 6,400 tries (7.5%), needs 10%: too rare, wrong at most"
+            + " 1 time in 2,100; a call needs 1 in 1,000,000,000";
+    assertThat(PLAIN.render(report))
+        .startsWith(" ✓ A#b  6,400 tries · seed 0x1 · incomplete: \"x\"\n")
+        .contains("\n ! " + note + "\n");
+    assertThat(new Formats(Spelling.CLI).agent(report, "0badc0de"))
+        .isEqualTo(
+            "proptastic: PASS · 0 failed, 1 passed of 1 property\nnote: " + note + "\nran: x\n");
+    assertThat(Formats.finished(report, 0)).containsEntry("incomplete", List.of("A#b()"));
+  }
+
   @Test
   void anAgentReadsWhatToRunAsTheBuildSpellsIt() {
     var report =

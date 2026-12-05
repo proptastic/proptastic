@@ -319,8 +319,8 @@ final class Runner {
       var tries = new Tries(this, entries, random, spec.exhaustively() ? every() : null);
       tries.targeting = new Targeting(new SplittableRandom(seed ^ TARGETING));
       tries.run(store, corpus, seed);
-      covered(tries, store, corpus, seed);
-      return passed(tries, seed);
+      var incomplete = covered(tries, store, corpus, seed);
+      return passed(tries, seed, incomplete);
     }
 
     /**
@@ -420,24 +420,62 @@ final class Runner {
 
     /**
      * Whether each label {@code require} asked for came up often enough: more tries while that's
-     * unsure, and a failure once a label is surely too rare (decision 45).
+     * unsure, a failure once a label is surely too rare, and the labels still unsure at the cap,
+     * incomplete, which fail the property when {@code PROPTASTIC_INCOMPLETE=fail} (decisions 45 and
+     * 107).
      */
-    private void covered(Tries tries, Store store, Optional<Corpus> corpus, long seed) {
+    private List<Coverage.Unsure> covered(
+        Tries tries, Store store, Optional<Corpus> corpus, long seed) {
+      if (tries.required.isEmpty()) {
+        return List.of();
+      }
+      double certainty = Settings.certainty();
+      var judge = new Coverage.Judge(tries.required, certainty, tries.every != null);
       int most = tries.limit * Coverage.MORE;
-      var verdict =
-          Coverage.judge(tries.required, tries.counts, tries.tried - 1, tries.every != null);
-      while (verdict.unsure()
+      var verdict = judge.look(tries.counts, tries.tried - 1);
+      while (!verdict.unsure().isEmpty()
           && verdict.tooRare().isEmpty()
           && tries.limit < most
           && settings.tries() > 0
           && !tries.ranOut) {
         tries.limit = Math.min(most, tries.limit * 2);
         tries.run(store, corpus, seed);
-        verdict = Coverage.judge(tries.required, tries.counts, tries.tried - 1);
+        verdict = judge.look(tries.counts, tries.tried - 1);
       }
       if (!verdict.tooRare().isEmpty()) {
         throw new AssertionError(tooRare(tries, verdict.tooRare(), seed));
       }
+      if (!verdict.unsure().isEmpty()) {
+        incomplete(tries, verdict.unsure(), certainty, seed);
+      }
+      return verdict.unsure();
+    }
+
+    /**
+     * Labels still unsure at the cap: printed under a pass, or, with {@code
+     * PROPTASTIC_INCOMPLETE=fail}, the property's failure with the {@code classify} table.
+     */
+    private void incomplete(
+        Tries tries, List<Coverage.Unsure> labels, double certainty, long seed) {
+      boolean fails = Settings.incompleteFails();
+      int ran = tries.tried - 1;
+      var facts = new ArrayList<>(Coverage.incomplete(labels, certainty));
+      command.ifPresent(
+          known -> facts.add(new Fact(Report.RERUN, Host.rerun(known, Settings.hex(seed)))));
+      var header =
+          Plain.format(
+              "%s %s incomplete after %,d tries (seed %s)",
+              caller.name(),
+              fails ? "failed: its coverage is" : "passed, but its coverage is",
+              ran,
+              Settings.hex(seed));
+      var warnings = fails ? List.of(Coverage.SETTLE) : List.of(Coverage.SETTLE, Coverage.TO_FAIL);
+      var block = Report.block(header, facts, warnings, Report.width());
+      if (fails) {
+        throw new AssertionError(
+            block + "\n\n" + Statistics.table(tries.counts, ran) + sizesTable(tries.sizes()));
+      }
+      System.out.println(Colour.painted(block));
     }
 
     /** The failure for labels surely too rare: a fact for each, the rerun line, then the table. */
@@ -470,7 +508,7 @@ final class Runner {
                       Colour.painted(Exhaustive.hint(caller.name(), ran, every.size()))));
     }
 
-    private Passed passed(Tries tries, long seed) {
+    private Passed passed(Tries tries, long seed, List<Coverage.Unsure> incomplete) {
       int ran = tries.tried - 1;
       if (tries.every != null) {
         System.out.println(Colour.painted(Exhaustive.passed(caller.name(), ran, tries.discarded)));
@@ -489,8 +527,11 @@ final class Runner {
                 Settings.said(settings.budget().orElseThrow())));
       }
       printStatistics(tries, ran);
-      return new Passed(
-          tries.drawn(), ran - tries.fromCorpus, passedEvent(tries, seed, ran), this, seed);
+      var event = passedEvent(tries, seed, ran);
+      if (!incomplete.isEmpty()) {
+        event.put("incomplete", Coverage.recorded(incomplete, Settings.certainty()));
+      }
+      return new Passed(tries.drawn(), ran - tries.fromCorpus, event, this, seed);
     }
 
     /**

@@ -28,6 +28,12 @@ public abstract class ProptasticExtension {
   /** {@code PROPTASTIC_BUDGET}. */
   public abstract Property<String> getBudget();
 
+  /** {@code PROPTASTIC_CERTAINTY}. */
+  public abstract Property<String> getCertainty();
+
+  /** {@code PROPTASTIC_INCOMPLETE}. */
+  public abstract Property<String> getIncomplete();
+
   /** {@code PROPTASTIC_REPLAY}. */
   public abstract Property<String> getReplay();
 
@@ -95,6 +101,8 @@ public abstract class ProptasticExtension {
         Map.entry("redraws", getRedraws()),
         Map.entry("profile", getProfile()),
         Map.entry("budget", getBudget()),
+        Map.entry("certainty", getCertainty()),
+        Map.entry("incomplete", getIncomplete()),
         Map.entry("replay", getReplay()),
         Map.entry("dir", getDir()),
         Map.entry("corpus", getCorpus()),

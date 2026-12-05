@@ -205,6 +205,39 @@ public final class HowSure {
     return figures(share, 3, RoundingMode.HALF_UP);
   }
 
+  /**
+   * {@code too rare, wrong at most 1 time in 2,100; a call needs 1 in 1,000,000,000}: which way a
+   * {@code require} label still unsure at the cap leans, as an event's {@code leans} says it
+   * ({@code tooRare}, {@code enough} or {@code neither}), how sure the tries got of it, and how
+   * sure a call must be (decision 107).
+   */
+  public static String leaning(String leans, double chance, double certainty) {
+    var needs = "a call needs " + oneIn(certainty);
+    return switch (leans) {
+      case "tooRare" ->
+          Plain.format("too rare, wrong at most 1 time in %s; %s", times(chance), needs);
+      case "enough" -> Plain.format("enough, wrong at most 1 time in %s; %s", times(chance), needs);
+      default -> "neither way yet; " + needs;
+    };
+  }
+
+  /** {@code 1 in 1,000,000,000}: a chance as one in so many (decision 107). */
+  public static String oneIn(double chance) {
+    return "1 in " + times(chance);
+  }
+
+  /**
+   * How many times {@code 1 / chance} is, to two figures with thousands separated, rounded down so
+   * it never overstates how rare: 1/2,150 is {@code 2,100}.
+   */
+  public static String times(double chance) {
+    var times =
+        BigDecimal.ONE
+            .divide(BigDecimal.valueOf(chance), new MathContext(2, RoundingMode.FLOOR))
+            .toBigInteger();
+    return Plain.format("%,d", times);
+  }
+
   private static String figures(double share, int figures, RoundingMode rounding) {
     var rounded = new BigDecimal(share * 100).round(new MathContext(figures, rounding));
     return rounded.stripTrailingZeros().toPlainString();
