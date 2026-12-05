@@ -171,6 +171,44 @@ class SameBugTest {
     }
   }
 
+  /**
+   * When the smallest input's failure comes from the JIT with nothing but its type, the report
+   * keeps the message and the trace of the latest failure of that bug that had them, so it still
+   * says what failed and where.
+   */
+  @Test
+  void aFailureTheJitThrowsWithoutItsTraceKeepsTheLastTrace() {
+    var site = freshSite();
+    var warmed = new boolean[1];
+    var failed =
+        assertThrows(
+            PropertyFailure.class,
+            () ->
+                forAll(integers().atLeast(0).atMost(1_000_000))
+                    .seed(1)
+                    .check(
+                        index -> {
+                          try {
+                            var unused = site.applyAsInt(index);
+                          } catch (ArrayIndexOutOfBoundsException e) {
+                            if (!warmed[0]) {
+                              warm(site);
+                              warmed[0] = true;
+                            }
+                            throw e;
+                          }
+                        }));
+    var cause = failed.getCause();
+    assertInstanceOf(ArrayIndexOutOfBoundsException.class, cause);
+    assertTrue(cause.getStackTrace().length > 0, "the trace was dropped");
+    assertTrue(
+        failed.getMessage().startsWith("ArrayIndexOutOfBoundsException: Index "),
+        failed.getMessage());
+    assertEquals(
+        "SameBugTest$Hot", cause.getStackTrace()[0].getClassName().replaceAll(".*\\.", ""));
+    assertEquals("  shrunk counterexample: index = 10", failed.report().lines().toList().get(1));
+  }
+
   /** Throws from {@code site} until the JIT throws there without the trace. */
   private static void warm(IntUnaryOperator site) {
     for (int tries = 0; tries < 10_000_000; tries++) {
