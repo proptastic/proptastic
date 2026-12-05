@@ -18,15 +18,20 @@ plugins {
     // library is Java and publishes no Kotlin: gradle.properties keeps the plugin's standard library
     // off every configuration but kotlinTest's.
     kotlin("jvm") version "2.2.21"
-    // The library's jar into a repository inside the build, beside the commands' and the Maven
-    // plugin's, which the Maven plugin's tests build a project against.
-    `maven-publish`
+    // Maven Central: signing, the POM it requires, the sources and javadoc jars, and the Central
+    // Portal's upload, for every module (below), as mutastic's are published.
+    id("com.vanniktech.maven.publish.base") version "0.37.0"
     // The Maven plugin's descriptor, from its annotations, as mutastic's is made.
     id("org.gradlex.maven-plugin-development") version "1.0.3" apply false
+    // The Gradle Plugin Portal, for `plugins { id("io.proptastic") }` without adding a repository.
+    id("com.gradle.plugin-publish") version "2.2.1" apply false
 }
 
 group = "io.proptastic"
 version = "0.1.0"
+description =
+    "Property-based testing for Java: say what must hold for every input, inside a plain @Test, " +
+    "and proptastic finds the input where it doesn't, shrunk to the smallest."
 
 repositories {
     mavenCentral()
@@ -850,20 +855,126 @@ if (lakefiles.any { leanModels.file(it).asFile.exists() }) {
     docsTest.configure { dependsOn(leanModel) }
 }
 
-// A repository inside the build, never ~/.m2: the library, the commands and the Maven plugin are
-// published into it (publishAllPublicationsToBuildRepository), and the Maven plugin's tests build a
-// project against it.
-publishing {
-    publications {
-        create<MavenPublication>("library") {
-            artifactId = "proptastic"
-            from(components["java"])
+// Every module is published to Maven Central as io.proptastic:<module>, with the POM Central
+// requires, its sources and its javadoc, as mutastic's are: each module applies the plugin and
+// says what it is (a Java library, Kotlin, the Gradle plugin), and this is the rest. Signing uses
+// an in-memory key from `signingInMemoryKey`, `signingInMemoryKeyId` and
+// `signingInMemoryKeyPassword` (in the release workflow, secrets as ORG_GRADLE_PROJECT_
+// variables); without one, as on a laptop or in CI, publications are left unsigned, and Central
+// refuses them. A release is uploaded, then published once the `release` environment approves it
+// (RELEASING.md): until then it can be dropped, and afterwards it never can.
+//
+// Each is published into a repository inside the build too, never ~/.m2
+// (publishAllPublicationsToBuildRepository): the Maven plugin's tests build a project against it,
+// and the release's dry run checks what a release would upload there.
+allprojects {
+    plugins.withId("com.vanniktech.maven.publish.base") {
+        configure<PublishingExtension> {
+            repositories {
+                maven {
+                    name = "build"
+                    url = uri(rootProject.layout.buildDirectory.dir("repo"))
+                }
+            }
         }
-    }
-    repositories {
-        maven {
-            name = "build"
-            url = uri(layout.buildDirectory.dir("repo"))
+        configure<com.vanniktech.maven.publish.MavenPublishBaseExtension> {
+            publishToMavenCentral(automaticRelease = false)
+            // Central counts every file of a release against a monthly limit, checksums and
+            // signatures too, and requires only an MD5 and a SHA-1 beside each file and none beside
+            // a signature (central.sonatype.org/publish/requirements), as mutastic's build says.
+            checksums(
+                com.vanniktech.maven.publish.Checksum.MD5,
+                com.vanniktech.maven.publish.Checksum.SHA1,
+            )
+            excludeSignatureChecksums()
+            if (providers.gradleProperty("signingInMemoryKey").isPresent) {
+                signAllPublications()
+            }
+            pom {
+                name = project.name
+                description = provider { project.description }
+                url = "https://docs.proptastic.io"
+                inceptionYear = "2026"
+                licenses {
+                    license {
+                        name = "Apache-2.0"
+                        url = "https://www.apache.org/licenses/LICENSE-2.0"
+                    }
+                }
+                developers {
+                    developer {
+                        id = "briancorbinxyz"
+                        name = "Brian Corbin"
+                        url = "https://github.com/briancorbinxyz"
+                    }
+                }
+                scm {
+                    url = "https://github.com/proptastic/proptastic"
+                    connection = "scm:git:https://github.com/proptastic/proptastic.git"
+                    developerConnection = "scm:git:ssh://git@github.com/proptastic/proptastic.git"
+                }
+            }
+        }
+        // Each module's javadoc jar held as the library's is (above): every warning fails it, but
+        // doclint's "missing" group, and without the web fonts.
+        tasks.withType<Javadoc>().configureEach {
+            (options as StandardJavadocDocletOptions).apply {
+                addBooleanOption("Xdoclint:all,-missing", true)
+                addBooleanOption("Xwerror", true)
+                addBooleanOption("quiet", true)
+                addBooleanOption("-no-fonts", true)
+            }
         }
     }
 }
+mavenPublishing {
+    configure(
+        com.vanniktech.maven.publish.JavaLibrary(
+            com.vanniktech.maven.publish.JavadocJar
+                .Javadoc(),
+            com.vanniktech.maven.publish.SourcesJar
+                .Sources(),
+        ),
+    )
+}
+
+// What a release uploads to Central, counted as Central counts it: each file a publication has (its
+// jars, POM and Gradle module metadata), with its signature, MD5 and SHA-1. Central's free limit is
+// a thousand files a month, and a release that fits four times leaves room for a fix after a
+// release, as mutastic's limit does. A new module adds to it, so it's held here rather than found
+// at upload.
+val centralFilesPerRelease = 250
+val checkCentralFiles by tasks.registering {
+    description = "Fails when a release would upload more than $centralFilesPerRelease files to Maven Central."
+    notCompatibleWithConfigurationCache("reads every module's publications")
+    doLast {
+        val files =
+            allprojects.sumOf { module ->
+                module.extensions
+                    .findByType<PublishingExtension>()
+                    ?.publications
+                    ?.withType<MavenPublication>()
+                    ?.sumOf { publication -> filesOf(module, publication) } ?: 0
+            }
+        logger.lifecycle("A release uploads $files files to Maven Central.")
+        if (files > centralFilesPerRelease) {
+            throw GradleException(
+                "A release would upload $files files to Maven Central, over $centralFilesPerRelease: " +
+                    "Central's monthly limit then fits fewer than four releases (RELEASING.md)",
+            )
+        }
+    }
+}
+
+// A publication's files, each with its signature, MD5 and SHA-1: its artifacts, its POM, and its
+// Gradle module metadata when it has one (a plugin marker has none).
+fun filesOf(
+    module: Project,
+    publication: MavenPublication,
+): Int {
+    val metadata = "generateMetadataFileFor${publication.name.replaceFirstChar { it.uppercase() }}Publication"
+    // A marker's task exists but writes nothing: it has no component, and so no artifacts.
+    val hasMetadata = module.tasks.findByName(metadata)?.enabled == true && publication.artifacts.isNotEmpty()
+    return 4 * (publication.artifacts.size + 1 + if (hasMetadata) 1 else 0)
+}
+tasks.check { dependsOn(checkCentralFiles) }

@@ -2,14 +2,18 @@
 // first, and its settings on every test task, with no native CLI (decision 102). The commands are
 // proptastic-commands', held to the contract there; the tests here run real builds through TestKit.
 plugins {
+    `java-library`
     `java-gradle-plugin`
-    `maven-publish`
+    id("com.vanniktech.maven.publish.base")
+    id("com.gradle.plugin-publish")
     checkstyle
     id("net.ltgt.errorprone")
 }
 
 group = "io.proptastic"
 version = rootProject.version
+// What the Gradle Plugin Portal shows as its listing, and Maven Central as the POM's description.
+description = "Runs proptastic's commands from the build: run, fuzz, explain, example, corpus."
 
 repositories {
     mavenCentral()
@@ -37,15 +41,26 @@ tasks.withType<JavaCompile>().configureEach {
     }
 }
 
+// Published to Maven Central with the other modules, and to the Gradle Plugin Portal, as
+// mutastic's plugin is.
 gradlePlugin {
+    website = "https://docs.proptastic.io"
+    vcsUrl = "https://github.com/proptastic/proptastic"
     plugins {
         create("proptastic") {
             id = "io.proptastic"
             implementationClass = "io.proptastic.gradle.ProptasticPlugin"
             displayName = "proptastic"
-            description = "Runs proptastic's commands from the build: run, fuzz, explain, example, corpus."
+            description = project.description
+            tags = listOf("property-based-testing", "testing", "fuzzing", "java", "kotlin")
         }
     }
+}
+mavenPublishing {
+    configure(
+        com.vanniktech.maven.publish
+            .GradlePublishPlugin(),
+    )
 }
 
 dependencies {
@@ -70,16 +85,6 @@ checkstyle {
 tasks.jar {
     manifest {
         attributes("Implementation-Version" to project.version)
-    }
-}
-
-// The plugin and its marker into the build's own repository, beside the library's (decision 102).
-publishing {
-    repositories {
-        maven {
-            name = "build"
-            url = uri(rootProject.layout.buildDirectory.dir("repo"))
-        }
     }
 }
 

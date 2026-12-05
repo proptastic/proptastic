@@ -16,6 +16,9 @@ lint
 lock
 maven
 merge
+release
+release-check
+release-prepare
 setup
 start-here
 test
