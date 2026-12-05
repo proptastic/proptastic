@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.security.SecureRandom;
 import java.util.Map;
 
@@ -9,6 +10,7 @@ import java.util.Map;
  * inputs inside a fence with a random token, marked as data. Inside the fence is the same plain
  * block, so mutastic parses it unchanged.
  */
+@Internal
 public final class Agent {
   private Agent() {}
 

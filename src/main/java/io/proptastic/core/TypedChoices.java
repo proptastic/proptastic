@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.util.Arrays;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -14,6 +15,7 @@ import org.jspecify.annotations.Nullable;
  * <p>A bound of -1 (every unsigned long) is also what a choice written without one reads as, and
  * what {@link #untyped} gives: any value fits it.
  */
+@Internal
 public final class TypedChoices {
   private static final TypedChoices EMPTY = new TypedChoices(new long[0], new long[0]);
 

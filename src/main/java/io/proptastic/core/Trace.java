@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -15,6 +16,7 @@ import org.jspecify.annotations.Nullable;
  * @param asItself whether each step is printed and pinned as its argument alone, a record step's
  *     record, rather than as its name and arguments
  */
+@Internal
 public record Trace(List<Step> taken, Optional<String> state, boolean asItself) implements Played {
   public Trace {
     taken = List.copyOf(taken);

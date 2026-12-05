@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -31,6 +32,7 @@ import java.util.regex.Pattern;
  *       {@code Foo} and {@code foo} on a system that ignores case.
  * </ul>
  */
+@Internal
 public final class FileName {
   private FileName() {}
 

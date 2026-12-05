@@ -33,6 +33,7 @@ import org.jspecify.annotations.Nullable;
  * interface between the scheduler and any rewriter: a rewriter for another JDK calls the same
  * methods.
  */
+@Internal
 public final class Points {
   private static final Map<Condition, Lock> CONDITIONS =
       Collections.synchronizedMap(new WeakHashMap<>());

@@ -1,10 +1,12 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.io.Serializable;
 import java.lang.invoke.SerializedLambda;
 import java.util.Optional;
 
 /** What javac records of a serializable lambda or method reference: its class and its method. */
+@Internal
 public final class Lambdas {
   private Lambdas() {}
 

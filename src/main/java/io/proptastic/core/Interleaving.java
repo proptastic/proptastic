@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -26,6 +27,7 @@ import org.jspecify.annotations.Nullable;
  *     as its name and arguments
  * @param first the steps taken on one thread before the threads started, as their pin replays them
  */
+@Internal
 public record Interleaving(
     List<Event> events, List<List<Step>> threads, boolean asItself, List<Step> first)
     implements Played {

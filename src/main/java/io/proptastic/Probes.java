@@ -6,6 +6,7 @@ package io.proptastic;
  * a counter saturates rather than wraps, so a hit count's bucket stays true. Off a search, the
  * counts are kept and never read. This is the coverage side's one interface, beside {@link Points}.
  */
+@Internal
 public final class Probes {
   /** How many counters: an edge's place is its two probes' ids, mixed, modulo this. */
   static final int SIZE = 1 << 16;

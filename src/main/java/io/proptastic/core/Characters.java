@@ -1,5 +1,7 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
+
 /**
  * What shrinking knows of a string's characters: the bound a character's choice is drawn under, so
  * it can tell one from any other choice, and how many everyday characters come first in their order
@@ -7,6 +9,7 @@ package io.proptastic.core;
  * simpler, however many choices it takes: {@code "aaaaaa"} rather than {@code "aa𐀀𐀀"}, which
  * Java's {@code length()} counts as six too (decision 43).
  */
+@Internal
 public final class Characters {
   private Characters() {}
 

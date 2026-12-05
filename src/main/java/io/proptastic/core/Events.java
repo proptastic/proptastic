@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -19,6 +20,7 @@ import org.jspecify.annotations.Nullable;
  * file per test, not a shared log, so tests running at once never interleave. {@code
  * PROPTASTIC_EVENTS=false} writes none.
  */
+@Internal
 public final class Events {
   private Events() {}
 

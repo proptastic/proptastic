@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.util.Locale;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -13,6 +14,7 @@ import org.jspecify.annotations.Nullable;
  * also reads it as a system property named from it, {@code proptastic.seed}, which wins over the
  * variable; a blank one counts as unset. Each setting's text is Markdown, for the page.
  */
+@Internal
 public enum Setting {
   SEED(
       "PROPTASTIC_SEED",

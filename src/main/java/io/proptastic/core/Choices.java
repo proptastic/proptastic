@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.math.BigInteger;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -20,6 +21,7 @@ import org.jspecify.annotations.Nullable;
  * failure says what each number meant. A byte buffer is only one way of making choices; the bytes
  * themselves are never what is kept, as many byte strings map to one choice.
  */
+@Internal
 public abstract class Choices {
   /** Choices that keep no spans. */
   protected Choices() {

@@ -14,6 +14,7 @@ import org.jspecify.annotations.Nullable;
  * its random tries, until its time is up, it finds a counterexample, or it's stopped. Nothing else
  * arms one, so a run is as it always was.
  */
+@Internal
 public final class Fuzzing {
   private Fuzzing() {}
 

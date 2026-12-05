@@ -32,7 +32,9 @@ for (const pkg of packages) {
   <p>
     A property starts from <a href="proptastic/"><code>Proptastic</code></a>'s static functions:{' '}
     <code>forAll</code>, and every domain it draws from. The other types are what they return.
-    This reference is written from the API's own doc comments.
+    This reference is written from the API's own doc comments. What's marked{' '}
+    <a href="internal/"><code>@Internal</code></a> is public only for proptastic's own code, may
+    change in any release, and is left out here.
   </p>
   {
     packages.map((pkg) => (

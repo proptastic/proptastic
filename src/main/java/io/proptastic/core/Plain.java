@@ -2,6 +2,7 @@ package io.proptastic.core;
 
 import com.google.errorprone.annotations.FormatMethod;
 import com.google.errorprone.annotations.FormatString;
+import io.proptastic.Internal;
 import java.util.Locale;
 import org.jspecify.annotations.Nullable;
 
@@ -12,6 +13,7 @@ import org.jspecify.annotations.Nullable;
  * German machine would write {@code 1.501} and {@code 12,5%}; Checkstyle refuses both outside this
  * class.
  */
+@Internal
 public final class Plain {
   private Plain() {}
 

@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.math.BigInteger;
 import java.util.Arrays;
 import java.util.EnumSet;
@@ -45,6 +46,7 @@ import org.jspecify.annotations.Nullable;
  * Choices under different bounds come from different draws (a list's flag and its element), so the
  * last two passes leave such pairs alone: their values mean different things.
  */
+@Internal
 public final class Shrinker {
   /** Runs the property on a candidate: the choices it drew if it failed, empty if it passed. */
   @FunctionalInterface

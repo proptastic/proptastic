@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -28,6 +29,7 @@ import java.util.Optional;
  * is the closure's {@code doCall}, whose names come from its parameters or the same table, which
  * groovyc writes too.
  */
+@Internal
 public final class Names {
   private Names() {}
 
