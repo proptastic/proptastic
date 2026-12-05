@@ -1,6 +1,6 @@
 deadlock: thread 1 waits for room in ArrayBlockingQueue #1
 
-aCheckThenPutOnABlockingQueueWaitsForRoomNoThreadWillMake failed after 2 tries (seed 0x1)
+aCheckThenPutOnABlockingQueueWaitsForRoomNoThreadWillMake failed after 10 tries (seed 0x1)
   shrunk steps:
     thread 1                                             thread 2
     1. placeIfEmpty("a")

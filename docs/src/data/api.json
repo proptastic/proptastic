@@ -1614,6 +1614,16 @@
             },
             {
               "kind": "method",
+              "name": "first",
+              "anchor": "first",
+              "signature": "static FirstSteps first(Object... steps)",
+              "doc": "The steps taken on one thread before the threads start, first in `.example(…)` on steps\n run on threads, as a failure's `pin it:` line writes them: `.example(first(step(\"deposit\", 100L)), thread(step(\"withdraw\", 60L)), thread(…))`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
               "name": "thread",
               "anchor": "thread",
               "signature": "static ThreadSteps thread(Object... steps)",
@@ -2949,7 +2959,7 @@
               "name": "example",
               "anchor": "example",
               "signature": "ThreadedProperty<S> example(Object... threads)",
-              "doc": "Each thread's steps to take, before the random tries, as a failure's `pin it:` line gives\n them: `.example(thread(step(\"withdraw\", 60L)), thread(step(\"withdraw\", 60L)))`. Every\n schedule is tried, as for a drawn try.",
+              "doc": "Each thread's steps to take, before the random tries, as a failure's `pin it:` line gives\n them: `.example(thread(step(\"withdraw\", 60L)), thread(step(\"withdraw\", 60L)))`, after a\n `first(…)` of the steps taken before the threads, if any. Every schedule is tried, as for\n a drawn try.",
               "params": [],
               "returns": "",
               "throws": []

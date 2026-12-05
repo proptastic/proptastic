@@ -122,22 +122,23 @@ void withdrawalsAtOnceKeepTheBooks() {
 }
 ```
 
-Each try draws two lists of steps, one for each thread, two steps a thread on average. It fails:
+Each try draws some steps to take first, on one thread, then a list of steps for each thread,
+two steps each on average. It fails:
 
 {/* output: concurrency.SharedAccountTest#withdrawalsAtOnceKeepTheBooks */}
 ```text
 no order of the threads' steps, one at a time, gives what they saw
-  one at a time: withdraw(94) → true, withdraw(7) → false
-  thread 1 saw:  withdraw(7) → true
+  one at a time: withdraw(100) → true, withdraw(1) → false
+  thread 1 saw:  withdraw(1) → true
 
-withdrawalsAtOnceKeepTheBooks failed after 6 tries (seed 0x90)
+withdrawalsAtOnceKeepTheBooks failed after 1 try (seed 0x90)
   shrunk steps:
     thread 1                                thread 2
-    1. withdraw(7)
+    1. withdraw(1)
          locks "account"
          unlocks "account"
          paused before it takes "account"
-                                            1. withdraw(94)
+                                            1. withdraw(100)
                                                  locks "account"
                                                  unlocks "account"
                                                  locks "account"
@@ -147,7 +148,7 @@ withdrawalsAtOnceKeepTheBooks failed after 6 tries (seed 0x90)
          unlocks "account"
        → true
   pin it:
-    .example(thread(step("withdraw", 7L)), thread(step("withdraw", 94L)))
+    .example(thread(step("withdraw", 1L)), thread(step("withdraw", 100L)))
     // typed pins come from @StepBuilder
   rerun:
     PROPTASTIC_SEED=0x90 ./gradlew test --tests 'SharedAccountTest.withdrawalsAtOnceKeepTheBooks'
@@ -157,20 +158,81 @@ withdrawalsAtOnceKeepTheBooks failed after 6 tries (seed 0x90)
 
 - **The first line says what went wrong:** no order of the steps, one at a time, gives what
   the threads saw. Under it is the closest order proptastic found. Taken one at a time, the
-  withdrawal of 94 leaves 6 in the account, so a withdrawal of 7 is refused. Thread 1's withdrawal
-  of 7 said it was paid.
+  withdrawal of 100 leaves nothing in the account, so a withdrawal of 1 is refused. Thread 1's
+  withdrawal of 1 said it was paid.
 - **`shrunk steps:` is the interleaving,** a column for each thread, time going down. Thread 1
-  checked the balance (it took the lock, and let it go), then thread 2 checked and took 94, while
-  thread 1 waited between its check and its take. Then thread 1 took its 7, from an account that no
+  checked the balance (it took the lock, and let it go), then thread 2 checked and took 100, while
+  thread 1 waited between its check and its take. Then thread 1 took its 1, from an account that no
   longer had it. Each `→` is what a step recorded, written where it
   returned.
-- **`pin it:`** is each thread's steps, a `thread(…)` for each.
+- **`pin it:`** is each thread's steps, a `thread(…)` for each, after a `first(…)` when any steps
+  went before the threads.
 
 The bug is the gap between `covers` and `take`. Each holds the lock, but nothing holds it from one
 to the other, so another withdrawal can take the money in between.
 
 Shrinking left two withdrawals that come to more than 100: drop either and the other fits. Any two
 such withdrawals show the same bug, and the pin is the place to say so.
+
+## Steps before the threads
+
+A race often needs the state set up first: an account paid into, an order placed, a session
+opened. Each try takes some steps on one thread *first*, before the threads start, then the
+threads' steps at once. Open the account empty, and the withdrawals need a deposit before them:
+
+{/* snippet: concurrency-first */}
+```java
+@Test
+@Tag("failing")
+void withdrawalsFromAnEmptyAccountKeepTheBooks() {
+  forAll(anAccount(lock -> new SharedAccount(0, lock))).threads(2).check();
+}
+```
+
+{/* output: concurrency.SharedAccountTest#withdrawalsFromAnEmptyAccountKeepTheBooks */}
+```text
+no order of the threads' steps, one at a time, gives what they saw
+  one at a time: withdraw(1) → true, withdraw(1) → false
+  thread 1 saw:  withdraw(1) → true
+
+withdrawalsFromAnEmptyAccountKeepTheBooks failed after 2 tries (seed 0x1)
+  shrunk steps:
+    first
+    1. deposit(1)
+    thread 1                                thread 2
+    1. withdraw(1)
+         locks "account"
+         unlocks "account"
+         paused before it takes "account"
+                                            1. withdraw(1)
+                                                 locks "account"
+                                                 unlocks "account"
+                                                 locks "account"
+                                                 unlocks "account"
+                                               → true
+         locks "account"
+         unlocks "account"
+       → true
+  pin it:
+    .example(
+        first(step("deposit", 1L)),
+        thread(step("withdraw", 1L)),
+        thread(step("withdraw", 1L)))
+    // typed pins come from @StepBuilder
+  rerun:
+    PROPTASTIC_SEED=0x1 ./gradlew test --tests 'SharedAccountTest.withdrawalsFromAnEmptyAccountKeepTheBooks'
+```
+
+The deposit is under `first`, numbered, above the threads' columns. A step's place, first or
+on a thread, is drawn with it, so shrinking moves a step that needn't overlap the others from
+its thread to before the threads, as it would make any choice simpler. What's left on the
+threads is what must overlap for the bug to show, and everything above them only sets the
+state up. The pin starts with `first(…)`, then a `thread(…)` for each thread.
+
+The first steps can [keep values](/guides/stateful-testing/#values-a-step-makes) the threads'
+steps use, such as accounts they open, and a step's
+[argument from the state](/guides/stateful-testing/#arguments-from-the-state) sees the state the
+first steps left. A value a step on a thread keeps isn't drawn by another thread's steps.
 
 ## How it finds the interleaving
 
@@ -260,13 +322,13 @@ A pass says what it searched:
 
 {/* passes: concurrency.SharedAccountTest#theFixKeepsTheBooks */}
 ```text
-passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 2,367) · no deadlock · each fits an order of its steps, one at a time
+passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 3,906) · no deadlock · each fits an order of its steps, one at a time
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
 
 The first line is exact. Each of the 101 runs, the pinned one and 100 drawn, ran every schedule
-with up to two preemptions, 2,367 in all, and each schedule finished with every withdrawal fitting
+with up to two preemptions, 3,906 in all, and each schedule finished with every withdrawal fitting
 some order of them one at a time. The schedules come in a fixed order, not at random, so there's no
 estimate over them: a schedule within the bound was run, or the line doesn't say it was. A run with
 more than 1,000 schedules within the bound stops there, and the line then claims only the bounds it

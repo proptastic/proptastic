@@ -24,8 +24,10 @@ import org.jspecify.annotations.Nullable;
  * @param threads each thread's steps, as its pin replays them
  * @param asItself whether a step is printed and pinned as its record, a record step's, rather than
  *     as its name and arguments
+ * @param first the steps taken on one thread before the threads started, as their pin replays them
  */
-public record Interleaving(List<Event> events, List<List<Step>> threads, boolean asItself)
+public record Interleaving(
+    List<Event> events, List<List<Step>> threads, boolean asItself, List<Step> first)
     implements Played {
   /** Between one column and the next. */
   private static final String GAP = "   ";
@@ -39,6 +41,12 @@ public record Interleaving(List<Event> events, List<List<Step>> threads, boolean
   public Interleaving {
     events = List.copyOf(events);
     threads = threads.stream().map(List::copyOf).toList();
+    first = List.copyOf(first);
+  }
+
+  /** With no steps before the threads. */
+  public Interleaving(List<Event> events, List<List<Step>> threads, boolean asItself) {
+    this(events, threads, asItself, List.of());
   }
 
   /**
@@ -78,7 +86,11 @@ public record Interleaving(List<Event> events, List<List<Step>> threads, boolean
       int thread = events.get(i).thread();
       widths[thread] = Math.max(widths[thread], cells.get(i).length());
     }
-    var lines = new ArrayList<String>();
+    var lines = new ArrayList<String>(firstLines(show));
+    if (!first.isEmpty() && events.isEmpty()) {
+      // every step went before the threads: no column has anything to show
+      return String.join("\n", lines);
+    }
     lines.add(headers(widths));
     for (int i = 0; i < cells.size(); i++) {
       lines.add(indent(widths, events.get(i).thread()) + cells.get(i));
@@ -86,16 +98,33 @@ public record Interleaving(List<Event> events, List<List<Step>> threads, boolean
     return String.join("\n", lines);
   }
 
+  /** {@code first}, then the steps before the threads, numbered: none when there are none. */
+  private List<String> firstLines(Show show) {
+    var lines = new ArrayList<String>();
+    if (!first.isEmpty()) {
+      lines.add("first");
+      for (int i = 0; i < first.size(); i++) {
+        lines.add((i + 1) + ". " + show.value(shown(List.of(first.get(i))).get(0)));
+      }
+    }
+    return lines;
+  }
+
   @Override
   public boolean byName() {
     return !asItself
-        && threads.stream().flatMap(List::stream).anyMatch(step -> step.pins().isEmpty());
+        && java.util.stream.Stream.concat(first.stream(), threads.stream().flatMap(List::stream))
+            .anyMatch(step -> step.pins().isEmpty());
   }
 
   @Override
   public Optional<String> pin(Show show, int width) {
-    var pinned = threads.stream().map(steps -> new ThreadSteps(shown(steps))).toArray();
-    return show.example(pinned, width);
+    var pinned = new ArrayList<Object>();
+    if (!first.isEmpty()) {
+      pinned.add(new FirstSteps(shown(first)));
+    }
+    threads.forEach(steps -> pinned.add(new ThreadSteps(shown(steps))));
+    return show.example(pinned.toArray(), width);
   }
 
   /** A thread's steps as they're pinned: each a step, or a record step's record. */

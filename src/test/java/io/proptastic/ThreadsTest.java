@@ -414,10 +414,12 @@ class ThreadsTest {
                                 longs().atLeast(1).atMost(100),
                                 (account, amount) -> assertTrue(amount < 50, "too much")))
                     .threads(2)
-                    .seed(1)
+                    .example(thread(), thread(step("withdraw", 60L)))
+                    .tries(0)
                     .check());
     assertTrue(
-        message.startsWith("too much ==> expected: <true> but was: <false>\nstep 1 of thread"),
+        message.startsWith(
+            "too much ==> expected: <true> but was: <false>\nstep 1 of thread 2 failed: withdraw(60)"),
         message);
   }
 
@@ -538,12 +540,13 @@ class ThreadsTest {
                     .seed(1)
                     .check());
     assertTrue(message.startsWith("invariant \"counts every increment\" broke"), message);
-    assertTrue(message.contains("thread(CountStep.increment())"), message);
+    assertTrue(message.contains("first(CountStep.increment())"), message);
   }
 
   /**
    * Whatever the seed: seed 1 once reported two increments on one thread as "no order", as the
-   * second hid from the end state the invariant the first broke, and shrinking kept that bug.
+   * second hid from the end state the invariant the first broke, and shrinking kept that bug. One
+   * increment breaks it, so it shrinks to that one, before the threads.
    */
   @Test
   void anInvariantOneStepBreaksIsReportedAsItsOwn() {
@@ -560,8 +563,10 @@ class ThreadsTest {
                       .seed(seed)
                       .check());
       assertTrue(
-          message.startsWith("invariant \"counts every increment\" broke after the threads' steps"),
+          message.startsWith(
+              "invariant \"counts every increment\" broke after step 1 of the first steps"),
           message);
+      assertTrue(message.contains("    first\n    1. increment()\n  pin it:"), message);
     }
   }
 }

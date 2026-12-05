@@ -1,6 +1,6 @@
 deadlock: thread 1 waits for the write lock of StampedLock #2; thread 2 waits for the write lock of StampedLock #1
 
-aDeadlockThroughStampedLocksIsFound failed after 2 tries (seed 0x1)
+aDeadlockThroughStampedLocksIsFound failed after 3 tries (seed 0x1)
   shrunk steps:
     thread 1                                            thread 2
     1. move(false)
