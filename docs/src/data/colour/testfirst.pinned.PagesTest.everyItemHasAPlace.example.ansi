@@ -1,0 +1,7 @@
+Expecting actual:
+  0L
+to be greater than or equal to:
+  1L
+
+everyItemHasAPlace failed on example 1 of 1
+  [2mcounterexample:[0m [1mitems = 1, perPage = 1[0m

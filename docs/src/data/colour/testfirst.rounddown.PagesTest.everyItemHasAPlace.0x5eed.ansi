@@ -1,0 +1,10 @@
+Expecting actual:
+  0L
+to be greater than or equal to:
+  1L
+
+[1meveryItemHasAPlace[0m [1;31mfailed[0m after 1 try (seed [36m0x5eed[0m)
+  [2mshrunk counterexample:[0m [1mitems = 1, perPage = 2[0m
+          [1mfails for any: perPage[0m
+                 [2mpin it:[0m [36m.example(/* items */ 1, /* perPage */ 2)[0m
+                  [2mrerun:[0m [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PagesTest.everyItemHasAPlace'[0m
