@@ -55,10 +55,13 @@ note: incomplete: A#b's "x" in 480 of 6,400 tries (7.5%), needs 10%: too rare, w
 
 ## What stays a person's
 
-An agent proposes; a person decides. A counterexample worth keeping goes into
+A person decides what goes into the tests, and sees every pin in review. In a property the agent
+is writing, it pastes the failure's `pin it` line in, as the rules say, and the pin is in its diff.
+For a property it didn't write, a counterexample worth keeping goes into
 `.proptastic/proposals.yaml` with `proptastic example ID --propose`, with the reason, and a person
 reviewing the pull request accepts it: [Keeping an example](/guides/keeping-an-example/). With `CI`
 set, nothing pins or accepts.
 
 - [Claude Code](/agents/claude-code/)
 - [Other agents](/agents/other-agents/)
+- [Test first with an agent](/guides/test-first-agent/)

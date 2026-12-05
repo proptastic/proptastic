@@ -67,6 +67,7 @@ export default defineConfig({
             'concepts/which-values-mattered',
             'concepts/seeds-and-replay',
             'concepts/counterexamples',
+            'concepts/test-first',
             'concepts/corpus',
             'concepts/how-sure-is-a-pass',
             'concepts/classify-and-require',
@@ -104,6 +105,15 @@ export default defineConfig({
                 'guides/formats',
                 'guides/a-bank-account',
                 'guides/from-example-tests',
+              ],
+            },
+            {
+              label: 'Test first',
+              collapsed: true,
+              items: [
+                'guides/test-first',
+                'guides/test-first-agent',
+                'guides/test-first-refactor',
               ],
             },
             {
