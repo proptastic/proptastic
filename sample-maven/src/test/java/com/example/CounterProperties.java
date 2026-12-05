@@ -1,5 +1,7 @@
 package com.example;
 
+import static com.example.CountingStep.add;
+import static com.example.CountingStep.reset;
 import static io.proptastic.Proptastic.forAll;
 import static io.proptastic.Proptastic.integers;
 
@@ -29,7 +31,7 @@ class CounterProperties {
                 .add(integers().atLeast(0).atMost(10))
                 .reset()
                 .invariant("never below zero", counter -> counter.count >= 0))
-        .example(CountingStep.add(3), CountingStep.reset())
+        .example(add(3), reset())
         .check();
   }
 }

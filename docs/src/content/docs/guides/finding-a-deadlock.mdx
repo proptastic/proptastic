@@ -431,8 +431,9 @@ theInheritedDeskNeverDeadlocks failed after 1 try (seed 0x2)
          waits for "NewYork"
   pin it:
     .example(
-        thread(BookingStep.move("London", "NewYork", 1L)),
-        thread(BookingStep.move("NewYork", "London", 1L)))
+        thread(move("London", "NewYork", 1L)),
+        thread(move("NewYork", "London", 1L)))
+    // import static deadlock.BookingStep.*
   rerun:
     PROPTASTIC_SEED=0x2 ./gradlew test --tests 'MovesAtOnceTest.theInheritedDeskNeverDeadlocks'
 ```
@@ -485,8 +486,8 @@ Neither says the desk can't deadlock with more preemptions or more threads:
 [what this shows](#what-this-shows-and-what-it-doesnt), below, says where the edges are.
 
 The trace TLC found is pinned beside it, so the fix is held to it by name, whatever the seed draws.
-It's written as the failure's pin was, `BookingStep.move(…)` in a `thread(…)` for each thread, with
-TLC's moves: w1 London to New York, w2 back, 15 each:
+It's written as the failure's pin was, `move(…)` from `BookingStep` in a `thread(…)` for each
+thread, with TLC's moves: w1 London to New York, w2 back, 15 each:
 
 {/* snippet: deadlock-pinned */}
 ```java title="MovesAtOnceTest.java"
@@ -495,8 +496,8 @@ void theTraceTlcFoundStaysFixed() {
   forAll(moves(new OrderedTransferDesk()))
       .threads(2)
       .example(
-          thread(BookingStep.move("London", "NewYork", 15L)),
-          thread(BookingStep.move("NewYork", "London", 15L)))
+          thread(move("London", "NewYork", 15L)), // the trace TLC found
+          thread(move("NewYork", "London", 15L)))
       .check();
 }
 ```

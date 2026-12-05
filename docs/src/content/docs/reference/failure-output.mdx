@@ -299,8 +299,9 @@ theInheritedDeskNeverDeadlocks failed after 1 try (seed 0x2)
          waits for "NewYork"
   pin it:
     .example(
-        thread(BookingStep.move("London", "NewYork", 1L)),
-        thread(BookingStep.move("NewYork", "London", 1L)))
+        thread(move("London", "NewYork", 1L)),
+        thread(move("NewYork", "London", 1L)))
+    // import static deadlock.BookingStep.*
   rerun:
     PROPTASTIC_SEED=0x2 ./gradlew test --tests 'MovesAtOnceTest.theInheritedDeskNeverDeadlocks'
 ```
@@ -346,7 +347,8 @@ aCheckThenExecuteDeskDoesnt failed after 3 tries (seed 0x5eed)
     1. reserve("A")
     2. reserve("B")    ← position 80, reserved 30, {A=APPROVED, B=APPROVED}
   pin it:
-    .example(ReserveStep.reserve("A"), ReserveStep.reserve("B"))
+    .example(reserve("A"), reserve("B"))
+    // import static spec.ReserveStep.*
   rerun:
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DeskFollowsTheSpecTest.aCheckThenExecuteDeskDoesnt'
 ```

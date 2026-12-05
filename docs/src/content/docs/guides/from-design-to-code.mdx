@@ -856,7 +856,8 @@ aCheckThenExecuteDeskDoesnt failed after 3 tries (seed 0x5eed)
     1. reserve("A")
     2. reserve("B")    ← position 80, reserved 30, {A=APPROVED, B=APPROVED}
   pin it:
-    .example(ReserveStep.reserve("A"), ReserveStep.reserve("B"))
+    .example(reserve("A"), reserve("B"))
+    // import static spec.ReserveStep.*
   rerun:
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DeskFollowsTheSpecTest.aCheckThenExecuteDeskDoesnt'
 ```

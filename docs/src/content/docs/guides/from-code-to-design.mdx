@@ -565,7 +565,8 @@ taken each step the design allows.
 The failure above ended with a `pin it:` line, `step("reserve", "A")` and `step("reserve", "B")`:
 the inherited desk's steps are written by hand, because each is named for a spec action but calls
 a desk method of another name. The fixed desk's steps come from `Reserve`, so on its test the same
-two steps are `ReserveStep.reserve(…)`, a pin the compiler checks against the interface:
+two steps are `reserve(…)`, imported from `ReserveStep`, a pin the compiler checks against the
+interface:
 
 {/* snippet: keep-the-fix */}
 ```java title="KeepTheFixTest.java"
@@ -573,7 +574,7 @@ two steps are `ReserveStep.reserve(…)`, a pin the compiler checks against the 
 void theFixKeepsTheRaceOut() {
   var steps = theDesk(clock -> new ReservationDesk(80, 15, 100, clock));
   forAll(steps)
-      .example(ReserveStep.reserve("A"), ReserveStep.reserve("B"))
+      .example(reserve("A"), reserve("B")) // the race, pinned
       .seed(0x5eed)
       .follows(reserveSpec());
 }

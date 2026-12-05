@@ -423,8 +423,9 @@ static BankingSteps<Accounts> theBank() {
 }
 ```
 
-`BankingStep` is one step, for a pin, and a failure's `pin it:` line now writes it. The run is the
-one the hand-written steps found, as the steps and their domains are the same:
+`BankingStep` is one step, for a pin, and a failure's `pin it:` line now writes it, as calls that
+read as the steps do, with the import they need under them. The run is the one the hand-written
+steps found, as the steps and their domains are the same:
 
 {/* output: stateful.BuiltStepsTest#theBankKeepsItsBooks */}
 ```text
@@ -437,9 +438,10 @@ theBankKeepsItsBooks failed after 9 tries (seed 0x1)
     3. withdraw("alice", 1)    ← bob = 0, alice = 1
   pin it:
     .example(
-        BankingStep.deposit("bob", 1L),
-        BankingStep.transfer("bob", "alice", 1L),
-        BankingStep.withdraw("alice", 1L))
+        deposit("bob", 1L),
+        transfer("bob", "alice", 1L),
+        withdraw("alice", 1L))
+    // import static stateful.BankingStep.*
   rerun:
     PROPTASTIC_SEED=0x1 ./gradlew test --tests 'BuiltStepsTest.theBankKeepsItsBooks'
 ```
@@ -451,16 +453,17 @@ theBankKeepsItsBooks failed after 9 tries (seed 0x1)
 void theBankKeepsItsBooksPinned() {
   forAll(theBank())
       .example(
-          BankingStep.deposit("bob", 1L),
-          BankingStep.transfer("bob", "alice", 1L),
-          BankingStep.withdraw("alice", 1L))
+          deposit("bob", 1L), // pasted from the failure, as it printed it
+          transfer("bob", "alice", 1L),
+          withdraw("alice", 1L))
       .tries(0)
       .check();
 }
 ```
 
-Rename `deposit` in the interface and `.deposit(…)` and `BankingStep.deposit(…)` stop compiling,
-each at the line that uses it. Change its arguments and the domains and pins that no longer fit
+With `import static stateful.BankingStep.*`, as the note says, the pin pastes as it printed. Rename
+`deposit` in the interface and `.deposit(…)` and the pinned `deposit(…)` stop compiling, each at
+the line that uses it. Change its arguments and the domains and pins that no longer fit
 are compile errors too.
 
 The processor runs only when proptastic is on the annotation processor path, as well as the test
@@ -582,16 +585,23 @@ The state is the bank and what it should hold, money paid in less money paid out
 {/* snippet: stateful-branch */}
 ```java
 /** The bank under test, and what it should hold: paid in, less paid out. */
-final class Branch {
+final class Branch implements Branching {
   final NumberedBank bank = new NumberedBank();
   private long held;
 
-  void deposit(long account, long amount) {
+  @Override
+  public long open() {
+    return bank.open();
+  }
+
+  @Override
+  public void deposit(long account, long amount) {
     bank.deposit(account, amount);
     held += amount;
   }
 
-  void transfer(long from, long to, long amount) {
+  @Override
+  public void transfer(long from, long to, long amount) {
     bank.transfer(from, to, amount);
   }
 
@@ -619,7 +629,7 @@ has opened. Closing an account drops it, so no later step draws it:
 static Steps<Branch> theBank() {
   Handles<Long> accounts = handles("account");
   return steps(Branch::new)
-      .step("open", branch -> accounts.keep(branch.bank.open()))
+      .step("open", branch -> accounts.keep(branch.open()))
       .step("deposit", accounts, amounts(), Branch::deposit)
       .step("transfer", accounts, accounts, amounts(), Branch::transfer)
       .step(
@@ -671,7 +681,8 @@ accountsOpenedAsNeededKeepTheBooks failed after 10 tries (seed 0x1)
 
 The step that made a value says so, `var account1 = open()`, and the steps after it name it. The
 pin gives each handle by its name and number, `handle("account", 1)`, the first account the run
-opened, whatever number the bank gave it:
+opened, whatever number the bank gave it. Written by hand, the steps pin by name; from an interface,
+below, the pin reads as the steps do:
 
 {/* snippet: stateful-handles-pinned */}
 ```java
@@ -692,6 +703,109 @@ A handle is drawn as a choice among the values kept, the first the simplest. So 
 deletes the step that opened an account, the steps that used it use another one, or are skipped
 when none is left, and every run it tries still makes sense. A seed replays the same steps, as the
 choices are the same.
+
+### Handles from an interface
+
+In an interface of steps, `@Handle("account")` says which values are handles. On a method, the step
+keeps what the method returns; on a parameter, the step draws one the run kept, so its generated
+method takes no domain for it:
+
+{/* snippet: stateful-branching */}
+```java
+/** A branch's steps: open keeps an account, the others draw one. */
+@StepBuilder
+interface Branching {
+  @Handle("account")
+  long open();
+
+  void deposit(@Handle("account") long account, long amount);
+
+  void transfer(
+      @Handle("account") long from,
+      @Handle("account") long to, // perhaps the same account
+      long amount);
+}
+```
+
+`Branch` implements it, its `open()` the bank's. The closing step stays hand-written, as it drops
+the account it closes, and follows the generated ones:
+
+{/* snippet: stateful-handles-built */}
+```java
+static Steps<Branch> theBank() {
+  Handles<Long> accounts = handles("account");
+  return BranchingSteps.steps(Branch::new)
+      .open()
+      .deposit(amounts())
+      .transfer(amounts())
+      .step(
+          "close",
+          accounts,
+          (branch, account) -> {
+            branch.close(account);
+            accounts.drop(account);
+          })
+      .invariant("money is conserved", Branch::moneyIsConserved);
+}
+```
+
+{/* output: stateful.BuiltHandlesTest#accountsOpenedAsNeededKeepTheBooks */}
+```text
+invariant "money is conserved" broke after step 3: transfer(account1, account1, 1)
+
+accountsOpenedAsNeededKeepTheBooks failed after 10 tries (seed 0x1)
+  shrunk steps:
+    1. var account1 = open()
+    2. deposit(account1, 1)
+    3. transfer(account1, account1, 1)    ← holds 2, should hold 1
+  pin it:
+    .example(
+        open(),
+        deposit(account(1), 1L),
+        transfer(account(1), account(1), 1L))
+    // import static stateful.BranchingStep.*
+  rerun:
+    PROPTASTIC_SEED=0x1 ./gradlew test --tests 'BuiltHandlesTest.accountsOpenedAsNeededKeepTheBooks'
+```
+
+`BranchingStep` has a reference for each name, `account(1)`, the first account the run kept, and
+its pins take it where a step drew one. So the pin reads line for line as the steps do:
+`var account1 = open()` is `open()`, and `deposit(account1, 1)` is `deposit(account(1), 1L)`:
+
+{/* snippet: stateful-handles-built-pinned */}
+```java
+@Test
+@Tag("failing")
+void accountsOpenedAsNeededKeepTheBooksPinned() {
+  forAll(theBank())
+      .example(
+          open(), // pasted from the failure, as it printed it
+          deposit(account(1), 1L),
+          transfer(account(1), account(1), 1L))
+      .tries(0)
+      .check();
+}
+```
+
+A step pinned by name takes the same reference, `step("close", account(2))`; `handle("account", 2)`
+is the form for handles no step builder names:
+
+{/* snippet: stateful-handles-by-name */}
+```java
+@Test
+@Tag("failing")
+void aStepByNameTakesTheSameReference() {
+  forAll(theBank())
+      .example(
+          open(),
+          deposit(account(1), 1L),
+          open(),
+          step("close", account(2)),
+          transfer(account(1), account(1), 1L))
+      .tries(0)
+      .check();
+}
+```
 
 The same steps can run on several threads at once, sharing one state:
 [Concurrency](/guides/concurrency/) shows how.

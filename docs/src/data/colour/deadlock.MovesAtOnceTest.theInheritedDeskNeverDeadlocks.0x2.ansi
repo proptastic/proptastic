@@ -12,7 +12,8 @@
          [2mwaits for[0m [1m"NewYork"[0m
   [2mpin it:[0m
     [36m.example([0m
-        [36mthread(BookingStep.move("London", "NewYork", 1L)),[0m
-        [36mthread(BookingStep.move("NewYork", "London", 1L)))[0m
+        [36mthread(move("London", "NewYork", 1L)),[0m
+        [36mthread(move("NewYork", "London", 1L)))[0m
+    [2m// import static deadlock.BookingStep.*[0m
   [2mrerun:[0m
     [36mPROPTASTIC_SEED=0x2 ./gradlew test --tests 'MovesAtOnceTest.theInheritedDeskNeverDeadlocks'[0m

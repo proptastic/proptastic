@@ -1085,12 +1085,24 @@ final class Runner {
     }
 
     /**
-     * The pin line's fact: the pin, or the seed when there's no source form. A pin that names its
-     * steps by name notes that typed pins come from a step builder.
+     * The pin line's fact: the pin, or the seed when there's no source form. A pin that calls a
+     * step builder's methods notes their import; one that names its steps by name, that typed pins
+     * come from a step builder.
      */
     private static Fact pinned(Optional<String> pin, @Nullable Played traced, String noSourceForm) {
-      var note = pin.isPresent() && traced != null && traced.byName() ? TYPED_PINS : "";
-      return new Fact("pin it", pin.orElse(noSourceForm), note);
+      return new Fact("pin it", pin.orElse(noSourceForm), pin.isPresent() ? note(traced) : "");
+    }
+
+    /** {@code import static bank.BankingStep.*}, or that typed pins come from a step builder. */
+    private static String note(@Nullable Played traced) {
+      if (traced == null) {
+        return "";
+      }
+      var imports = traced.imports();
+      if (imports.isPresent()) {
+        return "import static " + imports.get() + ".*";
+      }
+      return traced.byName() ? TYPED_PINS : "";
     }
 
     private List<Fact> facts(String key, Shown shown, String input, Fact pin) {

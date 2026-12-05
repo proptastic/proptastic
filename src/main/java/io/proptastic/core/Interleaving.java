@@ -112,9 +112,19 @@ public record Interleaving(
 
   @Override
   public boolean byName() {
-    return !asItself
-        && java.util.stream.Stream.concat(first.stream(), threads.stream().flatMap(List::stream))
-            .anyMatch(step -> step.pins().isEmpty());
+    return !asItself && everyStep().anyMatch(step -> !step.typed());
+  }
+
+  @Override
+  public Optional<String> imports() {
+    return asItself
+        ? Optional.empty()
+        : everyStep().flatMap(step -> step.imports().stream()).findFirst();
+  }
+
+  /** The steps before the threads, then each thread's. */
+  private java.util.stream.Stream<Step> everyStep() {
+    return java.util.stream.Stream.concat(first.stream(), threads.stream().flatMap(List::stream));
   }
 
   @Override
