@@ -18,7 +18,7 @@ import org.jspecify.annotations.Nullable;
  * Trade::new)}; by naming each draw, {@code domain(source -> new Trade(source.draw(symbols()),
  * …))}; or from one with {@link #map}, {@link #filter} and {@link #flatMap}.
  */
-public abstract class Domain<T> {
+public abstract non-sealed class Domain<T> implements Argument<Object, T> {
   Domain() {}
 
   /** One value, from the try's choices. */

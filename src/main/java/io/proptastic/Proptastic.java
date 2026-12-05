@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import io.proptastic.core.Handle;
 import io.proptastic.core.Plain;
 import io.proptastic.core.Settings;
 import io.proptastic.core.Step;
@@ -175,6 +176,26 @@ public final class Proptastic {
    */
   public static Step step(String name, Object... arguments) {
     return new Step(name, java.util.Arrays.asList(arguments));
+  }
+
+  /**
+   * Values steps make that later steps use, named for what they are: {@code var accounts =
+   * handles("account")}. A step keeps one, {@code accounts.keep(bank.open())}; as a later step's
+   * argument, {@code .step("deposit", accounts, amounts(), …)}, they draw one the run kept. A
+   * failure prints each by its name and the order it was kept, {@code account1}.
+   */
+  public static <T> Handles<T> handles(String name) {
+    return new Handles<>(name);
+  }
+
+  /**
+   * The {@code number}th value the handles named {@code name} kept in a run, from 1, as a step's
+   * argument in {@code .example(…)}: {@code step("deposit", handle("account", 1), 5L)}, as a
+   * failure's {@code pin it:} line writes it. A step whose handle the replay hasn't kept is
+   * skipped.
+   */
+  public static Handle handle(String name, int number) {
+    return new Handle(name, number);
   }
 
   /**

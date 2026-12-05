@@ -177,7 +177,7 @@ public final class Show {
   }
 
   private Node shown(Object value) {
-    if (value instanceof ThreadSteps || value instanceof Step) {
+    if (value instanceof ThreadSteps || value instanceof Step || value instanceof Handle) {
       return shownStep(value);
     }
     // a byte string reads as its hex, which plain(…) gives it (decision 93)
@@ -219,13 +219,30 @@ public final class Show {
         .orElseGet(() -> String.valueOf(value));
   }
 
-  /** {@code withdraw(60)}, a step as it's read; {@code thread(…)}, a thread's steps. */
+  /**
+   * {@code withdraw(60)}, a step as it's read; {@code thread(…)}, a thread's steps; {@code
+   * account1}, a handle a step drew.
+   */
   private Node shownStep(Object value) {
+    if (value instanceof Handle handle) {
+      return new Text(handle.toString());
+    }
     if (value instanceof ThreadSteps thread) {
       return new Call("thread(", thread.steps().stream().map(this::shown).toList(), ")");
     }
     var step = (Step) value;
-    return new Call(step.name() + "(", step.arguments().stream().map(this::shown).toList(), ")");
+    var call = step.name() + "(";
+    var kept = step.kept();
+    if (kept.size() == 1) {
+      // var account1 = open(): the step makes what later steps name
+      call = "var " + kept.get(0) + " = " + call;
+    }
+    var arguments = step.arguments().stream().map(this::shown).toList();
+    if (kept.size() > 1) {
+      var names = kept.stream().map(Handle::toString).collect(Collectors.joining(", "));
+      return new Call(call, arguments, ")  // keeps " + names);
+    }
+    return new Call(call, arguments, ")");
   }
 
   /** {@code {k=v, …}}, each value broken over lines as its own node. */
@@ -262,6 +279,10 @@ public final class Show {
     }
     if (value instanceof Step step) {
       return spelledStep(step);
+    }
+    if (value instanceof Handle handle) {
+      return Optional.of(
+          new Text("handle(" + quoted(handle.name()) + ", " + handle.number() + ")"));
     }
     // as its domain said to write it (decision 95)
     var form = written.get(value);
@@ -305,10 +326,12 @@ public final class Show {
 
   /**
    * {@code step("withdraw", "alice", 1L)}: a step as {@code .example(…)} pins it; or, when a step
-   * builder generated it, {@code BankingStep.withdraw("alice", 1L)}.
+   * builder generated it, {@code BankingStep.withdraw("alice", 1L)}. What it keeps isn't pinned: it
+   * keeps it again as it's replayed.
    */
   private Optional<Node> spelledStep(Step step) {
-    if (!step.pins().isEmpty()) {
+    // a typed pin takes the value, not a handle, so a step drawing one is pinned by its name
+    if (!step.pins().isEmpty() && !step.drawsHandles()) {
       return all(step.arguments())
           .map(items -> new Call(step.pins() + "." + step.name() + "(", items, ")"));
     }
@@ -416,6 +439,9 @@ public final class Show {
   }
 
   private static void collectRecords(Object value, Set<Class<?>> types) {
+    if (value instanceof Handle) {
+      return; // printed by its name, account1, not as a record
+    }
     if (value instanceof Record record) {
       types.add(record.getClass());
       components(record).forEach(component -> collectRecords(component, types));

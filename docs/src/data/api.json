@@ -47,6 +47,25 @@
           ]
         },
         {
+          "name": "Argument",
+          "slug": "argument",
+          "kind": "interface",
+          "signature": "sealed interface Argument<S, T>",
+          "summary": "What a step's argument is drawn from, in `.step(name, …, body)`: a [`Domain`](../domain/), or the  [`Handles`](../handles/) earlier steps kept, `.step(\"deposit\", accounts, amounts(), …)`.",
+          "doc": "What a step's argument is drawn from, in `.step(name, …, body)`: a [`Domain`](../domain/), or the\n [`Handles`](../handles/) earlier steps kept, `.step(\"deposit\", accounts, amounts(), …)`. Nothing\n else implements it.",
+          "params": [
+            {
+              "name": "<S>",
+              "doc": "the state a step is taken on, which a domain needn't see"
+            },
+            {
+              "name": "<T>",
+              "doc": "the argument's type"
+            }
+          ],
+          "members": []
+        },
+        {
           "name": "BigIntegerDomain",
           "slug": "bigintegerdomain",
           "kind": "class",
@@ -395,7 +414,7 @@
           "name": "Domain",
           "slug": "domain",
           "kind": "class",
-          "signature": "abstract class Domain<T>",
+          "signature": "abstract non-sealed class Domain<T> implements Argument<Object, T>",
           "summary": "Where a property's inputs come from: \"for all x in the domain\".",
           "doc": "Where a property's inputs come from: \"for all x in the domain\". A domain draws a value from a\n choice sequence and from nothing else, so a saved sequence replays a try exactly and a smaller\n sequence draws a simpler value.\n\nMake your own by combining domains, `domain(symbols(), quantities(), sides(), Trade::new)`; by naming each draw, `domain(source -> new Trade(source.draw(symbols()), …))`; or from one with [`map`](#map), [`filter`](#filter) and [`flatMap`](#flatmap).",
           "params": [],
@@ -580,6 +599,42 @@
               "anchor": "finite",
               "signature": "FloatDomain finite()",
               "doc": "Finite numbers only: no `NaN` and no infinities. A bounded range is always finite.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Handles",
+          "slug": "handles",
+          "kind": "class",
+          "signature": "class Handles<T> implements Argument<Object, T>",
+          "summary": "Values a step makes that later steps use, such as an account it opens: `var accounts = handles(\"account\")`.",
+          "doc": "Values a step makes that later steps use, such as an account it opens: `var accounts = handles(\"account\")`. A step keeps one with [`keep`](#keep), `.step(\"open\", bank -> accounts.keep(bank.open()))`; as another step's argument, `.step(\"deposit\", accounts, amounts(), Bank::deposit)`, the handles draw one the run kept and hasn't dropped. A step with\n none to draw is skipped, as one whose precondition doesn't hold.\n\nA failure names each by its order, `var account1 = open()` then `deposit(account1, 1)`, and pins it `step(\"deposit\", handle(\"account\", 1), 1L)`. The pick is a choice among\n the live ones, the first kept the simplest, so when shrinking deletes the step that made one, the\n steps that used it use another, or are skipped when none is left.",
+          "params": [
+            {
+              "name": "<T>",
+              "doc": "the values kept"
+            }
+          ],
+          "members": [
+            {
+              "kind": "method",
+              "name": "keep",
+              "anchor": "keep",
+              "signature": "T keep(T value)",
+              "doc": "Keeps `value`, which the step running made, for later steps to draw: `accounts.keep(bank.open())`. Returns it. Outside a step it does nothing.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "drop",
+              "anchor": "drop",
+              "signature": "void drop(T value)",
+              "doc": "The step running is done with `value`, such as an account it closed: no later step draws\n it. Each live handle holding a value `equals` to it goes. Outside a step it does nothing.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1523,6 +1578,26 @@
               "anchor": "step",
               "signature": "static Step step(String name, Object... arguments)",
               "doc": "One step for `.example(…)` on a stateful test, by its name and its arguments: `step(\"deposit\", \"alice\", 1L)`, as a failure's `pin it:` line writes it.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "handles",
+              "anchor": "handles",
+              "signature": "static <T> Handles<T> handles(String name)",
+              "doc": "Values steps make that later steps use, named for what they are: `var accounts = handles(\"account\")`. A step keeps one, `accounts.keep(bank.open())`; as a later step's\n argument, `.step(\"deposit\", accounts, amounts(), …)`, they draw one the run kept. A\n failure prints each by its name and the order it was kept, `account1`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "handle",
+              "anchor": "handle",
+              "signature": "static Handle handle(String name, int number)",
+              "doc": "The `number`th value the handles named `name` kept in a run, from 1, as a step's\n argument in `.example(…)`: `step(\"deposit\", handle(\"account\", 1), 5L)`, as a\n failure's `pin it:` line writes it. A step whose handle the replay hasn't kept is\n skipped.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2487,8 +2562,8 @@
               "kind": "method",
               "name": "step",
               "anchor": "step-2",
-              "signature": "<A> Steps<S> step(String name, Domain<A> a, Steps.Step1<S, A> body)",
-              "doc": "A step with one argument, drawn from `a`.",
+              "signature": "<A> Steps<S> step(String name, Argument<? super S, A> a, Steps.Step1<S, A> body)",
+              "doc": "A step with one argument, drawn from `a`: a domain, or the [`Handles`](../handles/) earlier steps\n kept.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2497,7 +2572,7 @@
               "kind": "method",
               "name": "step",
               "anchor": "step-3",
-              "signature": "<A, B> Steps<S> step(String name, Domain<A> a, Domain<B> b, Steps.Step2<S, A, B> body)",
+              "signature": "<A, B> Steps<S> step(String name, Argument<? super S, A> a, Argument<? super S, B> b, Steps.Step2<S, A, B> body)",
               "doc": "A step with two arguments.",
               "params": [],
               "returns": "",
@@ -2507,7 +2582,7 @@
               "kind": "method",
               "name": "step",
               "anchor": "step-4",
-              "signature": "<A, B, C> Steps<S> step(String name, Domain<A> a, Domain<B> b, Domain<C> c, Steps.Step3<S, A, B, C> body)",
+              "signature": "<A, B, C> Steps<S> step(String name, Argument<? super S, A> a, Argument<? super S, B> b, Argument<? super S, C> c, Steps.Step3<S, A, B, C> body)",
               "doc": "A step with three arguments.",
               "params": [],
               "returns": "",
@@ -2517,7 +2592,7 @@
               "kind": "method",
               "name": "step",
               "anchor": "step-5",
-              "signature": "<A, B, C, D> Steps<S> step(String name, Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Steps.Step4<S, A, B, C, D> body)",
+              "signature": "<A, B, C, D> Steps<S> step(String name, Argument<? super S, A> a, Argument<? super S, B> b, Argument<? super S, C> c, Argument<? super S, D> d, Steps.Step4<S, A, B, C, D> body)",
               "doc": "A step with four arguments.",
               "params": [],
               "returns": "",
@@ -2527,7 +2602,7 @@
               "kind": "method",
               "name": "step",
               "anchor": "step-6",
-              "signature": "<A, B, C, D, E> Steps<S> step(String name, Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Domain<E> e, Steps.Step5<S, A, B, C, D, E> body)",
+              "signature": "<A, B, C, D, E> Steps<S> step(String name, Argument<? super S, A> a, Argument<? super S, B> b, Argument<? super S, C> c, Argument<? super S, D> d, Argument<? super S, E> e, Steps.Step5<S, A, B, C, D, E> body)",
               "doc": "A step with five arguments.",
               "params": [],
               "returns": "",
@@ -2537,7 +2612,7 @@
               "kind": "method",
               "name": "step",
               "anchor": "step-7",
-              "signature": "<A, B, C, D, E, F> Steps<S> step(String name, Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Domain<E> e, Domain<F> f, Steps.Step6<S, A, B, C, D, E, F> body)",
+              "signature": "<A, B, C, D, E, F> Steps<S> step(String name, Argument<? super S, A> a, Argument<? super S, B> b, Argument<? super S, C> c, Argument<? super S, D> d, Argument<? super S, E> e, Argument<? super S, F> f, Steps.Step6<S, A, B, C, D, E, F> body)",
               "doc": "A step with six arguments.",
               "params": [],
               "returns": "",
