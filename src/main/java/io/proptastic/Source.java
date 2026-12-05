@@ -112,6 +112,14 @@ public final class Source {
     return choices.choice(max, likely, p);
   }
 
+  /**
+   * As {@link #choice(long, long[], double)}, for a value {@code encoding} turns into the choice:
+   * see {@link Choices#choice(long, long[], double, TypedChoices.Encoding)}.
+   */
+  long choice(long max, long[] likely, double p, TypedChoices.Encoding encoding) {
+    return choices.choice(max, likely, p, encoding);
+  }
+
   /** A choice in {@code [0, max]}, evenly at random: see {@link Choices#even}. */
   long even(long max) {
     return choices.even(max);

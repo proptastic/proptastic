@@ -14,9 +14,9 @@ import org.jspecify.annotations.Nullable;
 /**
  * The values a search's inputs were compared with (decision 71): the numbers and strings the
  * rewritten code's comparisons kept, each counted, at most {@value #MOST} of each. A change from it
- * puts one into an input, where it fits: a number into a choice whose bound holds it, a negative
- * one in two's complement into a choice a byte, short, int or long wide, a string's characters
- * where a string's characters start.
+ * puts one into an input, where it fits: a number into an int's or a long's choice as the choice
+ * that draws it, else into a choice whose bound holds it, a negative one in two's complement into a
+ * choice a byte, short, int or long wide; a string's characters where a string's characters start.
  */
 final class Dictionary {
   /** The values kept at most; past it, the least compared go. */
@@ -73,7 +73,7 @@ final class Dictionary {
     long number = pick(random, numbers);
     var fits = new ArrayList<Integer>();
     for (int at = 0; at < values.length; at++) {
-      if (fitted(number, bounds[at]) != null) {
+      if (fitted(number, bounds[at], from.encoding(at)) != null) {
         fits.add(at);
       }
     }
@@ -81,8 +81,26 @@ final class Dictionary {
       return from;
     }
     int at = fits.get(random.nextInt(fits.size()));
-    values[at] = Objects.requireNonNull(fitted(number, bounds[at]));
+    values[at] = Objects.requireNonNull(fitted(number, bounds[at], from.encoding(at)));
     return TypedChoices.of(values, bounds);
+  }
+
+  /**
+   * {@code number} as a choice of {@code bound} whose domain turns a value into its choice by
+   * {@code encoding}: the choice that draws it, as an int's 1000 is choice 1999, else, negative,
+   * the choice that draws it in two's complement, as {@link #fitted(long, long)} has it. Where the
+   * domain didn't say, as {@link #fitted(long, long)} has it.
+   */
+  static @Nullable Long fitted(long number, long bound, TypedChoices.@Nullable Encoding encoding) {
+    if (encoding == null) {
+      return fitted(number, bound);
+    }
+    var choice = encoding.choiceOf(number);
+    if (choice != null || number >= 0) {
+      return choice;
+    }
+    var unsigned = fitted(number, bound);
+    return unsigned == null ? null : encoding.choiceOf(unsigned);
   }
 
   /**

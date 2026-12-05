@@ -4,6 +4,7 @@ import static io.proptastic.Proptastic.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import io.proptastic.core.Choices;
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.TypedChoices;
 import java.time.Duration;
@@ -92,6 +93,34 @@ class FuzzingTest {
             Mutations.mutated(random, TypedChoices.of(new long[0], new long[0]), List.of(other))
                 .values())
         .isNotNull();
+  }
+
+  /**
+   * A compared number goes into an int's or a long's choice as the choice that draws it, not as the
+   * choice itself: 1000 is choice 1999 and -1000 is 2000, as their choices go 0, 1, -1, 2…
+   */
+  @Test
+  void aComparedNumberGoesIntoAnIntAsTheNumberItIs() {
+    for (long compared : new long[] {1000, -1000}) {
+      var dictionary = new Dictionary();
+      dictionary.add(new long[] {compared}, new String[0]);
+      assertThat(redrawn(dictionary, integers())).isEqualTo((int) compared);
+      assertThat(redrawn(dictionary, longs())).isEqualTo(compared);
+      assertThat(redrawn(dictionary, integers().atLeast(-5000).atMost(2000)))
+          .isEqualTo((int) compared);
+    }
+    // a byte's 0 to 255 holds -54 only in two's complement, as before
+    var bytes = new Whole(0, 255);
+    assertThat(Dictionary.fitted(-54, 255, bytes::indexOf)).isEqualTo(0xCA);
+    assertThat(Dictionary.fitted(1000, 255, bytes::indexOf)).isNull();
+  }
+
+  /** A value drawn from {@code domain}, the dictionary's number put in, then drawn again. */
+  private static <T> T redrawn(Dictionary dictionary, Domain<T> domain) {
+    var choices = Choices.random(new SplittableRandom(1));
+    new Source(choices).draw(domain);
+    var into = dictionary.into(new SplittableRandom(2), choices.drawn());
+    return new Source(Choices.replay(into)).draw(domain);
   }
 
   /**

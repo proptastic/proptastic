@@ -23,7 +23,11 @@ import org.jspecify.annotations.Nullable;
 public abstract class Choices {
   private long[] drawn = new long[16];
   private long[] bounds = new long[16];
+  private TypedChoices.@Nullable Encoding[] encodings = new TypedChoices.Encoding[16];
   private int size;
+
+  /** Whether any choice drawn so far has an encoding, so {@link #drawn} keeps them. */
+  private boolean encoded;
 
   /** The spans an edge was drawn in that its domain's plain path draws too, in order, apart. */
   private final List<Span> plainly = new ArrayList<>();
@@ -79,6 +83,17 @@ public abstract class Choices {
    */
   public final long choice(long max, long[] likely, double p) {
     return record(leaning(max, likely, p), max);
+  }
+
+  /**
+   * As {@link #choice(long, long[], double)}, for a domain whose value {@code encoding} turns into
+   * the choice: so fuzz puts a number the code compared with into it as that number (decision 71).
+   */
+  public final long choice(long max, long[] likely, double p, TypedChoices.Encoding encoding) {
+    long value = choice(max, likely, p);
+    encodings[size - 1] = encoding;
+    encoded = true;
+    return value;
   }
 
   /** The next choice, leaning to {@code likely}; only a random source leans. */
@@ -184,7 +199,8 @@ public abstract class Choices {
    * that draw the same values with no edge, and with each edge a plain path drew as that edge.
    */
   public final TypedChoices drawn() {
-    var all = TypedChoices.of(Arrays.copyOf(drawn, size), Arrays.copyOf(bounds, size));
+    var typed = TypedChoices.of(Arrays.copyOf(drawn, size), Arrays.copyOf(bounds, size));
+    var all = encoded ? typed.withEncodings(Arrays.copyOf(encodings, size)) : typed;
     if (plainly.isEmpty() && asEdges.isEmpty()) {
       return all;
     }
@@ -220,6 +236,7 @@ public abstract class Choices {
     if (size == drawn.length) {
       drawn = Arrays.copyOf(drawn, size * 2);
       bounds = Arrays.copyOf(bounds, size * 2);
+      encodings = Arrays.copyOf(encodings, size * 2);
     }
     bounds[size] = max;
     drawn[size++] = value;

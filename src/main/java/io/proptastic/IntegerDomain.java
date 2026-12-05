@@ -61,7 +61,7 @@ public final class IntegerDomain extends RangeDomain<Integer, IntegerDomain> {
 
   @Override
   Integer drawFrom(Source d) {
-    return (int) whole.draw(d);
+    return (int) whole.number(d);
   }
 
   @Override

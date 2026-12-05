@@ -47,7 +47,8 @@ final class Exhaustive {
       } catch (Source.Rejected | Choices.Overrun rejected) {
         // still a sequence the domain draws: counted toward the most
       }
-      var drawn = choices.drawn();
+      // up to 100,000 sequences are kept, and none is searched: no encodings, for the memory
+      var drawn = choices.drawn().unencoded();
       if (drawn.values().length > LONGEST) {
         return Optional.empty();
       }

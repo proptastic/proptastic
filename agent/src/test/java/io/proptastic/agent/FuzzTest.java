@@ -9,9 +9,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import io.proptastic.Domain;
 import io.proptastic.Fuzzing;
 import io.proptastic.branches.Header;
+import io.proptastic.branches.Limits;
 import io.proptastic.core.PropertyFailure;
 import java.time.Duration;
 import java.util.List;
+import java.util.function.IntConsumer;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -73,5 +75,40 @@ class FuzzTest {
     assertThat(name.getMessage()).contains("\"proptastic\"");
     System.out.printf(
         "FUZZ found the name in %d tries%n", Fuzzing.result().orElseThrow().progress().tries());
+  }
+
+  /** How many tries a search of one int gets: a fifth of a second, not a climb. */
+  private static final int INT_TRIES = 2_000;
+
+  /**
+   * An int the code compared with goes into an {@code integers()} choice as the choice that draws
+   * it, which is not the number itself: 1000 is choice 1999, as 0, 1, -1, 2… go. Each of five
+   * searches finds {@code amount == 1000} and {@code amount == -1000}, well within its tries.
+   */
+  @Test
+  void aSearchTriesAComparedIntAsTheIntItIs() {
+    for (int seed = 1; seed <= 5; seed++) {
+      assertThat(searched(seed, Limits::above)).contains("amount = 1000");
+      assertThat(searched(seed, Limits::below)).contains("amount = -1000");
+    }
+  }
+
+  /** What a search of {@code limit} from {@code seed} failed with, or that it found nothing. */
+  private static String searched(int seed, IntConsumer limit) {
+    Fuzzing.arm(new Fuzzing.Plan(null, seed, Duration.ofSeconds(30), progress -> {}));
+    var tries = new int[1];
+    try {
+      forAll(integers())
+          .check(
+              amount -> {
+                if (++tries[0] == INT_TRIES) {
+                  Fuzzing.stop();
+                }
+                limit.accept(amount);
+              });
+    } catch (PropertyFailure failure) {
+      return failure.getMessage();
+    }
+    return "nothing found in " + INT_TRIES + " tries from seed " + seed;
   }
 }
