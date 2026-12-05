@@ -125,6 +125,42 @@ class CorpusTest {
     assertEquals("id.fields", Corpus.key("Anything", "any()", java.util.Optional.of("fields")));
   }
 
+  /** A way to route an order, with no toString of its own: it prints as Object's, by identity. */
+  interface Route {}
+
+  /** A route of its own class, as a project's strategies are. */
+  static final class Fast implements Route {}
+
+  /** Another. */
+  static final class Slow implements Route {}
+
+  /**
+   * Elements that print as Object's toString, by an identity hash that differs on every run, keep
+   * the key file as it was: a committed corpus isn't changed by running it.
+   */
+  @Test
+  void elementsWithoutAToStringKeepTheirKey() throws Exception {
+    var first = routesKeyFile();
+    var second = routesKeyFile();
+    assertEquals(first, second);
+    assertTrue(!first.contains("@"), first);
+    // a lambda's class is named by where the JVM put it, so it isn't in the key either
+    Runnable lambda = () -> {};
+    assertEquals(elements(lambda).shape(), elements((Runnable) () -> {}).shape());
+    // values that print themselves are keyed as they always were, so no entry goes stale
+    assertEquals(
+        "elements(2:" + Integer.toHexString("[buy, sell]".hashCode()) + ")",
+        elements("buy", "sell").shape());
+  }
+
+  /** A run of a property over two fresh routes, as each run makes them: its key file after. */
+  private String routesKeyFile() throws Exception {
+    forAll(elements(new Fast(), new Slow()))
+        .id("routes")
+        .check(route -> assertTrue(route instanceof Fast || route instanceof Slow));
+    return Files.readString(Corpus.of(corpus, "id.routes").dir().resolve("property.txt"));
+  }
+
   /** A property's .id keys its corpus, so the test's name doesn't: a rename keeps the entries. */
   @Test
   void anIdKeepsTheCorpusThroughARename() throws Exception {
