@@ -1,0 +1,17 @@
+invariant [1m"get() is the model's i"[0m [1;31mbroke[0m after step 4: increment()
+
+[1mtheCounterFollowsItsModel[0m [1;31mfailed[0m after 4 tries (seed [36m0x5eed[0m)
+  [2mshrunk steps:[0m
+    [2m1.[0m [1mincrement()[0m
+    [2m2.[0m [1mincrement()[0m
+    [2m3.[0m [1mincrement()[0m
+    [2m4.[0m [1mincrement()[0m[2m    ← get() = 0, model i = 4[0m
+  [2mpin it:[0m
+    [36m.example([0m
+        [36mstep("increment"),[0m
+        [36mstep("increment"),[0m
+        [36mstep("increment"),[0m
+        [36mstep("increment"))[0m
+    [2m// typed pins come from @StepBuilder[0m
+  [2mrerun:[0m
+    [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'BatchedCounterTest.theCounterFollowsItsModel'[0m
