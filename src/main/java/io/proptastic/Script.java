@@ -129,12 +129,49 @@ final class Script<S> {
    * the state gives. A step whose precondition doesn't hold draws no arguments: it's skipped.
    */
   Drawn draw(Source source, S state, Pool pool) {
+    return draw(source, new Drawing<>(state, pool), true);
+  }
+
+  /**
+   * {@link #draw(Source, Object, Pool)}, its precondition checked only when {@code checked}: a step
+   * on a thread is drawn on the state before the threads, and its precondition is checked on the
+   * state it's taken on.
+   */
+  Drawn draw(Source source, Drawing<S> drawing, boolean checked) {
     var kind = (int) source.choice(kinds.size() - 1L);
     var when = kinds.get(kind).when();
-    if (when != null && !when.holds(state)) {
+    if (checked && when != null && !when.holds(drawing.state())) {
       return new Drawn(kind, List.of(), false);
     }
-    return new Drawn(kind, arguments(kind, source, new Drawing<>(state, pool)));
+    return new Drawn(kind, arguments(kind, source, drawing));
+  }
+
+  /** A new state, and a pool for what its steps keep, for steps drawn as they're taken. */
+  Drawing<S> drawing() {
+    return new Drawing<>(start(), new Pool());
+  }
+
+  /**
+   * Takes {@code drawn} on {@code state} alone, as a step before the threads: the step as taken,
+   * with what it kept, or none if it was skipped. Its failure is thrown as it is.
+   */
+  @Nullable Step takeAlone(Drawn drawn, S state, Pool pool) throws Throwable {
+    var kind = kinds.get(drawn.kind());
+    var arguments = takeable(drawn, state, pool);
+    if (arguments.isEmpty()) {
+      return null;
+    }
+    pool.open();
+    try {
+      kind.body().take(state, arguments.get());
+      return step(drawn).keeping(pool.close());
+    } catch (Source.Rejected rejected) {
+      pool.close();
+      return null;
+    } catch (Throwable thrown) {
+      pool.close();
+      throw thrown;
+    }
   }
 
   /** What a step drawn as the run goes draws from: the state, and the handles the run kept. */

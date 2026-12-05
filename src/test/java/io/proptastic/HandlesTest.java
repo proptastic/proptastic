@@ -157,15 +157,6 @@ class HandlesTest {
   }
 
   @Test
-  void stepsThatDrawHandlesDontRunOnThreadsYet() {
-    Handles<int[]> made = handles("box");
-    var refused =
-        assertThrows(IllegalArgumentException.class, () -> forAll(boxes(made)).threads(2));
-    assertTrue(
-        refused.getMessage().startsWith("steps that draw handles or fromState run on one thread"));
-  }
-
-  @Test
   void aStepThatKeepsSeveralSaysWhich() {
     var step = new Step("open", List.of(), "", List.of(new Handle("box", 1), new Handle("box", 2)));
     assertEquals("open()  // keeps box1, box2", Show.anywhere().value(step));

@@ -255,17 +255,17 @@ down, and a pin of a `thread(…)` per thread:
 {/* output: concurrency.SharedAccountTest#withdrawalsAtOnceKeepTheBooks */}
 ```text
 no order of the threads' steps, one at a time, gives what they saw
-  one at a time: withdraw(94) → true, withdraw(7) → false
-  thread 1 saw:  withdraw(7) → true
+  one at a time: withdraw(100) → true, withdraw(1) → false
+  thread 1 saw:  withdraw(1) → true
 
-withdrawalsAtOnceKeepTheBooks failed after 6 tries (seed 0x90)
+withdrawalsAtOnceKeepTheBooks failed after 1 try (seed 0x90)
   shrunk steps:
     thread 1                                thread 2
-    1. withdraw(7)
+    1. withdraw(1)
          locks "account"
          unlocks "account"
          paused before it takes "account"
-                                            1. withdraw(94)
+                                            1. withdraw(100)
                                                  locks "account"
                                                  unlocks "account"
                                                  locks "account"
@@ -275,7 +275,7 @@ withdrawalsAtOnceKeepTheBooks failed after 6 tries (seed 0x90)
          unlocks "account"
        → true
   pin it:
-    .example(thread(step("withdraw", 7L)), thread(step("withdraw", 94L)))
+    .example(thread(step("withdraw", 1L)), thread(step("withdraw", 100L)))
     // typed pins come from @StepBuilder
   rerun:
     PROPTASTIC_SEED=0x90 ./gradlew test --tests 'SharedAccountTest.withdrawalsAtOnceKeepTheBooks'
@@ -287,7 +287,7 @@ A deadlock names what each thread holds and waits for:
 ```text
 deadlock: thread 1 holds "London", waits for "NewYork"; thread 2 holds "NewYork", waits for "London"
 
-theInheritedDeskNeverDeadlocks failed after 3 tries (seed 0x1)
+theInheritedDeskNeverDeadlocks failed after 1 try (seed 0x2)
   shrunk steps:
     thread 1                                thread 2
     1. move("London", "NewYork", 1)
@@ -302,14 +302,14 @@ theInheritedDeskNeverDeadlocks failed after 3 tries (seed 0x1)
         thread(BookingStep.move("London", "NewYork", 1L)),
         thread(BookingStep.move("NewYork", "London", 1L)))
   rerun:
-    PROPTASTIC_SEED=0x1 ./gradlew test --tests 'MovesAtOnceTest.theInheritedDeskNeverDeadlocks'
+    PROPTASTIC_SEED=0x2 ./gradlew test --tests 'MovesAtOnceTest.theInheritedDeskNeverDeadlocks'
 ```
 
 A pass on threads says what it searched, and claims no more:
 
 {/* passes: concurrency.SharedAccountTest#theFixKeepsTheBooks */}
 ```text
-passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 2,367) · no deadlock · each fits an order of its steps, one at a time
+passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 3,906) · no deadlock · each fits an order of its steps, one at a time
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```

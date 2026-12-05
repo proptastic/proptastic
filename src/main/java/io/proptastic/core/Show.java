@@ -177,7 +177,7 @@ public final class Show {
   }
 
   private Node shown(Object value) {
-    if (value instanceof ThreadSteps || value instanceof Step || value instanceof Handle) {
+    if (stateful(value)) {
       return shownStep(value);
     }
     // a byte string reads as its hex, which plain(…) gives it (decision 93)
@@ -199,6 +199,14 @@ public final class Show {
           ")");
     }
     return new Text(plain(value));
+  }
+
+  /** Whether {@code value} is a step, a pin's thread or first steps, or a handle a step drew. */
+  private static boolean stateful(Object value) {
+    return value instanceof ThreadSteps
+        || value instanceof FirstSteps
+        || value instanceof Step
+        || value instanceof Handle;
   }
 
   private static boolean isArrayButBytes(Object value) {
@@ -229,6 +237,9 @@ public final class Show {
     }
     if (value instanceof ThreadSteps thread) {
       return new Call("thread(", thread.steps().stream().map(this::shown).toList(), ")");
+    }
+    if (value instanceof FirstSteps first) {
+      return new Call("first(", first.steps().stream().map(this::shown).toList(), ")");
     }
     var step = (Step) value;
     var call = step.name() + "(";
@@ -276,6 +287,9 @@ public final class Show {
   private Optional<Node> spelled(Object value) {
     if (value instanceof ThreadSteps thread) {
       return all(thread.steps()).map(items -> new Call("thread(", items, ")"));
+    }
+    if (value instanceof FirstSteps first) {
+      return all(first.steps()).map(items -> new Call("first(", items, ")"));
     }
     if (value instanceof Step step) {
       return spelledStep(step);

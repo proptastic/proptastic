@@ -32,7 +32,10 @@ final class Schedule<S> {
   private static final ThreadLocal<Schedule<?>.@Nullable Worker> CURRENT = new ThreadLocal<>();
 
   private final Script<S> script;
+  private final List<Script.Drawn> first;
   private final List<List<Script.Drawn>> threads;
+  private final Pool pool = new Pool();
+  private final List<io.proptastic.core.Step> firstTaken = new ArrayList<>();
   private final Picker picker;
   private final S state;
   private final Object monitor = new Object();
@@ -144,7 +147,8 @@ final class Schedule<S> {
       List<Interleaving.Event> events,
       S state,
       @Nullable Ended ended,
-      boolean overBudget) {}
+      boolean overBudget,
+      List<io.proptastic.core.Step> first) {}
 
   /**
    * How many points in the code under test one step may switch at (decision 74): past them, it runs
@@ -155,9 +159,10 @@ final class Schedule<S> {
   /** Whether a step passed its points' budget in this schedule. */
   private boolean overBudget;
 
-  Schedule(Script<S> script, List<List<Script.Drawn>> threads, Picker picker) {
+  Schedule(Script<S> script, Threads.Run run, Picker picker) {
     this.script = script;
-    this.threads = threads;
+    this.first = run.first();
+    this.threads = run.threads();
     this.picker = picker;
     this.state = script.start();
     this.waits = new Waits[threads.size()];
@@ -171,8 +176,11 @@ final class Schedule<S> {
     return CURRENT.get();
   }
 
-  /** Runs the schedule to its end. */
+  /** Runs the schedule to its end: the first steps, on this thread, then the threads'. */
   Result<S> run() throws InterruptedException {
+    if (!takeFirst()) {
+      return result();
+    }
     for (int thread = 0; thread < threads.size(); thread++) {
       var worker = new Worker(thread);
       var started = new Thread(worker, "proptastic thread " + (thread + 1));
@@ -189,7 +197,70 @@ final class Schedule<S> {
         worker.join(stuckAfter.toMillis());
       }
     }
-    return new Result<>(List.copyOf(calls), List.copyOf(events), state, ended, overBudget);
+    return result();
+  }
+
+  private Result<S> result() {
+    return new Result<>(
+        List.copyOf(calls), List.copyOf(events), state, ended, overBudget, List.copyOf(firstTaken));
+  }
+
+  /**
+   * The steps before the threads, one at a time on this thread, where no point switches, each
+   * invariant checked after each, as on one thread: whether every one was taken without failing.
+   */
+  private boolean takeFirst() {
+    for (int number = 1; number <= first.size(); number++) {
+      var drawn = first.get(number - 1);
+      try {
+        var step = script.takeAlone(drawn, state, pool);
+        if (step != null) {
+          firstTaken.add(step);
+          if (!firstHolds()) {
+            return false;
+          }
+        }
+      } catch (Throwable thrown) {
+        firstFailed(drawn, thrown);
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /** A first step failed: it's shown last, and the schedule ends with its failure. */
+  private void firstFailed(Script.Drawn drawn, Throwable thrown) {
+    if (Script.unwrapped(thrown)) {
+      throw sneaky(thrown);
+    }
+    firstTaken.add(script.step(drawn));
+    var line =
+        Plain.format(
+            "step %d of the first steps %s: %s",
+            firstTaken.size(),
+            thrown instanceof AssertionError ? "failed" : "threw",
+            Show.anywhere().value(script.step(drawn)));
+    ended = new Ended(line, null, thrown);
+  }
+
+  /** Whether every invariant holds after the first steps so far; else the schedule has ended. */
+  private boolean firstHolds() {
+    for (var invariant : script.invariants()) {
+      if (!invariant.holds().holds(state)) {
+        var line =
+            Plain.format(
+                "invariant %s broke after step %d of the first steps",
+                Show.quoted(invariant.name()), firstTaken.size());
+        ended = new Ended(line, "invariant " + invariant.name(), null);
+        return false;
+      }
+    }
+    return true;
+  }
+
+  @SuppressWarnings("unchecked") // rethrows what a step threw, unwrapped, as Script does
+  private static <T extends Throwable> RuntimeException sneaky(Throwable thrown) throws T {
+    throw (T) thrown;
   }
 
   /**
@@ -265,7 +336,7 @@ final class Schedule<S> {
       }
       Outcome outcome;
       try {
-        outcome = Outcome.take(script, drawn, state);
+        outcome = Outcome.take(script, drawn, state, pool);
       } catch (Abandoned abandoned) {
         throw abandoned;
       } catch (Throwable thrown) {

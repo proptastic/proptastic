@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import io.proptastic.core.FirstSteps;
 import io.proptastic.core.Handle;
 import io.proptastic.core.Plain;
 import io.proptastic.core.Settings;
@@ -207,6 +208,15 @@ public final class Proptastic {
    */
   public static Handle handle(String name, int number) {
     return new Handle(name, number);
+  }
+
+  /**
+   * The steps taken on one thread before the threads start, first in {@code .example(…)} on steps
+   * run on threads, as a failure's {@code pin it:} line writes them: {@code
+   * .example(first(step("deposit", 100L)), thread(step("withdraw", 60L)), thread(…))}.
+   */
+  public static FirstSteps first(Object... steps) {
+    return new FirstSteps(java.util.Arrays.asList(steps));
   }
 
   /**

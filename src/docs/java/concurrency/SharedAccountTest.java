@@ -57,6 +57,15 @@ class SharedAccountTest {
 
   // end snippet
 
+  // snippet: concurrency-first
+  @Test
+  @Tag("failing")
+  void withdrawalsFromAnEmptyAccountKeepTheBooks() {
+    forAll(anAccount(lock -> new SharedAccount(0, lock))).threads(2).check();
+  }
+
+  // end snippet
+
   // snippet: concurrency-fixed
   @Test
   void theFixKeepsTheBooks() {
