@@ -867,15 +867,16 @@ run to the two steps that show it.
 ### Follow the model
 
 The Lean model also runs as a program, a [model](/guides/follow-a-model/#a-model) proptastic asks for
-every try's answer. It names the cases it tells apart, its *outcomes*, and the theorems it proved:
+every try's answer. It names the cases it tells apart, its *outcomes*, and the theorems it proved,
+and hands them to `Proptastic.serve`, a small Lean library beside it that speaks the protocol:
 
 {/* snippet: walkthrough-lean-model */}
 ```lean title="Main.lean"
 /-- The cases the model tells apart, and what each means. -/
-def outcomes : List (String × String) :=
-  [("fits", "the order fits, with room to spare"),
-   ("fills", "the order exactly fills the limit"),
-   ("breach", "the order would take what's held past the limit")]
+def outcomes : List Proptastic.Outcome :=
+  [⟨"fits", "the order fits, with room to spare"⟩,
+   ⟨"fills", "the order exactly fills the limit"⟩,
+   ⟨"breach", "the order would take what's held past the limit"⟩]
 
 /-- The theorems about `reserve`: a name that isn't a theorem here doesn't
 compile. -/
@@ -883,8 +884,8 @@ def proved : List Lean.Name :=
   [``reserve_keeps_within, ``reserve_rejects_only_breaches]
 
 /-- One reservation in, the model's case and answer out. -/
-def answer (line : String) : Except String Json := do
-  let order ← (← Json.parse line).getArrVal? 0
+def answer (values : Array Json) : Except String Proptastic.Answer := do
+  let order := values.getD 0 Json.null
   let position ← order.getObjValAs? Nat "position"
   let reserved ← order.getObjValAs? Nat "reserved"
   let quantity ← order.getObjValAs? Nat "quantity"
@@ -893,8 +894,10 @@ def answer (line : String) : Except String Json := do
     | .approved _ =>
       if position + reserved + quantity = limit then "fills" else "fits"
     | .rejected => "breach"
-  let approved := outcome != "breach"
-  return Json.mkObj [("outcome", outcome), ("answer", approved)]
+  return ⟨outcome, Json.bool (outcome != "breach")⟩
+
+def main : IO Unit :=
+  Proptastic.serve "Trading.reserve" outcomes proved answer
 ```
 
 The property draws a reservation and asks both the model and the desk whether it's approved:

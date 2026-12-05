@@ -107,7 +107,10 @@ write the rule and prove things about it, such as "an order that fits never brea
 for every number. [Lake](https://lean-lang.org/doc/reference/latest/Build-Tools-and-Distribution/Lake/)
 is Lean's build tool; `lake build` checks the proofs and builds the program. Keep the Lake project
 in `models/lean` and point a property at its program by the model's name, `lean("Desk")`. Its first
-line can also name the theorems it proved, and a pass says so. [From design to code](/guides/from-design-to-code/) builds one.
+line can also name the theorems it proved, and a pass says so. `Proptastic.serve` speaks the
+protocol for it: start from [the template](/lean-model/lakefile.toml), a counter model whose
+files go in `models/lean` (`lakefile.toml`, `lean-toolchain`, `Proptastic.lean`, `Counter.lean`
+and `CounterMain.lean`, each under `/lean-model/`). [From design to code](/guides/from-design-to-code/) builds one.
 </Aside>
 
 ### What a model reads
