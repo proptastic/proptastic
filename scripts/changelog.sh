@@ -131,8 +131,10 @@ check_files() {
 }
 
 # The body of X.Y.Z's section in CHANGELOG.md, its heading and the blank lines around it left
-# out, into $tmp/notes. Fails when there's no such section.
+# out, into $tmp/notes. Fails when there's no such section, or no CHANGELOG.md, as before the
+# first release.
 release_notes() {
+  [ -f CHANGELOG.md ] || return 1
   awk -v heading="## $1 " '
     index($0, heading) == 1 { on = 1; found = 1; next }
     on && /^## / { exit }
@@ -232,7 +234,7 @@ case $command in
         done = 1
       }
       { print }
-      END { if (!done) { while ((getline line < section) > 0) print line } }
+      END { if (!done) { if (NR) print ""; while ((getline line < section) > 0) print line } }
     ' CHANGELOG.md > "$tmp/CHANGELOG.md"
     cat "$tmp/CHANGELOG.md" > CHANGELOG.md
     printf '%s\n' "$sections" | while IFS='|' read -r dir title; do
