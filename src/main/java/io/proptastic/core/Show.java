@@ -7,10 +7,12 @@ import java.util.Collection;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Values as a failure names them, twice over:
@@ -70,27 +72,27 @@ public final class Show {
    * For people: lists and sets in brackets, maps as {@code {k=v}}, numbers as written, the rest as
    * source.
    */
-  public static String of(Object value) {
+  public static String of(@Nullable Object value) {
     return ANYWHERE.value(value);
   }
 
   /** As Java source, or empty if the value, or anything in it, has no source form. */
-  public static Optional<String> source(Object value) {
+  public static Optional<String> source(@Nullable Object value) {
     return ANYWHERE.code(value);
   }
 
   /** {@link #of}, as this test names types. */
-  public String value(Object value) {
+  public String value(@Nullable Object value) {
     return flat(shown(value));
   }
 
   /** {@link #value}, broken over lines when it passes {@code width} from {@code column}. */
-  public String value(Object value, int column, int width) {
+  public String value(@Nullable Object value, int column, int width) {
     return render(shown(value), column, 0, width);
   }
 
   /** {@link #source}, as this test names types. */
-  public Optional<String> code(Object value) {
+  public Optional<String> code(@Nullable Object value) {
     return spelled(value).map(Show::flat);
   }
 
@@ -176,7 +178,11 @@ public final class Show {
         || (call.items().size() == 1 && call.items().get(0) instanceof Call);
   }
 
-  private Node shown(Object value) {
+  /** A value as people read it; a null, such as a record's component left out, as {@code null}. */
+  private Node shown(@Nullable Object value) {
+    if (value == null) {
+      return new Text("null");
+    }
     if (stateful(value)) {
       return shownStep(value);
     }
@@ -193,10 +199,7 @@ public final class Show {
           .orElse(new Text("Optional.empty()"));
     }
     if (value instanceof Record record) {
-      return new Call(
-          "new " + constructor(record) + "(",
-          components(record).stream().map(this::shown).toList(),
-          ")");
+      return shownRecord(record);
     }
     return new Text(plain(value));
   }
@@ -207,6 +210,14 @@ public final class Show {
         || value instanceof FirstSteps
         || value instanceof Step
         || value instanceof Handle;
+  }
+
+  /** {@code new Trade("|", 5, Side.BUY)}, each component as people read it. */
+  private Node shownRecord(Record record) {
+    return new Call(
+        "new " + constructor(record) + "(",
+        components(record).stream().map(this::shown).toList(),
+        ")");
   }
 
   private static boolean isArrayButBytes(Object value) {
@@ -284,7 +295,10 @@ public final class Show {
     return Optional.empty();
   }
 
-  private Optional<Node> spelled(Object value) {
+  private Optional<Node> spelled(@Nullable Object value) {
+    if (value == null) {
+      return Optional.of(new Text("null"));
+    }
     if (value instanceof ThreadSteps thread) {
       return all(thread.steps()).map(items -> new Call("thread(", items, ")"));
     }
@@ -306,10 +320,10 @@ public final class Show {
   /** A value but a step as source: a collection, an optional, a record or a scalar. */
   private Optional<Node> spelledValue(Object value) {
     if (value instanceof List<?> list) {
-      return all(list).map(items -> new Call("List.of(", items, ")"));
+      return collection("List.of(", list);
     }
     if (value instanceof Set<?> set) {
-      return all(set).map(items -> new Call("Set.of(", items, ")"));
+      return collection("Set.of(", set);
     }
     if (value instanceof Map<?, ?> map) {
       return mapSource(map);
@@ -327,6 +341,13 @@ public final class Show {
       return Scalars.arraySource(value).map(Text::new);
     }
     return scalar(value).map(Text::new);
+  }
+
+  /**
+   * {@code List.of(…)} or {@code Set.of(…)}, {@code open}; none if it holds a null, as they throw.
+   */
+  private Optional<Node> collection(String open, Collection<?> items) {
+    return holdsNull(items) ? Optional.empty() : all(items).map(said -> new Call(open, said, ")"));
   }
 
   /** The text {@code form} gives, or none if it throws or gives none. */
@@ -361,12 +382,15 @@ public final class Show {
 
   /** {@code Map.of(k1, v1, …)}, or {@code Map.ofEntries(…)} past the ten pairs Map.of takes. */
   private Optional<Node> mapSource(Map<?, ?> map) {
-    var flat = new ArrayList<Object>();
+    var flat = new ArrayList<@Nullable Object>();
     map.forEach(
         (key, entryValue) -> {
           flat.add(key);
           flat.add(entryValue);
         });
+    if (holdsNull(flat)) {
+      return Optional.empty(); // as Map.of and Map.entry throw on a null
+    }
     return all(flat)
         .map(items -> map.size() <= 10 ? new Call("Map.of(", items, ")") : entries(items));
   }
@@ -408,6 +432,11 @@ public final class Show {
       return number > 0 ? "Double.POSITIVE_INFINITY" : "Double.NEGATIVE_INFINITY";
     }
     return number.toString();
+  }
+
+  /** Whether {@code values} holds a null, asked of each, since {@code List.of}'s throws. */
+  private static boolean holdsNull(Collection<?> values) {
+    return values.stream().anyMatch(Objects::isNull);
   }
 
   private Optional<List<Node>> all(Collection<?> values) {
@@ -452,7 +481,7 @@ public final class Show {
         .collect(Collectors.joining(", ", name(type) + "(", ")"));
   }
 
-  private static void collectRecords(Object value, Set<Class<?>> types) {
+  private static void collectRecords(@Nullable Object value, Set<Class<?>> types) {
     if (value instanceof Handle) {
       return; // printed by its name, account1, not as a record
     }
@@ -494,13 +523,13 @@ public final class Show {
     return outer == null ? type : topLevel(outer);
   }
 
-  private static List<Object> components(Record record) {
+  private static List<@Nullable Object> components(Record record) {
     return Arrays.stream(record.getClass().getRecordComponents())
-        .map(component -> read(component, record))
+        .<@Nullable Object>map(component -> read(component, record))
         .toList();
   }
 
-  private static Object read(RecordComponent component, Record record) {
+  private static @Nullable Object read(RecordComponent component, Record record) {
     try {
       var accessor = component.getAccessor();
       accessor.setAccessible(true);
