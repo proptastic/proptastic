@@ -1,6 +1,6 @@
 ---
 title: proptastic
-description: Property-based testing for Java. Say what must hold for every input, and proptastic finds the input where it doesn't, shrunk to the smallest one.
+description: Property-based testing for Java, with model-based testing, coverage-guided fuzzing and concurrency testing built in. Say what must hold for every input, and proptastic finds the input where it doesn't, shrunk to the smallest one.
 template: splash
 hero:
   tagline: Property-based testing for Java. Say what must hold for every input, and proptastic finds the input where it doesn't, shrunk to the smallest one.
@@ -40,7 +40,10 @@ The bank has a bug. It charges the fee rounded down, but keeps it rounded to the
 100 cents the two agree, so the test can't see it. At 50 cents, alice pays no fee and the bank
 keeps one cent anyway: a cent appears from nowhere. Nobody thought to test 50.
 
-proptastic finds inputs like that for you.
+proptastic finds inputs like that for you. It's property-based testing, and the same property goes
+further: it can follow a model through a sequence of steps ([stateful testing](/guides/stateful-testing/)),
+be steered by coverage toward inputs that reach new code ([fuzzing](/concepts/fuzzing/)), or run
+across threads to find races and deadlocks ([concurrency](/guides/concurrency/)).
 
 ## What a property is
 
