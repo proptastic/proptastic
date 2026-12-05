@@ -5,13 +5,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import io.proptastic.StuckAccess;
 import io.proptastic.ThreadedProperty;
+import io.proptastic.core.Settings;
+import io.proptastic.races.Belt;
 import io.proptastic.races.Counter;
 import io.proptastic.races.HandleCounter;
+import io.proptastic.races.Latched;
 import io.proptastic.races.Mailbox;
 import io.proptastic.races.Minted;
 import io.proptastic.races.Pacer;
+import io.proptastic.races.ParkingMutex;
 import io.proptastic.races.Registry;
+import io.proptastic.races.StampedBooks;
 import io.proptastic.races.SyncAccount;
 import io.proptastic.races.Tallies;
 import io.proptastic.races.Tally;
@@ -20,6 +26,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -191,6 +198,92 @@ class RacesTest {
   void aTimedWaitNothingEndsButItsTimeIsNoDeadlock() {
     // a real wait is polled each millisecond for its turn: few tries keep it quick
     forAll(steps(Pacer::new).step("beat", Pacer::beat)).threads(2).tries(20).seed(1).check();
+  }
+
+  @Test
+  void aCheckThenPutOnABlockingQueueWaitsForRoomNoThreadWillMake() throws IOException {
+    var said =
+        found(
+            "blocking-queue",
+            forAll(steps(Belt::new).step("placeIfEmpty", elements("a", "b"), Belt::placeIfEmpty))
+                .threads(2)
+                .seed(1));
+    assertThat(said).contains("deadlock: ").contains("waits for room in ArrayBlockingQueue");
+  }
+
+  @Test
+  void aRelayThroughABlockingQueuePasses() {
+    forAll(
+            steps(Belt::new)
+                .step(
+                    "relay", elements("a", "b", "c"), (belt, parcel) -> record(belt.relay(parcel))))
+        .threads(2)
+        .seed(1)
+        .check();
+  }
+
+  @Test
+  void aWakeupLostBeforeAParkIsFound() throws IOException {
+    var said =
+        found(
+            "lost-unpark",
+            forAll(steps(() -> new ParkingMutex(true)).step("increment", ParkingMutex::increment))
+                .threads(2)
+                .seed(1));
+    assertThat(said).contains("parks, and no thread will unpark it");
+  }
+
+  @Test
+  void aLockBuiltOnParkPasses() {
+    forAll(steps(() -> new ParkingMutex(false)).step("increment", ParkingMutex::increment))
+        .threads(2)
+        .seed(1)
+        .check();
+  }
+
+  @Test
+  void aDeadlockThroughStampedLocksIsFound() throws IOException {
+    var said =
+        found(
+            "stamped-deadlock",
+            forAll(steps(StampedBooks::new).step("move", booleans(), StampedBooks::move))
+                .threads(2)
+                .seed(1));
+    assertThat(said).contains("deadlock: ").contains("waits for the write lock of StampedLock");
+  }
+
+  @Test
+  void stampedReadsAndWritesPass() {
+    forAll(
+            steps(StampedBooks::new)
+                .step("add", longs().atLeast(1).atMost(9), StampedBooks::add)
+                .step("total", books -> record(books.total())))
+        .threads(2)
+        .seed(1)
+        .check();
+  }
+
+  @Test
+  void aCallProptasticDoesntScheduleIsSaidToBlockForReal() {
+    StuckAccess.after(Duration.ofMillis(300));
+    // each stuck run leaves its thread blocked for ever: one is enough
+    System.setProperty(Settings.SHRINK, "false");
+    try {
+      var gated =
+          forAll(steps(Latched::new).step("pass", Latched::pass).step("open", Latched::open))
+              .threads(2)
+              .example(thread(step("pass")), thread(step("open")))
+              .tries(0)
+              .seed(1);
+      var said = assertThrows(AssertionError.class, gated::check).getMessage();
+      assertThat(said)
+          .startsWith(
+              "thread 1 is blocked in CountDownLatch.await, which proptastic doesn't schedule:")
+          .contains("not a deadlock it found in the code");
+    } finally {
+      System.clearProperty(Settings.SHRINK);
+      StuckAccess.reset();
+    }
   }
 
   @Test

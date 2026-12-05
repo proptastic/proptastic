@@ -36,8 +36,15 @@ In the classes of the packages named, a switch point:
   which a thread waits for while another holds it;
 - **around each wait and signal,** `wait`/`notify` and conditions: a wait lets its lock go until
   signalled, and a timed one wakes when no thread could run;
-- **before each other call into `java.util.concurrent`,** a `StampedLock`'s and `LockSupport`'s
-  among them;
+- **at each call that waits but can be tried,** taken in the code's place: a blocking queue's
+  `put`, `take` and timed `offer` and `poll`, a `StampedLock`'s `writeLock` and `readLock`, and a
+  lock held through another of its views, as a `ReentrantReadWriteLock`'s are. Each is tried, and
+  while it can't go on, the thread waits for another to move, then tries again; a read lock is
+  held by many threads at once;
+- **at each park and unpark,** `LockSupport`'s: a park waits for its unpark, one given first lets
+  it go on at once, and a timed one wakes when no thread could run;
+- **before each other call into `java.util.concurrent`,** a `StampedLock`'s `unlockWrite` among
+  them;
 - **before each `VarHandle` access and fence,** `getVolatile`, `setRelease`, `compareAndSet`,
   `getAndAdd`, `fullFence` and the rest, as the JDK makes the read or write where no point can go.
 
@@ -88,6 +95,12 @@ as it was written.
   handle or reaches a field by reflection, the next pass says so once, after its claim:
   `! Minted.mint defines a hidden class, which the agent can't rewrite: a race there can be
   missed`. `Unsafe`, and a hidden class a library you didn't name defines, it can't tell.
-- **A lock it doesn't schedule is real.** A `StampedLock`, `LockSupport.park` or a blocking queue
-  gets a point before its calls, but blocks for real: a thread that waits on one while another
-  holds it doesn't come back to a point, and after ten seconds the run fails, saying where.
+- **A park never wakes early.** A park waits for its unpark, or a timed one for no thread to be
+  able to run. A real park can return for no reason, so code that takes its return to mean it was
+  unparked can pass here and still fail for real.
+- **What it doesn't schedule blocks for real.** A `CountDownLatch`, a `Semaphore`, a
+  `CyclicBarrier`, a `Future`'s `get`, a `SynchronousQueue`, a `DelayQueue` and a blocking deque's
+  own `putFirst` and `takeLast` get a point before their calls, then block for real: with one
+  thread running at a time, the thread that would let one go on can't run. After ten seconds the
+  run fails, saying so: `thread 1 is blocked in CountDownLatch.await, which proptastic doesn't
+  schedule`, and that it's proptastic's limit, not a deadlock in the code.

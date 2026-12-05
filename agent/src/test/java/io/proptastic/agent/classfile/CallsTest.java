@@ -38,13 +38,42 @@ class CallsTest {
   @Test
   void aStampedLocksAndLockSupportsCallsArePoints() {
     var stamped = "java/util/concurrent/locks/StampedLock";
-    assertThat(Calls.redirect(call(stamped, "writeLock", "()J"))).isEmpty();
     assertThat(Calls.concurrent(call(stamped, "writeLock", "()J"))).isTrue();
     assertThat(Calls.concurrent(call(stamped, "validate", "(J)Z"))).isTrue();
     var support = "java/util/concurrent/locks/LockSupport";
     assertThat(Calls.concurrent(call(support, "unpark", "(Ljava/lang/Thread;)V"))).isTrue();
     assertThat(Calls.concurrent(call(support, "park", "()V"))).isTrue();
     assertThat(Calls.concurrent(call(stamped, "<init>", "()V"))).isFalse();
+  }
+
+  @Test
+  void whatBlocksButCanBeTriedIsSentToProptastic() {
+    var stamped = "java/util/concurrent/locks/StampedLock";
+    assertThat(Calls.redirect(call(stamped, "writeLock", "()J")))
+        .map(Calls.Redirect::name)
+        .contains("writeLock");
+    assertThat(Calls.redirect(call(stamped, "tryReadLock", "(JLjava/util/concurrent/TimeUnit;)J")))
+        .map(redirect -> redirect.type().descriptorString())
+        .contains("(Ljava/util/concurrent/locks/StampedLock;JLjava/util/concurrent/TimeUnit;)J");
+    // a stamp let go never blocks: a point before it is enough
+    assertThat(Calls.redirect(call(stamped, "unlockWrite", "(J)V"))).isEmpty();
+    var support = "java/util/concurrent/locks/LockSupport";
+    assertThat(Calls.redirect(call(support, "parkNanos", "(Ljava/lang/Object;J)V")))
+        .map(redirect -> redirect.type().descriptorString())
+        .contains("(Ljava/lang/Object;J)V");
+    var queue = "java/util/concurrent/ArrayBlockingQueue";
+    assertThat(Calls.redirect(call(queue, "take", "()Ljava/lang/Object;")))
+        .map(redirect -> redirect.type().descriptorString())
+        .contains("(Ljava/util/concurrent/BlockingQueue;)Ljava/lang/Object;");
+    assertThat(Calls.redirect(call(queue, "notifyAll", "()V"))).isPresent();
+    // a queue's own that never waits
+    assertThat(Calls.redirect(call(queue, "offer", "(Ljava/lang/Object;)Z"))).isEmpty();
+    // a map's put isn't a queue's
+    var map = "java/util/concurrent/ConcurrentHashMap";
+    assertThat(
+            Calls.redirect(
+                call(map, "put", "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;")))
+        .isEmpty();
   }
 
   @Test

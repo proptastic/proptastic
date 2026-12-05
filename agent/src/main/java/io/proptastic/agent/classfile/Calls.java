@@ -13,8 +13,9 @@ import java.util.stream.Collectors;
 
 /**
  * The calls the rewriter sends to {@code io.proptastic.Points} in place of the code's own: a lock's
- * and a condition's methods, and a monitor's {@code wait} and {@code notify}, each taking the
- * receiver first, so the stack is as the call left it.
+ * and a condition's methods, a monitor's {@code wait} and {@code notify}, {@code LockSupport}'s
+ * parks, a blocking queue's {@code put} and {@code take}, and a {@code StampedLock}'s blocking
+ * calls, each taking the receiver first, so the stack is as the call left it.
  */
 final class Calls {
   private Calls() {}
@@ -26,6 +27,9 @@ final class Calls {
   private static final ClassDesc LOCK = ClassDesc.of("java.util.concurrent.locks.Lock");
   private static final ClassDesc CONDITION = ClassDesc.of("java.util.concurrent.locks.Condition");
   private static final ClassDesc TIME_UNIT = ClassDesc.of("java.util.concurrent.TimeUnit");
+  private static final ClassDesc QUEUE = ClassDesc.of("java.util.concurrent.BlockingQueue");
+  private static final ClassDesc STAMPED = ClassDesc.of("java.util.concurrent.locks.StampedLock");
+  private static final ClassDesc LONG = ConstantDescs.CD_long;
   private static final ClassDesc VOID = ConstantDescs.CD_void;
   private static final ClassDesc OBJECT = ConstantDescs.CD_Object;
 
@@ -63,6 +67,67 @@ final class Calls {
               MethodTypeDesc.of(VOID, OBJECT, ConstantDescs.CD_long, ConstantDescs.CD_int)),
           entry("notify()V", "notifyOn", MethodTypeDesc.of(VOID, OBJECT)),
           entry("notifyAll()V", "notifyAllOn", MethodTypeDesc.of(VOID, OBJECT)));
+
+  /** {@code LockSupport}'s parks and its unpark, static: the same call in {@code Points}. */
+  private static final Map<String, Redirect> PARKS =
+      Map.ofEntries(
+          same("park()V", "park"),
+          same("park(Ljava/lang/Object;)V", "park"),
+          same("parkNanos(J)V", "parkNanos"),
+          same("parkNanos(Ljava/lang/Object;J)V", "parkNanos"),
+          same("parkUntil(J)V", "parkUntil"),
+          same("parkUntil(Ljava/lang/Object;J)V", "parkUntil"),
+          same("unpark(Ljava/lang/Thread;)V", "unpark"));
+
+  /** A blocking queue's calls that wait, for room or for an element, and its monitor's. */
+  private static final Map<String, Redirect> QUEUES =
+      withMonitors(
+          entry("put(Ljava/lang/Object;)V", "put", MethodTypeDesc.of(VOID, QUEUE, OBJECT)),
+          entry("take()Ljava/lang/Object;", "take", MethodTypeDesc.of(OBJECT, QUEUE)),
+          entry(
+              "offer(Ljava/lang/Object;JLjava/util/concurrent/TimeUnit;)Z",
+              "offer",
+              MethodTypeDesc.of(ConstantDescs.CD_boolean, QUEUE, OBJECT, LONG, TIME_UNIT)),
+          entry(
+              "poll(JLjava/util/concurrent/TimeUnit;)Ljava/lang/Object;",
+              "poll",
+              MethodTypeDesc.of(OBJECT, QUEUE, LONG, TIME_UNIT)));
+
+  /** The JDK's blocking queues, by the class a call names: the queue's own, or its interface. */
+  private static final Set<String> QUEUE_TYPES =
+      Set.of(
+          "java/util/concurrent/BlockingQueue",
+          "java/util/concurrent/BlockingDeque",
+          "java/util/concurrent/TransferQueue",
+          "java/util/concurrent/ArrayBlockingQueue",
+          "java/util/concurrent/LinkedBlockingQueue",
+          "java/util/concurrent/LinkedBlockingDeque",
+          "java/util/concurrent/LinkedTransferQueue",
+          "java/util/concurrent/PriorityBlockingQueue",
+          "java/util/concurrent/DelayQueue",
+          "java/util/concurrent/SynchronousQueue");
+
+  /** A {@code StampedLock}'s calls that wait for its write lock or a read lock. */
+  private static final Map<String, Redirect> STAMPED_LOCKS =
+      Map.ofEntries(
+          entry("writeLock()J", "writeLock", MethodTypeDesc.of(LONG, STAMPED)),
+          entry("readLock()J", "readLock", MethodTypeDesc.of(LONG, STAMPED)),
+          entry(
+              "writeLockInterruptibly()J",
+              "writeLockInterruptibly",
+              MethodTypeDesc.of(LONG, STAMPED)),
+          entry(
+              "readLockInterruptibly()J",
+              "readLockInterruptibly",
+              MethodTypeDesc.of(LONG, STAMPED)),
+          entry(
+              "tryWriteLock(JLjava/util/concurrent/TimeUnit;)J",
+              "tryWriteLock",
+              MethodTypeDesc.of(LONG, STAMPED, LONG, TIME_UNIT)),
+          entry(
+              "tryReadLock(JLjava/util/concurrent/TimeUnit;)J",
+              "tryReadLock",
+              MethodTypeDesc.of(LONG, STAMPED, LONG, TIME_UNIT)));
 
   /**
    * A VarHandle's access modes, by method name: each reads or writes a variable, the JDK's code
@@ -116,19 +181,45 @@ final class Calls {
     return Map.entry(call, new Redirect(name, type));
   }
 
+  @SafeVarargs
+  private static Map<String, Redirect> withMonitors(Map.Entry<String, Redirect>... entries) {
+    var table = new java.util.HashMap<>(MONITORS);
+    for (var each : entries) {
+      table.put(each.getKey(), each.getValue());
+    }
+    return Map.copyOf(table);
+  }
+
+  /** A static call whose stand-in takes what it takes. */
+  private static Map.Entry<String, Redirect> same(String call, String name) {
+    var type = MethodTypeDesc.ofDescriptor(call.substring(call.indexOf('(')));
+    return entry(call, name, type);
+  }
+
   /** The Points method that replaces {@code call}, if one does. */
   static Optional<Redirect> redirect(InvokeInstruction call) {
     var key = call.name().stringValue() + call.type().stringValue();
-    if (call.owner().asInternalName().startsWith("java/util/concurrent/locks/")) {
-      return Optional.ofNullable(LOCKS.get(key));
+    return Optional.ofNullable(table(call.owner().asInternalName()).get(key));
+  }
+
+  /** The calls sent to proptastic for a call that names {@code owner}. */
+  private static Map<String, Redirect> table(String owner) {
+    if (owner.equals("java/util/concurrent/locks/LockSupport")) {
+      return PARKS;
     }
-    return Optional.ofNullable(MONITORS.get(key));
+    if (owner.equals("java/util/concurrent/locks/StampedLock")) {
+      return STAMPED_LOCKS;
+    }
+    if (owner.startsWith("java/util/concurrent/locks/")) {
+      return LOCKS;
+    }
+    return QUEUE_TYPES.contains(owner) ? QUEUES : MONITORS;
   }
 
   /**
    * Whether a point goes before {@code call}: a call into {@code java.util.concurrent} bar its
    * constructors, a lock's that isn't sent to proptastic among them, such as a {@code
-   * StampedLock}'s or {@code LockSupport}'s; and a VarHandle's access or fence.
+   * StampedLock}'s {@code unlockWrite}; and a VarHandle's access or fence.
    */
   static boolean concurrent(InvokeInstruction call) {
     var owner = call.owner().asInternalName();
