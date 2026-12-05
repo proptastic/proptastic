@@ -1,7 +1,9 @@
 no order of the threads' steps, one at a time, gives what they saw
-  one at a time:      increment(), increment()
-  the state ends as:  counts [2, 0]
-  the threads left:   counts [1, 0]
+  they saw:          thread 1: increment()
+                     thread 2: increment()
+  one at a time:     increment(), then increment(), and the state ends as counts [2, 0]
+  the threads left:  counts [1, 0]
+  thread 1's increment() began before thread 2's increment() and ended after it
 
 aLostUpdateOnAnArrayElementIsFound failed after 4 tries (seed 0x1)
   shrunk steps:

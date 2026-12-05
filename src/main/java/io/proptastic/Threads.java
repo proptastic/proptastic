@@ -5,6 +5,7 @@ import io.proptastic.core.HowSure;
 import io.proptastic.core.Interleaved;
 import io.proptastic.core.Interleaving;
 import io.proptastic.core.Plain;
+import io.proptastic.core.Report;
 import io.proptastic.core.Show;
 import io.proptastic.core.Spans;
 import io.proptastic.core.ThreadSteps;
@@ -300,30 +301,18 @@ final class Threads<S> {
   }
 
   /**
-   * {@code no order of the threads' steps, one at a time, gives what they saw}, then the closest
-   * order, and what the thread saw where it stopped fitting.
+   * {@code no order of the threads' steps, one at a time, gives what they saw}, then what each
+   * thread saw, the orders tried and which steps overlapped ({@link NoOrder}).
    */
-  private String noOrder(Linearizer<S> linearizer, Linearizer.Closest closest) {
-    var lines = new ArrayList<String>();
-    lines.add("no order of the threads' steps, one at a time, gives what they saw");
-    var fitted = new ArrayList<>(closest.fitted());
-    var call = closest.call();
-    if (call != null) {
-      var step = Show.anywhere().value(linearizer.shown(call));
-      fitted.add(step + " → " + closest.got());
-      lines.add("  one at a time: " + String.join(", ", fitted));
-      lines.add(Plain.format("  thread %d saw:  %s", call.thread() + 1, linearizer.said(call)));
-    } else {
-      lines.add("  one at a time:      " + String.join(", ", fitted));
-      lines.add("  the state ends as:  " + closest.got());
-      lines.add("  the threads left:   " + linearizer.shared().orElse(""));
-    }
-    return String.join("\n", lines);
+  private static String noOrder(Linearizer<?> linearizer, Linearizer.Closest closest)
+      throws Throwable {
+    return NoOrder.said(linearizer, closest, linearizer.tried(), Report.width());
   }
 
   private Interleaving interleaving(Run run, Schedule.Result<S> result) {
     var steps =
         run.threads().stream().map(thread -> thread.stream().map(script::step).toList()).toList();
-    return new Interleaving(result.events(), steps, script.records(), result.first());
+    return new Interleaving(
+        result.events(), steps, script.records(), result.first(), result.locks());
   }
 }

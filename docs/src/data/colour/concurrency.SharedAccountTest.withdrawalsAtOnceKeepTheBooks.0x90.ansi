@@ -1,22 +1,22 @@
 [1;31mno order[0m of the threads' steps, one at a time, gives what they saw
-  [2mone at a time:[0m withdraw(100) → true, withdraw(1) → false
-  [2mthread 1 saw:[0m  withdraw(1) → true
+  [2mthey saw:[0m       thread 1: withdraw(1) → true
+                  thread 2: withdraw(100) → true
+  [2mone at a time:[0m  withdraw(100) → true, then withdraw(1) → false
+                  withdraw(1) → true,   then withdraw(100) → false
+  thread 1's withdraw(1) → true began before thread 2's withdraw(100)
+  and ended after it
 
 [1mwithdrawalsAtOnceKeepTheBooks[0m [1;31mfailed[0m after 1 try (seed [36m0x90[0m)
   [2mshrunk steps:[0m
     [1mthread 1[0m                                [1mthread 2[0m
     [2m1.[0m [1mwithdraw(1)[0m
-         [2mlocks[0m [1m"account"[0m
-         [2munlocks[0m [1m"account"[0m
+         [2mlocks and unlocks[0m [1m"account"[0m
          paused before it takes "account"
                                             [2m1.[0m [1mwithdraw(100)[0m
-                                                 [2mlocks[0m [1m"account"[0m
-                                                 [2munlocks[0m [1m"account"[0m
-                                                 [2mlocks[0m [1m"account"[0m
-                                                 [2munlocks[0m [1m"account"[0m
+                                                 [2mlocks and unlocks[0m [1m"account"[0m
+                                                 [2mlocks and unlocks[0m
                                                → true
-         [2mlocks[0m [1m"account"[0m
-         [2munlocks[0m [1m"account"[0m
+         [2mlocks and unlocks[0m
        → true
   [2mpin it:[0m
     [36m.example(thread(step("withdraw", 1L)), thread(step("withdraw", 100L)))[0m

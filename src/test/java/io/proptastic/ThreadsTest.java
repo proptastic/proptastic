@@ -269,26 +269,111 @@ class ThreadsTest {
     assertEquals(
         """
         no order of the threads' steps, one at a time, gives what they saw
-          one at a time: withdraw(60) → true, withdraw(60) → false
-          thread 1 saw:  withdraw(60) → true
+          they saw:       thread 1: withdraw(60) → true
+                          thread 2: withdraw(60) → true
+          one at a time:  withdraw(60) → true, then withdraw(60) → false
+          thread 1's withdraw(60) → true began before thread 2's withdraw(60) and ended after it
 
         aPinnedExampleTriesEveryScheduleAndPrintsTheInterleaving failed on example 1 of 1
           steps:
             thread 1                                thread 2
             1. withdraw(60)
-                 locks "account"
-                 unlocks "account"
+                 locks and unlocks "account"
                  paused before it takes "account"
                                                     1. withdraw(60)
-                                                         locks "account"
-                                                         unlocks "account"
-                                                         locks "account"
-                                                         unlocks "account"
+                                                         locks and unlocks "account"
+                                                         locks and unlocks
                                                        → true
-                 locks "account"
-                 unlocks "account"
+                 locks and unlocks
                → true""",
         message.strip());
+  }
+
+  /**
+   * SharedAccountTest's race, as the concurrency guide shows it: what each thread saw, every order
+   * one at a time that was tried and where it stopped, and the step that began before the other and
+   * ended after it.
+   */
+  @Test
+  void aRaceSaysWhatEachThreadSawEveryOrderTriedAndWhichStepsOverlapped() {
+    var message =
+        failureOf(
+            () ->
+                forAll(aCheckThenAct())
+                    .threads(2)
+                    .example(thread(step("withdraw", 1L)), thread(step("withdraw", 100L)))
+                    .tries(0)
+                    .check());
+    assertTrue(
+        message.startsWith(
+            """
+            no order of the threads' steps, one at a time, gives what they saw
+              they saw:       thread 1: withdraw(1) → true
+                              thread 2: withdraw(100) → true
+              one at a time:  withdraw(100) → true, then withdraw(1) → false
+                              withdraw(1) → true,   then withdraw(100) → false
+              thread 1's withdraw(1) → true began before thread 2's withdraw(100) and ended after it
+
+            """),
+        message);
+  }
+
+  /**
+   * A tally whose count is read and written under separate holds of its lock, each step recording
+   * the count it left; with no {@code toString}, no order's state is cached, so every order is
+   * tried.
+   */
+  static final class Tally {
+    private final ReentrantLock lock = lock("tally");
+    private int count;
+
+    void add() {
+      int read;
+      lock.lock();
+      try {
+        read = count;
+      } finally {
+        lock.unlock();
+      }
+      lock.lock();
+      try {
+        count = read + 1;
+      } finally {
+        lock.unlock();
+      }
+      record(read + 1);
+    }
+  }
+
+  @Test
+  void manyOrdersTriedShowTheFurthestAndCountTheRest() {
+    var add = step("add");
+    var message =
+        failureOf(
+            () ->
+                forAll(steps(Tally::new).step("add", Tally::add))
+                    .threads(3)
+                    .example(thread(add), thread(add), thread(add, add, add, add, add))
+                    .tries(0)
+                    .check());
+    assertTrue(
+        message.startsWith(
+            """
+            no order of the threads' steps, one at a time, gives what they saw
+              they saw:       thread 1: add() → 1
+                              thread 2: add() → 2
+                              thread 3: add() → 2, add() → 3, add() → 4, add() → 5, add() → 6
+              one at a time:  add() → 1, then add() → 2, then add() → 3, then add() → 4, then add() → 5,
+                                then add() → 6, then add() → 7
+                              add() → 1, then add() → 2, then add() → 3, then add() → 4, then add() → 5,
+                                then add() → 6
+                              add() → 1, then add() → 2, then add() → 3, then add() → 4, then add() → 5
+                              add() → 1, then add() → 2, then add() → 3, then add() → 4
+                              1 more order tried, none further
+              thread 2's add() → 2 began before thread 3's add() (step 1) and ended after it
+
+            """),
+        message);
   }
 
   /** Two books, each guarded by a lock of its own. */
@@ -381,9 +466,11 @@ class ThreadsTest {
         message.startsWith(
             """
             no order of the threads' steps, one at a time, gives what they saw
-              one at a time:      increment(), increment()
-              the state ends as:  count 2
-              the threads left:   count 1"""),
+              they saw:          thread 1: increment()
+                                 thread 2: increment()
+              one at a time:     increment(), then increment(), and the state ends as count 2
+              the threads left:  count 1
+              thread 1's increment() began before thread 2's increment() and ended after it"""),
         message);
   }
 
