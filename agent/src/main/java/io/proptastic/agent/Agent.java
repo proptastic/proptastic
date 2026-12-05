@@ -17,7 +17,7 @@ public final class Agent {
 
   public static void premain(@Nullable String argument, Instrumentation instrumentation) {
     var scope = Scope.of(argument == null ? "" : argument);
-    if (scope.packages().isEmpty()) {
+    if (scope.names().isEmpty()) {
       System.err.println(
           "proptastic agent: name the packages to rewrite, as"
               + " -javaagent:proptastic-agent.jar=com/example/; none are rewritten");
@@ -36,11 +36,19 @@ public final class Agent {
               + ", which needs 24 or later; none are rewritten");
       return;
     }
-    instrumentation.addTransformer(new Transformer(rewriter.get(), scope));
+    var seen = new Seen(scope);
+    instrumentation.addTransformer(new Transformer(rewriter.get(), scope, seen));
+    Runtime.getRuntime().addShutdownHook(new Thread(() -> sayUnmatched(seen), "proptastic-agent"));
   }
 
-  /** Hands each class in scope to the rewriter. */
-  private record Transformer(Rewriter rewriter, Scope scope) implements ClassFileTransformer {
+  /** Says each name no class that loaded matched, once, as the JVM ends. */
+  private static void sayUnmatched(Seen seen) {
+    seen.unmatched().forEach(name -> System.err.println(Seen.said(name)));
+  }
+
+  /** Hands each class in scope to the rewriter, noting which names it matched. */
+  private record Transformer(Rewriter rewriter, Scope scope, Seen seen)
+      implements ClassFileTransformer {
     @Override
     public byte @Nullable [] transform(
         @Nullable ClassLoader loader,
@@ -51,6 +59,7 @@ public final class Agent {
       if (name == null || !scope.holds(name)) {
         return null;
       }
+      seen.loaded(name);
       try {
         return rewriter.rewrite(bytes, scope, loader);
       } catch (RuntimeException | LinkageError broken) {

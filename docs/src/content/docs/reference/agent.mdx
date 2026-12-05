@@ -15,8 +15,17 @@ guide; this page is the reference.
 -javaagent:proptastic-agent.jar=com/example/,org/acme/;points
 ```
 
-After `=`, the packages whose classes are rewritten, comma-separated, as prefixes: `com/example/`
-covers every class under it. Dots are read as slashes, so `com.example.` works too. After `;`, the
+After `=`, the packages and classes to rewrite, comma-separated. A package ends in `/`, `.` or
+`.*` and covers every class under it: `com/example/`, `com.example.*`. A name whose last part
+starts with a capital, `com/example/Ledger`, is that one class and the classes nested in it. Any
+other name is a package, so `com.example` works too. Dots are read as slashes. A name no class
+that loaded matched, a misspelt class or one that never loaded, is said on stderr as the JVM ends:
+
+```text
+proptastic agent: no class that loaded matched com/example/Ledgr, so nothing was rewritten there; a package ends in /, as com/example/
+```
+
+After `;`, the
 modes, comma-separated: `points` for `.threads(n)`'s switch points, which is the default when
 there are none, and `coverage` for a search's probes. Both can run at once, `;points,coverage`.
 
