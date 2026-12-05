@@ -376,6 +376,7 @@ The floor takes each action:
 /** A worker places an order: the desk reserves it, or rejects it. */
 @Override
 public void reserve(String order) {
+  placed.add(order);
   desk.reserve(order);
 }
 
@@ -405,6 +406,15 @@ public void expire(String order) {
     clock.advance(ReservationDesk.LEASE);
   }
 }
+
+/**
+ * Whether time can pass: only while no live worker holds a lease.
+ * A live worker executes in time, as the spec assumes, and one clock
+ * moving on would expire its lease too.
+ */
+boolean noLiveLease() {
+  return placed.stream().noneMatch(order -> status(order).equals("approved"));
+}
 ```
 
 Each step, and the action it's checked as:
@@ -414,7 +424,14 @@ Each step, and the action it's checked as:
 | `reserve` | a worker places an order: `desk.reserve(o)` | `Reserve(o)` |
 | `execute` | the worker executes it: `desk.execute(o)` | `Execute(o)` |
 | `crash` | the worker dies: nothing calls the desk for `o` again | `Crash(o)` |
-| `expire` | time passes, until a dead worker's lease has run out | `Expire(o)` |
+| `expire` | time passes, until a dead worker's lease has run out, once no live worker holds one | `Expire(o)` |
+
+Time passes on one clock, so moving it on expires every lease, a live worker's too, where the
+spec's `Expire(o)` expires one. The spec assumes a live worker executes in time, so the floor lets
+time pass only once none holds a lease: `.when(TradingFloor::noLiveLease)` on `expire`. The
+constants here allow one approved order at a time, so the graph can't show the difference;
+[following the spec by TLC traces](/guides/counter-in-tla/#follow-it-past-the-graph) at larger
+ones found it.
 
 `spec(…)` takes the spec's name, the state named as the spec names it, and whether a state is
 within the constants TLC checked (here every state is). It reads the graph from
@@ -455,7 +472,8 @@ static ReserveSteps<TradingFloor> theDesk(Desks desks) {
       .reserve(orders)
       .execute(orders)
       .crash(orders)
-      .expire(orders);
+      .expire(orders)
+      .when(TradingFloor::noLiveLease);
 }
 ```
 
@@ -482,7 +500,8 @@ fails, as every outcome of a model must. `Expire` takes three steps on one order
 reserve, crash and expiry, so a hundred runs now and then have none of it; the seed draws the same
 runs every build, so the test can't fail one build in a thousand on that. A state
 outside the constants is counted as having *left the model*, not failed, and the pass says what
-share did.
+share did; a spec too big for a graph is followed by
+[TLC traces](/guides/counter-in-tla/#follow-it-past-the-graph) instead, which check every step.
 
 ### A planted race
 

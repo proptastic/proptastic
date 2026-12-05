@@ -5,7 +5,7 @@ description: Write the one line your code should do, and watch proptastic find t
 
 Some code is hard to check with examples because it's fast, not simple: it caches, batches or
 skips work, and the answer is only wrong after the right run of calls. A *model* is the same
-behaviour written to be obviously right, often in one line. Proptastic runs random sequences of
+behaviour written to be obviously right, often in one line. proptastic runs random sequences of
 calls on the code and the model side by side, stops at the first step where they disagree, and
 shrinks the run to the shortest one that still shows it.
 
@@ -145,9 +145,10 @@ theCounterFollowsItsModel failed after 4 tries (seed 0x5eed)
 
 - **The invariant that broke** comes first, and the step after which it broke.
 - **The shrunk steps** are the shortest run that still breaks it: four increments. After the
-  fourth, `get()` says 0 and the model says 4. Proptastic found a longer random run first and
+  fourth, `get()` says 0 and the model says 4. proptastic found a longer random run first and
   took steps out until none could go.
-- **The pin** replays exactly those steps every time.
+- **The pin** replays exactly those steps every time. Its note says a step builder would make it
+  typed, `increment()` in place of `step("increment")`; steps by name are enough here.
 
 The example test counted to three, one short of the first batch, so it couldn't see this.
 

@@ -3,6 +3,7 @@ package spec;
 import static io.proptastic.Proptastic.elements;
 import static io.proptastic.Proptastic.forAll;
 import static io.proptastic.Proptastic.spec;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import io.proptastic.Spec;
 import java.util.LinkedHashMap;
@@ -46,7 +47,8 @@ class DeskFollowsTheSpecTest {
         .reserve(orders)
         .execute(orders)
         .crash(orders)
-        .expire(orders);
+        .expire(orders)
+        .when(TradingFloor::noLiveLease);
   }
 
   // end snippet
@@ -67,5 +69,25 @@ class DeskFollowsTheSpecTest {
     var steps = theDesk(clock -> new RaceDesk(80, 15, 100, clock));
     forAll(steps).follows(reserveSpec());
   }
+
   // end snippet
+
+  /**
+   * With room for two approved orders, which the docs' constants never give, time passing for a
+   * dead worker's lease would expire a live one's too, a step the spec's Expire(o) doesn't allow;
+   * found by following the spec by TLC traces at larger constants. So time passes only once no live
+   * worker holds a lease.
+   */
+  @Test
+  void timePassesOnlyOnceNoLiveWorkerHoldsALease() {
+    var floor = new TradingFloor(clock -> new ReservationDesk(0, 15, 1_000, clock));
+    floor.reserve("A");
+    floor.reserve("B");
+    floor.crash("A");
+    assertThat(floor.noLiveLease()).isFalse();
+    floor.execute("B");
+    assertThat(floor.noLiveLease()).isTrue();
+    floor.expire("A");
+    assertThat(statuses(floor)).containsEntry("A", "expired").containsEntry("B", "done");
+  }
 }
