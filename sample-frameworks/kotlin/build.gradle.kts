@@ -14,7 +14,7 @@ repositories {
 
 // snippet: gradle-kotlin-dependencies
 dependencies {
-    testImplementation("io.proptastic:proptastic:0.1.0")
+    testImplementation("io.proptastic:proptastic:0.9.0")
     testImplementation(platform("org.junit:junit-bom:5.12.2"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

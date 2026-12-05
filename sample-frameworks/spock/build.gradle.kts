@@ -14,7 +14,7 @@ repositories {
 
 // snippet: gradle-spock-dependencies
 dependencies {
-    testImplementation("io.proptastic:proptastic:0.1.0")
+    testImplementation("io.proptastic:proptastic:0.9.0")
     testImplementation("org.spockframework:spock-core:2.3-groovy-4.0")
     testImplementation("org.apache.groovy:groovy:4.0.28")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.12.2")

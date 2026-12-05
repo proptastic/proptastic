@@ -28,7 +28,7 @@ plugins {
 }
 
 group = "io.proptastic"
-version = "0.1.0"
+version = "0.9.0"
 description =
     "Property-based testing for Java: say what must hold for every input, inside a plain @Test, " +
     "and proptastic finds the input where it doesn't, shrunk to the smallest."
