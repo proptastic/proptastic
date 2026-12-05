@@ -26,7 +26,10 @@ class ShrinkerTest {
     while (true) {
       var source = Choices.random(random.split());
       if (fails.test(new Source(source).draw(domain))) {
-        start = source.drawn();
+        // as the runner starts: replayed, keeping each draw's span
+        var spanned = Choices.spanned(source.drawn());
+        new Source(spanned).draw(domain);
+        start = spanned.drawn();
         break;
       }
     }
@@ -34,7 +37,7 @@ class ShrinkerTest {
         Shrinker.shrink(
             start,
             candidate -> {
-              var source = Choices.replay(candidate);
+              var source = Choices.spanned(candidate);
               try {
                 var value = new Source(source).draw(domain);
                 return fails.test(value) ? Optional.of(source.drawn()) : Optional.empty();
@@ -148,6 +151,36 @@ class ShrinkerTest {
               withdrawals,
               seed,
               amounts -> amounts.stream().mapToLong(Integer::longValue).sum() > 100);
+      assertEquals(2, shrunk.size(), "seed " + seed + ": " + shrunk);
+    }
+  }
+
+  /** An operation of a sealed type: its pick sits between an element's flag and its amount. */
+  sealed interface Operation permits Deposit, Note {}
+
+  record Deposit(boolean urgent, int amount) implements Operation {}
+
+  record Note() implements Operation {}
+
+  /**
+   * Deposits of 1 to 100 that pass 150 shrink to two, from every seed: the element that holds an
+   * amount is its flag, the sealed type's pick and a field before the amount, which the spans say,
+   * so an amount gathered into another deletes its whole element (decision 108).
+   */
+  @Test
+  void anAmountGatheredDeletesTheWholeElementThatHoldsIt() {
+    var operations =
+        lists(any(Operation.class).with(Deposit::amount, integers().atLeast(1).atMost(100)));
+    for (long seed = 1; seed <= 20; seed++) {
+      var shrunk =
+          shrunk(
+              operations,
+              seed,
+              done ->
+                  done.stream()
+                          .mapToLong(each -> each instanceof Deposit deposit ? deposit.amount() : 0)
+                          .sum()
+                      > 150);
       assertEquals(2, shrunk.size(), "seed " + seed + ": " + shrunk);
     }
   }

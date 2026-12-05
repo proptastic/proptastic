@@ -2,6 +2,7 @@ package io.proptastic;
 
 import io.proptastic.core.Choices;
 import io.proptastic.core.Plain;
+import io.proptastic.core.Spans;
 import io.proptastic.core.TypedChoices;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -52,7 +53,8 @@ final class Exhaustive {
       if (drawn.values().length > LONGEST) {
         return Optional.empty();
       }
-      found.add(drawn);
+      // Up to 100,000 kept: without their spans, which a replay works out again (decision 108)
+      found.add(drawn.withSpans(Spans.none()));
       var next = next(drawn);
       if (next.isEmpty()) {
         return Optional.of(List.copyOf(found));

@@ -21,6 +21,16 @@ import org.jspecify.annotations.Nullable;
  * themselves are never what is kept, as many byte strings map to one choice.
  */
 public abstract class Choices {
+  /** Choices that keep no spans. */
+  protected Choices() {
+    this(false);
+  }
+
+  /** Choices that keep each draw's span if {@code spanning} says. */
+  protected Choices(boolean spanning) {
+    this.spanning = spanning;
+  }
+
   private long[] drawn = new long[16];
   private long[] bounds = new long[16];
   private TypedChoices.@Nullable Encoding[] encodings = new TypedChoices.Encoding[16];
@@ -30,13 +40,42 @@ public abstract class Choices {
   private boolean encoded;
 
   /** The spans an edge was drawn in that its domain's plain path draws too, in order, apart. */
-  private final List<Span> plainly = new ArrayList<>();
+  private final List<Form> plainly = new ArrayList<>();
 
   /** The spans a plain path drew one of its domain's edges in, in order, apart. */
-  private final List<Span> asEdges = new ArrayList<>();
+  private final List<Form> asEdges = new ArrayList<>();
+
+  /** Each span's label, in the order they opened; none until a span opens. */
+  private Spans.Label[] spanLabels = NO_LABELS;
+
+  /**
+   * Each span's first choice, the place past its last (-1 while open) and its parent, by threes.
+   */
+  private int[] spanPlaces = NO_PLACES;
+
+  private int spans;
+
+  /**
+   * Whether {@link #spans} handed the arrays out, so the next span closed copies them first: a
+   * try's spans are read once it has drawn, so they are seldom copied at all. A span opened writes
+   * only past the spans handed out, which never read there.
+   */
+  private boolean spansShared;
+
+  /**
+   * Whether these choices keep each draw's span: only a replay a shrinker asks for does, so a
+   * random try draws as fast as it did without them (decision 108).
+   */
+  private final boolean spanning;
+
+  private static final Spans.Label[] NO_LABELS = {};
+  private static final int[] NO_PLACES = {};
+
+  /** The innermost span open now; -1 for none. */
+  private int innermost = -1;
 
   /** The choices from {@code from} to {@code to} drew what {@code other} draws another way. */
-  private record Span(int from, int to, TypedChoices other) {}
+  private record Form(int from, int to, TypedChoices other) {}
 
   /** The input can't be drawn from what's left: a byte buffer ran out. The try is discarded. */
   public static final class Overrun extends RuntimeException {
@@ -167,6 +206,63 @@ public abstract class Choices {
     return size;
   }
 
+  /**
+   * Opens a span labelled {@code label} at the next choice, inside the span open now: what {@link
+   * #close} ends (decision 108). Choices that keep no spans give -1, which closes as nothing.
+   */
+  public final int open(Spans.Label label) {
+    return open(label, size);
+  }
+
+  /**
+   * Opens a span labelled {@code label} at {@code from}, a choice already drawn while no span
+   * opened, such as the flag that said an element follows.
+   */
+  public final int open(Spans.Label label, int from) {
+    if (!spanning) {
+      return -1;
+    }
+    if (spans == spanLabels.length) {
+      int more = Math.max(16, spans * 2);
+      spanLabels = Arrays.copyOf(spanLabels, more);
+      spanPlaces = Arrays.copyOf(spanPlaces, more * 3);
+    }
+    spanLabels[spans] = label;
+    spanPlaces[spans * 3] = from;
+    spanPlaces[spans * 3 + 1] = -1;
+    spanPlaces[spans * 3 + 2] = innermost;
+    innermost = spans;
+    return spans++;
+  }
+
+  /**
+   * Ends {@code span}, which {@link #open} gave, after the last choice drawn, and any span inside
+   * it a draw cut short left open.
+   */
+  public final void close(int span) {
+    if (span < 0) {
+      return;
+    }
+    if (spansShared) {
+      spanPlaces = spanPlaces.clone();
+      spansShared = false;
+    }
+    for (int open = innermost; open > span; open = spanPlaces[open * 3 + 2]) {
+      spanPlaces[open * 3 + 1] = size;
+    }
+    spanPlaces[span * 3 + 1] = size;
+    innermost = spanPlaces[span * 3 + 2];
+  }
+
+  /** The spans drawn so far; one still open ends after the last choice. */
+  public final Spans spans() {
+    if (spans == 0) {
+      return Spans.none();
+    }
+    spansShared = true;
+    return Spans.of(spanLabels, spanPlaces, spans, size);
+  }
+
   /** The choices drawn from {@code from} on, each with its bound. */
   public final TypedChoices drawnSince(int from) {
     return TypedChoices.of(
@@ -181,7 +277,7 @@ public abstract class Choices {
    */
   public final void plainly(int from, TypedChoices plain) {
     plainly.removeIf(inner -> inner.from() >= from);
-    plainly.add(new Span(from, size, plain));
+    plainly.add(new Form(from, size, plain));
   }
 
   /**
@@ -191,7 +287,7 @@ public abstract class Choices {
    */
   public final void asEdge(int from, TypedChoices edge) {
     asEdges.removeIf(inner -> inner.from() >= from);
-    asEdges.add(new Span(from, size, edge));
+    asEdges.add(new Form(from, size, edge));
   }
 
   /**
@@ -199,7 +295,8 @@ public abstract class Choices {
    * that draw the same values with no edge, and with each edge a plain path drew as that edge.
    */
   public final TypedChoices drawn() {
-    var typed = TypedChoices.of(Arrays.copyOf(drawn, size), Arrays.copyOf(bounds, size));
+    var typed =
+        TypedChoices.of(Arrays.copyOf(drawn, size), Arrays.copyOf(bounds, size)).withSpans(spans());
     var all = encoded ? typed.withEncodings(Arrays.copyOf(encodings, size)) : typed;
     if (plainly.isEmpty() && asEdges.isEmpty()) {
       return all;
@@ -208,7 +305,7 @@ public abstract class Choices {
   }
 
   /** The choices drawn, each of {@code spans} drawn its other way; null if there are none. */
-  private @Nullable TypedChoices replaced(List<Span> spans) {
+  private @Nullable TypedChoices replaced(List<Form> spans) {
     if (spans.isEmpty()) {
       return null;
     }
@@ -331,7 +428,20 @@ public abstract class Choices {
    * domains may hold a value past its new bound.
    */
   public static Choices replay(TypedChoices prefix) {
-    return new Choices() {
+    return replay(prefix, false);
+  }
+
+  /**
+   * Choices replayed from {@code prefix}, as {@link #replay} replays them, that keep each draw's
+   * span: what a shrinker's candidates are drawn from, so it can work on whole elements, records
+   * and steps (decision 108).
+   */
+  public static Choices spanned(TypedChoices prefix) {
+    return replay(prefix, true);
+  }
+
+  private static Choices replay(TypedChoices prefix, boolean spanning) {
+    return new Choices(spanning) {
       private int at;
 
       @Override

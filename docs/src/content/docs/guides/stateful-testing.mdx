@@ -366,20 +366,18 @@ the record.
 
 {/* output: stateful.OperationsTest#everyOperationKeepsTheBooks */}
 ```text
-invariant "no balance goes below zero" broke after step 4: new Operation.Withdrawal("alice", 100)
+invariant "no balance goes below zero" broke after step 3: new Operation.Withdrawal("alice", 1)
 
 everyOperationKeepsTheBooks failed after 12 tries (seed 0x5eed)
   shrunk steps:
-    1. new Operation.Deposit("alice", 60)
+    1. new Operation.Deposit("alice", 1)
     2. new Operation.Transfer("alice", "bob", 1)
-    3. new Operation.Deposit("alice", 40)
-    4. new Operation.Withdrawal("alice", 100)    ← alice = -1, bob = 1
+    3. new Operation.Withdrawal("alice", 1)    ← alice = -1, bob = 1
   pin it:
     .example(
-        new Operation.Deposit("alice", 60L),
+        new Operation.Deposit("alice", 1L),
         new Operation.Transfer("alice", "bob", 1L),
-        new Operation.Deposit("alice", 40L),
-        new Operation.Withdrawal("alice", 100L))
+        new Operation.Withdrawal("alice", 1L))
   rerun:
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'OperationsTest.everyOperationKeepsTheBooks'
 ```
