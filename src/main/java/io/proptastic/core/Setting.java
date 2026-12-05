@@ -139,9 +139,10 @@ public enum Setting {
       Group.FILES,
       "the path to TLC's `tla2tools.jar`",
       "none",
-      "TLC, the TLA+ model checker, which a failure to follow a spec runs on the state the code"
-          + " reached, so it says which of the spec's invariants hold there. Without it, the"
-          + " failure says they weren't checked."),
+      "TLC, the TLA+ model checker. A spec with no graph beside it is followed by TLC traces:"
+          + " TLC judges every step the runs took, and without it the pass says the steps weren't"
+          + " checked. A failure to follow a spec runs it on the state the code reached, so it says"
+          + " which of the spec's invariants hold there; without it, that they weren't checked."),
   STATISTICS(
       "PROPTASTIC_STATISTICS",
       Group.OUTPUT,

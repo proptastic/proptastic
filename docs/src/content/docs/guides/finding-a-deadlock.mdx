@@ -411,7 +411,8 @@ void theInheritedDeskNeverDeadlocks() {
 }
 ```
 
-Each try draws a few moves for each thread and runs them on every schedule with up to two
+Each try draws a few moves for each thread, and some to take first, before the threads start, and
+runs them on every schedule with up to two
 preemptions: every way of stopping one thread and running the other, at up to two of the points it
 can. On the inherited desk it fails, the same way every run:
 

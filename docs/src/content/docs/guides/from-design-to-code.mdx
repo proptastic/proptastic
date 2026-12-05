@@ -702,6 +702,7 @@ The floor takes each action, on the desk or on the world around it:
 /** A worker places an order: the desk reserves it, or rejects it. */
 @Override
 public void reserve(String order) {
+  placed.add(order);
   desk.reserve(order);
 }
 
@@ -731,6 +732,15 @@ public void expire(String order) {
     clock.advance(ReservationDesk.LEASE);
   }
 }
+
+/**
+ * Whether time can pass: only while no live worker holds a lease.
+ * A live worker executes in time, as the spec assumes, and one clock
+ * moving on would expire its lease too.
+ */
+boolean noLiveLease() {
+  return placed.stream().noneMatch(order -> status(order).equals("approved"));
+}
 ```
 
 Each step the test draws is something the world does:
@@ -740,7 +750,14 @@ Each step the test draws is something the world does:
 | `reserve` | a worker places an order: `desk.reserve(o)` | `Reserve(o)` |
 | `execute` | the worker executes it: `desk.execute(o)` | `Execute(o)` |
 | `crash` | the worker dies: nothing calls the desk for `o` again | `Crash(o)` |
-| `expire` | time passes, until a dead worker's lease has run out | `Expire(o)` |
+| `expire` | time passes, until a dead worker's lease has run out, once no live worker holds one | `Expire(o)` |
+
+Time passes on one clock, so moving it on expires every lease, a live worker's too, where the
+spec's `Expire(o)` expires one. The spec assumes a live worker executes in time, so the floor lets
+time pass only once none holds a lease: `.when(TradingFloor::noLiveLease)` on `expire`. The
+constants here allow one approved order at a time, so the graph can't show the difference;
+[following the spec by TLC traces](/guides/counter-in-tla/#follow-it-past-the-graph) at larger
+ones found it.
 
 The desk can't tell an order whose worker died from one still being worked on: both are approved,
 both hold 15. The floor can, so it calls the first `crashed`, as the spec does. The test reads the
@@ -781,7 +798,8 @@ static ReserveSteps<TradingFloor> theDesk(Desks desks) {
       .reserve(orders)
       .execute(orders)
       .crash(orders)
-      .expire(orders);
+      .expire(orders)
+      .when(TradingFloor::noLiveLease);
 }
 ```
 

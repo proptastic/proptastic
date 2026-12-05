@@ -124,7 +124,8 @@ static Steps<Accounts> theBank() {
 
 - **`steps(Accounts::new)`** gives the state each try starts from.
 - **`.step(name, domains…, body)`** is one step: its name, a [domain](/guides/domains/) for each of its
-  arguments, and what it does with them. Up to six domains, as `forAll` takes.
+  arguments, and what it does with them. Up to six, as `forAll` takes. An argument can also come
+  from [handles](#values-a-step-makes) or [the state](#arguments-from-the-state), below.
 - **`.when(…)`** is the precondition of the step before it. A transfer is only taken when the bank holds
   money. A step whose precondition doesn't hold is skipped, and the run goes on.
 - **`.invariant(name, …)`** holds at the start and after every step, whatever ran. It's named, so a

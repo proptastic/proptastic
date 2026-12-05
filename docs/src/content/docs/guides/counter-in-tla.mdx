@@ -179,14 +179,16 @@ followed spec Counter sha256:989bea44 on 100 runs (TLC: 10 states, 15 of 19 edge
 - **TLC: states and edges** is the size of the graph, and how much of it the runs reached.
 - **actions** counts the steps of each kind. Every action must come up, or the pass fails.
 - **left the model** is the share of steps taken past what TLC checked, here increments past
-  `Max`. The rest of such a run is counted, not checked.
+  `Max`. The rest of such a run is counted, not checked, unless the spec is followed by TLC
+  traces, [below](#follow-it-past-the-graph).
 
 ## Choose the bound
 
 `Max` bounds the graph TLC explores, and every increment past it leaves the model. Runs average
 eight steps, so with `Max = 8` most stay inside; with `Max = 3` most would leave, and the pass
 warns when more than half of the changing steps do. Either raise the constant (the graph grows by
-one state for each) or keep the step inside it with a precondition:
+one state for each, and past 10,000 states the tests follow the spec by
+[TLC traces](#follow-it-past-the-graph) instead) or keep the step inside it with a precondition:
 `.step("increment", BatchedCounter::increment).when(counter -> counter.get() < 8)`.
 
 <Aside>
