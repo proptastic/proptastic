@@ -230,4 +230,76 @@ class MavenPluginTest {
       }
     }
   }
+
+  @Test
+  void theModelGoalsWriteAndCheckASpecsGraphAndTheTestsFollowItWithTlc() throws IOException {
+    var project = project("models", "");
+    var tla = Files.createDirectories(project.resolve("models/tla"));
+    Files.writeString(
+        tla.resolve("Counter.tla"),
+        """
+        ---- MODULE Counter ----
+        EXTENDS Naturals
+        CONSTANT Max
+        VARIABLE i
+        Init == i = 0
+        Increment == i < Max /\\ i' = i + 1
+        Reset == i > 0 /\\ i' = 0
+        Next == Increment \\/ Reset
+        ====
+        """);
+    Files.writeString(tla.resolve("Counter.cfg"), "CONSTANT Max = 3\nINIT Init\nNEXT Next\n");
+    Files.writeString(
+        project.resolve("src/test/java/com/example/CounterSpecTest.java"),
+        """
+        package com.example;
+
+        import static io.proptastic.Proptastic.*;
+        import static org.junit.jupiter.api.Assertions.assertTrue;
+
+        import java.util.Map;
+        import org.junit.jupiter.api.Test;
+
+        class CounterSpecTest {
+          static final class Counter {
+            long count;
+          }
+
+          @Test
+          void theCounterFollowsItsSpec() {
+            var steps =
+                steps(Counter::new)
+                    .step("increment", counter -> { counter.count++; })
+                    .step("reset", counter -> { counter.count = 0; });
+            forAll(steps)
+                .follows(spec("Counter", counter -> Map.of("i", counter.count),
+                    counter -> counter.count <= 3));
+          }
+
+          @Test
+          void theTestsHaveTlc() {
+            assertTrue(System.getenv("PROPTASTIC_TLC").endsWith("tla2tools-1.7.4.jar"));
+          }
+        }
+        """);
+    var unwritten = mvn(project, "proptastic:tlc-check");
+    assertThat(unwritten.exit()).as(unwritten.output()).isNotZero();
+    assertThat(unwritten.output())
+        .contains(
+            "proptastic: models/tla/Counter.dot isn't the graph TLC dumps from the spec:"
+                + " ./mvnw proptastic:tlc writes it again, to commit");
+    var written = mvn(project, "proptastic:tlc");
+    assertThat(written.exit()).as(written.output()).isZero();
+    assertThat(written.output()).contains("proptastic: wrote models/tla/Counter.dot");
+    var verified =
+        mvn(project, "verify", "-Dtest=CounterSpecTest", "-Dsurefire.failIfNoSpecifiedTests=false");
+    assertThat(verified.exit()).as(verified.output()).isZero();
+    assertThat(verified.output())
+        .contains("proptastic-tlc-fetch")
+        .contains("proptastic-tlc-check")
+        .contains("Tests run: 2, Failures: 0");
+    Files.writeString(tla.resolve("Counter.cfg"), "CONSTANT Max = 4\nINIT Init\nNEXT Next\n");
+    var drifted = mvn(project, "proptastic:tlc-check");
+    assertThat(drifted.output()).contains("models/tla/Counter.dot isn't the graph TLC dumps");
+  }
 }

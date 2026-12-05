@@ -47,6 +47,7 @@ public class Setup extends AbstractMavenLifecycleParticipant {
       }
       var settings = Settings.of(plugin, session.getUserProperties());
       var variables = new LinkedHashMap<String, String>(settings);
+      variables.putAll(Models.configure(project, plugin, settings));
       Tests tests = null;
       if (goal.isPresent() && !project.getPackaging().equals("pom")) {
         var command = prepared(goal.get(), new Build(session, project, settings, repositories));

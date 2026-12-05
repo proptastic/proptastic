@@ -112,7 +112,8 @@ path is looked for there, in every edition (decision 36).
   `models/lean` is built. The Gradle plugin is such a build (decision 103): `proptasticTlc` writes
   each spec's `<Name>.dot` beside it, `proptasticTlcCheck` (run by `check`) fails until the one there
   is the graph TLC dumps, `proptasticLakeBuild` runs `lake build` before the tests, and the tests get
-  `PROPTASTIC_TLC` set to the TLC the plugin fetched, pinned by checksum.
+  `PROPTASTIC_TLC` set to the TLC the plugin fetched, pinned by checksum. The Maven plugin's goals
+  are `proptastic:tlc`, `proptastic:tlc-check` (at `verify`) and `proptastic:lake-build`.
 
 ## A model's JSON (decision 33)
 

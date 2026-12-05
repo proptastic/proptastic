@@ -28,10 +28,15 @@ final class Goals {
   private static final String PREFIX = "proptastic:";
   private static final String COORDINATES = "io.proptastic:proptastic-maven-plugin:";
 
-  /** Where proptastic's goal is among {@code goals}; -1 when it isn't. */
+  /** The goals that build models, which run as any plugin's goal does, not as a command. */
+  private static final List<String> MODELS = List.of("tlc", "tlc-check", "tlc-fetch", "lake-build");
+
+  /** Where proptastic's command goal is among {@code goals}; -1 when it isn't. */
   static int at(List<String> goals) {
     for (int index = 0; index < goals.size(); index++) {
-      if (goals.get(index).startsWith(PREFIX) || goals.get(index).startsWith(COORDINATES)) {
+      var goal = goals.get(index);
+      boolean ours = goal.startsWith(PREFIX) || goal.startsWith(COORDINATES);
+      if (ours && !MODELS.contains(goal.substring(goal.lastIndexOf(':') + 1))) {
         return index;
       }
     }
