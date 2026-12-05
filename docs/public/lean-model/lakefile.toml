@@ -1,0 +1,19 @@
+# A Lean model a property follows, `lean("Counter")`: put these files in models/lean, then run
+# `lake build`, which checks the proofs and builds `counter`. Core Lean only, no Mathlib.
+# Rename Counter to your model's name, here and in the files, and change what it says.
+name = "counter"
+version = "0.1.0"
+defaultTargets = ["Counter", "counter"]
+
+# The model protocol: Proptastic.serve, which speaks it for the program below.
+[[lean_lib]]
+name = "Proptastic"
+
+# The model, and what is proved about it.
+[[lean_lib]]
+name = "Counter"
+
+# The model as the program `lean("Counter")` runs.
+[[lean_exe]]
+name = "counter"
+root = "CounterMain"
