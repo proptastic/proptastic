@@ -1,16 +1,13 @@
 package howsure;
 
-import static io.proptastic.Proptastic.command;
+import static io.proptastic.Model.answer;
+import static io.proptastic.Model.outcome;
+import static io.proptastic.Proptastic.java;
 
 import io.proptastic.Model;
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
-import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * The model of the leap-year rule, run as a process of its own, as "Follow a model" runs its desk's.
@@ -61,10 +58,7 @@ final class LeapYearModel {
   }
 
   private static Model run(String outcomes) {
-    var java = Path.of(System.getProperty("java.home"), "bin", "java");
-    var classPath = System.getProperty("java.class.path");
-    var main = LeapYearModel.class.getName();
-    return command(java.toString(), "-cp", classPath, main, outcomes);
+    return java(LeapYearModel.class, outcomes);
   }
 
   /** A case's name as an outcome: {@code every-400th}. */
@@ -72,25 +66,20 @@ final class LeapYearModel {
     return found.name().toLowerCase(Locale.ROOT).replace('_', '-');
   }
 
-  /** First the model's name and outcomes, then one answer for each year in, {@code [2000]}. */
-  public static void main(String[] arguments) throws IOException {
+  /** The model's outcomes, then an answer for each year in, {@code [2000]}. */
+  public static void main(String[] arguments) {
     boolean byCase = arguments.length > 0 && arguments[0].equals("cases");
     var outcomes =
         byCase
-            ? List.of(Case.values()).stream()
-                .map(found -> outcome(label(found), found.about))
-                .collect(Collectors.joining(","))
-            : outcome("leap", "a leap year") + "," + outcome("common", "not a leap year");
-    System.out.println("{\"model\":\"Calendar.isLeap\",\"outcomes\":[" + outcomes + "]}");
-    var in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
-    for (var line = in.readLine(); line != null; line = in.readLine()) {
-      var found = decide(Integer.parseInt(line.replaceAll("[\\[\\]\\s]", "")));
-      var said = byCase ? label(found) : found.leap ? "leap" : "common";
-      System.out.println("{\"outcome\":\"%s\",\"answer\":%s}".formatted(said, found.leap));
-    }
-  }
-
-  private static String outcome(String name, String about) {
-    return "{\"name\":\"%s\",\"about\":\"%s\"}".formatted(name, about);
+            ? Stream.of(Case.values()).map(found -> outcome(label(found), found.about)).toList()
+            : List.of(outcome("leap", "a leap year"), outcome("common", "not a leap year"));
+    Model.serve(
+        "Calendar.isLeap",
+        outcomes,
+        values -> {
+          var found = decide(Math.toIntExact((Long) values.get(0)));
+          var said = byCase ? label(found) : found.leap ? "leap" : "common";
+          return answer(said, found.leap);
+        });
   }
 }

@@ -716,6 +716,57 @@
           "summary": "A model the code follows, from `lean(…)` or `command(…)`: a process that says, for  each try's values, what the code should answer, and which of the model's outcomes that is.",
           "doc": "A model the code follows, from `lean(…)` or `command(…)`: a process that says, for\n each try's values, what the code should answer, and which of the model's outcomes that is. It\n speaks one JSON line per line: first `{\"model\": \"Trading.reserve\", \"outcomes\": [{\"name\": \"approved\", \"about\": \"…\"}, …], \"proved\": [\"reserve_keeps_within\"], \"version\": \"0.1.0\"}`, then,\n for each line of values in, `{\"outcome\": \"approved\", \"answer\": …}` out. `version` is\n optional: without it, a Lean model's is its Lake package's, or a hash of its sources.",
           "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "outcome",
+              "anchor": "outcome",
+              "signature": "static Model.Outcome outcome(String name, String about)",
+              "doc": "One of a model's outcomes, and what it means.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "answer",
+              "anchor": "answer",
+              "signature": "static Model.Answer answer(String outcome, @Nullable Object value)",
+              "doc": "A model's answer to one try: its outcome, and what the code should answer.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "serve",
+              "anchor": "serve",
+              "signature": "static void serve(String name, List<Model.Outcome> outcomes, Function<List<@Nullable Object>, Model.Answer> answer)",
+              "doc": "Serves a model written in Java, from its `main`: says its name and outcomes, then answers\n each try's values, read from standard input as JSON (whole numbers as `Long`, past 64\n bits `BigInteger`; records and maps as `Map`s; lists, sets and arrays as `List`s), until the property is done. A test follows it with `java(TheModel.class)`:\n\n\n```java\npublic static void main(String[] arguments) {\n  Model.serve(\"LeapYear\", List.of(outcome(\"leap\", \"…\"), outcome(\"common\", \"…\")), values -> {\n    long year = (Long) values.get(0);\n    boolean leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);\n    return answer(leap ? \"leap\" : \"common\", leap);\n  });\n}\n```\n\n\n An answer that throws is said as the model's error, which fails the property.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "Model.Answer",
+          "slug": "model-answer",
+          "kind": "record",
+          "signature": "record Answer(String outcome, @Nullable Object value)",
+          "summary": "A model's answer to one try: which of its outcomes it is, and what the code should answer,  written as the code's answer is (decision 33): `answer(\"leap\", true)`.",
+          "doc": "A model's answer to one try: which of its outcomes it is, and what the code should answer,\n written as the code's answer is (decision 33): `answer(\"leap\", true)`.",
+          "params": [],
+          "members": []
+        },
+        {
+          "name": "Model.Outcome",
+          "slug": "model-outcome",
+          "kind": "record",
+          "signature": "record Outcome(String name, String about)",
+          "summary": "One of a model's outcomes, and what it means: `outcome(\"leap\", \"divisible by 4, not by 100 unless by 400\")`.",
+          "doc": "One of a model's outcomes, and what it means: `outcome(\"leap\", \"divisible by 4, not by 100 unless by 400\")`. A model names every outcome it can give, and a pass needs each to come\n up.",
+          "params": [],
           "members": []
         },
         {
@@ -1412,6 +1463,16 @@
               "anchor": "command",
               "signature": "static Model command(String... command)",
               "doc": "A model in any language: an executable that speaks the model protocol, with its arguments.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "java",
+              "anchor": "java",
+              "signature": "static Model java(Class<?> main, String... arguments)",
+              "doc": "A model written in Java: `main`'s class run as its own process with the tests' Java and\n class path, its `main` calling [`Model#serve`](../model/#serve): `java(LeapYearModel.class)`.",
               "params": [],
               "returns": "",
               "throws": []

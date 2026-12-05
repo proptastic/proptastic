@@ -104,7 +104,7 @@ PROPTASTIC_TRIES=10 ./gradlew test \
 
 {/* passes: howsure.LeapYearTest#tenTries */}
 ```text
-followed model Calendar.isLeap on 10 tries (command) · outcomes leap 5 · common 5
+followed model Calendar.isLeap on 10 tries (Java) · outcomes leap 5 · common 5
   how sure: 0 of 10 tries failed, so under 26% of inputs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
@@ -129,7 +129,7 @@ PROPTASTIC_TRIES=100 ./gradlew test \
 
 {/* passes: howsure.LeapYearTest#aHundredTries */}
 ```text
-followed model Calendar.isLeap on 100 tries (command) · outcomes leap 28 · common 72
+followed model Calendar.isLeap on 100 tries (Java) · outcomes leap 28 · common 72
   how sure: 0 of 100 tries failed, so under 3% of inputs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
@@ -153,7 +153,7 @@ PROPTASTIC_TRIES=1000 ./gradlew test \
 
 {/* passes: howsure.LeapYearTest#aThousandTries */}
 ```text
-followed model Calendar.isLeap on 1,000 tries (command) · outcomes leap 219 · common 781
+followed model Calendar.isLeap on 1,000 tries (Java) · outcomes leap 219 · common 781
   how sure: 0 of 1,000 tries failed, so under 0.3% of inputs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
@@ -185,7 +185,7 @@ corpus entry was chosen, not drawn, so it says nothing of how rare a failure is.
 
 {/* passes: howsure.LeapYearTest#aThousandTriesExplained */}
 ```text
-followed model Calendar.isLeap on 1,000 tries (command) · outcomes leap 219 · common 781
+followed model Calendar.isLeap on 1,000 tries (Java) · outcomes leap 219 · common 781
   how sure: 0 of 1,000 tries failed, so under 0.3% of inputs drawn this way fail it (95% confidence)
     the tries: 1,000, drawn at random, and none failed. Examples and corpus
       entries were chosen, not drawn, so they aren't counted.
@@ -222,7 +222,7 @@ PROPTASTIC_TRIES=10000 ./gradlew test \
 
 {/* output: howsure.LeapYearTest#tenThousandTries */}
 ```text
-does not follow model Calendar.isLeap (command)
+does not follow model Calendar.isLeap (Java)
 model Calendar.isLeap said true, code said false (outcome leap)
 
 calendarFollowsTheModel failed after 3,298 tries (seed 0x5eed)
@@ -258,7 +258,7 @@ void thisCentury() {
 {/* passes: howsure.LeapYearTest#thisCentury */}
 ```text
 thisCentury passed 1,000 tries · this draws 99 values: .exhaustively() checks them all
-followed model Calendar.isLeap on 1,000 tries (command) · outcomes leap 228 · common 772
+followed model Calendar.isLeap on 1,000 tries (Java) · outcomes leap 228 · common 772
   how sure: 0 of 1,000 tries failed, so under 0.3% of inputs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
@@ -319,7 +319,7 @@ void everyCase() {
 
 {/* output: howsure.LeapYearTest#everyCase */}
 ```text
-does not follow model Calendar.isLeap (command)
+does not follow model Calendar.isLeap (Java)
 model Calendar.isLeap said true, code said false (outcome every-400th)
 
 everyCase failed after 4 tries (seed 0x5eed)
@@ -340,7 +340,7 @@ static boolean isLeap(int year) {
 
 {/* passes: howsure.LeapYearTest#everyCaseFixed */}
 ```text
-followed model Calendar.isLeap on 1,000 tries (command) · outcomes common 624 · leap 200 · century 122 · every-400th 54
+followed model Calendar.isLeap on 1,000 tries (Java) · outcomes common 624 · leap 200 · century 122 · every-400th 54
   how sure: 0 of 1,000 tries failed, so under 0.3% of inputs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
@@ -367,7 +367,7 @@ void everyYear() {
 
 {/* passes: howsure.LeapYearTest#everyYear */}
 ```text
-followed model Calendar.isLeap on 3,000 tries (command) · outcomes leap 727 · common 2,273
+followed model Calendar.isLeap on 3,000 tries (Java) · outcomes leap 727 · common 2,273
 ```
 
 There's no `how sure:` line. Nothing was drawn, so nothing was left to chance and there's no bound

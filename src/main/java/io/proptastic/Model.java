@@ -7,6 +7,7 @@ import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
+import java.io.PrintStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
@@ -16,6 +17,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
@@ -70,11 +72,65 @@ public final class Model {
     return new Model("command", Arrays.asList(command), Optional.empty(), Optional::empty);
   }
 
-  /** One of the model's outcomes, and what it means, as the model says. */
-  record Outcome(String name, String about) {}
+  /**
+   * A Java class's {@code main} as a model, run with the tests' own Java and class path: {@code
+   * java(LeapYearModel.class)}, no {@code java -cp …} to write.
+   */
+  static Model java(Class<?> main, String... arguments) {
+    var command = new ArrayList<String>();
+    command.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
+    command.addAll(List.of("-cp", System.getProperty("java.class.path"), main.getName()));
+    command.addAll(Arrays.asList(arguments));
+    return new Model("Java", command, Optional.empty(), Optional::empty);
+  }
 
-  /** The model's answer to one try: its outcome, and what the code should answer. */
-  record Answer(String outcome, @Nullable Object value) {}
+  /**
+   * One of a model's outcomes, and what it means: {@code outcome("leap", "divisible by 4, not by
+   * 100 unless by 400")}. A model names every outcome it can give, and a pass needs each to come
+   * up.
+   */
+  public record Outcome(String name, String about) {}
+
+  /**
+   * A model's answer to one try: which of its outcomes it is, and what the code should answer,
+   * written as the code's answer is (decision 33): {@code answer("leap", true)}.
+   */
+  public record Answer(String outcome, @Nullable Object value) {}
+
+  /** One of a model's outcomes, and what it means. */
+  public static Outcome outcome(String name, String about) {
+    return new Outcome(name, about);
+  }
+
+  /** A model's answer to one try: its outcome, and what the code should answer. */
+  public static Answer answer(String outcome, @Nullable Object value) {
+    return new Answer(outcome, value);
+  }
+
+  /**
+   * Serves a model written in Java, from its {@code main}: says its name and outcomes, then answers
+   * each try's values, read from standard input as JSON (whole numbers as {@code Long}, past 64
+   * bits {@code BigInteger}; records and maps as {@code Map}s; lists, sets and arrays as {@code
+   * List}s), until the property is done. A test follows it with {@code java(TheModel.class)}:
+   *
+   * <pre>{@code
+   * public static void main(String[] arguments) {
+   *   Model.serve("LeapYear", List.of(outcome("leap", "…"), outcome("common", "…")), values -> {
+   *     long year = (Long) values.get(0);
+   *     boolean leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+   *     return answer(leap ? "leap" : "common", leap);
+   *   });
+   * }
+   * }</pre>
+   *
+   * An answer that throws is said as the model's error, which fails the property.
+   */
+  public static void serve(
+      String name, List<Outcome> outcomes, Function<List<@Nullable Object>, Answer> answer) {
+    var in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
+    new Serving(name, outcomes, answer)
+        .serve(in, new PrintStream(System.out, true, StandardCharsets.UTF_8));
+  }
 
   /** The model, started: once for a property's every try. */
   Running start() {

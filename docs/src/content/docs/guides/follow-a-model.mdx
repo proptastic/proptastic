@@ -49,9 +49,12 @@ A model is a program, in any language, that proptastic runs as a process of its 
 in lines of JSON. Its first line names it and its *outcomes*, the cases it tells apart. Then, for
 each line in, one try's values, it answers with the outcome and what the code should say.
 
-Here the model is a Java class, so this page's build can run it. `decide` is the rule, written to be
-obviously right. `process()` is how a test names the model: this same class, run as its own
-process.
+Here the model is a Java class, so this page's build can run it. `fits` is the rule, written to be
+obviously right. `main` hands it to `Model.serve`, which speaks the protocol: it writes the first
+line from the outcomes, reads each try's values as JSON (the order arrives as a map of its
+components, its numbers as `Long`), and writes the outcome and answer the function gives back.
+`process()` is how a test names the model: `java(DeskModel.class)` runs this same class as its own
+process, with the tests' Java and class path.
 
 {/* snippet: follows-model */}
 ```java
@@ -62,66 +65,41 @@ process.
  * process of its own.
  */
 final class DeskModel {
-  /**
-   * The cases the model tells apart, each with what it means and the
-   * answer the code should give.
-   */
-  enum Outcome {
-    FITS("the order fits within the limit", true),
-    BREACH("the order would breach the limit", false);
-
-    final String about;
-    final boolean approved;
-
-    Outcome(String about, boolean approved) {
-      this.about = about;
-      this.approved = approved;
-    }
-
-    String label() {
-      return name().toLowerCase(Locale.ROOT);
-    }
-
-    /** The model's answer, as a line of the protocol. */
-    String json() {
-      return "{\"outcome\":\"%s\",\"answer\":%s}".formatted(label(), approved);
-    }
-  }
-
   /** The decision, written to be obviously right. */
-  static Outcome decide(Order order) {
-    var fits = order.held() + order.quantity() <= order.limit();
-    return fits ? Outcome.FITS : Outcome.BREACH;
+  static boolean fits(Map<?, ?> order) {
+    var held = number(order, "held");
+    return held + number(order, "quantity") <= number(order, "limit");
   }
 
-  /**
-   * This class, run as its own process with this build's Java: what
-   * {@code .follows} asks.
-   */
+  /** One of the order's components, a whole number in the JSON. */
+  static long number(Map<?, ?> order, String component) {
+    return (Long) Objects.requireNonNull(order.get(component), component);
+  }
+
+  /** This class, run with the tests' own Java: what {@code .follows} asks. */
   static Model process() {
-    var java = Path.of(System.getProperty("java.home"), "bin", "java");
-    var classPath = System.getProperty("java.class.path");
-    var main = DeskModel.class.getName();
-    return command(java.toString(), "-cp", classPath, main);
+    return java(DeskModel.class);
   }
 
   /** First the model's name and outcomes, then one answer for each order in. */
-  public static void main(String[] arguments) throws IOException {
-    System.out.println(
-        """
-        {"model":"Desk.canExecute","outcomes":[\
-        {"name":"fits","about":"%s"},{"name":"breach","about":"%s"}]}"""
-            .formatted(Outcome.FITS.about, Outcome.BREACH.about));
-    var stdin = new InputStreamReader(System.in, StandardCharsets.UTF_8);
-    var in = new BufferedReader(stdin);
-    for (var line = in.readLine(); line != null; line = in.readLine()) {
-      var outcome = decide(order(line));
-      System.out.println(outcome.json());
-    }
+  public static void main(String[] arguments) {
+    var outcomes =
+        List.of(
+            outcome("fits", "the order fits within the limit"),
+            outcome("breach", "the order would breach the limit"));
+    Model.serve(
+        "Desk.canExecute",
+        outcomes,
+        values -> {
+          var fits = fits((Map<?, ?>) values.get(0));
+          return answer(fits ? "fits" : "breach", fits);
+        });
   }
+}
 ```
 
-The model can be any executable that speaks those lines: `command(…)` runs one with its arguments.
+The model can be any executable that speaks those lines: `command(…)` runs one with its arguments,
+in any language.
 
 <Aside title="A model written in Lean">
 [Lean](https://lean-lang.org) is a programming language whose compiler also checks proofs: you can
@@ -189,7 +167,7 @@ static boolean approves(Order order) {
 
 {/* output: follows.DeskFollowsTheModelTest#theDeskFollowsTheModel */}
 ```text
-does not follow model Desk.canExecute (command)
+does not follow model Desk.canExecute (Java)
 model Desk.canExecute said true, code said false (outcome fits)
 
 theDeskFollowsTheModel failed after 2 tries (seed 0x5eed)
@@ -232,7 +210,7 @@ it is:
 
 {/* passes: follows.DeskFollowsTheModelTest#smallOrdersAllFit */}
 ```text
-followed model Desk.canExecute on 100 tries (command) · outcomes fits 100 · breach unreachable (these orders are all far below the limit)
+followed model Desk.canExecute on 100 tries (Java) · outcomes fits 100 · breach unreachable (these orders are all far below the limit)
   how sure: 0 of 100 tries failed, so under 3% of inputs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
