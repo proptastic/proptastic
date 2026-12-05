@@ -604,7 +604,9 @@ models/
 A model named without a path is looked for there:
 
 - `spec("Reserve", …)` reads `models/tla/Reserve.dot`. TLC checks a spec by the config of its own
-  name unless told otherwise, so `Reserve.cfg` beside it is the config the graph comes from.
+  name unless told otherwise, so `Reserve.cfg` beside it is the config the graph comes from. With
+  no graph there, as for a spec too big for one, it follows `Reserve.tla` [by TLC
+  traces](/guides/counter-in-tla/#follow-it-past-the-graph), at `Reserve.cfg`'s constants.
 - `lean("Trading")` runs the program Lake built in `models/lean`: `trading`, the model's name in
   lower case with a hyphen between words, as `lake new` names a program (`TradingDesk` is
   `trading-desk`). Build it with `lake build` there before the tests run.

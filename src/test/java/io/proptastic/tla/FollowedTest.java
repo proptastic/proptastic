@@ -54,6 +54,34 @@ class FollowedTest {
         written.module());
     assertEquals(
         "CONSTANTS\n    Orders = {A, B}\nINIT FollowedInit\nNEXT FollowedNext\n", written.config());
+    assertEquals(java.util.List.of("Reserve", "Execute", "Audit"), written.actions());
+  }
+
+  @Test
+  void theGraphsModuleStopsTlcPastTenThousandStates() {
+    var graph = Followed.graph(Followed.of(DESK, CONFIG));
+    assertEquals("DeskGraph", graph.name());
+    assertEquals(
+        """
+        ---- MODULE DeskGraph ----
+        \\* Written by proptastic: spec Desk's graph, dumped only up to 10,000 states.
+        EXTENDS DeskFollowed
+
+        FollowedTLC == INSTANCE TLC
+
+        FollowedStates == FollowedTLC!TLCGet("distinct") <= 10000
+        ====
+        """,
+        graph.module());
+    assertEquals(
+        """
+        CONSTANTS
+            Orders = {A, B}
+        INIT FollowedInit
+        NEXT FollowedNext
+        INVARIANT FollowedStates
+        """,
+        graph.config());
   }
 
   @Test
@@ -62,6 +90,7 @@ class FollowedTest {
     var written = Followed.of(spec, CONFIG);
     assertFalse(written.added());
     assertEquals(CONFIG, written.config());
+    assertEquals(java.util.List.of(), written.actions());
     assertEquals(
         """
         ---- MODULE DeskFollowed ----
@@ -122,6 +151,8 @@ class FollowedTest {
     var spec = DESK.replace("Audit ==", "FollowedNext == TRUE\nAudit ==");
     var refused = assertThrows(NotFollowable.class, () -> Followed.of(spec, CONFIG));
     assertTrue(refused.getMessage().contains("`FollowedNext`"), refused.getMessage());
+    var traced = DESK.replace("Audit ==", "TracedSteps == TRUE\nAudit ==");
+    assertThrows(NotFollowable.class, () -> Followed.of(traced, CONFIG));
   }
 
   @Test
@@ -139,6 +170,8 @@ class FollowedTest {
     Followed.main(new String[] {spec.toString(), config.toString(), out.toString()});
     assertTrue(Files.readString(out.resolve("DeskFollowed.tla")).contains("FollowedNext =="));
     assertTrue(Files.readString(out.resolve("DeskFollowed.cfg")).contains("NEXT FollowedNext"));
+    assertTrue(Files.readString(out.resolve("DeskGraph.tla")).contains("EXTENDS DeskFollowed"));
+    assertTrue(Files.readString(out.resolve("DeskGraph.cfg")).contains("FollowedStates"));
     assertThrows(IllegalArgumentException.class, () -> Followed.main(new String[0]));
   }
 }

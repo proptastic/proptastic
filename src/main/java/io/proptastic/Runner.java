@@ -61,6 +61,16 @@ final class Runner {
     void run(Object[] values) throws Throwable;
   }
 
+  /**
+   * A check made once a property's tries all ran, not as each runs: TLC judging the steps the runs
+   * of a spec with no graph took. If a try failed it, the tries run again, in the order they ran,
+   * each judged as it runs, so the first that failed it fails, and shrinks, as if judged then.
+   */
+  interface Later {
+    /** Whether a try failed it; from then on, each try is judged as it runs. */
+    boolean failed();
+  }
+
   /** A pinned example: its values, and where it came from if {@code .via} said. */
   // Never compared or hashed, only carried from where it is made to where it is read: equality by
   // the arrays' identity, which the check warns of, is never asked.
@@ -79,7 +89,8 @@ final class Runner {
       boolean hintsExhaustively,
       Optional<Caller.Place> at,
       Serializable check,
-      Body body) {}
+      Body body,
+      @Nullable Later later) {}
 
   /**
    * How one try went: {@code failure} is null unless it failed, and {@code by} says what discarded
@@ -174,7 +185,8 @@ final class Runner {
             System.nanoTime(),
             key,
             shape,
-            Corpus.fingerprint(shape))
+            Corpus.fingerprint(shape),
+            new Ran())
         .go();
   }
 
@@ -254,6 +266,15 @@ final class Runner {
    */
   static final String TYPED_PINS = "typed pins come from @StepBuilder";
 
+  /**
+   * What ran, in order, for a {@link Later} check to run again: the saved counterexample, if it
+   * passed, then each try.
+   */
+  private static final class Ran {
+    Optional<Store.Saved> saved = Optional.empty();
+    final List<TypedChoices> tries = new ArrayList<>();
+  }
+
   private record Run(
       Caller caller,
       Optional<String> command,
@@ -263,7 +284,8 @@ final class Runner {
       long started,
       String key,
       String shape,
-      String fingerprint) {
+      String fingerprint,
+      Ran ran) {
 
     /**
      * Every value the draws can take, for {@code .exhaustively()}; refused if there are too many.
@@ -322,7 +344,23 @@ final class Runner {
       tries.targeting = new Targeting(new SplittableRandom(seed ^ TARGETING));
       tries.run(store, corpus, seed);
       var incomplete = covered(tries, store, corpus, seed);
+      later(tries, store, corpus, seed);
       return passed(tries, seed, incomplete);
+    }
+
+    /**
+     * The {@link Later} check, once the tries ran: if a try failed it, the examples, the saved
+     * counterexample and the tries run again, in order, judged as they run, and the first to fail
+     * fails the property. The saved counterexample goes only once it's been judged.
+     */
+    private void later(Tries tries, Store store, Optional<Corpus> corpus, long seed) {
+      var later = spec.later();
+      if (later != null && later.failed()) {
+        examples();
+        ran.saved.ifPresent(saved -> replaySaved(store, saved));
+        tries.again(store, corpus, seed);
+      }
+      ran.saved.ifPresent(saved -> store.delete(caller.id()));
     }
 
     /**
@@ -400,7 +438,17 @@ final class Runner {
       if (saved.isEmpty()) {
         return;
       }
-      var attempt = attempt(Choices.replay(saved.get().choices()));
+      replaySaved(store, saved.get());
+      if (spec.later() == null) {
+        store.delete(caller.id());
+      } else {
+        ran.saved = saved; // deleted once the later check has judged it
+      }
+    }
+
+    /** The saved counterexample, run: it fails the property if it fails. */
+    private void replaySaved(Store store, Store.Saved saved) {
+      var attempt = attempt(Choices.replay(saved.choices()));
       if (attempt.failed()) {
         var how = "failed on its saved counterexample";
         fail(
@@ -408,16 +456,15 @@ final class Runner {
             Optional.empty(),
             new Found(
                 attempt,
-                saved.get().seed(),
+                saved.seed(),
                 how,
                 0,
                 0,
                 new LinkedHashMap<>(),
                 Map.of(),
                 false,
-                saved.get().tzdb()));
+                saved.tzdb()));
       }
-      store.delete(caller.id());
     }
 
     /**
@@ -875,7 +922,8 @@ final class Runner {
 
     /** Whether {@code failure} came with neither a message nor a stack, as a JIT's fast throw. */
     private static boolean traceless(Throwable failure) {
-      return failure.getMessage() == null && failure.getStackTrace().length == 0;
+      // the stack first: a spec's failure says what the spec allowed only once its message is read
+      return failure.getStackTrace().length == 0 && failure.getMessage() == null;
     }
 
     /**
@@ -1301,11 +1349,48 @@ final class Runner {
           continue;
         }
         ran(attempt, labels, scores);
+        later(attempt, store, corpus, seed);
         if (attempt.failed()) {
           failed(store, corpus, attempt, seed);
         }
         tried++;
       }
+    }
+
+    /**
+     * A try that ran, kept for a {@link Later} check to run again; if it failed, the check is made
+     * first, so a try before it, or a step of its own, that fails the check fails the property.
+     */
+    private void later(Attempt attempt, Store store, Optional<Corpus> corpus, long seed) {
+      var later = run.spec().later();
+      if (later == null) {
+        return;
+      }
+      run.ran().tries.add(attempt.drawn());
+      if (attempt.failed() && later.failed()) {
+        again(store, corpus, seed);
+      }
+    }
+
+    /**
+     * The tries that ran, run again in order, now a {@link Later} check judges each as it runs: the
+     * first to fail fails the property. One that fails nothing now, though it failed the check, is
+     * flaky.
+     */
+    void again(Store store, Optional<Corpus> corpus, long seed) {
+      var ran = List.copyOf(run.ran().tries);
+      for (int index = 0; index < ran.size(); index++) {
+        tried = index + 1;
+        var attempt = run.attempt(Choices.replay(ran.get(index)));
+        if (attempt.failed()) {
+          failed(store, corpus, attempt, seed);
+        }
+      }
+      throw new AssertionError(
+          Plain.format(
+              "%s: a step its runs took failed once they all ran, but no run fails when run"
+                  + " again: %s",
+              run.caller().name(), FLAKY));
     }
 
     /** A try that ran: its labels counted, its scores kept if they're the best so far. */

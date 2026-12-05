@@ -88,6 +88,18 @@ class ProptasticModelsTest {
         project.resolve("models/tla/Counter.cfg"), "CONSTANT Max = 4\nINIT Init\nNEXT Next\n");
     var drifted = ProptasticPluginTest.gradle(project, "proptasticTlcCheck").buildAndFail();
     assertThat(drifted.getOutput()).contains("models/tla/Counter.dot isn't the graph TLC dumps");
+    Files.writeString(
+        project.resolve("models/tla/Counter.cfg"), "CONSTANT Max = 100000\nINIT Init\nNEXT Next\n");
+    var past = ProptasticPluginTest.gradle(project, "proptasticTlc").build();
+    assertThat(past.getOutput())
+        .contains("proptastic: deleted models/tla/Counter.dot")
+        .contains(
+            "proptastic: models/tla/Counter.tla has more than 10,000 states, too many for a graph"
+                + " worth committing, so none is written: a test follows it by TLC traces");
+    assertThat(project.resolve("models/tla/Counter.dot")).doesNotExist();
+    var traced = ProptasticPluginTest.gradle(project, "check").build();
+    assertThat(traced.task(":proptasticTlcCheck").getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(traced.task(":test").getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
   }
 
   @Test

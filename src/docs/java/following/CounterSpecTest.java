@@ -7,6 +7,7 @@ import static io.proptastic.Proptastic.steps;
 import io.proptastic.Spec;
 import io.proptastic.Steps;
 import java.util.Map;
+import java.util.function.Predicate;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -39,6 +40,21 @@ class CounterSpecTest {
   @Tag("failing")
   void theCounterFollowsItsSpec() {
     forAll(counting()).follows(counter());
+  }
+
+  // end snippet
+
+  // snippet: big-counter-follows
+  /** The same spec, counting to a million: no graph, so TLC judges the steps. */
+  static Spec<BatchedCounter> bigCounter() {
+    Predicate<BatchedCounter> withinMax = counter -> counter.get() <= 1_000_000;
+    return spec("BigCounter", CounterSpecTest::state, withinMax);
+  }
+
+  @Test
+  @Tag("failing")
+  void theCounterFollowsItsSpecPastTheGraph() {
+    forAll(counting()).follows(bigCounter());
   }
   // end snippet
 }

@@ -79,7 +79,7 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | steps from an interface | `@StepBuilder interface Banking { void deposit(String to, long amount); … }` | The type is `StepBuilder`. Generates `BankingSteps.steps(Accounts::new).deposit(people(), amounts())`, a `Steps` with a typed method per step, and `BankingStep.deposit("alice", 1L)` to pin one, so a renamed step or changed argument breaks at compile time (decision 38). A value steps make is marked `@Handle("account")` (the type `Handle`): on a method, the step keeps what it returns; on a parameter, the step draws one, its generated method taking no domain for it; `BankingStep.account(1)` names one in a pin (decision 105). Optional: hand-written steps stay first-class. Java: an annotation processor in the jar, on the annotation processor path. |
 | follow a model | `.follows(model, (a, b) -> answer)` | In place of `.check`: the code's answer must be the one the model allows. One word for every kind of model (Brian, 30 Nov): a function model allows one answer, a spec a set. The type is `Model`. |
 | a model | `lean("Trading")`, `command("python3", "model.py")` | Any process that speaks the model protocol (decision 33); in Java, `java(TheModel.class)` (J10, decision 104); `spec(…)` for a TLA+ spec (decision 34); `bend(…)` later. Named without a path, found where models go (decision 36); `lean(Path.of("lean"), "desk-model")` names a project. |
-| a TLA+ spec | `forAll(steps).follows(spec("Reserve", state -> Map.of(…), state -> within))` | Its type is `Spec<S>`. The graph TLC dumped, `models/tla/Reserve.dot` (decision 36), or one at a path, `spec("Reserve", Path.of("reserve.dot"), …)`, with a `last` history variable, which proptastic's `Followed` tool (Java: `io.proptastic.tla.Followed`) adds to a spec written without it (decision 34). Every action must come up; a state outside the constants left the model, counted, not failed. |
+| a TLA+ spec | `forAll(steps).follows(spec("Reserve", state -> Map.of(…), state -> within))` | Its type is `Spec<S>`. The graph TLC dumped, `models/tla/Reserve.dot` (decision 36), or one at a path, `spec("Reserve", Path.of("reserve.dot"), …)`, with a `last` history variable, which proptastic's `Followed` tool (Java: `io.proptastic.tla.Followed`) adds to a spec written without it (decision 34). Every action must come up; a state outside the constants left the model, counted, not failed. A spec past 10,000 states has no graph, and with none beside it, its steps go to TLC once the runs are done, each distinct step once, at the config's constants: the pass reads `(TLC traces: 673 steps, 16 distinct)` (decision 110). |
 | an outcome the draws can't reach | `.unreachable("breach", "why")` | Every outcome the model names must come up, or a pass fails; this excuses one, printed with the pass, and fails if it comes up after all. |
 | a health check that's fine | `.allow("filter", "why")` | The run's first 100 random draws are checked: `filter`, more than 3 in 4 tries discarded or values a filter drew rejected; `large`, more than 1 in 4 draws over 10,000 choices; both fail the run. `slow`, drawing them took over a second, only warns. Allowed, a check isn't made (decision 46). |
 | steps on threads | `forAll(steps).threads(2).check()` | The same `Steps`, run on n threads sharing one state. Each try draws every thread's steps and runs them on every schedule with at most 2 preemptions, fewest first; only one thread runs at a time, switching at points proptastic sees (decision 39). Names confirmed by Brian (2 Dec). |
@@ -100,7 +100,7 @@ path is looked for there, in every edition (decision 36).
 |---|---|---|
 | `models/tla/<Name>.tla` | a TLA+ spec | |
 | `models/tla/<Name>.cfg` | the config TLC checks it by, its own name, as TLC reads by default | |
-| `models/tla/<Name>.dot` | the state graph TLC dumped from it | `spec("<Name>", …)` |
+| `models/tla/<Name>.dot` | the state graph TLC dumped from it, up to 10,000 states; none past them (decision 110) | `spec("<Name>", …)` |
 | `models/lean/` | a Lake project | |
 | `models/lean/.lake/build/bin/<program>` | a model's program, as `lake build` leaves it | `lean("<Name>")` |
 
@@ -111,7 +111,8 @@ path is looked for there, in every edition (decision 36).
   several. `PROPTASTIC_MODELS` moves it.
 - **A path still works:** `spec(name, graph, …)` and `lean(project, executable)`.
 - **A build that checks models** finds them there with no list of its own: a spec with a config of
-  its own name beside it is followed, so TLC checks it and dumps `<Name>.dot`; a Lake project in
+  its own name beside it is followed, so TLC checks it and dumps `<Name>.dot`, unless it has more
+  than 10,000 states, when it has none and its tests follow it by TLC traces; a Lake project in
   `models/lean` is built. The Gradle plugin is such a build (decision 103): `proptasticTlc` writes
   each spec's `<Name>.dot` beside it, `proptasticTlcCheck` (run by `check`) fails until the one there
   is the graph TLC dumps, `proptasticLakeBuild` runs `lake build` before the tests, and the tests get

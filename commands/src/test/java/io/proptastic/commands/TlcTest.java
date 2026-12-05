@@ -58,7 +58,8 @@ class TlcTest {
     var tla = specs("2");
     var jar = Tlc.fetch(Path.of(System.getProperty("tlc.jar")));
     var javaCommand = Path.of(System.getProperty("java.home"), "bin", "java");
-    var dot = new Tlc.Checker(javaCommand, jar).dump(tla, "Counter", dir.resolve("work"));
+    var dot =
+        new Tlc.Checker(javaCommand, jar).dump(tla, "Counter", dir.resolve("work")).orElseThrow();
     assertThat(Files.readString(dot)).contains("Increment").contains("i = 2");
     var committed = tla.resolve("Counter.dot");
     assertThat(Tlc.same(dot, committed)).isFalse();
@@ -71,6 +72,18 @@ class TlcTest {
             () -> new Tlc.Checker(javaCommand, jar).dump(tla, "Counter", dir.resolve("broken")))
         .hasMessageContaining("TLC couldn't check Counter.tla (exit ")
         .hasMessageContaining("so its graph wasn't dumped:");
+  }
+
+  @Test
+  void aSpecPastTenThousandStatesHasNoGraphAndSaysWhy() throws IOException {
+    var jar = Tlc.fetch(Path.of(System.getProperty("tlc.jar")));
+    var checker = new Tlc.Checker(Path.of(System.getProperty("java.home"), "bin", "java"), jar);
+    assertThat(checker.dump(specs("9999"), "Counter", dir.resolve("most"))).isPresent();
+    assertThat(checker.dump(specs("10000"), "Counter", dir.resolve("past"))).isEmpty();
+    assertThat(Tlc.undumped("models/tla/Counter.tla"))
+        .isEqualTo(
+            "proptastic: models/tla/Counter.tla has more than 10,000 states, too many for a graph"
+                + " worth committing, so none is written: a test follows it by TLC traces");
   }
 
   @Test

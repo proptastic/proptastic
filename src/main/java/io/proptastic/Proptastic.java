@@ -129,6 +129,9 @@ public final class Proptastic {
    * beside {@code Reserve.tla} and the {@code Reserve.cfg} TLC checked it by. Then the state's
    * variables as the spec names them, and whether a state is within the constants TLC checked. The
    * spec must keep a history variable, {@code last}. {@code PROPTASTIC_MODELS} moves the directory.
+   * With no graph there, as for a spec too big for one, the spec is followed by TLC traces: each
+   * step the runs took is judged by TLC, at {@code Reserve.cfg}'s constants, so the state must give
+   * every variable the spec declares.
    */
   public static <S> Spec<S> spec(
       String name,
