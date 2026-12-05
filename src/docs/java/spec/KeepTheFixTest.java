@@ -3,6 +3,7 @@ package spec;
 import static io.proptastic.Proptastic.forAll;
 import static spec.DeskFollowsTheSpecTest.reserveSpec;
 import static spec.DeskFollowsTheSpecTest.theDesk;
+import static spec.ReserveStep.reserve;
 
 import org.junit.jupiter.api.Test;
 
@@ -13,7 +14,7 @@ class KeepTheFixTest {
   void theFixKeepsTheRaceOut() {
     var steps = theDesk(clock -> new ReservationDesk(80, 15, 100, clock));
     forAll(steps)
-        .example(ReserveStep.reserve("A"), ReserveStep.reserve("B"))
+        .example(reserve("A"), reserve("B")) // the race, pinned
         .seed(0x5eed)
         .follows(reserveSpec());
   }

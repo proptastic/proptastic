@@ -7,11 +7,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.proptastic.core.Guides;
+import io.proptastic.core.Pins;
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Setting;
 import io.proptastic.core.Settings;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.locks.ReentrantLock;
 import org.junit.jupiter.api.AfterEach;
@@ -485,9 +487,10 @@ class ThreadsTest {
     record("heard by nobody");
   }
 
-  /** Steps as a step builder generates them: pinned by {@code pins}'s static methods. */
-  private static <S> Steps<S> generated(java.util.function.Supplier<S> start, String pins) {
-    return new Steps<>(start, pins);
+  /** Steps as a step builder generates them: {@code step} pinned by {@code type}'s method. */
+  private static <S> Steps<S> generated(
+      java.util.function.Supplier<S> start, String type, String step) {
+    return new Steps<>(start, new Pins("bank." + type, Set.of(step), Set.of()));
   }
 
   @Test
@@ -496,14 +499,17 @@ class ThreadsTest {
     var message =
         failureOf(
             () ->
-                forAll(generated(Books::new, "BooksStep").step("move", books, books, Books::move))
+                forAll(
+                        generated(Books::new, "BooksStep", "move")
+                            .step("move", books, books, Books::move))
                     .threads(2)
                     .seed(1)
                     .tries(50)
                     .check());
     assertTrue(message.startsWith("deadlock: "), message);
-    assertTrue(message.contains("thread(BooksStep.move(\"London\", \"NewYork\"))"), message);
-    assertTrue(message.contains("thread(BooksStep.move(\"NewYork\", \"London\"))"), message);
+    assertTrue(message.contains("thread(move(\"London\", \"NewYork\"))"), message);
+    assertTrue(message.contains("thread(move(\"NewYork\", \"London\"))"), message);
+    assertTrue(message.contains("// import static bank.BooksStep.*"), message);
     assertFalse(message.contains("typed pins come from"), message);
   }
 
@@ -513,7 +519,8 @@ class ThreadsTest {
         failureOf(
             () ->
                 forAll(
-                        generated(() -> new Account(100, lock("account")), "AccountStep")
+                        generated(
+                                () -> new Account(100, lock("account")), "AccountStep", "withdraw")
                             .step(
                                 "withdraw",
                                 longs().atLeast(1).atMost(100),
@@ -523,7 +530,8 @@ class ThreadsTest {
                     .tries(30)
                     .check());
     assertTrue(message.startsWith("no order of the threads' steps"), message);
-    assertTrue(message.contains("thread(AccountStep.withdraw("), message);
+    assertTrue(message.contains("thread(withdraw("), message);
+    assertTrue(message.contains("// import static bank.AccountStep.*"), message);
     assertFalse(message.contains("step(\"withdraw\""), message);
   }
 
@@ -533,14 +541,15 @@ class ThreadsTest {
         failureOf(
             () ->
                 forAll(
-                        generated(Count::new, "CountStep")
+                        generated(Count::new, "CountStep", "increment")
                             .step("increment", Count::increment)
                             .invariant("counts every increment", count -> count.value != 1))
                     .threads(2)
                     .seed(1)
                     .check());
     assertTrue(message.startsWith("invariant \"counts every increment\" broke"), message);
-    assertTrue(message.contains("first(CountStep.increment())"), message);
+    assertTrue(message.contains("first(increment())"), message);
+    assertTrue(message.contains("// import static bank.CountStep.*"), message);
   }
 
   /**
@@ -556,7 +565,7 @@ class ThreadsTest {
           failureOf(
               () ->
                   forAll(
-                          generated(Count::new, "CountStep")
+                          generated(Count::new, "CountStep", "increment")
                               .step("increment", Count::increment)
                               .invariant("counts every increment", count -> count.value != 1))
                       .threads(2)

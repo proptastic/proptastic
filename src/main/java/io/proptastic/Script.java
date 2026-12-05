@@ -2,6 +2,7 @@ package io.proptastic;
 
 import io.proptastic.core.Handle;
 import io.proptastic.core.InvariantBroken;
+import io.proptastic.core.Pins;
 import io.proptastic.core.Plain;
 import io.proptastic.core.Spans;
 import io.proptastic.core.Step;
@@ -29,14 +30,14 @@ final class Script<S> {
   private final List<Steps.Kind<S>> kinds;
   private final List<Steps.Invariant<S>> invariants;
   private final boolean records;
-  private final String pins;
+  private final Pins pins;
 
   Script(
       Supplier<? extends S> start,
       List<Steps.Kind<S>> kinds,
       List<Steps.Invariant<S>> invariants,
       boolean records,
-      String pins) {
+      Pins pins) {
     this.start = start;
     this.kinds = kinds;
     this.invariants = invariants;
@@ -230,7 +231,7 @@ final class Script<S> {
 
   /**
    * The step {@code drawn}, as a failure prints and pins it: by name, or by the generated class of
-   * one step, {@code BankingStep}, for steps a step builder generated.
+   * one step, {@code BankingStep}, for a step a step builder generated.
    */
   Step step(Drawn drawn) {
     return new Step(kind(drawn).name(), drawn.arguments(), pins);

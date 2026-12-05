@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.proptastic.core.Handle;
+import io.proptastic.core.Pins;
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Settings;
 import io.proptastic.core.Show;
@@ -14,6 +15,8 @@ import io.proptastic.core.Step;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -158,16 +161,50 @@ class HandlesTest {
 
   @Test
   void aStepThatKeepsSeveralSaysWhich() {
-    var step = new Step("open", List.of(), "", List.of(new Handle("box", 1), new Handle("box", 2)));
+    var step =
+        new Step(
+            "open", List.of(), Pins.BY_NAME, List.of(new Handle("box", 1), new Handle("box", 2)));
     assertEquals("open()  // keeps box1, box2", Show.anywhere().value(step));
   }
 
-  /** A typed pin takes the value, not a handle: a step drawing one pins by name, which replays. */
+  /** A generated step pins a handle by the reference its step builder generated: {@code box(1)}. */
   @Test
-  void aGeneratedStepDrawingAHandlePinsByName() {
-    var step = new Step("fill", List.of(new Handle("box", 1), 5), "BoxingStep");
+  void aGeneratedStepPinsAHandleByItsReference() {
+    var pins = new Pins("bank.BoxingStep", Set.of("fill"), Set.of("box"));
+    var typed = new Step("fill", List.of(new Handle("box", 1), 5), pins);
+    var byName = new Step("empty", List.of(new Handle("box", 1)), pins);
+    var unnamed = new Step("empty", List.of(new Handle("crate", 1)), pins);
     assertEquals(
-        ".example(step(\"fill\", handle(\"box\", 1), 5))",
-        Show.anywhere().example(new Object[] {step}, 100).orElseThrow());
+        ".example(fill(box(1), 5), step(\"empty\", box(1)), step(\"empty\", handle(\"crate\", 1)))",
+        Show.anywhere().example(new Object[] {typed, byName, unnamed}, 100).orElseThrow());
+    assertEquals(Optional.of("bank.BoxingStep"), typed.imports());
+    assertEquals(Optional.of("bank.BoxingStep"), byName.imports());
+    assertEquals(Optional.empty(), unnamed.imports());
+  }
+
+  /**
+   * A run of generated steps notes the import its pin needs; a hand-written step among them pins by
+   * name, its handle by the generated reference.
+   */
+  @Test
+  void aPinOfGeneratedStepsSaysWhatToImport() {
+    Handles<int[]> made = handles("box");
+    var pins = new Pins("bank.BoxingStep", Set.of("open"), Set.of("box"));
+    var generated =
+        new Steps<Boxes>(Boxes::new, pins)
+            .step("open", state -> made.keep(state.open()))
+            .step("fill", made, integers().atLeast(1).atMost(9), Boxes::fill)
+            .invariant("no box is filled twice", state -> state.filledTwice == 0);
+    var message =
+        assertThrows(PropertyFailure.class, () -> forAll(generated).seed(1).check()).getMessage();
+    assertTrue(
+        message.contains(
+            """
+                  pin it:
+                    .example(open(), step("fill", box(1), 1), step("fill", box(1), 1))
+                    // import static bank.BoxingStep.*\
+                """),
+        message);
+    assertFalse(message.contains("typed pins come from"), message);
   }
 }

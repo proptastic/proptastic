@@ -606,6 +606,27 @@
           ]
         },
         {
+          "name": "Handle",
+          "slug": "handle",
+          "kind": "annotation",
+          "signature": "@interface Handle",
+          "summary": "Marks, in a [`StepBuilder`](../stepbuilder/) interface, a value steps make that later steps use, by the name  of its [`Handles`](../handles/): on a step's method, `@Handle(\"account\") long open()`, the step  keeps what the method returns; on a parameter, `void deposit(@Handle(\"account\") long account, long amount)`, the step draws one the run kept and hasn't dropped, so its generated  method takes no domain for it, `.deposit(amounts())`.",
+          "doc": "Marks, in a [`StepBuilder`](../stepbuilder/) interface, a value steps make that later steps use, by the name\n of its [`Handles`](../handles/): on a step's method, `@Handle(\"account\") long open()`, the step\n keeps what the method returns; on a parameter, `void deposit(@Handle(\"account\") long account, long amount)`, the step draws one the run kept and hasn't dropped, so its generated\n method takes no domain for it, `.deposit(amounts())`.\n\nThe generated class of one step then has a reference for each name, `account(1)`, the\n first account the run kept, which its pins take where the step drew one: a failure pins `.example(open(), deposit(account(1), 1L))`, line for line as its steps read, `var account1 = open()` then `deposit(account1, 1)`. A pin by name takes the same reference, `step(\"close\", account(1))`.",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "value",
+              "anchor": "value",
+              "signature": "String value()",
+              "doc": "The handles' name, a word a number can follow, as `handles(name)` takes it.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
           "name": "Handles",
           "slug": "handles",
           "kind": "class",
@@ -2550,7 +2571,7 @@
           "kind": "annotation",
           "signature": "@interface StepBuilder",
           "summary": "Generates typed steps for a stateful test from an interface of them: each abstract method is a  step, named by the method, its arguments typed by its parameters.",
-          "doc": "Generates typed steps for a stateful test from an interface of them: each abstract method is a\n step, named by the method, its arguments typed by its parameters. For `@StepBuilder interface Banking`, proptastic's annotation processor writes two classes beside it:\n- `BankingSteps`, the steps: `BankingSteps.steps(Accounts::new).deposit(people(), amounts())`, a [`Steps`](../steps/) whose every step calls that method on a state that implements\n       `Banking`, then `.when` and `.invariant` as on any steps;\n- `BankingStep`, one step, for a pin: `.example(BankingStep.deposit(\"alice\", 1L), …)`, as a failure's `pin it:` line writes it.\n\n\nA renamed step, or one whose arguments change, then breaks the test and its pins when they're\n compiled, not when they run. The processor runs when proptastic is on the annotation processor\n path: Gradle's `testAnnotationProcessor`, or Maven's `annotationProcessorPaths`.",
+          "doc": "Generates typed steps for a stateful test from an interface of them: each abstract method is a\n step, named by the method, its arguments typed by its parameters. For `@StepBuilder interface Banking`, proptastic's annotation processor writes two classes beside it:\n- `BankingSteps`, the steps: `BankingSteps.steps(Accounts::new).deposit(people(), amounts())`, a [`Steps`](../steps/) whose every step calls that method on a state that implements\n       `Banking`, then `.when` and `.invariant` as on any steps;\n- `BankingStep`, one step, for a pin: `.example(deposit(\"alice\", 1L), …)` with\n       `import static bank.BankingStep.*`, as a failure's `pin it:` line writes it.\n\n\nA value a step makes that later steps use is a [`Handle`](../handle/): `@Handle(\"account\") long open()` keeps what it returns, `deposit(@Handle(\"account\") long account, long amount)`\n draws one, and `BankingStep.account(1)` names the first in a pin, `.example(open(), deposit(account(1), 1L))`.\n\nA renamed step, or one whose arguments change, then breaks the test and its pins when they're\n compiled, not when they run. The processor runs when proptastic is on the annotation processor\n path: Gradle's `testAnnotationProcessor`, or Maven's `annotationProcessorPaths`.",
           "params": [],
           "members": []
         },

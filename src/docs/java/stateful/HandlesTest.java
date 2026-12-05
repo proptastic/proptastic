@@ -17,7 +17,7 @@ class HandlesTest {
   static Steps<Branch> theBank() {
     Handles<Long> accounts = handles("account");
     return steps(Branch::new)
-        .step("open", branch -> accounts.keep(branch.bank.open()))
+        .step("open", branch -> accounts.keep(branch.open()))
         .step("deposit", accounts, amounts(), Branch::deposit)
         .step("transfer", accounts, accounts, amounts(), Branch::transfer)
         .step(

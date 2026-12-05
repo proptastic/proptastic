@@ -1,6 +1,9 @@
 package stateful;
 
 import static io.proptastic.Proptastic.forAll;
+import static stateful.BankingStep.deposit;
+import static stateful.BankingStep.transfer;
+import static stateful.BankingStep.withdraw;
 import static stateful.StatefulBankTest.amounts;
 import static stateful.StatefulBankTest.people;
 
@@ -33,9 +36,9 @@ class BuiltStepsTest {
   void theBankKeepsItsBooksPinned() {
     forAll(theBank())
         .example(
-            BankingStep.deposit("bob", 1L),
-            BankingStep.transfer("bob", "alice", 1L),
-            BankingStep.withdraw("alice", 1L))
+            deposit("bob", 1L), // pasted from the failure, as it printed it
+            transfer("bob", "alice", 1L),
+            withdraw("alice", 1L))
         .tries(0)
         .check();
   }

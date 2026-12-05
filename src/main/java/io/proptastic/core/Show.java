@@ -361,23 +361,29 @@ public final class Show {
 
   /**
    * {@code step("withdraw", "alice", 1L)}: a step as {@code .example(…)} pins it; or, when a step
-   * builder generated it, {@code BankingStep.withdraw("alice", 1L)}. What it keeps isn't pinned: it
-   * keeps it again as it's replayed.
+   * builder generated it, {@code withdraw("alice", 1L)}, as the trace reads. A handle is its step
+   * builder's reference, {@code account(1)}, else {@code handle("account", 1)}. What it keeps isn't
+   * pinned: it keeps it again as it's replayed.
    */
   private Optional<Node> spelledStep(Step step) {
-    // a typed pin takes the value, not a handle, so a step drawing one is pinned by its name
-    if (!step.pins().isEmpty() && !step.drawsHandles()) {
-      return all(step.arguments())
-          .map(items -> new Call(step.pins() + "." + step.name() + "(", items, ")"));
+    var arguments = new ArrayList<Node>();
+    for (var argument : step.arguments()) {
+      var said =
+          argument instanceof Handle handle && step.referenced(handle)
+              ? Optional.<Node>of(new Text(handle.name() + "(" + handle.number() + ")"))
+              : spelled(argument);
+      if (said.isEmpty()) {
+        return Optional.empty();
+      }
+      arguments.add(said.get());
     }
-    return all(step.arguments())
-        .map(
-            items -> {
-              var named = new ArrayList<Node>();
-              named.add(new Text(quoted(step.name())));
-              named.addAll(items);
-              return new Call("step(", named, ")");
-            });
+    if (step.typed()) {
+      return Optional.of(new Call(step.name() + "(", arguments, ")"));
+    }
+    var named = new ArrayList<Node>();
+    named.add(new Text(quoted(step.name())));
+    named.addAll(arguments);
+    return Optional.of(new Call("step(", named, ")"));
   }
 
   /** {@code Map.of(k1, v1, …)}, or {@code Map.ofEntries(…)} past the ten pairs Map.of takes. */

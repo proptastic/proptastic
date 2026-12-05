@@ -2,16 +2,23 @@ package stateful;
 
 // snippet: stateful-branch
 /** The bank under test, and what it should hold: paid in, less paid out. */
-final class Branch {
+final class Branch implements Branching {
   final NumberedBank bank = new NumberedBank();
   private long held;
 
-  void deposit(long account, long amount) {
+  @Override
+  public long open() {
+    return bank.open();
+  }
+
+  @Override
+  public void deposit(long account, long amount) {
     bank.deposit(account, amount);
     held += amount;
   }
 
-  void transfer(long from, long to, long amount) {
+  @Override
+  public void transfer(long from, long to, long amount) {
     bank.transfer(from, to, amount);
   }
 

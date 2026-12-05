@@ -57,7 +57,14 @@ public record Trace(List<Step> taken, Optional<String> state, boolean asItself) 
 
   @Override
   public boolean byName() {
-    return !asItself && taken.stream().anyMatch(step -> step.pins().isEmpty());
+    return !asItself && taken.stream().anyMatch(step -> !step.typed());
+  }
+
+  @Override
+  public Optional<String> imports() {
+    return asItself
+        ? Optional.empty()
+        : taken.stream().flatMap(step -> step.imports().stream()).findFirst();
   }
 
   /** The step as it's printed and pinned: itself, or a record step's record. */

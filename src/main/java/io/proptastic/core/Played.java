@@ -19,4 +19,10 @@ public sealed interface Played permits Trace, Interleaving {
    * from.
    */
   boolean byName();
+
+  /**
+   * The class whose static methods the pin calls, a step builder's, for its failure to say to
+   * import them, {@code import static bank.BankingStep.*}; none when the pin calls none.
+   */
+  Optional<String> imports();
 }

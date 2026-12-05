@@ -1,5 +1,6 @@
 package deadlock;
 
+import static deadlock.BookingStep.move;
 import static io.proptastic.Proptastic.elements;
 import static io.proptastic.Proptastic.forAll;
 import static io.proptastic.Proptastic.longs;
@@ -51,8 +52,8 @@ class MovesAtOnceTest {
     forAll(moves(new OrderedTransferDesk()))
         .threads(2)
         .example(
-            thread(BookingStep.move("London", "NewYork", 15L)),
-            thread(BookingStep.move("NewYork", "London", 15L)))
+            thread(move("London", "NewYork", 15L)), // the trace TLC found
+            thread(move("NewYork", "London", 15L)))
         .check();
   }
   // end snippet

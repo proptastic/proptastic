@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import io.proptastic.core.Pins;
 import io.proptastic.core.Plain;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,21 +38,22 @@ public class Steps<S> {
   private final List<Kind<S>> kinds = new ArrayList<>();
   private final List<Invariant<S>> invariants = new ArrayList<>();
   private final boolean records;
-  private final String pins;
+  private final Pins pins;
 
   Steps(Supplier<? extends S> start, boolean records) {
-    this(start, records, "");
+    this(start, records, Pins.BY_NAME);
   }
 
   /**
-   * For the class a {@code @StepBuilder} generates: steps on a state from {@code start}, pinned by
-   * the static methods of {@code pins}, the generated class of one step, {@code BankingStep}.
+   * For the class a {@code @StepBuilder} generates: steps on a state from {@code start}, the steps
+   * it generated pinned by the static methods of its class of one step, {@code BankingStep}, and
+   * the handles it names by that class's references, as {@code pins} says.
    */
-  protected Steps(Supplier<? extends S> start, String pins) {
+  protected Steps(Supplier<? extends S> start, Pins pins) {
     this(start, false, pins);
   }
 
-  private Steps(Supplier<? extends S> start, boolean records, String pins) {
+  private Steps(Supplier<? extends S> start, boolean records, Pins pins) {
     this.start = start;
     this.records = records;
     this.pins = pins;
