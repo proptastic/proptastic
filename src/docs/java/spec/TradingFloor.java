@@ -1,6 +1,7 @@
 package spec;
 
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import spec.ReservationDesk.Status;
 
@@ -12,6 +13,7 @@ final class TradingFloor implements Reserve {
   private final ManualClock clock = new ManualClock();
   private final ReservationDesk desk;
   private final Set<String> abandoned = new HashSet<>();
+  private final Set<String> placed = new LinkedHashSet<>();
 
   /** A floor around the desk {@code desks} opens on this floor's clock. */
   TradingFloor(Desks desks) {
@@ -22,6 +24,7 @@ final class TradingFloor implements Reserve {
   /** A worker places an order: the desk reserves it, or rejects it. */
   @Override
   public void reserve(String order) {
+    placed.add(order);
     desk.reserve(order);
   }
 
@@ -50,6 +53,15 @@ final class TradingFloor implements Reserve {
     if (abandoned.contains(order) && desk.status(order) == Status.APPROVED) {
       clock.advance(ReservationDesk.LEASE);
     }
+  }
+
+  /**
+   * Whether time can pass: only while no live worker holds a lease.
+   * A live worker executes in time, as the spec assumes, and one clock
+   * moving on would expire its lease too.
+   */
+  boolean noLiveLease() {
+    return placed.stream().noneMatch(order -> status(order).equals("approved"));
   }
 
   // end snippet

@@ -58,8 +58,9 @@ One item at exactly 100: the boundary, and nothing else.
 ## How it works
 
 proptastic doesn't shrink values. It shrinks the [choices](/concepts/domains-and-choices/) the
-domains drew them from: it drops choices and lowers them, runs the property on each smaller
-sequence, and keeps a change only when the property still fails. Since choice 0 is the simplest
+domains drew them from: it drops choices and lowers them, and, knowing where each draw's choices
+start and end, drops or zeroes a whole element, entry or step at once. It runs the property on each
+smaller sequence, and keeps a change only when the property still fails. Since choice 0 is the simplest
 value in every domain, smaller choices make simpler inputs, and every sequence it tries is one
 the domains could have drawn. It works the same for any domain, including your own `map`,
 `flatMap` and records, with nothing to write.
@@ -160,7 +161,9 @@ cache, which should be made afresh inside `check`, or start full.
 
 A [stateful test](/guides/stateful-testing/) shrinks its steps the same way: it drops steps and
 simplifies each one's arguments, keeping only what still breaks the rule, and prints the steps
-that remain. Steps on [threads](/guides/concurrency/) shrink the steps, then the schedule.
+that remain. Steps on [threads](/guides/concurrency/) shrink the steps, then the schedule, and move each step
+they can from a thread to the steps taken first, before the threads start, so what's left on the
+threads is only what has to overlap.
 
 ## After shrinking
 
