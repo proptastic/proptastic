@@ -51,10 +51,10 @@ class PanelsTest {
           "aHundredTries", new int[] {2701, 2999},
           "aThousandTries", new int[] {2971, 2999});
 
-  /** {@code followed model Calendar.isLeap on 1,000 tries (command) · outcomes leap 225 · …}. */
+  /** {@code followed model Calendar.isLeap on 1,000 tries (Java) · outcomes leap 225 · …}. */
   private static final Pattern FOLLOWED =
       Pattern.compile(
-          "followed model \\S+ on (?<tries>[\\d,]+) tries \\(command\\)"
+          "followed model \\S+ on (?<tries>[\\d,]+) tries \\(Java\\)"
               + " · outcomes leap (?<leap>\\d+) · common (?<common>\\d+)");
 
   @TempDir Path dir;

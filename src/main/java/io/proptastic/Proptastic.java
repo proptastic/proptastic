@@ -113,6 +113,14 @@ public final class Proptastic {
   }
 
   /**
+   * A model written in Java: {@code main}'s class run as its own process with the tests' Java and
+   * class path, its {@code main} calling {@link Model#serve}: {@code java(LeapYearModel.class)}.
+   */
+  public static Model java(Class<?> main, String... arguments) {
+    return Model.java(main, arguments);
+  }
+
+  /**
    * A TLA+ spec a stateful test follows, where models go: {@code spec("Reserve", …)} reads the
    * state graph TLC dumped with {@code -dump dot,actionlabels} from {@code models/tla/Reserve.dot},
    * beside {@code Reserve.tla} and the {@code Reserve.cfg} TLC checked it by. Then the state's
