@@ -49,8 +49,21 @@ NEXT Next
 
 ## Dump the graph
 
-proptastic doesn't run TLC during the tests. The build does, once for each change to the spec, and
-writes the graph of every state the spec allows beside it, `models/tla/Counter.dot`, to commit:
+The test doesn't run TLC. It follows the graph TLC dumps from the spec: every state the spec
+allows, and every step between them, each named by its action. For the counter, that's `i` from 0
+to `Max`, an `Increment` from each `i` below `Max` to the next, and a `Reset` from each back to 0:
+
+```text
+i = 0 ──Increment──▶ i = 1 ──Increment──▶ i = 2 ──▶ … ──Increment──▶ i = 8
+  ▲                                                                    │
+  └──────────────────────── Reset, from any i ─────────────────────────┘
+```
+
+After each step, proptastic looks in that graph for an edge from where the counter was, named by
+the step's action, to where the counter is now. Reading a graph is quick and the same on every
+machine, so the tests need neither TLC nor the time it takes, and a change to the spec shows up as
+a change to a file you commit. The build dumps it, once for each change to the spec, to
+`models/tla/Counter.dot`:
 
 <Tabs syncKey="build">
 <TabItem label="Gradle">
@@ -77,8 +90,15 @@ dumps from the spec. See [Build plugins](/guides/build-plugins/#models).
 
 ## Follow it
 
-The test takes the counter's two steps, and names the spec: its variable `i` is the counter's
-`get()`, and a counter is within what TLC checked while it's at most `Max`.
+The test takes the counter's two steps, and `spec("Counter", …)` hooks them to that graph: it reads
+`models/tla/Counter.dot`, found by the spec's name. Its other two arguments say how to see the
+counter in the spec's terms:
+
+- **`state`** gives the spec's variables from the counter: its `i` is the counter's `get()`.
+- **`withinMax`** says whether the counter is still inside the graph, which TLC explored only up to
+  `Max = 8`, the config's value. Keep the two the same.
+
+And each step's name is an action's: `increment` is `Increment`, and `reset` is `Reset`.
 
 {/* snippet: counter-spec-steps */}
 ```java
@@ -111,8 +131,8 @@ void theCounterFollowsItsSpec() {
 }
 ```
 
-A step named `increment` is the spec's action `Increment`. There's no model in the test now:
-after each step, the counter's `i` must be one the spec's matching action reaches.
+There's no model in the test now: after each step, the counter's `i` must be one the matching
+action reaches in the graph from the `i` before it.
 
 ## Read the failure
 
