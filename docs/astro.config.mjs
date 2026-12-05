@@ -116,6 +116,8 @@ export default defineConfig({
             {
               label: 'Designs and models',
               items: [
+                'guides/counter-in-tla',
+                'guides/counter-in-lean',
                 'guides/follow-a-model',
                 'guides/from-design-to-code',
                 'guides/from-code-to-design',

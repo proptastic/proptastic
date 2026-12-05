@@ -20,6 +20,7 @@ def counts (ops : List Op) : List Nat :=
   (ops.scanl step 0).tail
 
 /-- A reset clears the count, whatever came before it. -/
-theorem reset_clears (ops : List Op) : (ops ++ [Op.reset]).foldl step 0 = 0 := by
+theorem reset_clears (ops : List Op) :
+    (ops ++ [Op.reset]).foldl step 0 = 0 := by
   simp [List.foldl_append, step]
 -- end snippet
