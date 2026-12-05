@@ -139,8 +139,10 @@ curl -fsSL https://proptastic.io/install.sh | sh
 The Java edition runs under Gradle or Maven, with JUnit 5, JUnit 4, TestNG, Kotest or Spock, on
 JDK 17 or later. It checks properties of values, of steps and of threads, shrinks what fails,
 keeps the inputs worth trying again, and prints a failure for people and one for coding agents.
-Nothing is released or promised yet: the changes waiting for the first release are in
-[changes/](changes/).
+Nothing is released yet: the changes waiting for the first release are in [changes/](changes/).
+From 1.0.0, [Compatibility](https://docs.proptastic.io/reference/compatibility/) says what each
+release keeps from the one before: your tests, your pins, what a seed draws, the files and the
+command line.
 
 ## Contributing
 

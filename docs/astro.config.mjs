@@ -34,12 +34,14 @@ export default defineConfig({
       // otherwise. llms.txt, llms-full.txt and llms-small.txt are the pages as text for coding
       // agents, as mutastic's site has them.
       plugins: [
-        // The command line's pages are written from its declarations, not content, so the
-        // validator can't see them; the build writes each, and a link to one is to a page it built.
+        // The command line's pages are written from its declarations, and the API's from api.json,
+        // not content, so the validator can't see them; the build writes each, and a link to one is
+        // to a page it built.
         starlightLinksValidator({
           exclude: [
             '/reference/{run,fuzz,explain,example,corpus,environment,command-errors}/',
             '/reference/{run,fuzz,explain,example,corpus,environment,command-errors}/#*',
+            '/reference/api/*/',
           ],
         }),
         starlightLlmsTxt(),
@@ -159,6 +161,7 @@ export default defineConfig({
             'reference/internet',
             'reference/agent',
             { label: 'API', link: '/reference/api/' },
+            'reference/compatibility',
           ],
         },
         {
