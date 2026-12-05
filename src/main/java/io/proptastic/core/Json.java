@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.lang.reflect.RecordComponent;
 import java.math.BigInteger;
 import java.util.ArrayList;
@@ -22,6 +23,7 @@ import org.jspecify.annotations.Nullable;
  * maps of their components, a sealed interface's record tagged by its name, enums by name, sets as
  * sets. {@link #same} compares a model's answer with the code's.
  */
+@Internal
 public final class Json {
   private static final BigInteger LONG_MIN = BigInteger.valueOf(Long.MIN_VALUE);
   private static final BigInteger LONG_MAX = BigInteger.valueOf(Long.MAX_VALUE);

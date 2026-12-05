@@ -62,11 +62,10 @@ public final class ApiModel implements Doclet {
   private Elements elements;
 
   /**
-   * Public, but what code the agent rewrote and the fuzz worker call, never a test: not in the
-   * reference a test is written against.
+   * What marks a public type or member as proptastic's own, never a test's: not in the reference a
+   * test is written against.
    */
-  private static final Set<String> NOT_FOR_TESTS =
-      Set.of("Points", "Probes", "Compares", "Fuzzing");
+  private static final String INTERNAL = "io.proptastic.Internal";
 
   /** What has no comment, by name, for the failure that names them. */
   private static final List<String> MISSING = new ArrayList<>();
@@ -147,7 +146,7 @@ public final class ApiModel implements Doclet {
 
   /** `type` and its public nested types, in order. */
   private void addPublic(TypeElement type, List<TypeElement> into) {
-    if (isPublic(type) && !NOT_FOR_TESTS.contains(type.getSimpleName().toString())) {
+    if (isPublic(type) && !isInternal(type)) {
       into.add(type);
       ElementFilter.typesIn(type.getEnclosedElements()).forEach(nested -> addPublic(nested, into));
     }
@@ -156,6 +155,11 @@ public final class ApiModel implements Doclet {
   private static boolean isPublic(Element element) {
     return element.getModifiers().contains(Modifier.PUBLIC)
         || element.getEnclosingElement().getKind().isInterface();
+  }
+
+  private static boolean isInternal(Element element) {
+    return element.getAnnotationMirrors().stream()
+        .anyMatch(mark -> mark.getAnnotationType().toString().equals(INTERNAL));
   }
 
   private Map<String, Object> pkg(PackageElement pkg, List<TypeElement> types) {
@@ -204,7 +208,9 @@ public final class ApiModel implements Doclet {
    * constructor, an enum's `values()`, or a nested type, which has a page of its own.
    */
   private boolean documented(TypeElement type, Element member) {
-    if (!isPublic(member) || elements.getOrigin(member) != Elements.Origin.EXPLICIT) {
+    if (!isPublic(member)
+        || isInternal(member)
+        || elements.getOrigin(member) != Elements.Origin.EXPLICIT) {
       return false;
     }
     return switch (member.getKind()) {

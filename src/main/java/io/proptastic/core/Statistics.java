@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.util.Map;
 
 /**
@@ -13,6 +14,7 @@ import java.util.Map;
  *   1 to 9           71   71.0%  ██████████████▏
  * </pre>
  */
+@Internal
 public final class Statistics {
   private Statistics() {}
 

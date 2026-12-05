@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -18,6 +19,7 @@ import java.util.Objects;
  * counterexample prints the same on every JDK and in every edition (decision 101): the table,
  * {@code escaped.txt}, is written from Unicode 16.0's data by the build.
  */
+@Internal
 public final class Escaped {
   private Escaped() {}
 

@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -7,6 +8,7 @@ import org.jspecify.annotations.Nullable;
  * invariant broken after the threads' steps, a step that failed on its thread, or answers that no
  * order of the steps, one at a time, gives. It carries the interleaving that did it.
  */
+@Internal
 public final class Interleaved extends AssertionError implements Traced {
   private static final long serialVersionUID = 1L;
 

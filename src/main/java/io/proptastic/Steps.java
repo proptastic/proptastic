@@ -47,8 +47,10 @@ public class Steps<S> {
   /**
    * For the class a {@code @StepBuilder} generates: steps on a state from {@code start}, the steps
    * it generated pinned by the static methods of its class of one step, {@code BankingStep}, and
-   * the handles it names by that class's references, as {@code pins} says.
+   * the handles it names by that class's references, as {@code pins} says. Generated code's alone:
+   * it changes with the step builder, which writes it again on every compile.
    */
+  @Internal
   protected Steps(Supplier<? extends S> start, Pins pins) {
     this(start, false, pins);
   }

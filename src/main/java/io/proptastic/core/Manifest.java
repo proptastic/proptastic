@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
@@ -29,6 +30,7 @@ import java.util.regex.Pattern;
  * PROPTASTIC_EVENTS=false}, as on a mutant's run, writes nothing. A write that fails never fails
  * the test.
  */
+@Internal
 public final class Manifest {
   private Manifest() {}
 

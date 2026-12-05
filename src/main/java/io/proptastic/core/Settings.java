@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -18,6 +19,7 @@ import java.util.OptionalLong;
  * @param corpusCounts whether corpus entries count toward {@code tries}; false in the {@code pr}
  *     profile, where every entry runs and then {@code tries} random ones
  */
+@Internal
 public record Settings(
     OptionalLong seed,
     int tries,

@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -31,6 +32,7 @@ import org.jspecify.annotations.Nullable;
  * saves it through {@link #save}, which keeps the id of the file it replaces when that file holds
  * the same choices.
  */
+@Internal
 public final class Store {
   private static final Pattern ID = Pattern.compile("c[0-9a-f]{8}");
 

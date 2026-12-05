@@ -9,6 +9,7 @@ import java.util.Objects;
  * comparisons, which the search reads after each input and tries as values: the magic number or
  * string a branch waits for. Off a search, nothing is kept.
  */
+@Internal
 public final class Compares {
   /** How many recent comparisons one input keeps. */
   static final int TABLE = 64;

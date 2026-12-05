@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -33,6 +34,7 @@ import org.jspecify.annotations.Nullable;
  * argument or element on a line of its own, four spaces further in, the closing bracket after the
  * last. It is still the same source, so a pin line broken over lines still compiles.
  */
+@Internal
 public final class Show {
   private static final Show ANYWHERE = new Show(Object.class, new IdentityHashMap<>());
 

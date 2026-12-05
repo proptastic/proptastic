@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.util.List;
 
 /**
@@ -20,6 +21,7 @@ import java.util.List;
  * stacks: the key on its own line, the value four spaces in below (Truth's rule). A rerun line is a
  * command to copy, so its length alone doesn't stack the block.
  */
+@Internal
 public final class Report {
   private Report() {}
 

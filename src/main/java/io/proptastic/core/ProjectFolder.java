@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileAlreadyExistsException;
@@ -15,6 +16,7 @@ import org.jspecify.annotations.Nullable;
  * proposals stay where git sees them. A {@code .gitignore} already there is never touched, and once
  * the folder exists, none is written again: a person who deleted it meant to (decision 97).
  */
+@Internal
 public final class ProjectFolder {
   private ProjectFolder() {}
 

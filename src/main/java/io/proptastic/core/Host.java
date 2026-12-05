@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -21,6 +22,7 @@ import org.jspecify.annotations.Nullable;
  * that runs properties, ending in its option prefix, {@code ./gradlew proptasticRun -Pproptastic.},
  * and the line is the plugin's (decision 102).
  */
+@Internal
 public final class Host {
   private Host() {}
 

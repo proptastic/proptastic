@@ -227,6 +227,8 @@ tasks.test {
     // ContractTest reads them, so a change to either runs the tests again.
     inputs.file("contract/v1.json").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file("VOCABULARY.md").withPathSensitivity(PathSensitivity.RELATIVE)
+    // InternalTest holds the API reference to what @Internal leaves public.
+    inputs.file("docs/src/data/api.json").withPathSensitivity(PathSensitivity.RELATIVE)
     proptasticProperties()
     testLogging { showStandardStreams = true }
 }

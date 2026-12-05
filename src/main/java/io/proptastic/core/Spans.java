@@ -1,5 +1,6 @@
 package io.proptastic.core;
 
+import io.proptastic.Internal;
 import java.util.Locale;
 import java.util.Set;
 
@@ -14,6 +15,7 @@ import java.util.Set;
  * works them out again from the draws that read the choices, so no file keeps them, and a random
  * try, which no one reads them from, keeps none.
  */
+@Internal
 public final class Spans {
   /** What a span holds: one kind of draw. The contract's {@code spans.labels}, in order. */
   public enum Label {
