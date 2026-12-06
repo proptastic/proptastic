@@ -39,9 +39,16 @@ and the
 [Rust edition's](https://github.com/proptastic/proptastic-rs/blob/main/.github/workflows/mutants.yml).
 
 A baseline records the mutants the tests miss today. A pull request mutates only the lines it
-changed, and fails on a miss that isn't in the baseline. Every night every mutant runs, split
-across jobs where one would take too long, held to a score that is never lowered, and the report
-is kept. mutastic's [Running in CI](https://docs.mutastic.io/guides/ci/) explains each step.
+changed, and fails on a miss that isn't in the baseline. Where a whole run takes longer than a CI
+job, it's split: the Java library's nights run two of 32 shares each, covering every mutant in 16
+nights, and each week a machine of the project's own runs them all at once, held to a score that
+is never lowered. That machine isn't a CI runner: a public repository's pull requests can't reach
+it. mutastic's [Running in CI](https://docs.mutastic.io/guides/ci/) explains each step.
+
+A property test that writes files mutastic's runs would share keeps mutants from running side by
+side: the corpus and saved counterexamples are turned off for a mutation run
+(`PROPTASTIC_CORPUS=off`, `PROPTASTIC_REPLAY=false`), as a mutant's failing input, kept, would be
+replayed against the next mutant.
 
 mutastic's [property tests](https://docs.mutastic.io/concepts/results/#property-tests) page says the
 same from its side.

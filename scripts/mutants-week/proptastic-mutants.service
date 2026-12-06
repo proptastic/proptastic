@@ -1,0 +1,26 @@
+# The week's whole mutastic run of main (scripts/mutants-week.sh), as the proptastic-mutants
+# user, who can reach nothing else: a fresh clone of main, then its own script.
+[Unit]
+Description=proptastic: the week's whole mutastic run of main
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=proptastic-mutants
+StateDirectory=proptastic-mutants
+Environment=HOME=/var/lib/proptastic-mutants
+Environment=STATE=/var/lib/proptastic-mutants/week
+Environment=MUTASTIC=/var/lib/proptastic-mutants/.local/bin/mutastic
+# GH_TOKEN and MUTANTS_ISSUE, to report on GitHub; without the file, the week stays in STATE.
+EnvironmentFile=-/etc/proptastic-mutants.env
+ExecStartPre=/usr/bin/rm -rf /var/lib/proptastic-mutants/main
+ExecStartPre=/usr/bin/git clone --quiet --depth 1 https://github.com/proptastic/proptastic.git /var/lib/proptastic-mutants/main
+ExecStart=/bin/sh /var/lib/proptastic-mutants/main/scripts/mutants-week.sh
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/proptastic-mutants
+# The whole run took 11 hours when the floor was set: room to grow, not to hang forever.
+TimeoutStartSec=18h

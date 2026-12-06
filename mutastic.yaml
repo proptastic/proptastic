@@ -2,9 +2,18 @@
 #
 # proptastic's own mutastic run (.github/workflows/mutants.yml). The tests left out pass under
 # Gradle and fail only in mutastic's worker, for the reasons beside them: mutastic's bugs, each a
-# card on mutastic's board (4 Dec). Each comes back once the mutastic CI runs fixes it; the score
-# can only rise then, as a test left out can't make a mutant look caught.
+# card on mutastic's board (4 Dec) or an issue; and two of proptastic's own, which fail under Gradle
+# too with the corpus off. Each comes back once it's fixed; the score can only rise then, as a test
+# left out can't make a mutant look caught.
 exclude-tests:
+  - test: ServingTest#aJavaModelsErrorFailsTheProperty
+    reason: a Java model's process is told to run mutastic's copy, LeapModel__m1 (mutastic#411)
+  - test: ServingTest#aTestFollowsAJavaModelByItsClass
+    reason: a Java model's process is told to run mutastic's copy, LeapModel__m1 (mutastic#411)
+  - test: LeftoversTest#aSettingLeftBehindIsGoneForTheNextTest
+    reason: proptastic's own (#250); fails under Gradle too with the corpus off, as here
+  - test: LeftoversTest#eachTestsFoldersAreItsOwnAndEmpty
+    reason: proptastic's own (#250); fails under Gradle too with the corpus off, as here
   - test: CallerTest#aKotlinTestLambdaIsNamedByItsSpecsLine
     reason: mutastic 1.5 gives proptastic's classes no CodeSource; Caller misreads tests
   - test: CallerTest#aMarkedTestIsNamedByItsMethodAndRunByIt
