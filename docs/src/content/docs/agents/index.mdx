@@ -3,7 +3,7 @@ title: Coding agents
 description: What a coding agent reads when a property fails, how it runs properties with the proptastic command, and what stays a person's to decide.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 import CliOutput from '../../../components/CliOutput.astro';
@@ -38,7 +38,7 @@ sortKeepsSize failed after 1 try (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="quickstart/agent" />
 
 </div>
 </EditionTabs>

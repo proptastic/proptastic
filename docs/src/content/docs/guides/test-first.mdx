@@ -3,7 +3,8 @@ title: "Test first: a worked example"
 description: "Paging a list, built property first: each red's shrunk counterexample says what to build next, each is pinned, and two properties hold the code to the spec. Every failure as it prints."
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 Paging a list looks like one line of code, and it's easy to get wrong in three different ways.
@@ -43,7 +44,7 @@ void everyItemHasAPlace() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="test-first-every-item" title="tests/test_first.rs" />
 
 </div>
 </EditionTabs>
@@ -66,7 +67,7 @@ final class Pages {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="test-first-stub" title="src/paging.rs" />
 
 </div>
 </EditionTabs>
@@ -95,7 +96,7 @@ everyItemHasAPlace failed after 1 try (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="test-first/stub" />
 
 </div>
 </EditionTabs>
@@ -130,7 +131,7 @@ void everyItemHasAPlace() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="test-first-pinned" title="tests/test_first.rs" />
 
 </div>
 </EditionTabs>
@@ -155,7 +156,7 @@ everyItemHasAPlace failed on example 1 of 1
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="test-first/pinned" />
 
 </div>
 </EditionTabs>
@@ -186,7 +187,7 @@ everyItemHasAPlace failed after 2 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="test-first/constant" />
 
 </div>
 </EditionTabs>
@@ -210,7 +211,7 @@ final class Pages {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="test-first-one-each" title="src/paging.rs" />
 
 </div>
 </EditionTabs>
@@ -257,7 +258,9 @@ theLastPageIsNeverEmpty failed after 1 try (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="test-first-last-page" title="tests/test_first.rs" />
+
+<RustOutput name="test-first/last-page" />
 
 </div>
 </EditionTabs>
@@ -285,7 +288,7 @@ final class Pages {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="test-first-round-down" title="src/paging.rs" />
 
 </div>
 </EditionTabs>
@@ -312,7 +315,7 @@ everyItemHasAPlace failed after 1 try (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="test-first/round-down" />
 
 </div>
 </EditionTabs>
@@ -352,7 +355,13 @@ everyItemHasAPlace failed after 14 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="test-first-round-up" title="src/paging.rs" />
+
+<RustOutput name="test-first/round-up" />
+
+In Rust, a debug build panics on the overflow, `attempt to add with overflow`, where Java wraps
+round to a negative number. The shrunk counterexample is as many items as an `i32` holds, 1 to a
+page, and that's the fourth example to pin.
 
 </div>
 </EditionTabs>
@@ -382,7 +391,7 @@ final class Pages {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="test-first-green" title="src/paging.rs" />
 
 </div>
 </EditionTabs>
@@ -414,7 +423,7 @@ void everyItemHasAPlace() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="test-first-green-every-item" title="tests/test_first.rs" />
 
 </div>
 </EditionTabs>

@@ -3,7 +3,8 @@ title: Migrating from example tests
 description: Turn the cases in a parameterized test into a property, keep them as examples that run first, and share one list between both kinds of test.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 You don't have to throw your example tests away to use properties. The cases you picked are good
@@ -29,7 +30,7 @@ static String format(long cents) {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="money-format" title="src/money.rs" />
 
 </div>
 </EditionTabs>
@@ -52,7 +53,9 @@ void formatsAPrice(long cents, String shown) {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+Rust has no parameterized test built in, so a table of cases is a loop in one test:
+
+<RustSnippet name="money-examples" title="tests/from_example_tests.rs" />
 
 </div>
 </EditionTabs>
@@ -90,7 +93,7 @@ void aPriceReadsBackAsItsCents() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="money-property" title="tests/from_example_tests.rs" />
 
 </div>
 </EditionTabs>
@@ -113,7 +116,7 @@ aPriceReadsBackAsItsCents failed after 1 try (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="from-example-tests/money" />
 
 </div>
 </EditionTabs>
@@ -151,7 +154,10 @@ void anyAmountReadsBack() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+In Rust, one array holds the cases, and both tests read it. Here they run against the fixed format,
+which pads the cents:
+
+<RustSnippet name="money-shared" title="tests/from_example_tests.rs" />
 
 </div>
 </EditionTabs>
