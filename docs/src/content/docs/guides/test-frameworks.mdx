@@ -3,7 +3,9 @@ title: With your test framework
 description: The setup, the smallest property and what a failure looks like, for each test framework proptastic runs in.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import EditionOnly from '../../../components/EditionOnly.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 import { Aside, Code, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -16,9 +18,20 @@ import threads from '../../../data/colour/deadlock.MovesAtOnceTest.theInheritedD
 import threadsPassed from '../../../data/colour/deadlock.MovesAtOnceTest.theFixNeverDeadlocks.0x5eed.ansi?raw';
 
 You already have a test framework, and you don't want a second one. proptastic isn't one.
-`forAll(…).check(…)` is a call you make inside a test you already write. When the check fails,
-it throws an `AssertionError`, and your framework reports it like any other failed assertion. So
-the setup is one dependency, and the test is the one you'd write anyway.
+`forAll(…).check(…)`, `for_all(…).check(…)` in Rust, is a call you make inside a test you already
+write. When the check fails, your framework reports it like any other failed assertion. So the
+setup is one dependency, and the test is the one you'd write anyway.
+
+<EditionOnly edition="rust" why="the Rust edition's runners">
+
+What changes from one runner to the next is the rerun line, and whether the test has a name
+proptastic can see. The failures here are the quickstart's sort's, which puts the numbers through
+a set, so repeated values are lost: the property shrinks the input to `[0, 0]`, with
+`PROPTASTIC_SEED=0x5eed`.
+
+</EditionOnly>
+
+<EditionOnly edition="java" why="the JVM's frameworks and builds">
 
 What changes from one framework to the next is how the failure is framed: what the test is
 called, and where proptastic's report sits in what the build tool prints. This page shows that for
@@ -40,12 +53,53 @@ The examples get proptastic from Maven Central, as your build will
 against the jar built from that clone instead, installed in a repository of the clone's own,
 `build/frameworks-maven`, so your own local repository is left as it was. The versions below are those the examples run with.
 
+</EditionOnly>
+
+<EditionOnly edition="rust" why="cargo test, nextest and libtest's harness are Rust's">
+
+## cargo test
+
+A property is a plain `#[test]`, which libtest runs: [Quickstart](/getting-started/quickstart/)
+has its code. `cargo test` prints the property's panic under the test's name, starting with your
+assertion's own message, then the report:
+
+<RustOutput name="quickstart/first" />
+
+The `rerun:` line runs that one test again, by its test target and its exact path, from the seed
+it failed on. `failed at:` is the line of the check that failed, and `saved:` the file the run left
+for the `proptastic` command.
+
+A property in a unit test, in a `#[cfg(test)]` module of `src/`, is the same, and its rerun line
+names `--lib` and the module's path.
+
+## nextest
+
+cargo-nextest runs each test in a process of its own, and proptastic sees it does. The report is
+the same, and the rerun line is nextest's, choosing the test by its binary's id and its exact
+path:
+
+<RustOutput name="quickstart/nextest" title="cargo nextest run" />
+
+nextest pipes each test's output, so the report is plain there, never in colour.
+
+## A custom harness
+
+A test target with `harness = false` in `Cargo.toml` has its own `main`, and a doctest has none of
+libtest's names either. There proptastic can't see a test's name, so the property names itself
+with `.id(…)`, which its corpus and the `proptastic` command go by:
+
+<RustSnippet name="frameworks-harness" title="tests/harness.rs" />
+
+Without the `.id(…)`, the property stops at once and says how to give one. Its failure has no
+rerun line, as there's no test to name: rerun it with the seed from the header.
+
+</EditionOnly>
+
+<EditionOnly edition="java" why="JUnit, TestNG, Kotest, Spock and their builds are the JVM's; Rust's runners have sections of their own">
+
 ## JUnit 5
 
 JUnit Jupiter, on the JUnit Platform. Most of these docs use it.
-
-<EditionTabs>
-<div slot="java">
 
 <Tabs syncKey="build">
 <TabItem label="Gradle">
@@ -156,14 +210,6 @@ sortKeepsSize failed after 1 try (seed 0x5eed)
 </TabItem>
 </Tabs>
 
-</div>
-<div slot="rust">
-
-<Coming edition="rust" slice="RD2" />
-
-</div>
-</EditionTabs>
-
 Gradle names the test `SortTest > sortKeepsSize()`. The exception is proptastic's
 `PropertyFailure`, and its message starts with your assertion's own, then the report. Your
 assertion's error is its cause, and it keeps the expected and actual values, so an IDE can still
@@ -174,9 +220,6 @@ show them side by side. Maven's summary names the test and the line, and its rer
 
 On JUnit 4's own runner: Gradle's `useJUnit()`, and Surefire's JUnit 4 provider, which it picks
 when it finds JUnit 4.
-
-<EditionTabs>
-<div slot="java">
 
 <Tabs syncKey="build">
 <TabItem label="Gradle">
@@ -285,23 +328,12 @@ sortKeepsSize failed after 1 try (seed 0x5eed)
 </TabItem>
 </Tabs>
 
-</div>
-<div slot="rust">
-
-<Coming edition="rust" slice="RD2" />
-
-</div>
-</EditionTabs>
-
 It reads as JUnit 5's does, with JUnit 4's wording for the assertion: `expected:<2> but was:<1>`.
 JUnit 4 has no parentheses after the test's name.
 
 ## TestNG
 
 On TestNG's own runner: Gradle's `useTestNG()`, and Surefire's TestNG provider.
-
-<EditionTabs>
-<div slot="java">
 
 <Tabs syncKey="build">
 <TabItem label="Gradle">
@@ -410,14 +442,6 @@ sortKeepsSize failed after 1 try (seed 0x5eed)
 </TabItem>
 </Tabs>
 
-</div>
-<div slot="rust">
-
-<Coming edition="rust" slice="RD2" />
-
-</div>
-</EditionTabs>
-
 TestNG's `assertEquals` takes the actual value first, then the expected one. Gradle puts its own
 suite names in front of the test's: `Gradle suite > Gradle test > SortTest > sortKeepsSize`.
 
@@ -425,9 +449,6 @@ suite names in front of the test's: `Gradle suite > Gradle test > SortTest > sor
 
 Kotlin calls proptastic as Java does. A Kotlin lambda is the check, and its parameter's name is
 the one the failure prints.
-
-<EditionTabs>
-<div slot="java">
 
 <Tabs syncKey="build">
 <TabItem label="Gradle">
@@ -533,21 +554,10 @@ sortKeepsSize failed after 1 try (seed 0x5eed)
 </TabItem>
 </Tabs>
 
-</div>
-<div slot="rust">
-
-<Coming edition="rust" slice="RD2" />
-
-</div>
-</EditionTabs>
-
 ## Kotest
 
 Kotest runs on the JUnit Platform. A Kotest test's name isn't on the stack, so proptastic names
 the property by its spec's file and line, and reruns the whole spec.
-
-<EditionTabs>
-<div slot="java">
 
 <Tabs syncKey="build">
 <TabItem label="Gradle">
@@ -667,14 +677,6 @@ SortSpec.kt:11 failed after 2 tries (seed 0x5eed)
 </TabItem>
 </Tabs>
 
-</div>
-<div slot="rust">
-
-<Coming edition="rust" slice="RD2" />
-
-</div>
-</EditionTabs>
-
 Gradle names the test by Kotest's own name, `sort keeps the size`. The report calls it
 `SortSpec.kt:11`, where the check is, and its rerun line runs `SortSpec`, every test in the spec,
 with the seed that found the counterexample.
@@ -683,9 +685,6 @@ with the seed that found the counterexample.
 
 Spock runs on the JUnit Platform too. The report names the property for the feature, as the spec
 does, and its rerun line runs that feature.
-
-<EditionTabs>
-<div slot="java">
 
 <Tabs syncKey="build">
 <TabItem label="Gradle">
@@ -833,14 +832,6 @@ sort keeps the size failed after 2 tries (seed 0x5eed)
 </TabItem>
 </Tabs>
 
-</div>
-<div slot="rust">
-
-<Coming edition="rust" slice="RD2" />
-
-</div>
-</EditionTabs>
-
 The check is a `setup:` block, not `expect:`. In `expect:`, Spock treats the call as a condition,
 and prints the whole failure, stack trace and all, inside its own report. Groovy's `assert` shows
 each part of the condition, then proptastic's report follows, with the closure's parameter name:
@@ -850,9 +841,6 @@ each part of the condition, then proptastic's report follows, with the closure's
 
 No test framework at all: `check` throws, and the exception ends the program. That suits a quick
 experiment, or a check run from a script.
-
-<EditionTabs>
-<div slot="java">
 
 <Tabs syncKey="build">
 <TabItem label="Gradle">
@@ -956,18 +944,12 @@ main (SortCheck.java:13) failed after 1 try (seed 0x5eed)
 </TabItem>
 </Tabs>
 
-</div>
-<div slot="rust">
-
-<Coming edition="rust" slice="RD2" />
-
-</div>
-</EditionTabs>
-
 Your own `AssertionError` gives the first line. The report names the property for the method and
 the line, `main (SortCheck.java:13)`, so two checks in one `main` are told apart. It has no rerun
 line: proptastic prints one only when a Gradle or Maven test run is running it. Rerun with the seed
 from the header.
+
+</EditionOnly>
 
 ## In colour
 
@@ -975,6 +957,9 @@ A failure is read in a hurry: which test, what input, what to paste. Colour make
 at a glance, where it's rendered. But the same text also lands in files and panes that show colour
 as noise, and a reader who doesn't see colour must lose nothing. So proptastic only ever adds
 colour to what it prints plain, and only where it knows colour will be rendered:
+
+<EditionTabs>
+<div slot="java">
 
 - **On the test's own terminal**, such as [a plain main](#a-plain-main) run from a shell.
 - **In IntelliJ IDEA's own JUnit runner**, whose test pane renders it. A run IntelliJ hands to
@@ -1009,6 +994,24 @@ a lock is dim. These are the failures and passes from the other pages, as a term
 Strip the colour and each is the plain text proptastic prints elsewhere, character for character:
 the build checks it.
 
+</div>
+<div slot="rust">
+
+- **On the test's own terminal.** libtest captures a test's output inside the process, so the
+  terminal is still seen, and a failure on it is coloured. nextest pipes the output, so there it's
+  plain.
+- **Anywhere `FORCE_COLOR` is set**, or `CLICOLOR_FORCE`, or `CARGO_TERM_COLOR=always`, as Rust
+  tools expect.
+
+It never colours with `NO_COLOR` set or `TERM=dumb`, nor for a coding agent (`PROPTASTIC_AGENT`) or
+[mutastic](https://mutastic.io), which read the plain text. `PROPTASTIC_COLOR=always` or `never`
+decides it outright. The colours are [mutastic's](https://mutastic.io), as the Java edition's are.
+
+</div>
+</EditionTabs>
+
+<EditionOnly edition="java" why="the gaps listed are the JVM frameworks'">
+
 ## Not yet
 
 These work, but with gaps that proptastic has still to fix:
@@ -1019,3 +1022,5 @@ These work, but with gaps that proptastic has still to fix:
   with its stack trace. Use `setup:`.
 - **A plain main: no rerun line.** There's no test run to name, so rerun with the seed from the
   header.
+
+</EditionOnly>

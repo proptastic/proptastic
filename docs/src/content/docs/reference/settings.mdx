@@ -4,6 +4,7 @@ description: Every setting proptastic reads from outside the code, each an envir
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
+import EditionTabs from '../../../components/EditionTabs.astro';
 import SettingsGroup from '../../../components/SettingsGroup.astro';
 import SettingsLimits from '../../../components/SettingsLimits.astro';
 
@@ -19,15 +20,31 @@ through, so the page can't list one it doesn't read.
 
 ## Setting one
 
+<EditionTabs>
+<div slot="java">
+
 ```sh
 PROPTASTIC_TRIES=1000 ./gradlew test --rerun
 ```
+
+</div>
+<div slot="rust">
+
+```sh
+PROPTASTIC_TRIES=1000 cargo test
+```
+
+</div>
+</EditionTabs>
 
 - **A blank one counts as not set**, so the default holds.
 - **A property's code wins for its seed.** A `.seed(…)` in the code beats the seed from outside, so
   a pinned seed stays pinned.
 - **The setting wins for tries.** `PROPTASTIC_TRIES` beats each property's `.tries(…)`, so one
   setting changes a whole suite.
+
+<EditionTabs>
+<div slot="java">
 
 In Java, each is also a system property, named from the variable in lower case with dots for
 underscores: `PROPTASTIC_TRIES` is `proptastic.tries`. One that's set wins over the variable, so a
@@ -59,6 +76,15 @@ PROPTASTIC_TRIES=1000 ./mvnw test
 
 </TabItem>
 </Tabs>
+
+</div>
+<div slot="rust">
+
+In Rust, each is the variable alone. cargo runs every test binary on every `cargo test`, and gives
+each the environment it was given, so a setting always reaches the tests; nextest does the same.
+
+</div>
+</EditionTabs>
 
 ## How a property runs
 

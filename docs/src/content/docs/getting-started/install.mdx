@@ -5,7 +5,6 @@ description: Add proptastic to a Gradle or Maven build from Maven Central, with 
 
 import Coming from '../../../components/Coming.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-
 import { Aside, Code, Tabs, TabItem } from '@astrojs/starlight/components';
 import { release } from '../../../components/versions';
 
@@ -15,11 +14,25 @@ failures as it reports any other.
 
 ## What you need
 
+<EditionTabs>
+<div slot="java">
+
 - **JDK 17** or later.
 - **Gradle or Maven.**
 - **A test framework:** JUnit 5, JUnit 4, TestNG, Kotest or Spock, or Kotlin's tests on JUnit 5.
   [With your test framework](/guides/test-frameworks/) shows the setup for each, and how a
   failure looks in it.
+
+</div>
+<div slot="rust">
+
+- **Rust 1.85** or later, the first release with edition 2024.
+- **Cargo**, whose `cargo test` runs the properties, or cargo-nextest.
+  [With your test framework](/guides/test-frameworks/) shows both, and how a failure looks in
+  each.
+
+</div>
+</EditionTabs>
 
 ## Add the dependency
 
@@ -109,7 +122,26 @@ To assert with AssertJ, as the Quickstart's AssertJ tabs do, add it beside JUnit
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD2" />
+The Rust edition is a dev-dependency, as the tests use it and your code doesn't. Until it's
+on crates.io, add it from its repository:
+
+```sh
+cargo add --dev --git https://github.com/proptastic/proptastic-rs proptastic
+```
+
+which adds it to `Cargo.toml`:
+
+```toml title="Cargo.toml"
+[dev-dependencies]
+proptastic = { git = "https://github.com/proptastic/proptastic-rs" }
+```
+
+A property is a plain `#[test]`, so `cargo test` runs it, and cargo-nextest too; there's
+nothing else to set up.
+
+<Coming edition="rust" slice="RR1">
+  From crates.io, `cargo add --dev proptastic`.
+</Coming>
 
 </div>
 </EditionTabs>
