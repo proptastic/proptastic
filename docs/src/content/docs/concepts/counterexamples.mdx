@@ -3,7 +3,7 @@ title: Counterexamples and ids
 description: What a counterexample is, the file a run saves it in, and its id, c and 8 hex digits, which names it the same on every machine and outlives a rename.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 A failure is only useful if you can come back to it: replay it tomorrow, name it in a pull
@@ -35,7 +35,7 @@ choices=50/1000000 0/1000000 49/999999
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="bank-account-files/counterexample" title="counterexamples/docs__bank_account_a_transfer_with_a_fee_keeps_the_total-504b6540.txt" />
 
 </div>
 </EditionTabs>

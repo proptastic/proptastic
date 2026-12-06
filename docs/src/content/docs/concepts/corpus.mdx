@@ -3,7 +3,7 @@ title: The corpus
 description: Inputs kept from earlier counterexamples, run before a property's random tries; where they're kept, how they're named, and when one goes stale.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 A bug a run found once is worth checking every run after, even once it's fixed: bugs come back.
@@ -28,7 +28,7 @@ input=aliceHas = 50, bobHas = 0, amount = 50
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="bank-account-files/corpus-entry" />
 
 </div>
 </EditionTabs>
