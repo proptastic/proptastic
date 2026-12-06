@@ -3,7 +3,8 @@ title: Races in plain code
 description: Code written the plain way, with no proptastic in it, raced on two threads. An optional agent gives .threads(n) switch points inside the code itself, so a lost update, a class guarded only by synchronized, a forgotten lock, a deadlock through monitors and a wait without its loop are found, named and pinned.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 import { Aside, Code } from '@astrojs/starlight/components';
@@ -15,6 +16,9 @@ write, inside a `synchronized` method, behind a lock someone forgot. To find the
 needs to switch threads inside the code itself. That's what the agent does.
 
 ## Add the agent
+
+<EditionTabs>
+<div slot="java">
 
 The agent is a jar of its own, `io.proptastic:proptastic-agent`, put on the test JVM with the
 packages it should rewrite. It needs JDK 24 or later in the test JVM:
@@ -38,6 +42,34 @@ threads before each read and write of its fields, at each monitor and lock, arou
 `notify`, and before each call into `java.util.concurrent`. Nothing in the JDK changes, and off a
 schedule each point does nothing.
 
+</div>
+<div slot="rust">
+
+Rust has no agent to rewrite code as it loads. Instead the code takes `proptastic::sync`'s types
+in place of std's, by a cfg, where it would say `use std::sync::…`:
+
+<RustSnippet name="plain-cfg" title="src/races.rs" />
+
+`proptastic::sync` has `Mutex`, `RwLock`, `Condvar`, `Once` and the atomics, read as std's and
+behaving as std's. Under `.threads(n)` each operation on them is a point where proptastic can switch
+threads; anywhere else they're std's. The cfg is on only for a build that asks for it:
+
+```sh
+RUSTFLAGS="--cfg proptastic" cargo test
+```
+
+and the package that names it says so in its `Cargo.toml`, so it isn't an unknown cfg:
+
+```toml title="Cargo.toml"
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(proptastic)"] }
+```
+
+The docs' own crate is only ever tested, so its build script turns the cfg on for every build.
+
+</div>
+</EditionTabs>
+
 ## A lost update
 
 A counter, with no lock at all:
@@ -58,7 +90,9 @@ public final class Counter {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD5" />
+<RustSnippet name="plain-counter" title="src/races.rs" />
+
+A Rust count threads share is an atomic, here read and then stored, with no lock between.
 
 </div>
 </EditionTabs>
@@ -97,7 +131,12 @@ aLostUpdateIsFound failed after 2 tries (seed 0x1)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD5" />
+<RustSnippet name="plain-counter-property" title="tests/races.rs" />
+
+<RustOutput name="races/lost-update" />
+
+`.compared()` asks for the check the first line makes, by the counter's `PartialEq`. A point in
+the code is named by its place, the file and line of the store.
 
 </div>
 </EditionTabs>
@@ -153,7 +192,13 @@ aDeadlockThroughSynchronizedNamesTheFieldsMonitors failed after 1 try (seed 0x1)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD5" />
+<RustSnippet name="plain-transfers" title="src/races.rs" />
+
+<RustSnippet name="plain-transfers-property" title="tests/races.rs" />
+
+<RustOutput name="races/deadlock" />
+
+A `Mutex` is named by the line that made it: here `new`'s two lines, London's first.
 
 </div>
 </EditionTabs>
@@ -161,6 +206,9 @@ aDeadlockThroughSynchronizedNamesTheFieldsMonitors failed after 1 try (seed 0x1)
 A monitor is named by the field that holds it, so the deadlock reads as the code does.
 
 ## What else it finds
+
+<EditionTabs>
+<div slot="java">
 
 The [test kit](https://github.com/proptastic/proptastic/tree/main/agent/src/test/java/io/proptastic/races)
 the agent is held to finds, each the same way every run:
@@ -206,3 +254,34 @@ written as they should be.
   step runs without switching, so the search still ends; a pass whose step went past them says
   so, with a `!` line, as a race later in that step can be missed.
 </Aside>
+
+</div>
+<div slot="rust">
+
+The [test kit](https://github.com/proptastic/proptastic-rs/tree/main/crates/proptastic/tests/races)
+`proptastic::sync` is held to finds, each the same way every run:
+
+- an account locked only inside each method, whose withdrawal reads the balance under its lock,
+  then takes it under the lock again;
+- a tally whose `add` holds its lock and whose `add_unlocked` forgets it;
+- a map checked under its read lock, then put to under its write lock, so two registrations of one
+  name both succeed;
+- a mailbox whose `put` and `take` wait under `if` where they belong under `while`;
+- a lost update on an element of an array of atomics;
+- two books under `RwLock`s, each move taking both write locks in the order it's given.
+
+And it passes what's right: a count kept by a compare-and-swap loop, a mailbox that waits in a
+loop, a timed wait nothing ends but its time, a `Once` whose run reaches points of its own, and
+books read and written under their `RwLock`s as they should be.
+
+<Aside type="note" title="What it doesn't do">
+- **Only the code that takes `proptastic::sync`.** Code over std's types, in your crate without
+  the cfg or in a library, runs between proptastic's points, not at them.
+- **What has no shim isn't seen.** A channel, a `Barrier` or a sleep blocks for real, and a
+  thread blocked in one is said not to come back.
+- **One thread at a time.** Like every schedule proptastic runs, it explores interleavings, not
+  the reorderings a weak memory model allows.
+</Aside>
+
+</div>
+</EditionTabs>

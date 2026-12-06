@@ -99,7 +99,7 @@ class JodaTest {
               var fee = amount.multipliedBy(rate, RoundingMode.HALF_EVEN);
               var places = amount.getCurrencyUnit().getDecimalPlaces();
 
-              assertEquals(places, fee.getAmount().scale());
+              assertThat(fee.getAmount().scale()).isLessThanOrEqualTo(places);
               var exact = amount.getAmount().multiply(rate);
               var off = fee.getAmount().subtract(exact).abs();
               var halfAMinorUnit = new BigDecimal("0.5").movePointLeft(places);

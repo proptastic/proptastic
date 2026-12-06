@@ -3,7 +3,8 @@ title: Finding a deadlock
 description: A desk that hangs now and then, tests that pass, and nobody who can reproduce it. Back a TLA+ spec out of the code, let TLC find the deadlock and draw its trace, fix the lock order, and pin the fix with TLC on every build and proptastic, which runs the real moves on two threads and finds the deadlock itself.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 import { Aside } from '@astrojs/starlight/components';
@@ -75,7 +76,13 @@ public void move(Book from, Book to, long quantity) {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD5" />
+<RustSnippet name="deadlock-book" title="src/deadlock.rs" />
+
+<RustSnippet name="deadlock-desk" title="src/deadlock.rs" />
+
+In Rust a book's lock is a `proptastic::sync::Mutex<()>` and its position an atomic changed under
+it, as the account's in [Concurrency](/guides/concurrency/). `move` is a word Rust keeps for
+itself, so the desk's method is `transfer`.
 
 </div>
 </EditionTabs>
@@ -120,7 +127,7 @@ void movesGoBothWays() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD5" />
+<RustSnippet name="deadlock-tests" title="tests/deadlock.rs" />
 
 </div>
 </EditionTabs>
@@ -250,9 +257,6 @@ it, TLC would call the end of the work a deadlock too.
 The config sets the numbers and leaves `Ordered` off. TLC checks for deadlock by default, and a
 comment above these lines, `\* check: deadlock`, tells the build's TLC task to leave that check on:
 
-<EditionTabs>
-<div slot="java">
-
 {/* snippet: books-config */}
 ```tlc-cfg title="designs/books.cfg"
 CONSTANTS
@@ -263,14 +267,6 @@ CONSTANTS
 SPECIFICATION Spec
 INVARIANT Within
 ```
-
-</div>
-<div slot="rust">
-
-<Coming edition="rust" slice="RD5" />
-
-</div>
-</EditionTabs>
 
 <details>
 <summary>Before reading on: can the two moves get stuck?</summary>
@@ -354,7 +350,9 @@ public void move(Book from, Book to, long quantity) {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD5" />
+<RustSnippet name="deadlock-fix" title="src/deadlock.rs" />
+
+`from.name() < to.name()` is the spec's `Rank`: London before New York.
 
 </div>
 </EditionTabs>
@@ -403,7 +401,10 @@ interface Booking {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD5" />
+<RustSnippet name="deadlock-booking" title="tests/deadlock.rs" />
+
+In Rust, steps on threads are `shared_steps`, and `#[step_builder]` writes steps for one thread
+only, so `Booking` here is the list of steps, and the step is written by hand, by its name, below.
 
 </div>
 </EditionTabs>
@@ -439,7 +440,13 @@ private static boolean fits(Book book) {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD5" />
+<RustSnippet name="deadlock-books" title="tests/deadlock.rs" />
+
+`Books` opens each book with `Book::locked_by(…, lock("London"))`, the seam the test needs.
+`lock(name)` is a `proptastic::sync::Mutex<()>`, and unlike Java's `ReentrantLock` it isn't
+reentrant: a thread that takes a book's lock twice waits for itself. So a move from a book to
+itself, which the steps can draw, is no move here. On the inherited desk it would hang on one
+thread, so your own desk should refuse it.
 
 </div>
 </EditionTabs>
@@ -475,7 +482,11 @@ static Domain<Long> quantities() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD5" />
+<RustSnippet name="deadlock-steps" title="tests/deadlock.rs" />
+
+`shared_steps(…)` starts each try on new books, and `.step("transfer", …)` takes a domain for each
+argument, as a tuple. `.compared()` checks the books the threads leave against some order of the
+moves, one at a time, by `Books`'s `PartialEq`, which compares the positions.
 
 </div>
 </EditionTabs>
@@ -497,7 +508,7 @@ void theInheritedDeskNeverDeadlocks() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD5" />
+<RustSnippet name="deadlock-threads" title="tests/deadlock.rs" />
 
 </div>
 </EditionTabs>
@@ -536,7 +547,11 @@ theInheritedDeskNeverDeadlocks failed after 1 try (seed 0x2)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD5" />
+<RustOutput name="deadlock/inherited" />
+
+The Rust run takes 12 tries to find it, and shrinks to the same two moves of 1. Thread 1 moves New
+York to London, so it's TLC's trace with the workers swapped. Its pin names the step,
+`step("transfer", …)`, since the steps were written by hand.
 
 </div>
 </EditionTabs>
@@ -554,7 +569,7 @@ theInheritedDeskNeverDeadlocks failed after 1 try (seed 0x2)
 - **`pin it:`** is each thread's moves, a `thread(…)` for each, written with `BookingStep`, the
   class generated from `Booking`. Paste it on a test and it replays those moves, on every schedule.
 
-It took one try, not a few weeks, and it fails the same way on every run: the
+It took one try in Java and 12 in Rust, not a few weeks, and it fails the same way on every run: the
 schedules come in a fixed order, and the moves come from the seed.
 
 ### The fix, on two threads
@@ -575,7 +590,7 @@ void theFixNeverDeadlocks() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD5" />
+<RustSnippet name="deadlock-fixed" title="tests/deadlock.rs" />
 
 </div>
 </EditionTabs>
@@ -595,7 +610,10 @@ passed on 2 threads, 100 runs (every schedule with up to 2 preemptions: 5,724) �
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD5" />
+<RustOutput name="deadlock-passes/fixed" />
+
+The Rust run's moves are its own, so it ran 3,909 schedules where Java's ran 5,724. Its states are
+compared by `PartialEq`, not `toString`.
 
 </div>
 </EditionTabs>
@@ -633,7 +651,12 @@ void theTraceTlcFoundStaysFixed() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD5" />
+<RustSnippet name="deadlock-pinned" title="tests/deadlock.rs" />
+
+<RustOutput name="deadlock-passes/pinned" />
+
+In Rust the pin is the kind written by hand: it names the step. Rename `transfer` in the steps
+and the pin still compiles, then fails when it runs: `there's no step called "transfer"`.
 
 </div>
 </EditionTabs>
@@ -655,6 +678,9 @@ still one order, and doesn't deadlock. A change that survives is worth reading f
 
 ## Run it yourself
 
+<EditionTabs>
+<div slot="java">
+
 In proptastic's repository:
 
 ```sh
@@ -663,6 +689,20 @@ In proptastic's repository:
 # the desk's tests, and the moves on two threads
 ./gradlew docsTest --tests 'deadlock.*'
 ```
+
+</div>
+<div slot="rust">
+
+TLC runs on the spec in proptastic's repository, `./gradlew tlcDesigns`. The desk's tests and
+the moves on two threads are in proptastic-rs's repository. The inherited desk's test fails, as
+it should:
+
+```sh
+cargo test -p docs --test deadlock -- --include-ignored
+```
+
+</div>
+</EditionTabs>
 
 ## What this shows, and what it doesn't
 

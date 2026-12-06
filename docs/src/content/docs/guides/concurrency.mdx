@@ -3,9 +3,9 @@ title: Concurrency
 description: Test a class many threads share by running its steps on two threads at once, every interleaving of its locks tried, and get the fewest steps and the one interleaving that break it.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-
 import { Aside } from '@astrojs/starlight/components';
 
 A class that several threads share can be right one call at a time and wrong when two calls
@@ -60,7 +60,9 @@ private void take(long amount) {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD5" />
+<RustSnippet name="concurrency-account" title="src/shared_account.rs" />
+
+In Rust the account's lock is a `proptastic::sync::Mutex<()>` and its balance an atomic read and written under the lock. [Races in plain code](/guides/races-in-plain-code/) says how code of your own takes `proptastic::sync` by a cfg.
 
 </div>
 </EditionTabs>
@@ -91,7 +93,7 @@ void aWithdrawalPastTheBalanceIsRefused() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD5" />
+<RustSnippet name="concurrency-tests" title="tests/concurrency.rs" />
 
 </div>
 </EditionTabs>
@@ -142,7 +144,9 @@ static void withdraw(Account account, long amount) {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD5" />
+<RustSnippet name="concurrency-steps" title="tests/concurrency.rs" />
+
+In Rust, `shared_steps(start)` gives the steps the threads share, each taking the state as `&A`, as the threads hold it at once; the state must be `Send` and `Sync`. `lock("account")` makes the lock proptastic schedules.
 
 </div>
 </EditionTabs>
@@ -164,7 +168,7 @@ void withdrawalsAtOnceKeepTheBooks() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD5" />
+<RustSnippet name="concurrency-check" title="tests/concurrency.rs" />
 
 </div>
 </EditionTabs>
@@ -207,7 +211,9 @@ withdrawalsAtOnceKeepTheBooks failed after 1 try (seed 0x90)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD5" />
+<RustOutput name="concurrency/at-once" />
+
+The Rust run shrinks to two withdrawals of 26 and 75, which come to more than 100 as Java's 1 and 100 do.
 
 </div>
 </EditionTabs>
@@ -292,7 +298,9 @@ withdrawalsFromAnEmptyAccountKeepTheBooks failed after 2 tries (seed 0x1)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD5" />
+<RustSnippet name="concurrency-first" title="tests/concurrency.rs" />
+
+<RustOutput name="concurrency/first" />
 
 </div>
 </EditionTabs>
@@ -361,7 +369,9 @@ void withdrawalsAtOnceKeepTheBooksPinned() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD5" />
+<RustSnippet name="concurrency-pinned" title="tests/concurrency.rs" />
+
+<RustOutput name="concurrency/pinned" />
 
 </div>
 </EditionTabs>
@@ -396,7 +406,7 @@ public boolean withdraw(long amount) {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD5" />
+<RustSnippet name="concurrency-fix" title="src/shared_account.rs" />
 
 </div>
 </EditionTabs>
@@ -420,7 +430,7 @@ void theFixKeepsTheBooks() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD5" />
+<RustSnippet name="concurrency-fixed" title="tests/concurrency.rs" />
 
 </div>
 </EditionTabs>
@@ -440,7 +450,7 @@ passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 3,906) Â
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD5" />
+<RustOutput name="concurrency-passes/fixed" />
 
 </div>
 </EditionTabs>

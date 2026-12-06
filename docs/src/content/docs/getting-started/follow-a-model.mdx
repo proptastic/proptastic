@@ -3,7 +3,8 @@ title: Follow a model
 description: Write the one line your code should do, and watch proptastic find the shortest run of calls where the code and that line disagree.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 Some code is hard to check with examples because it's fast, not simple: it caches, batches or
@@ -52,7 +53,7 @@ final class BatchedCounter {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="following-batched-counter" title="src/counter.rs" />
 
 </div>
 </EditionTabs>
@@ -77,7 +78,7 @@ void countsUpToThree() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="following-examples" title="tests/following.rs" />
 
 </div>
 </EditionTabs>
@@ -111,7 +112,9 @@ static final class Counting {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="following-counting" title="tests/following.rs" />
+
+In Rust, what a failure prints after the last step is the state's `Debug`, written here by hand, and printed when the steps say `.show()`.
 
 </div>
 </EditionTabs>
@@ -145,7 +148,9 @@ static Steps<Counting> counting() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="following-steps" title="tests/following.rs" />
+
+A step that draws nothing takes `()` for its domain, and its closure takes `()` too.
 
 </div>
 </EditionTabs>
@@ -170,7 +175,7 @@ void theCounterFollowsItsModel() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="following-check" title="tests/following.rs" />
 
 </div>
 </EditionTabs>
@@ -207,7 +212,7 @@ theCounterFollowsItsModel failed after 4 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustOutput name="following/first" />
 
 </div>
 </EditionTabs>
@@ -243,7 +248,9 @@ void theCounterFollowsItsModelPinned() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="following-pinned" title="tests/following.rs" />
+
+<RustOutput name="following/pinned" />
 
 </div>
 </EditionTabs>
@@ -283,7 +290,7 @@ final class BatchedCounter {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="following-batched-counter-fixed" title="src/counter.rs" />
 
 </div>
 </EditionTabs>

@@ -882,10 +882,13 @@ static Domain<org.joda.time.LocalDate> jodaWeekdays() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3">
-  A type from another crate, such as a jiff date, waits on proptastic-rs#91: a foreign type
-  can't have `SourceForm` yet.
-</Coming>
+<RustSnippet name="foreign-dates" title="tests/another_library.rs" />
+
+In Rust the date is jiff's `civil::Date`, and here the weekdays are built by hand from an
+integer, five days in each of 52 weeks from Monday 5 January 2026, to show `written_as` at work.
+A function that makes a domain of another crate's type returns `impl Writes<Date>`, not
+`impl Domain<Date>`: `Writes` is how `check` knows the domain says how to write its values, and
+`impl Domain` hides it.
 
 </div>
 </EditionTabs>
@@ -940,10 +943,14 @@ aTradeSettlesOnAWeekday failed after 2 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3">
-  A type from another crate, such as a jiff date, waits on proptastic-rs#91: a foreign type
-  can't have `SourceForm` yet.
-</Coming>
+<RustSnippet name="foreign-settle" title="src/settlement.rs" />
+
+<RustSnippet name="foreign-settles-on-a-weekday" title="tests/another_library.rs" />
+
+<RustOutput name="another-library/settles" />
+
+The Rust run shrinks to Friday 9 January, the first Friday its weekdays hold, and its pin line is
+the date as `written_as` wrote it. The counterexample line shows the value by its `Debug`.
 
 </div>
 </EditionTabs>
@@ -986,10 +993,13 @@ static Domain<Money> money() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3">
-  A type from another crate, such as a jiff date, waits on proptastic-rs#91: a foreign type
-  can't have `SourceForm` yet.
-</Coming>
+<RustSnippet name="foreign-money" title="tests/another_library.rs" />
+
+In Rust the amount is rusty-money's `Money`, with its ISO currencies. `domain(…)` draws the
+currency, then the minor units, then makes the `Money`, and a counterexample pins as
+`Money::from_minor(…, USD)`. `minor_units` returns `impl Writes<i64>` too, though `i64` writes
+itself, as the properties below draw it in a tuple beside an amount, and a tuple writes through
+each of its parts.
 
 </div>
 </EditionTabs>
@@ -997,7 +1007,10 @@ static Domain<Money> money() {
 `domain(…)` draws the currency, then the minor units, then makes the `Money`. A counterexample
 shrinks toward zero in the first currency, `USD 0.00`, and pins as `Money.parse("USD 0.00")`. The properties money code should keep:
 adding then taking away gives the amount back, a split sums back to the whole, and a rounding with
-a `RoundingMode` keeps the currency's places and lands within half a minor unit:
+a `RoundingMode` never leaves a fraction of a minor unit and lands within half of one. The check
+asks for at most the currency's places, not exactly them: a fee of nothing is zero, and a decimal
+type may write zero with fewer places, as Rust's `rust_decimal` does, which is no fault in the
+money:
 
 <EditionTabs>
 <div slot="java">
@@ -1039,7 +1052,7 @@ void roundingAFeeKeepsTheCurrencysPlaces() {
             var fee = amount.multipliedBy(rate, RoundingMode.HALF_EVEN);
             var places = amount.getCurrencyUnit().getDecimalPlaces();
 
-            assertEquals(places, fee.getAmount().scale());
+            assertThat(fee.getAmount().scale()).isLessThanOrEqualTo(places);
             var exact = amount.getAmount().multiply(rate);
             var off = fee.getAmount().subtract(exact).abs();
             var halfAMinorUnit = new BigDecimal("0.5").movePointLeft(places);
@@ -1051,10 +1064,12 @@ void roundingAFeeKeepsTheCurrencysPlaces() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3">
-  A type from another crate, such as a jiff date, waits on proptastic-rs#91: a foreign type
-  can't have `SourceForm` yet.
-</Coming>
+<RustSnippet name="foreign-money-properties" title="tests/another_library.rs" />
+
+rusty-money's `split` is the split, and the check asks that its shares sum back and differ by at
+most a minor unit. The rate is a `rust_decimal::Decimal`, another crate's type, so its domain says
+how to write it too. proptastic found the zero fee's missing places when this check asked for the
+places exactly: `rust_decimal` writes a fee on nothing as `0`, not `0.00`.
 
 </div>
 </EditionTabs>
@@ -1093,10 +1108,12 @@ aFeeIsNeverZero failed after 4 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3">
-  A type from another crate, such as a jiff date, waits on proptastic-rs#91: a foreign type
-  can't have `SourceForm` yet.
-</Coming>
+<RustSnippet name="foreign-money-fee" title="tests/another_library.rs" />
+
+<RustOutput name="another-library/fee" />
+
+The counterexample line is `Money`'s `Debug`, which names the whole currency. The pin line is the
+form `written_as` gave it.
 
 </div>
 </EditionTabs>

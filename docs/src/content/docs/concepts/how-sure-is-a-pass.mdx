@@ -3,9 +3,9 @@ title: How sure is a pass?
 description: What a pass's "how sure" line claims and what it leaves out, worked through one leap-year rule with more tries, other years, a model that names its cases, and every year.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-
 import CliOutput from '../../../components/CliOutput.astro';
 import InputSpace from '../../../components/InputSpace.astro';
 
@@ -49,7 +49,7 @@ final class Calendar {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="calendar" title="src/calendar.rs" />
 
 </div>
 </EditionTabs>
@@ -97,7 +97,9 @@ static Case decide(int year) {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="how-sure-cases" title="src/bin/leap-model.rs" />
+
+In Rust the model is a binary of its own crate's, run as a process with `command([env!("CARGO_BIN_EXE_leap-model")])`: it speaks proptastic's model protocol, a line of JSON for each year. With `cases` it names the four cases as its outcomes.
 
 </div>
 </EditionTabs>
@@ -124,7 +126,9 @@ void calendarFollowsTheModel() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="how-sure-years" title="tests/calendar.rs" />
+
+<RustSnippet name="how-sure-follows" title="tests/calendar.rs" />
 
 </div>
 </EditionTabs>
@@ -151,7 +155,7 @@ followed model Calendar.isLeap on 10 tries (Java) · outcomes leap 5 · common 5
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustOutput name="calendar-passes/ten-tries-plain" />
 
 </div>
 </EditionTabs>
@@ -187,7 +191,7 @@ followed model Calendar.isLeap on 100 tries (Java) · outcomes leap 28 · common
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustOutput name="calendar-passes/a-hundred-tries-plain" />
 
 </div>
 </EditionTabs>
@@ -222,7 +226,7 @@ followed model Calendar.isLeap on 1,000 tries (Java) · outcomes leap 219 · com
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustOutput name="calendar-passes/a-thousand-tries" />
 
 </div>
 </EditionTabs>
@@ -277,7 +281,7 @@ followed model Calendar.isLeap on 1,000 tries (Java) · outcomes leap 219 · com
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustOutput name="calendar-passes/a-thousand-tries-explained" />
 
 </div>
 </EditionTabs>
@@ -317,7 +321,9 @@ calendarFollowsTheModel failed after 3,298 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustOutput name="calendar/ten-thousand-tries" />
+
+The Rust run's draws differ from Java's: it drew one of the 7 at try 6,245, which shrank to 1200.
 
 </div>
 </EditionTabs>
@@ -360,7 +366,9 @@ followed model Calendar.isLeap on 1,000 tries (Java) · outcomes leap 228 · com
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="how-sure-this-century" title="tests/calendar.rs" />
+
+<RustOutput name="calendar-passes/this-century" />
 
 </div>
 </EditionTabs>
@@ -403,7 +411,9 @@ model Calendar.isLeap's outcome century (a multiple of 100, not of 400) never ca
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="how-sure-by-rule" title="tests/calendar.rs" />
+
+<RustOutput name="calendar/this-century-by-rule" />
 
 </div>
 </EditionTabs>
@@ -447,7 +457,13 @@ everyCase failed after 4 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="how-sure-edges" title="tests/calendar.rs" />
+
+<RustSnippet name="every-case" title="tests/calendar.rs" />
+
+<RustOutput name="calendar/every-case-plain" />
+
+In Rust, found in 21 tries.
 
 </div>
 </EditionTabs>
@@ -475,7 +491,9 @@ followed model Calendar.isLeap on 1,000 tries (Java) · outcomes common 624 · l
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="how-sure-fixed" title="src/calendar.rs" />
+
+<RustOutput name="calendar-passes/every-case-fixed" />
 
 </div>
 </EditionTabs>
@@ -511,7 +529,9 @@ followed model Calendar.isLeap on 3,000 tries (Java) · outcomes leap 727 · com
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="how-sure-every-year" title="tests/calendar.rs" />
+
+<RustOutput name="calendar-passes/every-year" />
 
 </div>
 </EditionTabs>
@@ -546,7 +566,7 @@ passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 3,906) �
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustOutput name="concurrency-passes/fixed" />
 
 </div>
 </EditionTabs>
