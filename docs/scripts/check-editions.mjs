@@ -12,13 +12,15 @@
 //
 // It fails, naming the page and line, on a block that's none of these, and on a tab group missing
 // an edition's slot. It lists every <Coming> marker with its slice, so what's left before a release
-// is one list; `--release` fails while there is any.
+// is one list; `--release` fails while there is any, but for those the contract itself defers: a
+// marker whose slice an edition's binding names as pending for a later version than the one being
+// released, `Pending (1.2.0, LD8)`, is listed as deferred, and passes.
 //
 //   node scripts/check-editions.mjs [--release]
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EDITIONS, HOME } from '../src/editions.mjs';
+import { EDITIONS, HOME, NEXT } from '../src/editions.mjs';
 
 const BLOCK = /^\{\/\* (?<kind>snippet|output|passes|throws|capture): (?<names>[^*]+?) \*\/\}$/;
 
@@ -26,6 +28,32 @@ const BLOCK = /^\{\/\* (?<kind>snippet|output|passes|throws|capture): (?<names>[
 const SHARED = new Set(['tla', 'tlc', 'tlc-cfg', 'lean', 'cfg', 'pluscal']);
 
 const COMING = /<Coming\s[^>]*?edition="(?<edition>[^"]+)"[^>]*?slice="(?<slice>[^"]+)"[^>]*?>/g;
+
+/** A binding the contract says is pending, and the version it targets: `Pending (1.2.0, LD8)`. */
+const PENDING = /^Pending \((?:(?<version>\d+\.\d+\.\d+), )?(?<slice>[A-Za-z0-9]+)[,)]/;
+
+/**
+ * The slices `contract` defers past `release`, by edition: `rust LD8` when a Rust binding is
+ * `Pending (1.2.0, LD8)` and 1.2.0 is later than `release`. A binding pending with no version, or
+ * for `release` or earlier, defers nothing.
+ */
+export function deferredSlices(contract, release) {
+  const later = (version) => {
+    const [a, b] = [version, release].map((v) => v.split('.').map(Number));
+    for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i];
+    return false;
+  };
+  const deferred = new Map();
+  for (const [edition, { bindings = {} }] of Object.entries(contract.editions ?? {})) {
+    for (const text of Object.values(bindings)) {
+      const pending = typeof text === 'string' && PENDING.exec(text);
+      if (pending?.groups.version && later(pending.groups.version)) {
+        deferred.set(`${edition} ${pending.groups.slice}`, pending.groups.version);
+      }
+    }
+  }
+  return deferred;
+}
 
 /** Whether the block at `at`, its marker matched as `marker`, is the home edition's own. */
 function isHomes(marker, lines, at) {
@@ -126,9 +154,18 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(`  ${edition} ${slice}: ${all.length}`);
     for (const { at, line, page } of all) console.log(`    ${at}:${line}${page ? ' (the whole page)' : ''}`);
   }
-  if (release && markers.length > 0) {
-    console.error('check-editions: a release has every edition\'s side written, and these are still coming');
-    failed = true;
+  if (release) {
+    const contract = JSON.parse(readFileSync(new URL('../../contract/v1.json', import.meta.url), 'utf8'));
+    const deferred = deferredSlices(contract, NEXT);
+    const due = [];
+    for (const [key, all] of bySlice) {
+      if (deferred.has(key)) console.log(`check-editions: deferred ${key}: ${all.length}, pending for ${deferred.get(key)} in the contract`);
+      else due.push(...all);
+    }
+    if (due.length > 0) {
+      console.error(`check-editions: a release has every edition's side written, and ${due.length} are still coming`);
+      failed = true;
+    }
   }
   if (failed) process.exit(1);
 }
