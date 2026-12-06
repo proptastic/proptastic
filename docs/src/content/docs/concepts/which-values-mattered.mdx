@@ -3,7 +3,7 @@ title: Which values mattered
 description: After shrinking, proptastic checks which of a counterexample's values the failure depends on, and names the ones it doesn't under fails for any.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 A shrunk counterexample is small, but small isn't the same as relevant. When a property draws
@@ -36,7 +36,7 @@ aTransferWithAFeeKeepsTheTotal failed after 2 tries (seed 0x4f1c2a9e7b3d5f60)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="bank-account/step-2" />
 
 </div>
 </EditionTabs>

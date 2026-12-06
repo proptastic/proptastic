@@ -3,7 +3,8 @@ title: Reading a failure
 description: Each line proptastic prints when a property fails, what it means and what to do with it, and the shapes it takes for a pinned example and a value with no source form.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 A failure is the most useful thing proptastic prints: it's a bug, with the smallest input that
@@ -36,7 +37,7 @@ aTransferWithAFeeKeepsTheTotal failed after 2 tries (seed 0x4f1c2a9e7b3d5f60)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="bank-account/step-2" />
 
 </div>
 </EditionTabs>
@@ -97,7 +98,9 @@ sortBySetKeepsSize failed on example 1 of 1
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="a-pin-that-fails" title="tests/reading.rs" />
+
+<RustOutput name="reading/a-pin-that-fails" />
 
 </div>
 </EditionTabs>
@@ -156,7 +159,9 @@ aBasketCostsUnderAThousand failed after 4 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="a-basket-class" title="tests/reading.rs" />
+
+<RustOutput name="reading/a-basket" />
 
 </div>
 </EditionTabs>

@@ -3,7 +3,8 @@ title: Every value
 description: With .exhaustively(), a property whose draws have few values runs each once, so a pass has checked them all; a random pass says when that would be possible.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 A random pass has checked the inputs it drew. When the draws have only a few values, a side, a
@@ -36,7 +37,9 @@ aFeeIsNeverMoreThanALotEach passed every value, all 40
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="exhaustively-fee" title="tests/every_value.rs" />
+
+<RustOutput name="every-value-passes/fee" />
 
 </div>
 </EditionTabs>
@@ -71,7 +74,9 @@ anUrgentBuyOfUpToTwoLotsIsFree failed after 2 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="exhaustively-waived" title="tests/every_value.rs" />
+
+<RustOutput name="every-value/waived" />
 
 </div>
 </EditionTabs>
@@ -104,7 +109,9 @@ aFeeIsNeverMoreThanALot passed 100 tries · this draws 20 values: .exhaustively(
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="exhaustively-hint" title="tests/every_value.rs" />
+
+<RustOutput name="every-value-passes/hint" />
 
 </div>
 </EditionTabs>
@@ -137,7 +144,9 @@ aFeeIsNeverMoreThanALotForAnyCount: .exhaustively() runs every value, but its dr
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="exhaustively-too-many" title="tests/every_value.rs" />
+
+<RustOutput name="every-value/too-many" />
 
 </div>
 </EditionTabs>
