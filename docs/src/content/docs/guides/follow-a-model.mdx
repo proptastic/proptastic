@@ -5,7 +5,6 @@ description: Check code against a simpler version of it that you trust, a model,
 
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
-import Coming from '../../../components/Coming.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import { Aside } from '@astrojs/starlight/components';
 
@@ -433,7 +432,13 @@ private boolean ranOut(String order) {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RL18" />
+<RustSnippet name="desk" title="src/reservation.rs" />
+
+In Rust the desk is given a `ManualClock` that times the lease. Where Java plants a bug by
+overriding a method, a Rust desk swaps one of two fields, `held` or `within`. The design's
+`within` is the calculation:
+
+<RustSnippet name="within" title="src/reservation.rs" />
 
 </div>
 </EditionTabs>
@@ -473,7 +478,9 @@ interface Reserve {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RL18" />
+<RustSnippet name="spec-actions" title="tests/reserve.rs" />
+
+In Rust, `#[step_builder]` writes `ReserveSteps` and `reserve_step` from the trait.
 
 </div>
 </EditionTabs>
@@ -532,7 +539,7 @@ boolean noLiveLease() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RL18" />
+<RustSnippet name="trading-floor" title="tests/reserve.rs" />
 
 </div>
 </EditionTabs>
@@ -619,7 +626,14 @@ followed spec Reserve 1 on 100 runs (TLC: 154 states, 57 of 204 edges reached) Â
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RL18" />
+<RustSnippet name="spec-trading" title="tests/reserve.rs" />
+
+<RustSnippet name="spec-follows" title="tests/reserve.rs" />
+
+<RustOutput name="reserve-passes/follows" />
+
+In Rust the state goes to `spec(â€¦)` as anything serde writes as an object, here a struct of the
+spec's three variables.
 
 </div>
 </EditionTabs>
@@ -692,7 +706,13 @@ aCheckThenExecuteDeskDoesnt failed after 3 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RL18" />
+<RustSnippet name="race-desk" title="src/reservation.rs" />
+
+<RustSnippet name="spec-race" title="tests/reserve.rs" />
+
+<RustOutput name="reserve/race" />
+
+The Rust run finds it on its first try, and its pin is `reserve_step`'s, typed.
 
 </div>
 </EditionTabs>
