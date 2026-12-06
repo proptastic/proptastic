@@ -3,9 +3,9 @@ title: How values are drawn
 description: How often each domain draws each kind of value, and how to change it.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-
 import InputSpace from '../../../components/InputSpace.astro';
 
 A passing property has checked the values it drew, and no others. If you know how proptastic
@@ -51,7 +51,7 @@ static Domain<Integer> quantities() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="quantities" title="tests/drawing.rs" />
 
 </div>
 </EditionTabs>
@@ -96,7 +96,7 @@ static double largest(List<Double> numbers) {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="a-nan-bug" title="tests/drawing.rs" />
 
 </div>
 </EditionTabs>
@@ -185,7 +185,7 @@ static Domain<String> sidesMostlyBuying() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="mostly-buying" title="tests/drawing.rs" />
 
 </div>
 </EditionTabs>
@@ -207,7 +207,7 @@ static Domain<String> sidesWeighted() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="weighted-sides" title="tests/drawing.rs" />
 
 </div>
 </EditionTabs>
@@ -233,7 +233,7 @@ static Domain<Integer> years() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="century-edges" title="tests/drawing.rs" />
 
 </div>
 </EditionTabs>
@@ -257,7 +257,7 @@ static Domain<Integer> quantitiesNearTheBreak() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="near-the-break" title="tests/drawing.rs" />
 
 </div>
 </EditionTabs>
@@ -280,7 +280,7 @@ static Domain<String> sequences() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="sequences" title="tests/drawing.rs" />
 
 </div>
 </EditionTabs>
@@ -305,7 +305,9 @@ static Domain<String> skus() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="skus" title="tests/drawing.rs" />
+
+Rust reads the `regex` crate's syntax, and checks every draw with that crate.
 
 </div>
 </EditionTabs>
@@ -339,7 +341,9 @@ aSkuReadsBackAsWritten failed after 7 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="sku-round-trip" title="tests/drawing.rs" />
+
+<RustOutput name="drawing/sku" />
 
 </div>
 </EditionTabs>
@@ -367,7 +371,7 @@ static Domain<List<Integer>> longerBaskets() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="longer-baskets" title="tests/drawing.rs" />
 
 </div>
 </EditionTabs>
@@ -417,7 +421,9 @@ halfTheLongerBasketsHoldTwenty covered too little in 1,600 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="half-the-baskets" title="tests/drawing.rs" />
+
+<RustOutput name="drawing/half-the-baskets" />
 
 </div>
 </EditionTabs>

@@ -3,9 +3,10 @@ title: Domains
 description: Say which values a property draws, from bounded numbers to records and a choice of several kinds, and see why the bounds matter.
 ---
 
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-
 import { Aside } from '@astrojs/starlight/components';
 
 A property checks a rule for every value it draws, so it's only as good as what it draws. Draw
@@ -37,7 +38,7 @@ static Domain<Integer> pricesInCents() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="quantities-and-prices" title="tests/domains.rs" />
 
 </div>
 </EditionTabs>
@@ -74,7 +75,7 @@ void aQuantitySplitsIntoTwoLots() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="two-lots" title="tests/domains.rs" />
 
 </div>
 </EditionTabs>
@@ -104,7 +105,9 @@ static Domain<Side> sides() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="symbols-and-sides" title="tests/domains.rs" />
+
+`any::<Side>()` draws the enum's variants, from its `#[derive(Arbitrary)]`.
 
 </div>
 </EditionTabs>
@@ -130,7 +133,7 @@ static Domain<String> notes() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="notes" title="tests/domains.rs" />
 
 </div>
 </EditionTabs>
@@ -162,7 +165,9 @@ static Domain<String> orderIds() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="alphabets" title="tests/domains.rs" />
+
+Rust's alphabets are `&str` constants in `proptastic::alphabets`, and several are an array.
 
 </div>
 </EditionTabs>
@@ -204,7 +209,9 @@ void anAccountNameStripsToSomething() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="non-blank" title="tests/domains.rs" />
+
+<RustSnippet name="names-are-never-blank" title="tests/domains.rs" />
 
 </div>
 </EditionTabs>
@@ -240,7 +247,9 @@ static Domain<Map<String, Integer>> holdings() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="collections" title="tests/domains.rs" />
+
+`sets` draws a `HashSet` and `maps` a `HashMap`; a `BTreeSet` or `BTreeMap` is `any::<BTreeSet<T>>()`.
 
 </div>
 </EditionTabs>
@@ -278,7 +287,9 @@ void aRoundLotIsAWholeNumberOfHundreds() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="round-lots" title="tests/domains.rs" />
+
+<RustSnippet name="round-lot-property" title="tests/domains.rs" />
 
 </div>
 </EditionTabs>
@@ -317,7 +328,9 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="health-round-lots" title="tests/domains.rs" />
+
+<RustOutput name="domains/health-round-lots" />
 
 </div>
 </EditionTabs>
@@ -343,7 +356,7 @@ void aRoundLotByFilterIsAWholeNumberOfHundreds() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="health-allowed" title="tests/domains.rs" />
 
 </div>
 </EditionTabs>
@@ -375,7 +388,10 @@ void dividingThenMultiplyingGivesTheNumberBack() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="excluding-zero" title="tests/domains.rs" />
+
+The Rust edition has no `.excluding(…)` yet, so a filter leaves the zero out: one value in
+2,001, which costs nothing.
 
 </div>
 </EditionTabs>
@@ -414,7 +430,7 @@ void clampingKeepsAValueInItsRange() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="assume-a-range" title="tests/domains.rs" />
 
 </div>
 </EditionTabs>
@@ -457,7 +473,9 @@ clampingIntoOneValueGivesThatValue failed a health check (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="assume-too-much" title="tests/domains.rs" />
+
+<RustOutput name="domains/assume-too-much" />
 
 </div>
 </EditionTabs>
@@ -488,7 +506,7 @@ void clampingKeepsAValueInItsRangeWithJUnit() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+Rust's test framework has no assumptions of its own: `proptastic::assume` is the one to use.
 
 </div>
 </EditionTabs>
@@ -512,7 +530,7 @@ record Trade(String symbol, Side side, int quantity, int priceInCents) {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="trade-record" title="src/trading.rs" />
 
 </div>
 </EditionTabs>
@@ -533,7 +551,7 @@ static Domain<Trade> trades() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="trades" title="tests/domains.rs" />
 
 </div>
 </EditionTabs>
@@ -560,7 +578,7 @@ void aTradesValueIsItsQuantityTimesItsPrice() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="trade-value" title="tests/domains.rs" />
 
 </div>
 </EditionTabs>
@@ -583,7 +601,10 @@ aTradesValueIsItsQuantityTimesItsPrice failed after 28 tries (seed 0xb6fa8422087
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustOutput name="domains/trade-value" />
+
+In Rust, a debug build checks the multiplication, so the overflow panics where it happens, and
+`failed at:` names the line in `value_in_cents`.
 
 </div>
 </EditionTabs>
@@ -621,7 +642,7 @@ static Domain<Trade> tradesByName() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="trades-by-name" title="tests/domains.rs" />
 
 </div>
 </EditionTabs>
@@ -674,7 +695,7 @@ record LimitOrder(
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="order" title="src/trading.rs" />
 
 </div>
 </EditionTabs>
@@ -715,7 +736,9 @@ void anOrderNamesItsSymbol() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="orders" title="tests/domains.rs" />
+
+<RustSnippet name="order-property" title="tests/domains.rs" />
 
 </div>
 </EditionTabs>
@@ -747,7 +770,9 @@ void anyOrderNamesItsSymbol() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="any-order" title="tests/domains.rs" />
+
+`#[derive(Arbitrary)]` on the enum draws each variant, and each field by its type.
 
 </div>
 </EditionTabs>
@@ -772,7 +797,10 @@ static Domain<Trade> anyTrades() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="any-trades" title="tests/domains.rs" />
+
+The derive makes a token for each field, `Trade::QUANTITY`, which `.with` takes, so a misspelt
+field is a compile error.
 
 </div>
 </EditionTabs>
@@ -799,7 +827,7 @@ fun orders(): Domain<Order> =
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+In Rust, `.with` reaches a field at any depth the same way, by the field's token.
 
 </div>
 </EditionTabs>
@@ -848,7 +876,10 @@ static Domain<org.joda.time.LocalDate> jodaWeekdays() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<Coming edition="rust" slice="RD3">
+  A type from another crate, such as a chrono date, waits on proptastic-rs#91: a foreign type
+  can't have `SourceForm` yet.
+</Coming>
 
 </div>
 </EditionTabs>
@@ -903,7 +934,10 @@ aTradeSettlesOnAWeekday failed after 2 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<Coming edition="rust" slice="RD3">
+  A type from another crate, such as a chrono date, waits on proptastic-rs#91: a foreign type
+  can't have `SourceForm` yet.
+</Coming>
 
 </div>
 </EditionTabs>
@@ -946,7 +980,10 @@ static Domain<Money> money() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<Coming edition="rust" slice="RD3">
+  A type from another crate, such as a chrono date, waits on proptastic-rs#91: a foreign type
+  can't have `SourceForm` yet.
+</Coming>
 
 </div>
 </EditionTabs>
@@ -1008,7 +1045,10 @@ void roundingAFeeKeepsTheCurrencysPlaces() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<Coming edition="rust" slice="RD3">
+  A type from another crate, such as a chrono date, waits on proptastic-rs#91: a foreign type
+  can't have `SourceForm` yet.
+</Coming>
 
 </div>
 </EditionTabs>
@@ -1047,7 +1087,10 @@ aFeeIsNeverZero failed after 4 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<Coming edition="rust" slice="RD3">
+  A type from another crate, such as a chrono date, waits on proptastic-rs#91: a foreign type
+  can't have `SourceForm` yet.
+</Coming>
 
 </div>
 </EditionTabs>

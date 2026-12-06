@@ -3,9 +3,9 @@ title: Shrinking
 description: How proptastic turns a failing input into the smallest one that fails the same way, what each domain shrinks toward, and when it doesn't shrink.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-
 import { Aside } from '@astrojs/starlight/components';
 
 A random input that fails is rarely a good bug report. It's a list of five prices in the
@@ -31,7 +31,7 @@ void aSmallBasketCostsUnderAHundred() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="a-small-basket" title="tests/shrinking.rs" />
 
 </div>
 </EditionTabs>
@@ -58,7 +58,7 @@ aSmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustOutput name="shrinking/as-found" title="PROPTASTIC_SHRINK=false cargo test" />
 
 </div>
 </EditionTabs>
@@ -84,7 +84,7 @@ aSmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustOutput name="shrinking/shrunk" />
 
 </div>
 </EditionTabs>
@@ -159,7 +159,11 @@ aNameFitsTheField failed after 3 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="a-short-name" title="tests/shrinking.rs" />
+
+<RustOutput name="shrinking/a-short-name" />
+
+A Rust string's length here is its characters, `chars().count()`: what the shrinker counts too.
 
 </div>
 </EditionTabs>
@@ -207,7 +211,12 @@ theCacheAnswersTheListPrice failed on try 1, then passed when that input ran aga
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="a-cache-property" title="tests/shrinking.rs" />
+
+<RustOutput name="shrinking/flaky" />
+
+A Rust check can't keep a cache in a field of the test: here it's a `RefCell` the closure borrows,
+made once before the tries.
 
 </div>
 </EditionTabs>

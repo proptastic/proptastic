@@ -3,9 +3,9 @@ title: Invariant
 description: When a rule must hold whatever has happened so far, run a list of operations and check it after every one.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-
 import { Aside } from '@astrojs/starlight/components';
 
 Some rules hold for an object's whole life, not just after one call: a balance never goes below
@@ -47,7 +47,7 @@ int size() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="playlist" title="src/patterns.rs" />
 
 </div>
 </EditionTabs>
@@ -88,7 +88,7 @@ record RemoveSong(String song) implements PlaylistChange {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="playlist-change" title="src/patterns.rs" />
 
 </div>
 </EditionTabs>
@@ -132,7 +132,7 @@ static Domain<String> songs() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="invariant, changes" title="tests/patterns.rs" />
 
 </div>
 </EditionTabs>
@@ -174,7 +174,10 @@ aPlaylistNeverHoldsMoreThanFiveSongs failed after 1 try (seed 0x57b677fd5a08f80c
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustOutput name="patterns/invariant" />
+
+In Rust, `add` checks `len() <= LIMIT`, and it should be `<`. The comment under the counterexample,
+`// PlaylistChange::Add(String)`, is the variant's shape, as the failure output's comments are.
 
 </div>
 </EditionTabs>

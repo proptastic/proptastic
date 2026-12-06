@@ -3,7 +3,8 @@ title: Idempotence
 description: When doing something twice should be the same as doing it once, check that the second time changes nothing.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 Some operations should finish the job in one go: tidy a name, normalize a path, deduplicate a
@@ -29,7 +30,7 @@ static String tidy(String name) {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="tidy" title="src/patterns.rs" />
 
 </div>
 </EditionTabs>
@@ -57,7 +58,7 @@ void tidyingTwiceIsTidyingOnce() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="idempotence" title="tests/patterns.rs" />
 
 </div>
 </EditionTabs>
@@ -81,7 +82,7 @@ static Domain<String> names() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="names" title="tests/patterns.rs" />
 
 </div>
 </EditionTabs>
@@ -104,7 +105,11 @@ tidyingTwiceIsTidyingOnce failed after 19 tries (seed 0xeeb3afada5ff4021)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustOutput name="patterns/idempotence" />
+
+In Rust, `assert_eq!` names its two sides `left` and `right`: here the name tidied once, then
+twice. A fix joins the words with one space each:
+`name.split_whitespace().collect::<Vec<_>>().join(" ")`.
 
 </div>
 </EditionTabs>

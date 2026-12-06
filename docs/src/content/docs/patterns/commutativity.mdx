@@ -3,7 +3,8 @@ title: Commutativity
 description: When the order of two things shouldn't matter, do them both ways round and check the results agree.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 Many operations shouldn't care which way round they're given their inputs: adding two totals,
@@ -35,7 +36,7 @@ static Map<String, Integer> combine(Map<String, Integer>... baskets) {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="combine" title="src/patterns.rs" />
 
 </div>
 </EditionTabs>
@@ -66,7 +67,7 @@ static Domain<Map<String, Integer>> baskets() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="commutativity" title="tests/patterns.rs" />
 
 </div>
 </EditionTabs>
@@ -95,7 +96,11 @@ combiningBasketsInEitherOrderAgrees failed after 1 try (seed 0x73cb82e6abd602f4)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustOutput name="patterns/commutativity" />
+
+In Rust, `extend` does what `putAll` does: the second basket's count replaces the first's. Both the
+assertion's message and the counterexample print the maps as Rust writes them, and the `pin it:`
+line builds each with `HashMap::from`.
 
 </div>
 </EditionTabs>
