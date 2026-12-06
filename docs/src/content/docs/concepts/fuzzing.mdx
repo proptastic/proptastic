@@ -4,6 +4,8 @@ description: Why random tries miss code behind a narrow check, and how proptasti
 ---
 
 import Coming from '../../../components/Coming.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 import CliOutput from '../../../components/CliOutput.astro';
@@ -65,7 +67,9 @@ public final class HeaderReader {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RH5" />
+<RustSnippet name="fuzzing-reader" title="src/header.rs" />
+
+In Rust the division by zero panics: `attempt to divide by zero`.
 
 </div>
 </EditionTabs>
@@ -87,7 +91,7 @@ public void anyBytesReadAsAHeaderOrNone() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RH5" />
+<RustSnippet name="fuzzing-property" title="tests/fuzzing.rs" />
 
 </div>
 </EditionTabs>
@@ -96,7 +100,18 @@ public void anyBytesReadAsAHeaderOrNone() {
 
 Run at random, ten times, from the seeds `0x1` to `0xa`, a million tries each:
 
+<EditionTabs>
+<div slot="java">
+
 <FuzzSearches view="climb" />
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RH6b">The figures from Rust's own searches.</Coming>
+
+</div>
+</EditionTabs>
 
 The grey lines are the random searches. Each line steps up when a try first gets one byte further
 into the header. Every one of them found an input starting `CA` within the first 1,276 tries, and
@@ -114,9 +129,20 @@ out, and like any bound it's silent on code the tries never reached.
 The accent lines are guided searches of the same property, from the same ten seeds. Each found the
 bug, between try 1,167 and try 7,166, and the shrunk counterexample is the same every time:
 
+<EditionTabs>
+<div slot="java">
+
 ```text
 shrunk counterexample: bytes = HexFormat.of().parseHex("cafebabe0000")
 ```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RH6b">The figures from Rust's own searches.</Coming>
+
+</div>
+</EditionTabs>
 
 On a laptop each search took under half a second. The tries are what the build checks, as they're
 the same on every machine.
@@ -130,7 +156,18 @@ other, rather than one chance in 4 billion.
 From the command line, `proptastic fuzz` runs the same search, from a seed of its own, and says
 what it found:
 
+<EditionTabs>
+<div slot="java">
+
 <CliOutput name="fuzz/found" />
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RH6b">The figures from Rust's own searches.</Coming>
+
+</div>
+</EditionTabs>
 
 That search took 3,112 tries, from a seed none of the ten above had.
 
@@ -143,7 +180,18 @@ and how often.
 
 Here are the inputs the first search, from seed `0x1`, kept, in the order it kept them:
 
+<EditionTabs>
+<div slot="java">
+
 <FuzzSearches view="kept" />
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RH6b">The figures from Rust's own searches.</Coming>
+
+</div>
+</EditionTabs>
 
 The first input was kept because anything is new to a search that has seen nothing. The second
 starts `CA`, so it takes the other side of the `if` for the first time, and goes round the loop
@@ -225,7 +273,9 @@ public static int blockSizeSigned(byte[] bytes) {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RH5" />
+Rust's `u8` is unsigned, so this one reads each byte as an `i8`, where `0xCA` is -54:
+
+<RustSnippet name="fuzzing-signed" title="src/header.rs" />
 
 </div>
 </EditionTabs>
@@ -253,7 +303,7 @@ public static int blockSizeWhole(byte[] bytes) {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RH5" />
+<RustSnippet name="fuzzing-whole" title="src/header.rs" />
 
 </div>
 </EditionTabs>
@@ -270,7 +320,18 @@ at a time, signed or unsigned, lets it in.
 A search stops at the first counterexample, or when its time is up. If it found none, it says what
 it searched, and never that the property passed:
 
+<EditionTabs>
+<div slot="java">
+
 <CliOutput name="fuzz/nothing" />
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RH6b">The figures from Rust's own searches.</Coming>
+
+</div>
+</EditionTabs>
 
 A pass is what a run of random tries claims, with [how sure](/concepts/how-sure-is-a-pass/) it is,
 a bound on how rare a failure could be among inputs drawn the same way. A guided search draws no
@@ -315,7 +376,11 @@ public void anyHeaderReadsOrNone() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RH5" />
+<RustSnippet name="fuzzing-headers" title="tests/fuzzing.rs" />
+
+From the seed `0x1`, a plain run finds the bug:
+
+<RustOutput name="fuzzing/headers" />
 
 </div>
 </EditionTabs>
