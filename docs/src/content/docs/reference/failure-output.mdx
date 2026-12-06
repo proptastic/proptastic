@@ -223,6 +223,10 @@ theCacheAnswersTheListPrice failed on try 1, then passed when that input ran aga
     time, shared state, threads or iteration order. A pinned example will be flaky too.
 ```
 
+When the input was the saved counterexample, replayed first, the header names it:
+`theCacheAnswersTheListPrice failed on its saved counterexample, then passed when it ran again
+(seed 0x5eed)`.
+
 ## Steps
 
 A stateful test's failure leads with what broke, then the steps that remain after shrinking, one

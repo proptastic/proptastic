@@ -257,6 +257,9 @@ final class Runner {
   /** The fact naming the draws that fail whatever their value (decision 60). */
   static final String FAILS_FOR_ANY = "fails for any";
 
+  /** How a saved counterexample's failure is said, in the header. */
+  private static final String SAVED = "failed on its saved counterexample";
+
   private static final String FLAKY =
       "flaky: the same input passed and failed, so the result depends on more than the input:\n"
           + "time, shared state, threads or iteration order. A pinned example will be flaky too.";
@@ -450,7 +453,7 @@ final class Runner {
     private void replaySaved(Store store, Store.Saved saved) {
       var attempt = attempt(Choices.replay(saved.choices()));
       if (attempt.failed()) {
-        var how = "failed on its saved counterexample";
+        var how = SAVED;
         fail(
             store,
             Optional.empty(),
@@ -950,6 +953,10 @@ final class Runner {
     /** The failure's first line: what failed, after how many tries, and the seed. */
     private String header(Found found, Shrunk outcome) {
       var hex = Settings.hex(found.seed());
+      if (outcome.flaky() && found.how().equals(SAVED)) {
+        return Plain.format(
+            "%s %s, then passed when it ran again (seed %s)", caller.name(), SAVED, hex);
+      }
       return outcome.flaky()
           ? Plain.format(
               "%s failed on try %,d, then passed when that input ran again (seed %s)",
