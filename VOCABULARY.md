@@ -367,12 +367,12 @@ Some rules every edition keeps in its own form: how a test is named, the rerun l
 - Rust draws owned values only (R7): `String`, `Vec<u8>`, never `&str`; the check borrows.
 - Rust `Integer`, `Float`, `Size` and `proptastic::domains` (R8): the sealed traits `integers::<T>()` and `doubles::<T>()` take, what `of_size` takes (a number, a `Bound`, two as a tuple, a range), and the module of the types the domain functions return.
 - Rust `IntoDomain`, `SourceForm`, `IntoExcluding`: helper traits for range/tuple domains, pin lines, and the shapes `.excluding(…)` takes: values, and for dates days of the week, a set or a function.
-- Rust tuples and slices where a word takes several of a kind (R9): `step("deposit", ("alice".to_string(), 1_i64))`, `.example([step(…), …])`, `thread([…])` and `first([…])`, `command(["python3", "model.py"])`, `one_of((d1, d2))`, `lean(("models/lean", "banking"))`, `spec(("Reserve", "models/tla/Reserve.dot"))`: R1's reason.
+- Rust tuples and slices where a word takes several of a kind (R9): `step("deposit", ("alice".to_string(), 1_i64))`, `.example([step(…), …])`, `thread([…])` and `first([…])`, `command(["python3", "model.py"])`, `one_of((d1, d2))`, `lean(("models/lean", "banking"))`, `spec(("Reserve", "specs/Reserve.dot"), …)`, a graph at a path of its own, beside `spec("Reserve", …)`, which reads `models/tla/Reserve.dot`: R1's reason.
 - Rust `#[step_builder]` and `#[handle("account")]` (R10): attribute macros where Java has the types `StepBuilder` and `Handle`, as a derive can't go on a trait. `BankingStep` is an enum with no variants whose functions each pin a step as a `Step`: `BankingStep::deposit(…)`.
 - Rust `.show()` on steps (R11): generic code can't ask whether a state is `Debug`, so the steps opt in to printing it.
 - Rust `proptastic::json::set` and `proptastic::Set(…)` (R12): serde writes a set as it writes a list, so a model's set is marked (decision 115).
 - Rust `target((score, "label"))` (R16): a labelled score as a tuple, R1's reason.
-- Rust `steps_of(start, domain, take)` (R17): steps drawn as an enum's values; no overloads, as `domain_of`.
+- Rust `steps_of(start, domain, take)` (R17): steps drawn as an enum's values; no overloads, as `domain_of`; refused by `.follows(spec(…))`, as a spec's actions are steps by name.
 - Rust `shared_steps(start)`, a `SharedSteps` (R18): steps over a state threads share take `&S` where `steps(start)`'s take `&mut S`, and one type can't take both.
 - Rust `.compared()` on shared steps (R19): generic code can't ask whether a state is `PartialEq`, so the steps opt in to comparing it, as with `.show()`.
 - Rust steps on threads take `Clone` arguments (R20): a run plays the same arguments on up to 1,000 schedules, and a pin gives them as values, which can't be drawn again.
