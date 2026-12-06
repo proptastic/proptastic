@@ -63,8 +63,7 @@ class PinTest {
                     ".example(1)",
                     "c1"))
         .hasMessage("its forAll(…) call spans more than one line");
-    assertThatThrownBy(
-            () -> Pin.insert("forAll(integers()).check(x -> {});\n}\n", 1, ".example(1)", "c1"))
+    assertThatThrownBy(() -> Pin.insert("forAll(integers());\n}\n", 1, ".example(1)", "c1"))
         .hasMessage("its chain doesn't go on to a line of its own after forAll(…)");
     assertThatThrownBy(() -> Pin.insert("forAll(integers())\n", 1, ".example(1)", "c1"))
         .hasMessage("its chain doesn't go on to a line of its own after forAll(…)");
@@ -77,6 +76,58 @@ class PinTest {
                     "c1"))
         .isInstanceOf(Pin.Refused.class)
         .hasMessage("the .example(…) on line 2 spans more than one line");
+  }
+
+  @Test
+  void aChainOnOneLineIsBrokenBeforeThePinsPlace() throws Exception {
+    var source =
+        "    forAll(integers()).tries(5).check(x -> {\n      assertTrue(x > 0);\n    });\n";
+    var pinned = Pin.insert(source, 1, ".example(0)", "c1");
+    assertThat(pinned.line()).isEqualTo(2);
+    assertThat(pinned.text())
+        .isEqualTo(
+            """
+                forAll(integers())
+                    .example(0).via("proptastic: c1")
+                    .tries(5).check(x -> {
+                  assertTrue(x > 0);
+                });
+            """);
+    var after = "    forAll(integers()).example(1).check(x -> {});\n";
+    assertThat(Pin.insert(after, 1, ".example(0)", "c1").text())
+        .isEqualTo(
+            """
+                forAll(integers()).example(1)
+                    .example(0).via("proptastic: c1")
+                    .check(x -> {});
+            """);
+  }
+
+  @Test
+  void aPinPastTheWidthPutsItsViaOnALineOfItsOwn() throws Exception {
+    var wide = ".example(\"" + "a".repeat(80) + "\")";
+    var pinned = Pin.insert(TEST, 4, wide, "c1");
+    assertThat(pinned.text())
+        .contains("        " + wide + "\n        .via(\"proptastic: c1\")\n        .check(");
+    var found = Pin.find(pinned.text(), "c1").orElseThrow();
+    assertThat(found).isEqualTo(new Pin.Found(5, wide + ".via(\"proptastic: c1\")"));
+    assertThat(Pin.remove(pinned.text(), "c1").orElseThrow().text()).isEqualTo(TEST);
+  }
+
+  @Test
+  void aPinIsFoundWhereverTheFormatterMovedIt() throws Exception {
+    var joined = "    forAll(integers()).example(1).via(\"proptastic: c1\").check(x -> {});\n";
+    assertThat(Pin.remove(joined, "c1").orElseThrow().text())
+        .isEqualTo("    forAll(integers()).check(x -> {});\n");
+    var split =
+        "  forAll(integers())\n      .example(\n          1)\n      .via(\"proptastic: c1\")\n"
+            + "      .check(x -> {});";
+    var removed = Pin.remove(split, "c1").orElseThrow();
+    assertThat(removed.text()).isEqualTo("  forAll(integers())\n      .check(x -> {});");
+    assertThat(removed.found()).isEqualTo(new Pin.Found(2, ".example(1).via(\"proptastic: c1\")"));
+    assertThat(Pin.find(joined.replace("\")", "\") // mine"), "c1")).isEmpty();
+    var last = "  forAll(integers())\r\n      .example(1).via(\"proptastic: c1\")";
+    assertThat(Pin.remove(last, "c1").orElseThrow().text()).isEqualTo("  forAll(integers())");
   }
 
   @Test
