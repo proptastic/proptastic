@@ -25,6 +25,7 @@ public final class Failure extends RuntimeException {
     OTHER(2),
     INTERNAL(4),
     EDITION_NOT_RELEASED(2),
+    NO_LIBRARY(2),
     WHICH_EDITION(2),
     UNKNOWN_PROPERTY(2),
     NO_PROPERTY_AT(2),
