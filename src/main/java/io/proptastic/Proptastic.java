@@ -7,6 +7,7 @@ import io.proptastic.core.Settings;
 import io.proptastic.core.Spans;
 import io.proptastic.core.Step;
 import io.proptastic.core.ThreadSteps;
+import io.proptastic.paths.PathProfile;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -398,6 +399,27 @@ public final class Proptastic {
    */
   public static Domain<java.time.ZoneId> zones() {
     return new ZoneDomain();
+  }
+
+  /**
+   * Path text that must be safe on every system, {@link PathProfile#PORTABLE}'s: see {@link
+   * #paths(PathProfile)}. Provisional.
+   */
+  public static Domain<String> paths() {
+    return paths(PathProfile.PORTABLE);
+  }
+
+  /**
+   * Path text under {@code profile}'s rules, {@code paths(PathProfile.WINDOWS)}: one to five names
+   * joined by its separator, each an ordinary name or, one in four, a hostile one, such as {@code
+   * ..}, {@code .Git}, {@code git~1}, {@code CON.txt}, {@code a.} or a name past 255 characters;
+   * one try in 8, a path that broke a real tool, such as {@code .Git/config}. Text, not a {@code
+   * Path}: {@code Path.of} refuses some of these names on Windows, and the bugs are in code that
+   * takes untrusted text. A counterexample shrinks toward {@code a}. Provisional: which system's
+   * rules count is contested, so a minor release may change what it draws.
+   */
+  public static Domain<String> paths(PathProfile profile) {
+    return new PathDomain(Objects.requireNonNull(profile));
   }
 
   /**

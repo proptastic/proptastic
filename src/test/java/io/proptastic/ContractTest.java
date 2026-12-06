@@ -78,7 +78,8 @@ class ContractTest {
   private static final Pattern ITEM =
       Pattern.compile("(?<kind>word|type|package|scalar):(?<name>.+)");
   private static final List<String> PACKAGES =
-      List.of("io.proptastic", "io.proptastic.bounds", "io.proptastic.serials");
+      List.of(
+          "io.proptastic", "io.proptastic.bounds", "io.proptastic.serials", "io.proptastic.paths");
   private static final Pattern OPTION = Pattern.compile("--[a-z]+(?<word>-[a-z]+)*");
   private static final Set<String> OPTION_KINDS = Set.of("flag", "value", "repeated");
   private static final Set<String> WHO_ELSE = Set.of("library", "mutastic");
@@ -315,6 +316,59 @@ class ContractTest {
           .isEqualTo(text(golden.get("value")));
       assertThat(kind.valid(text(golden.get("value")))).isTrue();
     }
+  }
+
+  /**
+   * Each profile's separators, hazards and edges are the contract's, in its order, and so are the
+   * device names, the ignorable code points, the accented letters and the longest name (decision
+   * 120).
+   */
+  @Test
+  void thePathRulesAreTheContracts() {
+    var paths = CONTRACT.get("paths");
+    for (var profile : io.proptastic.paths.PathProfile.values()) {
+      var said = paths.get("profiles").get(profile.name().toLowerCase(Locale.ROOT));
+      var rules = PathRules.of(profile);
+      assertThat(rules.separator())
+          .as("%s's separator", profile)
+          .isEqualTo(text(said.get("separator")));
+      assertThat(rules.other()).as("%s's other", profile).isEqualTo(text(said.get("other")));
+      assertThat(rules.hazards())
+          .extracting(PathHazard::word)
+          .as("%s's hazards", profile)
+          .containsExactlyElementsOf(strings(said.get("hazards")));
+      assertThat(rules.edges())
+          .as("%s's edges", profile)
+          .containsExactlyElementsOf(strings(said.get("edges")));
+    }
+    assertThat(PathHazard.values())
+        .extracting(PathHazard::word)
+        .containsExactlyElementsOf(strings(paths.get("profiles").get("portable").get("hazards")));
+    assertThat(PathHazard.DEVICES).containsExactlyElementsOf(strings(paths.get("devices")));
+    assertThat(PathHazard.IGNORABLES)
+        .containsExactlyElementsOf(pointsAsText(paths.get("ignorables")));
+    var letters = paths.get("letters").valueStream().toList();
+    assertThat(PathHazard.COMPOSED)
+        .containsExactlyElementsOf(
+            letters.stream().map(letter -> fromHex(text(letter.get("nfc")))).toList());
+    assertThat(PathHazard.DECOMPOSED)
+        .containsExactlyElementsOf(
+            letters.stream().map(letter -> fromHex(text(letter.get("nfd")))).toList());
+    assertThat(PathHazard.LONGEST).isEqualTo(paths.get("longest").asInt());
+  }
+
+  /** Each of {@code hex}'s code points as a one-character string. */
+  private static List<String> pointsAsText(JsonNode hex) {
+    return strings(hex).stream().map(ContractTest::fromHex).toList();
+  }
+
+  /** The text of code points written in hex, separated by spaces: {@code "0065 0301"}. */
+  private static String fromHex(String points) {
+    var out = new StringBuilder();
+    for (var point : points.split(" ", -1)) {
+      out.appendCodePoint(Integer.parseInt(point, 16));
+    }
+    return out.toString();
   }
 
   @Test

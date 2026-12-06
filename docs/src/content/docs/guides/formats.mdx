@@ -1,6 +1,6 @@
 ---
 title: Formats
-description: Draw base64 and hex that stay canonical as they shrink, test that a decoder refuses what it must, and build colours, locales and other formats from the general words.
+description: Draw base64 and hex that stay canonical as they shrink, test that a decoder refuses what it must, draw the path names that broke real tools, and build colours, locales and other formats from the general words.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -11,9 +11,10 @@ Windows ([CVE-2014-9390](https://nvd.nist.gov/vuln/detail/CVE-2014-9390)). In ba
 after the last byte must be zero, or two texts decode to the same bytes, and a signature over one
 also verifies the other. Random strings almost never hit either case.
 
-This page shows the two formats proptastic draws itself, base64 and hex, and builds the rest from
-the general words. A format gets its own word only if no general word covers it and it has a rule
-a regular expression can't state, such as base64's pad bits.
+This page shows the formats proptastic draws itself, base64, hex and paths, and builds the rest
+from the general words. A format gets its own word only if no general word covers it and it has a
+rule a regular expression can't state, such as base64's pad bits, or a set of hostile values on
+record, such as the paths that broke Git.
 
 ## Base64 and hex
 
@@ -71,6 +72,69 @@ onlyOneTextDecodesToTheseBytes failed after 2 tries (seed 0x5eed)
 `AI==` decodes to the one zero byte `AA==` does: its pad bits are set, and Java's decoder ignores
 them. If your code signs, hashes or compares the text rather than the bytes, refuse such text before
 it does.
+
+## Paths
+
+`paths()` draws path text, and about one name in four is a name that some file system reads as
+another, or as a device. A checkout that refuses to write into `.git`, comparing names exactly,
+lets the CVE's `.Git` through:
+
+{/* snippet: paths-dot-git */}
+```java title="FormatsTest.java"
+@Test
+void aCheckoutNeverWritesIntoDotGit() {
+  forAll(paths())
+      .check(
+          path -> {
+            if (Checkout.accepts(path)) {
+              for (var name : path.split("/", -1)) {
+                assertNotEquals(".git", name.toLowerCase(Locale.ROOT));
+              }
+            }
+          });
+}
+```
+
+{/* output: formats.FormatsTest#aCheckoutNeverWritesIntoDotGit */}
+```text
+expected: not equal but was: <.git>
+
+aCheckoutNeverWritesIntoDotGit failed after 18 tries (seed 0x5eed)
+  shrunk counterexample: path = ".Git"
+                 pin it: .example(".Git")
+                  rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'FormatsTest.aCheckoutNeverWritesIntoDotGit'
+```
+
+Windows and macOS's file systems ignore case by default, so `.Git` is `.git` there. Lowering the
+case isn't the whole fix either: macOS also ignores some invisible code points, so `.g\u200cit` is
+`.git` to it, and Windows reads `git~1` and `.git.` as `.git`. Compare names as the file system
+does, or refuse any name that could be one.
+
+<Aside type="caution" title="Provisional">
+Which system's rules count is contested, so `paths` is provisional: a minor release may change what
+it draws, without the notice another word gets. It leaves that status once every edition has it.
+</Aside>
+
+`paths()` draws what must be safe on every system. Name a profile for one system's rules,
+`paths(PathProfile.POSIX)` or `paths(PathProfile.WINDOWS)`, from `io.proptastic.paths`:
+
+| Hostile name | `POSIX` | `WINDOWS` | `PORTABLE` |
+|---|---|---|---|
+| `..` | yes | yes | yes |
+| `.git` in another case, `.Git` | yes | yes | yes |
+| `.git` with a code point HFS+ ignores, `.g\u200cit` | yes | | yes |
+| the 8.3 short name `git~1` | | yes | yes |
+| a device, `CON` to `LPT9`, `CON.txt` | | yes | yes |
+| trailing dots and spaces, `.git.` | | yes | yes |
+| an accented letter as NFC or as NFD writes it | yes | yes | yes |
+| the other separator inside a name, `a\b` or `a/b` | yes | yes | yes |
+| a name past 255 characters | yes | yes | yes |
+
+Paths are joined with `/`, or `\` under `WINDOWS`. One try in 8 draws a path that broke a real
+tool, such as `.Git/config`, `git~1/config` or `../../etc/passwd`. A failure shrinks toward `a`,
+and a device with an extension to `CON.a`. A drawn path is a `String`, not a `Path`: `Path.of`
+refuses some of these names on Windows, and the bug is in the code that takes the text. An
+invisible code point prints escaped on the counterexample and pin lines, as `\u200c`.
 
 ## Formats as recipes
 
