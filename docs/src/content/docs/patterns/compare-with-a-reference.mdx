@@ -3,7 +3,8 @@ title: Compare with a reference
 description: When a simple, slow way to get the answer exists, check that the fast, clever way agrees with it.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 Fast code is often clever code: a binary search, a cache, a hand-tuned parser. Clever code is
@@ -46,7 +47,7 @@ static boolean contains(List<Integer> sorted, int target) {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="binary-search" title="src/patterns.rs" />
 
 </div>
 </EditionTabs>
@@ -82,7 +83,7 @@ static Domain<Integer> digits() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="reference" title="tests/patterns.rs" />
 
 </div>
 </EditionTabs>
@@ -108,7 +109,7 @@ binarySearchAgreesWithAScan failed after 7 tries (seed 0xae5f9e93dfe082a7)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustOutput name="patterns/reference" />
 
 </div>
 </EditionTabs>

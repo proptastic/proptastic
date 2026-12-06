@@ -3,7 +3,8 @@ title: Round trip
 description: When one function undoes another, check that going there and back gives you what you started with.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 You write data out and read it back: to text, to JSON, to a database row, over the wire. The
@@ -32,7 +33,7 @@ static int parse(String text) {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="money" title="src/patterns.rs" />
 
 </div>
 </EditionTabs>
@@ -54,7 +55,7 @@ void parsingUndoesFormatting() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="round-trip" title="tests/patterns.rs" />
 
 </div>
 </EditionTabs>
@@ -77,7 +78,10 @@ parsingUndoesFormatting failed after 1 try (seed 0x401df1df36156c13)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustOutput name="patterns/round-trip" />
+
+In Rust, `parse` answers `None` for text it can't read, so the check compares `Option`s: `Some(10)`
+came back for `Some(1)`.
 
 </div>
 </EditionTabs>

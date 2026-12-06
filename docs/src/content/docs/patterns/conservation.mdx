@@ -3,7 +3,8 @@ title: Conservation
 description: When something should be neither made nor lost, total it before and after and check the totals agree.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 Money moved between accounts, items moved between warehouses, a bill split between friends: the
@@ -29,7 +30,7 @@ static List<Long> split(long totalInCents, int people) {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="split" title="src/patterns.rs" />
 
 </div>
 </EditionTabs>
@@ -57,7 +58,7 @@ void splittingABillKeepsEveryCent() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustSnippet name="conservation" title="tests/patterns.rs" />
 
 </div>
 </EditionTabs>
@@ -80,7 +81,7 @@ splittingABillKeepsEveryCent failed after 1 try (seed 0x3a9b3a170143cbac)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustOutput name="patterns/conservation" />
 
 </div>
 </EditionTabs>

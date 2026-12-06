@@ -3,9 +3,8 @@ title: Seeds and replay
 description: How a seed decides every value a run draws, the order a run checks its inputs in, how a failure is kept and replayed, and the rerun line in each form.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-
 import { Aside } from '@astrojs/starlight/components';
 import CliOutput from '../../../components/CliOutput.astro';
 
@@ -39,7 +38,9 @@ proptastic: the system property proptastic.seed is 12345, which isn't a seed. Se
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+Rust has only the variable, so the message names it:
+
+<RustOutput name="seeds/a-decimal-seed" title="PROPTASTIC_SEED=12345 cargo test" />
 
 </div>
 </EditionTabs>
@@ -102,7 +103,7 @@ aBasketCostsUnderAThousand failed after 4 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD3" />
+<RustOutput name="seeds/rerun-with-the-cli" title="proptastic run" />
 
 </div>
 </EditionTabs>
