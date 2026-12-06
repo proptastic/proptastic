@@ -3,7 +3,7 @@ title: Troubleshooting
 description: What to do when a property doesn't run, doesn't show its counterexample, won't reproduce, or stops before it checks anything, by what you see.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 import CliOutput from '../../../components/CliOutput.astro';
@@ -72,7 +72,7 @@ theCacheAnswersTheListPrice failed on try 1, then passed when that input ran aga
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="shrinking/flaky" />
 
 </div>
 </EditionTabs>
@@ -101,7 +101,7 @@ proptastic: the system property proptastic.seed is 12345, which isn't a seed. Se
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="seeds/a-decimal-seed" />
 
 </div>
 </EditionTabs>
@@ -127,7 +127,7 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="domains/health-round-lots" />
 
 </div>
 </EditionTabs>

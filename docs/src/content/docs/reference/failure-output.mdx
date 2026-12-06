@@ -4,6 +4,8 @@ description: Every fact a failure prints and every rule for how it's laid out, e
 ---
 
 import Coming from '../../../components/Coming.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 What a failure prints is read by people, and by tools: mutastic, coding agents, the proptastic
@@ -35,7 +37,10 @@ aSmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="shrinking/shrunk" />
+
+Rust adds two facts: `failed at`, the line that panicked, and `saved`, the event the failure
+left under `target/proptastic/`.
 
 </div>
 </EditionTabs>
@@ -77,7 +82,7 @@ aTransferWithAFeeKeepsTheTotal failed after 2 tries (seed 0x4f1c2a9e7b3d5f60)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="targeted/totals" />
 
 </div>
 </EditionTabs>
@@ -144,7 +149,9 @@ aLongOrderStaysUnderAMillion failed after 1 try (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="a-long-order" title="tests/layout.rs" />
+
+<RustOutput name="layout/a-long-order" />
 
 </div>
 </EditionTabs>
@@ -175,7 +182,10 @@ aTradesValueIsItsQuantityTimesItsPrice failed after 28 tries (seed 0xb6fa8422087
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="domains/trade-value" />
+
+In Rust, the pin spells each value as Rust does, `3186_i32`, and a struct as its literal, so it
+compiles where it's pasted.
 
 </div>
 </EditionTabs>
@@ -208,7 +218,9 @@ aNameHasNoControlCharacters failed after 1 try (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="a-name-shown-safely" title="tests/layout.rs" />
+
+<RustOutput name="layout/a-name" />
 
 </div>
 </EditionTabs>
@@ -239,7 +251,9 @@ aBasketCostsUnderAThousand failed after 4 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="reading/a-basket" />
+
+In Rust, a type whose `impl SourceForm` is empty has no source form, so its pin is the seed.
 
 </div>
 </EditionTabs>
@@ -267,7 +281,7 @@ aSmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="shrinking/as-found" />
 
 </div>
 </EditionTabs>
@@ -295,7 +309,7 @@ sortBySetKeepsSize failed on example 1 of 1
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="reading/a-pin-that-fails" />
 
 </div>
 </EditionTabs>
@@ -320,7 +334,7 @@ theCacheAnswersTheListPrice failed on try 1, then passed when that input ran aga
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="shrinking/flaky" />
 
 </div>
 </EditionTabs>
@@ -359,7 +373,7 @@ theBankKeepsItsBooks failed after 9 tries (seed 0x1)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="stateful/by-hand" />
 
 </div>
 </EditionTabs>
@@ -394,7 +408,7 @@ accountsOpenedAsNeededKeepTheBooks failed after 10 tries (seed 0x1)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="stateful/handles-built" />
 
 </div>
 </EditionTabs>
@@ -444,7 +458,7 @@ withdrawalsAtOnceKeepTheBooks failed after 1 try (seed 0x90)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="concurrency/at-once" />
 
 </div>
 </EditionTabs>
@@ -492,7 +506,7 @@ withdrawalsFromAnEmptyAccountKeepTheBooks failed after 2 tries (seed 0x1)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="concurrency/first" />
 
 </div>
 </EditionTabs>
@@ -528,7 +542,7 @@ theInheritedDeskNeverDeadlocks failed after 1 try (seed 0x2)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="deadlock/inherited" />
 
 </div>
 </EditionTabs>
@@ -548,7 +562,7 @@ passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 3,906) �
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="concurrency-passes/fixed" />
 
 </div>
 </EditionTabs>
@@ -575,7 +589,7 @@ theDeskFollowsTheModel failed after 2 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="follows/the-desk" />
 
 </div>
 </EditionTabs>
@@ -608,7 +622,7 @@ aCheckThenExecuteDeskDoesnt failed after 3 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="reserve/race" />
 
 </div>
 </EditionTabs>
@@ -629,7 +643,7 @@ model Calendar.isLeap's outcome century (a multiple of 100, not of 400) never ca
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="calendar/this-century-by-rule" />
 
 </div>
 </EditionTabs>
@@ -650,7 +664,7 @@ followed model Desk.canExecute on 100 tries (Java) · outcomes fits 100 · breac
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="follows-passes/small-orders" />
 
 </div>
 </EditionTabs>
@@ -671,7 +685,7 @@ followed spec BigCounter sha256:685ac333 on 100 runs (TLC traces: 673 steps, 16 
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<Coming edition="rust" slice="RL18b" />
 
 </div>
 </EditionTabs>
