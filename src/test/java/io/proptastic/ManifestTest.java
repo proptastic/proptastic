@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import io.proptastic.core.Events;
+import io.proptastic.core.GradleWorker;
 import io.proptastic.core.Manifest;
 import io.proptastic.core.Settings;
 import java.nio.file.Files;
@@ -83,10 +84,12 @@ class ManifestTest {
     assertEquals(line, at.get("line").asInt());
   }
 
-  /** This build's own worker runs this test under {@code test}, which the manifest says. */
+  /** A worker of the {@code test} task runs this test, which the manifest says. */
   @Test
   void taskIsTheHostsTaskThatRanIt() throws Exception {
-    forAll(integers()).seed(0x1).tries(1).check(number -> assertEquals(number, number));
+    GradleWorker.run(
+        "test",
+        () -> forAll(integers()).seed(0x1).tries(1).check(number -> assertEquals(number, number)));
     assertEquals("test", manifest().get("properties").get(0).get("task").asString());
   }
 

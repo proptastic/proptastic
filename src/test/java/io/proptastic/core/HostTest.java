@@ -37,12 +37,26 @@ class HostTest {
     assertFalse(Host.failsafe(""));
   }
 
-  /** This build's own worker runs this test under {@code test}. */
+  /** A worker of this build's {@code test} task reruns a test with that task. */
   @Test
   void thisWorkersRerunNamesItsTask() {
-    var command =
-        Host.command(new Caller(HostTest.class, "it", "it()", Optional.of("it"))).orElseThrow();
-    assertTrue(command.contains(" test --tests 'HostTest.it'"), command);
+    GradleWorker.run(
+        "test",
+        () -> {
+          var caller = new Caller(HostTest.class, "it", "it()", Optional.of("it"));
+          var command = Host.command(caller).orElseThrow();
+          assertTrue(command.contains(" test --tests 'HostTest.it'"), command);
+        });
+  }
+
+  /** A Gradle worker leaves the JVM's properties as it found them once its code has run. */
+  @Test
+  void aGradleWorkerLeavesThePropertiesAsItFoundThem() {
+    var worker = System.getProperty(GradleWorker.WORKER);
+    var workDirectory = System.getProperty(GradleWorker.WORK_DIRECTORY);
+    GradleWorker.run("docsTest", () -> assertEquals(Optional.of("docsTest"), Host.task()));
+    assertEquals(worker, System.getProperty(GradleWorker.WORKER));
+    assertEquals(workDirectory, System.getProperty(GradleWorker.WORK_DIRECTORY));
   }
 
   /**
