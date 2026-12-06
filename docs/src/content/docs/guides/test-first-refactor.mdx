@@ -3,7 +3,8 @@ title: Refactoring under properties
 description: "A refactor keeps what the code does and changes its shape. Properties check the new shape on inputs you didn't pick, the old code or a model is the reference, and mutastic says whether the properties are strong enough."
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 A refactor should change how the code is written and nothing it does. Example tests check that for
@@ -36,7 +37,7 @@ final class Pages {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="test-first-green" title="src/paging.rs" />
 
 </div>
 </EditionTabs>
@@ -79,7 +80,7 @@ final class Pages {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="test-first-refactor" title="src/paging.rs" />
 
 </div>
 </EditionTabs>
@@ -106,7 +107,7 @@ theLastPageIsNeverEmpty failed after 13 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="test-first/refactor" />
 
 </div>
 </EditionTabs>
@@ -150,7 +151,9 @@ void theLastPageIsNeverEmpty() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="test-first-refactored" title="src/paging.rs" />
+
+<RustSnippet name="test-first-refactored-last-page" title="tests/test_first.rs" />
 
 </div>
 </EditionTabs>
@@ -179,7 +182,7 @@ final class PagesBefore {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="test-first-pages-before" title="src/paging.rs" />
 
 </div>
 </EditionTabs>
@@ -205,7 +208,7 @@ void agreesWithTheCodeItReplaces() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="test-first-agrees" title="tests/test_first.rs" />
 
 </div>
 </EditionTabs>
@@ -230,7 +233,7 @@ agreesWithTheCodeItReplaces failed after 3 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="test-first/agrees" />
 
 </div>
 </EditionTabs>

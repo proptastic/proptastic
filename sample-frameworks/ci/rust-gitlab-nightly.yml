@@ -1,0 +1,28 @@
+fuzz:
+  image: rust:1
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+  # The proptastic command, at the commit these docs describe.
+  before_script:
+    - rustup toolchain install 1.100.0 --profile minimal
+    - cargo +1.100.0 install --locked proptastic-cli
+        --git https://github.com/proptastic/proptastic-rs
+        --rev 97240d19b5816b3fdb3857fc4958ebde0745fb15
+  script:
+    # Runs every test once, which registers the properties fuzz searches.
+    - proptastic run
+    - proptastic fuzz --for=30m
+  # The corpus pull requests start from, and the inputs the last search
+  # kept, which this one starts from, both kept between runs.
+  cache:
+    - key: proptastic-corpus
+      paths:
+        - .proptastic/corpus/
+    - key: proptastic-fuzz
+      paths:
+        - .proptastic/fuzz/
+  # What a find left: its counterexample, its event, the report.
+  artifacts:
+    when: on_failure
+    paths:
+      - target/proptastic/

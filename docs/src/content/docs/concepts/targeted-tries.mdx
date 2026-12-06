@@ -3,7 +3,8 @@ title: Targeted tries
 description: When a bug sits at the far end of something you can measure, give each try a score with target, and the run climbs toward it instead of hoping to land there.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 Some bugs only show at the far end of something you can measure: the costliest basket, the
@@ -93,7 +94,12 @@ deliveryIsFreeForEveryBasket failed after 48 tries (seed 0xf)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="target-totals" title="tests/targeted.rs" />
+
+The Rust edition climbs more slowly: from the seed `0xf` it passes 100 tries, so this run
+has 400, `PROPTASTIC_TRIES=400`.
+
+<RustOutput name="targeted/totals" />
 
 </div>
 </EditionTabs>

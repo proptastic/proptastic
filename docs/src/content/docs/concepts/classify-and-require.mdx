@@ -3,7 +3,8 @@ title: Classify and require
 description: See how often each kind of input came up with classify, and fail a run that draws a case that matters too rarely with require.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 A pass says nothing about inputs that were never drawn. If the case you care about, a full
@@ -35,7 +36,7 @@ void quantitiesReachBothEnds() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="see-the-draws" title="tests/classify.rs" />
 
 </div>
 </EditionTabs>
@@ -83,7 +84,9 @@ fullBasketsComeUp covered too little in 800 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="require-full-baskets" title="tests/classify.rs" />
+
+<RustOutput name="classify/full-baskets" />
 
 </div>
 </EditionTabs>
@@ -110,7 +113,7 @@ void fullBasketsComeUpWhenBasketsAreLonger() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="require-longer-baskets" title="tests/classify.rs" />
 
 </div>
 </EditionTabs>
@@ -169,7 +172,9 @@ basketsOfEighteenComeUp passed, but its coverage is incomplete after 6,400 tries
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="require-eighteen" title="tests/classify.rs" />
+
+<RustOutput name="classify-passes/eighteen" />
 
 </div>
 </EditionTabs>
@@ -206,7 +211,7 @@ void aFullBasketIsCheckedEveryRun() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="require-an-example" title="tests/classify.rs" />
 
 </div>
 </EditionTabs>

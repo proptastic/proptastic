@@ -3,7 +3,7 @@ title: Test first with an agent
 description: "A coding agent writes the code and its tests, and both go green together. A property first, read in the agent format, gives it a failing input to build toward and rules for what it may change: what to tell it, what it sees, and where you come in."
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 Ask a coding agent for code and tests and you get both, and they pass. Whether the tests check
@@ -88,7 +88,7 @@ everyItemHasAPlace failed after 1 try (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="test-first/agent" />
 
 </div>
 </EditionTabs>

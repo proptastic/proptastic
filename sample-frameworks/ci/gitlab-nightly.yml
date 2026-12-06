@@ -9,8 +9,10 @@ fuzz:
     - . "$HOME/.cargo/env"
     - cargo install --locked proptastic-cli
         --git https://github.com/proptastic/proptastic-rs
-        --rev 7349002f99aa5437ad26042cf3fe18895eefe393
+        --rev 97240d19b5816b3fdb3857fc4958ebde0745fb15
   script:
+    # Runs every test once, which registers the properties fuzz searches.
+    - proptastic run
     - proptastic fuzz --for=30m
   # The corpus pull requests start from, and the inputs the last search
   # kept, which this one starts from, both kept between runs.
