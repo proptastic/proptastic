@@ -61,7 +61,7 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | a component's own domain | `any(Trade.class).with(Trade::quantity, d)` | Named by the accessor, so it compiles and refactors. Reaches its record however deep. A component the type never holds is refused. Kotlin: a data class's property, `.with(Line::quantity, d)`, from `proptastic-kotlin` (decision 44). |
 | integers | `integers()` | Java adds `longs()` (allowed difference). Rust `integers::<i64>()`, Swift `integers(Int64.self)`. |
 | others | `doubles()`, `floats()`, `booleans()`, `strings()` | Unbounded `doubles()` and `floats()` draw `NaN`, the infinities, `-0.0` and the smallest subnormal one try in 16; `.finite()` or any bound leaves them out. `floats()` draws in its own range, so `Float.MAX_VALUE` is an end. |
-| collections | `lists(d)`, `sets(d)`, `maps(k, v)`, `optionals(d)` | Each returns the language's native type. |
+| collections | `lists(d)`, `sets(d)`, `maps(k, v)`, `optionals(d)` | Each returns the language's native type (E28): Java `ArrayList`, `LinkedHashSet`, `LinkedHashMap`, `Optional`; Rust `Vec`, `HashSet`, `HashMap`, `Option`, the BTree kinds by type. A set or map prints in the order drawn in every edition, so the same seed prints the same report (decision 114). |
 | pick | `elements(a, b, …)`, `oneOf(d1, d2, …)` | Rust: `elements([..])`, `one_of((d1, d2))`. Each is as likely as the others. |
 | weigh a pick | `oneOf(weighted(3, d1), d2)` | Drawn in proportion to its weight; a part without one weighs 1. A part, not a pair: no separate `frequency`. The first part is still the simplest. |
 | transform | `.map(f)`, `.filter(p)` | |
@@ -140,7 +140,7 @@ A model is followed from any edition, so each writes the try's values and reads 
 | upper, inclusive | `.atMost(n)` | n or less |
 | lower, exclusive | `.greaterThan(n)` | more than n |
 | upper, exclusive | `.lessThan(n)` | less than n |
-| size | `.ofSize(atLeast(1), atMost(50))`, `.ofSize(atMost(50))`, `.ofSize(n)` exact, `.nonEmpty()` | the same bound words, as arguments |
+| size | `.ofSize(atLeast(1), atMost(50))`, `.ofSize(atMost(50))`, `.ofSize(n)` exact, `.nonEmpty()` | the same bound words, as arguments, each a `Bound` |
 | string length | `.ofLength(…)` | same pattern as size |
 | average size | `.averageSize(n)`, `.averageLength(n)` for a string | the average within the bounds; without it, the minimum and about 7 more |
 | string alphabet | `strings().from("ACGT")`, `strings().from(LETTERS, DIGITS)` | its characters only, each as likely, the first the simplest; a character given twice is drawn twice as often; several alphabets one after another. Named alphabets, all ASCII, each in strings' order (decision 96): `DIGITS`, `HEX_DIGITS`, `LOWERCASE`, `UPPERCASE`, `LETTERS`, `ALPHANUMERIC`, `PRINTABLE_ASCII`, `WHITESPACE`; Rust `alphabets::LOWERCASE`, Swift `.lowercase` (E27). An alphabet turns off the awkward characters `strings()` leans to |
@@ -352,7 +352,7 @@ A property already runs in the build's own tests. The CLI does the jobs a test r
 
 ## Allowed differences
 
-Some rules every edition keeps in its own form: how a test is named, the rerun line, where files go, colour, literals, escapes, draw names, the state's text and equality, `threw`, the step builder, sharing a state across threads, the lock, which types a model's JSON writes as what, regex syntax, what a string's length counts, how TLC is run, and for the CLI the hosts it drives, how it pins an example and how fuzz searches, how code under test gets switch points, and which test checks the golden counterexample ids, and which types the date, time, decimal and UUID words draw, how `with` names a field, and what one character is. Each is an `each` difference in the contract (E1–E26), and each edition's form is its binding, in the contract's `editions`: Java's is kept, Rust's is pending, Swift's is planned. The differences below are the rest.
+Some rules every edition keeps in its own form: how a test is named, the rerun line, where files go, colour, literals, escapes, draw names, the state's text and equality, `threw`, the step builder, sharing a state across threads, the lock, which types a model's JSON writes as what, regex syntax, what a string's length counts, how TLC is run, and for the CLI the hosts it drives, how it pins an example and how fuzz searches, how code under test gets switch points, and which test checks the golden counterexample ids, and which types the date, time, decimal and UUID words draw, how `with` names a field, what one character is, how alphabets are named, and which types the floating-point and collection words draw and what a drawn value must be. Each is an `each` difference in the contract (E1–E28), and each edition's form is its binding, in the contract's `editions`: Java's is kept, Rust's is pending, Swift's is planned. The differences below are the rest.
 
 - Java `longs()`: Java has no generic numeric `integers<T>`. (`doubles()` is shared.)
 - Java, in Kotlin: `.with(Line::quantity, d)` from the `proptastic-kotlin` jar, an extension taking Kotlin's `KProperty1`, names a data class's property (decision 44). The same word as the library's `.with`, whose `Line::quantity` is a record's accessor: a Kotlin property reference reaches Java as a lambda that hides its name, so Kotlin names it itself.
@@ -362,8 +362,9 @@ Some rules every edition keeps in its own form: how a test is named, the rerun l
 - Java `Compares`' `icmp`, `lcmp` and `equals`, for code the agent rewrites for coverage (J8, decision 71): each stands in for a comparison, and while a search runs keeps both sides for it to try. A person never calls them.
 - Java `java(TheModel.class)`, and `Model.serve`, `outcome` and `answer`, for a model written in Java (J10, decision 104): the model's `main` calls `Model.serve("LeapYear", List.of(outcome("leap", "…"), …), values -> answer("leap", true))`, which says its first line and answers each try, a function that throws said as the model's error; `java(…)` runs that class with the tests' own Java and class path. A model in another language is that language's program, run by `command(…)`.
 - Rust tuples for several draws, several-draw examples, and two size bounds (`of_size((at_least(1), at_most(50)))`): Rust has no variadics or overloads.
-- Rust `integers::<i32>()` turbofish: Rust can't default a function's type parameter.
+- Rust `integers::<i32>()` and `doubles::<f64>()` turbofish: Rust can't default a function's type parameter. `floats()` is `doubles::<f32>()` (R2).
 - Rust draws owned values only (R7): `String`, `Vec<u8>`, never `&str`; the check borrows.
+- Rust `Integer`, `Float`, `Size` and `proptastic::domains` (R8): the sealed traits `integers::<T>()` and `doubles::<T>()` take, what `of_size` takes (a number, a `Bound`, two as a tuple, a range), and the module of the types the domain functions return.
 - Rust `IntoDomain`, `SourceForm`, `IntoExcluding`: helper traits for range/tuple domains, pin lines, and the shapes `.excluding(…)` takes: values, and for dates days of the week, a set or a function.
 - Rust `domain_of` for the combined form: Rust has no overloads, so `domain(|d| …)` keeps the name and the combined form takes a second one (Brian, 24 Nov).
 - Swift `into:` before a constructor in `domain(d1, d2, into: Trade.init)`: Swift requires a label on a parameter that follows a parameter pack. The trailing-closure form needs none.
