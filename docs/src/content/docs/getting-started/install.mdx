@@ -1,6 +1,6 @@
 ---
 title: Install
-description: Add proptastic to a Gradle or Maven build, and install the command that runs it. Neither is released yet, so for now you build them from a clone.
+description: Add proptastic to a Gradle or Maven build from Maven Central, with the build plugins that run its commands. The command line comes with the Rust edition's first release.
 ---
 
 import { Aside, Code, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -18,32 +18,12 @@ failures as it reports any other.
   [With your test framework](/guides/test-frameworks/) shows the setup for each, and how a
   failure looks in it.
 
-## Build it from a clone
-
-<Aside type="caution" title="Not on Maven Central yet">
-proptastic hasn't had its first release, so no repository has it yet. Until then, build it from a
-clone and install it in your local Maven repository. The coordinates below are the ones that
-build makes today, <code>io.proptastic:proptastic:{release}</code>, and they may change with the first release.
-</Aside>
-
-```sh
-git clone https://github.com/proptastic/proptastic.git
-cd proptastic
-just install
-```
-
-`just install` builds the jar and puts it in `~/.m2/repository`, with the one library it needs,
-opentest4j, for its failure type, and the [Kotlin](#in-kotlin) jar and the
-[agent](/guides/races-in-plain-code/) beside it. Without `just`, run `sh scripts/install.sh`, which is what the
-recipe runs. The build downloads the JDKs it needs, so all it asks of your machine is a JDK to
-start Gradle with.
-
 ## Add the dependency
 
 <Tabs syncKey="build">
 <TabItem label="Gradle">
 
-{/* snippet: quickstart-gradle */}
+{/* snippet: quickstart-gradle-head, quickstart-gradle */}
 ```kotlin title="build.gradle.kts"
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 
@@ -52,13 +32,11 @@ plugins {
 }
 
 repositories {
-    // Until proptastic is on Maven Central: `just install` puts it here.
-    mavenLocal()
     mavenCentral()
 }
 
 dependencies {
-    testImplementation("io.proptastic:proptastic:0.1.0")
+    testImplementation("io.proptastic:proptastic:1.0.0")
     testImplementation(platform("org.junit:junit-bom:5.12.2"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -73,8 +51,7 @@ tasks.test {
 }
 ```
 
-`mavenLocal()` is where `just install` put proptastic: drop it once proptastic is on Maven
-Central. Gradle prints only the type of a failed test's exception unless told otherwise, and
+Gradle prints only the type of a failed test's exception unless told otherwise, and
 proptastic's report is in its message, so `exceptionFormat = FULL` shows it. `showStackTraces =
 false` keeps the output to the message and its cause.
 
@@ -93,7 +70,7 @@ testImplementation("org.assertj:assertj-core:3.27.3")
 <dependency>
   <groupId>io.proptastic</groupId>
   <artifactId>proptastic</artifactId>
-  <version>0.1.0</version>
+  <version>1.0.0</version>
   <scope>test</scope>
 </dependency>
 <dependency>
@@ -104,8 +81,7 @@ testImplementation("org.assertj:assertj-core:3.27.3")
 </dependency>
 ```
 
-Maven looks in your local repository first, so it finds what `just install` put there with no
-setting of its own. Surefire runs the classes whose names start with `Test` or end with `Test`,
+Maven finds it on Maven Central with no setting of its own. Surefire runs the classes whose names start with `Test` or end with `Test`,
 `Tests` or `TestCase`. Properties in a class named some other way, such as `SortProperties`, need
 an `<include>` in Surefire's configuration.
 
@@ -127,7 +103,7 @@ To assert with AssertJ, as the Quickstart's AssertJ tabs do, add it beside JUnit
 ## In Kotlin
 
 The library is Java and needs no Kotlin. Kotlin's own ways in, such as `.with(…)` naming a data
-class's property, are in a jar of their own, which `just install` installs too:
+class's property, are in a jar of their own, on Maven Central beside the library:
 
 <Code
   lang="kotlin"
@@ -145,8 +121,8 @@ Your build runs your properties without anything else. The jobs around them, mak
 reach the tests, searching for longer, keeping a counterexample once you say so, are proptastic's
 commands, and a Java project runs them from its own build, with nothing else to install: the
 Gradle plugin `io.proptastic` and the Maven plugin `io.proptastic:proptastic-maven-plugin`, at the
-library's version. [Build plugins](/guides/build-plugins/) shows both, and how each command is
-spelled there.
+library's version, both on Maven Central. [Build plugins](/guides/build-plugins/) shows both, and
+how each command is spelled there.
 
 <Tabs syncKey="build">
 <TabItem label="Gradle">
@@ -157,6 +133,23 @@ spelled there.
 }`} lang="kotlin" title="build.gradle.kts" />
 
 Then `./gradlew proptasticRun` runs the properties and summarises them.
+
+<Aside type="caution" title="On Maven Central while the Plugin Portal reviews it">
+The Gradle Plugin Portal reviews a plugin's first release by hand, which takes a few days, so
+until it has approved `io.proptastic`, Gradle won't find the plugin there. Maven Central has it
+already. Tell Gradle to look there too, in `settings.gradle.kts`:
+
+```kotlin title="settings.gradle.kts"
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+```
+
+Once the Portal has it, the extra line does no harm, and you can drop it.
+</Aside>
 
 </TabItem>
 <TabItem label="Maven">
@@ -182,10 +175,21 @@ longer, and keeping a counterexample once you say so ([proptastic run](/referenc
 needs nothing installed beside it: the build fetches the library, at the version your project
 names.
 
-<Aside type="caution" title="From the first release">
-The command hasn't had its first release either. Until it has, the installer says so and installs
-nothing: build the command from a clone of
-[proptastic-rs](https://github.com/proptastic/proptastic-rs) with `just install`.
+<Aside type="caution" title="With the Rust edition's first release">
+The command comes with the first release of
+[proptastic-rs](https://github.com/proptastic/proptastic-rs), the Rust edition, which hasn't
+happened yet. Until it has, the installers below say so and install nothing. To have the command
+now, build it from a clone. It needs the Rust toolchain that proptastic-rs pins, which
+[rustup](https://rustup.rs) installs on first use, and [just](https://just.systems):
+
+```sh
+git clone https://github.com/proptastic/proptastic-rs.git
+cd proptastic-rs
+just install
+```
+
+That puts `proptastic` in Cargo's `bin` directory. A Java project can skip the command: the
+[build plugins](#the-build-plugins) run the same commands.
 </Aside>
 
 <Tabs syncKey="os">
@@ -233,6 +237,24 @@ names its own:
 | `PROPTASTIC_HOME` | Where releases are kept: `~/.proptastic` unless set |
 | `PROPTASTIC_BIN_DIR` | Where the command goes: `~/.local/bin` unless set, or on Windows the `bin` folder in `PROPTASTIC_HOME` |
 | `PROPTASTIC_NATIVE_RELEASES` | Where releases are downloaded from, for a mirror: GitHub's releases of `proptastic/proptastic-rs` unless set |
+
+## Build it from a clone
+
+To try a change before it's released, build proptastic from a clone and install it in your local
+Maven repository:
+
+```sh
+git clone https://github.com/proptastic/proptastic.git
+cd proptastic
+just install
+```
+
+`just install` builds the jar and puts it in `~/.m2/repository`, with the one library it needs,
+opentest4j, for its failure type, and the [Kotlin](#in-kotlin) jar and the
+[agent](/guides/races-in-plain-code/) beside it. Without `just`, run `sh scripts/install.sh`,
+which is what the recipe runs. The build downloads the JDKs it needs, so all it asks of your
+machine is a JDK to start Gradle with. Maven looks in your local repository first; under Gradle,
+add `mavenLocal()` above `mavenCentral()` in `repositories`.
 
 ## Next
 

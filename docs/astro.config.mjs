@@ -5,6 +5,7 @@ import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 import starlightLinksValidator from 'starlight-links-validator';
 import starlightLlmsTxt from 'starlight-llms-txt';
+import cheatsheetPdf from './src/lib/cheatsheet-pdf.mjs';
 import colouredOutput from './src/lib/coloured-output.mjs';
 export default defineConfig({
   // Where the site is served, for its sitemap and canonical links: docs/README.md says how
@@ -20,6 +21,36 @@ export default defineConfig({
       disable404Route: true,
       description:
         'Property-based testing for Java: say what must hold for every input, and proptastic finds the input where it doesn\'t.',
+      head: [
+        // Umami, the same cookie-free analytics as docs.mutastic.io, as its own website: counted
+        // only on docs.proptastic.io itself, never on a preview or a local build. The Privacy page,
+        // src/content/docs/privacy.md, says what these two record: change it with them.
+        {
+          tag: 'script',
+          attrs: {
+            defer: true,
+            src: 'https://umami.wazolabs.co/script.js',
+            'data-website-id': '68c3df65-12ee-41c3-bd1a-66cda920f36b',
+            'data-domains': 'docs.proptastic.io',
+            // Nothing is sent from a browser that asks not to be tracked.
+            'data-do-not-track': 'true',
+          },
+        },
+        // Umami's recorder, for its replays and heatmaps, which the standard script doesn't
+        // collect: a sample of sessions, the share set in Umami. It masks every form input at
+        // either mask level. It reads no data-domains, but sends only once the script above has
+        // a session, which it has only on docs.proptastic.io, and never under Do Not Track.
+        {
+          tag: 'script',
+          attrs: {
+            defer: true,
+            src: 'https://umami.wazolabs.co/recorder.js',
+            'data-website-id': '68c3df65-12ee-41c3-bd1a-66cda920f36b',
+          },
+        },
+      ],
+      // A link to the Privacy page under every page's footer.
+      components: { Footer: './src/components/Footer.astro' },
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/proptastic/proptastic' }],
       editLink: { baseUrl: 'https://github.com/proptastic/proptastic/edit/main/docs/' },
       customCss: [
@@ -34,12 +65,15 @@ export default defineConfig({
       // otherwise. llms.txt, llms-full.txt and llms-small.txt are the pages as text for coding
       // agents, as mutastic's site has them.
       plugins: [
-        // The command line's pages are written from its declarations, not content, so the
-        // validator can't see them; the build writes each, and a link to one is to a page it built.
+        // The command line's pages are written from its declarations, and the API's from api.json,
+        // not content, so the validator can't see them; the build writes each, and a link to one is
+        // to a page it built.
         starlightLinksValidator({
           exclude: [
             '/reference/{run,fuzz,explain,example,corpus,environment,command-errors}/',
             '/reference/{run,fuzz,explain,example,corpus,environment,command-errors}/#*',
+            '/reference/api/',
+            '/reference/api/*/',
           ],
         }),
         starlightLlmsTxt(),
@@ -54,6 +88,7 @@ export default defineConfig({
             'getting-started/follow-a-model',
           ],
         },
+        'cheatsheet',
         {
           label: 'Concepts',
           items: [
@@ -65,6 +100,7 @@ export default defineConfig({
             'concepts/which-values-mattered',
             'concepts/seeds-and-replay',
             'concepts/counterexamples',
+            'concepts/test-first',
             'concepts/corpus',
             'concepts/how-sure-is-a-pass',
             'concepts/classify-and-require',
@@ -102,6 +138,15 @@ export default defineConfig({
                 'guides/formats',
                 'guides/a-bank-account',
                 'guides/from-example-tests',
+              ],
+            },
+            {
+              label: 'Test first',
+              collapsed: true,
+              items: [
+                'guides/test-first',
+                'guides/test-first-agent',
+                'guides/test-first-refactor',
               ],
             },
             {
@@ -159,6 +204,7 @@ export default defineConfig({
             'reference/internet',
             'reference/agent',
             { label: 'API', link: '/reference/api/' },
+            'reference/compatibility',
           ],
         },
         {
@@ -189,5 +235,8 @@ export default defineConfig({
         'further-reading',
       ],
     }),
+    // The cheatsheet as a PDF, printed from the built page by headless Chromium, so it's always
+    // the page as served (src/lib/cheatsheet-pdf.mjs).
+    cheatsheetPdf(),
   ],
 });

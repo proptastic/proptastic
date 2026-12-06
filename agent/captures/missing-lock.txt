@@ -1,7 +1,9 @@
 no order of the threads' steps, one at a time, gives what they saw
-  one at a time:      addUnlocked(1), add(1)
-  the state ends as:  total 2
-  the threads left:   total 1
+  they saw:          thread 1: add(1)
+                     thread 2: addUnlocked(1)
+  one at a time:     addUnlocked(1), then add(1), and the state ends as total 2
+  the threads left:  total 1
+  thread 1's add(1) began before thread 2's addUnlocked(1) and ended after it
 
 aMissingLockIsFound failed after 3 tries (seed 0x1)
   shrunk steps:
@@ -10,7 +12,7 @@ aMissingLockIsFound failed after 3 tries (seed 0x1)
          locks ReentrantLock #1
          paused before it writes Tally.total
                                                1. addUnlocked(1)
-         unlocks ReentrantLock #1
+         unlocks
   pin it:
     .example(thread(step("add", 1L)), thread(step("addUnlocked", 1L)))
     // typed pins come from @StepBuilder

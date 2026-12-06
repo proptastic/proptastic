@@ -10,8 +10,8 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 A test that checks one example passes whenever the code is right for that example. This page has
 you add a property beside one, watch it find an input the example missed, and keep that input as
 a test that runs every time. It takes about five minutes, on `sample-frameworks/quickstart`, a
-small project in proptastic's repository. It needs proptastic in your local Maven repository: see
-[Install](/getting-started/install/), then:
+small project in proptastic's repository, which gets proptastic from Maven Central
+([Install](/getting-started/install/) adds it to your own build). In a clone of proptastic:
 
 ```sh
 cd sample-frameworks/quickstart
@@ -355,13 +355,17 @@ counterexample for you: [Keeping an example](/guides/keeping-an-example/).
 ## Next: check it against a model
 
 A property says one true thing about your code. A model says everything the code should do, in a
-few lines written to be obviously right. Proptastic runs the model beside your code and stops at
+few lines written to be obviously right. proptastic runs the model beside your code and stops at
 the first step where they disagree, shrunk to the shortest run that shows it.
 [Follow a model](/getting-started/follow-a-model/) does this for a counter, with nothing to
 install.
 
 ## Next
 
+- [Cheatsheet](/cheatsheet/): what you've just used and the rest of the API on one page, to keep
+  open while you write properties, or print.
+- [Test first: a worked example](/guides/test-first/): write the property before the code, and
+  let each counterexample say what to build next.
 - [With your test framework](/guides/test-frameworks/): the same property in JUnit 4, TestNG,
   Kotlin and others, and how each shows a failure.
 - [Domains](/guides/domains/): the inputs you can draw, from numbers to your own records.

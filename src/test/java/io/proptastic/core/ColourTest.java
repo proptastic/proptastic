@@ -70,6 +70,8 @@ class ColourTest {
                                             1. move("London", "NewYork", 1)
                                                  waits for "NewYork"
                unlocks "NewYork"
+               locks and unlocks "NewYork"
+               locks and unlocks
                → true
         pin it:
           .example(thread(BooksStep.move("NewYork", "London", 1L)), thread())""";
@@ -77,8 +79,10 @@ class ColourTest {
   private static final String NO_ORDER =
       """
       no order of the threads' steps, one at a time, gives what they saw
-        one at a time: withdraw(24) → true, withdraw(2) → false
-        thread 1 saw:  withdraw(2) → true
+        they saw:       thread 1: withdraw(2) → true
+                        thread 2: withdraw(24) → true
+        one at a time:  withdraw(24) → true, then withdraw(2) → false
+        the threads left:  balance 74
       invariant "no overdraft" broke after the threads' steps
       step 1 of thread 2 failed: withdraw(60)""";
 
@@ -152,6 +156,10 @@ class ColourTest {
     assertTrue(threads.contains("\u001b[2mlocks\u001b[0m \u001b[1m\"NewYork\"\u001b[0m"), threads);
     assertTrue(threads.contains("\u001b[2mwaits for\u001b[0m \u001b[1m\"NewYork\"\u001b[0m"));
     assertTrue(threads.contains("\u001b[2munlocks\u001b[0m \u001b[1m\"NewYork\"\u001b[0m"));
+    assertTrue(
+        threads.contains("\u001b[2mlocks and unlocks\u001b[0m \u001b[1m\"NewYork\"\u001b[0m\n"),
+        threads);
+    assertTrue(threads.contains("\u001b[2mlocks and unlocks\u001b[0m\n"), threads);
     assertTrue(threads.contains("\u001b[36m.example(thread(BooksStep.move(\"NewYork\""), threads);
     var passed =
         Colour.paint(
@@ -164,8 +172,9 @@ class ColourTest {
         passed);
     var noOrder = Colour.paint(NO_ORDER);
     assertTrue(noOrder.startsWith("\u001b[1;31mno order\u001b[0m of the threads'"), noOrder);
-    assertTrue(noOrder.contains("  \u001b[2mone at a time:\u001b[0m withdraw(24)"), noOrder);
-    assertTrue(noOrder.contains("  \u001b[2mthread 1 saw:\u001b[0m  withdraw(2)"), noOrder);
+    assertTrue(noOrder.contains("  \u001b[2mthey saw:\u001b[0m       thread 1:"), noOrder);
+    assertTrue(noOrder.contains("  \u001b[2mone at a time:\u001b[0m  withdraw(24)"), noOrder);
+    assertTrue(noOrder.contains("  \u001b[2mthe threads left:\u001b[0m  balance"), noOrder);
     assertTrue(noOrder.contains("\u001b[1;31mbroke\u001b[0m after the threads'"), noOrder);
     assertTrue(noOrder.contains("of thread 2 \u001b[1;31mfailed\u001b[0m: withdraw"), noOrder);
   }

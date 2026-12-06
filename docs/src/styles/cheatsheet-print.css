@@ -1,0 +1,134 @@
+/* The cheatsheet, printed: what the PDF is (src/lib/cheatsheet-pdf.mjs), and what a reader's own
+   print of the page gives. Two columns of small type, the site's frame left out, on as few pages
+   as A4 and US Letter both hold. Only the cheatsheet, which marks itself with data-cheatsheet. */
+@media print {
+  @page {
+    margin: 9mm;
+  }
+
+  :root:has([data-cheatsheet]) {
+    font-size: 7.4pt;
+    --sl-line-height: 1.38;
+    --sl-nav-height: 0;
+    --sl-content-pad-x: 0;
+    --sl-text-code: 0.86rem;
+    --ec-codePadBlk: 0.35rem;
+    --ec-codePadInl: 0.4rem;
+    /* White paper, not the screen's off-white. */
+    --sl-color-bg: #fff;
+    --sl-color-black: #fff;
+    --ec-codeLineHt: 1.32;
+
+    /* The page alone: no site header, edit link or pagination, and no buttons. */
+    & header.header,
+    & .main-frame footer,
+    & .expressive-code .copy,
+    & [data-cheatsheet] {
+      display: none !important;
+    }
+    & .main-frame,
+    & main {
+      padding: 0 !important;
+    }
+    & body,
+    & .page {
+      min-height: 0 !important;
+      background: #fff;
+    }
+    & .content-panel {
+      padding: 0 !important;
+      border: 0 !important;
+    }
+    & .sl-container {
+      max-width: none !important;
+      margin: 0 !important;
+    }
+
+    /* The title, with where the page lives. */
+    & h1#_top {
+      font-size: 1.9rem;
+      line-height: 1.1;
+      margin: 0;
+    }
+    & h1#_top::before {
+      content: 'proptastic ';
+      color: var(--sl-color-accent);
+    }
+    & h1#_top::after {
+      content: '  docs.proptastic.io/cheatsheet/';
+      font-family: var(--__sl-font-mono);
+      font-size: 0.85rem;
+      font-weight: 400;
+      color: var(--sl-color-gray-3);
+      white-space: pre;
+    }
+    & .content-panel + .content-panel {
+      margin-top: 0.3rem;
+    }
+
+    /* Two columns; a part is kept whole where it can be. */
+    & .sl-markdown-content {
+      columns: 2;
+      column-gap: 6mm;
+    }
+    & .sl-markdown-content > * {
+      margin-top: 0.35rem;
+    }
+    & .sl-markdown-content > :first-child {
+      margin-top: 0;
+    }
+    & .sl-markdown-content .sl-heading-wrapper {
+      margin-top: 0.6rem;
+      break-after: avoid;
+    }
+    & .sl-markdown-content h2 {
+      font-size: 1.35rem;
+      line-height: 1.2;
+      border-bottom: 1px solid var(--sl-color-gray-5);
+      padding-bottom: 0.1rem;
+    }
+    & .sl-markdown-content .expressive-code,
+    & .sl-markdown-content dl > *,
+    & .sl-markdown-content p {
+      break-inside: avoid;
+    }
+    /* Bullets of its own: Chromium drops a list's markers in a column's fragment. */
+    & .sl-markdown-content ul {
+      list-style: none;
+      padding-inline-start: 0.9rem;
+    }
+    & .sl-markdown-content ul > li {
+      position: relative;
+    }
+    & .sl-markdown-content ul > li::before {
+      content: '•';
+      position: absolute;
+      inset-inline-start: -0.75rem;
+    }
+    & .sl-markdown-content li + li {
+      margin-top: 0.15rem;
+    }
+    /* No file names or terminal bars: what's in the frame is enough. */
+    & .expressive-code .frame .header {
+      display: none;
+    }
+    & .expressive-code .frame.has-title pre,
+    & .expressive-code .frame.is-terminal pre {
+      border-top: var(--ec-brdWd) solid var(--ec-brdCol);
+    }
+
+    /* The settings start a column, so their heading isn't left behind at the foot of one. */
+    & .sl-markdown-content .sl-heading-wrapper:has(#settings) {
+      break-before: column;
+    }
+
+    /* A wide block, as threads' columns are, across both columns. */
+    & .cheatsheet-wide {
+      column-span: all;
+    }
+
+    & .sl-markdown-content a {
+      color: var(--sl-color-accent);
+    }
+  }
+}

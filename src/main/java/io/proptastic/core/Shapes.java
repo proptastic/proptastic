@@ -86,10 +86,9 @@ final class Shapes {
   private static final Pattern NO_ORDER =
       Pattern.compile("^(?<noOrder>no order) of the threads' steps, .*$");
 
-  /** {@code one at a time: …}, {@code thread 1 saw: …} and the state's lines under them. */
+  /** {@code they saw: …}, {@code one at a time: …} and {@code the threads left: …}. */
   private static final Pattern ORDER_LINE =
-      Pattern.compile(
-          "^  (?<key>one at a time:|thread \\d+ saw:|the state ends as:|the threads left:) .*$");
+      Pattern.compile("^  (?<key>they saw:|one at a time:|the threads left:) .*$");
 
   /** {@code thread 1 thread 2}: the interleaving's column headings. */
   private static final Pattern COLUMNS = Pattern.compile("^ *thread \\d+(?: +thread \\d+)*$");
@@ -97,9 +96,18 @@ final class Shapes {
   /** {@code thread 1}, one column's heading. */
   private static final Pattern COLUMN = Pattern.compile("thread \\d+");
 
-  /** {@code locks "London"}, {@code unlocks …} or {@code waits for …}, under a thread's step. */
+  /** A lock's name as a line under a step shows it: {@code "London"}. */
+  private static final String LOCK = "\"(?:[^\"\\\\]|\\\\.)*+\"";
+
+  /**
+   * {@code locks "London"}, {@code unlocks …}, {@code waits for …}, or a lock taken and let go,
+   * {@code locks and unlocks "London"}, under a thread's step; or the same without the name.
+   */
   private static final Pattern LOCK_EVENT =
-      Pattern.compile("^(?<indent> *)(?<event>locks|unlocks|waits for) (?<lock>\".*\")$");
+      Pattern.compile(
+          "^(?<indent> *)(?<event>locks and unlocks|locks|unlocks|waits for)(?: (?<lock>"
+              + LOCK
+              + "))?$");
 
   /** {@code allowed position = 80, …} and {@code did position = 80, …}. */
   private static final Pattern ALLOWED_OR_DID = Pattern.compile("^  (?<key>allowed|did) .*$");

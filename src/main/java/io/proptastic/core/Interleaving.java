@@ -26,10 +26,12 @@ import org.jspecify.annotations.Nullable;
  * @param asItself whether a step is printed and pinned as its record, a record step's, rather than
  *     as its name and arguments
  * @param first the steps taken on one thread before the threads started, as their pin replays them
+ * @param locks how many locks and monitors the schedule named: with one, each column names it the
+ *     first time it holds it, and after that it can only be that one
  */
 @Internal
 public record Interleaving(
-    List<Event> events, List<List<Step>> threads, boolean asItself, List<Step> first)
+    List<Event> events, List<List<Step>> threads, boolean asItself, List<Step> first, int locks)
     implements Played {
   /** Between one column and the next. */
   private static final String GAP = "   ";
@@ -46,9 +48,9 @@ public record Interleaving(
     first = List.copyOf(first);
   }
 
-  /** With no steps before the threads. */
+  /** With no steps before the threads, naming every lock it holds. */
   public Interleaving(List<Event> events, List<List<Step>> threads, boolean asItself) {
-    this(events, threads, asItself, List.of());
+    this(events, threads, asItself, List.of(), 0);
   }
 
   /**
@@ -59,26 +61,40 @@ public record Interleaving(
    * @param number the step's number in its thread, from 1, for a step
    * @param step the step it started, or none for a detail or an answer
    * @param text the detail or answer, or empty for a step
+   * @param held for a lock taken or let go, which and how; else none
    */
-  public record Event(int thread, int number, @Nullable Step step, String text) {
+  public record Event(
+      int thread, int number, @Nullable Step step, String text, @Nullable Held held) {
     /** The thread started its {@code number}th step. */
     public static Event started(int thread, int number, Step step) {
-      return new Event(thread, number, step, "");
+      return new Event(thread, number, step, "", null);
     }
 
-    /** A detail of the step the thread is in: {@code locks "London"}. */
+    /** A detail of the step the thread is in: {@code waits for "London"}. */
     public static Event detail(int thread, String text) {
-      return new Event(thread, 0, null, DETAIL + text);
+      return new Event(thread, 0, null, DETAIL + text, null);
+    }
+
+    /** The thread took {@code lock}, or, {@code verb} {@code unlocks}, let it go. */
+    public static Event held(int thread, String verb, String lock) {
+      return new Event(thread, 0, null, DETAIL + verb + " " + lock, new Held(verb, lock));
     }
 
     /** What the thread's step answered: {@code → true}. */
     public static Event answered(int thread, String text) {
-      return new Event(thread, 0, null, ANSWER + "→ " + text);
+      return new Event(thread, 0, null, ANSWER + "→ " + text, null);
     }
   }
 
+  /**
+   * A lock taken or let go: {@code verb} says which, "locks" or "unlocks", and {@code lock} is its
+   * name as the schedule shows it.
+   */
+  public record Held(String verb, String lock) {}
+
   @Override
   public String steps(Show show) {
+    var events = Holds.compacted(this.events, locks == 1);
     var cells = events.stream().map(event -> cell(event, show)).toList();
     var widths = new int[threads.size()];
     for (int thread = 0; thread < widths.length; thread++) {

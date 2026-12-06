@@ -3,6 +3,7 @@ changelog-check
 changelog-preview
 check
 ci
+contract
 coverage
 docs
 docs-build

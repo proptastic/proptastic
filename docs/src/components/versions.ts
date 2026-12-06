@@ -13,5 +13,5 @@ if (!declared) {
   throw new Error('build.gradle.kts declares no version = "…"');
 }
 
-/** The release these docs describe, `0.1.0`: the library's version as the build declares it. */
+/** The release these docs describe, `1.0.0`: the library's version as the build declares it. */
 export const release: string = declared;

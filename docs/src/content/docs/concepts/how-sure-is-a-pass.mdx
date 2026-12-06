@@ -398,7 +398,9 @@ The first line is exact: every schedule within the bound was run, 3,906 of them,
 sampled. The second is the rule of three again, over the runs, whose steps were drawn: under 3% of
 runs drawn this way fail. Schedules with more preemptions, like years outside a domain, are in
 neither. A spec checked by TLC is exact the same way, over every state its constants allow, as
-[From design to code](/guides/from-design-to-code/) shows.
+[From design to code](/guides/from-design-to-code/) shows. A spec followed by
+[TLC traces](/guides/counter-in-tla/#follow-it-past-the-graph) isn't: TLC judges every step the
+runs took, and the runs are drawn, so its pass is sure as a pass on runs is.
 
 ## Reading the line
 

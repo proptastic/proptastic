@@ -7,14 +7,15 @@ plugins {
 // end snippet
 
 repositories {
-    // Until proptastic is on Maven Central, `just frameworks` installs its jar here.
+    // `just frameworks` installs the jar built from this clone here, ahead of Maven Central's,
+    // so the docs show what the code beside them prints. Your own build needs only Central.
     mavenLocal()
     mavenCentral()
 }
 
 // snippet: gradle-kotest-dependencies
 dependencies {
-    testImplementation("io.proptastic:proptastic:0.1.0")
+    testImplementation("io.proptastic:proptastic:1.0.0")
     testImplementation("io.kotest:kotest-runner-junit5:5.9.1")
 }
 

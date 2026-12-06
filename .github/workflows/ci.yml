@@ -126,6 +126,22 @@ jobs:
           # and their tests run on this.
           JAVA_HOME: ${{ env.JAVA_HOME_17_X64 }}
 
+  # The contract's own check, which every edition runs: each edition says how far each difference
+  # and conformance scenario is, implemented or pending with its cards and target
+  # (scripts/contract.mjs), and the check's tests. Node alone, no packages.
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: taiki-e/install-action@68a389c788b2cd04016ce8c80ee23b80d2ab3d68 # v2.88.1
+        with:
+          tool: just@1.59.0
+      - run: just contract
+
   # The docs site, built as it would be served: a page that doesn't build, or a link between pages
   # that goes nowhere, fails the pull request. The pages' code and failures are checked by the
   # build job's DocsTest.
@@ -143,6 +159,9 @@ jobs:
         with:
           tool: just@1.59.0
       - run: npm ci --prefix docs
+      # The Chromium the build prints the cheatsheet's PDF with, the one the pinned Playwright names.
+      - run: npx playwright install --only-shell chromium
+        working-directory: docs
       - run: just docs-build
       # The width check's tests: a snippet over 80 columns fails, and what's printed and a block kept
       # wide are listed (mutastic's check, ported).

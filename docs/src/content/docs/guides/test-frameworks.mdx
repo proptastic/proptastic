@@ -32,10 +32,10 @@ in the message, so each Gradle example sets `exceptionFormat = FULL`. `showStack
 keeps the output to the message and its cause.
 </Aside>
 
-Until proptastic is on Maven Central, the examples get it from your local Maven repository, where
-`just install` puts it: see [Install](/getting-started/install/). `just frameworks`, in a clone of proptastic,
-installs it in a repository of the clone's own, `build/frameworks-maven`, and runs every example
-against that, so your own local repository is left as it was. The versions below are those the examples run with.
+The examples get proptastic from Maven Central, as your build will
+([Install](/getting-started/install/)). `just frameworks`, in a clone of proptastic, runs each one
+against the jar built from that clone instead, installed in a repository of the clone's own,
+`build/frameworks-maven`, so your own local repository is left as it was. The versions below are those the examples run with.
 
 ## JUnit 5
 
@@ -53,7 +53,7 @@ plugins {
 }
 
 dependencies {
-    testImplementation("io.proptastic:proptastic:0.1.0")
+    testImplementation("io.proptastic:proptastic:1.0.0")
     testImplementation(platform("org.junit:junit-bom:5.12.2"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -76,7 +76,7 @@ tasks.test {
 <dependency>
   <groupId>io.proptastic</groupId>
   <artifactId>proptastic</artifactId>
-  <version>0.1.0</version>
+  <version>1.0.0</version>
   <scope>test</scope>
 </dependency>
 <dependency>
@@ -173,7 +173,7 @@ plugins {
 }
 
 dependencies {
-    testImplementation("io.proptastic:proptastic:0.1.0")
+    testImplementation("io.proptastic:proptastic:1.0.0")
     testImplementation("junit:junit:4.13.2")
 }
 
@@ -194,7 +194,7 @@ tasks.test {
 <dependency>
   <groupId>io.proptastic</groupId>
   <artifactId>proptastic</artifactId>
-  <version>0.1.0</version>
+  <version>1.0.0</version>
   <scope>test</scope>
 </dependency>
 <dependency>
@@ -287,7 +287,7 @@ plugins {
 }
 
 dependencies {
-    testImplementation("io.proptastic:proptastic:0.1.0")
+    testImplementation("io.proptastic:proptastic:1.0.0")
     testImplementation("org.testng:testng:7.11.0")
 }
 
@@ -308,7 +308,7 @@ tasks.test {
 <dependency>
   <groupId>io.proptastic</groupId>
   <artifactId>proptastic</artifactId>
-  <version>0.1.0</version>
+  <version>1.0.0</version>
   <scope>test</scope>
 </dependency>
 <dependency>
@@ -402,7 +402,7 @@ plugins {
 }
 
 dependencies {
-    testImplementation("io.proptastic:proptastic:0.1.0")
+    testImplementation("io.proptastic:proptastic:1.0.0")
     testImplementation(platform("org.junit:junit-bom:5.12.2"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -425,7 +425,7 @@ tasks.test {
 <dependency>
   <groupId>io.proptastic</groupId>
   <artifactId>proptastic</artifactId>
-  <version>0.1.0</version>
+  <version>1.0.0</version>
   <scope>test</scope>
 </dependency>
 <dependency>
@@ -511,7 +511,7 @@ plugins {
 }
 
 dependencies {
-    testImplementation("io.proptastic:proptastic:0.1.0")
+    testImplementation("io.proptastic:proptastic:1.0.0")
     testImplementation("io.kotest:kotest-runner-junit5:5.9.1")
 }
 
@@ -532,7 +532,7 @@ tasks.test {
 <dependency>
   <groupId>io.proptastic</groupId>
   <artifactId>proptastic</artifactId>
-  <version>0.1.0</version>
+  <version>1.0.0</version>
   <scope>test</scope>
 </dependency>
 <dependency>
@@ -638,7 +638,7 @@ plugins {
 }
 
 dependencies {
-    testImplementation("io.proptastic:proptastic:0.1.0")
+    testImplementation("io.proptastic:proptastic:1.0.0")
     testImplementation("org.spockframework:spock-core:2.3-groovy-4.0")
     testImplementation("org.apache.groovy:groovy:4.0.28")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.12.2")
@@ -661,7 +661,7 @@ tasks.test {
 <dependency>
   <groupId>io.proptastic</groupId>
   <artifactId>proptastic</artifactId>
-  <version>0.1.0</version>
+  <version>1.0.0</version>
   <scope>test</scope>
 </dependency>
 <dependency>
@@ -792,7 +792,7 @@ plugins {
 }
 
 dependencies {
-    implementation("io.proptastic:proptastic:0.1.0")
+    implementation("io.proptastic:proptastic:1.0.0")
 }
 
 application {
@@ -808,7 +808,7 @@ application {
 <dependency>
   <groupId>io.proptastic</groupId>
   <artifactId>proptastic</artifactId>
-  <version>0.1.0</version>
+  <version>1.0.0</version>
 </dependency>
 ```
 

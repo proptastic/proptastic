@@ -141,14 +141,18 @@ final class Schedule<S> {
   /** How a schedule ended other than with every thread done: what to say, and the bug's key. */
   record Ended(String message, @Nullable String bug, @Nullable Throwable cause) {}
 
-  /** What a schedule did: its calls, its events, the state they left, or how it ended early. */
+  /**
+   * What a schedule did: its calls, its events, the state they left, or how it ended early; and how
+   * many locks and monitors it named.
+   */
   record Result<S>(
       List<Call> calls,
       List<Interleaving.Event> events,
       S state,
       @Nullable Ended ended,
       boolean overBudget,
-      List<io.proptastic.core.Step> first) {}
+      List<io.proptastic.core.Step> first,
+      int locks) {}
 
   /**
    * How many points in the code under test one step may switch at (decision 74): past them, it runs
@@ -202,7 +206,13 @@ final class Schedule<S> {
 
   private Result<S> result() {
     return new Result<>(
-        List.copyOf(calls), List.copyOf(events), state, ended, overBudget, List.copyOf(firstTaken));
+        List.copyOf(calls),
+        List.copyOf(events),
+        state,
+        ended,
+        overBudget,
+        List.copyOf(firstTaken),
+        met.size());
   }
 
   /**
@@ -439,7 +449,7 @@ final class Schedule<S> {
           }
         }
         held(key);
-        events.add(Interleaving.Event.detail(thread, "locks " + shown));
+        events.add(Interleaving.Event.held(thread, "locks", shown));
       }
     }
 
@@ -453,7 +463,7 @@ final class Schedule<S> {
           return false;
         }
         held(key);
-        events.add(Interleaving.Event.detail(thread, "locks " + shown));
+        events.add(Interleaving.Event.held(thread, "locks", shown));
         return true;
       }
     }
@@ -566,7 +576,7 @@ final class Schedule<S> {
           }
         }
         if (!over) {
-          events.add(Interleaving.Event.detail(thread, "unlocks " + shown));
+          events.add(Interleaving.Event.held(thread, "unlocks", shown));
         }
       }
     }

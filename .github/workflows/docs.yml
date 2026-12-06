@@ -95,6 +95,8 @@ jobs:
           cache: npm
           cache-dependency-path: docs/package-lock.json
       - run: npm ci
+      # The Chromium the build prints the cheatsheet's PDF with, the one the pinned Playwright names.
+      - run: npx playwright install --only-shell chromium
       - run: npm run build
       # Without the secrets there's nowhere to deploy: say so, and pass.
       - name: Say the deploy is skipped

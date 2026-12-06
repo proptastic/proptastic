@@ -4,7 +4,9 @@ import io.proptastic.core.Show;
 import io.proptastic.core.Trace;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
@@ -29,6 +31,9 @@ final class Linearizer<S> {
   private int taken;
   private Closest closest = new Closest(List.of(), null, "", null);
 
+  /** Every order tried and where it stopped, by its text, while {@link #tried()} searches. */
+  private @Nullable Map<String, Tried> collected;
+
   /**
    * The furthest the search got: the order that fitted, then the call that didn't fit after it and
    * how it ended one at a time; no call when every one fitted but the state ended otherwise. When
@@ -37,11 +42,27 @@ final class Linearizer<S> {
   record Closest(
       List<String> fitted, Schedule.@Nullable Call call, String got, @Nullable String invariant) {}
 
+  /**
+   * One order tried one at a time, as far as it went: the calls that fitted, as they ended, then
+   * how it stopped: the call that didn't fit and how it ended alone, {@code withdraw(1) → false},
+   * or, {@code ended}, the state that order left, unlike the threads'.
+   */
+  record Tried(List<String> fitted, String stopped, boolean ended) {
+    Tried {
+      fitted = List.copyOf(fitted);
+    }
+  }
+
   Linearizer(Script<S> script, List<Script.Drawn> first, List<Schedule.Call> calls, Object state) {
     this.script = script;
     this.first = first;
     this.calls = calls;
     this.shared = Trace.stateOf(state);
+  }
+
+  /** The calls the threads made, in the order they returned. */
+  List<Schedule.Call> calls() {
+    return calls;
   }
 
   /** The state the threads left, as it says it, when it does. */
@@ -53,6 +74,22 @@ final class Linearizer<S> {
   Optional<Closest> check() throws Throwable {
     var order = new ArrayList<Schedule.Call>();
     return search(0L, order) ? Optional.empty() : Optional.of(closest);
+  }
+
+  /**
+   * Every order the search tried, where none fits, in the order it tried them, each once: the
+   * search again, from the start, keeping each dead end it meets.
+   */
+  List<Tried> tried() throws Throwable {
+    collected = new LinkedHashMap<>();
+    seen.clear();
+    taken = 0;
+    try {
+      search(0L, new ArrayList<>());
+      return List.copyOf(collected.values());
+    } finally {
+      collected = null;
+    }
   }
 
   private boolean search(long done, List<Schedule.Call> order) throws Throwable {
@@ -157,6 +194,12 @@ final class Linearizer<S> {
       Schedule.@Nullable Call call,
       String got,
       @Nullable String invariant) {
+    if (collected != null) {
+      var fitted = order.stream().map(this::said).toList();
+      var stopped = call == null ? got : Show.anywhere().value(shown(call)) + " → " + got;
+      var tried = new Tried(fitted, stopped, call == null);
+      collected.putIfAbsent(String.join(", ", fitted) + " | " + stopped, tried);
+    }
     if (closest.got().isEmpty() || order.size() > closest.fitted().size()) {
       var fitted = order.stream().map(this::said).toList();
       closest = new Closest(fitted, call, got, invariant);
