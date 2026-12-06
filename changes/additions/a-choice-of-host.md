@@ -1,0 +1,4 @@
+- **`--host` chooses the host.** `proptastic run` and `fuzz` take `--host=cargo` to run a Rust
+  project on cargo where nextest is installed, so its doctests run, and `--host=maven` to run Maven
+  beside a Gradle build: `gradle`, `maven`, `cargo` or `nextest` (decision 125). The build plugins
+  leave it out, as they do `--edition`: each runs the build it's in.
