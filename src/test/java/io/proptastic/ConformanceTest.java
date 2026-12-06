@@ -69,6 +69,8 @@ class ConformanceTest {
           () -> forAll(booleans()).seed(1).check(flag -> assertFalse(flag)),
           "C5",
           () -> forAll(integers()).example(5).seed(1).check(number -> assertNotEquals(5, number)),
+          "C7",
+          () -> forAll(doubles()).seed(1).check(number -> assertFalse(Double.isInfinite(number))),
           "C6",
           () ->
               forAll(lists(integers()))
