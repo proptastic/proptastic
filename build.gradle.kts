@@ -383,6 +383,10 @@ val docsTest by tasks.registering(Test::class) {
     systemProperty("docs.dir", file("docs/src/content/docs").path)
     // the CLI's declarations, pinned from proptastic-rs, which CommandLinesTest holds the pages to
     systemProperty("docs.cli", file("docs/src/data/cli").path)
+    // The Rust edition's snippets and captures, pinned from proptastic-rs's docs crate, which
+    // RustEditionTest holds the pages' names to.
+    inputs.dir("docs/src/data/rust").withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("docs.rust", file("docs/src/data/rust").path)
     // The CLI's installers, pinned from proptastic-rs too, as the site serves them (InstallersTest).
     inputs.dir("docs/public").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("docs.public", file("docs/public").path)

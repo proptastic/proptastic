@@ -3,6 +3,9 @@ title: With your test framework
 description: The setup, the smallest property and what a failure looks like, for each test framework proptastic runs in.
 ---
 
+import Coming from '../../../components/Coming.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 import { Aside, Code, Tabs, TabItem } from '@astrojs/starlight/components';
 import bank from '../../../data/colour/bank.BankAccountTest.aTransferWithAFeeKeepsTheTotal.0x4f1c2a9e7b3d5f60.ansi?raw';
 import invariant from '../../../data/colour/stateful.StatefulBankTest.theBankKeepsItsBooks.0x1.ansi?raw';
@@ -40,6 +43,9 @@ against the jar built from that clone instead, installed in a repository of the 
 ## JUnit 5
 
 JUnit Jupiter, on the JUnit Platform. Most of these docs use it.
+
+<EditionTabs>
+<div slot="java">
 
 <Tabs syncKey="build">
 <TabItem label="Gradle">
@@ -150,6 +156,14 @@ sortKeepsSize failed after 1 try (seed 0x5eed)
 </TabItem>
 </Tabs>
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD2" />
+
+</div>
+</EditionTabs>
+
 Gradle names the test `SortTest > sortKeepsSize()`. The exception is proptastic's
 `PropertyFailure`, and its message starts with your assertion's own, then the report. Your
 assertion's error is its cause, and it keeps the expected and actual values, so an IDE can still
@@ -160,6 +174,9 @@ show them side by side. Maven's summary names the test and the line, and its rer
 
 On JUnit 4's own runner: Gradle's `useJUnit()`, and Surefire's JUnit 4 provider, which it picks
 when it finds JUnit 4.
+
+<EditionTabs>
+<div slot="java">
 
 <Tabs syncKey="build">
 <TabItem label="Gradle">
@@ -268,12 +285,23 @@ sortKeepsSize failed after 1 try (seed 0x5eed)
 </TabItem>
 </Tabs>
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD2" />
+
+</div>
+</EditionTabs>
+
 It reads as JUnit 5's does, with JUnit 4's wording for the assertion: `expected:<2> but was:<1>`.
 JUnit 4 has no parentheses after the test's name.
 
 ## TestNG
 
 On TestNG's own runner: Gradle's `useTestNG()`, and Surefire's TestNG provider.
+
+<EditionTabs>
+<div slot="java">
 
 <Tabs syncKey="build">
 <TabItem label="Gradle">
@@ -382,6 +410,14 @@ sortKeepsSize failed after 1 try (seed 0x5eed)
 </TabItem>
 </Tabs>
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD2" />
+
+</div>
+</EditionTabs>
+
 TestNG's `assertEquals` takes the actual value first, then the expected one. Gradle puts its own
 suite names in front of the test's: `Gradle suite > Gradle test > SortTest > sortKeepsSize`.
 
@@ -389,6 +425,9 @@ suite names in front of the test's: `Gradle suite > Gradle test > SortTest > sor
 
 Kotlin calls proptastic as Java does. A Kotlin lambda is the check, and its parameter's name is
 the one the failure prints.
+
+<EditionTabs>
+<div slot="java">
 
 <Tabs syncKey="build">
 <TabItem label="Gradle">
@@ -494,10 +533,21 @@ sortKeepsSize failed after 1 try (seed 0x5eed)
 </TabItem>
 </Tabs>
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD2" />
+
+</div>
+</EditionTabs>
+
 ## Kotest
 
 Kotest runs on the JUnit Platform. A Kotest test's name isn't on the stack, so proptastic names
 the property by its spec's file and line, and reruns the whole spec.
+
+<EditionTabs>
+<div slot="java">
 
 <Tabs syncKey="build">
 <TabItem label="Gradle">
@@ -617,6 +667,14 @@ SortSpec.kt:11 failed after 2 tries (seed 0x5eed)
 </TabItem>
 </Tabs>
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD2" />
+
+</div>
+</EditionTabs>
+
 Gradle names the test by Kotest's own name, `sort keeps the size`. The report calls it
 `SortSpec.kt:11`, where the check is, and its rerun line runs `SortSpec`, every test in the spec,
 with the seed that found the counterexample.
@@ -625,6 +683,9 @@ with the seed that found the counterexample.
 
 Spock runs on the JUnit Platform too. The report names the property for the feature, as the spec
 does, and its rerun line runs that feature.
+
+<EditionTabs>
+<div slot="java">
 
 <Tabs syncKey="build">
 <TabItem label="Gradle">
@@ -772,6 +833,14 @@ sort keeps the size failed after 2 tries (seed 0x5eed)
 </TabItem>
 </Tabs>
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD2" />
+
+</div>
+</EditionTabs>
+
 The check is a `setup:` block, not `expect:`. In `expect:`, Spock treats the call as a condition,
 and prints the whole failure, stack trace and all, inside its own report. Groovy's `assert` shows
 each part of the condition, then proptastic's report follows, with the closure's parameter name:
@@ -781,6 +850,9 @@ each part of the condition, then proptastic's report follows, with the closure's
 
 No test framework at all: `check` throws, and the exception ends the program. That suits a quick
 experiment, or a check run from a script.
+
+<EditionTabs>
+<div slot="java">
 
 <Tabs syncKey="build">
 <TabItem label="Gradle">
@@ -883,6 +955,14 @@ main (SortCheck.java:13) failed after 1 try (seed 0x5eed)
 
 </TabItem>
 </Tabs>
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD2" />
+
+</div>
+</EditionTabs>
 
 Your own `AssertionError` gives the first line. The report names the property for the method and
 the line, `main (SortCheck.java:13)`, so two checks in one `main` are told apart. It has no rerun

@@ -16,11 +16,16 @@ hero:
       variant: minimal
 ---
 
+import EditionTabs from '../../components/EditionTabs.astro';
 import InputSpace from '../../components/InputSpace.astro';
+import RustSnippet from '../../components/RustSnippet.astro';
 
 A test you write by hand checks the inputs you thought of. Bugs live in the ones you didn't.
 
 Say a bank charges one percent on every transfer. This test sends 100 cents, and it passes:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: an-example-test */}
 ```java title="BankAccountTest.java"
@@ -35,6 +40,14 @@ void aTransferOf100KeepsTheTotal() {
   assertEquals(1000, bank.total());
 }
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="an-example-test" title="tests/overview.rs" />
+
+</div>
+</EditionTabs>
 
 The bank has a bug. It charges the fee rounded down, but keeps it rounded to the nearest cent. At
 100 cents the two agree, so the test can't see it. At 50 cents, alice pays no fee and the bank
@@ -51,6 +64,9 @@ A property is a rule that should hold for every input, not just one. You say whi
 must be true. proptastic tries many inputs, and when one breaks the rule, it shrinks it to the
 smallest input that still breaks it. That input is the counterexample.
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: sort-keeps-size */}
 ```java title="SortTest.java"
 @Test
@@ -61,9 +77,18 @@ void sortKeepsSize() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="sort-keeps-size" title="tests/overview.rs" />
+
+</div>
+</EditionTabs>
+
 `forAll(lists(integers()))` says which inputs: lists of integers. `.check(…)` is the rule: sorting
 a list keeps its size. `.example(List.of(0, 0))` pins one input, which runs first, every time. It
-all runs inside a plain JUnit `@Test`.
+all runs inside a plain JUnit `@Test`, or in Rust a plain `#[test]`, with the same words in
+Rust's spelling: `for_all`, `.check`, `.example`.
 
 ## Examples, properties and proofs
 

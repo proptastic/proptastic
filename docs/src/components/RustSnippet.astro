@@ -1,0 +1,20 @@
+---
+// Rust code a page shows, by its name in proptastic-rs's docs crate (`// snippet: name` there),
+// read from the pinned copy (rust.ts), so the page shows code that compiles and runs, never a copy
+// typed in. Several names, `a, b`, are joined by a blank line.
+import { Code } from '@astrojs/starlight/components';
+import { snippet } from './rust';
+
+interface Props {
+  /** The snippet, or snippets joined: `quickstart-test, quickstart-property`. */
+  name: string;
+  /** The file it's in, as the reader's project has it: `tests/sort.rs`. */
+  title?: string;
+  /** Lines to mark as added, counted from 1: `[5]`. */
+  ins?: number[];
+}
+
+const { name, title, ins } = Astro.props;
+---
+
+<Code code={snippet(name)} lang="rust" title={title} ins={ins} />

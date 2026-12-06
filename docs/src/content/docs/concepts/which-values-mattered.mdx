@@ -3,6 +3,9 @@ title: Which values mattered
 description: After shrinking, proptastic checks which of a counterexample's values the failure depends on, and names the ones it doesn't under fails for any.
 ---
 
+import Coming from '../../../components/Coming.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 A shrunk counterexample is small, but small isn't the same as relevant. When a property draws
 three values, the bug often depends on one or two of them, and the third is only there because it
 had to be something. proptastic checks which, so you know where to look.
@@ -11,6 +14,9 @@ had to be something. proptastic checks which, so you know where to look.
 
 The bank's property draws alice's balance, bob's balance and the amount. Shrunk, it fails with
 alice's 50, bob's 0 and 50 sent:
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: bank.BankAccountTest#aTransferWithAFeeKeepsTheTotal */}
 ```text
@@ -26,6 +32,14 @@ aTransferWithAFeeKeepsTheTotal failed after 2 tries (seed 0x4f1c2a9e7b3d5f60)
   rerun:
     PROPTASTIC_SEED=0x4f1c2a9e7b3d5f60 ./gradlew test --tests 'BankAccountTest.aTransferWithAFeeKeepsTheTotal'
 ```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
 
 `fails for any: bobHas` says bob's balance played no part: with alice's 50 and the 50 she sends
 held, it fails whatever bob has. So the bug is in the fee on the amount, not in his balance.

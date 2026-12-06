@@ -3,6 +3,9 @@ title: Failure output
 description: Every fact a failure prints and every rule for how it's laid out, each shown as proptastic prints it, for people and for the tools that read it.
 ---
 
+import Coming from '../../../components/Coming.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 What a failure prints is read by people, and by tools: mutastic, coding agents, the proptastic
 command. So it follows rules, the same in every edition, and this page has all of them, each with
 a failure that shows it. [Reading a failure](/concepts/reading-a-failure/) is the gentler
@@ -12,6 +15,9 @@ introduction.
 
 Your assertion's own message comes first, untouched. Then a blank line, the header, and the facts,
 their names right-aligned, each value after its name:
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: concepts.ShrinkingTest#aSmallBasketCostsUnderAHundred */}
 ```text
@@ -25,6 +31,14 @@ aSmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
                  pin it: .example(List.of(100))
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ShrinkingTest.aSmallBasketCostsUnderAHundred'
 ```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
 
 - **The header** is `<test> failed after N tries (seed 0x…)`, or `failed on example N of M` for a
   pinned example, which has no seed.
@@ -42,6 +56,9 @@ When a value spans lines, or the counterexample or pin line would pass the width
 on a line of its own, its value four spaces in below it. The width is `COLUMNS`, else 100; the
 rerun line doesn't count, as it's for copying:
 
+<EditionTabs>
+<div slot="java">
+
 {/* output: bank.BankAccountTest#aTransferWithAFeeKeepsTheTotal */}
 ```text
 expected: <50> but was: <51>
@@ -57,9 +74,20 @@ aTransferWithAFeeKeepsTheTotal failed after 2 tries (seed 0x4f1c2a9e7b3d5f60)
     PROPTASTIC_SEED=0x4f1c2a9e7b3d5f60 ./gradlew test --tests 'BankAccountTest.aTransferWithAFeeKeepsTheTotal'
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 A value still too wide for its line breaks as Java's formatter breaks a call: each element on a
 line of its own, four spaces further in. The pin breaks the same way, and still compiles where
 it's pasted:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: a-long-order */}
 ```java title="LayoutTest.java"
@@ -113,6 +141,14 @@ aLongOrderStaysUnderAMillion failed after 1 try (seed 0x5eed)
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LayoutTest.aLongOrderStaysUnderAMillion'
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 ## Values
 
 - **For people, then as source.** The counterexample shows values as you'd say them, `50`,
@@ -122,6 +158,9 @@ aLongOrderStaysUnderAMillion failed after 1 try (seed 0x5eed)
 - **Records** print as the constructor call that makes them, followed by a comment naming each
   record type's components. A nested type is named from its top-level class, or by the name the
   test uses:
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: domains.DomainsTest#aTradesValueIsItsQuantityTimesItsPrice */}
 ```text
@@ -133,8 +172,19 @@ aTradesValueIsItsQuantityTimesItsPrice failed after 28 tries (seed 0xb6fa8422087
                   rerun: PROPTASTIC_SEED=0xb6fa8422087bd6db ./gradlew test --tests 'DomainsTest.aTradesValueIsItsQuantityTimesItsPrice'
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 - **Escaped.** A control, format or direction character is written as its escape, never as itself,
   so a counterexample can't hide or reorder what's around it:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: a-name-shown-safely */}
 ```java title="LayoutTest.java"
@@ -155,12 +205,23 @@ aNameHasNoControlCharacters failed after 1 try (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LayoutTest.aNameHasNoControlCharacters'
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
   Which characters are escaped doesn't depend on your JDK: proptastic follows Unicode 16.0.0, so
   controls, format characters, private-use and unassigned code points, lone surrogates and the line
   and paragraph separators are escaped the same on Java 17 as on 25, and in every edition.
 
 - **No source form.** A value proptastic can't write as Java, such as a class that isn't a record,
   prints its `toString`, and the pin is the seed:
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: concepts.PinsTest#aBasketCostsUnderAThousand */}
 ```text
@@ -175,9 +236,20 @@ aBasketCostsUnderAThousand failed after 4 tries (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PinsTest.aBasketCostsUnderAThousand'
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 ## Not shrunk
 
 With `PROPTASTIC_SHRINK=false`, the input as found, under `counterexample`:
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: concepts.ShrinkingTest#asFound */}
 ```text
@@ -192,7 +264,18 @@ aSmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
            rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ShrinkingTest.aSmallBasketCostsUnderAHundred'
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 A pinned example that fails, as written:
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: concepts.PinsTest#sortBySetKeepsSize */}
 ```text
@@ -209,7 +292,18 @@ sortBySetKeepsSize failed on example 1 of 1
   counterexample: xs = [0, 0]
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 A failure that passed when its input ran again, with a `!` line saying so:
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: concepts.FlakyTest#theCacheAnswersTheListPrice */}
 ```text
@@ -223,6 +317,14 @@ theCacheAnswersTheListPrice failed on try 1, then passed when that input ran aga
     time, shared state, threads or iteration order. A pinned example will be flaky too.
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 When the input was the saved counterexample, replayed first, the header names it:
 `theCacheAnswersTheListPrice failed on its saved counterexample, then passed when it ran again
 (seed 0x5eed)`.
@@ -231,6 +333,9 @@ When the input was the saved counterexample, replayed first, the header names it
 
 A stateful test's failure leads with what broke, then the steps that remain after shrinking, one
 a line, and a pin that replays them:
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: stateful.StatefulBankTest#theBankKeepsItsBooks */}
 ```text
@@ -251,10 +356,21 @@ theBankKeepsItsBooks failed after 9 tries (seed 0x1)
     PROPTASTIC_SEED=0x1 ./gradlew test --tests 'StatefulBankTest.theBankKeepsItsBooks'
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 A step that keeps a value says so, `var account1 = open()`, and the steps after it name it by its
 [handle](/guides/stateful-testing/#values-a-step-makes); a step that keeps several says which,
 `open()  // keeps account1, account2`. Steps from an interface pin as its calls, a handle as
 `account(1)`, with a note naming the import they need:
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: stateful.BuiltHandlesTest#accountsOpenedAsNeededKeepTheBooks */}
 ```text
@@ -275,6 +391,14 @@ accountsOpenedAsNeededKeepTheBooks failed after 10 tries (seed 0x1)
     PROPTASTIC_SEED=0x1 ./gradlew test --tests 'BuiltHandlesTest.accountsOpenedAsNeededKeepTheBooks'
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 ## Threads
 
 Steps on threads lead with what went wrong, then the interleaving, a column per thread, time going
@@ -284,6 +408,9 @@ tried and where it stopped fitting (`one at a time:`; past four, the four that g
 count of the rest), and which step began before another and ended after it. A lock taken and let
 go with nothing in between is one line, `locks and unlocks "account"`; where a schedule has one
 lock, a column names it the first time only:
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: concurrency.SharedAccountTest#withdrawalsAtOnceKeepTheBooks */}
 ```text
@@ -314,9 +441,20 @@ withdrawalsAtOnceKeepTheBooks failed after 1 try (seed 0x90)
     PROPTASTIC_SEED=0x90 ./gradlew test --tests 'SharedAccountTest.withdrawalsAtOnceKeepTheBooks'
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 [Steps taken first](/guides/concurrency/#steps-before-the-threads), before the threads start, show
 under `first`, numbered above the columns, and pin as `first(…)` before the `thread(…)`s. A first
 step that fails leads with `step N of the first steps failed:` and the step:
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: concurrency.SharedAccountTest#withdrawalsFromAnEmptyAccountKeepTheBooks */}
 ```text
@@ -351,7 +489,18 @@ withdrawalsFromAnEmptyAccountKeepTheBooks failed after 2 tries (seed 0x1)
     PROPTASTIC_SEED=0x1 ./gradlew test --tests 'SharedAccountTest.withdrawalsFromAnEmptyAccountKeepTheBooks'
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 A deadlock names what each thread holds and waits for:
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: deadlock.MovesAtOnceTest#theInheritedDeskNeverDeadlocks */}
 ```text
@@ -376,7 +525,18 @@ theInheritedDeskNeverDeadlocks failed after 1 try (seed 0x2)
     PROPTASTIC_SEED=0x2 ./gradlew test --tests 'MovesAtOnceTest.theInheritedDeskNeverDeadlocks'
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 A pass on threads says what it searched, and claims no more:
+
+<EditionTabs>
+<div slot="java">
 
 {/* passes: concurrency.SharedAccountTest#theFixKeepsTheBooks */}
 ```text
@@ -385,10 +545,21 @@ passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 3,906) �
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 ## Models and specs
 
 A property that follows a model leads with the verdict and the model's version, then where it
 differed:
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: follows.DeskFollowsTheModelTest#theDeskFollowsTheModel */}
 ```text
@@ -401,7 +572,18 @@ theDeskFollowsTheModel failed after 2 tries (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DeskFollowsTheModelTest.theDeskFollowsTheModel'
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 A step a spec doesn't allow says what the step did to the spec's variables:
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: spec.DeskFollowsTheSpecTest#aCheckThenExecuteDeskDoesnt */}
 ```text
@@ -423,9 +605,20 @@ aCheckThenExecuteDeskDoesnt failed after 3 tries (seed 0x5eed)
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DeskFollowsTheSpecTest.aCheckThenExecuteDeskDoesnt'
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 An outcome of the model, or an action of the spec, that never came up fails the run, as the tries
 checked nothing of it. There's no counterexample, but the seed the tries were drawn from is named
 beside the count, and the `rerun` line ends it, so the run can be seen again:
+
+<EditionTabs>
+<div slot="java">
 
 {/* throws: howsure.LeapYearTest#thisCenturyByRule */}
 ```text
@@ -433,8 +626,19 @@ model Calendar.isLeap's outcome century (a multiple of 100, not of 400) never ca
   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LeapYearTest.thisCenturyByRule'
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 A pass names the same, the outcomes' counts, and how sure it is, with where that's explained the
 first time a run prints one:
+
+<EditionTabs>
+<div slot="java">
 
 {/* passes: follows.DeskFollowsTheModelTest#smallOrdersAllFit */}
 ```text
@@ -443,8 +647,19 @@ followed model Desk.canExecute on 100 tries (Java) · outcomes fits 100 · breac
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 A spec followed by [TLC traces](/guides/counter-in-tla/#follow-it-past-the-graph), with no graph
 beside it, names that way in its pass, the steps the runs took and how many were distinct:
+
+<EditionTabs>
+<div slot="java">
 
 {/* passes: following.fixed.CounterSpecTest#theCounterFollowsItsSpecPastTheGraph */}
 ```text
@@ -452,6 +667,14 @@ followed spec BigCounter sha256:685ac333 on 100 runs (TLC traces: 673 steps, 16 
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
 
 Without `PROPTASTIC_TLC` where the tests run, the pass says the steps weren't checked.
 

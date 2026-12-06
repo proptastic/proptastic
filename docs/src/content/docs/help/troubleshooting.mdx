@@ -3,6 +3,9 @@ title: Troubleshooting
 description: What to do when a property doesn't run, doesn't show its counterexample, won't reproduce, or stops before it checks anything, by what you see.
 ---
 
+import Coming from '../../../components/Coming.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 import CliOutput from '../../../components/CliOutput.astro';
 
 Most of what goes wrong with a property isn't a bug in your code: the build didn't run it, didn't
@@ -51,6 +54,9 @@ to run a passing property with another seed, add `--rerun`.
 **It passed when its input ran again.** The failure depends on something besides the input: a
 field, a cache, a static, the clock. proptastic says so, and doesn't shrink it:
 
+<EditionTabs>
+<div slot="java">
+
 {/* output: concepts.FlakyTest#theCacheAnswersTheListPrice */}
 ```text
 expected: <101> but was: <0>
@@ -63,6 +69,14 @@ theCacheAnswersTheListPrice failed on try 1, then passed when that input ran aga
     time, shared state, threads or iteration order. A pinned example will be flaky too.
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 Make whatever outlives a try new inside `check`. [Shrinking](/concepts/shrinking/#when-a-failure-doesnt-come-back)
 has more.
 
@@ -74,6 +88,9 @@ on the failure's `rerun:` line still draws the run that found it.
 
 A seed is `0x` and hex digits, as a failure prints it:
 
+<EditionTabs>
+<div slot="java">
+
 {/* throws: concepts.SeedsTest#aDecimalSeed */}
 ```text
 proptastic: the system property proptastic.seed is 12345, which isn't a seed. Seeds are 0x and hex digits, as failures print them.
@@ -81,9 +98,20 @@ proptastic: the system property proptastic.seed is 12345, which isn't a seed. Se
   (or 0x3039, if 12345 was decimal)
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 ## A run stops before it checks anything
 
 **Most of what's drawn is thrown away**, by a filter or an [`assume(…)`](/guides/domains/#skip-a-try-with-assume):
+
+<EditionTabs>
+<div slot="java">
 
 {/* throws: drawing.HealthTest#aRoundLotIsAWholeNumberOfHundreds */}
 ```text
@@ -95,6 +123,14 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
   ! build values that meet the filter, in place of discarding the rest
   ! or say why it's fine: .allow("filter", "…")
 ```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
 
 Draw the values you want rather than filtering for them; [Health checks](/concepts/health-checks/)
 has each check and `.allow(…)`.
