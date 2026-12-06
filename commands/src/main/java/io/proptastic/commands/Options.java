@@ -17,9 +17,10 @@ import org.jspecify.annotations.Nullable;
  */
 public final class Options {
   /**
-   * Each command's options, as the contract's {@code commands} has them, but {@code --edition}: a
-   * build plugin runs its own edition's build. {@code OptionsTest} holds this to the contract, so
-   * the plugins, which take their options from here, can't drift from the CLI.
+   * Each command's options, as the contract's {@code commands} has them, but those {@link
+   * #LEFT_OUT} names: a build plugin runs its own edition's build, and its own host's. {@code
+   * ContractTest} holds this to the contract, so the plugins, which take their options from here,
+   * can't drift from the CLI.
    */
   public static final Map<String, List<String>> COMMANDS =
       Map.of(
@@ -66,7 +67,11 @@ public final class Options {
 
   /** The options of the CLI's no build plugin takes, and why. */
   public static final Map<String, String> LEFT_OUT =
-      Map.of("edition", "a build plugin runs its own edition's build, Java's");
+      Map.of(
+          "edition",
+          "a build plugin runs its own edition's build, Java's",
+          "host",
+          "a build plugin runs the build it's in, Gradle's or Maven's (decision 132)");
 
   /** The options that are flags, given or not; the rest take a value. */
   public static final List<String> FLAGS =
