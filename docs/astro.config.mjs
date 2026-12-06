@@ -23,7 +23,8 @@ export default defineConfig({
         'Property-based testing for Java: say what must hold for every input, and proptastic finds the input where it doesn\'t.',
       head: [
         // Umami, the same cookie-free analytics as docs.mutastic.io, as its own website: counted
-        // only on docs.proptastic.io itself, never on a preview or a local build.
+        // only on docs.proptastic.io itself, never on a preview or a local build. The Privacy page,
+        // src/content/docs/privacy.md, says what these two record: change it with them.
         {
           tag: 'script',
           attrs: {
@@ -31,12 +32,14 @@ export default defineConfig({
             src: 'https://umami.wazolabs.co/script.js',
             'data-website-id': '68c3df65-12ee-41c3-bd1a-66cda920f36b',
             'data-domains': 'docs.proptastic.io',
+            // Nothing is sent from a browser that asks not to be tracked.
+            'data-do-not-track': 'true',
           },
         },
         // Umami's recorder, for its replays and heatmaps, which the standard script doesn't
         // collect: a sample of sessions, the share set in Umami. It masks every form input at
         // either mask level. It reads no data-domains, but sends only once the script above has
-        // a session, which it has only on docs.proptastic.io.
+        // a session, which it has only on docs.proptastic.io, and never under Do Not Track.
         {
           tag: 'script',
           attrs: {
@@ -46,6 +49,8 @@ export default defineConfig({
           },
         },
       ],
+      // A link to the Privacy page under every page's footer.
+      components: { Footer: './src/components/Footer.astro' },
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/proptastic/proptastic' }],
       editLink: { baseUrl: 'https://github.com/proptastic/proptastic/edit/main/docs/' },
       customCss: [

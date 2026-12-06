@@ -59,9 +59,12 @@ the CLI's `--help` and the site's sitemap and canonical links all say that addre
 root-relative, so a preview on another address works too.
 
 The site counts its visits with Umami, cookie-free, as docs.mutastic.io does: `astro.config.mjs`
-loads Umami's script, counting only on docs.proptastic.io, never a preview, and its recorder, for
-replays and heatmaps of a sample of sessions, every form input masked. The cheatsheet's download
-buttons count as a `cheatsheet-pdf` event with the paper.
+loads Umami's script, counting only on docs.proptastic.io, never a preview, and nothing from a
+browser that sends Do Not Track; and its recorder, for replays and heatmaps of a sample of
+sessions, every form input masked, which records nothing where the script counts nothing. The
+cheatsheet's download buttons count as a `cheatsheet-pdf` event with the paper. The Privacy page
+(`src/content/docs/privacy.md`, linked under every page's footer) tells readers all of this, so a
+change to what's recorded changes it too.
 
 `.github/workflows/docs.yml` deploys it, on Cloudflare Pages, as mutastic's `docs.yml` deploys
 docs.mutastic.io: main and each pull request that changes the docs to a preview,
