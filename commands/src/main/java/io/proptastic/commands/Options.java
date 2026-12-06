@@ -71,7 +71,7 @@ public final class Options {
           "edition",
           "a build plugin runs its own edition's build, Java's",
           "host",
-          "a build plugin runs the build it's in, Gradle's or Maven's (decision 131)");
+          "a build plugin runs the build it's in, Gradle's or Maven's (decision 132)");
 
   /** The options that are flags, given or not; the rest take a value. */
   public static final List<String> FLAGS =
