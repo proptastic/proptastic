@@ -3,9 +3,10 @@ title: Follow a model
 description: Check code against a simpler version of it that you trust, a model, and against a TLA+ spec of the steps it may take, and fail any run that never tried each case.
 ---
 
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-
 import { Aside } from '@astrojs/starlight/components';
 
 A trading desk decides whether an order fits: what it holds, plus the order, must stay within its
@@ -36,7 +37,9 @@ record Order(long held, long quantity, long limit) {}
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="follows-order" title="src/desk.rs" />
+
+In Rust, the order derives `Serialize`, so `.follows` can send it to the model as JSON, and `SourceForm`, so a failure writes it as Rust.
 
 </div>
 </EditionTabs>
@@ -63,7 +66,7 @@ final class Desk {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="follows-desk" title="src/desk.rs" />
 
 </div>
 </EditionTabs>
@@ -129,7 +132,9 @@ final class DeskModel {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="follows-model" title="src/bin/desk-model.rs" />
+
+In Rust the model here is a binary of the docs crate's own, `src/bin/desk-model.rs`, and a test names it with `command([env!("CARGO_BIN_EXE_desk-model")])`, which cargo sets for a package's tests. It speaks the protocol itself, with `serde_json`: the order arrives as an object of its fields.
 
 </div>
 </EditionTabs>
@@ -192,7 +197,7 @@ static Domain<Order> orders() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="follows-orders" title="tests/follows.rs" />
 
 </div>
 </EditionTabs>
@@ -232,7 +237,9 @@ theDeskFollowsTheModel failed after 2 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="follows-check" title="tests/follows.rs" />
+
+<RustOutput name="follows/the-desk" />
 
 </div>
 </EditionTabs>
@@ -272,7 +279,7 @@ void smallOrdersAllFit() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="follows-unreachable" title="tests/follows.rs" />
 
 </div>
 </EditionTabs>
@@ -293,7 +300,7 @@ followed model Desk.canExecute on 100 tries (Java) · outcomes fits 100 · breac
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustOutput name="follows-passes/small-orders" />
 
 </div>
 </EditionTabs>
