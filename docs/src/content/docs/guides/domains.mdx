@@ -376,7 +376,8 @@ static Domain<Integer> divisors() {
 
 @Test
 void dividingThenMultiplyingGivesTheNumberBack() {
-  forAll(integers(), divisors())
+  // Integer.MIN_VALUE / -1 overflows: leave it out
+  forAll(integers().greaterThan(Integer.MIN_VALUE), divisors())
       .check(
           (number, divisor) -> {
             var back = number / divisor * divisor + number % divisor;
@@ -395,6 +396,11 @@ The Rust edition has no `.excluding(…)` yet, so a filter leaves the zero out: 
 
 </div>
 </EditionTabs>
+
+The numbers leave out the smallest one. Divided by -1 it gives one more than the largest, which
+doesn't fit: Java wraps it round to the smallest again, silently, so the check still passes on a
+wrong quotient, and a Rust debug build panics, which is how the Rust edition's run of this
+property found it. Neither says anything about the rule being checked, so both leave it out.
 
 A whole number, one of `elements(…)` or a date steps over the values by its index, so none is ever
 drawn, nothing is thrown away, and a counterexample shrinks past them to the next simplest value,

@@ -136,7 +136,8 @@ class DomainsTest {
 
   @Test
   void dividingThenMultiplyingGivesTheNumberBack() {
-    forAll(integers(), divisors())
+    // Integer.MIN_VALUE / -1 overflows: leave it out
+    forAll(integers().greaterThan(Integer.MIN_VALUE), divisors())
         .check(
             (number, divisor) -> {
               var back = number / divisor * divisor + number % divisor;
