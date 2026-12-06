@@ -149,7 +149,7 @@
         "E18": { "state": "pending", "cards": ["RL18"], "target": "1.1.0" },
         "E19": { "state": "implemented", "prs": ["proptastic/proptastic-rs#71", "proptastic/proptastic-rs#73", "proptastic/proptastic-rs#99"] },
         "E20": { "state": "pending", "cards": ["RH4", "RH10"], "target": "1.1.0", "left": "a chain on one line broken to take the pin, the pin laid out as rustfmt lays it, and `--remove` by `via` and tokens (decision 126)", "prs": ["proptastic/proptastic-rs#82"] },
-        "E21": { "state": "pending", "cards": ["RH5", "RH6"], "target": "1.1.0", "left": "the CLI's half: `fuzz` in rounds of the built binaries, and its coverage-guided build and arming", "prs": ["proptastic/proptastic-rs#65"] },
+        "E21": { "state": "implemented", "prs": ["proptastic/proptastic-rs#65", "proptastic/proptastic-rs#79", "proptastic/proptastic-rs#102"] },
         "E22": { "state": "pending", "cards": ["RL19"], "target": "1.1.0", "left": "coverage", "prs": ["proptastic/proptastic-rs#58"] },
         "E23": { "state": "implemented", "prs": ["proptastic/proptastic-rs#5", "proptastic/proptastic-rs#63"] },
         "E24": { "state": "pending", "cards": ["PD7"], "target": "1.1.0" },
