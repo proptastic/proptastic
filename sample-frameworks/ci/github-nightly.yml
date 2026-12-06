@@ -32,6 +32,8 @@ jobs:
           path: .proptastic/fuzz
           key: proptastic-fuzz-${{ github.run_id }}
           restore-keys: proptastic-fuzz-
+      # Runs every test once, which registers the properties fuzz searches.
+      - run: proptastic run
       - run: proptastic fuzz --for=30m
       # What a find left: its counterexample, its event, the report.
       # v7.0.2

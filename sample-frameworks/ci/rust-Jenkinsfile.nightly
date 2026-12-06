@@ -1,0 +1,35 @@
+pipeline {
+    agent any
+    // Every night, on an agent with Rust 1.100 or later.
+    triggers {
+        cron('H 3 * * *')
+    }
+    stages {
+        // The proptastic command, at the commit these docs describe.
+        stage('Install') {
+            steps {
+                sh '''cargo install --locked proptastic-cli \\
+                    --git https://github.com/proptastic/proptastic-rs \\
+                    --rev 7349002f99aa5437ad26042cf3fe18895eefe393'''
+            }
+        }
+        // Runs every test once, which registers the properties fuzz searches.
+        stage('Register') {
+            steps {
+                sh 'proptastic run'
+            }
+        }
+        stage('Search') {
+            steps {
+                sh 'proptastic fuzz --for=30m'
+            }
+        }
+    }
+    post {
+        // What a find left: its counterexample, its event, the report.
+        failure {
+            archiveArtifacts artifacts: 'target/proptastic/**',
+                allowEmptyArchive: true
+        }
+    }
+}

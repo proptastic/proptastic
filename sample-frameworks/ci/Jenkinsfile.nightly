@@ -13,6 +13,12 @@ pipeline {
                     --rev 7349002f99aa5437ad26042cf3fe18895eefe393'''
             }
         }
+        // Runs every test once, which registers the properties fuzz searches.
+        stage('Register') {
+            steps {
+                sh 'proptastic run'
+            }
+        }
         stage('Search') {
             steps {
                 sh 'proptastic fuzz --for=30m'
