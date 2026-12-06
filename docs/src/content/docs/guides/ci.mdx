@@ -287,7 +287,7 @@ jobs:
           rustup toolchain install 1.100.0 --profile minimal
           cargo +1.100.0 install --locked proptastic-cli \
             --git https://github.com/proptastic/proptastic-rs \
-            --rev 7349002f99aa5437ad26042cf3fe18895eefe393
+            --rev 97240d19b5816b3fdb3857fc4958ebde0745fb15
       # The corpus pull requests start from, kept between runs. v6.1.0
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
@@ -328,7 +328,7 @@ fuzz:
     - . "$HOME/.cargo/env"
     - cargo install --locked proptastic-cli
         --git https://github.com/proptastic/proptastic-rs
-        --rev 7349002f99aa5437ad26042cf3fe18895eefe393
+        --rev 97240d19b5816b3fdb3857fc4958ebde0745fb15
   script:
     # Runs every test once, which registers the properties fuzz searches.
     - proptastic run
@@ -368,7 +368,7 @@ pipeline {
             steps {
                 sh '''cargo install --locked proptastic-cli \\
                     --git https://github.com/proptastic/proptastic-rs \\
-                    --rev 7349002f99aa5437ad26042cf3fe18895eefe393'''
+                    --rev 97240d19b5816b3fdb3857fc4958ebde0745fb15'''
             }
         }
         // Runs every test once, which registers the properties fuzz searches.
@@ -426,7 +426,7 @@ jobs:
           rustup toolchain install 1.100.0 --profile minimal
           cargo +1.100.0 install --locked proptastic-cli \
             --git https://github.com/proptastic/proptastic-rs \
-            --rev 7349002f99aa5437ad26042cf3fe18895eefe393
+            --rev 97240d19b5816b3fdb3857fc4958ebde0745fb15
       # The corpus pull requests start from, kept between runs. v6.1.0
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
@@ -465,7 +465,7 @@ fuzz:
     - rustup toolchain install 1.100.0 --profile minimal
     - cargo +1.100.0 install --locked proptastic-cli
         --git https://github.com/proptastic/proptastic-rs
-        --rev 7349002f99aa5437ad26042cf3fe18895eefe393
+        --rev 97240d19b5816b3fdb3857fc4958ebde0745fb15
   script:
     # Runs every test once, which registers the properties fuzz searches.
     - proptastic run
@@ -505,7 +505,7 @@ pipeline {
             steps {
                 sh '''cargo install --locked proptastic-cli \\
                     --git https://github.com/proptastic/proptastic-rs \\
-                    --rev 7349002f99aa5437ad26042cf3fe18895eefe393'''
+                    --rev 97240d19b5816b3fdb3857fc4958ebde0745fb15'''
             }
         }
         // Runs every test once, which registers the properties fuzz searches.
