@@ -28,5 +28,27 @@ mutant and `PROPTASTIC_CORPUS_MATRIX` a file, a run appends whether each entry c
 corpus --prune` reads that record and keeps the fewest entries that still catch every mutant any
 entry caught: [Keeping the corpus](/guides/corpus/#pruning).
 
+## proptastic's own build
+
+Setting mutastic up in CI raises the same questions for every project: how to start when the tests
+already miss some mutants, how to keep a pull request's run short, and how long a whole run takes.
+proptastic runs mutastic on its own code, with its own properties as the tests, so its workflows
+are a worked example: the
+[Java edition's](https://github.com/proptastic/proptastic/blob/main/.github/workflows/mutants.yml)
+and the
+[Rust edition's](https://github.com/proptastic/proptastic-rs/blob/main/.github/workflows/mutants.yml).
+
+A baseline records the mutants the tests miss today. A pull request mutates only the lines it
+changed, and fails on a miss that isn't in the baseline. Where a whole run takes longer than a CI
+job, it's split: the Java library's nights run two of 32 shares each, covering every mutant in 16
+nights, and each week a machine of the project's own runs them all at once, held to a score that
+is never lowered. That machine isn't a CI runner: a public repository's pull requests can't reach
+it. mutastic's [Running in CI](https://docs.mutastic.io/guides/ci/) explains each step.
+
+A property test that writes files mutastic's runs would share keeps mutants from running side by
+side: the corpus and saved counterexamples are turned off for a mutation run
+(`PROPTASTIC_CORPUS=off`, `PROPTASTIC_REPLAY=false`), as a mutant's failing input, kept, would be
+replayed against the next mutant.
+
 mutastic's [property tests](https://docs.mutastic.io/concepts/results/#property-tests) page says the
 same from its side.
