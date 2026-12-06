@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds the library's jar and installs it in the local Maven repository (~/.m2/repository), so a
 # Gradle build with mavenLocal() or any Maven build resolves io.proptastic:proptastic as it will
-# from Maven Central. Until proptastic is published, this is how a project gets it: `just install`.
+# from Maven Central. This is how a project tries a change before it's released: `just install`.
 #
 #   scripts/install.sh               into ~/.m2/repository, yours
 #   scripts/install.sh <repository>  into that directory instead, as scripts/frameworks.sh does,

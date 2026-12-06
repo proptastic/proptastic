@@ -78,18 +78,8 @@ by step.
 
 ## Install
 
-proptastic hasn't had its first release, so it isn't on Maven Central yet. Until then, build it
-from a clone and install it in your local Maven repository (`just` runs the build's recipes; the
-build downloads the JDKs it needs):
-
-```sh
-git clone https://github.com/proptastic/proptastic.git
-cd proptastic
-just install
-```
-
-Then add it to your tests, beside JUnit 5 or any test framework you use. It needs JDK 17 or
-later:
+proptastic is on Maven Central. Add it to your tests, beside JUnit 5 or any test framework you
+use. It needs JDK 17 or later:
 
 ```kotlin
 testImplementation("io.proptastic:proptastic:1.0.0")
@@ -127,9 +117,12 @@ planned; neither has anything to install yet.
 
 The `proptastic` command, which runs your properties through your own build, searches for longer,
 and keeps a counterexample as a test once you say so, is
-[proptastic-rs](https://github.com/proptastic/proptastic-rs). It isn't released yet either. From
-its first release, one line installs it on macOS or Linux, and
-`irm https://proptastic.io/install.ps1 | iex` in PowerShell:
+[proptastic-rs](https://github.com/proptastic/proptastic-rs), and it comes with the Rust edition's
+first release. Until then, the installer says so and installs nothing, and you build the command
+from a clone of proptastic-rs with `just install`. A Java project doesn't need it: the Gradle and
+Maven plugins run the same commands from the build
+([Build plugins](https://docs.proptastic.io/guides/build-plugins/)). From that release, one line
+installs it on macOS or Linux, and `irm https://proptastic.io/install.ps1 | iex` in PowerShell:
 
 ```sh
 curl -fsSL https://proptastic.io/install.sh | sh
@@ -142,8 +135,8 @@ curl -fsSL https://proptastic.io/install.sh | sh
 The Java edition runs under Gradle or Maven, with JUnit 5, JUnit 4, TestNG, Kotest or Spock, on
 JDK 17 or later. It checks properties of values, of steps and of threads, shrinks what fails,
 keeps the inputs worth trying again, and prints a failure for people and one for coding agents.
-Nothing is released yet: the changes waiting for the first release are in [changes/](changes/).
-From 1.0.0, [Compatibility](https://docs.proptastic.io/reference/compatibility/) says what each
+1.0.0 is out: [CHANGELOG.md](CHANGELOG.md) says what each release changed, and the changes
+waiting for the next are in [changes/](changes/). From 1.0.0, [Compatibility](https://docs.proptastic.io/reference/compatibility/) says what each
 release keeps from the one before: your tests, your pins, what a seed draws, the files and the
 command line.
 

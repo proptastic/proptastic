@@ -7,7 +7,8 @@ plugins {
 // end snippet
 
 repositories {
-    // Until proptastic is on Maven Central, `just frameworks` installs its jar here.
+    // `just frameworks` installs the jar built from this clone here, ahead of Maven Central's,
+    // so the docs show what the code beside them prints. Your own build needs only Central.
     mavenLocal()
     mavenCentral()
 }
