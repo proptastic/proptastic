@@ -57,26 +57,33 @@ class RustEditionTest {
     var missing = new ArrayList<String>();
     var used = 0;
     for (var page : pages()) {
-      var text = Files.readString(page);
-      var snippets = SNIPPET.matcher(text);
-      while (snippets.find()) {
-        for (var name : NAMES.splitAsStream(snippets.group("names")).toList()) {
-          used++;
-          if (!copy.get("snippets").has(name)) {
-            missing.add(page.getFileName() + ": snippet " + name);
-          }
-        }
-      }
-      var outputs = OUTPUT.matcher(text);
-      while (outputs.find()) {
-        used++;
-        if (!copy.get("outputs").has(outputs.group("name"))) {
-          missing.add(page.getFileName() + ": capture " + outputs.group("name"));
-        }
-      }
+      used += check(page, copy, missing);
     }
     assertThat(used).as("Rust snippets and captures the pages show").isPositive();
     assertThat(missing).as("names the pinned Rust docs don't have: scripts/pin-rust.sh").isEmpty();
+  }
+
+  /** Adds each name {@code page} shows that {@code copy} hasn't got to {@code missing}: how many. */
+  private static int check(Path page, JsonNode copy, List<String> missing) throws IOException {
+    var text = Files.readString(page);
+    var used = 0;
+    var snippets = SNIPPET.matcher(text);
+    while (snippets.find()) {
+      for (var name : NAMES.splitAsStream(snippets.group("names")).toList()) {
+        used++;
+        if (!copy.get("snippets").has(name)) {
+          missing.add(page.getFileName() + ": snippet " + name);
+        }
+      }
+    }
+    var outputs = OUTPUT.matcher(text);
+    while (outputs.find()) {
+      used++;
+      if (!copy.get("outputs").has(outputs.group("name"))) {
+        missing.add(page.getFileName() + ": capture " + outputs.group("name"));
+      }
+    }
+    return used;
   }
 
   /** Rust is only ever shown from the docs crate, where it compiles and runs. */
