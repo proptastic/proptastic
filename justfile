@@ -60,6 +60,16 @@ test *args:
 check:
     {{ gradle }} build
 
+# Checks every edition's adoption and the conformance scenarios in the contract, and the
+# check's own tests; `just contract release rust 1.1.0` says what stops that release
+[group('check')]
+[script('sh')]
+contract *args:
+    set -eu
+    [ "$#" -gt 0 ] || set -- check
+    node --test --test-reporter=dot scripts/contract.test.mjs
+    node scripts/contract.mjs "$@"
+
 # What CI runs on a pull request
 [group('check')]
 ci:

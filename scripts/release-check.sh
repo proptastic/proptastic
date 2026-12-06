@@ -7,6 +7,8 @@
 #
 #   - the build's version is X.Y.Z (scripts/release-prepare.sh sets it in the release commit)
 #   - X.Y.Z has its changelog: the entries waiting in changes/, or its section in CHANGELOG.md
+#   - the contract's release rule: nothing in the Java edition's adoption is pending for X.Y.Z or
+#     earlier (node scripts/contract.mjs release java X.Y.Z)
 #   - every module is published as io.proptastic:<module>, the eight RELEASING.md lists, each with
 #     its jar, sources, javadoc, POM and Gradle module metadata, and the Gradle plugin's marker
 #   - each POM has what Central requires: a name, a description, the URL, the licence, a
@@ -60,6 +62,9 @@ declared=$(sed -n 's/^version = "\([^"]*\)"$/\1/p' build.gradle.kts)
 
 sh scripts/changelog.sh check --for "$version" 2> "$tmp/changelog" ||
   problem "the changelog: $(tr '\n' ' ' < "$tmp/changelog")"
+
+node scripts/contract.mjs release java "$version" > /dev/null 2> "$tmp/contract" ||
+  problem "the contract: $(tr '\n' ' ' < "$tmp/contract")"
 
 repo=build/repo/io/proptastic
 rm -rf "$repo"
