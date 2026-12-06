@@ -3,7 +3,8 @@ title: Errors
 description: What proptastic refuses or stops for, other than a counterexample, what each says, why, and what to do.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 Most of what proptastic prints is a failure: an input that breaks your property. This page is the
@@ -34,7 +35,7 @@ proptastic: the system property proptastic.seed is 12345, which isn't a seed. Se
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="seeds/a-decimal-seed" />
 
 </div>
 </EditionTabs>
@@ -65,7 +66,9 @@ Swap the bounds, or drop one:
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="error-bounds" title="tests/errors.rs" />
+
+<RustOutput name="errors/bounds" />
 
 </div>
 </EditionTabs>
@@ -95,7 +98,9 @@ matching() can't draw a lookaround or a flag, (?!w, at 2 in (?!word)[a-z]{4}
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="error-regex" title="tests/errors.rs" />
+
+<RustOutput name="errors/regex" />
 
 </div>
 </EditionTabs>
@@ -124,7 +129,8 @@ no domain for java.lang.Object: a record, an enum, a sealed type or a Kotlin dat
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+In Rust, `any::<T>()` needs `T: Arbitrary`, so a type it can't draw is a compile error, not a
+failure at run time.
 
 </div>
 </EditionTabs>
@@ -154,7 +160,7 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="domains/health-round-lots" />
 
 </div>
 </EditionTabs>
@@ -184,7 +190,7 @@ fullBasketsComeUp covered too little in 800 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="classify/full-baskets" />
 
 </div>
 </EditionTabs>
@@ -211,7 +217,7 @@ model Calendar.isLeap's outcome century (a multiple of 100, not of 400) never ca
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="calendar/this-century-by-rule" />
 
 </div>
 </EditionTabs>
@@ -233,7 +239,7 @@ aFeeIsNeverMoreThanALotForAnyCount: .exhaustively() runs every value, but its dr
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="every-value/too-many" />
 
 </div>
 </EditionTabs>
@@ -263,7 +269,9 @@ allow() names a health check, one of [filter, large, slow], not size
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="error-allow" title="tests/errors.rs" />
+
+<RustOutput name="errors/allow" />
 
 </div>
 </EditionTabs>
@@ -290,7 +298,9 @@ void manyHandsOnOneList() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="error-threads" title="tests/errors.rs" />
+
+<RustOutput name="errors/threads" />
 
 </div>
 </EditionTabs>
