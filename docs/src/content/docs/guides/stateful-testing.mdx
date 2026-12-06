@@ -3,9 +3,9 @@ title: Stateful testing
 description: Test something you call many times, a bank or a cache, by its steps in any order, with what holds after every one, and get the fewest steps that break it.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-
 import { Aside, Code, TabItem, Tabs } from '@astrojs/starlight/components';
 import { release } from '../../../components/versions';
 
@@ -56,7 +56,7 @@ final class LeakyBank {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="stateful-leaky-bank" title="src/stateful.rs" />
 
 </div>
 </EditionTabs>
@@ -121,7 +121,9 @@ final class Accounts implements Banking {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="stateful-accounts" title="src/stateful.rs" />
+
+The model is the plain `Bank` of [A bank account](/guides/a-bank-account/). In Rust, what a failure prints after its last step is the state's `Debug`, here written by hand, and only when the steps say `.show()`: generic code can't ask whether a state is `Debug`.
 
 </div>
 </EditionTabs>
@@ -153,7 +155,9 @@ static Steps<Accounts> theBank() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="stateful-the-bank" title="tests/stateful.rs" />
+
+In Rust, a step's domains are a tuple, and its closure takes the state, `&mut Accounts`, and the tuple apart. `.show()` prints the state after the step that broke the rule.
 
 </div>
 </EditionTabs>
@@ -186,7 +190,7 @@ void theBankKeepsItsBooks() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="stateful-check" title="tests/stateful.rs" />
 
 </div>
 </EditionTabs>
@@ -222,7 +226,9 @@ theBankKeepsItsBooks failed after 9 tries (seed 0x1)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustOutput name="stateful/by-hand" />
+
+The Rust run shrinks to the same three steps with the accounts the other way round: alice deposits, transfers out, then withdraws. `failed at:` is the `check()` the invariant broke under.
 
 </div>
 </EditionTabs>
@@ -262,7 +268,9 @@ void theBankKeepsItsBooksPinned() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="stateful-pinned" title="tests/stateful.rs" />
+
+In Rust, `step(name, arguments)` takes the arguments as a tuple, as the step's closure does, and `.example` takes a list of steps.
 
 </div>
 </EditionTabs>
@@ -336,7 +344,9 @@ static void withdraw(Purse purse, long amount) {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="stateful-purse" title="src/stateful.rs" />
+
+<RustSnippet name="stateful-from-state" title="tests/stateful.rs" />
 
 </div>
 </EditionTabs>
@@ -375,7 +385,9 @@ aWithdrawalThePurseCoversIsPaid failed after 1 try (seed 0x1)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="stateful-from-state-check" title="tests/stateful.rs" />
+
+<RustOutput name="stateful/from-state" />
 
 </div>
 </EditionTabs>
@@ -458,7 +470,11 @@ void everyOperationKeepsTheBooks() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="stateful-operation" title="src/stateful.rs" />
+
+<RustSnippet name="stateful-operations" title="tests/stateful.rs" />
+
+In Rust the operations are an enum, and `steps_of(start, domain, apply)` takes them. Its domain here is built with `domain_of` and `one_of`; `#[derive(SourceForm)]` lets a failure write each step as Rust.
 
 </div>
 </EditionTabs>
@@ -491,7 +507,7 @@ everyOperationKeepsTheBooks failed after 12 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustOutput name="stateful/as-values" />
 
 </div>
 </EditionTabs>
@@ -526,7 +542,9 @@ interface Banking {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="stateful-banking" title="src/stateful.rs" />
+
+In Rust, `#[step_builder]` on a trait does what the annotation processor does: it writes `BankingSteps` and `banking_step` beside the trait, as the test compiles, with no build setup. A step's arguments are owned, as they're drawn: a `String`, not a `&str`.
 
 </div>
 </EditionTabs>
@@ -554,7 +572,7 @@ static BankingSteps<Accounts> theBank() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="stateful-built" title="tests/stateful.rs" />
 
 </div>
 </EditionTabs>
@@ -603,7 +621,13 @@ void theBankKeepsItsBooksPinned() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustOutput name="stateful/built" />
+
+<RustSnippet name="stateful-built-pinned" title="tests/stateful.rs" />
+
+<RustOutput name="stateful/built-pinned" />
+
+With `use docs::stateful::banking_step::*`, as the note says, the pin pastes as it printed.
 
 </div>
 </EditionTabs>
@@ -733,7 +757,7 @@ final class NumberedBank {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="stateful-numbered-bank" title="src/stateful.rs" />
 
 </div>
 </EditionTabs>
@@ -784,7 +808,9 @@ final class Branch implements Branching {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="stateful-branch" title="src/stateful.rs" />
+
+In Rust, `Branch` implements `Branching`, the trait of its steps from [Handles from a trait](#handles-from-an-interface) below, and the steps written by hand call it.
 
 </div>
 </EditionTabs>
@@ -818,7 +844,9 @@ static Steps<Branch> theBank() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="stateful-handles" title="tests/stateful.rs" />
+
+In Rust, `handles::<u64>("account")` is a handle on the values that can be cloned into each step that keeps, drops or draws one, and `.drop(&value)` takes it by reference. A step that draws nothing takes `()`.
 
 </div>
 </EditionTabs>
@@ -865,7 +893,9 @@ accountsOpenedAsNeededKeepTheBooks failed after 10 tries (seed 0x1)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="stateful-handles-check" title="tests/stateful.rs" />
+
+<RustOutput name="stateful/handles" />
 
 </div>
 </EditionTabs>
@@ -896,7 +926,9 @@ void accountsOpenedAsNeededKeepTheBooksPinned() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="stateful-handles-pinned" title="tests/stateful.rs" />
+
+<RustOutput name="stateful/handles-pinned" />
 
 </div>
 </EditionTabs>
@@ -935,7 +967,9 @@ interface Branching {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="stateful-branching" title="src/stateful.rs" />
+
+In Rust, `#[handle("account")]` marks handles, on a method or an argument, as `@Handle` does.
 
 </div>
 </EditionTabs>
@@ -987,7 +1021,9 @@ accountsOpenedAsNeededKeepTheBooks failed after 10 tries (seed 0x1)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="stateful-handles-built" title="tests/stateful.rs" />
+
+<RustOutput name="stateful/handles-built" />
 
 </div>
 </EditionTabs>
@@ -1017,7 +1053,9 @@ void accountsOpenedAsNeededKeepTheBooksPinned() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="stateful-handles-built-pinned" title="tests/stateful.rs" />
+
+<RustOutput name="stateful/handles-built-pinned" />
 
 </div>
 </EditionTabs>
@@ -1048,7 +1086,9 @@ void aStepByNameTakesTheSameReference() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD4" />
+<RustSnippet name="stateful-handles-by-name" title="tests/stateful.rs" />
+
+<RustOutput name="stateful/handles-by-name" />
 
 </div>
 </EditionTabs>
