@@ -23,7 +23,8 @@ export default defineConfig({
         'Property-based testing for Java: say what must hold for every input, and proptastic finds the input where it doesn\'t.',
       head: [
         // Umami, the same cookie-free analytics as docs.mutastic.io, as its own website: counted
-        // only on docs.proptastic.io itself, never on a preview or a local build.
+        // only on docs.proptastic.io itself, never on a preview or a local build. The Privacy page,
+        // src/content/docs/privacy.md, says what these two record: change it with them.
         {
           tag: 'script',
           attrs: {
@@ -46,6 +47,8 @@ export default defineConfig({
           },
         },
       ],
+      // A link to the Privacy page under every page's footer.
+      components: { Footer: './src/components/Footer.astro' },
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/proptastic/proptastic' }],
       editLink: { baseUrl: 'https://github.com/proptastic/proptastic/edit/main/docs/' },
       customCss: [
