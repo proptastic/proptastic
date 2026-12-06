@@ -114,9 +114,9 @@
       },
       "adoption": {
         "E1": { "state": "implemented", "prs": ["proptastic/proptastic-rs#37"] },
-        "E2": { "state": "pending", "cards": ["RL9"], "target": "1.1.0", "left": "the manifest", "prs": ["proptastic/proptastic-rs#37"] },
+        "E2": { "state": "implemented", "prs": ["proptastic/proptastic-rs#37", "proptastic/proptastic-rs#39"] },
         "E3": { "state": "pending", "cards": ["RL8"], "target": "1.1.0" },
-        "E4": { "state": "pending", "cards": ["RL9"], "target": "1.1.0" },
+        "E4": { "state": "implemented", "prs": ["proptastic/proptastic-rs#39"] },
         "E5": { "state": "pending", "cards": ["RL8"], "target": "1.1.0" },
         "E6": { "state": "pending", "cards": ["RL7", "RL13"], "target": "1.1.0" },
         "E7": { "state": "pending", "cards": ["RL3"], "target": "1.1.0" },
