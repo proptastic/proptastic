@@ -34,6 +34,30 @@ holds it:
 `just docs-output` writes the outputs, passes, errors, colour captures and data again from the
 code. A hand-written block, such as a shell command, has no marker.
 
+## Editions: a tab for each
+
+A part of a page that each edition writes its own way is an `<EditionTabs>`, with a slot for each
+edition in `src/editions.mjs`: `<div slot="java">` holds the Java blocks above, and `<div
+slot="rust">` the Rust edition's. Starlight syncs the tabs by the key `edition` and remembers the
+choice in the browser, so a reader who picks Rust sees Rust on every page.
+
+| Block | Comes from | Held by |
+|---|---|---|
+| `<RustSnippet name="…" />` | A `// snippet: name` region of proptastic-rs's docs crate (`docs/` there), whose tests compile and run it | proptastic-rs's tests; `docs.RustEditionTest`, that the name is in the pinned copy |
+| `<RustOutput name="page/name" />` | What that crate's property printed, held there to a real run | The same |
+| `<Coming edition="rust" slice="RD3" />` | A side not written yet: it says when it comes | `scripts/check-editions.mjs`, which lists every one |
+| `<EditionOnly edition="java" why="…">` | A part only one edition has, such as Kotlin | The same |
+
+Both come from `src/data/rust/rust.json`, the crate's export at the commit `src/data/rust/pin.json`
+names: `scripts/pin-rust.sh [commit]` moves it, and refuses a pin that drops a name a page uses. No
+page writes a ```` ```rust ```` block by hand.
+
+`scripts/check-editions.mjs` runs before every build: each Java block must be in a tab group whose
+every edition has a side, written or `<Coming>`, in an `<EditionOnly>`, or on a page marked as a
+whole with `<Coming … page />`. It fails the build on one that isn't, and lists every `<Coming>`
+by slice; `node scripts/check-editions.mjs --release` fails while any is left. A new edition is a
+row in `src/editions.mjs`, and then a side, or a `<Coming>`, in every tab group.
+
 ## Where things are
 
 - `src/content/docs/`: the pages, one `.mdx` file each; the sidebar is in `astro.config.mjs`.

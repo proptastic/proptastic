@@ -1,0 +1,18 @@
+---
+// What a Rust property printed, by its capture's name in proptastic-rs's docs crate
+// (`quickstart/first`), read from the pinned copy (rust.ts): the crate's tests hold each capture
+// to a real run, so a page shows what proptastic printed, never a copy typed in.
+import { Code } from '@astrojs/starlight/components';
+import { output } from './rust';
+
+interface Props {
+  /** The capture: `quickstart/first`. */
+  name: string;
+  /** What to call the block: the command that printed it, `cargo test`. */
+  title?: string;
+}
+
+const { name, title = 'cargo test' } = Astro.props;
+---
+
+<Code code={output(name)} lang="text" title={title} />

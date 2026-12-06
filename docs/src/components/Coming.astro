@@ -1,0 +1,32 @@
+---
+// An edition's side of a part, or of a whole page (`page`), that isn't written yet: it says the
+// side comes in the next release, and names the slice that brings it, which
+// scripts/check-editions.mjs lists on every build so none is forgotten; a release requires none.
+// The slice is for the people building it, so the reader sees only when.
+import { Aside } from '@astrojs/starlight/components';
+import { EDITIONS, NEXT } from '../editions.mjs';
+
+interface Props {
+  /** The edition's id, from src/editions.mjs. */
+  edition: string;
+  /** The slice that brings it, from the board: `RD3`. */
+  slice: string;
+  /** The release it comes in, when not the next. */
+  release?: string;
+  /** Marks a whole page, every part of it, rather than one tab. */
+  page?: boolean;
+}
+
+const { edition, slice, release = NEXT, page = false } = Astro.props;
+const label = EDITIONS.find(({ id }) => id === edition)?.label;
+if (label === undefined) throw new Error(`<Coming> names '${edition}', which isn't in src/editions.mjs`);
+const said = page
+  ? `This page's ${label} side comes in proptastic ${release}: until then it shows the Java edition.`
+  : `This comes to ${label} in proptastic ${release}.`;
+---
+
+<div data-coming={edition} data-slice={slice}>
+  <Aside title={`Coming to ${label}`}>
+    {said} <slot />
+  </Aside>
+</div>

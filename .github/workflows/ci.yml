@@ -166,6 +166,9 @@ jobs:
       # The width check's tests: a snippet over 80 columns fails, and what's printed and a block kept
       # wide are listed (mutastic's check, ported).
       - run: node --test docs/scripts/check-widths.test.mjs
+      # The editions' check's tests: a Java block with no Rust side fails, a coming one is listed,
+      # and a third edition needs its own side. The build itself runs the check.
+      - run: node --test docs/scripts/check-editions.test.mjs
       # The coloured blocks' tests: a page's failure shows its coloured capture, and one that isn't
       # the block fails the build.
       - run: node --test docs/src/lib/coloured-output.test.mjs

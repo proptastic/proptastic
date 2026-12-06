@@ -3,6 +3,9 @@ title: Files a run leaves
 description: What proptastic writes, where, which files to commit, which to ignore and which to cache in CI.
 ---
 
+import Coming from '../../../components/Coming.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 A run leaves files behind: some to read, some for the next run, one to commit. Knowing which is
 which tells you what to put in `.gitignore`, what to keep between CI runs, and what's safe to
 delete.
@@ -45,6 +48,9 @@ leaves it as you left it. Add `corpus/` to it if you'd rather not commit the cor
 `properties.json` lists every property the run found, with where it is and how it was run, for
 the proptastic command and mutastic to read. The bank's property, as one run wrote it:
 
+<EditionTabs>
+<div slot="java">
+
 {/* capture: docs/src/data/run/properties.json */}
 ```json title="properties.json"
 {
@@ -71,6 +77,14 @@ the proptastic command and mutastic to read. The bank's property, as one run wro
 }
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 [Schemas](/reference/schemas/#the-manifest) says what each field means.
 
 ## Events
@@ -78,6 +92,9 @@ the proptastic command and mutastic to read. The bank's property, as one run wro
 Each property's last outcome, one JSON object a line, in `events/`, in a file named as its
 [counterexample's](#counterexamples) is. A tool reads these rather than parsing what a failure
 prints. The bank's failure, laid out over lines:
+
+<EditionTabs>
+<div slot="java">
 
 {/* capture: docs/src/data/run/event.json */}
 ```text title="events/bank.BankAccountTest_aTransferWithAFeeKeepsTheTotal__-64373114.json"
@@ -123,6 +140,14 @@ prints. The bank's failure, laid out over lines:
 }
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 `run`, `started` and `durationMs` differ every run; the rest is the same for this seed.
 [Schemas](/reference/schemas/#events) has every field.
 
@@ -130,12 +155,23 @@ prints. The bank's failure, laid out over lines:
 
 The counterexample a property's last run saved, which the next run tries first:
 
+<EditionTabs>
+<div slot="java">
+
 {/* capture: docs/src/data/run/counterexample.txt */}
 ```text title="counterexamples/bank.BankAccountTest_aTransferWithAFeeKeepsTheTotal__-64373114.txt"
 id=c8f0ad315
 seed=5700478088505024352
 choices=50/1000000 0/1000000 49/999999
 ```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
 
 A counterexample that drew a value in a region zone, from `zones()`, has one more line,
 `tzdb=2026e`: the version of the time zone database its zone's rules came from, as a replay under
@@ -155,6 +191,9 @@ Each property has a folder under `.proptastic/corpus/`, named as its counterexam
 `bank.BankAccountTest_aTransferWithAFeeKeepsTheTotal__-64373114/` for the bank's, or from its own
 id when it has one. An entry in it is a file named by the hash of its choices:
 
+<EditionTabs>
+<div slot="java">
+
 {/* capture: docs/src/data/run/corpus-entry.txt */}
 ```text
 proptastic.corpus/v1
@@ -162,6 +201,14 @@ choices=50/1000000 0/1000000 49/999999
 domain=dbb236166b054eee
 input=aliceHas = 50, bobHas = 0, amount = 50
 ```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
 
 [The corpus](/concepts/corpus/) says how entries are kept and run.
 

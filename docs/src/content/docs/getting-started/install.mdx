@@ -3,6 +3,9 @@ title: Install
 description: Add proptastic to a Gradle or Maven build from Maven Central, with the build plugins that run its commands. The command line comes with the Rust edition's first release.
 ---
 
+import Coming from '../../../components/Coming.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 import { Aside, Code, Tabs, TabItem } from '@astrojs/starlight/components';
 import { release } from '../../../components/versions';
 
@@ -19,6 +22,9 @@ failures as it reports any other.
   failure looks in it.
 
 ## Add the dependency
+
+<EditionTabs>
+<div slot="java">
 
 <Tabs syncKey="build">
 <TabItem label="Gradle">
@@ -99,6 +105,14 @@ To assert with AssertJ, as the Quickstart's AssertJ tabs do, add it beside JUnit
 
 </TabItem>
 </Tabs>
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD2" />
+
+</div>
+</EditionTabs>
 
 ## In Kotlin
 

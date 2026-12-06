@@ -3,6 +3,9 @@ title: Test first with an agent
 description: "A coding agent writes the code and its tests, and both go green together. A property first, read in the agent format, gives it a failing input to build toward and rules for what it may change: what to tell it, what it sees, and where you come in."
 ---
 
+import Coming from '../../../components/Coming.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 Ask a coding agent for code and tests and you get both, and they pass. Whether the tests check
 anything is another matter: an agent picks the examples, and it picks ones its code handles. When
 it can't get to green, it has ways round that a person rarely takes, such as changing what the test
@@ -61,6 +64,9 @@ property before the code, and the pin before the fix.
 The agent writes the first property and a stub that returns 0, and runs the tests. In the agent
 format, the failure reads:
 
+<EditionTabs>
+<div slot="java">
+
 {/* output: testfirst.agent.PagesTest#everyItemHasAPlace */}
 ```text
 proptastic: FAIL · a property failed after 1 try · seed 0x5eed
@@ -78,6 +84,14 @@ everyItemHasAPlace failed after 1 try (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PagesTest.everyItemHasAPlace'
 <<end proptastic-data 0badc0de>>
 ```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
 
 - **The verdict comes first,** so a read that's cut short still has it.
 - **The rules** say what the agent may do: fix the code, or the property if the property is

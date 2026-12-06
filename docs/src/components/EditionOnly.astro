@@ -1,0 +1,14 @@
+---
+// A part of a page that only one edition has, such as Kotlin, which runs on the Java edition: it
+// needs no tab for the others, and scripts/check-editions.mjs takes its parts as that edition's
+// alone. `why` says why there's no other side; the reader sees the part as it is.
+interface Props {
+  /** The edition's id, from src/editions.mjs. */
+  edition: string;
+  /** Why the other editions have no side of their own. */
+  why: string;
+}
+const { edition } = Astro.props;
+---
+
+<div data-edition-only={edition}><slot /></div>

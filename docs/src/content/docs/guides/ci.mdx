@@ -3,6 +3,9 @@ title: Running in CI
 description: Properties on every pull request with the pr profile, the corpus cached between runs, and what a failure left kept, on GitHub Actions, GitLab CI and Jenkins.
 ---
 
+import Coming from '../../../components/Coming.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 import CliOutput from '../../../components/CliOutput.astro';
 
@@ -45,6 +48,9 @@ run the build's own test task, which needs nothing from proptastic but the libra
 Each does the same three things: runs the tests with the `pr` profile, restores and keeps the
 corpus, and keeps `build/proptastic/` when the tests fail. They use Gradle; under Maven, run
 `./mvnw test` and keep `target/proptastic/`.
+
+<EditionTabs>
+<div slot="java">
 
 <Tabs syncKey="ci">
 <TabItem label="GitHub Actions">
@@ -139,6 +145,14 @@ pipeline {
 </TabItem>
 </Tabs>
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD6" />
+
+</div>
+</EditionTabs>
+
 ## Every night: search longer
 
 A pull request's run is quick on purpose. A scheduled job has time: `proptastic fuzz --for=30m`
@@ -151,6 +165,9 @@ night's search starts where the last one stopped; Jenkins keeps both in the work
 The search is coverage-guided where its worker can start: a test JDK of 24 or later, and
 `proptastic-fuzz` and `proptastic-agent` at the project's proptastic version where the build finds
 them. Otherwise it searches in rounds, and its first line says so.
+
+<EditionTabs>
+<div slot="java">
 
 <Tabs syncKey="ci">
 <TabItem label="GitHub Actions">
@@ -276,6 +293,14 @@ pipeline {
 
 </TabItem>
 </Tabs>
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD6" />
+
+</div>
+</EditionTabs>
 
 Where machines each keep a corpus of their own, `proptastic corpus --merge` takes another's in:
 [Keeping the corpus](/guides/corpus/).
