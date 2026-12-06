@@ -3,7 +3,8 @@ title: From code to design
 description: You inherit code whose tests pass and nobody can vouch for. Back a TLA+ spec out of it, check the spec describes the code, let TLC find the race, fix the code, and keep the fix with a stateful test that follows the design. One trading desk, run backwards from "From design to code".
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 import { Aside } from '@astrojs/starlight/components';
@@ -68,7 +69,7 @@ public synchronized void execute(String order) {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RL18" />
+<RustSnippet name="inherited-desk" title="src/inherited.rs" />
 
 </div>
 </EditionTabs>
@@ -109,7 +110,7 @@ void theSecondOrderSeesTheFirst() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RL18" />
+<RustSnippet name="inherited-tests" title="tests/inherited.rs" />
 
 </div>
 </EditionTabs>
@@ -243,9 +244,6 @@ desk did is a step the spec allows from the state before it. It reads the graph 
 can reach, which the build has TLC dump for the config of the spec's own name beside it, where
 [models go](/guides/follow-a-model/#where-models-go):
 
-<EditionTabs>
-<div slot="java">
-
 {/* snippet: follows-check-then-execute */}
 ```tlc-cfg title="CheckThenExecute.cfg"
 \* No invariant: the graph is every state the code can reach, a breach
@@ -259,14 +257,6 @@ CONSTANTS
 INIT Init
 NEXT Next
 ```
-
-</div>
-<div slot="rust">
-
-<Coming edition="rust" slice="RL18" />
-
-</div>
-</EditionTabs>
 
 The test names the desk's state as the spec names it, and its steps as the spec's actions:
 
@@ -300,7 +290,7 @@ void theDeskFollowsTheSpecBackedOutOfIt() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RL18" />
+<RustSnippet name="inherited-follows" title="tests/inherited.rs" />
 
 </div>
 </EditionTabs>
@@ -325,7 +315,7 @@ followed spec CheckThenExecute 1 on 100 runs (TLC: 67 states, 71 of 87 edges rea
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RL18" />
+<RustOutput name="inherited-passes/follows" />
 
 </div>
 </EditionTabs>
@@ -350,9 +340,6 @@ it did, and `CheckThenExecute.tla` stays as it was written. ["Why the spec needs
 Now the question itself: can any order of events take the position past 100? The config checks
 the invariant `Within`, with two orders:
 
-<EditionTabs>
-<div slot="java">
-
 {/* snippet: design-config */}
 ```tlc-cfg title="designs/check-then-execute.cfg"
 CONSTANTS
@@ -365,14 +352,6 @@ SPECIFICATION FairSpec
 INVARIANT Within
 PROPERTY EventuallyDecided
 ```
-
-</div>
-<div slot="rust">
-
-<Coming edition="rust" slice="RL18" />
-
-</div>
-</EditionTabs>
 
 <details>
 <summary>Before reading on: will TLC find a way past the limit?</summary>
@@ -538,7 +517,11 @@ theInheritedDeskDoesntFollowTheDesign failed after 2 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RL18" />
+<RustSnippet name="inherited-reserve" title="tests/inherited.rs" />
+
+<RustOutput name="inherited/design" />
+
+Its steps were written by hand, by name, so the Rust pin names them: `step("reserve", â€¦)`.
 
 </div>
 </EditionTabs>
@@ -617,7 +600,13 @@ private boolean ranOut(String order) {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RL18" />
+<RustSnippet name="desk" title="src/reservation.rs" />
+
+In Rust the desk is given a `ManualClock` that times the lease. Where Java plants a bug by
+overriding a method, a Rust desk swaps one of two fields, `held` or `within`. The design's
+`within` is the calculation:
+
+<RustSnippet name="within" title="src/reservation.rs" />
 
 </div>
 </EditionTabs>
@@ -652,7 +641,9 @@ followed spec Reserve 1 on 100 runs (TLC: 154 states, 57 of 204 edges reached) Â
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RL18" />
+<RustSnippet name="spec-follows" title="tests/reserve.rs" />
+
+<RustOutput name="reserve-passes/follows" />
 
 </div>
 </EditionTabs>
@@ -695,7 +686,9 @@ followed spec Reserve 1 on 101 runs (TLC: 154 states, 36 of 204 edges reached) Â
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RL18" />
+<RustSnippet name="keep-the-fix" title="tests/reserve.rs" />
+
+<RustOutput name="reserve-passes/keep-the-fix" />
 
 </div>
 </EditionTabs>

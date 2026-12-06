@@ -3,7 +3,8 @@ title: From design to code
 description: Find a race in a design before writing it, with TLA+; prove the calculation it needs, with Lean; then test the Java against both with proptastic, and the tests with mutastic. One trading desk, six designs, one bug found at every stage.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 import { Aside } from '@astrojs/starlight/components';
@@ -115,9 +116,6 @@ promises about the end of every run: each order is decided, or, when workers can
 
 Each design is a module that extends `Desk`, and a config says what to check it with:
 
-<EditionTabs>
-<div slot="java">
-
 {/* snippet: design-config */}
 ```tlc-cfg title="designs/check-then-execute.cfg"
 CONSTANTS
@@ -130,14 +128,6 @@ SPECIFICATION FairSpec
 INVARIANT Within
 PROPERTY EventuallyDecided
 ```
-
-</div>
-<div slot="rust">
-
-<Coming edition="rust" slice="RL18" />
-
-</div>
-</EditionTabs>
 
 `FairSpec` adds one assumption: a step that can be taken is, in the end, taken. Without it, a desk
 could simply stop, and nothing promised "eventually" could ever hold.
@@ -674,7 +664,13 @@ private boolean ranOut(String order) {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RL18" />
+<RustSnippet name="desk" title="src/reservation.rs" />
+
+In Rust the desk is given a `ManualClock` that times the lease. Where Java plants a bug by
+overriding a method, a Rust desk swaps one of two fields, `held` or `within`. The design's
+`within` is the calculation:
+
+<RustSnippet name="within" title="src/reservation.rs" />
 
 </div>
 </EditionTabs>
@@ -726,7 +722,9 @@ interface Reserve {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RL18" />
+<RustSnippet name="spec-actions" title="tests/reserve.rs" />
+
+In Rust, `#[step_builder]` writes `ReserveSteps` and `reserve_step` from the trait.
 
 </div>
 </EditionTabs>
@@ -785,7 +783,7 @@ boolean noLiveLease() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RL18" />
+<RustSnippet name="trading-floor" title="tests/reserve.rs" />
 
 </div>
 </EditionTabs>
@@ -865,7 +863,14 @@ void theDeskFollowsTheSpec() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RL18" />
+<RustSnippet name="spec-trading" title="tests/reserve.rs" />
+
+<RustSnippet name="spec-follows" title="tests/reserve.rs" />
+
+<RustOutput name="reserve-passes/follows" />
+
+In Rust the state goes to `spec(â€¦)` as anything serde writes as an object, here a struct of the
+spec's three variables.
 
 </div>
 </EditionTabs>
@@ -885,7 +890,7 @@ followed spec Reserve 1 on 100 runs (TLC: 154 states, 57 of 204 edges reached) Â
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RL18" />
+<RustOutput name="reserve-passes/follows" />
 
 </div>
 </EditionTabs>
@@ -955,7 +960,13 @@ aCheckThenExecuteDeskDoesnt failed after 3 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RL18" />
+<RustSnippet name="race-desk" title="src/reservation.rs" />
+
+<RustSnippet name="spec-race" title="tests/reserve.rs" />
+
+<RustOutput name="reserve/race" />
+
+The Rust run finds it on its first try, and its pin is `reserve_step`'s, typed.
 
 </div>
 </EditionTabs>
@@ -1068,7 +1079,12 @@ interface Desks extends java.io.Serializable {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RL18" />
+<RustSnippet name="walkthrough-reservation" title="tests/walkthrough.rs" />
+
+<RustSnippet name="walkthrough-follows-lean" title="tests/walkthrough.rs" />
+
+In Rust, `.follows(model, answer)` takes a value that's a `SourceForm`, for the pin, and
+`Serialize`, for the model's JSON line.
 
 </div>
 </EditionTabs>
@@ -1088,7 +1104,7 @@ followed model Trading.reserve 0.1.0 on 100 tries (Lean; proved reserve_keeps_wi
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RL18" />
+<RustOutput name="walkthrough-passes/follows" />
 
 </div>
 </EditionTabs>
@@ -1140,7 +1156,13 @@ anOffByOneDeskDoesnt failed after 9 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RL18" />
+<RustSnippet name="walkthrough-off-by-one" title="src/reservation.rs" />
+
+<RustSnippet name="walkthrough-off-by-one-check" title="tests/walkthrough.rs" />
+
+<RustOutput name="walkthrough/off-by-one" />
+
+The Rust run shrinks to the same order: nothing held, an order of 1, a limit of 1.
 
 </div>
 </EditionTabs>
