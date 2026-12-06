@@ -4,6 +4,7 @@ description: Draw base64 and hex that stay canonical as they shrink, test that a
 ---
 
 import Coming from '../../../components/Coming.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 import { Aside } from '@astrojs/starlight/components';
@@ -44,7 +45,7 @@ void aBase64TextDecodesAndEncodesBack() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="base64-round-trip" title="tests/formats.rs" />
 
 </div>
 </EditionTabs>
@@ -89,7 +90,10 @@ onlyOneTextDecodesToTheseBytes failed after 2 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="base64-non-canonical" title="tests/formats.rs" />
+
+In Rust, the `base64` crate's standard engine refuses every one of these, its pad bits
+included, so the property passes.
 
 </div>
 </EditionTabs>
@@ -136,7 +140,7 @@ aCheckoutNeverWritesIntoDotGit failed after 18 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<Coming edition="rust" slice="LD8" />
 
 </div>
 </EditionTabs>
@@ -201,7 +205,7 @@ void aColourParsesToItsRgb() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="hex-colour" title="tests/formats.rs" />
 
 </div>
 </EditionTabs>
@@ -244,7 +248,10 @@ aTitleLowersTheSameEverywhere failed after 3 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+Rust's `str::to_lowercase` takes no locale: it maps by Unicode's default rules, so
+`"TITLE".to_lowercase()` is `"title"` wherever it runs. The recipe stands where your code formats
+text by a locale through a crate: draw the locales it takes with `elements(…)`, and run the code
+under each.
 
 </div>
 </EditionTabs>
