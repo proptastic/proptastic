@@ -176,6 +176,21 @@ class PropertyTest {
     }
   }
 
+  /** A saved counterexample that fails, then passes when run again, says it was the saved one. */
+  @Test
+  void aFlakySavedCounterexampleSaysItWasTheSavedOne() {
+    System.setProperty(Settings.REPLAY, "true");
+    assertThrows(
+        PropertyFailure.class,
+        () -> forAll(integers()).seed(6).check(number -> assertTrue(number < 7)));
+    var calls = new int[1];
+    var said = lines(() -> forAll(integers()).tries(0).check(number -> assertTrue(++calls[0] > 1)));
+    assertTrue(
+        said[0].endsWith(
+            "failed on its saved counterexample, then passed when it ran again (seed 0x6)"),
+        said[0]);
+  }
+
   /**
    * A counterexample keeps the id it was first saved with (decision 67): the test renamed, its file
    * carried to the new name and replayed, the file and the event keep that id, not the new name's.
