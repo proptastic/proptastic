@@ -3,6 +3,9 @@ title: The counter in TLA+
 description: Follow the same batching counter against a TLA+ spec, checked by TLC, so a failure names the step the spec doesn't allow and what it did.
 ---
 
+import Coming from '../../../components/Coming.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
 [Follow a model](/getting-started/follow-a-model/) kept the counter's model in the test, in Java.
@@ -100,6 +103,9 @@ counter in the spec's terms:
 
 And each step's name is an action's: `increment` is `Increment`, and `reset` is `Reset`.
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: counter-spec-steps */}
 ```java
 static Steps<BatchedCounter> counting() {
@@ -131,10 +137,21 @@ void theCounterFollowsItsSpec() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 There's no model in the test now: after each step, the counter's `i` must be one the matching
 action reaches in the graph from the `i` before it.
 
 ## Read the failure
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: following.CounterSpecTest#theCounterFollowsItsSpec */}
 ```text
@@ -161,6 +178,14 @@ theCounterFollowsItsSpec failed after 7 tries (seed 0x5eed)
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'CounterSpecTest.theCounterFollowsItsSpec'
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 The same bug, named at the step: after the fourth increment the spec's `Increment` allows only
 `i = 4`, and the counter did `i = 0`. The shrunk run is the same four increments as before, and
 there's no model in the test to get wrong.
@@ -169,12 +194,23 @@ there's no model in the test to get wrong.
 
 With the two lines swapped, as in the quickstart, the counter follows the spec:
 
+<EditionTabs>
+<div slot="java">
+
 {/* passes: following.fixed.CounterSpecTest#theCounterFollowsItsSpec */}
 ```text
 followed spec Counter sha256:989bea44 on 100 runs (TLC: 10 states, 15 of 19 edges reached) · actions Increment 310 · Reset 348 · left the model 0%
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
 
 - **TLC: states and edges** is the size of the graph, and how much of it the runs reached.
 - **actions** counts the steps of each kind. Every action must come up, or the pass fails.
@@ -221,6 +257,9 @@ it goes. Once the runs are done, every step goes to TLC in one job for the prope
 constants the config sets, and TLC judges each: is it the spec's step for that action, from the
 state before it? Each distinct step goes once, however many runs took it, so the job stays small:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: big-counter-follows */}
 ```java
 /** The same spec, counting to a million: no graph, so TLC judges the steps. */
@@ -236,7 +275,18 @@ void theCounterFollowsItsSpecPastTheGraph() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 The batching bug fails as it did, with the same message, at the same step:
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: following.CounterSpecTest#theCounterFollowsItsSpecPastTheGraph */}
 ```text
@@ -263,10 +313,21 @@ theCounterFollowsItsSpecPastTheGraph failed after 1 try (seed 0x5eed)
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'CounterSpecTest.theCounterFollowsItsSpecPastTheGraph'
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 When TLC finds a step it doesn't allow, the runs are run again, each step judged as it's taken, so
 the first run that took it fails there and shrinks as before. A step a shrink reaches that TLC
 hasn't judged goes to TLC as its run ends. The `allowed` line takes one more TLC run, made once,
 for the failure that's shown. Fixed, the pass says which way the spec was followed:
+
+<EditionTabs>
+<div slot="java">
 
 {/* passes: following.fixed.CounterSpecTest#theCounterFollowsItsSpecPastTheGraph */}
 ```text
@@ -274,6 +335,14 @@ followed spec BigCounter sha256:685ac333 on 100 runs (TLC traces: 673 steps, 16 
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
 
 - **TLC traces: steps and distinct** count the steps the runs took, and how many of them TLC
   judged: the counter's runs keep taking the same few steps.

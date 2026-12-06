@@ -3,6 +3,9 @@ title: Migrating from example tests
 description: Turn the cases in a parameterized test into a property, keep them as examples that run first, and share one list between both kinds of test.
 ---
 
+import Coming from '../../../components/Coming.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 You don't have to throw your example tests away to use properties. The cases you picked are good
 cases: each is something someone thought worth checking. A property keeps them and adds every
 input you didn't think of. This guide takes a parameterized test and turns it into a property, one
@@ -12,6 +15,9 @@ step at a time.
 
 A shop writes prices in cents and shows them as `1.50`. This is how it formats them:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: money-format */}
 ```java title="Money.java"
 /** 150 cents as "1.50". */
@@ -20,8 +26,19 @@ static String format(long cents) {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 And its tests: three hand-picked amounts, each with what it should show, through JUnit's
 `@ParameterizedTest`:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: money-examples */}
 ```java title="MoneyTest.java"
@@ -31,6 +48,14 @@ void formatsAPrice(long cents, String shown) {
   assertEquals(shown, Money.format(cents));
 }
 ```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
 
 They pass. The bug is in every amount whose cents are under 10: 105 cents shows as `1.5`, which
 reads back as 150. None of the three picked amounts has cents under 10.
@@ -47,6 +72,9 @@ all.
 The three amounts become examples, with `.example(…)`, and run first, every time, before any
 random try:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: money-property */}
 ```java title="MoneyTest.java"
 @Test
@@ -59,7 +87,18 @@ void aPriceReadsBackAsItsCents() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 The property finds the amounts the cases missed, and shrinks to the smallest:
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: migrating.MoneyTest#aPriceReadsBackAsItsCents */}
 ```text
@@ -71,6 +110,14 @@ aPriceReadsBackAsItsCents failed after 1 try (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'MoneyTest.aPriceReadsBackAsItsCents'
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 One cent shows as `0.1`, which reads back as ten. The fix pads the cents to two digits.
 
 ## Keep both kinds of test
@@ -79,6 +126,9 @@ A round trip can't say that `1.50` is the right way to show 150 cents: a format 
 same way both ways would pass it. So keep the example test for what it says exactly, and the
 property for the rule. To share the cases, put them in one list: `@FieldSource` reads it into a
 parameterized test, and `.examples(…)` reads it into a property:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: money-shared */}
 ```java title="SharedExamplesTest.java"
@@ -97,6 +147,14 @@ void anyAmountReadsBack() {
       .check(cents -> assertEquals(cents, Money.parse(Money.format(cents))));
 }
 ```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
 
 A case added to the list then runs in both.
 

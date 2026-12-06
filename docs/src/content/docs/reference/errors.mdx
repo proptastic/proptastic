@@ -3,6 +3,9 @@ title: Errors
 description: What proptastic refuses or stops for, other than a counterexample, what each says, why, and what to do.
 ---
 
+import Coming from '../../../components/Coming.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 Most of what proptastic prints is a failure: an input that breaks your property. This page is the
 rest: a property that can't run as written, or a run that stops because what it found would make
 a pass worthless. Each is something to fix in the test, not the code under test, and each says
@@ -18,6 +21,9 @@ The proptastic command's own errors, each with a code and an exit status, are on
 A seed is `0x` and hex digits, as a failure prints it. A plain number could be read either way,
 so it's refused, with both readings:
 
+<EditionTabs>
+<div slot="java">
+
 {/* throws: concepts.SeedsTest#aDecimalSeed */}
 ```text
 proptastic: the system property proptastic.seed is 12345, which isn't a seed. Seeds are 0x and hex digits, as failures print them.
@@ -25,9 +31,20 @@ proptastic: the system property proptastic.seed is 12345, which isn't a seed. Se
   (or 0x3039, if 12345 was decimal)
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 ## Domains
 
 ### Bounds the wrong way round
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: error-bounds */}
 ```java title="ErrorsTest.java"
@@ -45,10 +62,21 @@ Swap the bounds, or drop one:
   integers().atLeast(1).atMost(10)
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 ### A regular expression that can't be drawn
 
 `matching(…)` draws strings a regular expression matches. A part that matches without drawing a
 character, a lookahead, a back reference, a word boundary, can't be drawn, so it's refused, named:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: error-regex */}
 ```java title="ErrorsTest.java"
@@ -64,10 +92,21 @@ void aCodeIsNotAWord() {
 matching() can't draw a lookaround or a flag, (?!w, at 2 in (?!word)[a-z]{4}
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 ### A type any(…) can't draw
 
 `any(…)` draws records, enums, sealed types and the types proptastic knows. Anything else, it
 says so, and how to draw it yourself:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: error-any */}
 ```java title="ErrorsTest.java"
@@ -82,6 +121,14 @@ void anythingAtAll() {
 no domain for java.lang.Object: a record, an enum, a sealed type or a Kotlin data class can be drawn by type; for another, combine one with domain(…, constructor) or domain(source -> …)
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 ## Runs that stop
 
 ### A health check
@@ -89,6 +136,9 @@ no domain for java.lang.Object: a record, an enum, a sealed type or a Kotlin dat
 A filter or an [`assume(…)`](/guides/domains/#skip-a-try-with-assume) that rejects most of what's drawn, or inputs too large, fails a run on
 its first draws.
 [Health checks](/concepts/health-checks/) has each:
+
+<EditionTabs>
+<div slot="java">
 
 {/* throws: drawing.HealthTest#aRoundLotIsAWholeNumberOfHundreds */}
 ```text
@@ -101,9 +151,20 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
   ! or say why it's fine: .allow("filter", "…")
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 ### A case that's too rare
 
 A `require(…)` that surely came up less often than it asks fails the run, with no counterexample:
+
+<EditionTabs>
+<div slot="java">
 
 {/* throws: drawing.RequireTest#fullBasketsComeUp */}
 ```text
@@ -120,6 +181,14 @@ fullBasketsComeUp covered too little in 800 tries (seed 0x5eed)
   basket        5    17    31
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 [Classify and require](/concepts/classify-and-require/) says how sure it has to be. A share the
 tries can't tell either way, even at 64 times the tries, is *incomplete*: the property passes and
 says so, `passed, but its coverage is incomplete after 6,400 tries`, unless
@@ -130,11 +199,22 @@ says so, `passed, but its coverage is incomplete after 6,400 tries`, unless
 When a property follows a model and one of the model's outcomes never came up, the run fails, as
 it checked nothing of that case:
 
+<EditionTabs>
+<div slot="java">
+
 {/* throws: howsure.LeapYearTest#thisCenturyByRule */}
 ```text
 model Calendar.isLeap's outcome century (a multiple of 100, not of 400) never came up in 1,000 tries (seed 0x5eed), so following it said nothing of that case: widen the domains, or say why it can't with .unreachable("century", "…")
   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LeapYearTest.thisCenturyByRule'
 ```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
 
 [Follow a model](/guides/follow-a-model/) has `.unreachable(…)`, for an outcome that can't.
 
@@ -142,14 +222,28 @@ model Calendar.isLeap's outcome century (a multiple of 100, not of 400) never ca
 
 ### Every value of too many
 
+<EditionTabs>
+<div slot="java">
+
 {/* throws: drawing.ExhaustivelyTest#aFeeIsNeverMoreThanALotForAnyCount */}
 ```text
 aFeeIsNeverMoreThanALotForAnyCount: .exhaustively() runs every value, but its draws have more than 100,000: bound them, or draw them at random
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 [Every value](/concepts/every-value/#too-many-to-run) has the rest.
 
 ### A health check that doesn't exist
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: error-allow */}
 ```java title="ErrorsTest.java"
@@ -166,7 +260,18 @@ void aListIsAllowedToBeLong() {
 allow() names a health check, one of [filter, large, slow], not size
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 ### Too many threads
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: error-threads */}
 ```java title="ErrorsTest.java"
@@ -181,5 +286,13 @@ void manyHandsOnOneList() {
 ```text
 .threads(n) takes 1 to 8 threads: 16
 ```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
 
 Each thread multiplies the schedules to search, so a few threads find most races: two, or three.

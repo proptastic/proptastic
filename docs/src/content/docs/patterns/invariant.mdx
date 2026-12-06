@@ -3,6 +3,9 @@ title: Invariant
 description: When a rule must hold whatever has happened so far, run a list of operations and check it after every one.
 ---
 
+import Coming from '../../../components/Coming.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 import { Aside } from '@astrojs/starlight/components';
 
 Some rules hold for an object's whole life, not just after one call: a balance never goes below
@@ -21,6 +24,9 @@ give it a word of its own later.
 
 A music app queues the songs to play next, at most five:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: playlist */}
 ```java title="Playlist.java"
 void add(String song) {
@@ -38,7 +44,18 @@ int size() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD3" />
+
+</div>
+</EditionTabs>
+
 A listener adds songs and removes them, in any order. Each change is a record that applies itself:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: playlist-change */}
 ```java title="PlaylistChange.java"
@@ -68,8 +85,19 @@ record RemoveSong(String song) implements PlaylistChange {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD3" />
+
+</div>
+</EditionTabs>
+
 Draw a list of changes, apply them one at a time, and after each one check the rule: the playlist
 never holds more than five songs.
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: invariant */}
 ```java title="InvariantTest.java"
@@ -101,9 +129,20 @@ static Domain<String> songs() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD3" />
+
+</div>
+</EditionTabs>
+
 Two songs are enough. What matters is how many adds and removes there are, and in what order.
 
 ## When it fails
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: patterns.InvariantTest#aPlaylistNeverHoldsMoreThanFiveSongs */}
 ```text
@@ -131,6 +170,14 @@ aPlaylistNeverHoldsMoreThanFiveSongs failed after 1 try (seed 0x57b677fd5a08f80c
   rerun:
     PROPTASTIC_SEED=0x57b677fd5a08f80c ./gradlew test --tests 'InvariantTest.aPlaylistNeverHoldsMoreThanFiveSongs'
 ```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD3" />
+
+</div>
+</EditionTabs>
 
 proptastic shrinks a failing list by dropping changes and making the rest simpler, for as long as
 the rule still breaks. That leaves six adds of the first song. `add` checks `size() <= LIMIT`,

@@ -108,6 +108,10 @@
     & .sl-markdown-content li + li {
       margin-top: 0.15rem;
     }
+    /* An edition's note that its side is still coming is for the screen, not the paper. */
+    & [data-coming] {
+      display: none;
+    }
     /* No file names or terminal bars: what's in the frame is enough. */
     & .expressive-code .frame .header {
       display: none;

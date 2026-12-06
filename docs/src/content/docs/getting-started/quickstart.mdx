@@ -3,6 +3,9 @@ title: Quickstart
 description: Write a property, watch it find the input your example missed, pin that input and fix the code, in five minutes.
 ---
 
+import Coming from '../../../components/Coming.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 import CliOutput from '../../../components/CliOutput.astro';
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -21,6 +24,9 @@ cd sample-frameworks/quickstart
 
 `Sort.java` sorts a list of numbers:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: quickstart-sort */}
 ```java title="src/main/java/Sort.java"
 import java.util.ArrayList;
@@ -35,7 +41,18 @@ class Sort {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD2" />
+
+</div>
+</EditionTabs>
+
 Its test checks one example, and the example passes. Beside it is a property:
+
+<EditionTabs>
+<div slot="java">
 
 <Tabs syncKey="assertions">
 <TabItem label="JUnit assertions">
@@ -94,6 +111,14 @@ class SortTest {
 </TabItem>
 </Tabs>
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD2" />
+
+</div>
+</EditionTabs>
+
 `lists(integers())` says which inputs to try: lists of integers, named `ints`. `.check(…)` says
 what must hold for every one of them: sorting a list keeps its size. The property is a plain JUnit `@Test`,
 and the lambda's parameter, `xs`, is the name a failure gives the input. Assert as your tests
@@ -101,6 +126,9 @@ already do: the AssertJ tabs show each step with AssertJ, which the project has 
 dependency](/getting-started/install/#add-the-dependency).
 
 ## 2. Run it
+
+<EditionTabs>
+<div slot="java">
 
 <Tabs syncKey="build">
 <TabItem label="Gradle">
@@ -191,6 +219,14 @@ sortKeepsSize failed after 1 try (seed 0x5eed)
 </TabItem>
 </Tabs>
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD2" />
+
+</div>
+</EditionTabs>
+
 The example passes and the property fails. Each run draws new inputs, so yours may fail after a
 different number of tries, with its own seed. This one is the run with `PROPTASTIC_SEED=0x5eed`.
 
@@ -209,6 +245,9 @@ different number of tries, with its own seed. This one is the run with `PROPTAST
 ## 4. Pin it
 
 Paste the `pin it` line after `forAll(…)`:
+
+<EditionTabs>
+<div slot="java">
 
 <Tabs syncKey="assertions">
 <TabItem label="JUnit assertions">
@@ -241,7 +280,18 @@ void sortKeepsSize() {
 </TabItem>
 </Tabs>
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD2" />
+
+</div>
+</EditionTabs>
+
 Run the tests again:
+
+<EditionTabs>
+<div slot="java">
 
 <Tabs syncKey="build">
 <TabItem label="Gradle">
@@ -316,6 +366,14 @@ sortKeepsSize failed on example 1 of 1
 </TabItem>
 </Tabs>
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD2" />
+
+</div>
+</EditionTabs>
+
 It fails on the example, before any random input is drawn. An example runs first, every time,
 whatever the seed, and it isn't shrunk: it's already the input you chose. So there's no seed to
 copy and nothing to pin. The bug is now a test.
@@ -323,6 +381,9 @@ copy and nothing to pin. The bug is now a test.
 ## 5. Fix it
 
 Sort the list without a set, so a number that's there twice stays twice:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: quickstart-sort-fixed */}
 ```java title="src/main/java/Sort.java"
@@ -335,6 +396,14 @@ class Sort {
   }
 }
 ```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD2" />
+
+</div>
+</EditionTabs>
 
 Run the tests again, and both pass. Keep the example: if a later change brings the bug back, it
 fails on `[0, 0]` first, whatever the random inputs are.

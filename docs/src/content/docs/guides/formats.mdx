@@ -3,6 +3,9 @@ title: Formats
 description: Draw base64 and hex that stay canonical as they shrink, test that a decoder refuses what it must, draw the path names that broke real tools, and build colours, locales and other formats from the general words.
 ---
 
+import Coming from '../../../components/Coming.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 import { Aside } from '@astrojs/starlight/components';
 
 Bugs in formats hide in the text a decoder accepts but shouldn't. In 2014, Git, libgit2 and JGit
@@ -22,6 +25,9 @@ record, such as the paths that broke Git.
 always the bytes' encoding, so when a property fails it shrinks over the bytes, and every text it
 tries is valid:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: base64-round-trip */}
 ```java title="FormatsTest.java"
 @Test
@@ -35,11 +41,22 @@ void aBase64TextDecodesAndEncodesBack() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 `.inBase64()` is the standard alphabet, padded. Pass the encoder your code speaks for another,
 `.inBase64(Base64.getUrlEncoder().withoutPadding())`. `.inHex()` draws lower and upper case.
 
 `.nonCanonical()` draws what a strict decoder must refuse: non-zero pad bits or wrong padding in
 base64, a digit too many in hex. Java's own decoder refuses wrong padding, but not all of it:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: base64-non-canonical */}
 ```java title="FormatsTest.java"
@@ -69,6 +86,14 @@ onlyOneTextDecodesToTheseBytes failed after 2 tries (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'FormatsTest.onlyOneTextDecodesToTheseBytes'
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 `AI==` decodes to the one zero byte `AA==` does: its pad bits are set, and Java's decoder ignores
 them. If your code signs, hashes or compares the text rather than the bytes, refuse such text before
 it does.
@@ -78,6 +103,9 @@ it does.
 `paths()` draws path text, and about one name in four is a name that some file system reads as
 another, or as a device. A checkout that refuses to write into `.git`, comparing names exactly,
 lets the CVE's `.Git` through:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: paths-dot-git */}
 ```java title="FormatsTest.java"
@@ -104,6 +132,14 @@ aCheckoutNeverWritesIntoDotGit failed after 18 tries (seed 0x5eed)
                  pin it: .example(".Git")
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'FormatsTest.aCheckoutNeverWritesIntoDotGit'
 ```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
 
 Windows and macOS's file systems ignore case by default, so `.Git` is `.git` there. Lowering the
 case isn't the whole fix either: macOS also ignores some invisible code points, so `.g\u200cit` is
@@ -143,6 +179,9 @@ property says what your code must do with it.
 
 A hex colour is a regular expression, with the plain values a shrink won't reach given as edges:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: hex-colour */}
 ```java title="FormatsTest.java"
 static final String HEX = "[0-9a-fA-F]";
@@ -159,8 +198,19 @@ void aColourParsesToItsRgb() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
+
 A locale's bug is in the code that runs under it, not in the tag. Run the code under the locales
 that break it, Turkish and Azerbaijani with their dotless i, and Lithuanian:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: locales */}
 ```java title="FormatsTest.java"
@@ -190,6 +240,14 @@ aTitleLowersTheSameEverywhere failed after 3 tries (seed 0x5eed)
                  pin it: .seed(0x5eed)  // no source form for this input
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'FormatsTest.aTitleLowersTheSameEverywhere'
 ```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
 
 `"TITLE".toLowerCase(Locale.ROOT)` is the fix, for text that isn't for a person to read.
 
