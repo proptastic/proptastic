@@ -26,8 +26,8 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 seed=0x5eed
 projects="quickstart junit5 junit4 testng kotest spock kotlin main"
 
-# Until proptastic is on Maven Central, its jar goes into a local repository, so both build
-# tools resolve it as a reader's would. The repository is the build's own, build/frameworks-maven,
+# The jar built from this clone goes into a local repository, ahead of Maven Central's, so the
+# pages show what the code beside them prints, and both build tools resolve it as a reader's would. The repository is the build's own, build/frameworks-maven,
 # not your ~/.m2: Maven's wrapper keeps its download there too (MAVEN_USER_HOME), Maven reads
 # the repository from -Dmaven.repo.local, and Gradle's mavenLocal() from the same property, so a
 # check leaves ~/.m2 as it was, and a jar it installed can't shadow one you installed yourself.

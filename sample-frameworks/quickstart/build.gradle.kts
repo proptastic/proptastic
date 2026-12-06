@@ -1,13 +1,19 @@
-// snippet: quickstart-gradle
+// snippet: quickstart-gradle-head
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 
 plugins {
     java
 }
+// end snippet
 
+// `just frameworks` installs the jar built from this clone here, ahead of Maven Central's, so the
+// Quickstart shows what the code beside it prints. Your own build needs only Central, below.
 repositories {
-    // Until proptastic is on Maven Central: `just install` puts it here.
     mavenLocal()
+}
+
+// snippet: quickstart-gradle
+repositories {
     mavenCentral()
 }
 
