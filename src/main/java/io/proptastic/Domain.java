@@ -141,6 +141,22 @@ public abstract non-sealed class Domain<T> implements Argument<Object, T> {
   }
 
   /**
+   * This domain, its draw named {@code label} where a failure shows it: the counterexample line,
+   * {@code low = 1}; {@code fails for any}; the sizes table; and the block comment before its value
+   * in the pin line. A label is for output only: the pin passes values by place, so it needn't be a
+   * Java name, and it wins over the name javac kept for the check's parameter, or names a draw
+   * where javac kept none. Say it last, as a domain made from this one, by {@link #map} or {@link
+   * #filter}, has no name. It draws as this domain does, so no seed or corpus entry changes.
+   * Refused if it's empty, holds the two characters that end a block comment or a line break, or
+   * holds a backslash and a {@code u}, a Unicode escape javac reads even in a comment (decision
+   * 141).
+   */
+  public final Domain<T> named(String label) {
+    Objects.requireNonNull(label);
+    return Named.of(this, label);
+  }
+
+  /**
    * Only the values that pass {@code keep}. A try that can't find one within 100 draws is
    * discarded, as an assumption would discard it.
    */

@@ -461,6 +461,16 @@
             },
             {
               "kind": "method",
+              "name": "named",
+              "anchor": "named",
+              "signature": "Domain<T> named(String label)",
+              "doc": "This domain, its draw named `label` where a failure shows it: the counterexample line,\n `low = 1`; `fails for any`; the sizes table; and the block comment before its value\n in the pin line. A label is for output only: the pin passes values by place, so it needn't be a\n Java name, and it wins over the name javac kept for the check's parameter, or names a draw\n where javac kept none. Say it last, as a domain made from this one, by [`map`](#map) or [`filter`](#filter), has no name. It draws as this domain does, so no seed or corpus entry changes.\n Refused if it's empty, holds the two characters that end a block comment or a line break, or\n holds a backslash and a `u`, a Unicode escape javac reads even in a comment (decision\n 141).",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
               "name": "filter",
               "anchor": "filter",
               "signature": "Domain<T> filter(Predicate<? super T> keep)",

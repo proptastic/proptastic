@@ -77,6 +77,10 @@ class StoreAndShowTest {
         Optional.of(".example(/* low */ 1, /* high */ 0L)"),
         here.example(two, List.of("low", "high"), 100));
     assertEquals(Optional.of(".example(1, 0L)"), here.example(two, List.of(), 100));
+    // a draw with no name has no comment; the others keep theirs (decision 141)
+    assertEquals(
+        Optional.of(".example(1, /* high */ 0L)"),
+        here.example(two, java.util.Arrays.asList(null, "high"), 100));
     Object[] one = {List.of(0, 0)};
     assertEquals(Optional.of(".example(List.of(0, 0))"), here.example(one, List.of("xs"), 100));
     // broken over lines, each value keeps its name on its own line
