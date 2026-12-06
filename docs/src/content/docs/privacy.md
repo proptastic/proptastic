@@ -57,8 +57,10 @@ localStorage.setItem('umami.disabled', 1);
 It holds for this site, in this browser, until you clear the site's data or enter
 `localStorage.removeItem('umami.disabled')`. The page still loads Umami's scripts, but they send
 nothing about your visit: no page views, no replay, no clicks. A content blocker that blocks
-Umami works too. This site doesn't read your browser's Do Not Track setting, so turning that on
-doesn't stop it.
+Umami works too.
+
+So does Do Not Track: if your browser sends it, Umami counts nothing on this site, and with no
+visit counted, nothing is recorded for a replay or a heatmap either.
 
 ## Who sees it
 

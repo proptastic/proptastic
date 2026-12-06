@@ -32,12 +32,14 @@ export default defineConfig({
             src: 'https://umami.wazolabs.co/script.js',
             'data-website-id': '68c3df65-12ee-41c3-bd1a-66cda920f36b',
             'data-domains': 'docs.proptastic.io',
+            // Nothing is sent from a browser that asks not to be tracked.
+            'data-do-not-track': 'true',
           },
         },
         // Umami's recorder, for its replays and heatmaps, which the standard script doesn't
         // collect: a sample of sessions, the share set in Umami. It masks every form input at
         // either mask level. It reads no data-domains, but sends only once the script above has
-        // a session, which it has only on docs.proptastic.io.
+        // a session, which it has only on docs.proptastic.io, and never under Do Not Track.
         {
           tag: 'script',
           attrs: {
