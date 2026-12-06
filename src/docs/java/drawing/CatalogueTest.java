@@ -113,7 +113,8 @@ class CatalogueTest {
         charactersByType(),
         decimalsToCents(),
         uuidsAny(),
-        datesInExcelSerials());
+        datesInExcelSerials(),
+        pathsAny());
   }
 
   private static Entry integersAnyInt() {
@@ -659,6 +660,50 @@ class CatalogueTest {
             share("the fictitious 60, 29 February 1900", (Double serial) -> serial == 60),
             share("another before 61, 1 March 1900", (Double serial) -> serial < 61),
             share("61 or later", (Double serial) -> true)));
+  }
+
+  private static Entry pathsAny() {
+    return new Entry(
+        "paths()",
+        "path text safe on every system: one to five names joined by `/`, a hostile one about one name in four, an edge one try in 8",
+        "`\"a\"`",
+        paths(),
+        List.<Measure<?>>of(
+            share("`..` among its names", (String path) -> names(path).contains("..")),
+            share(
+                "a `.git` in disguise: `.Git`, `git~1`, `.git.` or an ignorable code point",
+                (String path) -> names(path).stream().anyMatch(CatalogueTest::disguisedGit)),
+            share(
+                "a device name, `CON` or `aux.txt`",
+                (String path) -> names(path).stream().anyMatch(CatalogueTest::device)),
+            share(
+                "another hostile name: trailing dots, an accent, a `\\`, past 255 characters",
+                (String path) -> names(path).stream().anyMatch(CatalogueTest::otherHostile)),
+            share("ordinary names only", (String path) -> true),
+            average("names", (String path) -> names(path).size())));
+  }
+
+  private static List<String> names(String path) {
+    return List.of(path.split("/", -1));
+  }
+
+  private static boolean disguisedGit(String name) {
+    var visible = name.replaceAll("[\\p{Cf}. ]+$", "").replaceAll("\\p{Cf}", "");
+    return !name.equals(".git")
+        && (visible.equalsIgnoreCase(".git") || name.equalsIgnoreCase("git~1"));
+  }
+
+  private static boolean device(String name) {
+    var base = name.contains(".") ? name.substring(0, name.indexOf('.')) : name;
+    return base.toUpperCase(java.util.Locale.ROOT).matches("CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]");
+  }
+
+  private static boolean otherHostile(String name) {
+    return name.endsWith(".")
+        || name.endsWith(" ")
+        || !name.chars().allMatch(each -> each < 128)
+        || name.contains("\\")
+        || name.length() > 255;
   }
 
   private static boolean firstOrLastWeekday(LocalDate day) {

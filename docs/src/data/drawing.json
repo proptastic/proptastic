@@ -612,5 +612,30 @@
       "label" : "61 or later",
       "value" : "97.0%"
     } ]
+  }, {
+    "code" : "paths()",
+    "draws" : "path text safe on every system: one to five names joined by `/`, a hostile one about one name in four, an edge one try in 8",
+    "shrinks" : "`\"a\"`",
+    "provisional" : [ "paths" ],
+    "measured" : [ {
+      "label" : "`..` among its names",
+      "value" : "6.7%"
+    }, {
+      "label" : "a `.git` in disguise: `.Git`, `git~1`, `.git.` or an ignorable code point",
+      "value" : "17.8%"
+    }, {
+      "label" : "a device name, `CON` or `aux.txt`",
+      "value" : "7.1%"
+    }, {
+      "label" : "another hostile name: trailing dots, an accent, a `\\`, past 255 characters",
+      "value" : "12.5%"
+    }, {
+      "label" : "ordinary names only",
+      "value" : "55.9%"
+    } ],
+    "averages" : [ {
+      "label" : "names",
+      "value" : "1.7"
+    } ]
   } ]
 }

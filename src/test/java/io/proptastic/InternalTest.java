@@ -28,7 +28,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 class InternalTest {
   /** The packages a test is written against, which the API reference shows. */
-  private static final List<String> API = List.of("", "bounds", "serials");
+  private static final List<String> API = List.of("", "bounds", "serials", "paths");
 
   /** The types of core a test holds: what the API's own methods return, and the failure. */
   private static final Set<Class<?>> CORE_IN_THE_API =
