@@ -7,6 +7,7 @@ import starlightLinksValidator from 'starlight-links-validator';
 import starlightLlmsTxt from 'starlight-llms-txt';
 import cheatsheetPdf from './src/lib/cheatsheet-pdf.mjs';
 import colouredOutput from './src/lib/coloured-output.mjs';
+import { EDITIONS, STORED } from './src/editions.mjs';
 export default defineConfig({
   // Where the site is served, for its sitemap and canonical links: docs/README.md says how
   // docs.proptastic.io is set up. DOCS_SITE serves it elsewhere, as a preview does.
@@ -22,6 +23,20 @@ export default defineConfig({
       description:
         'Property-based testing for Java: say what must hold for every input, and proptastic finds the input where it doesn\'t.',
       head: [
+        // A link from proptastic.io carries the edition its switch chose, ?edition=rust, as the
+        // two sites' storage is apart: kept as the synced tabs keep it, before they're drawn.
+        {
+          tag: 'script',
+          content: `(() => {
+  const labels = ${JSON.stringify(Object.fromEntries(EDITIONS.map(({ id, label }) => [id, label])))};
+  const asked = new URLSearchParams(location.search).get('edition');
+  if (Object.hasOwn(labels, asked ?? '')) {
+    try {
+      localStorage.setItem(${JSON.stringify(STORED)}, labels[asked]);
+    } catch {}
+  }
+})();`,
+        },
         // Umami, the same cookie-free analytics as docs.mutastic.io, as its own website: counted
         // only on docs.proptastic.io itself, never on a preview or a local build. The Privacy page,
         // src/content/docs/privacy.md, says what these two record: change it with them.

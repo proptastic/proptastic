@@ -23,7 +23,7 @@ import { EDITIONS, HOME } from '../src/editions.mjs';
 const BLOCK = /^\{\/\* (?<kind>snippet|output|passes|throws|capture): (?<names>[^*]+?) \*\/\}$/;
 
 /** The languages every edition shares: a block in one is no edition's own. */
-const SHARED = new Set(['tla', 'tlc', 'lean', 'cfg', 'pluscal']);
+const SHARED = new Set(['tla', 'tlc', 'tlc-cfg', 'lean', 'cfg', 'pluscal']);
 
 const COMING = /<Coming\s[^>]*?edition="(?<edition>[^"]+)"[^>]*?slice="(?<slice>[^"]+)"[^>]*?>/g;
 
@@ -87,7 +87,8 @@ export function checkPage(text, editions = EDITIONS, home = HOME) {
     if (/^<\/EditionOnly>/.test(line)) only--;
     const marker = line.match(BLOCK);
     if (!marker || !isHomes(marker, lines, index)) continue;
-    if (only > 0 || (group !== undefined && slot === home)) continue;
+    // A block in a tab is that tab's edition's own, whatever its kind.
+    if (only > 0 || (group !== undefined && slot !== undefined)) continue;
     const missing = others.filter((id) => !wholePage.has(id));
     if (missing.length > 0) {
       problems.push(`line ${index + 1}: ${marker.groups.kind} ${marker.groups.names} has no ${missing.join(' or ')} side: put it in <EditionTabs>`);

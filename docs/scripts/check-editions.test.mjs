@@ -53,3 +53,14 @@ test('a TLA+ spec and TLC output are every edition\'s', () => {
   const page = '{/* snippet: spec */}\n```tla\n---- MODULE M ----\n```\n\n{/* capture: models/tla/x.txt */}\n```text\nok\n```\n';
   assert.deepEqual(checkPage(page, TWO).problems, []);
 });
+
+test('a TLC config is every edition\'s', () => {
+  const page = '{/* snippet: config */}\n```tlc-cfg title="m.cfg"\nSPECIFICATION Spec\n```\n';
+  assert.deepEqual(checkPage(page, TWO).problems, []);
+});
+
+test('a checked block on the rust side is the rust side\'s own', () => {
+  const capture = '{/* capture: ci/rust.yml */}\n```yaml\nrun: cargo test\n```\n';
+  const page = `<EditionTabs>\n<div slot="java">\n\n${java}\n</div>\n<div slot="rust">\n\n${capture}\n</div>\n</EditionTabs>\n`;
+  assert.deepEqual(checkPage(page, TWO).problems, []);
+});

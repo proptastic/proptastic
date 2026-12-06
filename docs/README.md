@@ -52,6 +52,11 @@ Both come from `src/data/rust/rust.json`, the crate's export at the commit `src/
 names: `scripts/pin-rust.sh [commit]` moves it, and refuses a pin that drops a name a page uses. No
 page writes a ```` ```rust ```` block by hand.
 
+proptastic.io's samples have the same switch, keeping the choice under the same key, Starlight's
+`starlight-synced-tabs__edition`, with the label as the value. The two sites' storage is apart, so
+a link from the site carries the choice, `?edition=rust`, and a script in the head
+(`astro.config.mjs`) keeps it before the tabs are drawn.
+
 `scripts/check-editions.mjs` runs before every build: each Java block must be in a tab group whose
 every edition has a side, written or `<Coming>`, in an `<EditionOnly>`, or on a page marked as a
 whole with `<Coming … page />`. It fails the build on one that isn't, and lists every `<Coming>`
