@@ -74,41 +74,40 @@ final class Pin {
    * chain already goes on to the next line, or that has no chain, is left as it is.
    */
   private static void broken(List<String> lines, int at) {
-    if (at < 1 || at > lines.size()) {
-      return;
-    }
-    var first = lines.get(at - 1);
-    int call = first.indexOf("forAll(");
-    if (call < 0) {
-      return;
-    }
-    int close = closing(first.substring(call + "forAll".length()));
-    if (close < 0) {
-      return;
-    }
-    int split = call + "forAll".length() + close + 1;
-    for (int from = split; from < first.length() && first.charAt(from) == '.'; ) {
-      int open = first.indexOf('(', from);
-      if (open < 0) {
-        break;
-      }
-      int end = closing(first.substring(open));
-      if (end < 0) {
-        break;
-      }
-      var name = first.substring(from, open);
-      from = open + end + 1;
-      if (name.equals(".example") || name.equals(".examples")) {
-        split = from;
-      }
-    }
-    var rest = first.substring(split);
-    if (!rest.startsWith(".")) {
+    var first = at < 1 || at > lines.size() ? "" : lines.get(at - 1);
+    int split = splitAt(first);
+    if (split < 0 || !first.startsWith(".", split)) {
       return;
     }
     var indent = first.substring(0, first.length() - first.stripLeading().length());
     lines.set(at - 1, first.substring(0, split));
-    lines.add(at, indent + "    " + rest);
+    lines.add(at, indent + "    " + first.substring(split));
+  }
+
+  /** Where a chain kept on {@code line} breaks for a pin; -1 with no closed {@code forAll(}. */
+  private static int splitAt(String line) {
+    int call = line.indexOf("forAll(");
+    int close = call < 0 ? -1 : closing(line.substring(call + "forAll".length()));
+    return close < 0 ? -1 : afterExamples(line, call + "forAll".length() + close + 1);
+  }
+
+  /** Past the last {@code .example(…)} or {@code .examples(…)} in the calls from {@code from}. */
+  private static int afterExamples(String line, int from) {
+    int split = from;
+    int at = from;
+    while (at < line.length() && line.charAt(at) == '.') {
+      int open = line.indexOf('(', at);
+      int end = open < 0 ? -1 : closing(line.substring(open));
+      if (end < 0) {
+        break;
+      }
+      var name = line.substring(at, open);
+      at = open + end + 1;
+      if (name.equals(".example") || name.equals(".examples")) {
+        split = at;
+      }
+    }
+    return split;
   }
 
   /**
@@ -217,23 +216,39 @@ final class Pin {
       while (before > 0 && Character.isWhitespace(source.charAt(before - 1))) {
         before--;
       }
-      for (int start = source.lastIndexOf(".example(", before);
-          start >= 0;
-          start = start == 0 ? -1 : source.lastIndexOf(".example(", start - 1)) {
-        int open = start + ".example".length();
-        int close = closing(source.substring(open, before));
-        if (close >= 0 && open + close + 1 == before) {
-          int end = at + ending.length();
-          int lineEnd = source.indexOf('\n', end);
-          var after = source.substring(end, lineEnd < 0 ? source.length() : lineEnd).strip();
-          // a comment a person put after the pin changes it: taking the pin out would lose it
-          return after.startsWith("//") || after.startsWith("/*")
-              ? Optional.empty()
-              : Optional.of(new int[] {start, end});
-        }
+      int start = example(source, before);
+      if (start >= 0) {
+        int end = at + ending.length();
+        return commented(source, end) ? Optional.empty() : Optional.of(new int[] {start, end});
       }
     }
     return Optional.empty();
+  }
+
+  /**
+   * Where the {@code .example(…)} whose call ends just before {@code before} starts; -1 if none.
+   */
+  private static int example(String source, int before) {
+    for (int start = source.lastIndexOf(".example(", before);
+        start >= 0;
+        start = start == 0 ? -1 : source.lastIndexOf(".example(", start - 1)) {
+      int open = start + ".example".length();
+      int close = closing(source.substring(open, before));
+      if (close >= 0 && open + close + 1 == before) {
+        return start;
+      }
+    }
+    return -1;
+  }
+
+  /**
+   * Whether a comment follows {@code end} on its line: one a person put after the pin changes it,
+   * as taking the pin out would lose it.
+   */
+  private static boolean commented(String source, int end) {
+    int lineEnd = source.indexOf('\n', end);
+    var after = source.substring(end, lineEnd < 0 ? source.length() : lineEnd).strip();
+    return after.startsWith("//") || after.startsWith("/*");
   }
 
   private static int lineOf(String source, int offset) {
