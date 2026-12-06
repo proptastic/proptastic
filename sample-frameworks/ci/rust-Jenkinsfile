@@ -1,0 +1,20 @@
+pipeline {
+    agent any
+    environment {
+        PROPTASTIC_PROFILE = 'pr'
+    }
+    stages {
+        stage('Test') {
+            steps {
+                sh 'cargo test'
+            }
+        }
+    }
+    post {
+        // What a failure left: its counterexample, its event, the manifest.
+        failure {
+            archiveArtifacts artifacts: 'target/proptastic/**',
+                allowEmptyArchive: true
+        }
+    }
+}

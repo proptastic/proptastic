@@ -87,7 +87,8 @@ export function checkPage(text, editions = EDITIONS, home = HOME) {
     if (/^<\/EditionOnly>/.test(line)) only--;
     const marker = line.match(BLOCK);
     if (!marker || !isHomes(marker, lines, index)) continue;
-    if (only > 0 || (group !== undefined && slot === home)) continue;
+    // A block in a tab is that tab's edition's own, whatever its kind.
+    if (only > 0 || (group !== undefined && slot !== undefined)) continue;
     const missing = others.filter((id) => !wholePage.has(id));
     if (missing.length > 0) {
       problems.push(`line ${index + 1}: ${marker.groups.kind} ${marker.groups.names} has no ${missing.join(' or ')} side: put it in <EditionTabs>`);
