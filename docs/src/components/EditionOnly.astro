@@ -1,7 +1,10 @@
 ---
-// A part of a page that only one edition has, such as Kotlin, which runs on the Java edition: it
+// A part of a page that only one edition has, such as JUnit 4 for Java or nextest for Rust: it
 // needs no tab for the others, and scripts/check-editions.mjs takes its parts as that edition's
-// alone. `why` says why there's no other side; the reader sees the part as it is.
+// alone. `why` says why there's no other side. It's shown while its edition is the one chosen in
+// the edition tabs (the home edition's until another is), and hidden otherwise.
+import { EDITIONS, HOME, STORED } from '../editions.mjs';
+
 interface Props {
   /** The edition's id, from src/editions.mjs. */
   edition: string;
@@ -9,6 +12,37 @@ interface Props {
   why: string;
 }
 const { edition } = Astro.props;
+if (!EDITIONS.some(({ id }) => id === edition)) {
+  throw new Error(`<EditionOnly> names '${edition}', which isn't in src/editions.mjs`);
+}
+const labels = Object.fromEntries(EDITIONS.map(({ id, label }) => [label, id]));
+// Each edition's parts hide while another is chosen; the home edition's show without JavaScript.
+const css = EDITIONS.map(({ id }) =>
+  `:root${id === HOME ? '[data-edition]' : ''}:not([data-edition='${id}']) .edition-only[data-edition-only='${id}'] { display: none; }`,
+).join('\n');
 ---
 
-<div data-edition-only={edition}><slot /></div>
+<div class="edition-only" data-edition-only={edition}><slot /></div>
+
+<script is:inline define:vars={{ labels, home: HOME, stored: STORED }}>
+  // The chosen edition, as Starlight stores the synced tabs' label, on the root: parts of other
+  // editions hide by CSS. A tab chosen on this page changes it at once.
+  const choose = () => {
+    let label = null;
+    try {
+      label = localStorage.getItem(stored);
+    } catch {}
+    document.documentElement.dataset.edition = labels[label] ?? home;
+  };
+  choose();
+  if (!window.editionOnlyListening) {
+    window.editionOnlyListening = true;
+    const later = (event) => {
+      if (event.target?.closest?.('starlight-tabs[data-sync-key="edition"] [role="tab"]')) setTimeout(choose);
+    };
+    document.addEventListener('click', later);
+    document.addEventListener('keyup', later);
+  }
+</script>
+
+<style is:inline set:html={css}></style>
