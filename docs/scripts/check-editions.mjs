@@ -23,7 +23,7 @@ import { EDITIONS, HOME } from '../src/editions.mjs';
 const BLOCK = /^\{\/\* (?<kind>snippet|output|passes|throws|capture): (?<names>[^*]+?) \*\/\}$/;
 
 /** The languages every edition shares: a block in one is no edition's own. */
-const SHARED = new Set(['tla', 'tlc', 'lean', 'cfg', 'pluscal']);
+const SHARED = new Set(['tla', 'tlc', 'tlc-cfg', 'lean', 'cfg', 'pluscal']);
 
 const COMING = /<Coming\s[^>]*?edition="(?<edition>[^"]+)"[^>]*?slice="(?<slice>[^"]+)"[^>]*?>/g;
 
