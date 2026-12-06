@@ -366,6 +366,12 @@ Some rules every edition keeps in its own form: how a test is named, the rerun l
 - Rust draws owned values only (R7): `String`, `Vec<u8>`, never `&str`; the check borrows.
 - Rust `Integer`, `Float`, `Size` and `proptastic::domains` (R8): the sealed traits `integers::<T>()` and `doubles::<T>()` take, what `of_size` takes (a number, a `Bound`, two as a tuple, a range), and the module of the types the domain functions return.
 - Rust `IntoDomain`, `SourceForm`, `IntoExcluding`: helper traits for range/tuple domains, pin lines, and the shapes `.excluding(…)` takes: values, and for dates days of the week, a set or a function.
+- Rust tuples and slices where a word takes several of a kind (R9): `step("deposit", ("alice".to_string(), 1_i64))`, `.example([step(…), …])`, `thread([…])`, `command(["python3", "model.py"])`, `one_of((d1, d2))`, `lean(("models/lean", "banking"))`, `spec(("Reserve", "models/tla/Reserve.dot"))`: R1's reason.
+- Rust `#[step_builder]` and `#[handle("account")]` (R10): attribute macros where Java has the types `StepBuilder` and `Handle`, as a derive can't go on a trait.
+- Rust `.show()` on steps (R11): generic code can't ask whether a state is `Debug`, so the steps opt in to printing it.
+- Rust `proptastic::json::set` and `proptastic::Set(…)` (R12): serde writes a set as it writes a list, so a model's set is marked (decision 115).
+- Rust's answers to J5 to J7 (R13 to R15, pending): `proptastic::sync` and the `Points` it calls, the coverage callbacks in `proptastic-probes`, and how fuzz arms a property, named as the slices that build them land.
+- A Rust property's id names its test binary as nextest does, then a space and the test's path: `bank::transfers a_transfer_keeps_the_total` (E2, decision 116).
 - Rust `domain_of` for the combined form: Rust has no overloads, so `domain(|d| …)` keeps the name and the combined form takes a second one (Brian, 24 Nov).
 - Swift `into:` before a constructor in `domain(d1, d2, into: Trade.init)`: Swift requires a label on a parameter that follows a parameter pack. The trailing-closure form needs none.
 - Swift `try assume(…)`: Swift can only leave a closure by throwing. Write `try #expect(…)` when the checked expression throws (a Swift rule).
