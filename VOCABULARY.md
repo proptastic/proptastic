@@ -329,6 +329,8 @@ Every setting is an environment variable, `PROPTASTIC_` and its name in capitals
 - **Counts:** "1 try" / "N tries", grouped with English commas from 1,000 and shares written with a point, whatever the machine's locale (decision 72).
 - **Seed:** `.seed(n)` in code beats the environment (`PROPTASTIC_SEED`). Seeds print and parse as `0x` hex.
 - **Random stream:** keyed on the test's signature or name only, never its class, so mutastic's renamed test copies draw the same inputs.
+- **How far each edition is** (decision 112): an edition with bindings keeps an `adoption` beside them, an entry for each difference it binds or that names it and for each conformance scenario, `implemented` with the merged pull requests or the release behind it, or `pending` with its cards and target release. An entry turns `implemented` in the pull request that makes it true. No edition releases X.Y.Z with an entry pending for X.Y.Z or earlier: `node scripts/contract.mjs release <edition> X.Y.Z` says what stops it, and `just contract` checks every edition's entries.
+- **Conformance scenarios** (decision 113): properties written in words, each with the report every edition prints for it once masked (the test's name, tries and seed, a draw's name, the pin line's literals, and the `rerun`, `failed at` and `saved` facts). Each edition writes each scenario as a test in its own language, Java's in `ConformanceTest`, and compares what's left line for line.
 
 ## The CLI (decided by Brian, 2 Dec 2026)
 
