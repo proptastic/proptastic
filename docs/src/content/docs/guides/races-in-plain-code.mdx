@@ -3,6 +3,9 @@ title: Races in plain code
 description: Code written the plain way, with no proptastic in it, raced on two threads. An optional agent gives .threads(n) switch points inside the code itself, so a lost update, a class guarded only by synchronized, a forgotten lock, a deadlock through monitors and a wait without its loop are found, named and pinned.
 ---
 
+import Coming from '../../../components/Coming.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 import { Aside, Code } from '@astrojs/starlight/components';
 import { release } from '../../../components/versions';
 
@@ -39,6 +42,9 @@ schedule each point does nothing.
 
 A counter, with no lock at all:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: plain-counter */}
 ```java title="Counter.java"
 public final class Counter {
@@ -49,7 +55,18 @@ public final class Counter {
   }
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD5" />
+
+</div>
+</EditionTabs>
+
 Two threads, each incrementing it:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: plain-counter-property */}
 ```java title="RacesTest.java"
@@ -77,6 +94,14 @@ aLostUpdateIsFound failed after 2 tries (seed 0x1)
     // typed pins come from @StepBuilder
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD5" />
+
+</div>
+</EditionTabs>
+
 The first thread read 0 and was paused before it wrote 1; the second read 0 and wrote 1; then the
 first wrote its 1. One step at a time, two increments make 2. The line under the paused thread says
 where it was stopped, field by field.
@@ -84,6 +109,9 @@ where it was stopped, field by field.
 ## A deadlock through monitors
 
 Each move locks its two books in the order it's given:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: plain-transfers */}
 ```java title="Transfers.java"
@@ -121,6 +149,14 @@ aDeadlockThroughSynchronizedNamesTheFieldsMonitors failed after 1 try (seed 0x1)
     .example(thread(step("move", false)), thread(step("move", true)))
     // typed pins come from @StepBuilder
 ```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD5" />
+
+</div>
+</EditionTabs>
 
 A monitor is named by the field that holds it, so the deadlock reads as the code does.
 

@@ -3,6 +3,9 @@ title: Conservation
 description: When something should be neither made nor lost, total it before and after and check the totals agree.
 ---
 
+import Coming from '../../../components/Coming.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 Money moved between accounts, items moved between warehouses, a bill split between friends: the
 amount shouldn't change, only where it is. A rounding or an off-by-one loses a cent or makes one,
 and nobody notices until the books don't balance. Conservation totals it before and after, and
@@ -12,6 +15,9 @@ checks nothing was made or lost.
 
 Friends split a restaurant bill. Each pays a share, in cents:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: split */}
 ```java title="Bill.java"
 /** Each person's share of the bill, in cents. */
@@ -20,7 +26,18 @@ static List<Long> split(long totalInCents, int people) {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD3" />
+
+</div>
+</EditionTabs>
+
 However big the bill and however many people, the shares should add up to the bill:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: conservation */}
 ```java title="ConservationTest.java"
@@ -37,7 +54,18 @@ void splittingABillKeepsEveryCent() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD3" />
+
+</div>
+</EditionTabs>
+
 ## When it fails
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: patterns.ConservationTest#splittingABillKeepsEveryCent */}
 ```text
@@ -48,6 +76,14 @@ splittingABillKeepsEveryCent failed after 1 try (seed 0x3a9b3a170143cbac)
                  pin it: .example(/* totalInCents */ 1L, /* people */ 2)
                   rerun: PROPTASTIC_SEED=0x3a9b3a170143cbac ./gradlew test --tests 'ConservationTest.splittingABillKeepsEveryCent'
 ```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD3" />
+
+</div>
+</EditionTabs>
 
 One cent between two people is no cent each, so the cent is lost. Any bill that doesn't divide
 evenly loses what's left over, less than a cent per person. A test that splits 1,000 cents between

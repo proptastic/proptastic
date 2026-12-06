@@ -3,6 +3,9 @@ title: Metamorphic
 description: When you can't say what the right answer is, change the input in a way you understand and check the answer changes as it should.
 ---
 
+import Coming from '../../../components/Coming.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 Often you can't say what the right answer is. What should a parcel of 3,217 grams cost? Only the
 price list knows, and the code is the price list. But you can still say how two answers relate: a
 heavier parcel never costs less. A metamorphic property changes the input in a way you understand,
@@ -12,6 +15,9 @@ and checks that the answer changes as it should.
 
 A courier prices parcels by weight: a flat rate up to 1 kg, another up to 5 kg, then a rate per
 kilogram.
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: shipping */}
 ```java title="Shipping.java"
@@ -26,7 +32,18 @@ static int costInCents(int weightInGrams) {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD3" />
+
+</div>
+</EditionTabs>
+
 You don't need the price of any one parcel. Add weight to a parcel, and it shouldn't get cheaper:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: metamorphic */}
 ```java title="MetamorphicTest.java"
@@ -45,7 +62,18 @@ void aHeavierParcelNeverCostsLess() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD3" />
+
+</div>
+</EditionTabs>
+
 ## When it fails
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: patterns.MetamorphicTest#aHeavierParcelNeverCostsLess */}
 ```text
@@ -59,6 +87,14 @@ aHeavierParcelNeverCostsLess failed after 51 tries (seed 0x562255fd672f7917)
   rerun:
     PROPTASTIC_SEED=0x562255fd672f7917 ./gradlew test --tests 'MetamorphicTest.aHeavierParcelNeverCostsLess'
 ```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD3" />
+
+</div>
+</EditionTabs>
 
 A parcel of 1,001 grams costs 900 cents. Add 4,000 grams and it weighs 5,001, which costs
 400 + 50 × 5 = 650. The rate per kilogram starts too low, so the parcels just over 5 kg are cheaper

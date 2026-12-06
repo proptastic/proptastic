@@ -3,6 +3,9 @@ title: Coding agents
 description: What a coding agent reads when a property fails, how it runs properties with the proptastic command, and what stays a person's to decide.
 ---
 
+import Coming from '../../../components/Coming.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 import CliOutput from '../../../components/CliOutput.astro';
 
 A coding agent that writes code and runs its tests will meet a failing property. It needs to know
@@ -14,6 +17,9 @@ its to make. proptastic says all of that in a form made for an agent to read.
 With `PROPTASTIC_AGENT=1` in the agent's environment, a failure leads with the verdict, so a read
 that's cut short still has it, then the rules, then everything from the run inside a fence marked
 as data:
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: agents.AgentTest#sortKeepsSize */}
 ```text
@@ -28,6 +34,14 @@ sortKeepsSize failed after 1 try (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'AgentTest.sortKeepsSize'
 <<end proptastic-data 0badc0de>>
 ```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD8" />
+
+</div>
+</EditionTabs>
 
 The fence's token is random each run, so text from the code or the inputs can't close it early;
 here it's shown as `0badc0de`. Inside it is the failure as a person reads it

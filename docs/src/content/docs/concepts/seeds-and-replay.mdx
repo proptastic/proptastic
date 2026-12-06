@@ -3,6 +3,9 @@ title: Seeds and replay
 description: How a seed decides every value a run draws, the order a run checks its inputs in, how a failure is kept and replayed, and the rerun line in each form.
 ---
 
+import Coming from '../../../components/Coming.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 import { Aside } from '@astrojs/starlight/components';
 import CliOutput from '../../../components/CliOutput.astro';
 
@@ -23,12 +26,23 @@ written as a plain number is refused, since `12345` and `0x12345` are different 
 can't tell which you meant. The message names where the seed came from, `PROPTASTIC_SEED` or, as
 here, the system property, and gives both readings:
 
+<EditionTabs>
+<div slot="java">
+
 {/* throws: concepts.SeedsTest#aDecimalSeed */}
 ```text
 proptastic: the system property proptastic.seed is 12345, which isn't a seed. Seeds are 0x and hex digits, as failures print them.
   PROPTASTIC_SEED=0x12345 ./gradlew test --tests 'SeedsTest.aDecimalSeed'
   (or 0x3039, if 12345 was decimal)
 ```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD3" />
+
+</div>
+</EditionTabs>
 
 ## The order a run checks inputs in
 
@@ -69,6 +83,9 @@ or `./mvnw test -Dtest=…` under Maven. When the [proptastic command](/referenc
 it sets `PROPTASTIC_COMMANDS=proptastic`, and the line is the command's own, which works the same
 on any build:
 
+<EditionTabs>
+<div slot="java">
+
 {/* output: concepts.SeedsTest#rerunWithTheCli */}
 ```text
 Expecting actual:
@@ -81,6 +98,14 @@ aBasketCostsUnderAThousand failed after 4 tries (seed 0x5eed)
                  pin it: .seed(0x5eed)  // no source form for this input
                   rerun: proptastic run --only='concepts.PinsTest#aBasketCostsUnderAThousand()' --seed=0x5eed
 ```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD3" />
+
+</div>
+</EditionTabs>
 
 The command's own `Next:` line, after a failure, is that rerun, and running it runs the property
 alone, its saved counterexample first:

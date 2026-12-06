@@ -1,0 +1,26 @@
+---
+// A part of a page that each edition writes its own way: a tab for each edition in
+// src/editions.mjs, Starlight's, synced by the key `edition`. Starlight remembers the tab chosen
+// in this browser (under `starlight-synced-tabs__edition`, which proptastic.io's switch shares),
+// so a reader who picks Rust once sees Rust on every page with these tabs.
+//
+//   <EditionTabs>
+//     <div slot="java">…the Java, as the page always had it…</div>
+//     <div slot="rust"><RustSnippet name="sort-keeps-size" title="tests/sort.rs" /></div>
+//   </EditionTabs>
+//
+// Every edition's slot is there, scripts/check-editions.mjs checks: a side not written yet is
+// <Coming edition="rust" slice="RD3" />, never another edition's code relabelled.
+import { TabItem, Tabs } from '@astrojs/starlight/components';
+import { EDITIONS } from '../editions.mjs';
+---
+
+<Tabs syncKey="edition">
+  {
+    EDITIONS.map(({ id, label }) => (
+      <TabItem label={label}>
+        <slot name={id} />
+      </TabItem>
+    ))
+  }
+</Tabs>

@@ -3,6 +3,9 @@ title: Follow a model
 description: Write the one line your code should do, and watch proptastic find the shortest run of calls where the code and that line disagree.
 ---
 
+import Coming from '../../../components/Coming.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 Some code is hard to check with examples because it's fast, not simple: it caches, batches or
 skips work, and the answer is only wrong after the right run of calls. A *model* is the same
 behaviour written to be obviously right, often in one line. proptastic runs random sequences of
@@ -16,6 +19,9 @@ takes about five minutes, and needs nothing beyond the [Quickstart](/getting-sta
 
 `BatchedCounter` counts, but it adds increments to its total four at a time, so most increments
 only touch a small number:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: following-batched-counter */}
 ```java title="BatchedCounter.java"
@@ -43,7 +49,18 @@ final class BatchedCounter {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD4" />
+
+</div>
+</EditionTabs>
+
 Its example test counts to three, and passes:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: following-examples */}
 ```java title="BatchedCounterTest.java"
@@ -57,10 +74,21 @@ void countsUpToThree() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD4" />
+
+</div>
+</EditionTabs>
+
 ## 2. The model
 
 What should a counter do? An increment adds one, a reset clears it. Write that beside the code,
 as the state each run starts from: a `BatchedCounter`, the model's `i`, and whether they agree.
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: following-counting */}
 ```java title="BatchedCounterTest.java"
@@ -80,8 +108,19 @@ static final class Counting {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD4" />
+
+</div>
+</EditionTabs>
+
 Then the two steps a test can take, each done on the counter and on the model alike, and what
 must hold after every step: they agree, `get()` is the model's `i`.
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: following-steps */}
 ```java title="BatchedCounterTest.java"
@@ -103,10 +142,21 @@ static Steps<Counting> counting() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD4" />
+
+</div>
+</EditionTabs>
+
 The model is the line `counting.i = counting.i + 1`: much smaller than the code, and obviously
 right. A `toString` of the state's own is optional; a failure prints it after the step that broke.
 
 ## 3. Run it
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: following-check */}
 ```java title="BatchedCounterTest.java"
@@ -117,10 +167,21 @@ void theCounterFollowsItsModel() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD4" />
+
+</div>
+</EditionTabs>
+
 `forAll(counting()).check()` draws runs of steps, eight on average, takes each on a new counter
 and its model, and checks after every step. You don't choose the sequences: proptastic does.
 
 ## 4. Read it
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: following.BatchedCounterTest#theCounterFollowsItsModel */}
 ```text
@@ -143,6 +204,14 @@ theCounterFollowsItsModel failed after 4 tries (seed 0x5eed)
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'BatchedCounterTest.theCounterFollowsItsModel'
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD4" />
+
+</div>
+</EditionTabs>
+
 - **The invariant that broke** comes first, and the step after which it broke.
 - **The shrunk steps** are the shortest run that still breaks it: four increments. After the
   fourth, `get()` says 0 and the model says 4. proptastic found a longer random run first and
@@ -156,6 +225,9 @@ The example test counted to three, one short of the first batch, so it couldn't 
 
 Paste the pin before `.check()`, so the four increments run first, every time:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: following-pinned */}
 ```java title="BatchedCounterTest.java" ins={4-5}
 @Test
@@ -168,8 +240,19 @@ void theCounterFollowsItsModelPinned() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD4" />
+
+</div>
+</EditionTabs>
+
 Now read `increment()` again. The batch is cleared before it's added, so the total gains
 nothing. Swap the two lines:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: following-batched-counter-fixed */}
 ```java title="BatchedCounter.java" ins={9-10}
@@ -196,6 +279,14 @@ final class BatchedCounter {
   }
 }
 ```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD4" />
+
+</div>
+</EditionTabs>
 
 Run the tests again, and both pass: the four increments first, then a hundred random runs, each
 checked after every step. Keep the example: if a later change brings the bug back, it fails on

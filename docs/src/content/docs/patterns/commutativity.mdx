@@ -3,6 +3,9 @@ title: Commutativity
 description: When the order of two things shouldn't matter, do them both ways round and check the results agree.
 ---
 
+import Coming from '../../../components/Coming.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 Many operations shouldn't care which way round they're given their inputs: adding two totals,
 merging two sets of changes, combining the counts from two servers. When one quietly does care,
 the result depends on which input happened to arrive first, and that's a bug that shows up only
@@ -12,6 +15,9 @@ sometimes. Commutativity checks that both orders give the same answer.
 
 A greengrocer's app keeps each basket as fruit and how many of each. Combining two baskets should
 give everything in both:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: combine */}
 ```java title="Baskets.java"
@@ -26,7 +32,18 @@ static Map<String, Integer> combine(Map<String, Integer>... baskets) {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD3" />
+
+</div>
+</EditionTabs>
+
 Whichever basket comes first, the combined basket should be the same:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: commutativity */}
 ```java title="CommutativityTest.java"
@@ -46,10 +63,21 @@ static Domain<Map<String, Integer>> baskets() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD3" />
+
+</div>
+</EditionTabs>
+
 With only two kinds of fruit, two baskets often hold the same kind, which is where the order
 matters.
 
 ## When it fails
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: patterns.CommutativityTest#combiningBasketsInEitherOrderAgrees */}
 ```text
@@ -63,6 +91,14 @@ combiningBasketsInEitherOrderAgrees failed after 1 try (seed 0x73cb82e6abd602f4)
   rerun:
     PROPTASTIC_SEED=0x73cb82e6abd602f4 ./gradlew test --tests 'CommutativityTest.combiningBasketsInEitherOrderAgrees'
 ```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RD3" />
+
+</div>
+</EditionTabs>
 
 My basket has one apple and yours has two. `putAll` doesn't add the counts: the second basket's
 count replaces the first's. So combining mine with yours gives two apples, yours with mine gives
