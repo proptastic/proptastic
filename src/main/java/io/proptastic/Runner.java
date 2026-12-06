@@ -1333,7 +1333,7 @@ final class Runner {
 
     /** Every try, until one fails, which throws, or the limit or the budget is reached. */
     void run(Store store, Optional<Corpus> corpus, long seed) {
-      while (tried <= limit && !everyRan() && !outOfTime()) {
+      while (tried <= limit && !everyRan() && !replayIsOver() && !outOfTime()) {
         var labels = new LinkedHashMap<String, Boolean>();
         var scores = new LinkedHashMap<String, Double>();
         var attempt = next(labels, scores);
@@ -1417,6 +1417,14 @@ final class Runner {
     /** Whether every value of a small domain has run, the entries before them. */
     private boolean everyRan() {
       return every != null && next >= entries.size() && ofEvery >= every.size();
+    }
+
+    /**
+     * Whether a replay, tries 0, has run every corpus entry: it draws nothing new, so a discarded
+     * entry's place isn't taken by a random try (decision 53).
+     */
+    private boolean replayIsOver() {
+      return every == null && run.settings().tries() == 0 && next >= entries.size();
     }
 
     private boolean outOfTime() {

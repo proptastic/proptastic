@@ -41,7 +41,7 @@ final class Exhaustive {
   static Optional<List<TypedChoices>> every(Consumer<Choices> draw, int most) {
     var found = new ArrayList<TypedChoices>();
     long[] prefix = {};
-    while (found.size() <= most) {
+    while (found.size() < most) {
       var choices = Choices.replay(TypedChoices.untyped(prefix));
       try {
         draw.accept(choices);

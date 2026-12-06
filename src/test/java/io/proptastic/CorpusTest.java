@@ -91,6 +91,28 @@ class CorpusTest {
     assertEquals(List.of(), drawn);
   }
 
+  /**
+   * Tries 0 draws nothing new even when a corpus entry is discarded (decision 53): the entry's
+   * place isn't taken by a random try.
+   */
+  @Test
+  void triesZeroDrawsNothingInADiscardedEntrysPlace() {
+    var kept =
+        Corpus.of(
+            corpus, "io.proptastic.CorpusTest#triesZeroDrawsNothingInADiscardedEntrysPlace()");
+    kept.add(TypedChoices.parse("1/1 1000/4294967295 0/1"), "x", "d");
+    System.setProperty(Settings.TRIES, "0");
+    var checked = new ArrayList<List<Integer>>();
+    forAll(lists(integers()))
+        .seed(1)
+        .check(
+            xs -> {
+              checked.add(xs);
+              assume(xs.isEmpty());
+            });
+    assertEquals(1, checked.size(), checked.toString());
+  }
+
   private void needsA7() {
     forAll(lists(integers().atLeast(0).atMost(9))).seed(1).check(xs -> assertTrue(!xs.contains(7)));
   }
