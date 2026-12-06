@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checkPage } from './check-editions.mjs';
+import { checkPage, deferredSlices } from './check-editions.mjs';
 
 const TWO = [
   { id: 'java', label: 'Java' },
@@ -63,4 +63,22 @@ test('a checked block on the rust side is the rust side\'s own', () => {
   const capture = '{/* capture: ci/rust.yml */}\n```yaml\nrun: cargo test\n```\n';
   const page = `<EditionTabs>\n<div slot="java">\n\n${java}\n</div>\n<div slot="rust">\n\n${capture}\n</div>\n</EditionTabs>\n`;
   assert.deepEqual(checkPage(page, TWO).problems, []);
+});
+
+test('a slice the contract defers past the release is deferred', () => {
+  const contract = {
+    editions: {
+      rust: {
+        bindings: {
+          paths: 'Pending (1.2.0, LD8): a feature `paths`',
+          character: 'Pending (LD5): `char`',
+          valueTypes: 'Pending (1.1.0, PD7): features',
+          done: 'Written: `char`',
+        },
+      },
+    },
+  };
+  assert.deepEqual([...deferredSlices(contract, '1.1.0')], [['rust LD8', '1.2.0']]);
+  assert.deepEqual([...deferredSlices(contract, '1.2.0')], []);
+  assert.deepEqual([...deferredSlices(contract, '1.1.9')], [['rust LD8', '1.2.0']]);
 });
