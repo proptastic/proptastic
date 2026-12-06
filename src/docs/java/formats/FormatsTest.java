@@ -2,13 +2,14 @@ package formats;
 
 import static io.proptastic.Proptastic.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import java.util.Base64;
 import java.util.Locale;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** docs/guides/formats.mdx: base64 by construction, and formats as recipes. */
+/** docs/guides/formats.mdx: base64 by construction, hostile paths, and formats as recipes. */
 class FormatsTest {
   // snippet: base64-round-trip
   @Test
@@ -37,6 +38,23 @@ class FormatsTest {
                 return; // refusing it is right
               }
               assertEquals(text, Base64.getEncoder().encodeToString(bytes));
+            });
+  }
+
+  // end snippet
+
+  @Tag("failing")
+  // snippet: paths-dot-git
+  @Test
+  void aCheckoutNeverWritesIntoDotGit() {
+    forAll(paths())
+        .check(
+            path -> {
+              if (Checkout.accepts(path)) {
+                for (var name : path.split("/", -1)) {
+                  assertNotEquals(".git", name.toLowerCase(Locale.ROOT));
+                }
+              }
             });
   }
 

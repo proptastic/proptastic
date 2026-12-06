@@ -258,6 +258,7 @@ val writeApiModel by tasks.registering(JavaExec::class) {
             "src/main/java/io/proptastic",
             "src/main/java/io/proptastic/bounds",
             "src/main/java/io/proptastic/serials",
+            "src/main/java/io/proptastic/paths",
         ).map(::file)
     inputs.files(packages.map { fileTree(it) { include("*.java") } })
     outputs.file(out)
