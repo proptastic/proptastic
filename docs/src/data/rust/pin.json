@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/proptastic/proptastic-rs",
   "path": "docs/rust.json",
-  "commit": "070ee5723fcd90716f1441e81257e567623dc6ea",
-  "date": "2026-12-06T19:00:51Z",
-  "sha256": "5202579afeb52706da4587a532ebb3e9fea9373bd1f613c491d71987cff2953b"
+  "commit": "62d6f9de8bf571582f937d9713fde17a077a279a",
+  "date": "2026-12-06T19:09:30Z",
+  "sha256": "e5ba2682102787a9d990e47db4cccb6b950b83b0662989c16d51c50dbf8d4612"
 }
