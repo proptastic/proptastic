@@ -5,7 +5,7 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The ordinary names {@code paths()} joins (decision 119): one to eight lower-case letters, digits,
+ * The ordinary names {@code paths()} joins (decision 120): one to eight lower-case letters, digits,
  * hyphens and underscores, sometimes with an extension of one to three letters. Each is drawn
  * character by character, the first from {@code a}, so a name shrinks toward {@code a}; and each
  * says the choices it's drawn from, so an edge can say its plain path's.

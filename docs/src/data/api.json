@@ -3149,15 +3149,15 @@
     },
     {
       "name": "io.proptastic.paths",
-      "doc": "The `paths` module (decision 119, provisional): path text with the names that have broken\n real tools, under the rules of the system the text is for, `paths(PathProfile.WINDOWS)`.",
+      "doc": "The `paths` module (decision 120, provisional): path text with the names that have broken\n real tools, under the rules of the system the text is for, `paths(PathProfile.WINDOWS)`.",
       "types": [
         {
           "name": "PathProfile",
           "slug": "pathprofile",
           "kind": "enum",
           "signature": "enum PathProfile",
-          "summary": "Whose rules a path is drawn under, for `paths(PathProfile.WINDOWS)` (decision 119): the  separator it's joined with, and which hostile names it draws.",
-          "doc": "Whose rules a path is drawn under, for `paths(PathProfile.WINDOWS)` (decision 119): the\n separator it's joined with, and which hostile names it draws. Provisional, as which system's\n rules count is contested.",
+          "summary": "Whose rules a path is drawn under, for `paths(PathProfile.WINDOWS)` (decision 120): the  separator it's joined with, and which hostile names it draws.",
+          "doc": "Whose rules a path is drawn under, for `paths(PathProfile.WINDOWS)` (decision 120): the\n separator it's joined with, and which hostile names it draws. Provisional, as which system's\n rules count is contested.",
           "params": [],
           "members": [
             {

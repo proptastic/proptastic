@@ -6,7 +6,7 @@ import java.util.Locale;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The hostile names {@code paths()} draws (decision 119), each a rule, never a list: one component
+ * The hostile names {@code paths()} draws (decision 120), each a rule, never a list: one component
  * of a path that a file system reads as another name, or as no name at all. Each draws a component
  * from an ordinary name drawn before it and its own choices, the simplest first, and says the
  * choices it draws a component from.

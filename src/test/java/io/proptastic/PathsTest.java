@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test;
 /**
  * The paths module: each profile draws its hostile names and only those, ordinary paths still come
  * up, its edges are paths its plain draws reach, and a failure shrinks to the smallest name that
- * still fails (decision 119). Each name is recognised here by rules written apart from the
+ * still fails (decision 120). Each name is recognised here by rules written apart from the
  * module's.
  */
 class PathsTest {

@@ -4,4 +4,4 @@
   separator inside a name, and names past 255 characters, each about one name in four, and the
   paths of CVE-2014-9390 one try in 8. `paths(PathProfile.POSIX)` and
   `paths(PathProfile.WINDOWS)` draw under one system's rules. A failure shrinks toward `a`
-  (decision 119).
+  (decision 120).

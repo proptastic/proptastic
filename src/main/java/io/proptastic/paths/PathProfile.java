@@ -1,7 +1,7 @@
 package io.proptastic.paths;
 
 /**
- * Whose rules a path is drawn under, for {@code paths(PathProfile.WINDOWS)} (decision 119): the
+ * Whose rules a path is drawn under, for {@code paths(PathProfile.WINDOWS)} (decision 120): the
  * separator it's joined with, and which hostile names it draws. Provisional, as which system's
  * rules count is contested.
  */

@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Path text under a profile's rules (decision 119): one to five names joined by its separator, each
+ * Path text under a profile's rules (decision 120): one to five names joined by its separator, each
  * an ordinary name or, one in four, one of its hostile names, which {@link PathHazard} draws; one
  * try in 8, one of its edges. A counterexample shrinks toward {@code a}: one ordinary name, its
  * first character.

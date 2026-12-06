@@ -321,7 +321,7 @@ class ContractTest {
   /**
    * Each profile's separators, hazards and edges are the contract's, in its order, and so are the
    * device names, the ignorable code points, the accented letters and the longest name (decision
-   * 119).
+   * 120).
    */
   @Test
   void thePathRulesAreTheContracts() {

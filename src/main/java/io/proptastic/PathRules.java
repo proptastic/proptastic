@@ -14,7 +14,7 @@ import io.proptastic.paths.PathProfile;
 import java.util.List;
 
 /**
- * A profile's rules, as the contract's {@code paths.profiles} has them (decision 119): the
+ * A profile's rules, as the contract's {@code paths.profiles} has them (decision 120): the
  * separator its paths are joined with, the other one, which it draws inside a name, the hostile
  * names it draws, simplest first, and its edges, the paths that broke real tools.
  */
