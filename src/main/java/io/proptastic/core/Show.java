@@ -108,11 +108,13 @@ public final class Show {
 
   /**
    * {@link #example(Object[], int)}, each value after a block comment naming its draw when there
-   * are two or more and {@code names} has one for each, so a reader needn't count positions: the
-   * low draw's 1 after a comment saying {@code low}. A block comment is valid Java and Kotlin, so
-   * the line still compiles where it's pasted.
+   * are two or more and {@code names} has one for it, at its place, so a reader needn't count
+   * positions: the low draw's 1 after a comment saying {@code low}. A draw with no name, null, has
+   * no comment. A block comment is valid Java and Kotlin, so the line still compiles where it's
+   * pasted.
    */
-  public Optional<String> example(Object[] values, List<String> names, int width) {
+  public Optional<String> example(
+      Object[] values, List<? extends @Nullable String> names, int width) {
     boolean named = values.length > 1 && names.size() == values.length;
     var args = new ArrayList<Node>();
     for (int i = 0; i < values.length; i++) {
@@ -120,7 +122,8 @@ public final class Show {
       if (spelled.isEmpty()) {
         return Optional.empty();
       }
-      args.add(named ? commented(names.get(i), spelled.get()) : spelled.get());
+      var name = named ? names.get(i) : null;
+      args.add(name != null ? commented(name, spelled.get()) : spelled.get());
     }
     return Optional.of(render(new Call(".example(", args, ")"), 0, 0, width));
   }

@@ -173,7 +173,7 @@ final class Runner {
     var caller = Caller.find();
     var command = Host.command(caller);
     var settings = Settings.fromSystem(spec.tries(), spec.seed(), command);
-    var names = Names.of(spec.check(), spec.draws().size());
+    var names = names(spec, Names.of(spec.check(), spec.draws().size()));
     var shape = String.join(",", spec.draws().stream().map(Domain::shape).toList());
     var key = Corpus.key(caller.type().getName(), caller.signature(), spec.id());
     return new Run(
@@ -278,12 +278,25 @@ final class Runner {
     final List<TypedChoices> tries = new ArrayList<>();
   }
 
+  /**
+   * Each draw's name: its {@code .named} label, else the name javac kept for the check's parameter,
+   * else none (decision 141).
+   */
+  private static List<@Nullable String> names(Spec spec, Optional<List<String>> read) {
+    var names = new ArrayList<@Nullable String>();
+    for (int i = 0; i < spec.draws().size(); i++) {
+      var label = Named.labelOf(spec.draws().get(i));
+      names.add(label != null ? label : read.isPresent() ? read.get().get(i) : null);
+    }
+    return names;
+  }
+
   private record Run(
       Caller caller,
       Optional<String> command,
       Settings settings,
       Spec spec,
-      Optional<List<String>> names,
+      List<@Nullable String> names,
       long started,
       String key,
       String shape,
@@ -830,10 +843,11 @@ final class Runner {
       return shown.explained(free.stream().map(this::drawName).toList());
     }
 
-    /** A draw's name, or its place when javac kept no names: {@code value 2}. */
+    /** A draw's name, or its place when it has none: {@code value 2}. */
     private String drawName(int place) {
-      if (names.isPresent()) {
-        return names.get().get(place);
+      var name = names.get(place);
+      if (name != null) {
+        return name;
       }
       return spec.draws().size() == 1 ? "the value" : "value " + (place + 1);
     }
@@ -1057,7 +1071,7 @@ final class Runner {
       var parts = new ArrayList<Map<String, Object>>();
       for (int i = 0; i < values.length; i++) {
         var part = new LinkedHashMap<String, Object>();
-        part.put("name", names.isPresent() ? names.get().get(i) : null);
+        part.put("name", names.get(i));
         part.put("text", show().value(values[i]));
         parts.add(part);
       }
@@ -1180,7 +1194,7 @@ final class Runner {
       return new Fact(key, input, note);
     }
 
-    /** The values by name, {@code a = 1, b = "x"}, or bare if javac kept no names. */
+    /** The values by name, {@code a = 1, b = "x"}, a draw with no name bare. */
     private String input(Object[] values) {
       return input(values, Integer.MAX_VALUE);
     }
@@ -1192,16 +1206,17 @@ final class Runner {
     private String input(Object[] values, int width) {
       var parts = new ArrayList<String>();
       for (int i = 0; i < values.length; i++) {
-        var name = names.isPresent() ? names.get().get(i) + " = " : "";
+        var drawn = names.get(i);
+        var name = drawn == null ? "" : drawn + " = ";
         parts.add(name + show().value(values[i], name.length(), width));
       }
       var flat = String.join(", ", parts);
       return flat.length() <= width && !flat.contains("\n") ? flat : String.join(",\n", parts);
     }
 
-    /** The draws' names, as the check's parameters are named; none if javac kept none. */
-    private List<String> drawNames() {
-      return names.orElse(List.of());
+    /** The draws' names, by {@code .named} or as the check's parameters are named; null if none. */
+    private List<@Nullable String> drawNames() {
+      return names;
     }
 
     private Object[] draw(Choices choices) {
