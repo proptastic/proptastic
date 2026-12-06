@@ -10,8 +10,12 @@ import java.util.Optional;
  * {@code pin} binding): the pin goes on a line of its own in the chain, {@code
  * .example(…).via("proptastic: c4f1a2b9e")}, after the chain's last {@code .example(…)} or {@code
  * .examples(…)} line, else straight after the {@code forAll(…)} line, indented as the chain's line
- * after {@code forAll(…)}. A chain this doesn't edit is refused, never guessed at: the caller
- * prints the line to paste instead.
+ * after {@code forAll(…)}. A chain google-java-format kept on one line, {@code forAll(…).check(x ->
+ * …)}, is broken first, before the call the pin goes in front of, its rest four spaces in from the
+ * statement, as google-java-format breaks a chain; and a pin past 100 columns puts its {@code
+ * .via(…)} on a line of its own, as google-java-format would. A pin is found again by its {@code
+ * .via(…)}, wherever the formatter has since moved it. A chain this doesn't edit is refused, never
+ * guessed at: the caller prints the line to paste instead.
  */
 final class Pin {
   private Pin() {}
@@ -32,7 +36,7 @@ final class Pin {
   /** A pin inserted: the source with it, its line (from 1) and the line as inserted. */
   record Pinned(String text, int line, String inserted) {}
 
-  /** A pinned line found: where it is (from 1) and its text. */
+  /** A pin found: the line it starts on (from 1) and its code, on one line. */
   record Found(int line, String text) {}
 
   /** The pin line's code: the failure's pin line, then {@code .via(…)} with the id. */
@@ -43,13 +47,68 @@ final class Pin {
   /** {@code source} with {@code pin} inserted for {@code id}, in the chain on line {@code at}. */
   static Pinned insert(String source, int at, String pin, String id) throws Refused {
     var lines = lines(source);
+    broken(lines, at);
     int place = chainEnd(lines, at);
     // indented as the chain's line after forAll(…), which chainEnd found there
     var next = lines.get(at);
-    var inserted =
-        next.substring(0, next.length() - next.stripLeading().length()) + pinned(pin, id);
-    lines.add(place, inserted);
+    var indent = next.substring(0, next.length() - next.stripLeading().length());
+    var inserted = indent + pinned(pin, id);
+    if (inserted.length() > WIDTH) {
+      lines.add(place, indent + via(id));
+    }
+    lines.add(place, inserted.length() > WIDTH ? indent + pin : inserted);
     return new Pinned(joined(source, lines), place + 1, inserted);
+  }
+
+  /** google-java-format's width, past which a pin's {@code .via(…)} goes on a line of its own. */
+  private static final int WIDTH = 100;
+
+  private static String via(String id) {
+    return ".via(\"proptastic: " + id + "\")";
+  }
+
+  /**
+   * Breaks a chain kept on {@code forAll(…)}'s line, {@code at}, before the call a pin goes in
+   * front of: after the line's last {@code .example(…)} or {@code .examples(…)}, else after {@code
+   * forAll(…)}. The rest goes on a line of its own, four spaces in from the statement. A line whose
+   * chain already goes on to the next line, or that has no chain, is left as it is.
+   */
+  private static void broken(List<String> lines, int at) {
+    if (at < 1 || at > lines.size()) {
+      return;
+    }
+    var first = lines.get(at - 1);
+    int call = first.indexOf("forAll(");
+    if (call < 0) {
+      return;
+    }
+    int close = closing(first.substring(call + "forAll".length()));
+    if (close < 0) {
+      return;
+    }
+    int split = call + "forAll".length() + close + 1;
+    for (int from = split; from < first.length() && first.charAt(from) == '.'; ) {
+      int open = first.indexOf('(', from);
+      if (open < 0) {
+        break;
+      }
+      int end = closing(first.substring(open));
+      if (end < 0) {
+        break;
+      }
+      var name = first.substring(from, open);
+      from = open + end + 1;
+      if (name.equals(".example") || name.equals(".examples")) {
+        split = from;
+      }
+    }
+    var rest = first.substring(split);
+    if (!rest.startsWith(".")) {
+      return;
+    }
+    var indent = first.substring(0, first.length() - first.stripLeading().length());
+    lines.set(at - 1, first.substring(0, split));
+    lines.add(at, indent + "    " + rest);
   }
 
   /**
@@ -136,21 +195,55 @@ final class Pin {
     }
   }
 
-  /** The line proptastic pinned for {@code id}, as it inserted it. */
+  /**
+   * The pin proptastic inserted for {@code id}: an {@code .example(…)} followed by its {@code
+   * .via(…)}, with nothing but whitespace between, on one line or several, wherever the formatter
+   * moved it; none when other code has come between them.
+   */
   static Optional<Found> find(String source, String id) {
-    var ending = ".via(\"proptastic: " + id + "\")";
-    var lines = lines(source);
-    for (int index = 0; index < lines.size(); index++) {
-      var trimmed = lines.get(index).strip();
-      if (!trimmed.endsWith(ending) || !trimmed.startsWith(".example(")) {
-        continue;
+    return span(source, id)
+        .map(
+            span ->
+                new Found(
+                    lineOf(source, span[0]),
+                    source.substring(span[0], span[1]).replaceAll("\\s*\\R\\s*", "")));
+  }
+
+  /** Where the pin for {@code id} starts and ends in {@code source}; none if it isn't there. */
+  private static Optional<int[]> span(String source, String id) {
+    var ending = via(id);
+    for (int at = source.indexOf(ending); at >= 0; at = source.indexOf(ending, at + 1)) {
+      int before = at;
+      while (before > 0 && Character.isWhitespace(source.charAt(before - 1))) {
+        before--;
       }
-      var call = trimmed.substring(".example".length(), trimmed.length() - ending.length());
-      if (closing(call) == call.length() - 1) {
-        return Optional.of(new Found(index + 1, lines.get(index)));
+      for (int start = source.lastIndexOf(".example(", before);
+          start >= 0;
+          start = start == 0 ? -1 : source.lastIndexOf(".example(", start - 1)) {
+        int open = start + ".example".length();
+        int close = closing(source.substring(open, before));
+        if (close >= 0 && open + close + 1 == before) {
+          int end = at + ending.length();
+          int lineEnd = source.indexOf('\n', end);
+          var after = source.substring(end, lineEnd < 0 ? source.length() : lineEnd).strip();
+          // a comment a person put after the pin changes it: taking the pin out would lose it
+          return after.startsWith("//") || after.startsWith("/*")
+              ? Optional.empty()
+              : Optional.of(new int[] {start, end});
+        }
       }
     }
     return Optional.empty();
+  }
+
+  private static int lineOf(String source, int offset) {
+    int line = 1;
+    for (int at = 0; at < offset; at++) {
+      if (source.charAt(at) == '\n') {
+        line++;
+      }
+    }
+    return line;
   }
 
   /** Whether {@code source} mentions {@code id} in a {@code proptastic:} {@code .via} at all. */
@@ -158,14 +251,32 @@ final class Pin {
     return source.contains("\"proptastic: " + id + "\"");
   }
 
-  /** {@code source} without the line pinned for {@code id}, and the line; none if not there. */
+  /**
+   * {@code source} without the pin for {@code id}, and the pin; none if not there. A line the pin
+   * leaves blank goes with it.
+   */
   static Optional<Removed> remove(String source, String id) {
     return find(source, id)
         .map(
             found -> {
-              var lines = lines(source);
-              lines.remove(found.line() - 1);
-              return new Removed(joined(source, lines), found);
+              var span = span(source, id).orElseThrow();
+              int lineStart = source.lastIndexOf('\n', span[0] - 1) + 1;
+              int lineEnd = source.indexOf('\n', span[1]);
+              lineEnd = lineEnd < 0 ? source.length() : lineEnd;
+              var left = source.substring(lineStart, span[0]) + source.substring(span[1], lineEnd);
+              String text;
+              if (left.isBlank()) {
+                int next = lineEnd < source.length() ? lineEnd + 1 : lineEnd;
+                int from = next == lineEnd && lineStart > 0 ? lineStart - 1 : lineStart;
+                from =
+                    from < lineStart && from > 0 && source.charAt(from - 1) == '\r'
+                        ? from - 1
+                        : from;
+                text = source.substring(0, from) + source.substring(next);
+              } else {
+                text = source.substring(0, span[0]) + source.substring(span[1]);
+              }
+              return new Removed(text, found);
             });
   }
 
