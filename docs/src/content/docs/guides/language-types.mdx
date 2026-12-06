@@ -3,7 +3,8 @@ title: Types only some languages have
 description: How proptastic draws unsigned, 128-bit and arbitrary-precision integers, bytes, floats, characters and results in each language, and what to use where a language has none.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 import ScalarsTable from '../../../components/ScalarsTable.astro';
@@ -44,7 +45,9 @@ static Domain<BigInteger> unsigned64() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+Rust has `u64`, so the value is drawn as itself:
+
+<RustSnippet name="unsigned-64" title="tests/language_types.rs" />
 
 </div>
 </EditionTabs>
@@ -95,7 +98,14 @@ aLargerCounterIsPast failed after 1 try (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+Rust's bug is the same where the counter is kept in an `i64`, as a wire format or a database
+column sends it:
+
+<RustSnippet name="signed-compare" title="tests/language_types.rs" />
+
+<RustSnippet name="unsigned-past" title="tests/language_types.rs" />
+
+<RustOutput name="language-types/unsigned-past" />
 
 </div>
 </EditionTabs>
@@ -124,7 +134,9 @@ static Domain<Byte> flags() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+Rust draws `i8` and `u8` by type:
+
+<RustSnippet name="byte-recipe" title="tests/language_types.rs" />
 
 </div>
 </EditionTabs>
@@ -151,7 +163,9 @@ static Domain<Parsed> results() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+Rust's `Result` is drawn by type:
+
+<RustSnippet name="result" title="tests/language_types.rs" />
 
 </div>
 </EditionTabs>

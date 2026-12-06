@@ -3,7 +3,8 @@ title: Domains and choices
 description: A domain draws whole-number choices and turns them into values; choice 0 is always the simplest, and that one rule is what shrinking, replay and ids rest on.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 Every input proptastic tries comes from a domain, and every domain works the same way underneath.
@@ -53,7 +54,9 @@ digitsAddUpToUnderTen failed after 1 try (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="choices-digits" title="tests/choices.rs" />
+
+<RustOutput name="choices/digits" />
 
 </div>
 </EditionTabs>
@@ -74,7 +77,7 @@ choices=1/1 1/9 1/1 9/9 0/1
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="choices-files/choices" />
 
 </div>
 </EditionTabs>

@@ -3,7 +3,8 @@ title: Health checks
 description: The checks a run makes on what its domains draw before its tries are spent, filter, large and slow, what each says to do, and allow for when one is fine.
 ---
 
-import Coming from '../../../components/Coming.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 A property can pass while checking almost nothing: a filter that throws away most of what's
@@ -43,7 +44,9 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="health-round-lots" title="tests/domains.rs" />
+
+<RustOutput name="domains/health-round-lots" />
 
 </div>
 </EditionTabs>
@@ -81,7 +84,9 @@ aDocumentSurvivesARoundTrip failed a health check (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="health-large" title="tests/domains.rs" />
+
+<RustOutput name="domains/health-large" />
 
 </div>
 </EditionTabs>
@@ -117,7 +122,7 @@ void aRoundLotByFilterIsAWholeNumberOfHundreds() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="health-allowed" title="tests/domains.rs" />
 
 </div>
 </EditionTabs>

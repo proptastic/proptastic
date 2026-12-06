@@ -4,6 +4,8 @@ description: Follow the same batching counter against a TLA+ spec, checked by TL
 ---
 
 import Coming from '../../../components/Coming.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -140,7 +142,9 @@ void theCounterFollowsItsSpec() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="counter-spec-steps" title="tests/counter_spec.rs" />
+
+<RustSnippet name="counter-spec-follows" title="tests/counter_spec.rs" />
 
 </div>
 </EditionTabs>
@@ -181,7 +185,7 @@ theCounterFollowsItsSpec failed after 7 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="counter-spec/follows" />
 
 </div>
 </EditionTabs>
@@ -207,7 +211,7 @@ followed spec Counter sha256:989bea44 on 100 runs (TLC: 10 states, 15 of 19 edge
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="counter-spec-passes/fixed" />
 
 </div>
 </EditionTabs>
@@ -278,7 +282,7 @@ void theCounterFollowsItsSpecPastTheGraph() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<Coming edition="rust" slice="RL18b" />
 
 </div>
 </EditionTabs>
@@ -316,7 +320,7 @@ theCounterFollowsItsSpecPastTheGraph failed after 1 try (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<Coming edition="rust" slice="RL18b" />
 
 </div>
 </EditionTabs>
@@ -339,7 +343,7 @@ followed spec BigCounter sha256:685ac333 on 100 runs (TLC traces: 673 steps, 16 
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<Coming edition="rust" slice="RL18b" />
 
 </div>
 </EditionTabs>

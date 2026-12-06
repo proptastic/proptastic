@@ -4,6 +4,8 @@ description: Follow the same batching counter against a model written in Lean, w
 ---
 
 import Coming from '../../../components/Coming.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -156,7 +158,9 @@ void theCounterFollowsItsLeanModel() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustSnippet name="counter-lean-ops" title="tests/counter_lean.rs" />
+
+<RustSnippet name="counter-lean-follows" title="tests/counter_lean.rs" />
 
 </div>
 </EditionTabs>
@@ -187,7 +191,7 @@ theCounterFollowsItsLeanModel failed after 3 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<Coming edition="rust" slice="RL17b" />
 
 </div>
 </EditionTabs>
@@ -211,7 +215,7 @@ followed model Counter 0.1.0 on 100 tries (Lean; proved reset_clears) · outcome
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RD8" />
+<RustOutput name="counter-lean-passes/fixed" />
 
 </div>
 </EditionTabs>
