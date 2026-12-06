@@ -69,6 +69,18 @@ class ExhaustivelyTest {
         .hasMessageContaining("more than 100,000");
   }
 
+  /** 100,000 values is the most: a domain of exactly that many runs, one more is refused. */
+  @Test
+  void theMostIsOneHundredThousandValues() {
+    var ran = new int[1];
+    forAll(integers().atLeast(1).atMost(100_000)).exhaustively().check(number -> ran[0]++);
+    assertThat(ran[0]).isEqualTo(100_000);
+    assertThatThrownBy(
+            () -> forAll(integers().atLeast(1).atMost(100_001)).exhaustively().check(number -> {}))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("more than 100,000");
+  }
+
   /**
    * A set a repeated element leaves the same size goes on and on, each sequence longer than the
    * last: it's refused, quickly, as any domain too large is, and a random pass of many tries makes
