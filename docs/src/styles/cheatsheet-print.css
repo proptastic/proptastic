@@ -71,7 +71,8 @@
       columns: 2;
       column-gap: 6mm;
     }
-    & .sl-markdown-content > * {
+    & .sl-markdown-content > *,
+    & .sl-markdown-content [role='tabpanel'] > div > * {
       margin-top: 0.35rem;
     }
     & .sl-markdown-content > :first-child {
@@ -108,6 +109,21 @@
     & .sl-markdown-content li + li {
       margin-top: 0.15rem;
     }
+    /* One edition on paper: the tabs' names are for the screen. */
+    & starlight-tabs .tablist-wrapper {
+      display: none;
+    }
+    /* The chosen edition's parts flow in the columns as the page's own do, with no box around
+       them to keep a part from breaking where the page's own would. */
+    & starlight-tabs,
+    & starlight-tabs [role='tabpanel'],
+    & starlight-tabs [role='tabpanel'] > div {
+      display: contents;
+    }
+    & starlight-tabs [role='tabpanel'][hidden] {
+      display: none;
+    }
+
     /* An edition's note that its side is still coming is for the screen, not the paper. */
     & [data-coming] {
       display: none;

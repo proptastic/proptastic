@@ -72,11 +72,12 @@ row in `src/editions.mjs`, and then a side, or a `<Coming>`, in every tab group.
 - `src/grammars/`: TextMate grammars for TLA+, PlusCal and TLC configs, from vscode-tlaplus.
 - `ec.config.mjs`: Expressive Code, the code blocks' styling.
 - `../src/docs/java/`: the code the pages show, and the tests that hold them.
-- `src/lib/cheatsheet-pdf.mjs`: the cheatsheet's PDF. Once the site is built, it serves `dist`
+- `src/lib/cheatsheet-pdf.mjs`: the cheatsheet's PDFs. Once the site is built, it serves `dist`
   locally and prints `/cheatsheet/` with Playwright's headless Chromium, pinned in
-  `package.json`, through `src/styles/cheatsheet-print.css`, on A4 and US Letter, into
-  `dist/cheatsheet/`. So the PDF is always the page as served. The build fails if either paper
-  takes more than two pages, or if Chromium isn't installed: `npx playwright install
+  `package.json`, through `src/styles/cheatsheet-print.css`, for each edition, on A4 and US
+  Letter, into `dist/cheatsheet/` (`src/lib/cheatsheet-files.mjs` names them). So each PDF is
+  always the page as served. The build fails if any takes more than two pages, or if Chromium
+  isn't installed: `npx playwright install
   --only-shell chromium` here, which `just setup` runs.
 
 ## Serving docs.proptastic.io
@@ -91,7 +92,7 @@ The site counts its visits with Umami, cookie-free, as docs.mutastic.io does: `a
 loads Umami's script, counting only on docs.proptastic.io, never a preview, and nothing from a
 browser that sends Do Not Track; and its recorder, for replays and heatmaps of a sample of
 sessions, every form input masked, which records nothing where the script counts nothing. The
-cheatsheet's download buttons count as a `cheatsheet-pdf` event with the paper. The Privacy page
+cheatsheet's download buttons count as a `cheatsheet-pdf` event with the paper and the edition. The Privacy page
 (`src/content/docs/privacy.md`, linked under every page's footer) tells readers all of this, so a
 change to what's recorded changes it too.
 

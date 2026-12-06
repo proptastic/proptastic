@@ -4,6 +4,9 @@ description: proptastic on one page, to keep open or to print and pin up. A prop
 ---
 
 import Coming from '../../components/Coming.astro';
+import EditionTabs from '../../components/EditionTabs.astro';
+import RustOutput from '../../components/RustOutput.astro';
+import RustSnippet from '../../components/RustSnippet.astro';
 import CheatsheetDownloads from '../../components/CheatsheetDownloads.astro';
 import CheatsheetSettings from '../../components/CheatsheetSettings.astro';
 import '../../styles/cheatsheet-print.css';
@@ -13,9 +16,10 @@ to print and pin up. Each part links to its full page.
 
 <CheatsheetDownloads />
 
-<Coming edition="rust" slice="RD8" page />
-
 ## A property
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: cheatsheet-imports, cheatsheet-property */}
 ```java title="SortTest.java"
@@ -51,7 +55,28 @@ forAll(integers(), integers()) // two draws, or more
 `.exhaustively()` checks every value when there are few enough; `.id("…")` keeps the
 [corpus](/concepts/corpus/) through a rename.
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="cheatsheet-property" title="tests/sort.rs" />
+
+`for_all(…)` says which inputs, `.check(…)` what must hold for each, in a plain `#[test]`.
+[Properties](/concepts/properties/)
+
+<RustSnippet name="cheatsheet-chain" />
+
+<RustSnippet name="cheatsheet-two-draws" />
+
+`.exhaustively()` checks every value when there are few enough; `.id("…")` keeps the
+[corpus](/concepts/corpus/) through a rename.
+
+</div>
+</EditionTabs>
+
 ## Domains
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: cheatsheet-domains */}
 ```java
@@ -79,7 +104,24 @@ var sized = lengths.flatMap(size -> lists(sides).ofSize(size));
   `any(Trade.class)` draws by type. `.flatMap` only when one value decides another's domain.
 - Every domain, and what it draws: [the catalogue](/reference/domains/).
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="cheatsheet-domains" />
+
+- **Bounds first**, then `.edges(…)`. Prefer a bound to `.filter`, which throws draws away.
+- **Combine** with `domain_of((…), |(…)| Trade { … })`, or field by field with
+  `domain(|source| …)`; `any::<Trade>()` draws a type that derives `Arbitrary`. `.flat_map` only
+  when one value decides another's domain.
+- Every domain, and what it draws: [the catalogue](/reference/domains/).
+
+</div>
+</EditionTabs>
+
 ## More domains
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: cheatsheet-dates */}
 ```java
@@ -94,6 +136,17 @@ var cells = dates().inSerials(Serial.EXCEL_1900);
 
 Dates aim a share of their tries at the calendar's edges, such as 29 February and month ends;
 `inZones` is provisional. [Dates and times](/guides/dates/)
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="PD7" />
+
+</div>
+</EditionTabs>
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: cheatsheet-formats */}
 ```java
@@ -111,7 +164,22 @@ var encoded = bytes().inBase64();
 Identifiers have valid check digits; `.mistyped()` has one digit wrong. `matching` draws text
 for a regular expression. [Formats](/guides/formats/)
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="cheatsheet-formats" />
+
+Identifiers have valid check digits; `.mistyped()` has one digit wrong. `matching` draws text
+for a regular expression; `uuids()` needs proptastic's `uuid` feature.
+[Formats](/guides/formats/)
+
+</div>
+</EditionTabs>
+
 ## Inside the check
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: cheatsheet-inside */}
 ```java
@@ -125,10 +193,21 @@ forAll(integers(), integers())
         });
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="cheatsheet-inside" />
+
+</div>
+</EditionTabs>
+
 `target(score)` steers the tries toward a higher score.
 [Classify and require](/concepts/classify-and-require/), [Targeted tries](/concepts/targeted-tries/)
 
 ## A failure
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: cheatsheet-failing */}
 ```java
@@ -154,7 +233,24 @@ Your assertion's message, the header, then the **smallest input** that still fai
 any` names values that played no part), **`pin it`** to paste after `forAll(…)`, and **`rerun`**
 from the same seed. [Reading a failure](/concepts/reading-a-failure/)
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="cheatsheet-failing" />
+
+<RustOutput name="cheatsheet/by-set" />
+
+Your assertion's message, the header, then the **smallest input** that still fails (`fails for
+any` names values that played no part), **`pin it`** to paste after `for_all(…)`, the line that
+failed, and **`rerun`** from the same seed. [Reading a failure](/concepts/reading-a-failure/)
+
+</div>
+</EditionTabs>
+
 ## Pins, seeds and replay
+
+<EditionTabs>
+<div slot="java">
 
 - **Pin** with the `pin it` line, or `proptastic example ID`. A value with no source form pins
   its seed; `.writtenAs(…)` on its domain fixes that.
@@ -162,9 +258,24 @@ from the same seed. [Reading a failure](/concepts/reading-a-failure/)
 - **A failure is saved** and tried first next run, until it passes.
 - **The order**: examples, the saved counterexample, the corpus, then random tries.
 
+</div>
+<div slot="rust">
+
+- **Pin** with the `pin it` line, or `proptastic example ID`. A value with no source form pins
+  its seed; `.written_as(…)` on its domain fixes that.
+- **A seed** draws the same inputs anywhere. `.seed(0x…)` wins over `PROPTASTIC_SEED`.
+- **A failure is saved** and tried first next run, until it passes.
+- **The order**: examples, the saved counterexample, the corpus, then random tries.
+
+</div>
+</EditionTabs>
+
 [Seeds and replay](/concepts/seeds-and-replay/), [Keeping an example](/guides/keeping-an-example/)
 
 ## Steps
+
+<EditionTabs>
+<div slot="java">
 
 Steps from an interface; a `@Handle` is a value one step makes and others draw. By hand,
 `steps(…).step("name", domains…, action)`: [Stateful testing](/guides/stateful-testing/)
@@ -222,7 +333,29 @@ forAll(built())
     .check();
 ```
 
+</div>
+<div slot="rust">
+
+Steps from a trait marked `#[step_builder]`; a `#[handle]` is a value one step makes and others
+draw. By hand, `steps(…).step("name", domains, action)`: [Stateful testing](/guides/stateful-testing/)
+
+<RustSnippet name="cheatsheet-step-builder" />
+
+<RustSnippet name="cheatsheet-built-steps, cheatsheet-built-check" />
+
+<RustOutput name="cheatsheet/steps" />
+
+Paste the pin; a handle pins as `account(1)`:
+
+<RustSnippet name="cheatsheet-built-pinned" />
+
+</div>
+</EditionTabs>
+
 ## Threads
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: cheatsheet-threads, cheatsheet-threads-check */}
 ```java
@@ -274,6 +407,26 @@ eachNextIsNew failed after 4 tries (seed 0x5eed)
 Pin with `.example(first(…), thread(…), thread(…))`; to switch at plain fields, add the
 [agent jar](/reference/agent/). [Concurrency](/guides/concurrency/)
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="cheatsheet-threads, cheatsheet-threads-check" />
+
+`.threads(2)` runs the steps on two threads, every schedule with a few preemptions. What each
+`record(…)`s must fit some order of the steps; `lock(…)` is a lock it switches at.
+
+<div class="cheatsheet-wide">
+
+<RustOutput name="cheatsheet/threads" />
+
+</div>
+
+Pin with `.example([first(…), thread(…), thread(…)])`; to switch at your own locks, take them from
+`proptastic::sync` under `cfg(proptastic)`. [Concurrency](/guides/concurrency/)
+
+</div>
+</EditionTabs>
+
 ## The command line
 
 ```sh
@@ -302,7 +455,18 @@ fenced as data. For a property it didn't write, an agent proposes with `--propos
 
 ## Settings
 
+<EditionTabs>
+<div slot="java">
+
 Environment variables, or system properties: `PROPTASTIC_TRIES` is `proptastic.tries`.
+
+</div>
+<div slot="rust">
+
+Environment variables, each the variable alone.
+
+</div>
+</EditionTabs>
 
 <CheatsheetSettings
   names={[
