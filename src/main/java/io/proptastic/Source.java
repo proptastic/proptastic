@@ -37,6 +37,12 @@ public final class Source {
    */
   private final IdentityHashMap<Object, Supplier<String>> written = new IdentityHashMap<>();
 
+  /**
+   * The choices each of a law's draws took, by the draw, so the next can draw its value again
+   * (decisions 150 and 151).
+   */
+  private final IdentityHashMap<Object, TypedChoices> remembered = new IdentityHashMap<>();
+
   Source(Choices choices) {
     this(choices, false);
   }
@@ -44,6 +50,28 @@ public final class Source {
   private Source(Choices choices, boolean checking) {
     this.choices = choices;
     this.checking = checking;
+  }
+
+  /** Keeps the choices {@code draw} took, so a later draw can draw its value again. */
+  void remember(Object draw, TypedChoices choices) {
+    remembered.put(draw, choices);
+  }
+
+  /** Keeps the choices each draw {@code other} drew took, for a draw drawn after them here. */
+  void rememberAll(Source other) {
+    remembered.putAll(other.remembered);
+  }
+
+  /** The choices {@code draw} took, if it drew in this try. */
+  @Nullable TypedChoices remembered(Object draw) {
+    return remembered.get(draw);
+  }
+
+  /**
+   * A separate value {@code domain} draws from {@code choices}, without drawing from this try's.
+   */
+  <T> T again(Domain<T> domain, TypedChoices choices) {
+    return domain.drawFrom(new Source(Choices.replay(choices), true));
   }
 
   /** Marks that a value was drawn in a region zone, so a failure names the tzdb version. */

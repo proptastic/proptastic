@@ -22,7 +22,8 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
         Property5,
         Property6,
         StatefulProperty,
-        ThreadedProperty {
+        ThreadedProperty,
+        Laws {
   private final List<Domain<?>> draws;
   private final List<Runner.Example> examples = new ArrayList<>();
   private int tries = Settings.TRIES_BY_DEFAULT;

@@ -1,0 +1,174 @@
+---
+title: Laws
+description: When a comparator or an equals must keep its contract, check the laws sorting and hash tables rely on.
+---
+
+import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
+
+Sorting and hash tables trust the code you hand them. A comparator that isn't a total order
+breaks a sort only on some inputs: Java's sort throws `Comparison method violates its general
+contract!` on some lists of 32 or more, and passes on the rest. An `equals` whose `hashCode`
+disagrees puts a key in a `HashMap` that can't be found again. An ordinary property seldom shows
+either, as it needs two values that are equal, or nearly, and two random draws seldom are.
+`orderLaws` and `equalityLaws` check the laws themselves, on values drawn to meet.
+
+## A comparator's laws
+
+A queue takes its most urgent tasks first, the lowest priority number, and orders them by the
+difference of two priorities:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: by-priority */}
+```java title="Tasks.java"
+/** Lower priorities first: the difference says which is smaller. */
+static final Comparator<Integer> BY_PRIORITY = (one, other) -> one - other;
+```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="EC2" />
+
+</div>
+</EditionTabs>
+
+`orderLaws(domain, comparator)` starts a property, as `forAll` does, whose check is the laws, so
+`.check()` runs it with nothing more:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: order-laws */}
+```java title="LawsTest.java"
+@Test
+void byPriorityIsAnOrder() {
+  orderLaws(integers(), Tasks.BY_PRIORITY).check();
+}
+```
+
+{/* output: patterns.LawsTest#byPriorityIsAnOrder */}
+```text
+antisymmetric: compare(b, c) is -2147483648 and compare(c, b) is -2147483648
+
+byPriorityIsAnOrder failed after 27 tries (seed 0x5eed)
+  shrunk counterexample: a = 0, b = -1, c = 2147483647
+          fails for any: a
+                 pin it: .example(/* a */ 0, /* b */ -1, /* c */ 2147483647)
+                  rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LawsTest.byPriorityIsAnOrder'
+```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="EC2" />
+
+</div>
+</EditionTabs>
+
+Each try draws three values, `a`, `b` and `c`, and checks that comparing `a` with itself gives 0,
+`reflexive`; that comparing two values both ways gives opposite signs, `antisymmetric`; and that
+an order that holds from `a` to `b` and from `b` to `c` holds from `a` to `c`, `transitive`. A
+failure names the law it broke. Here the difference overflows: -1 less `Integer.MAX_VALUE` is
+`Integer.MIN_VALUE`, and `Integer.MAX_VALUE` less -1 wraps round to `Integer.MIN_VALUE` too, so
+each of the two comes before the other. `Integer.compare(one, other)` is the fix.
+
+A fourth law only warns, on stderr, and the run passes: comparing gives 0 exactly when the two
+are `equals`. `Comparator` only recommends it, and `BigDecimal`'s own order breaks it on purpose,
+`1.0` against `1.00`. But a `TreeSet` ordered so keeps only one of two values `equals` tells
+apart, so the warning names the pair. `Comparator.naturalOrder()` checks a type's own
+`compareTo`.
+
+## Equality's laws
+
+An email address is the same whatever its case, so `equals` ignores case. `hashCode` doesn't:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: email */}
+```java title="Tasks.java"
+/** An email address, the same whatever its case. */
+record Email(String text) {
+  @Override
+  public boolean equals(Object other) {
+    return other instanceof Email that && that.text.equalsIgnoreCase(text);
+  }
+
+  @Override
+  public int hashCode() {
+    return text.hashCode();
+  }
+}
+```
+
+{/* snippet: equality-laws */}
+```java title="LawsTest.java"
+@Test
+void emailsAreEqualAsTheyHash() {
+  var emails = elements("ada@example.com", "Ada@example.com").map(Email::new);
+  equalityLaws(emails).check();
+}
+```
+
+{/* output: patterns.LawsTest#emailsAreEqualAsTheyHash */}
+```text
+hash: b.equals(c), but b.hashCode() is 519408219 and c.hashCode() is -477609413
+
+emailsAreEqualAsTheyHash failed after 1 try (seed 0x5eed)
+  shrunk counterexample:
+    a = new Tasks.Email("ada@example.com"),
+    b = new Tasks.Email("ada@example.com"),
+    c = new Tasks.Email("Ada@example.com")
+    // Tasks.Email(text)
+  fails for any:
+    a, b
+  pin it:
+    .example(
+        /* a */ new Tasks.Email("ada@example.com"),
+        /* b */ new Tasks.Email("ada@example.com"),
+        /* c */ new Tasks.Email("Ada@example.com"))
+  rerun:
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LawsTest.emailsAreEqualAsTheyHash'
+```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="EC6" />
+
+</div>
+</EditionTabs>
+
+`equalityLaws(domain)` draws as `orderLaws` does and checks that `a` equals itself, `reflexive`;
+that `a` equals `b` exactly when `b` equals `a`, `symmetric`; that `a` equal to `b` and `b` to `c`
+makes `a` equal to `c`, `transitive`; that equal values hash the same, `hash`; and that
+`a.equals(null)` is false and doesn't throw, `null`. Hashing the address in lower case is the
+fix.
+
+## How the values meet
+
+The laws turn on equal values, and two independent draws are seldom equal. So one try in 4, `b`
+is drawn again from the choices `a` took: a separate value, equal to `a` if `equals` is any good.
+`c` is drawn from `b`'s choices one try in 4 too. A failure shrinks the three together, as any
+does, and shrinking can draw a value on its own again.
+
+The awkward values come from the domain's own edges: NaN and `-0.0` from `doubles()`, `1.0` and
+`1.00` from `decimals()`, the ends of `integers()`. A domain that draws few values, as above,
+makes equal ones common too.
+
+## Reach for it when…
+
+- a type has its own `compareTo`, `equals` or `hashCode`, or a comparator is written by hand;
+- values go into a sorted collection, a `HashMap` or a `HashSet`, or are sorted by a comparator;
+- a comparator compares by more than one field, or by a difference.
+
+## It won't catch…
+
+- **A wrong order that's still an order.** A comparator that sorts the most urgent last keeps
+  every law. Check what the order is for with a property of its own: that the first task out is
+  the most urgent.
+- **Values the domain doesn't draw.** The laws hold only for what's drawn: draw the values that
+  meet, such as two addresses that differ only in case.
