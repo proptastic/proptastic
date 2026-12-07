@@ -107,9 +107,13 @@ var sized = lengths.flatMap(size -> lists(sides).ofSize(size));
 </div>
 <div slot="rust">
 
+<RustSnippet name="cheatsheet-bounds" />
+
 <RustSnippet name="cheatsheet-domains" />
 
-- **Bounds first**, then `.edges(…)`. Prefer a bound to `.filter`, which throws draws away.
+- **Between 1 and 10**: `1..=10` or `.at_least(1).at_most(10)`, the same draws. A range reads
+  better with both ends known, `.at_least(…)` for one end. Ranges are sizes and step arguments
+  too. Then `.edges(…)`; prefer a bound to `.filter`, which throws draws away.
 - **Combine** with `domain_of((…), |(…)| Trade { … })`, or field by field with
   `domain(|source| …)`; `any::<Trade>()` draws a type that derives `Arbitrary`. `.flat_map` only
   when one value decides another's domain.

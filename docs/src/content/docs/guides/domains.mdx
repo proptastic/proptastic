@@ -40,6 +40,15 @@ static Domain<Integer> pricesInCents() {
 
 <RustSnippet name="quantities-and-prices" title="tests/domains.rs" />
 
+A number range is a domain too, with the bounds it spells: `1..=10_000` is
+`.at_least(1).at_most(10_000)`, and `1..1_000_000` is `.at_least(1).less_than(1_000_000)`. Each
+draws the same values as its named bounds, in the same order from the same seed. A range reads
+better when both ends are known; `.at_least(…)` and the others read better for one end, or
+before `.map` and the rest, as a bare range's `.map` is the iterator's, not a domain's. A size
+takes a range as well:
+
+<RustSnippet name="ranges-as-bounds, ranges-as-sizes" title="tests/ranges.rs" />
+
 </div>
 </EditionTabs>
 
