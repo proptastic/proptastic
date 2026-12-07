@@ -3,7 +3,6 @@ title: Cheatsheet
 description: proptastic on one page, to keep open or to print and pin up. A property, the domains, pins, seeds, a failure, steps and threads, the command line, coding agents and the settings.
 ---
 
-import Coming from '../../components/Coming.astro';
 import EditionTabs from '../../components/EditionTabs.astro';
 import RustOutput from '../../components/RustOutput.astro';
 import RustSnippet from '../../components/RustSnippet.astro';
@@ -111,12 +110,11 @@ var sized = lengths.flatMap(size -> lists(sides).ofSize(size));
 
 <RustSnippet name="cheatsheet-domains" />
 
-- **Between 1 and 10**: `1..=10` or `.at_least(1).at_most(10)`, the same draws. A range reads
-  better with both ends known, `.at_least(…)` for one end. Ranges are sizes and step arguments
-  too. Then `.edges(…)`; prefer a bound to `.filter`, which throws draws away.
-- **Combine** with `domain_of((…), |(…)| Trade { … })`, or field by field with
-  `domain(|source| …)`; `any::<Trade>()` draws a type that derives `Arbitrary`. `.flat_map` only
-  when one value decides another's domain.
+- **Between 1 and 10**: `1..=10` or `.at_least(1).at_most(10)`, the same draws; sizes and steps
+  take ranges too. Then `.edges(…)`; prefer a bound to `.filter`, which throws draws away.
+- **Combine** with `domain_of((…), |(…)| Trade { … })` or `domain(|source| …)`;
+  `any::<Trade>()` draws a type that derives `Arbitrary`. `.flat_map` only when one value
+  decides another's domain.
 - Every domain, and what it draws: [the catalogue](/reference/domains/).
 
 </div>
@@ -144,7 +142,9 @@ Dates aim a share of their tries at the calendar's edges, such as 29 February an
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="PD7" />
+<RustSnippet name="cheatsheet-dates" />
+
+Features `jiff`, `zones` and `serials`; `in_zones` is provisional. [Dates and times](/guides/dates/)
 
 </div>
 </EditionTabs>
