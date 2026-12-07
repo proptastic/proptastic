@@ -3,7 +3,6 @@ title: Dates
 description: Draw dates, times and business days, test calendar code where it breaks, and check spreadsheet dates, with domains that put a fifth of their tries on the calendar's edges.
 ---
 
-import Coming from '../../../components/Coming.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
@@ -581,18 +580,26 @@ aReminderComesAnHourAfterTheStart failed after 59 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="PD7" />
+<RustSnippet name="an-hour-later" title="tests/dates.rs" />
+
+<RustSnippet name="an-hour-later-test" title="tests/dates.rs" />
+
+<RustOutput name="dates/an-hour-later" />
+
+In Rust, `zones()` is in `proptastic::zones`, with the `zones` feature on.
 
 </div>
 </EditionTabs>
 
 It shrank to the simplest start that fails: the clocks went back at 02:00 on 29 October 2000 in
-London, so an hour on the wall clock from 01:00 was two by the watch. `.plusHours(1)` on the
-`ZonedDateTime` itself counts real hours.
+London, so an hour on the wall clock from 01:00 was two by the watch. An hour added to the zoned
+time itself counts real hours: `.plusHours(1)` on the `ZonedDateTime` in Java, `&start + 1.hour()`
+in Rust.
 
 `tzdb` is the version of the time zone database the zone's rules came from. Each JDK carries its
-own copy, which an update replaces, so a counterexample saved under one version and replayed under
-another may not be the same moment; the failure says so on a `!` line when that happens.
+own copy, which an update replaces. Rust's comes from the `jiff-tzdb` crate, which `Cargo.lock`
+pins, so it moves only with a `cargo update`. A counterexample saved under one version and replayed
+under another may not be the same moment; the failure says so on a `!` line when that happens.
 
 ## Spreadsheet dates
 
