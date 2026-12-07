@@ -194,7 +194,7 @@
         "R31": { "state": "implemented", "prs": ["proptastic/proptastic-rs#109"] },
         "R32": { "state": "implemented", "prs": ["proptastic/proptastic-rs#112"] },
         "R33": { "state": "implemented", "prs": ["proptastic/proptastic-rs#120"] },
-        "R34": { "state": "pending", "cards": ["LD5"], "target": "1.1.0", "left": "`big_integers()`, in proptastic-rs#119" },
+        "R34": { "state": "implemented", "prs": ["proptastic/proptastic-rs#119"] },
         "R35": { "state": "implemented", "prs": ["proptastic/proptastic-rs#54"] },
         "R36": { "state": "pending", "cards": ["AS1b"], "target": "1.1.0" },
         "R37": { "state": "pending", "cards": ["AS2"], "target": "1.1.0" },
