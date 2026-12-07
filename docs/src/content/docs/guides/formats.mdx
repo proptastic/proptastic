@@ -4,6 +4,7 @@ description: Draw base64 and hex that stay canonical as they shrink, test that a
 ---
 
 import Coming from '../../../components/Coming.astro';
+import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
@@ -140,7 +141,14 @@ aCheckoutNeverWritesIntoDotGit failed after 18 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="LD8" />
+<RustSnippet name="checkout-accepts" title="src/checkout.rs" />
+
+<RustSnippet name="paths-checkout" title="tests/formats.rs" />
+
+<RustOutput name="formats/paths-checkout" />
+
+`paths()` is in `proptastic::paths`, with the `paths` feature on. This run is from the seed `0x1`:
+from `0x5eed`, Rust's shrink doesn't yet get down to the one name.
 
 </div>
 </EditionTabs>
@@ -156,7 +164,8 @@ it draws, without the notice another word gets. It leaves that status once every
 </Aside>
 
 `paths()` draws what must be safe on every system. Name a profile for one system's rules,
-`paths(PathProfile.POSIX)` or `paths(PathProfile.WINDOWS)`, from `io.proptastic.paths`:
+`paths(PathProfile.POSIX)` or `paths(PathProfile.WINDOWS)`, from `io.proptastic.paths`; in Rust,
+`paths_under(PathProfile::Posix)` or `paths_under(PathProfile::Windows)`:
 
 | Hostile name | `POSIX` | `WINDOWS` | `PORTABLE` |
 |---|---|---|---|
@@ -172,9 +181,10 @@ it draws, without the notice another word gets. It leaves that status once every
 
 Paths are joined with `/`, or `\` under `WINDOWS`. One try in 8 draws a path that broke a real
 tool, such as `.Git/config`, `git~1/config` or `../../etc/passwd`. A failure shrinks toward `a`,
-and a device with an extension to `CON.a`. A drawn path is a `String`, not a `Path`: `Path.of`
+and a device with an extension to `CON.a`. A drawn path is a `String`, not a `Path` or a `PathBuf`: `Path.of`
 refuses some of these names on Windows, and the bug is in the code that takes the text. An
-invisible code point prints escaped on the counterexample and pin lines, as `\u200c`.
+invisible code point prints escaped on the counterexample and pin lines, as `\u200c`, or `\u{200c}`
+in Rust.
 
 ## Formats as recipes
 

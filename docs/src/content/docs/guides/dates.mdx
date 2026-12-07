@@ -465,7 +465,7 @@ void aTradeSettlesOnTheNextBusinessDay() {
 On 1 January 2017 a leap second made a measured time negative at Cloudflare, and the negative
 number crashed a random-number call
 ([Cloudflare](https://blog.cloudflare.com/how-and-why-the-leap-second-affected-cloudflare-dns/)).
-No `java.time` type can hold second 60, so the way to test for it is a fake clock whose readings
+Neither a `java.time` type nor jiff's can hold second 60, so the way to test for it is a fake clock whose readings
 are drawn, some of them backwards. Here's a stopwatch that adds up a clock's ticks:
 
 <EditionTabs>
@@ -514,7 +514,14 @@ aRunNeverTakesLessThanNothing failed after 1 try (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="PD7" />
+<RustSnippet name="stopwatch" title="tests/dates.rs" />
+
+<RustSnippet name="clock-backwards" title="tests/dates.rs" />
+
+<RustOutput name="dates/clock-backwards" />
+
+jiff's `SignedDuration` is a length either way, which `durations::<SignedDuration>()` draws; std's
+`Duration` can't be negative.
 
 </div>
 </EditionTabs>
@@ -597,7 +604,9 @@ Mac default, counts from 1 January 1904, 1,462 days later. OLE Automation's, whi
 and goes negative before it.
 
 `.inSerials(…)` draws dates as serials in any of the three, `Serial.EXCEL_1900`,
-`Serial.EXCEL_1904` or `Serial.OLE_AUTOMATION`, from `io.proptastic.serials`. It adds the serials
+`Serial.EXCEL_1904` or `Serial.OLE_AUTOMATION`, from `io.proptastic.serials`; in Rust,
+`.in_serials(Serial::Excel1900)`, `Excel1904` or `OleAutomation`, from `proptastic::serials` with
+the `serials` feature on. It adds the serials
 no date gives, 0 and the fictitious 60 first. An importer that forgot the leap day that wasn't:
 
 <EditionTabs>
@@ -652,14 +661,18 @@ anImportedCellExportsAsItWas failed after 75 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="PD7" />
+<RustSnippet name="import-export" title="src/cells.rs" />
+
+<RustSnippet name="importing-cells" title="tests/dates.rs" />
+
+<RustOutput name="dates/importing-cells" />
 
 </div>
 </EditionTabs>
 
 Serial 60 imports as 1 March 1900, which exports as 61. The importer has to refuse 60, or say what
 it maps it to. The serials no date gives are one class of edges among the calendar's, so 60 comes up
-about one try in two hundred: this property runs 1,000 tries, and met it after 75. A serial is a
+about one try in two hundred: this property runs 1,000 tries, and met it within a few hundred. A serial is a
 mapped date, so it shrinks with the date, to 36892.0 for 1 January 2001; a failure only a serial
 edge causes shrinks to that edge, here 60.
 
@@ -690,7 +703,7 @@ void aCellsDateRoundTrips() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="PD7" />
+<RustSnippet name="serial-round-trip" title="tests/dates.rs" />
 
 </div>
 </EditionTabs>
@@ -727,7 +740,9 @@ aCellsDateRoundTripsToTheNanosecond failed after 50 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="PD7" />
+<RustSnippet name="serial-nanoseconds" title="tests/dates.rs" />
+
+<RustOutput name="dates/serial-nanoseconds" />
 
 </div>
 </EditionTabs>
