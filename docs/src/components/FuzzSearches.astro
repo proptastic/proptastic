@@ -8,13 +8,23 @@
 // `climb`: how far into the header each search's tries got, and when, random tries against
 // guided searches, ten of each. `kept`: the inputs the first guided search kept, in order.
 // `searches`: each search's tries and branches, side by side.
-import data from '../data/fuzzing.json';
+//
+// `edition="rust"` draws the Rust edition's searches of the same reader instead, from the capture
+// fuzzing-searches/searches in the pinned Rust docs, which proptastic-rs's tests/searches.rs writes
+// from searches of docs/src/header.rs in a crate of its own, and holds to them.
+import java from '../data/fuzzing.json';
+import { output } from './rust';
 
 interface Props {
   view: 'climb' | 'kept' | 'searches';
+  /** Whose searches: the Java edition's, unless said. */
+  edition?: 'java' | 'rust';
 }
 
-const { view } = Astro.props;
+const { view, edition = 'java' } = Astro.props;
+const data = edition === 'rust' ? JSON.parse(output('fuzzing-searches/searches')) : java;
+/** What the reader says when it divides by zero, in the edition's words. */
+const byZero = edition === 'rust' ? 'attempt to divide by zero' : '/ by zero';
 
 interface Search {
   seed: number;
@@ -24,6 +34,8 @@ interface Search {
   first: number[];
   kept: { hex: string; step: number }[];
   counterexample: string;
+  /** The shrunk counterexample's bytes, `CA FE BA BE 00 00`, where the edition writes them. */
+  hex?: string;
 }
 
 const random = data.random.each as Search[];
@@ -76,6 +88,9 @@ function hex(counterexample: string): string {
 
 const fewest = Math.min(...guided.map((search) => search.tries));
 const mostGuided = Math.max(...guided.map((search) => search.tries));
+/** Which random searches reached the second step: each, or how many of them. */
+const second = random.filter((search) => search.first[1] > 0).length;
+const secondBy = second === random.length ? 'each' : `${second} of them`;
 const furthestRandom = Math.max(
   ...random.map((search) => search.first.filter((first) => first > 0).length),
 );
@@ -84,14 +99,14 @@ const furthestRandom = Math.max(
 {
   view === 'climb' && (
     <figure class="fuzz">
-      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-labelledby="fuzz-climb-title fuzz-climb-desc">
-        <title id="fuzz-climb-title">How far into the header each search got, try by try</title>
-        <desc id="fuzz-climb-desc">
+      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-labelledby={`fuzz-climb-title-${edition} fuzz-climb-desc-${edition}`}>
+        <title id={`fuzz-climb-title-${edition}`}>How far into the header each search got, try by try</title>
+        <desc id={`fuzz-climb-desc-${edition}`}>
           {`A step chart. Across, the tries, on a scale where each mark is ten times the one before,
           from 1 to ${count(most)}. Up, how far into the header an input got: ${steps.join(', then ')}.
           ${random.length} searches of random tries, in grey, each reach ${steps[1]} within
-          ${count(Math.max(...random.map((s) => s.first[0])))} tries and ${steps[2]} within
-          ${count(Math.max(...random.map((s) => s.first[1])))},
+          ${count(Math.max(...random.map((s) => s.first[0])))} tries, and ${secondBy}
+          ${steps[2]} within ${count(Math.max(...random.map((s) => s.first[1])))},
           and none gets further in ${count(most)} tries. ${guided.length} guided searches, in the
           accent colour, each climb every step and reach ${steps[steps.length - 1]}, the bug, between
           try ${count(fewest)} and try ${count(mostGuided)}.`}
@@ -152,9 +167,9 @@ const furthestRandom = Math.max(
         <tr class="found-row">
           <td>found</td>
           <td>
-            <code>{hex(guided[0].counterexample)}</code>
+            <code>{guided[0].hex ?? hex(guided[0].counterexample)}</code>
           </td>
-          <td>{`${steps[4]}, a count of 0: / by zero, after ${count(guided[0].tries)} tries`}</td>
+          <td>{`${steps[4]}, a count of 0: ${byZero}, after ${count(guided[0].tries)} tries`}</td>
         </tr>
       </tbody>
     </table>
