@@ -131,7 +131,7 @@ out, and like any bound it's silent on code the tries never reached.
 ## A search that keeps what gets further
 
 The accent lines are guided searches of the same property, from the same ten seeds. Each found the
-bug, between try 1,167 and try 7,166, and the shrunk counterexample is the same every time:
+bug, between try 579 and try 9,456, and the shrunk counterexample is the same every time:
 
 <EditionTabs>
 <div slot="java">
@@ -243,11 +243,14 @@ generator makes, rather than the bytes of its output, is from
 ## Values the code compares with
 
 Moving a byte one or 16 at a time, or doubling it, would take a long walk to land on `CA`. Yet the
-first search had an input starting `CA` by its 13th try.
+first search had an input starting `CA` by its 27th try.
 
 The agent rewrites each comparison of two `int`s or two `long`s, and each `String.equals`, so that
-while a search runs it notes both sides. `Byte.toUnsignedInt(bytes[0]) != MAGIC[0]` compares the
-input's first byte with 202, which is `CA`. The search counts the values the code compares with,
+while a search runs it notes what the code compared with, in an input's first 64 comparisons. A
+comparison with a constant, as `bytes[0] != (byte) 0xCA` is, notes the constant alone; one of two
+values the code worked out notes both: `Byte.toUnsignedInt(bytes[0]) != MAGIC[0]` compares the
+input's first byte with 202, which is `CA`. Two equal sides wait for nothing, and aren't noted.
+The search counts the values the code compares with,
 and in one change in three puts one of the 16 most compared into a choice that can hold it, or a
 compared string where a string's characters start. A constant comes up input after input, as the
 same check runs again and again, while the input's own side keeps changing, so the constants rise
@@ -292,8 +295,8 @@ Rust's `u8` is unsigned, so this one reads each byte as an `i8`, where `0xCA` is
 </EditionTabs>
 
 A byte's choice runs from 0 to 255, so -54 goes in as `CA`, the byte Java reads as -54. Five guided
-searches of 50,000 tries each, from the seeds `0x1` to `0x5`, found the bug in every one, in 2,346
-to 8,080 tries.
+searches of 50,000 tries each, from the seeds `0x1` to `0x5`, found the bug in every one, in 518
+to 1,709 tries.
 
 Read as one `int`, the magic is a single comparison with `0xCAFEBABE`:
 
@@ -352,8 +355,8 @@ means the classes the search's inputs made the JVM load in the packages it count
 in them, so the share isn't coverage of your code, and nothing a search keeps is called coverage.
 
 Nor does finding nothing say much about the next search. The ten guided searches above needed
-anywhere from 1,167 to 7,166 tries for the same bug, from the same code, by the same rules: one
-search took six times what another did. Give a search a different seed, or a little less time,
+anywhere from 579 to 9,456 tries for the same bug, from the same code, by the same rules: one
+search took sixteen times what another did. Give a search a different seed, or a little less time,
 and a bug one finds the next may miss.
 
 ## When to reach for it
@@ -405,7 +408,7 @@ each, found that a generator written for the job, one that builds only valid inp
 task, while coverage-guided fuzzers "exhibit more variance" from run to run: on one set of tasks,
 about 30 were solved at least once in ten runs, but fewer than 10 every time
 ([Keles et al., 2026](/further-reading/#keles-et-al-2026)). The ten guided searches above vary the
-same way, if less: each found the bug, but one took six times as long as another.
+same way: each found the bug, but one took sixteen times as long as another.
 
 So reach for `proptastic fuzz` when valid inputs are hard to build: when what reaches the code is
 bytes or text from outside, a file, a message, a request, and the checks that guard it are what
