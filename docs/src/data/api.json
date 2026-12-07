@@ -1926,6 +1926,16 @@
             },
             {
               "kind": "method",
+              "name": "numerals",
+              "anchor": "numerals",
+              "signature": "static Domain<String> numerals()",
+              "doc": "Text that looks like a number, for code that parses one: a whole number in decimal, `-`\n before a negative, then, one try in 4, a point and one to three digits. One try in 8 it's an\n edge instead, where parsers disagree: `-`, `+`, `.`, `1.`, `.5`,\n `-0`, `00`, `1e5`, `0x1F`, `0X80000000`, `1L`, `NaN`,\n `Infinity`, `\" 1 \"`, `1_000`, Arabic-Indic digits, a fullwidth digit and\n `²`. A counterexample shrinks toward `0`, and an edge no plain path draws toward\n `-`. Provisional: the edges may grow (decision 154).",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
               "name": "paths",
               "anchor": "paths",
               "signature": "static Domain<String> paths()",

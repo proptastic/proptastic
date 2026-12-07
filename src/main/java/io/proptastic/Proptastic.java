@@ -431,6 +431,19 @@ public final class Proptastic {
   }
 
   /**
+   * Text that looks like a number, for code that parses one: a whole number in decimal, {@code -}
+   * before a negative, then, one try in 4, a point and one to three digits. One try in 8 it's an
+   * edge instead, where parsers disagree: {@code -}, {@code +}, {@code .}, {@code 1.}, {@code .5},
+   * {@code -0}, {@code 00}, {@code 1e5}, {@code 0x1F}, {@code 0X80000000}, {@code 1L}, {@code NaN},
+   * {@code Infinity}, {@code " 1 "}, {@code 1_000}, Arabic-Indic digits, a fullwidth digit and
+   * {@code ²}. A counterexample shrinks toward {@code 0}, and an edge no plain path draws toward
+   * {@code -}. Provisional: the edges may grow (decision 154).
+   */
+  public static Domain<String> numerals() {
+    return new NumeralDomain();
+  }
+
+  /**
    * Path text that must be safe on every system, {@link PathProfile#PORTABLE}'s: see {@link
    * #paths(PathProfile)}. Provisional.
    */

@@ -197,7 +197,7 @@ forAll(dates().atLeast(jan1).atMost(dec31)
 | region zones (module) | `zones()` | a zone from the contract's list, UTC first; in `.inZones(zones())`, its transitions, a second, an hour or a day either side, about one try in five | UTC |
 | exact decimals | `decimals()`, `.places(2)` | an unscaled whole number in 64 bits and a scale up to the places (10 unless said) | fewer places, then zero |
 | UUIDs | `uuids()` | version 4 and 7, version and variant set by construction; the nil and max UUIDs as edges | `00000000-0000-4000-8000-000000000000` |
-| number-like text (planned) | `numerals()` | a whole number in decimal, a fraction one try in 4; one try in 8 an edge where parsers disagree: `-`, `+`, `.`, `1.`, `.5`, `-0`, `00`, `1e5`, `0x1F`, `0X80000000`, `1L`, `NaN`, `Infinity`, ` 1 `, `1_000`, `١٢٣`, `１`, `²` (decision 154) | `0` |
+| number-like text (provisional) | `numerals()` | a whole number in decimal, a fraction one try in 4; one try in 8 an edge where parsers disagree: `-`, `+`, `.`, `1.`, `.5`, `-0`, `00`, `1e5`, `0x1F`, `0X80000000`, `1L`, `NaN`, `Infinity`, ` 1 `, `1_000`, `١٢٣`, `１`, `²` (decision 154) | `0` |
 
 - **The anchor** is Monday 1 January 2001: it survives `.excluding(SATURDAY, SUNDAY)`, it's ISO week 2001-W01-1, its year is neither leap nor a century, and it's Foundation's reference date. 1 January 2000 is a Saturday in ISO week-year 1999, and 1970 is most code's "unset".
 - **The window** is 1 January 1900 to 31 December 2100, 73,414 days: every edition can hold it, and `.exhaustively()` can run it. Any bound the type allows is taken.
