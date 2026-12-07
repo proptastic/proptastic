@@ -137,13 +137,13 @@ The next four steps run this one test, with `PROPTASTIC_TRIES` saying how many t
 
 ## Ten tries
 
+<EditionTabs>
+<div slot="java">
+
 ```sh
 PROPTASTIC_TRIES=10 ./gradlew test \
   --tests 'LeapYearTest.calendarFollowsTheModel'
 ```
-
-<EditionTabs>
-<div slot="java">
 
 {/* passes: howsure.LeapYearTest#tenTries */}
 ```text
@@ -155,6 +155,11 @@ followed model Calendar.isLeap on 10 tries (Java) · outcomes leap 5 · common 5
 </div>
 <div slot="rust">
 
+```sh
+PROPTASTIC_TRIES=10 cargo test --test calendar -- \
+  --exact calendar_follows_the_model
+```
+
 <RustOutput name="calendar-passes/ten-tries-plain" />
 
 </div>
@@ -164,7 +169,8 @@ The first line says what passed: the calendar gave the model's answer for 10 yea
 years. The second says how sure that is. None of 10 tries failed, so fewer than 26% of the years
 proptastic draws can fail.
 
-Here are the years it drew, a hundred to a row, year 1 at the top left. Shaded are the years 1,101
+Here are the years it drew, a hundred to a row, year 1 at the top left. The charts on this page
+are the Java edition's draws: from the same seed, Rust draws other years. Shaded are the years 1,101
 to 3,000, where about 26% of draws land. Were the calendar wrong on every one of them, 10 tries
 would all miss them only 5 times in 100, so a bug that common would almost surely have shown. That's
 the bound: a failure as common as 26% gets past 10 tries only by bad luck.
@@ -173,13 +179,13 @@ the bound: a failure as common as 26% gets past 10 tries only by bad luck.
 
 ## A hundred tries
 
+<EditionTabs>
+<div slot="java">
+
 ```sh
 PROPTASTIC_TRIES=100 ./gradlew test \
   --tests 'LeapYearTest.calendarFollowsTheModel'
 ```
-
-<EditionTabs>
-<div slot="java">
 
 {/* passes: howsure.LeapYearTest#aHundredTries */}
 ```text
@@ -190,6 +196,11 @@ followed model Calendar.isLeap on 100 tries (Java) · outcomes leap 28 · common
 
 </div>
 <div slot="rust">
+
+```sh
+PROPTASTIC_TRIES=100 cargo test --test calendar -- \
+  --exact calendar_follows_the_model
+```
 
 <RustOutput name="calendar-passes/a-hundred-tries-plain" />
 
@@ -208,13 +219,13 @@ be, and any value the rest of the time. Year 3,000, the far end, is drawn one tr
 
 ## A thousand tries
 
+<EditionTabs>
+<div slot="java">
+
 ```sh
 PROPTASTIC_TRIES=1000 ./gradlew test \
   --tests 'LeapYearTest.calendarFollowsTheModel'
 ```
-
-<EditionTabs>
-<div slot="java">
 
 {/* passes: howsure.LeapYearTest#aThousandTries */}
 ```text
@@ -225,6 +236,11 @@ followed model Calendar.isLeap on 1,000 tries (Java) · outcomes leap 219 · com
 
 </div>
 <div slot="rust">
+
+```sh
+PROPTASTIC_TRIES=1000 cargo test --test calendar -- \
+  --exact calendar_follows_the_model
+```
 
 <RustOutput name="calendar-passes/a-thousand-tries" />
 
@@ -299,13 +315,13 @@ The line didn't lie. About 0.079% of the years proptastic draws are ones the cal
 and that's under 0.3%. A bound says how rare a failure could still be, never that there's none, and
 a bug this rare gets past 1,000 tries about half the time. This run was one of those. Run on:
 
+<EditionTabs>
+<div slot="java">
+
 ```sh
 PROPTASTIC_TRIES=10000 ./gradlew test \
   --tests 'LeapYearTest.calendarFollowsTheModel'
 ```
-
-<EditionTabs>
-<div slot="java">
 
 {/* output: howsure.LeapYearTest#tenThousandTries */}
 ```text
@@ -318,8 +334,15 @@ calendarFollowsTheModel failed after 3,298 tries (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LeapYearTest.calendarFollowsTheModel'
 ```
 
+It drew one of the 7 at try 3,298, which shrank to 400.
+
 </div>
 <div slot="rust">
+
+```sh
+PROPTASTIC_TRIES=10000 cargo test --test calendar -- \
+  --exact calendar_follows_the_model
+```
 
 <RustOutput name="calendar/ten-thousand-tries" />
 
@@ -328,8 +351,9 @@ The Rust run's draws differ from Java's: it drew one of the 7 at try 6,245, whic
 </div>
 </EditionTabs>
 
-The same years again, carried on, and try 3,298 drew one of the 7, which shrinking took down to
-400. More tries make the bound smaller, but never zero: no number of tries says the code is right.
+The same years again, carried on, until a try drew one of the 7, and shrinking took it down to a
+smaller one. More tries make the bound smaller, but never zero: no number of tries says the code is
+right.
 
 ## Drawn this way
 
@@ -468,7 +492,7 @@ In Rust, found in 21 tries.
 </div>
 </EditionTabs>
 
-Found in 4 tries, where the plain years took 3,298. With the rule written whole:
+Found within a few dozen tries, where the plain years took thousands. With the rule written whole:
 
 <EditionTabs>
 <div slot="java">
@@ -498,8 +522,8 @@ followed model Calendar.isLeap on 1,000 tries (Java) · outcomes common 624 · l
 </div>
 </EditionTabs>
 
-Now the two lines say two things together: every case of the rule came up, the 400th years 54
-times, and of the years drawn this way, fewer than 0.3% can fail.
+Now the two lines say two things together: every case of the rule came up, the 400th years
+dozens of times, and of the years drawn this way, fewer than 0.3% can fail.
 
 ## Every year
 
@@ -571,8 +595,8 @@ passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 3,906) �
 </div>
 </EditionTabs>
 
-The first line is exact: every schedule within the bound was run, 3,906 of them, and none was
-sampled. The second is the rule of three again, over the runs, whose steps were drawn: under 3% of
+The first line is exact: every schedule within the bound was run, nearly 4,000 of them, and none
+was sampled. The second is the rule of three again, over the runs, whose steps were drawn: under 3% of
 runs drawn this way fail. Schedules with more preemptions, like years outside a domain, are in
 neither. A spec checked by TLC is exact the same way, over every state its constants allow, as
 [From design to code](/guides/from-design-to-code/) shows. A spec followed by
