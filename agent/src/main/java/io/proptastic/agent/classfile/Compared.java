@@ -43,12 +43,7 @@ final class Compared implements CodeTransform {
 
   @Override
   public void accept(CodeBuilder builder, CodeElement element) {
-    boolean afterConstant = constant;
-    if (element instanceof Instruction) {
-      constant = element instanceof ConstantInstruction;
-    } else if (element instanceof LabelTarget) {
-      constant = false;
-    }
+    boolean afterConstant = followsConstant(element);
     if (element instanceof BranchInstruction branch && ON_SIGN.containsKey(branch.opcode())) {
       builder.invokestatic(
           COMPARES,
@@ -69,6 +64,20 @@ final class Compared implements CodeTransform {
     } else {
       builder.with(element);
     }
+  }
+
+  /**
+   * Whether the instruction before {@code element} pushed a constant, with no place to jump to
+   * between them; and notes whether {@code element} is one, for the next.
+   */
+  private boolean followsConstant(CodeElement element) {
+    boolean after = constant;
+    if (element instanceof Instruction) {
+      constant = element instanceof ConstantInstruction;
+    } else if (element instanceof LabelTarget) {
+      constant = false;
+    }
+    return after;
   }
 
   private static boolean stringEquals(InvokeInstruction call) {
