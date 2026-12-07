@@ -14,7 +14,7 @@ class PagesTest {
         .example(/* items */ 1, /* perPage */ 1)
         .example(/* items */ 2, /* perPage */ 1)
         .example(/* items */ 1, /* perPage */ 2)
-        .example(/* items */ 2, /* perPage */ 2147483647)
+        .example(/* items */ 2079502383, /* perPage */ 67981266)
         .check(
             (items, perPage) -> {
               int pages = Pages.count(items, perPage);

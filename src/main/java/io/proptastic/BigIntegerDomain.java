@@ -29,6 +29,11 @@ public final class BigIntegerDomain extends Domain<BigInteger> {
   private final BigInteger span;
   private final boolean upper;
 
+  /**
+   * The width edges in range that aren't its ends, as the indexes that draw them (decision 149).
+   */
+  private final BigInteger[] widths;
+
   private BigIntegerDomain(String said, @Nullable BigInteger low, @Nullable BigInteger high) {
     this.said = said;
     this.low = low;
@@ -50,6 +55,16 @@ public final class BigIntegerDomain extends Domain<BigInteger> {
     near = up.min(down);
     upper = up.compareTo(down) > 0;
     span = up.add(down);
+    widths =
+        java.util.Arrays.stream(widths(min, max)).map(this::indexOf).toArray(BigInteger[]::new);
+  }
+
+  /** The width edges between {@code min} and {@code max}, neither of them, in order. */
+  private static BigInteger[] widths(BigInteger min, BigInteger max) {
+    return java.util.Arrays.stream(Whole.WIDTHS)
+        .mapToObj(BigInteger::valueOf)
+        .filter(edge -> edge.compareTo(min) > 0 && edge.compareTo(max) < 0)
+        .toArray(BigInteger[]::new);
   }
 
   static BigIntegerDomain all() {
@@ -88,7 +103,23 @@ public final class BigIntegerDomain extends Domain<BigInteger> {
 
   @Override
   BigInteger drawFrom(Source source) {
+    int width = source.lean(1.0 / 16, widths.length);
+    if (width >= 0) {
+      source.writeWide(widths[width], span);
+    }
     return at(source.wide(span));
+  }
+
+  /** The index {@link #at} gives {@code value} at, one within the range. */
+  BigInteger indexOf(BigInteger value) {
+    var offset = value.subtract(origin);
+    var distance = offset.abs();
+    if (distance.compareTo(near) > 0) {
+      return near.shiftLeft(1).add(distance.subtract(near));
+    }
+    return offset.signum() > 0
+        ? offset.shiftLeft(1).subtract(BigInteger.ONE)
+        : distance.shiftLeft(1);
   }
 
   /** The value at {@code index} in the order: 0 is the origin, then out, the positive first. */

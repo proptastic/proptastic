@@ -7,19 +7,19 @@
     "shrinks" : "0",
     "measured" : [ {
       "label" : "0",
-      "value" : "7.5%"
+      "value" : "6.9%"
     }, {
       "label" : "another from −128 to 128",
-      "value" : "51.2%"
+      "value" : "49.4%"
     }, {
       "label" : "`Integer.MAX_VALUE`",
       "value" : "6.4%"
     }, {
       "label" : "`Integer.MIN_VALUE`",
-      "value" : "6.0%"
+      "value" : "5.6%"
     }, {
       "label" : "any other `int`",
-      "value" : "28.9%"
+      "value" : "31.7%"
     } ]
   }, {
     "code" : "integers().atLeast(1).atMost(10_000)",
@@ -27,19 +27,19 @@
     "shrinks" : "the bound nearest 0, here 1",
     "measured" : [ {
       "label" : "1",
-      "value" : "8.0%"
+      "value" : "7.5%"
     }, {
       "label" : "2 to 4",
-      "value" : "24.0%"
+      "value" : "22.1%"
     }, {
       "label" : "5 to 256",
-      "value" : "31.3%"
+      "value" : "36.2%"
     }, {
       "label" : "257 to 9,999",
-      "value" : "30.4%"
+      "value" : "28.2%"
     }, {
       "label" : "10,000, the far end",
-      "value" : "6.3%"
+      "value" : "6.0%"
     } ]
   }, {
     "code" : "longs()",
@@ -47,19 +47,19 @@
     "shrinks" : "0",
     "measured" : [ {
       "label" : "0",
-      "value" : "7.5%"
+      "value" : "6.9%"
     }, {
       "label" : "another from −128 to 128",
-      "value" : "51.2%"
+      "value" : "48.6%"
     }, {
       "label" : "`Long.MAX_VALUE`",
       "value" : "6.4%"
     }, {
       "label" : "`Long.MIN_VALUE`",
-      "value" : "6.0%"
+      "value" : "5.6%"
     }, {
       "label" : "any other `long`",
-      "value" : "28.9%"
+      "value" : "32.5%"
     } ]
   }, {
     "code" : "bigIntegers()",
@@ -67,19 +67,19 @@
     "shrinks" : "0",
     "measured" : [ {
       "label" : "0",
-      "value" : "7.9%"
+      "value" : "7.3%"
     }, {
       "label" : "another from −128 to 128",
-      "value" : "54.6%"
+      "value" : "52.2%"
     }, {
       "label" : "any other within 64 bits",
-      "value" : "0.0%"
+      "value" : "5.6%"
     }, {
       "label" : "-2^127, the far end",
-      "value" : "6.3%"
+      "value" : "6.0%"
     }, {
       "label" : "any other past 64 bits",
-      "value" : "31.2%"
+      "value" : "28.9%"
     } ]
   }, {
     "code" : "doubles()",
@@ -93,10 +93,10 @@
       "value" : "2.4%"
     }, {
       "label" : "a whole number",
-      "value" : "77.7%"
+      "value" : "73.7%"
     }, {
       "label" : "a number with a fraction",
-      "value" : "18.5%"
+      "value" : "22.5%"
     } ]
   }, {
     "code" : "floats()",
@@ -110,13 +110,13 @@
       "value" : "2.4%"
     }, {
       "label" : "`Float.MAX_VALUE` or its negative",
-      "value" : "3.9%"
+      "value" : "3.7%"
     }, {
       "label" : "another whole number",
-      "value" : "73.8%"
+      "value" : "70.0%"
     }, {
       "label" : "a number with a fraction",
-      "value" : "18.5%"
+      "value" : "22.5%"
     } ]
   }, {
     "code" : "booleans()",
@@ -224,10 +224,10 @@
       "value" : "12.4%"
     }, {
       "label" : "1 to 30 elements",
-      "value" : "86.1%"
+      "value" : "85.9%"
     }, {
       "label" : "over 30 elements",
-      "value" : "1.5%"
+      "value" : "1.7%"
     } ],
     "averages" : [ {
       "label" : "elements",
@@ -242,14 +242,14 @@
       "value" : "12.4%"
     }, {
       "label" : "1 to 30 elements",
-      "value" : "87.3%"
+      "value" : "87.2%"
     }, {
       "label" : "over 30 elements",
-      "value" : "0.3%"
+      "value" : "0.4%"
     } ],
     "averages" : [ {
       "label" : "elements",
-      "value" : "6.0"
+      "value" : "6.1"
     } ]
   }, {
     "code" : "maps(strings(), integers())",
@@ -286,20 +286,20 @@
     "shrinks" : "the empty array, each byte toward 0",
     "measured" : [ {
       "label" : "empty",
-      "value" : "16.2%"
+      "value" : "12.8%"
     }, {
       "label" : "all 0x00",
-      "value" : "4.4%"
+      "value" : "1.9%"
     }, {
       "label" : "all 0xFF",
-      "value" : "4.4%"
+      "value" : "1.9%"
     }, {
       "label" : "any other bytes",
-      "value" : "75.0%"
+      "value" : "83.4%"
     } ],
     "averages" : [ {
       "label" : "bytes",
-      "value" : "6.7"
+      "value" : "6.5"
     } ]
   }, {
     "code" : "bytes().inBase64()",
@@ -307,13 +307,13 @@
     "shrinks" : "the empty string",
     "measured" : [ {
       "label" : "empty",
-      "value" : "16.2%"
+      "value" : "12.8%"
     }, {
       "label" : "padded with `=`",
-      "value" : "59.4%"
+      "value" : "61.5%"
     }, {
       "label" : "unpadded, its bytes a multiple of 3",
-      "value" : "24.4%"
+      "value" : "25.7%"
     } ]
   }, {
     "code" : "dates()",
@@ -533,16 +533,16 @@
     "shrinks" : "0",
     "measured" : [ {
       "label" : "0",
-      "value" : "7.5%"
+      "value" : "6.9%"
     }, {
       "label" : "`Short.MAX_VALUE`",
       "value" : "6.4%"
     }, {
       "label" : "`Short.MIN_VALUE`",
-      "value" : "6.0%"
+      "value" : "5.6%"
     }, {
       "label" : "any other `short`",
-      "value" : "80.1%"
+      "value" : "81.1%"
     } ]
   }, {
     "code" : "any(char.class)",
@@ -564,19 +564,19 @@
     "shrinks" : "fewer places, then zero",
     "measured" : [ {
       "label" : "zero",
-      "value" : "12.0%"
+      "value" : "9.6%"
     }, {
       "label" : "another whole number",
-      "value" : "24.3%"
+      "value" : "24.6%"
     }, {
       "label" : "a tie, ending in 5",
-      "value" : "6.0%"
+      "value" : "6.5%"
     }, {
       "label" : "another of 1 place",
-      "value" : "23.1%"
+      "value" : "23.4%"
     }, {
       "label" : "another of 2 places",
-      "value" : "34.6%"
+      "value" : "35.9%"
     } ]
   }, {
     "code" : "uuids()",

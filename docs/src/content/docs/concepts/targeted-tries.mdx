@@ -45,50 +45,74 @@ void deliveryIsFreeForEveryBasket() {
 ```text
 expected: <true> but was: <false>
 
-deliveryIsFreeForEveryBasket failed after 48 tries (seed 0xf)
+deliveryIsFreeForEveryBasket failed after 69 tries (seed 0xf)
   shrunk counterexample:
     basket = [
+        501,
+        1000,
+        457,
+        477,
+        182,
+        507,
         1000,
         1000,
+        613,
+        73,
+        1000,
+        51,
+        131,
+        64,
+        72,
+        1000,
+        18,
+        1000,
+        321,
+        1000,
+        855,
         1000,
         1000,
-        1000,
-        1000,
-        1000,
-        1000,
-        1000,
-        1000,
-        1000,
-        1000,
-        1000,
-        1000,
-        1000]
+        838,
+        257,
+        56,
+        527]
   pin it:
     .example(
         List.of(
+            501,
+            1000,
+            457,
+            477,
+            182,
+            507,
             1000,
             1000,
+            613,
+            73,
+            1000,
+            51,
+            131,
+            64,
+            72,
+            1000,
+            18,
+            1000,
+            321,
+            1000,
+            855,
             1000,
             1000,
-            1000,
-            1000,
-            1000,
-            1000,
-            1000,
-            1000,
-            1000,
-            1000,
-            1000,
-            1000,
-            1000))
+            838,
+            257,
+            56,
+            527))
   rerun:
     PROPTASTIC_SEED=0xf ./gradlew test --tests 'TargetTest.deliveryIsFreeForEveryBasket'
 
   classify                tries
-  10,000 cents or more       15   31.3%  ██████▎
+  10,000 cents or more       27   39.1%  ███████▉
 
   sizes       p50   p90   p99
-  basket       13    32    32
+  basket       15    34    34
 ```
 
 </div>
@@ -111,8 +135,8 @@ basket of about 7 items seldom comes near. They're the climb: tries that started
 until one passed 15,000.
 
 The counterexample is an ordinary one: proptastic shrank the basket the climb found, as it shrinks
-any failure, to the fewest items that still cost too much, and its `pin it` and `rerun` lines work
-as always.
+any failure, until no item can go and none can cost less without the basket passing, and its
+`pin it` and `rerun` lines work as always.
 
 ## How it climbs
 

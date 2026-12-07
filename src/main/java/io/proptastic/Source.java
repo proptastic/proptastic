@@ -143,6 +143,11 @@ public final class Source {
     choices.write(values);
   }
 
+  /** At random, the next wide draw's index: see {@link Choices#writeWide}. */
+  void writeWide(java.math.BigInteger index, java.math.BigInteger max) {
+    choices.writeWide(index, max);
+  }
+
   /** A choice of 0 or 1, recorded with its bound; at random, 1 with probability {@code p}. */
   boolean flag(double p) {
     return choices.flag(p);

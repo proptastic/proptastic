@@ -362,7 +362,7 @@ class SearchesTest {
         seed, !counterexample.isEmpty(), tries, 0, 0, List.of(), List.of(), counterexample);
   }
 
-  private static final Pattern FAILED_AFTER = Pattern.compile("failed after ([\\d,]+) tries");
+  private static final Pattern FAILED_AFTER = Pattern.compile("failed after ([\\d,]+) tr(?:y|ies)");
 
   /** A guided search of {@code reader} from {@code seed}, stopped at {@value #OTHER_TRIES}. */
   private static Search capped(long seed, Consumer<byte[]> reader) {

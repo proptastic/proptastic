@@ -13,7 +13,7 @@ public final class IntegerDomain extends RangeDomain<Integer, IntegerDomain> {
   private final String left;
 
   IntegerDomain(int min, int max) {
-    this(min, max, new Whole(min, max), "");
+    this(min, max, new Whole(min, max).widths(), "");
   }
 
   private IntegerDomain(int min, int max, Whole whole, String left) {

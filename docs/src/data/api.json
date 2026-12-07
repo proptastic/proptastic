@@ -132,7 +132,7 @@
           "kind": "class",
           "signature": "class BytesDomain",
           "summary": "Byte strings, `byte[]`s: `bytes().ofSize(atMost(64))`.",
-          "doc": "Byte strings, `byte[]`s: `bytes().ofSize(atMost(64))`. Each byte from 0x00, the\n simplest, to 0xFF, its ends drawn often; one try in 8 an edge, empty, all zero or all 0xFF. A\n counterexample shrinks toward the empty array, each byte toward 0 (decision 88). `.inBase64()` and `.inHex()` draw them as text, encoded from the bytes, so a shrink stays\n canonical.",
+          "doc": "Byte strings, `byte[]`s: `bytes().ofSize(atMost(64))`. Each byte from 0x00, the\n simplest, to 0xFF, its ends drawn often; one try in 8 an edge: empty, all zero or all 0xFF, or\n the invalid UTF-8 a decoder must refuse, an overlong `/`, an encoded surrogate, a cut\n sequence, a stray continuation byte, the byte-order mark and a code point past U+10FFFF. A\n counterexample shrinks toward the empty array, each byte toward 0 (decision 88). `.inBase64()` and `.inHex()` draw them as text, encoded from the bytes, so a shrink stays\n canonical.",
           "params": [],
           "members": [
             {
@@ -507,7 +507,7 @@
           "kind": "class",
           "signature": "class DoubleDomain",
           "summary": "`double`s, all of them unless bounded: `doubles().atLeast(0).lessThan(1)`.",
-          "doc": "`double`s, all of them unless bounded: `doubles().atLeast(0).lessThan(1)`. A try\n draws a whole number first, then one with a short fraction, then anything in range: so a\n counterexample shrinks to the plainest number that still fails, `0.0` if it can.\n\nUnbounded, it also draws `NaN`, the two infinities, `-0.0` and the smallest\n subnormal, one try in 16 among them, where comparisons, `Math.max`, sorting, `equals`\n and division break; `.finite()` or any bound leaves them out. One is drawn in place of a\n number drawn first, so a failure that number shares shrinks to it: a special is always more\n choices than the number beside it.",
+          "doc": "`double`s, all of them unless bounded: `doubles().atLeast(0).lessThan(1)`. A try\n draws a whole number first, then one with a short fraction, then anything in range: so a\n counterexample shrinks to the plainest number that still fails, `0.0` if it can.\n\nUnbounded, it also draws `NaN`, the two infinities, `-0.0` and the smallest\n subnormal, one try in 16 among them, where comparisons, `Math.max`, sorting, `equals`\n and division break; `.finite()` or any bound leaves them out. One is drawn in place of a\n number drawn first, so a failure that number shares shrinks to it: a special is always more\n choices than the number beside it.\n\nAny domain whose range holds one, bounded or `.finite()`, draws the finite edges one try\n in 16: the amounts of money binary can't hold, `0.1`, `0.2`, `0.3`, `1.15`, `0.29` and `4.35`, each either way; then the rounding ties `0.5`, `1.5` and `2.5`, the largest double below a half, 2^53 and the double after it, `Double.MIN_NORMAL`, and `1.0E7` and `0.001`, where `toString` turns to\n scientific notation and back (decisions 145 and 157).",
           "params": [],
           "members": [
             {
@@ -600,7 +600,7 @@
           "kind": "class",
           "signature": "class FloatDomain",
           "summary": "`float`s, all of them unless bounded: `floats().atLeast(0).lessThan(1)`.",
-          "doc": "`float`s, all of them unless bounded: `floats().atLeast(0).lessThan(1)`. Drawn by\n `doubles()`'s laws in `float`'s own range, so `Float.MAX_VALUE` is an end, not\n an infinity a rounded `double` lands on: a whole number first, then one with a short\n fraction, then anything in range, shrinking to `0.0f` if it can (decision 88).\n\nUnbounded, it also draws `NaN`, the infinities, `-0.0f` and the smallest\n subnormal, `Float.MIN_VALUE`, one try in 16 among them; `.finite()` or any bound\n leaves them out.",
+          "doc": "`float`s, all of them unless bounded: `floats().atLeast(0).lessThan(1)`. Drawn by\n `doubles()`'s laws in `float`'s own range, so `Float.MAX_VALUE` is an end, not\n an infinity a rounded `double` lands on: a whole number first, then one with a short\n fraction, then anything in range, shrinking to `0.0f` if it can (decision 88).\n\nUnbounded, it also draws `NaN`, the infinities, `-0.0f` and the smallest\n subnormal, `Float.MIN_VALUE`, one try in 16 among them; `.finite()` or any bound\n leaves them out. Any domain whose range holds one draws `doubles()`' finite edges as\n floats, one try in 16 (decisions 145 and 157).",
           "params": [],
           "members": [
             {

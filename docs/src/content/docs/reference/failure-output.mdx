@@ -171,11 +171,11 @@ aLongOrderStaysUnderAMillion failed after 1 try (seed 0x5eed)
 
 {/* output: domains.DomainsTest#aTradesValueIsItsQuantityTimesItsPrice */}
 ```text
-expected: <2147485880> but was: <-2147481416>
+expected: <2147484396> but was: <-2147482900>
 
-aTradesValueIsItsQuantityTimesItsPrice failed after 28 tries (seed 0xb6fa8422087bd6db)
-  shrunk counterexample: trade = new Trade("AAPL", Side.BUY, 6520, 329369)  // Trade(symbol, side, quantity, priceInCents)
-                 pin it: .example(new Trade("AAPL", Side.BUY, 6520, 329369))
+aTradesValueIsItsQuantityTimesItsPrice failed after 1 try (seed 0xb6fa8422087bd6db)
+  shrunk counterexample: trade = new Trade("AAPL", Side.BUY, 2441, 879756)  // Trade(symbol, side, quantity, priceInCents)
+                 pin it: .example(new Trade("AAPL", Side.BUY, 2441, 879756))
                   rerun: PROPTASTIC_SEED=0xb6fa8422087bd6db ./gradlew test --tests 'DomainsTest.aTradesValueIsItsQuantityTimesItsPrice'
 ```
 
@@ -242,7 +242,7 @@ Expecting actual:
 to be less than:
   1000
 
-aBasketCostsUnderAThousand failed after 4 tries (seed 0x5eed)
+aBasketCostsUnderAThousand failed after 1 try (seed 0x5eed)
   shrunk counterexample: basket = Basket[500, 500]
                  pin it: .seed(0x5eed)  // no source form for this input
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PinsTest.aBasketCostsUnderAThousand'
@@ -268,13 +268,13 @@ With `PROPTASTIC_SHRINK=false`, the input as found, under `counterexample`:
 {/* output: concepts.ShrinkingTest#asFound */}
 ```text
 Expecting actual:
-  2892
+  2889
 to be less than:
   100
 
 aSmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
-  counterexample: prices = [988, 135, 704, 1000, 65]
-          pin it: .example(List.of(988, 135, 704, 1000, 65))
+  counterexample: prices = [124, 591, 1000, 1000, 174]
+          pin it: .example(List.of(124, 591, 1000, 1000, 174))
            rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ShrinkingTest.aSmallBasketCostsUnderAHundred'
 ```
 

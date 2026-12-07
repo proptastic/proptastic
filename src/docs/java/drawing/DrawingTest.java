@@ -57,17 +57,17 @@ class DrawingTest {
 
     assertThat(share(drawn, quantity -> quantity == 1)).isCloseTo(0.08, within(POINT));
     assertThat(share(drawn, quantity -> quantity == 10_000)).isCloseTo(0.0625, within(POINT));
-    assertThat(share(drawn, quantity -> quantity <= 4)).isCloseTo(0.32, within(POINT));
-    assertThat(share(drawn, quantity -> quantity <= 256)).isCloseTo(0.63, within(POINT));
+    assertThat(share(drawn, quantity -> quantity <= 4)).isCloseTo(0.29, within(POINT));
+    assertThat(share(drawn, quantity -> quantity <= 256)).isCloseTo(0.65, within(POINT));
   }
 
   @Test
   void anUnboundedIntLeansToZeroAndBothEnds() {
     var drawn = draws(integers(), 0x5eedL);
 
-    assertThat(share(drawn, number -> number == 0)).isCloseTo(0.08, within(POINT));
+    assertThat(share(drawn, number -> number == 0)).isCloseTo(0.07, within(POINT));
     assertThat(share(drawn, number -> Math.abs((long) number) <= 128))
-        .isCloseTo(0.585, within(POINT));
+        .isCloseTo(0.56, within(POINT));
     assertThat(share(drawn, number -> number == Integer.MIN_VALUE))
         .isCloseTo(0.0625, within(POINT));
     assertThat(share(drawn, number -> number == Integer.MAX_VALUE))
@@ -332,7 +332,8 @@ class DrawingTest {
   void aFailureZeroSharesShrinksAwayFromNanAndTheInfinities() {
     var notNegative = doubles().filter(number -> !(number < 0));
     int specialFirst = 0;
-    for (long seed = 1; seed <= 40; seed++) {
+    // seeds where a special comes first, NaN at 101, 111, 122 and 136 since the edges of 1.1.0
+    for (long seed = 101; seed <= 140; seed++) {
       long each = seed;
       var first = new ArrayList<Double>();
       var failure =
@@ -360,9 +361,12 @@ class DrawingTest {
 
     assertThat(share(drawn, number -> number == 0.0)).isCloseTo(0.06, within(POINT));
     assertThat(share(drawn, number -> number * 16 == Math.rint(number * 16)))
-        .isCloseTo(0.53, within(POINT));
+        .isCloseTo(0.50, within(POINT));
     assertThat(share(drawn, number -> number == Math.nextDown(1.0))).isCloseTo(0.03, within(POINT));
-    assertThat(share(drawn, number -> number > 0 && number < 1e-9)).isZero();
+    // none tiny but the smallest normal double, a finite edge (decision 157)
+    assertThat(share(drawn, number -> number > 0 && number < 1e-9 && number != Double.MIN_NORMAL))
+        .isZero();
+    assertThat(share(drawn, number -> number == Double.MIN_NORMAL)).isPositive();
   }
 
   @Test

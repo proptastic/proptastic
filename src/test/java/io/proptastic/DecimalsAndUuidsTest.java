@@ -56,7 +56,10 @@ class DecimalsAndUuidsTest {
   void placesBoundsTheScaleAndBoundsHold() {
     var cents = decimals().atLeast(BigDecimal.ZERO).atMost(new BigDecimal("1000")).places(2);
     var amounts = drawn(cents, 3_000);
-    assertThat(amounts).allMatch(amount -> amount.scale() >= 0 && amount.scale() <= 2);
+    // at most 2 places, or the value's digits at a scale of -2, an edge (decision 158)
+    assertThat(amounts)
+        .allMatch(amount -> (amount.scale() >= 0 && amount.scale() <= 2) || amount.scale() == -2);
+    assertThat(amounts).anyMatch(amount -> amount.scale() == -2);
     assertThat(amounts)
         .allMatch(amount -> amount.signum() >= 0 && amount.compareTo(new BigDecimal("1000")) <= 0);
     assertThat(amounts).anyMatch(amount -> amount.scale() == 0);

@@ -8,7 +8,9 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Byte strings, {@code byte[]}s: {@code bytes().ofSize(atMost(64))}. Each byte from 0x00, the
- * simplest, to 0xFF, its ends drawn often; one try in 8 an edge, empty, all zero or all 0xFF. A
+ * simplest, to 0xFF, its ends drawn often; one try in 8 an edge: empty, all zero or all 0xFF, or
+ * the invalid UTF-8 a decoder must refuse, an overlong {@code /}, an encoded surrogate, a cut
+ * sequence, a stray continuation byte, the byte-order mark and a code point past U+10FFFF. A
  * counterexample shrinks toward the empty array, each byte toward 0 (decision 88). {@code
  * .inBase64()} and {@code .inHex()} draw them as text, encoded from the bytes, so a shrink stays
  * canonical.
@@ -19,8 +21,29 @@ public final class BytesDomain extends SizedDomain<byte[], BytesDomain> {
 
   private static final Whole BYTE = new Whole(0, 255);
 
+  /**
+   * The invalid UTF-8 decoders must refuse, after the three drawn edges, in this order: an overlong
+   * {@code /}, the surrogate U+D800 encoded, a euro sign cut short, a stray continuation byte, the
+   * byte-order mark and a code point past U+10FFFF (decision 148).
+   */
+  static final byte[][] FIXED = {
+    {(byte) 0xC0, (byte) 0xAF},
+    {(byte) 0xED, (byte) 0xA0, (byte) 0x80},
+    {(byte) 0xE2, (byte) 0x82},
+    {(byte) 0x80},
+    {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF},
+    {(byte) 0xF4, (byte) 0x90, (byte) 0x80, (byte) 0x80},
+  };
+
+  /** The fixed edges whose length the size bounds allow, in order. */
+  private final byte[][] fixed;
+
   BytesDomain(int min, int max, double average) {
     super(min, max, average);
+    this.fixed =
+        java.util.Arrays.stream(FIXED)
+            .filter(edge -> edge.length >= min && edge.length <= max)
+            .toArray(byte[][]::new);
   }
 
   @Override
@@ -46,7 +69,7 @@ public final class BytesDomain extends SizedDomain<byte[], BytesDomain> {
   private byte[] bytes(Source source) {
     int mark = source.mark();
     if (source.edge(EDGE)) {
-      return edge(source, mark, edge(source, (int) source.even(2)));
+      return edge(source, mark, edge(source, (int) source.even(2L + fixed.length)));
     }
     var out = new byte[max];
     int size = 0;
@@ -81,6 +104,9 @@ public final class BytesDomain extends SizedDomain<byte[], BytesDomain> {
 
   /** The least size's empty or zero bytes, or a drawn size of all zero or all 0xFF. */
   private byte[] edge(Source source, int kind) {
+    if (kind > 2) {
+      return fixed[kind - 3].clone();
+    }
     if (kind == 0) {
       return new byte[min];
     }

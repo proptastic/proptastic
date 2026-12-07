@@ -123,4 +123,16 @@ class ChoicesTest {
     assertTrue(source.lean(1.0, 5) >= 0, "and once it's drawn, leans again");
     assertEquals(0, source.drawn().values().length - 1, "a lean records nothing");
   }
+
+  @Test
+  void aWriteMakesALeaningChoiceAndAWideOneToo() {
+    var source = Choices.random(new SplittableRandom(6));
+    source.write(5);
+    assertEquals(5, source.choice(9, new long[] {9}, 1.0));
+    var max = java.math.BigInteger.TWO.pow(70);
+    var index = java.math.BigInteger.TWO.pow(66).add(java.math.BigInteger.valueOf(3));
+    source.writeWide(index, max);
+    assertEquals(index, source.wide(max));
+    assertTrue(source.lean(1.0, 3) >= 0, "nothing pending once drawn");
+  }
 }
