@@ -20,9 +20,13 @@ final class Letters {
     this.all = all;
   }
 
-  /** {@code alphabet}'s characters, or every code point for none, without {@code leftOut}. */
-  static Letters of(int @Nullable [] alphabet, int[] leftOut) {
-    return new Letters(alphabet, CodePoints.ALL).without(leftOut);
+  /**
+   * {@code alphabet}'s characters, or every code point for none, the surrogates after them if
+   * {@code surrogates}, without {@code leftOut}.
+   */
+  static Letters of(int @Nullable [] alphabet, int[] leftOut, boolean surrogates) {
+    return new Letters(alphabet, surrogates ? CodePoints.WITH_SURROGATES : CodePoints.ALL)
+        .without(leftOut);
   }
 
   /** These characters without {@code leftOut}. */
@@ -42,9 +46,29 @@ final class Letters {
     return alphabet != null && alphabet.length == 0;
   }
 
-  /** One character. */
+  /** Whether these lean to the edge characters: every code point does, an alphabet doesn't. */
+  boolean leans() {
+    return alphabet == null;
+  }
+
+  /** One character; at random, an edge character one time in four, without an alphabet. */
   int draw(Source source) {
     return alphabet == null ? all.draw(source) : alphabet[(int) source.even(alphabet.length - 1)];
+  }
+
+  /** One character, with no lean to the edges: a string writes its own where it leans. */
+  int plain(Source source) {
+    return alphabet == null ? all.plain(source) : draw(source);
+  }
+
+  /** The edge characters left in, in order; none with an alphabet. */
+  int[] edges() {
+    return alphabet == null ? all.edges() : new int[0];
+  }
+
+  /** The choice {@link #plain} draws {@code point} from without an alphabet; -1 if it can't. */
+  long index(int point) {
+    return alphabet == null ? all.index(point) : -1;
   }
 
   private static boolean contains(int[] points, int point) {

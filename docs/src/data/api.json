@@ -2916,7 +2916,7 @@
           "kind": "class",
           "signature": "class StringDomain",
           "summary": "Strings of Unicode code points, lengths counted in code points.",
-          "doc": "Strings of Unicode code points, lengths counted in code points. The simplest character is `a`; after the letters come digits, the rest of printable ASCII, controls, then the rest of\n Unicode, so a counterexample shrinks to the plainest characters that still fail.\n\nAt random, about one character in four is an edge character, where text handling breaks: the\n characters escapes and separators use, whitespace beyond the space, the ends of ASCII and\n Latin-1, characters past the Basic Multilingual Plane (a surrogate pair in a Java string),\n combining marks and joiners, and the bidi controls. Only the random draw leans to them: a\n character is still one choice, its place in the order above, so shrinking lowers an edge\n character toward plain ASCII as far as the failure allows, and a saved counterexample or corpus\n entry decodes as it always did.",
+          "doc": "Strings of Unicode code points, lengths counted in code points. The simplest character is `a`; after the letters come digits, the rest of printable ASCII, controls, then the rest of\n Unicode, so a counterexample shrinks to the plainest characters that still fail.\n\nAt random, about one character in four is an edge character, where text handling breaks: the\n characters escapes and separators use, whitespace beyond the space, the ends of ASCII and\n Latin-1, characters past the Basic Multilingual Plane (a surrogate pair in a Java string),\n combining marks and joiners, the bidi controls, letters whose case mapping changes their length\n or script, regex and template syntax, digits other than ASCII's, a spreadsheet's formula\n triggers, whole grapheme clusters such as a family emoji, and characters that look like others. A\n string's first edge leans to a formula trigger, and sometimes the whole string is one whose\n `hashCode` breaks code, `\"polygenelubricants\"` or `\"Aa\"`. Only the random draw\n leans to them: a character is still one choice, its place in the order above, so shrinking lowers\n an edge character toward plain ASCII as far as the failure allows, and a saved counterexample or\n corpus entry decodes as it always did.",
           "params": [],
           "members": [
             {
@@ -2995,6 +2995,16 @@
               "anchor": "averagelength",
               "signature": "StringDomain averageLength(double n)",
               "doc": "About `n` code points on average, within the bounds: `strings().averageLength(30)`.\n Without it, a string is its minimum and about 7 more. The longest bound still cuts a draw off,\n so an average near it comes out a little shorter.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "loneSurrogates",
+              "anchor": "lonesurrogates",
+              "signature": "StringDomain loneSurrogates()",
+              "doc": "Strings that may hold half a surrogate pair alone, as a cut, a `char` loop or a lenient\n decoder leaves one: `strings().loneSurrogates()`. The 2,048 surrogates, U+D800 to U+DFFF,\n join strings' order at its end, after every code point, so they're the least simple characters,\n and U+D800, U+DBFF, U+DC00 and U+DFFF join the edge characters, after every other. A lone\n surrogate counts one toward a string's length, shrinks toward `a` as any character does,\n and prints escaped, as a character that can't be seen does. Without it, a string never holds\n one (decisions 84 and 163). Java's alone: other languages' strings can't hold one.",
               "params": [],
               "returns": "",
               "throws": []

@@ -28,9 +28,16 @@ public final class Characters {
   /** The bound a character's choice is drawn under: its place in the order, at most this. */
   public static final long BOUND = COUNT - 1L;
 
+  /**
+   * The bound a character's choice is drawn under with {@code .loneSurrogates()}: the surrogates
+   * after every code point (decision 163).
+   */
+  public static final long BOUND_WITH_SURROGATES = BOUND + SURROGATES;
+
   /** Whether the choice at {@code at} is a character past the everyday ones. */
   static boolean unusual(long[] values, long[] bounds, int at) {
-    return bounds[at] == BOUND && Long.compareUnsigned(values[at], EVERYDAY) >= 0;
+    return (bounds[at] == BOUND || bounds[at] == BOUND_WITH_SURROGATES)
+        && Long.compareUnsigned(values[at], EVERYDAY) >= 0;
   }
 
   /** How many of {@code values} are characters past the everyday ones. */

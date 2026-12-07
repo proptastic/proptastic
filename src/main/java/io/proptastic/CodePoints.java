@@ -1,47 +1,102 @@
 package io.proptastic;
 
 import java.util.Arrays;
+import java.util.stream.LongStream;
 
 /**
  * Strings' order of code points with some left out, drawn by index so a left-out one is never drawn
  * and no shrink lands on one: no filter, and no try discarded. With none left out it draws exactly
- * as {@code strings()} always has, an edge character one time in four (decision 96).
+ * as {@code strings()} always has, an edge character one time in four (decision 96). With the
+ * surrogates, {@code .loneSurrogates()}, the 2,048 of them come after every code point, and their
+ * ends after every other edge (decision 163).
  */
 final class CodePoints {
   /** Every code point but the surrogates, as {@code strings()} draws them. */
-  static final CodePoints ALL = new CodePoints(new long[0]);
+  static final CodePoints ALL = new CodePoints(new long[0], false);
+
+  /** Every code point, then the surrogates, as {@code strings().loneSurrogates()} draws them. */
+  static final CodePoints WITH_SURROGATES = new CodePoints(new long[0], true);
 
   /** The choices left out, in strings' order, ascending. */
   private final long[] skipped;
 
+  /** Whether the surrogates come after every code point. */
+  private final boolean surrogates;
+
   /** The edge characters left in, as choices in this order. */
   private final long[] edges;
 
-  private CodePoints(long[] skipped) {
+  private CodePoints(long[] skipped, boolean surrogates) {
     this.skipped = skipped;
+    this.surrogates = surrogates;
     this.edges =
-        Arrays.stream(StringDomain.EDGE_CHOICES)
+        Arrays.stream(edgePoints(surrogates))
+            .mapToLong(StringDomain::choiceOf)
             .filter(choice -> Arrays.binarySearch(skipped, choice) < 0)
             .map(choice -> indexOf(skipped, choice))
             .toArray();
   }
 
+  /** The edge characters, in order: strings', then with the surrogates their ends. */
+  private static int[] edgePoints(boolean surrogates) {
+    if (!surrogates) {
+      return StringDomain.EDGES;
+    }
+    var out =
+        Arrays.copyOf(
+            StringDomain.EDGES, StringDomain.EDGES.length + StringDomain.SURROGATE_EDGES.length);
+    System.arraycopy(
+        StringDomain.SURROGATE_EDGES,
+        0,
+        out,
+        StringDomain.EDGES.length,
+        StringDomain.SURROGATE_EDGES.length);
+    return out;
+  }
+
   /** This order without {@code points} as well. */
   CodePoints without(int... points) {
     var out =
-        java.util.stream.LongStream.concat(
+        LongStream.concat(
                 Arrays.stream(skipped),
                 Arrays.stream(points).mapToLong(point -> StringDomain.choiceOf(point)))
             .distinct()
             .sorted()
             .toArray();
-    return new CodePoints(out);
+    return new CodePoints(out, surrogates);
+  }
+
+  /** The greatest index of this order. */
+  private long most() {
+    long count = (long) StringDomain.CODE_POINTS + (surrogates ? StringDomain.SURROGATES : 0);
+    return count - 1L - skipped.length;
   }
 
   /** A code point of this order; at random, an edge character one time in four. */
   int draw(Source source) {
-    long index =
-        source.choice(StringDomain.CODE_POINTS - 1L - skipped.length, edges, StringDomain.EDGE);
+    return pointAt(source.choice(most(), edges, StringDomain.EDGE));
+  }
+
+  /** A code point of this order, with no lean to the edges: {@link #edges()} says where. */
+  int plain(Source source) {
+    return pointAt(source.choice(most()));
+  }
+
+  /** The edge characters left in, in order. */
+  int[] edges() {
+    return Arrays.stream(edges).mapToInt(this::pointAt).toArray();
+  }
+
+  /** The index {@code point} is drawn from in this order; -1 if it's left out or not in it. */
+  long index(int point) {
+    if (!surrogates && point >= Character.MIN_SURROGATE && point <= Character.MAX_SURROGATE) {
+      return -1;
+    }
+    long choice = StringDomain.choiceOf(point);
+    return Arrays.binarySearch(skipped, choice) >= 0 ? -1 : indexOf(skipped, choice);
+  }
+
+  private int pointAt(long index) {
     return StringDomain.pointAt((int) choiceAt(skipped, index));
   }
 

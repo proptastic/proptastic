@@ -13,10 +13,14 @@ import org.jspecify.annotations.Nullable;
  * <p>At random, about one character in four is an edge character, where text handling breaks: the
  * characters escapes and separators use, whitespace beyond the space, the ends of ASCII and
  * Latin-1, characters past the Basic Multilingual Plane (a surrogate pair in a Java string),
- * combining marks and joiners, and the bidi controls. Only the random draw leans to them: a
- * character is still one choice, its place in the order above, so shrinking lowers an edge
- * character toward plain ASCII as far as the failure allows, and a saved counterexample or corpus
- * entry decodes as it always did.
+ * combining marks and joiners, the bidi controls, letters whose case mapping changes their length
+ * or script, regex and template syntax, digits other than ASCII's, a spreadsheet's formula
+ * triggers, whole grapheme clusters such as a family emoji, and characters that look like others. A
+ * string's first edge leans to a formula trigger, and sometimes the whole string is one whose
+ * {@code hashCode} breaks code, {@code "polygenelubricants"} or {@code "Aa"}. Only the random draw
+ * leans to them: a character is still one choice, its place in the order above, so shrinking lowers
+ * an edge character toward plain ASCII as far as the failure allows, and a saved counterexample or
+ * corpus entry decodes as it always did.
  */
 public final class StringDomain extends Domain<String> {
   /** The longest a string is unless its length is said. */
@@ -29,7 +33,8 @@ public final class StringDomain extends Domain<String> {
   /** Control characters, after the printable ones. */
   private static final int CONTROLS = Characters.CONTROLS;
 
-  private static final int SURROGATES = 0x800;
+  /** How many surrogates there are, U+D800 to U+DFFF. */
+  static final int SURROGATES = 0x800;
 
   /** Every code point but the surrogates, in order: shrinking knows a character by this bound. */
   static final int CODE_POINTS = Characters.COUNT;
@@ -95,7 +100,93 @@ public final class StringDomain extends Domain<String> {
     0x2066,
     0x05D0,
     0x0627,
+    // letters whose case mapping changes their length or crosses scripts (decision 143)
+    0x00DF,
+    0x0130,
+    0x0131,
+    0x03A3,
+    0x03C2,
+    0x212A,
+    0x017F,
+    0xFB01,
+    0x01C5,
+    // what regular expressions and templates read as syntax (decision 144)
+    '$',
+    '{',
+    '}',
+    '(',
+    ')',
+    '[',
+    ']',
+    '.',
+    '*',
+    '+',
+    '?',
+    '^',
+    '`',
+    // digits other than ASCII's (decision 147)
+    0x0660,
+    0x0661,
+    0x0662,
+    0x0663,
+    0x0664,
+    0x0665,
+    0x0666,
+    0x0667,
+    0x0668,
+    0x0669,
+    0x0966,
+    0xFF10,
+    0xFF11,
+    0x00B2,
+    // what a spreadsheet reads as a formula's start (decision 152)
+    '=',
+    '-',
+    '@',
+    0xFF1D,
+    // characters that look like others, or fold to them (decision 156)
+    0x1D2E,
+    0xFF21,
+    0x210C,
+    0x0430,
+    0x0391,
   };
+
+  /**
+   * The edges of more than one character, whole grapheme clusters, between the formula triggers and
+   * the confusables in the edges' order (decision 155): a family, a flag, a thumb with a skin tone
+   * and a keycap.
+   */
+  static final int[][] CLUSTERS = {
+    {0x1F468, 0x200D, 0x1F469, 0x200D, 0x1F467},
+    {0x1F1FA, 0x1F1F8},
+    {0x1F44D, 0x1F3FD},
+    {0x31, 0xFE0F, 0x20E3},
+  };
+
+  /**
+   * What a spreadsheet reads as a formula when it starts a cell, which a string's first edge leans
+   * to one time in 8 (decision 152).
+   */
+  static final int[] TRIGGERS = {'=', '+', '-', '@', 0xFF1D, '\t', '\r'};
+
+  /** How often a string's first edge character is a formula trigger. */
+  private static final double TRIGGER = 1.0 / 8;
+
+  /**
+   * Whole strings whose {@code hashCode} breaks code: {@code Integer.MIN_VALUE}, 0, and two that
+   * collide, which a string whose first character is an edge is one time in 16 (decision 159).
+   */
+  static final String[] HASHES = {"polygenelubricants", "f5a5a608", "Aa", "BB"};
+
+  /** How often a string whose first character is an edge is one of {@link #HASHES}. */
+  private static final double HASH = 1.0 / 16;
+
+  /**
+   * The ends of the high and low surrogates, edges after every other with {@code .loneSurrogates()}
+   * (decision 163).
+   */
+  static final int[] SURROGATE_EDGES = {0xD800, 0xDBFF, 0xDC00, 0xDFFF};
 
   /** Each edge character's choice, its place in the order. */
   static final long[] EDGE_CHOICES =
@@ -129,14 +220,15 @@ public final class StringDomain extends Domain<String> {
       int @Nullable [] alphabet,
       double average,
       boolean blankless,
-      boolean oneLine) {
+      boolean oneLine,
+      boolean surrogates) {
     Spec {
       // a string that isn't blank has a character
       min = blankless ? Math.max(1, min) : min;
     }
 
     Spec with(int min, int max) {
-      return new Spec(min, max, alphabet, average, blankless, oneLine);
+      return new Spec(min, max, alphabet, average, blankless, oneLine, surrogates);
     }
   }
 
@@ -152,13 +244,13 @@ public final class StringDomain extends Domain<String> {
   private final Letters solid;
 
   StringDomain(int min, int max) {
-    this(new Spec(min, max, null, Double.NaN, false, false));
+    this(new Spec(min, max, null, Double.NaN, false, false, false));
   }
 
   private StringDomain(Spec spec) {
     this.spec = spec;
     var lines = spec.oneLine() ? LINE_BREAKS : new int[0];
-    this.letters = Letters.of(spec.alphabet(), lines);
+    this.letters = Letters.of(spec.alphabet(), lines, spec.surrogates());
     this.solid = spec.blankless() ? letters.without(WHITESPACE) : letters;
     if (spec.blankless() && (spec.max() < 1 || solid.none())) {
       throw new IllegalArgumentException(
@@ -197,7 +289,14 @@ public final class StringDomain extends Domain<String> {
    */
   public StringDomain nonBlank() {
     return new StringDomain(
-        new Spec(spec.min(), spec.max(), spec.alphabet(), spec.average(), true, spec.oneLine()));
+        new Spec(
+            spec.min(),
+            spec.max(),
+            spec.alphabet(),
+            spec.average(),
+            true,
+            spec.oneLine(),
+            spec.surrogates()));
   }
 
   /**
@@ -207,7 +306,14 @@ public final class StringDomain extends Domain<String> {
    */
   public StringDomain singleLine() {
     return new StringDomain(
-        new Spec(spec.min(), spec.max(), spec.alphabet(), spec.average(), spec.blankless(), true));
+        new Spec(
+            spec.min(),
+            spec.max(),
+            spec.alphabet(),
+            spec.average(),
+            spec.blankless(),
+            true,
+            spec.surrogates()));
   }
 
   /**
@@ -224,7 +330,14 @@ public final class StringDomain extends Domain<String> {
       throw new IllegalArgumentException("from() needs at least one character");
     }
     return new StringDomain(
-        new Spec(spec.min(), spec.max(), points, spec.average(), spec.blankless(), spec.oneLine()));
+        new Spec(
+            spec.min(),
+            spec.max(),
+            points,
+            spec.average(),
+            spec.blankless(),
+            spec.oneLine(),
+            spec.surrogates()));
   }
 
   /**
@@ -237,7 +350,7 @@ public final class StringDomain extends Domain<String> {
    * the length and the characters, so it takes no bounds or alphabet of its own.
    */
   public Domain<String> matching(String regex) {
-    if (!spec.equals(new Spec(0, MAX, null, Double.NaN, false, false))) {
+    if (!spec.equals(new Spec(0, MAX, null, Double.NaN, false, false, false))) {
       throw new IllegalArgumentException(
           "matching() sets a string's length and characters itself: call it on strings() alone");
     }
@@ -254,7 +367,35 @@ public final class StringDomain extends Domain<String> {
       throw new IllegalArgumentException("averageLength() needs a length of 0 or more, not " + n);
     }
     return new StringDomain(
-        new Spec(spec.min(), spec.max(), spec.alphabet(), n, spec.blankless(), spec.oneLine()));
+        new Spec(
+            spec.min(),
+            spec.max(),
+            spec.alphabet(),
+            n,
+            spec.blankless(),
+            spec.oneLine(),
+            spec.surrogates()));
+  }
+
+  /**
+   * Strings that may hold half a surrogate pair alone, as a cut, a {@code char} loop or a lenient
+   * decoder leaves one: {@code strings().loneSurrogates()}. The 2,048 surrogates, U+D800 to U+DFFF,
+   * join strings' order at its end, after every code point, so they're the least simple characters,
+   * and U+D800, U+DBFF, U+DC00 and U+DFFF join the edge characters, after every other. A lone
+   * surrogate counts one toward a string's length, shrinks toward {@code a} as any character does,
+   * and prints escaped, as a character that can't be seen does. Without it, a string never holds
+   * one (decisions 84 and 163). Java's alone: other languages' strings can't hold one.
+   */
+  public StringDomain loneSurrogates() {
+    return new StringDomain(
+        new Spec(
+            spec.min(),
+            spec.max(),
+            spec.alphabet(),
+            spec.average(),
+            spec.blankless(),
+            spec.oneLine(),
+            true));
   }
 
   @Override
@@ -268,6 +409,7 @@ public final class StringDomain extends Domain<String> {
         + "]"
         + (spec.blankless() ? ".nonBlank" : "")
         + (spec.oneLine() ? ".singleLine" : "")
+        + (spec.surrogates() ? ".loneSurrogates" : "")
         + SizedDomain.averaged(spec.average());
   }
 
@@ -291,14 +433,81 @@ public final class StringDomain extends Domain<String> {
           || (length < spec.max() && d.flag(SizedDomain.more(spec.average(), spec.min()))))) {
         break;
       }
+      if (letters.leans()) {
+        leanToAnEdge(d, length);
+      }
       int element = d.open(Spans.Label.ELEMENT, flag);
-      int point = letters.draw(d);
+      int point = letters.plain(d);
       d.close(element);
       blank &= Arrays.binarySearch(WHITESPACE, point) >= 0;
       out.appendCodePoint(point);
       length++;
     }
     return spec.blankless() && blank ? mended(out.toString(), length, d) : out.toString();
+  }
+
+  /**
+   * At random, about one character in four, an edge, written as the choices that draw it, so a
+   * replay reads plain characters: one edge character, or a grapheme cluster where the string has
+   * room for all of it (decision 155). A string's first edge is a formula trigger one time in 8
+   * (decision 152), and the whole string one whose {@code hashCode} breaks code one time in 16,
+   * where its length bounds hold it (decision 159).
+   */
+  private void leanToAnEdge(Source d, int length) {
+    int[] singles = letters.edges();
+    int pick = d.lean(EDGE, singles.length + CLUSTERS.length);
+    if (pick < 0 || (length == 0 && leanFirst(d))) {
+      return;
+    }
+    if (pick >= singles.length) {
+      var cluster = CLUSTERS[pick - singles.length];
+      if (length + cluster.length <= spec.max() && write(d, length, cluster, false)) {
+        return;
+      }
+      pick = d.lean(1, singles.length);
+    }
+    if (pick >= 0) {
+      write(d, length, new int[] {singles[pick]}, false);
+    }
+  }
+
+  /** A first edge as a string whose hash breaks code, or a formula trigger; false for neither. */
+  private boolean leanFirst(Source d) {
+    int hash = d.lean(HASH, HASHES.length);
+    if (hash >= 0) {
+      var points = HASHES[hash].codePoints().toArray();
+      if (points.length >= spec.min() && points.length <= spec.max() && write(d, 0, points, true)) {
+        return true;
+      }
+    }
+    int trigger = d.lean(TRIGGER, TRIGGERS.length);
+    return trigger >= 0 && write(d, 0, new int[] {TRIGGERS[trigger]}, false);
+  }
+
+  /**
+   * Writes {@code points} as the choices a plain draw takes for them from the {@code length}th
+   * character on, with the length's flags between them, and if {@code end}, the end's: false if a
+   * character isn't one this domain draws.
+   */
+  private boolean write(Source d, int length, int[] points, boolean end) {
+    var choices = new long[points.length * 2 + 1];
+    int at = 0;
+    for (int index = 0; index < points.length; index++) {
+      long choice = letters.index(points[index]);
+      if (choice < 0) {
+        return false;
+      }
+      if (index > 0 && length + index >= spec.min()) {
+        choices[at++] = 1;
+      }
+      choices[at++] = choice;
+    }
+    int after = length + points.length;
+    if (end && after >= spec.min() && after < spec.max()) {
+      choices[at++] = 0;
+    }
+    d.write(Arrays.copyOf(choices, at));
+    return true;
   }
 
   /**
@@ -334,8 +543,11 @@ public final class StringDomain extends Domain<String> {
     return pointAt((int) d.choice(BMP_LAST, BMP_EDGES, EDGE));
   }
 
-  /** The code point at {@code index} in the order. */
+  /** The code point at {@code index} in the order, the surrogates after every code point. */
   static int pointAt(int index) {
+    if (index >= CODE_POINTS) {
+      return Character.MIN_SURROGATE + index - CODE_POINTS;
+    }
     if (index < ASCII.length()) {
       return ASCII.charAt(index);
     }
@@ -355,6 +567,9 @@ public final class StringDomain extends Domain<String> {
     }
     if (point < 32 || point == 127) {
       return ASCII.length() + (point == 127 ? 32 : point);
+    }
+    if (point >= Character.MIN_SURROGATE && point <= Character.MAX_SURROGATE) {
+      return CODE_POINTS + point - Character.MIN_SURROGATE;
     }
     int above = point > Character.MAX_SURROGATE ? point - SURROGATES : point;
     return ASCII.length() + CONTROLS + above - 128;

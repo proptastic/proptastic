@@ -149,8 +149,14 @@ static Domain<String> notes() {
 
 <Aside title="Strings draw the awkward characters">
 Strings lean to the characters text handling gets wrong: a separator such as `|` or `,`, a tab or
-a line break, an emoji, a combining accent, a character that reverses the text around it. When a property fails, proptastic swaps them for plain letters wherever the failure
-allows, so what's left is the character that matters.
+a line break, an emoji, a combining accent, a character that reverses the text around it. Java's
+lean to more: `ß` and `İ`, whose case changes their length; `$` and `{`, which a regex or a
+template reads; `١` and `０`, digits `parseInt` reads and `[0-9]` refuses; `=` first, which a
+spreadsheet runs; a family emoji of five code points; a Cyrillic `а`; and whole strings whose
+`hashCode` breaks code, such as `"polygenelubricants"`. When a property fails, proptastic swaps
+them for plain letters wherever the failure allows, so what's left is the character that matters.
+In Java, `strings().loneSurrogates()` draws half a surrogate pair alone too, which a string never
+holds otherwise.
 </Aside>
 
 Some text has rules of its own: a ticker is a few capital letters, an order id letters and digits.
