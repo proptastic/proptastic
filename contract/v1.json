@@ -149,7 +149,7 @@
         "E18": { "state": "implemented", "prs": ["proptastic/proptastic-rs#80"] },
         "E19": { "state": "implemented", "prs": ["proptastic/proptastic-rs#71", "proptastic/proptastic-rs#73", "proptastic/proptastic-rs#99"] },
         "E20": { "state": "implemented", "prs": ["proptastic/proptastic-rs#82", "proptastic/proptastic-rs#107"] },
-        "E21": { "state": "pending", "cards": ["RH6d"], "target": "1.1.0", "left": "`fuzz --seed`, `PROPTASTIC_FUZZ_SEED` from the split and `--tries` searching once (decision 169)", "prs": ["proptastic/proptastic-rs#65", "proptastic/proptastic-rs#79", "proptastic/proptastic-rs#102"] },
+        "E21": { "state": "pending", "cards": ["RH6d"], "target": "1.1.0", "left": "`fuzz --seed`, `PROPTASTIC_FUZZ_SEED` from the split and `--tries` searching once (decision 169)", "prs": ["proptastic/proptastic-rs#65", "proptastic/proptastic-rs#79", "proptastic/proptastic-rs#102", "proptastic/proptastic-rs#182"] },
         "E22": { "state": "pending", "cards": ["RL19"], "target": "1.1.0", "left": "coverage", "prs": ["proptastic/proptastic-rs#58", "proptastic/proptastic-rs#175"] },
         "E23": { "state": "implemented", "prs": ["proptastic/proptastic-rs#5", "proptastic/proptastic-rs#63"] },
         "E24": { "state": "implemented", "prs": ["proptastic/proptastic-rs#141", "proptastic/proptastic-rs#144", "proptastic/proptastic-rs#147", "proptastic/proptastic-rs#151", "proptastic/proptastic-rs#165"] },
