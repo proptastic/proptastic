@@ -138,6 +138,7 @@ export default defineConfig({
             'patterns/conservation',
             'patterns/compare-with-a-reference',
             'patterns/metamorphic',
+            'patterns/laws',
           ],
         },
         {

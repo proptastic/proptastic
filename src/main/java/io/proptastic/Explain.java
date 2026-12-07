@@ -96,12 +96,19 @@ final class Explain {
     var draws = held.property().draws();
     var values = new Object[draws.size()];
     try {
+      @org.jspecify.annotations.Nullable Source before = null;
       for (int each = 0; each < values.length; each++) {
         var choices =
             each == place
                 ? Choices.random(random.split())
                 : Choices.replay(held.segments().get(each));
-        values[each] = new Source(choices).draw(draws.get(each));
+        var source = new Source(choices);
+        // a law's draw can draw the one before it again, from its choices (decision 150)
+        if (before != null) {
+          source.rememberAll(before);
+        }
+        values[each] = source.draw(draws.get(each));
+        before = source;
       }
     } catch (Source.Rejected | Choices.Overrun rejected) {
       return null;

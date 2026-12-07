@@ -775,6 +775,37 @@
           "members": []
         },
         {
+          "name": "Laws",
+          "slug": "laws",
+          "kind": "class",
+          "signature": "class Laws<T>",
+          "summary": "A property whose check is a contract's laws over three drawn values, `a`, `b` and  `c`: `orderLaws(versions(), Version.ORDER).check()` or `equalityLaws(any(Order.class)).check()`.",
+          "doc": "A property whose check is a contract's laws over three drawn values, `a`, `b` and\n `c`: `orderLaws(versions(), Version.ORDER).check()` or `equalityLaws(any(Order.class)).check()`. It's started as `forAll` starts one, so `.tries`, `.seed`, `.id` and `.example` work on it. `b` is drawn again\n from `a`'s choices one try in 4, and `c` from `b`'s, so equal values that\n aren't the same object meet often (decisions 150 and 151).",
+          "params": [],
+          "members": [
+            {
+              "kind": "method",
+              "name": "example",
+              "anchor": "example",
+              "signature": "Laws<T> example(T a, T b, T c)",
+              "doc": "One example, run before the random tries: `a`, `b` and `c`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "check",
+              "anchor": "check",
+              "signature": "void check()",
+              "doc": "Runs the property now: throws with the shrunk counterexample if a law fails.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
           "name": "ListDomain",
           "slug": "listdomain",
           "kind": "class",
@@ -1539,6 +1570,26 @@
               "anchor": "forall-7",
               "signature": "static <S> StatefulProperty<S> forAll(Steps<S> steps)",
               "doc": "A stateful test: runs of `steps`, every invariant checked after each step.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "orderLaws",
+              "anchor": "orderlaws",
+              "signature": "static <T> Laws<T> orderLaws(Domain<T> domain, Comparator<? super T> comparator)",
+              "doc": "A property whose check is `comparator`'s laws over three values `domain` draws,\n `a`, `b` and `c`: `orderLaws(versions(), Version.ORDER).check()`, or\n `Comparator.naturalOrder()` for a type's own `compareTo`. `b` is drawn again\n from `a`'s choices one try in 4, and `c` from `b`'s, so equal values meet.\n `reflexive`, comparing `a` with itself gives 0; `antisymmetric`, two values\n compared both ways give opposite signs or 0 both ways; and `transitive`, an order of\n `a`, `b` and `c` that holds pairwise holds from `a` to `c`, fail\n the property, each named in the failure. `consistent with equals`, comparing gives 0\n exactly when the two are equal, only warns: `Comparator` only recommends it, and `BigDecimal`'s order breaks it on purpose. A failure shrinks the three together (decision 150).",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "equalityLaws",
+              "anchor": "equalitylaws",
+              "signature": "static <T> Laws<T> equalityLaws(Domain<T> domain)",
+              "doc": "A property whose check is equality's laws over three values `domain` draws, `a`,\n `b` and `c`, drawn as [`orderLaws`](#orderlaws) draws them: `equalityLaws(any(Order.class)).check()`. `reflexive`, `symmetric`, `transitive`, `hash`, equal values have equal `hashCode`s, and `null`, `a.equals(null)` is false and doesn't throw: each fails the property, named in the failure\n (decision 151).",
               "params": [],
               "returns": "",
               "throws": []
