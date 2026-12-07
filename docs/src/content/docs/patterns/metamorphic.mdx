@@ -89,6 +89,9 @@ aHeavierParcelNeverCostsLess failed after 51 tries (seed 0x562255fd672f7917)
     PROPTASTIC_SEED=0x562255fd672f7917 ./gradlew test --tests 'MetamorphicTest.aHeavierParcelNeverCostsLess'
 ```
 
+proptastic shrank the parcel to the lightest that costs 900, 1,001 grams, and the extra weight to
+the least that tips it past 5 kg, 4,000 grams.
+
 </div>
 <div slot="rust">
 
@@ -101,10 +104,9 @@ the other, as Java's does to reach 1,001 and 4,000. The bug it shows is the same
 </div>
 </EditionTabs>
 
-A parcel of 1,001 grams costs 900 cents. Add 4,000 grams and it weighs 5,001, which costs
+The parcel is over 1 kg, so it costs 900 cents. With the extra it weighs 5,001 grams, which costs
 400 + 50 × 5 = 650. The rate per kilogram starts too low, so the parcels just over 5 kg are cheaper
-than those just under. proptastic shrank the parcel to the lightest that costs 900, and the extra
-weight to the least that tips it past 5 kg.
+than those just under.
 
 The message comes from the check's own text, `"the heavier parcel costs " + heavier`. A plain
 `assertTrue` would say only `expected: <true> but was: <false>`.

@@ -619,7 +619,7 @@ compared by `PartialEq`, not `toString`.
 </EditionTabs>
 
 The first line is exact. Each of the 100 runs drew a few moves for each thread, and proptastic ran
-them on every schedule with up to two preemptions, 5,724 schedules in all. On each, both threads
+them on every schedule with up to two preemptions, thousands of schedules in all. On each, both threads
 finished, so no deadlock; no book passed its limit; and some order of the moves, one at a time on
 new books, left them where the threads left them, as `Books`'s `toString` says, so a move lost
 between the threads would show too. The schedules come in a fixed order, not at random, so the line

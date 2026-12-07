@@ -199,6 +199,11 @@ void theBankKeepsItsBooks() {
 `.example` work as on any property. Each try draws a run of steps, eight on average and at most
 fifty, takes them one after another on a new state, and checks every invariant after each.
 
+Every try starts from `start`, and so does every step of shrinking, so whatever a step changes
+belongs in the state `start` makes. A server, a database or a static made once outside `start`
+still holds what earlier tries did to it: a try can then fail on another try's leftovers, and its
+shrunk steps won't fail on their own. Start a new one in `start`, or clear it there.
+
 ## What a failure says
 
 <EditionTabs>
