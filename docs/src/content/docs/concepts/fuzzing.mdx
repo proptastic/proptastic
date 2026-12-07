@@ -108,7 +108,11 @@ Run at random, ten times, from the seeds `0x1` to `0xa`, a million tries each:
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RH6b">The figures from Rust's own searches.</Coming>
+<FuzzSearches view="climb" edition="rust" />
+
+In Rust, from the same seeds, every random search found an input starting `CA` within 1,516
+tries, and nine of the ten found one starting `CA FE`, the last at try 569,453. None got further
+in a million tries. Each guided search found the bug, between try 1,750 and try 12,836.
 
 </div>
 </EditionTabs>
@@ -139,7 +143,9 @@ shrunk counterexample: bytes = HexFormat.of().parseHex("cafebabe0000")
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RH6b">The figures from Rust's own searches.</Coming>
+```text
+shrunk counterexample: b"\xca\xfe\xba\xbe\x00\x00".to_vec()
+```
 
 </div>
 </EditionTabs>
@@ -164,7 +170,9 @@ what it found:
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RH6b">The figures from Rust's own searches.</Coming>
+<RustOutput name="fuzzing-searches/found" title="proptastic fuzz --for=60s --only=any_bytes_read_as_a_header_or_none" />
+
+That search took 3,334 tries, from a seed of its own.
 
 </div>
 </EditionTabs>
@@ -188,7 +196,10 @@ Here are the inputs the first search, from seed `0x1`, kept, in the order it kep
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RH6b">The figures from Rust's own searches.</Coming>
+<FuzzSearches view="kept" edition="rust" />
+
+Rust's search kept a second input that doesn't start `CA` before it kept one that does, so here
+the inputs that climb the header are the third to the sixth. The text below follows Java's.
 
 </div>
 </EditionTabs>
@@ -328,7 +339,7 @@ it searched, and never that the property passed:
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="RH6b">The figures from Rust's own searches.</Coming>
+<RustOutput name="fuzzing-searches/nothing" title="proptastic fuzz --for=4s --only=any_bytes_size_a_block_whole_or_none" />
 
 </div>
 </EditionTabs>
