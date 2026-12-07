@@ -1424,6 +1424,16 @@
             },
             {
               "kind": "method",
+              "name": "ambient",
+              "anchor": "ambient",
+              "signature": "S ambient()",
+              "doc": "Runs each try under a drawn default locale and time zone, put back after: `Locale.ROOT`,\n tr-TR, de-DE, ar or th-TH-u-nu-thai, and a zone from the calendar's, UTC first, drawn after the\n property's own draws, so a failure shrinks toward `Locale.ROOT` and UTC and names the\n ones it needs. Code that formats, parses or upper-cases with the JVM's defaults then fails\n here, not only on a machine set so. The defaults are the JVM's, so every `.ambient()`\n property takes one lock, and code on other threads sees them while a try runs: run such tests\n apart. A pinned example runs under `Locale.ROOT` and UTC (decision 162).",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
               "name": "id",
               "anchor": "id",
               "signature": "S id(String name)",

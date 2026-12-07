@@ -28,6 +28,7 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
   private int tries = Settings.TRIES_BY_DEFAULT;
   private OptionalLong seed = OptionalLong.empty();
   private boolean exhaustively;
+  private boolean ambient;
   private java.util.Optional<String> id = java.util.Optional.empty();
   private final java.util.Map<String, String> unreachable = new java.util.LinkedHashMap<>();
   private final java.util.Map<String, String> allowed = new java.util.LinkedHashMap<>();
@@ -86,6 +87,20 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
    */
   public final S exhaustively() {
     exhaustively = true;
+    return self();
+  }
+
+  /**
+   * Runs each try under a drawn default locale and time zone, put back after: {@code Locale.ROOT},
+   * tr-TR, de-DE, ar or th-TH-u-nu-thai, and a zone from the calendar's, UTC first, drawn after the
+   * property's own draws, so a failure shrinks toward {@code Locale.ROOT} and UTC and names the
+   * ones it needs. Code that formats, parses or upper-cases with the JVM's defaults then fails
+   * here, not only on a machine set so. The defaults are the JVM's, so every {@code .ambient()}
+   * property takes one lock, and code on other threads sees them while a try runs: run such tests
+   * apart. A pinned example runs under {@code Locale.ROOT} and UTC (decision 162).
+   */
+  public final S ambient() {
+    ambient = true;
     return self();
   }
 
@@ -173,6 +188,9 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
               + " for each");
     }
     other.tries(tries);
+    if (ambient) {
+      other.ambient();
+    }
     seed.ifPresent(other::seed);
     id.ifPresent(other::id);
     // the threads' chain is made inside proptastic: it was started where this one was
@@ -214,6 +232,7 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
             id,
             java.util.Map.copyOf(allowed),
             exhaustively,
+            ambient,
             hintsExhaustively(),
             at,
             check,

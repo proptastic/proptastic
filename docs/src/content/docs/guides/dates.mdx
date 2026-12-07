@@ -601,6 +601,25 @@ own copy, which an update replaces. Rust's comes from the `jiff-tzdb` crate, whi
 pins, so it moves only with a `cargo update`. A counterexample saved under one version and replayed
 under another may not be the same moment; the failure says so on a `!` line when that happens.
 
+### The machine's own locale and zone
+
+Java formats, parses and upper-cases with the JVM's default locale and time zone unless told
+otherwise. `String.format("%.2f", price)` writes `1,50` on a German machine, `"title".toUpperCase()`
+gives `TİTLE` on a Turkish one, and `ZoneId.systemDefault()` is wherever the server happens to be.
+Tests pass on your machine and fail on someone else's.
+
+`forAll(…).ambient().check(…)` runs each try under a default locale and zone it draws after the
+property's own values: `Locale.ROOT`, Turkish, German, Arabic or Thai with Thai digits, and a zone
+from those `zones()` draws, UTC first. It puts the JVM's own back after each try, even one that
+throws. A failure shrinks toward `Locale.ROOT` and UTC, and one that needs another locale or zone
+says which, on `locale` and `zone` lines. A pinned example runs under `Locale.ROOT` and UTC, so
+then there's no `pin it` line; a `!` line says why, and the saved counterexample replays the
+locale and zone.
+
+The defaults belong to the whole JVM, so `.ambient()` properties take turns, and anything else
+running at the same time sees the drawn locale and zone while a try runs. Run these tests on their
+own, not in parallel with others. It's Java's alone: Rust's formatting reads no default locale.
+
 ## Spreadsheet dates
 
 Code that imports or exports spreadsheet cells meets serial dates: a date as a number of days.
