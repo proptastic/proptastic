@@ -86,6 +86,7 @@ final class Runner {
       Optional<String> id,
       Map<String, String> allowed,
       boolean exhaustively,
+      boolean ambient,
       boolean hintsExhaustively,
       Optional<Caller.Place> at,
       Serializable check,
@@ -769,7 +770,7 @@ final class Runner {
     /** What a pinned example threw, unless it was an assumption or nothing. */
     private @Nullable Throwable failure(Example example) {
       try {
-        spec.body().run(example.values().clone());
+        body(Ambient.PLAIN, example.values().clone());
         return null;
       } catch (Source.Rejected e) {
         // an example the property isn't about: skipped
@@ -993,7 +994,26 @@ final class Runner {
       if (tzdb != null) {
         facts = withTzdb(facts, tzdb);
       }
-      return Report.block(header, facts, warnings(found, outcome), width) + statistics(found);
+      var warnings = warnings(found, outcome);
+      facts = withAmbient(facts, warnings, outcome);
+      return Report.block(header, facts, warnings, width) + statistics(found);
+    }
+
+    /**
+     * {@code facts} with the locale and zone the shrunk try ran under, where it needs other than
+     * the plain ones a pin runs under, and a {@code !} line saying so (decision 162).
+     */
+    private List<Fact> withAmbient(List<Fact> facts, List<String> warnings, Shrunk outcome) {
+      var ambient = ambient(outcome.last().drawn());
+      if (ambient == null || ambient.plain()) {
+        return facts;
+      }
+      warnings.add(
+          Plain.format(
+              "a pin runs under Locale.ROOT and UTC, and this fails under %s and %s: the saved"
+                  + " counterexample replays them",
+              ambient.localeShown(), ambient.zone().getId()));
+      return withAmbient(facts, ambient);
     }
 
     /**
@@ -1010,6 +1030,23 @@ final class Runner {
         warnings.add(otherTzdb(savedUnder));
       }
       return warnings;
+    }
+
+    /**
+     * {@code facts} with the locale and zone a try ran under in place of the pin line, which can't
+     * give them (decision 162).
+     */
+    private static List<Fact> withAmbient(List<Fact> facts, Ambient.Drawn ambient) {
+      var with = new ArrayList<Fact>();
+      for (var fact : facts) {
+        if (fact.key().equals("pin it")) {
+          with.add(new Fact("locale", ambient.localeShown()));
+          with.add(new Fact("zone", ambient.zone().getId()));
+        } else {
+          with.add(fact);
+        }
+      }
+      return with;
     }
 
     /** {@code facts} with the tz database's version before the pin line (decision 91). */
@@ -1239,10 +1276,14 @@ final class Runner {
     /** A try, not run when its drawn choices are one of {@code skip}'s. */
     private Attempt attempt(Choices choices, @Nullable Set<TypedChoices> skip) {
       Object[] values;
+      Ambient.@Nullable Drawn ambient = null;
       var source = new Source(choices);
       long start = System.nanoTime();
       try {
         values = draw(source);
+        if (spec.ambient()) {
+          ambient = Ambient.draw(source);
+        }
       } catch (Source.Rejected e) {
         return discarded(choices, e.by);
       } catch (Choices.Overrun e) {
@@ -1256,7 +1297,33 @@ final class Runner {
       if (skip != null && !skip.isEmpty() && skip.contains(choices.drawn())) {
         return discarded(choices, DUPLICATE);
       }
-      return run(choices, values, source.written());
+      return run(choices, values, source.written(), ambient);
+    }
+
+    /**
+     * The check on {@code values}, under {@code ambient}'s locale and zone when the property is
+     * {@code .ambient()} (decision 162).
+     */
+    private void body(Ambient.@Nullable Drawn ambient, Object[] values) throws Throwable {
+      if (ambient != null) {
+        Ambient.under(ambient, spec.body(), values);
+      } else {
+        spec.body().run(values);
+      }
+    }
+
+    /** The locale and zone the try {@code drawn} replays ran under; none unless ambient. */
+    private Ambient.@Nullable Drawn ambient(TypedChoices drawn) {
+      if (!spec.ambient()) {
+        return null;
+      }
+      var source = new Source(Choices.replay(drawn));
+      try {
+        draw(source);
+        return Ambient.draw(source);
+      } catch (RuntimeException e) {
+        return null;
+      }
     }
 
     /**
@@ -1264,9 +1331,12 @@ final class Runner {
      * values a domain said how to write, for the steps a stateful test's failure names.
      */
     private Attempt run(
-        Choices choices, Object[] values, IdentityHashMap<Object, Supplier<String>> written) {
+        Choices choices,
+        Object[] values,
+        IdentityHashMap<Object, Supplier<String>> written,
+        Ambient.@Nullable Drawn ambient) {
       try {
-        spec.body().run(values);
+        body(ambient, values);
         return new Attempt(choices.drawn(), null, null);
       } catch (Source.Rejected e) {
         return discarded(choices, e.by);
