@@ -1,0 +1,140 @@
+# mutastic on the library's own code: the tool proptastic is made to work with, run on ourselves,
+# with proptastic's own properties as the tests that catch its mutants. The library keeps a
+# baseline of the mutants its tests missed when it was taken, in .mutastic/baseline.yaml, and the
+# gate is that no miss is new:
+#
+# - A pull request, or a merge queue entry, mutates only the lines it changed, and fails on a miss
+#   that isn't in the baseline (`--since` with `--fail-on-new`). A change with no mutant on its
+#   lines runs no test and passes.
+# - Every night, two of 32 shares of every mutant run, side by side, chosen by the day, so the
+#   whole library is run every 16 nights; each fails on a miss in it that isn't in the baseline.
+#   A whole run is 50 to 100 hours of GitHub's runners, so a 32nd fits a job's 6 hours. Each share
+#   keeps its run record, so a night says how its share moved since the last time it ran.
+# - Every week, every mutant runs at once, on a machine of the project's own, as a whole run
+#   takes days of GitHub's runners: scripts/mutants-week.sh, which holds the score to its floor and
+#   prunes the baseline. It isn't a GitHub runner: a public repository's pull requests can't
+#   reach it.
+#
+# A new miss is fixed with a test, or for a case that can't happen, `mutastic ignore` with a reason.
+# The baseline is never rewritten to take one in. As tests catch its mutants, the week's run
+# prunes them. mutastic.yaml leaves out the tests that fail only in mutastic, each with its
+# reason.
+#
+# mutastic is installed by its installer, at the version below: move it forward on purpose, as a
+# newer mutastic may find what an older one didn't. Actions are pinned to a commit: a tag can be
+# moved.
+name: Mutants
+
+on:
+  pull_request:
+  # The merge queue, once main has one: each pull request merged with main and those ahead of it.
+  merge_group:
+    types: [checks_requested]
+  schedule:
+    - cron: "11 2 * * *"
+  workflow_dispatch:
+    inputs:
+      night:
+        description: "The night of 16 whose two shares to run, 1 to 16; empty for tonight's"
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  MUTASTIC_NATIVE_VERSION: 1.5.0
+
+# A pull request's new push cancels the run for its last one, which no one will read. Every other
+# run has a group of its own, so a run of the merge queue or the night is never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # The lines a pull request or a merge queue entry changed.
+  mutants:
+    if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The history back to where the change left main, which --since diffs against.
+          fetch-depth: 0
+      # mutastic runs on 25; the tests on 17, the oldest JDK proptastic supports, as the build has
+      # them.
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            25
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+      - run: |
+          curl -fsSL https://mutastic.io/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      # TLC's jar, which the test task depends on and mutastic, building only the classes, doesn't
+      # fetch (Mutastic board, 4 Dec).
+      - run: ./gradlew fetchTlaTools
+      # ":" is the root project, the library.
+      - run: mutastic run . ":" --since="$BASE" --fail-on-new
+        env:
+          BASE: ${{ github.event.merge_group.base_sha || format('origin/{0}', github.base_ref) }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: success() || failure()
+        with:
+          name: mutation-report-${{ github.run_attempt }}
+          path: build/mutastic/mutation.*
+          if-no-files-found: ignore
+
+  # Two shares of 32, each night: the night's, so 16 nights run them all.
+  share:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      matrix:
+        of-the-night: [1, 2]
+    steps:
+      - id: tonight
+        run: |
+          night=${CHOSEN:-$(( $(date -u +%s) / 86400 % 16 + 1 ))}
+          echo "share=$(( (night - 1) * 2 + OF_THE_NIGHT ))" >> "$GITHUB_OUTPUT"
+        env:
+          CHOSEN: ${{ inputs.night }}
+          OF_THE_NIGHT: ${{ matrix.of-the-night }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            25
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+      - run: |
+          curl -fsSL https://mutastic.io/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: ./gradlew fetchTlaTools
+      # The share's own record, from the last time it ran. A cache entry can't be replaced, so each
+      # run saves its own and the next restores the newest.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/mutastic/shares/${{ steps.tonight.outputs.share }}-of-32/
+          key: mutastic-share-${{ steps.tonight.outputs.share }}-${{ github.run_id }}
+          restore-keys: mutastic-share-${{ steps.tonight.outputs.share }}-
+      # A share's score is only its own, so it's held to no threshold: a miss in it that isn't in
+      # the baseline fails it.
+      - run: mutastic run . ":" --shard="$SHARE"/32 --fail-on-new
+        env:
+          SHARE: ${{ steps.tonight.outputs.share }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: success() || failure()
+        with:
+          name: share-${{ steps.tonight.outputs.share }}
+          path: build/mutastic/shares/${{ steps.tonight.outputs.share }}-of-32/
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: success() || failure()
+        with:
+          path: build/mutastic/shares/${{ steps.tonight.outputs.share }}-of-32/
+          key: mutastic-share-${{ steps.tonight.outputs.share }}-${{ github.run_id }}
