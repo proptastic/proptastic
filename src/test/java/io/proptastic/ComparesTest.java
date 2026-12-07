@@ -10,7 +10,8 @@ import org.junit.jupiter.api.Test;
 /** Comparisons kept for fuzz, and the values a search tries from them (decision 71). */
 class ComparesTest {
   @Test
-  void eachDoesWhatTheCodesOwnComparisonDidAndKeepsBothSidesOnlyWhileASearchRuns() {
+  void
+      eachDoesWhatTheCodesOwnComparisonDidAndKeepsBothSidesOfTwoComputedValuesOnlyWhileASearchRuns() {
     assertThat(Compares.icmp(1, 2)).isNegative();
     assertThat(Compares.lcmp(5L, 5L)).isZero();
     assertThat(Compares.equals("a", "a")).isTrue();
@@ -24,6 +25,46 @@ class ComparesTest {
     assertThat(Compares.texts()).containsExactly("proptastic");
     Compares.keep(false);
     assertThat(Compares.numbers()).isEmpty();
+  }
+
+  @Test
+  void aComparisonWithAConstantKeepsTheConstantAloneAndAnEqualOneNothing() {
+    Compares.keep(true);
+    assertThat(Compares.icmpConstant(7, 0xCA)).isNegative();
+    assertThat(Compares.lcmpConstant(9L, 1_000L)).isNegative();
+    assertThat(Compares.icmpConstant(6, 6)).isZero();
+    Compares.icmp(4, 4);
+    assertThat(Compares.numbers()).containsExactly(0xCA, 1_000);
+    Compares.keep(false);
+  }
+
+  @Test
+  void aComparisonWithAConstantKeepsNothingOutsideASearchAndNothingWhenEqual() {
+    Compares.keep(false);
+    assertThat(Compares.icmpConstant(7, 0xCA)).isNegative();
+    assertThat(Compares.lcmpConstant(1_001L, 1_000L)).isPositive();
+    assertThat(Compares.numbers()).isEmpty();
+    Compares.keep(true);
+    assertThat(Compares.lcmpConstant(5L, 5L)).isZero();
+    assertThat(Compares.numbers()).isEmpty();
+    Compares.keep(false);
+  }
+
+  @Test
+  void anInputKeepsItsFirst64Comparisons() {
+    Compares.keep(true);
+    for (int each = 0; each < Compares.TABLE; each++) {
+      Compares.icmpConstant(-1, each);
+    }
+    Compares.icmpConstant(-1, 1_000);
+    Compares.icmp(-1, 2_000);
+    for (int each = 0; each < Compares.TABLE + 1; each++) {
+      Compares.equals("", "s" + each);
+    }
+    assertThat(Compares.numbers()).hasSize(Compares.TABLE).doesNotContain(1_000L, 2_000L);
+    assertThat(Compares.numbers()[0]).isZero();
+    assertThat(Compares.texts()).hasSize(Compares.TABLE).startsWith("s0").doesNotContain("s64");
+    Compares.keep(false);
   }
 
   @Test

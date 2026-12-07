@@ -156,7 +156,28 @@ class SearchesTest {
   }
 
   private static final List<String> WORDS =
-      List.of("no", "one", "two", "three", "four", "Five", "six", "seven", "eight", "nine", "ten");
+      List.of(
+          "no",
+          "one",
+          "two",
+          "three",
+          "four",
+          "Five",
+          "six",
+          "seven",
+          "eight",
+          "nine",
+          "ten",
+          "eleven",
+          "twelve",
+          "thirteen",
+          "fourteen",
+          "fifteen",
+          "sixteen",
+          "seventeen",
+          "eighteen",
+          "nineteen",
+          "twenty");
 
   /** The latest try any of {@code searches} first reached {@code step} at. */
   private static long furthest(List<Search> searches, int step) {

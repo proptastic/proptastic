@@ -109,7 +109,7 @@ Run at random, ten times, from the seeds `0x1` to `0xa`, a million tries each:
 <FuzzSearches view="climb" />
 
 Every random search found an input starting `CA` within the first 1,276 tries, and one starting
-`CA FE` by try 373,385. Each guided search found the bug, between try 1,167 and try 7,166.
+`CA FE` by try 373,385. Each guided search found the bug, between try 579 and try 9,456.
 
 </div>
 <div slot="rust">
@@ -262,7 +262,7 @@ then on `FE`, `BA` and `BE`.
 <EditionTabs>
 <div slot="java">
 
-Yet the first search had an input starting `CA` by its 13th try.
+Yet the first search had an input starting `CA` by its 27th try.
 
 </div>
 <div slot="rust">
@@ -274,15 +274,17 @@ more for `FE`, and never found `BA`.
 </div>
 </EditionTabs>
 
-While a search runs, proptastic notes both sides of each comparison the code makes. In Java the
-agent rewrites each comparison of two `int`s or two `long`s, and each `String.equals`, to do it; in
-Rust the build `proptastic fuzz` makes traces each comparison of two integers. The reader's check of
-the first byte compares it with 202, which is `CA`. The search counts the values the code compares
-with, and in one change in three puts one of the 16 most compared into a choice that can hold it, or
-a compared string where a string's characters start. A constant comes up input after input, as the
-same check runs again and again, while the input's own side keeps changing, so the constants rise to
-the top. That's how the search guesses `CA`, then `FE`, `BA` and `BE`: it reads them off the
-comparisons that stopped it.
+While a search runs, proptastic notes what each comparison the code makes compared with. In Java the
+agent rewrites each comparison of two `int`s or two `long`s, and each `String.equals`, to do it, in
+an input's first 64 comparisons: a comparison with a constant, as `bytes[0] != (byte) 0xCA` is,
+notes the constant alone, one of two values the code worked out notes both, and two equal sides wait
+for nothing and aren't noted. In Rust the build `proptastic fuzz` makes traces each comparison of
+two integers. The reader's check of the first byte compares it with 202, which is `CA`. The search
+counts the values the code compares with, and in one change in three puts one of the 16 most
+compared into a choice that can hold it, or a compared string where a string's characters start. A
+constant comes up input after input, as the same check runs again and again, while the input's own
+side keeps changing, so the constants rise to the top. That's how the search guesses `CA`, then
+`FE`, `BA` and `BE`: it reads them off the comparisons that stopped it.
 
 It puts a compared value into one choice: as the number it is, or a negative one as the bits it has
 in a `byte`, `short`, `int` or `long`, where a choice is that wide. A choice of `integers()` or
@@ -322,7 +324,7 @@ Rust's `u8` is unsigned, so this one reads each byte as an `i8`, where `0xCA` is
 </EditionTabs>
 
 A byte's choice runs from 0 to 255, so -54 goes in as `CA`, the byte read as -54. Five guided
-searches of 50,000 tries each, from the seeds `0x1` to `0x5`, found the bug in every one, in 2,346 to 8,080 tries
+searches of 50,000 tries each, from the seeds `0x1` to `0x5`, found the bug in every one, in 518 to 1,709 tries
 in Java, and in 3,190 to 4,535 in Rust.
 
 Read as one `int`, or a `u32` in Rust, the magic is a single comparison with `0xCAFEBABE`:
@@ -383,8 +385,8 @@ class in them, so the share isn't coverage of your code, and nothing a search ke
 coverage.
 
 Nor does finding nothing say much about the next search. The ten guided searches above needed
-anywhere from 1,167 to 7,166 tries for the same bug in Java, and 1,455 to 7,827 in Rust, from the
-same code, by the same rules: in Java one search took six times what another did, and in Rust
+anywhere from 579 to 9,456 tries for the same bug in Java, and 1,455 to 7,827 in Rust, from the
+same code, by the same rules: in Java one search took sixteen times what another did, and in Rust
 five times. Give a search a different seed, or a little less time, and a bug one finds the next may miss.
 
 ## When to reach for it
@@ -436,7 +438,8 @@ each, found that a generator written for the job, one that builds only valid inp
 task, while coverage-guided fuzzers "exhibit more variance" from run to run: on one set of tasks,
 about 30 were solved at least once in ten runs, but fewer than 10 every time
 ([Keles et al., 2026](/further-reading/#keles-et-al-2026)). The ten guided searches above vary the
-same way, if less: each found the bug, but one took five or six times as long as another.
+same way: each found the bug, but one took sixteen times as long as another in Java, and five times
+in Rust.
 
 So reach for `proptastic fuzz` when valid inputs are hard to build: when what reaches the code is
 bytes or text from outside, a file, a message, a request, and the checks that guard it are what
