@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { checkPage, deferredSlices } from './check-editions.mjs';
+
+const TWO = [
+  { id: 'java', label: 'Java' },
+  { id: 'rust', label: 'Rust' },
+];
+const THREE = [...TWO, { id: 'swift', label: 'Swift' }];
+
+const java = '{/* snippet: sort */}\n```java\nvoid sort() {}\n```\n';
+
+const tabs = (rust) =>
+  `<EditionTabs>\n<div slot="java">\n\n${java}\n</div>\n<div slot="rust">\n\n${rust}\n\n</div>\n</EditionTabs>\n`;
+
+test('a java block with no rust side fails', () => {
+  assert.deepEqual(checkPage(java, TWO).problems, ['line 1: snippet sort has no rust side: put it in <EditionTabs>']);
+});
+
+test('a java block with a written rust side passes', () => {
+  assert.deepEqual(checkPage(tabs('<RustSnippet name="sort" />'), TWO), { problems: [], coming: [] });
+});
+
+test('a coming rust side passes and is listed with its slice', () => {
+  const { problems, coming } = checkPage(tabs('<Coming edition="rust" slice="RD3" />'), TWO);
+  assert.deepEqual(problems, []);
+  assert.deepEqual(coming, [{ edition: 'rust', slice: 'RD3', line: 12, page: false }]);
+});
+
+test('an empty side fails', () => {
+  assert.match(checkPage(tabs(''), TWO).problems[0], /rust side is empty/);
+});
+
+test('a third edition needs its own side in every tab group', () => {
+  assert.deepEqual(checkPage(tabs('<Coming edition="rust" slice="RD3" />'), THREE).problems, [
+    'line 1: the tabs have no swift side: <div slot="swift">',
+  ]);
+});
+
+test('a page marked as a whole covers its blocks', () => {
+  const page = `<Coming edition="rust" slice="RD8" page />\n\n${java}`;
+  const { problems, coming } = checkPage(page, TWO);
+  assert.deepEqual(problems, []);
+  assert.equal(coming[0].page, true);
+});
+
+test('a part only java has needs no other side', () => {
+  const page = `<EditionOnly edition="java" why="Kotlin">\n\n${java}\n</EditionOnly>\n`;
+  assert.deepEqual(checkPage(page, TWO).problems, []);
+});
+
+test('a TLA+ spec and TLC output are every edition\'s', () => {
+  const page = '{/* snippet: spec */}\n```tla\n---- MODULE M ----\n```\n\n{/* capture: models/tla/x.txt */}\n```text\nok\n```\n';
+  assert.deepEqual(checkPage(page, TWO).problems, []);
+});
+
+test('a TLC config is every edition\'s', () => {
+  const page = '{/* snippet: config */}\n```tlc-cfg title="m.cfg"\nSPECIFICATION Spec\n```\n';
+  assert.deepEqual(checkPage(page, TWO).problems, []);
+});
+
+test('a checked block on the rust side is the rust side\'s own', () => {
+  const capture = '{/* capture: ci/rust.yml */}\n```yaml\nrun: cargo test\n```\n';
+  const page = `<EditionTabs>\n<div slot="java">\n\n${java}\n</div>\n<div slot="rust">\n\n${capture}\n</div>\n</EditionTabs>\n`;
+  assert.deepEqual(checkPage(page, TWO).problems, []);
+});
+
+test('a slice the contract defers past the release is deferred', () => {
+  const contract = {
+    editions: {
+      rust: {
+        bindings: {
+          paths: 'Pending (1.2.0, LD8): a feature `paths`',
+          character: 'Pending (LD5): `char`',
+          valueTypes: 'Pending (1.1.0, PD7): features',
+          done: 'Written: `char`',
+        },
+      },
+    },
+  };
+  assert.deepEqual([...deferredSlices(contract, '1.1.0')], [['rust LD8', '1.2.0']]);
+  assert.deepEqual([...deferredSlices(contract, '1.2.0')], []);
+  assert.deepEqual([...deferredSlices(contract, '1.1.9')], [['rust LD8', '1.2.0']]);
+});

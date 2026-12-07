@@ -3,6 +3,9 @@ title: Follow a model
 description: Check code against a simpler version of it that you trust, a model, and against a TLA+ spec of the steps it may take, and fail any run that never tried each case.
 ---
 
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
 import { Aside } from '@astrojs/starlight/components';
 
 A trading desk decides whether an order fits: what it holds, plus the order, must stay within its
@@ -18,6 +21,9 @@ in. Both use `.follows`, and both fail a run that never tried each case.
 
 An *order* is what the desk holds, the order's quantity and the limit:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: follows-order */}
 ```java
 /**
@@ -27,8 +33,21 @@ An *order* is what the desk holds, the order's quantity and the limit:
 record Order(long held, long quantity, long limit) {}
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="follows-order" title="src/desk.rs" />
+
+In Rust, the order derives `Serialize`, so `.follows` can send it to the model as JSON, and `SourceForm`, so a failure writes it as Rust.
+
+</div>
+</EditionTabs>
+
 The desk has a bug at the edge. An order that exactly fills the limit should fit; this desk refuses
 it:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: follows-desk */}
 ```java
@@ -43,6 +62,14 @@ final class Desk {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="follows-desk" title="src/desk.rs" />
+
+</div>
+</EditionTabs>
+
 ## A model
 
 A model is a program, in any language, that proptastic runs as a process of its own and talks to
@@ -55,6 +82,9 @@ line from the outcomes, reads each try's values as JSON (the order arrives as a 
 components, its numbers as `Long`), and writes the outcome and answer the function gives back.
 `process()` is how a test names the model: `java(DeskModel.class)` runs this same class as its own
 process, with the tests' Java and class path.
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: follows-model */}
 ```java
@@ -98,6 +128,16 @@ final class DeskModel {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="follows-model" title="src/bin/desk-model.rs" />
+
+In Rust the model here is a binary of the docs crate's own, `src/bin/desk-model.rs`, and a test names it with `command([env!("CARGO_BIN_EXE_desk-model")])`, which cargo sets for a package's tests. It speaks the protocol itself, with `serde_json`: the order arrives as an object of its fields.
+
+</div>
+</EditionTabs>
+
 The model can be any executable that speaks those lines: `command(…)` runs one with its arguments,
 in any language.
 
@@ -132,6 +172,9 @@ JSON form, the same from every edition of proptastic:
 The orders are drawn with their limit near what they'd hold, so an order that exactly fills the
 limit comes up often. Drawn apart, three numbers seldom meet there.
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: follows-orders */}
 ```java
 /**
@@ -150,8 +193,19 @@ static Domain<Order> orders() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="follows-orders" title="tests/follows.rs" />
+
+</div>
+</EditionTabs>
+
 `.follows(model, answer)` takes the place of `.check`. For each try it asks the model, asks the code
 through `answer`, and fails where they differ:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: follows-check */}
 ```java
@@ -179,6 +233,16 @@ theDeskFollowsTheModel failed after 2 tries (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DeskFollowsTheModelTest.theDeskFollowsTheModel'
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="follows-check" title="tests/follows.rs" />
+
+<RustOutput name="follows/the-desk" />
+
+</div>
+</EditionTabs>
+
 The first line is the verdict: the desk does not follow the model, named as the model names
 itself, and run as a command. The second says where: the model said the order fits, and the desk
 said it doesn't. proptastic shrank the order to the smallest that shows it: nothing held, an order of 1, a limit of 1. The comment after it names the
@@ -189,6 +253,9 @@ record's components, so you needn't count; the line is still Java to paste.
 A run that never reached one of the model's outcomes said nothing about that case, so the run
 fails, naming the outcome and what it means. When an outcome truly can't come up for what's drawn,
 say why with `.unreachable`:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: follows-unreachable */}
 ```java
@@ -208,8 +275,19 @@ void smallOrdersAllFit() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="follows-unreachable" title="tests/follows.rs" />
+
+</div>
+</EditionTabs>
+
 A pass prints what it followed, how many tries each outcome got, why one was left out, and how sure
 it is:
+
+<EditionTabs>
+<div slot="java">
 
 {/* passes: follows.DeskFollowsTheModelTest#smallOrdersAllFit */}
 ```text
@@ -217,6 +295,14 @@ followed model Desk.canExecute on 100 tries (Java) · outcomes fits 100 · breac
   how sure: 0 of 100 tries failed, so under 3% of inputs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
+
+</div>
+<div slot="rust">
+
+<RustOutput name="follows-passes/small-orders" />
+
+</div>
+</EditionTabs>
 
 If an outcome said to be unreachable comes up after all, the run fails.
 
@@ -284,6 +370,9 @@ every step the code takes, the step must be one the spec allows from the state b
 
 The desk, in Java. A reservation is a lease, timed by the clock the desk is given:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: desk */}
 ```java
 /**
@@ -340,6 +429,20 @@ private boolean ranOut(String order) {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="desk" title="src/reservation.rs" />
+
+In Rust the desk is given a `ManualClock` that times the lease. Where Java plants a bug by
+overriding a method, a Rust desk swaps one of two fields, `held` or `within`. The design's
+`within` is the calculation:
+
+<RustSnippet name="within" title="src/reservation.rs" />
+
+</div>
+</EditionTabs>
+
 The spec has two steps the desk has no code for: `Crash`, a worker dying while it holds a
 reservation, and `Expire`, time passing until that reservation runs out. They're what the world
 does to the desk, so the test takes them on a world around it, `TradingFloor`, which holds the
@@ -350,6 +453,9 @@ spec's actions, written down once as an interface marked `@StepBuilder`. proptas
 processor writes `ReserveSteps` and `ReserveStep` from it, the steps and a pin
 ([Steps from an interface](/guides/stateful-testing/#steps-from-an-interface)), so a step can't be named
 for an action the interface doesn't have:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: spec-actions */}
 ```java title="Reserve.java"
@@ -369,7 +475,20 @@ interface Reserve {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="spec-actions" title="tests/reserve.rs" />
+
+In Rust, `#[step_builder]` writes `ReserveSteps` and `reserve_step` from the trait.
+
+</div>
+</EditionTabs>
+
 The floor takes each action:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: trading-floor */}
 ```java
@@ -417,6 +536,14 @@ boolean noLiveLease() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="trading-floor" title="tests/reserve.rs" />
+
+</div>
+</EditionTabs>
+
 Each step, and the action it's checked as:
 
 | Step | What happens | Spec action |
@@ -436,6 +563,9 @@ ones found it.
 `spec(…)` takes the spec's name, the state named as the spec names it, and whether a state is
 within the constants TLC checked (here every state is). It reads the graph from
 `models/tla/Reserve.dot`, beside the spec, where [models go](#where-models-go):
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: spec-trading */}
 ```java
@@ -493,6 +623,21 @@ followed spec Reserve 1 on 100 runs (TLC: 154 states, 57 of 204 edges reached) �
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="spec-trading" title="tests/reserve.rs" />
+
+<RustSnippet name="spec-follows" title="tests/reserve.rs" />
+
+<RustOutput name="reserve-passes/follows" />
+
+In Rust the state goes to `spec(…)` as anything serde writes as an object, here a struct of the
+spec's three variables.
+
+</div>
+</EditionTabs>
+
 The spec is named with its version, `sha256:` and the start of a hash of `Reserve.tla`, the
 `Desk.tla` it extends and `Reserve.cfg`, so an edit to any of them shows. The bound is over runs
 now, each a sequence of steps drawn whole. Every action of the spec must come up, or the pass
@@ -506,6 +651,9 @@ share did; a spec too big for a graph is followed by
 ### A planted race
 
 A desk whose check forgets what's already reserved approves two orders against the same position:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: race-desk */}
 ```java
@@ -554,6 +702,20 @@ aCheckThenExecuteDeskDoesnt failed after 3 tries (seed 0x5eed)
   rerun:
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DeskFollowsTheSpecTest.aCheckThenExecuteDeskDoesnt'
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="race-desk" title="src/reservation.rs" />
+
+<RustSnippet name="spec-race" title="tests/reserve.rs" />
+
+<RustOutput name="reserve/race" />
+
+The Rust run finds it on its first try, and its pin is `reserve_step`'s, typed.
+
+</div>
+</EditionTabs>
 
 From A approved and B new, the spec allows only B rejected, with 15 reserved; the desk approved B
 and reserved 30. proptastic shrank the run to the two steps that show it. The pin is `ReserveStep`'s, typed:

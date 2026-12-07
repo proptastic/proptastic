@@ -3,6 +3,10 @@ title: Every value
 description: With .exhaustively(), a property whose draws have few values runs each once, so a pass has checked them all; a random pass says when that would be possible.
 ---
 
+import RustSnippet from '../../../components/RustSnippet.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 A random pass has checked the inputs it drew. When the draws have only a few values, a side, a
 count from 1 to 10, a flag, it can check every one of them instead, and then a pass is a proof
 over that domain.
@@ -11,6 +15,9 @@ over that domain.
 
 Where the draws have few values, run each once in place of
 random tries, and a pass has checked them all:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: exhaustively-fee */}
 ```java title="ExhaustivelyTest.java"
@@ -27,9 +34,22 @@ void aFeeIsNeverMoreThanALotEach() {
 aFeeIsNeverMoreThanALotEach passed every value, all 40
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="exhaustively-fee" title="tests/every_value.rs" />
+
+<RustOutput name="every-value-passes/fee" />
+
+</div>
+</EditionTabs>
+
 That's every side, every lot count from 1 to 10 and both flags: 40 values, the simplest first. A
 counterexample is the first value that fails, shrunk as any other. Here the fee should be waived for an
 urgent buy of up to 2 lots, but the code says `lots < 2`:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: exhaustively-waived */}
 ```java title="ExhaustivelyTest.java"
@@ -51,6 +71,16 @@ anUrgentBuyOfUpToTwoLotsIsFree failed after 2 tries (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ExhaustivelyTest.anUrgentBuyOfUpToTwoLotsIsFree'
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="exhaustively-waived" title="tests/every_value.rs" />
+
+<RustOutput name="every-value/waived" />
+
+</div>
+</EditionTabs>
+
 Draws with more than 100,000 values, such as a list, a string or an unbounded number, are
 refused: bound them, or draw them at random. A filter counts the values it rejects too, so a
 strict one makes a domain too large.
@@ -58,6 +88,9 @@ strict one makes a domain too large.
 ## When a random pass could check them all
 
 A random pass whose draws have no more values than it tried says so, as a hint:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: exhaustively-hint */}
 ```java title="ExhaustivelyTest.java"
@@ -73,12 +106,25 @@ void aFeeIsNeverMoreThanALot() {
 aFeeIsNeverMoreThanALot passed 100 tries · this draws 20 values: .exhaustively() checks them all
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="exhaustively-hint" title="tests/every_value.rs" />
+
+<RustOutput name="every-value-passes/hint" />
+
+</div>
+</EditionTabs>
+
 The hint never changes what runs: `.exhaustively()` is yours to add.
 
 ## Too many to run
 
 A draw with no bound, or a list or a string, has far too many values. `.exhaustively()` counts
 them first, and refuses past 100,000, before running any:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: exhaustively-too-many */}
 ```java title="ExhaustivelyTest.java"
@@ -94,3 +140,13 @@ void aFeeIsNeverMoreThanALotForAnyCount() {
 ```text
 aFeeIsNeverMoreThanALotForAnyCount: .exhaustively() runs every value, but its draws have more than 100,000: bound them, or draw them at random
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="exhaustively-too-many" title="tests/every_value.rs" />
+
+<RustOutput name="every-value/too-many" />
+
+</div>
+</EditionTabs>

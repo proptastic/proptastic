@@ -3,6 +3,9 @@ title: Shrinking
 description: How proptastic turns a failing input into the smallest one that fails the same way, what each domain shrinks toward, and when it doesn't shrink.
 ---
 
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
 import { Aside } from '@astrojs/starlight/components';
 
 A random input that fails is rarely a good bug report. It's a list of five prices in the
@@ -13,6 +16,9 @@ finds a smaller input that fails the same way, so what you read is the bug and l
 
 A small basket, of up to five items, should cost under 100:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: a-small-basket */}
 ```java title="ShrinkingTest.java"
 @Test
@@ -22,8 +28,19 @@ void aSmallBasketCostsUnderAHundred() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="a-small-basket" title="tests/shrinking.rs" />
+
+</div>
+</EditionTabs>
+
 With shrinking off, `PROPTASTIC_SHRINK=false`, the run reports the first input that failed, as
 it was drawn:
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: concepts.ShrinkingTest#asFound */}
 ```text
@@ -38,7 +55,18 @@ aSmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
            rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ShrinkingTest.aSmallBasketCostsUnderAHundred'
 ```
 
+</div>
+<div slot="rust">
+
+<RustOutput name="shrinking/as-found" title="PROPTASTIC_SHRINK=false cargo test" />
+
+</div>
+</EditionTabs>
+
 With shrinking on, as it is unless you turn it off, the same run reports this:
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: concepts.ShrinkingTest#aSmallBasketCostsUnderAHundred */}
 ```text
@@ -52,6 +80,14 @@ aSmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
                  pin it: .example(List.of(100))
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ShrinkingTest.aSmallBasketCostsUnderAHundred'
 ```
+
+</div>
+<div slot="rust">
+
+<RustOutput name="shrinking/shrunk" />
+
+</div>
+</EditionTabs>
 
 One item at exactly 100: the boundary, and nothing else.
 
@@ -97,6 +133,9 @@ Between two strings of the same length, the one with fewer characters past print
 simpler. A name longer than five characters shrinks to six plain letters, not to a mix that Java
 happens to count as six:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: a-short-name */}
 ```java title="ShrinkingTest.java"
 @Test
@@ -117,6 +156,18 @@ aNameFitsTheField failed after 3 tries (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ShrinkingTest.aNameFitsTheField'
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="a-short-name" title="tests/shrinking.rs" />
+
+<RustOutput name="shrinking/a-short-name" />
+
+A Rust string's length here is its characters, `chars().count()`: what the shrinker counts too.
+
+</div>
+</EditionTabs>
+
 <Aside>
 The lean toward edge values, an emoji or a number's far end, is only in random tries. Shrinking
 ignores it, so an edge stays in a counterexample only when the failure needs it. An edge drawn as
@@ -130,6 +181,9 @@ Before shrinking, proptastic runs the failing input once more. If it passes the 
 failure depends on something besides the input, and shrinking would chase it. So it stops and
 says so. This cache answers 0 the first time it's asked for a price, and kept between tries,
 it's wrong only once for each:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: a-cache-kept-between-tries, a-cache-property */}
 ```java title="FlakyTest.java"
@@ -153,6 +207,19 @@ theCacheAnswersTheListPrice failed on try 1, then passed when that input ran aga
   ! flaky: the same input passed and failed, so the result depends on more than the input:
     time, shared state, threads or iteration order. A pinned example will be flaky too.
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="a-cache-property" title="tests/shrinking.rs" />
+
+<RustOutput name="shrinking/flaky" />
+
+A Rust check can't keep a cache in a field of the test: here it's a `RefCell` the closure borrows,
+made once before the tries.
+
+</div>
+</EditionTabs>
 
 Look for what outlives one try: a field, a cache, a static, a file, the clock. Here it's the
 cache, which should be made afresh inside `check`, or start full.

@@ -3,6 +3,11 @@ title: Coverage-guided fuzzing
 description: Why random tries miss code behind a narrow check, and how proptastic fuzz reaches it, worked through one header reader, searched ten times at random and ten times guided, with what a search keeps, what it claims, and when to reach for it.
 ---
 
+import Coming from '../../../components/Coming.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 import CliOutput from '../../../components/CliOutput.astro';
 import FuzzSearches from '../../../components/FuzzSearches.astro';
 
@@ -30,6 +35,9 @@ the same seed does the same thing every time, on every machine, so they don't.
 A file in this format starts with the four bytes `CA FE BA BE`, then how many blocks it holds and
 their total size. The reader checks the magic bytes one at a time, and works out each block's size:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: fuzzing-reader */}
 ```java
 /** Reads a file's header: CA FE BA BE, a count of blocks, and their size. */
@@ -56,8 +64,21 @@ public final class HeaderReader {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="fuzzing-reader" title="src/header.rs" />
+
+In Rust the division by zero panics: `attempt to divide by zero`.
+
+</div>
+</EditionTabs>
+
 A file that says it has no blocks divides by zero. Only an input that starts `CA FE BA BE 00`
 reaches that line. The property says any bytes read as a header or as none, and never throw:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: fuzzing-property */}
 ```java
@@ -67,11 +88,30 @@ public void anyBytesReadAsAHeaderOrNone() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="fuzzing-property" title="tests/fuzzing.rs" />
+
+</div>
+</EditionTabs>
+
 ## A million random tries
 
 Run at random, ten times, from the seeds `0x1` to `0xa`, a million tries each:
 
+<EditionTabs>
+<div slot="java">
+
 <FuzzSearches view="climb" />
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RH6b">The figures from Rust's own searches.</Coming>
+
+</div>
+</EditionTabs>
 
 The grey lines are the random searches. Each line steps up when a try first gets one byte further
 into the header. Every one of them found an input starting `CA` within the first 1,276 tries, and
@@ -89,9 +129,20 @@ out, and like any bound it's silent on code the tries never reached.
 The accent lines are guided searches of the same property, from the same ten seeds. Each found the
 bug, between try 1,167 and try 7,166, and the shrunk counterexample is the same every time:
 
+<EditionTabs>
+<div slot="java">
+
 ```text
 shrunk counterexample: bytes = HexFormat.of().parseHex("cafebabe0000")
 ```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RH6b">The figures from Rust's own searches.</Coming>
+
+</div>
+</EditionTabs>
 
 On a laptop each search took under half a second. The tries are what the build checks, as they're
 the same on every machine.
@@ -105,7 +156,18 @@ other, rather than one chance in 4 billion.
 From the command line, `proptastic fuzz` runs the same search, from a seed of its own, and says
 what it found:
 
+<EditionTabs>
+<div slot="java">
+
 <CliOutput name="fuzz/found" />
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RH6b">The figures from Rust's own searches.</Coming>
+
+</div>
+</EditionTabs>
 
 That search took 3,112 tries, from a seed none of the ten above had.
 
@@ -118,7 +180,18 @@ and how often.
 
 Here are the inputs the first search, from seed `0x1`, kept, in the order it kept them:
 
+<EditionTabs>
+<div slot="java">
+
 <FuzzSearches view="kept" />
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RH6b">The figures from Rust's own searches.</Coming>
+
+</div>
+</EditionTabs>
 
 The first input was kept because anything is new to a search that has seen nothing. The second
 starts `CA`, so it takes the other side of the `if` for the first time, and goes round the loop
@@ -177,6 +250,9 @@ in choice 1999. Two other ways to write the same check show what that reaches an
 
 Compared as Java compares a byte, signed, `(byte) 0xCA` is -54:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: fuzzing-signed */}
 ```java
 /** The magic compared byte by byte, as Java compares a byte: signed. */
@@ -194,11 +270,24 @@ public static int blockSizeSigned(byte[] bytes) {
 }
 ```
 
+</div>
+<div slot="rust">
+
+Rust's `u8` is unsigned, so this one reads each byte as an `i8`, where `0xCA` is -54:
+
+<RustSnippet name="fuzzing-signed" title="src/header.rs" />
+
+</div>
+</EditionTabs>
+
 A byte's choice runs from 0 to 255, so -54 goes in as `CA`, the byte Java reads as -54. Five guided
 searches of 50,000 tries each, from the seeds `0x1` to `0x5`, found the bug in every one, in 2,346
 to 8,080 tries.
 
 Read as one `int`, the magic is a single comparison with `0xCAFEBABE`:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: fuzzing-whole */}
 ```java
@@ -210,6 +299,14 @@ public static int blockSizeWhole(byte[] bytes) {
   return Byte.toUnsignedInt(bytes[5]) / Byte.toUnsignedInt(bytes[4]);
 }
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="fuzzing-whole" title="src/header.rs" />
+
+</div>
+</EditionTabs>
 
 That's four bytes in four choices, which no one choice holds, and one branch: an input with three
 of the four bytes right runs exactly what an input with none does, so there's nothing to keep and
@@ -223,7 +320,18 @@ at a time, signed or unsigned, lets it in.
 A search stops at the first counterexample, or when its time is up. If it found none, it says what
 it searched, and never that the property passed:
 
+<EditionTabs>
+<div slot="java">
+
 <CliOutput name="fuzz/nothing" />
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RH6b">The figures from Rust's own searches.</Coming>
+
+</div>
+</EditionTabs>
 
 A pass is what a run of random tries claims, with [how sure](/concepts/how-sure-is-a-pass/) it is,
 a bound on how rare a failure could be among inputs drawn the same way. A guided search draws no
@@ -241,6 +349,9 @@ and a bug one finds the next may miss.
 
 Reach for a better domain first. The bug above needs an input that starts with the magic bytes,
 so draw inputs that do. A domain can build headers whole:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: fuzzing-headers */}
 ```java
@@ -261,6 +372,18 @@ public void anyHeaderReadsOrNone() {
   forAll(headers()).check(HeaderReader::read);
 }
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="fuzzing-headers" title="tests/fuzzing.rs" />
+
+From the seed `0x1`, a plain run finds the bug:
+
+<RustOutput name="fuzzing/headers" />
+
+</div>
+</EditionTabs>
 
 Ten plain runs of it, 100 random tries each, from the same ten seeds, found the bug in all ten,
 each within 15 tries: a count of 0 is a byte at its smallest, which a domain draws often on

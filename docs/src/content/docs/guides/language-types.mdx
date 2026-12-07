@@ -3,6 +3,10 @@ title: Types only some languages have
 description: How proptastic draws unsigned, 128-bit and arbitrary-precision integers, bytes, floats, characters and results in each language, and what to use where a language has none.
 ---
 
+import RustSnippet from '../../../components/RustSnippet.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 import ScalarsTable from '../../../components/ScalarsTable.astro';
 
 A record with a `short`, a `char` or a `byte[]` in it is ordinary Java, and until recently `any(…)`
@@ -25,6 +29,9 @@ Java has no unsigned 64-bit type, so code keeps one in a `long` and treats it as
 as what it means, a number from 0 to 2^64−1, with `bigIntegers()`, not as a `long`: a `long` would
 shrink toward the wrong zero and never reach the values past 2^63 as large numbers.
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: unsigned-64 */}
 ```java title="TypesTest.java"
 static final BigInteger TWO_TO_64 = BigInteger.ONE.shiftLeft(64);
@@ -35,7 +42,20 @@ static Domain<BigInteger> unsigned64() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+Rust has `u64`, so the value is drawn as itself:
+
+<RustSnippet name="unsigned-64" title="tests/language_types.rs" />
+
+</div>
+</EditionTabs>
+
 Here's a comparison that forgets the values are unsigned:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: signed-compare */}
 ```java title="Counters.java"
@@ -75,6 +95,21 @@ aLargerCounterIsPast failed after 1 try (seed 0x5eed)
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'TypesTest.aLargerCounterIsPast'
 ```
 
+</div>
+<div slot="rust">
+
+Rust's bug is the same where the counter is kept in an `i64`, as a wire format or a database
+column sends it:
+
+<RustSnippet name="signed-compare" title="tests/language_types.rs" />
+
+<RustSnippet name="unsigned-past" title="tests/language_types.rs" />
+
+<RustOutput name="language-types/unsigned-past" />
+
+</div>
+</EditionTabs>
+
 The counterexample is a number past 2^63, printed as itself. `Long.compareUnsigned(a, b) > 0` is
 the fix. A value past 64 bits is still drawn from ordinary choices, several of them, so it saves,
 replays and shrinks like any other.
@@ -85,6 +120,9 @@ replays and shrinks like any other.
 more. On its own, a `byte` is a bounded integer, and the same values, edges and shrinks come from
 one line:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: byte-recipe */}
 ```java title="TypesTest.java"
 static Domain<Byte> flags() {
@@ -93,8 +131,21 @@ static Domain<Byte> flags() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+Rust draws `i8` and `u8` by type:
+
+<RustSnippet name="byte-recipe" title="tests/language_types.rs" />
+
+</div>
+</EditionTabs>
+
 Java has no result type. A sealed interface of two records is one, and `oneOf` draws it, the
 success first, so a counterexample shrinks to a success where it can:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: result */}
 ```java title="TypesTest.java"
@@ -108,6 +159,16 @@ static Domain<Parsed> results() {
   return oneOf(integers().map(Parsed.Ok::new), strings().map(Parsed.Err::new));
 }
 ```
+
+</div>
+<div slot="rust">
+
+Rust's `Result` is drawn by type:
+
+<RustSnippet name="result" title="tests/language_types.rs" />
+
+</div>
+</EditionTabs>
 
 Rust's `Result` and Swift's `Result` are drawn by type, the same way round.
 

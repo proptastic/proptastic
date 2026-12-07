@@ -3,6 +3,11 @@ title: The counter in Lean
 description: Follow the same batching counter against a model written in Lean, with a theorem about it that the compiler checks.
 ---
 
+import Coming from '../../../components/Coming.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
 A model is only worth following if it's right. A model in Java or TLA+ is right because it's small
@@ -113,6 +118,9 @@ the model fails, naming how to build it: it never passes or skips on a model tha
 
 The test draws a list of operations, runs it on a new counter, and answers the count after each:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: counter-lean-ops */}
 ```java
 /** What a test does to the counter, as the Lean model's {@code Op} reads it. */
@@ -147,11 +155,24 @@ void theCounterFollowsItsLeanModel() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="counter-lean-ops" title="tests/counter_lean.rs" />
+
+<RustSnippet name="counter-lean-follows" title="tests/counter_lean.rs" />
+
+</div>
+</EditionTabs>
+
 `lean("Counter")` runs the program Lake built for the model, `counter`. The model's answer and the
 code's are compared as JSON, so `[1, 2, 3, 4]` from Lean and `List.of(1L, 2L, 3L, 4L)` from Java
 are the same answer.
 
 ## Read the failure
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: following.CounterLeanTest#theCounterFollowsItsLeanModel */}
 ```text
@@ -167,11 +188,22 @@ theCounterFollowsItsLeanModel failed after 3 tries (seed 0x5eed)
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'CounterLeanTest.theCounterFollowsItsLeanModel'
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="RL17b" />
+
+</div>
+</EditionTabs>
+
 The same four increments: after the fourth, the model counts 4 and the code 0.
 
 ## Fix it, and read the pass
 
 With the two lines swapped, the counter follows the model:
+
+<EditionTabs>
+<div slot="java">
 
 {/* passes: following.fixed.CounterLeanTest#theCounterFollowsItsLeanModel */}
 ```text
@@ -179,6 +211,14 @@ followed model Counter 0.1.0 on 100 tries (Lean; proved reset_clears) · outcome
   how sure: 0 of 100 tries failed, so under 3% of inputs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
+
+</div>
+<div slot="rust">
+
+<RustOutput name="counter-lean-passes/fixed" />
+
+</div>
+</EditionTabs>
 
 `proved reset_clears` is the theorem Lean checked when it built the model; a pass says it beside
 the runs that matched, and the version names which build of the model they matched.

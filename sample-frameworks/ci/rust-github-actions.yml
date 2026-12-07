@@ -1,0 +1,27 @@
+name: Tests
+
+on:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup update stable
+      # The inputs earlier runs found, so this one tries them first. v6.1.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .proptastic/corpus
+          key: proptastic-corpus-${{ github.run_id }}
+          restore-keys: proptastic-corpus-
+      - run: cargo test
+        env:
+          PROPTASTIC_PROFILE: pr
+      # What a failure left: its counterexample, its event, the manifest.
+      # v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: failure()
+        with:
+          name: proptastic
+          path: target/proptastic/

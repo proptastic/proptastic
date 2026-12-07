@@ -3,6 +3,9 @@ title: How sure is a pass?
 description: What a pass's "how sure" line claims and what it leaves out, worked through one leap-year rule with more tries, other years, a model that names its cases, and every year.
 ---
 
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
 import CliOutput from '../../../components/CliOutput.astro';
 import InputSpace from '../../../components/InputSpace.astro';
 
@@ -29,6 +32,9 @@ in proptastic's repository, so you can run them yourself.
 Every fourth year is a leap year, but a century isn't, unless it's a multiple of 400. That's why
 2000 had a 29 February and 1900 didn't. This calendar forgets the last part:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: how-sure-calendar */}
 ```java
 /** Which years have a 29 February. */
@@ -40,12 +46,23 @@ final class Calendar {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="calendar" title="src/calendar.rs" />
+
+</div>
+</EditionTabs>
+
 So it's wrong about 400, 800, 1200 and every 400th year up to 2800: 7 years in 3,000. The runs
 below don't know that, and a green test wouldn't tell you.
 
 The test follows a model of the rule, as [Follow a model](/guides/follow-a-model/) does for a trading
 desk: a small program, written to be obviously right, that proptastic runs beside the code and asks
 about each year. The model knows the rule's four cases:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: how-sure-cases */}
 ```java
@@ -77,8 +94,21 @@ static Case decide(int year) {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="how-sure-cases" title="src/bin/leap-model.rs" />
+
+In Rust the model is a binary of its own crate's, run as a process with `command([env!("CARGO_BIN_EXE_leap-model")])`: it speaks proptastic's model protocol, a line of JSON for each year. With `cases` it names the four cases as its outcomes.
+
+</div>
+</EditionTabs>
+
 For now it tells proptastic only whether a year is a leap year, as the outcomes `leap` and
 `common`. The years come from a [domain](/guides/domains/), the years 1 to 3,000:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: how-sure-years, how-sure-follows */}
 ```java
@@ -93,6 +123,16 @@ void calendarFollowsTheModel() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="how-sure-years" title="tests/calendar.rs" />
+
+<RustSnippet name="how-sure-follows" title="tests/calendar.rs" />
+
+</div>
+</EditionTabs>
+
 The next four steps run this one test, with `PROPTASTIC_TRIES` saying how many tries it makes.
 
 ## Ten tries
@@ -102,12 +142,23 @@ PROPTASTIC_TRIES=10 ./gradlew test \
   --tests 'LeapYearTest.calendarFollowsTheModel'
 ```
 
+<EditionTabs>
+<div slot="java">
+
 {/* passes: howsure.LeapYearTest#tenTries */}
 ```text
 followed model Calendar.isLeap on 10 tries (Java) · outcomes leap 5 · common 5
   how sure: 0 of 10 tries failed, so under 26% of inputs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
+
+</div>
+<div slot="rust">
+
+<RustOutput name="calendar-passes/ten-tries-plain" />
+
+</div>
+</EditionTabs>
 
 The first line says what passed: the calendar gave the model's answer for 10 years, 5 of them leap
 years. The second says how sure that is. None of 10 tries failed, so fewer than 26% of the years
@@ -127,12 +178,23 @@ PROPTASTIC_TRIES=100 ./gradlew test \
   --tests 'LeapYearTest.calendarFollowsTheModel'
 ```
 
+<EditionTabs>
+<div slot="java">
+
 {/* passes: howsure.LeapYearTest#aHundredTries */}
 ```text
 followed model Calendar.isLeap on 100 tries (Java) · outcomes leap 28 · common 72
   how sure: 0 of 100 tries failed, so under 3% of inputs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
+
+</div>
+<div slot="rust">
+
+<RustOutput name="calendar-passes/a-hundred-tries-plain" />
+
+</div>
+</EditionTabs>
 
 The same test with the same seed draws the same years, so the first 10 of these 100 are the 10
 above. With more tries the bound falls to 3%. The shaded years shrink to 2,701 to 2,999, about 3%
@@ -151,12 +213,23 @@ PROPTASTIC_TRIES=1000 ./gradlew test \
   --tests 'LeapYearTest.calendarFollowsTheModel'
 ```
 
+<EditionTabs>
+<div slot="java">
+
 {/* passes: howsure.LeapYearTest#aThousandTries */}
 ```text
 followed model Calendar.isLeap on 1,000 tries (Java) · outcomes leap 219 · common 781
   how sure: 0 of 1,000 tries failed, so under 0.3% of inputs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
+
+</div>
+<div slot="rust">
+
+<RustOutput name="calendar-passes/a-thousand-tries" />
+
+</div>
+</EditionTabs>
 
 Under 0.3% now, and the shaded years are down to 29.
 
@@ -183,6 +256,9 @@ corpus entry was chosen, not drawn, so it says nothing of how rare a failure is.
 
 `PROPTASTIC_EXPLAIN=1` prints this working under the line, for the run in front of you:
 
+<EditionTabs>
+<div slot="java">
+
 {/* passes: howsure.LeapYearTest#aThousandTriesExplained */}
 ```text
 followed model Calendar.isLeap on 1,000 tries (Java) · outcomes leap 219 · common 781
@@ -202,6 +278,14 @@ followed model Calendar.isLeap on 1,000 tries (Java) · outcomes leap 219 · com
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
 
+</div>
+<div slot="rust">
+
+<RustOutput name="calendar-passes/a-thousand-tries-explained" />
+
+</div>
+</EditionTabs>
+
 Without it, the first `how sure:` line in a run is followed by `why:` and the address of this page.
 
 ## Still not proof
@@ -220,6 +304,9 @@ PROPTASTIC_TRIES=10000 ./gradlew test \
   --tests 'LeapYearTest.calendarFollowsTheModel'
 ```
 
+<EditionTabs>
+<div slot="java">
+
 {/* output: howsure.LeapYearTest#tenThousandTries */}
 ```text
 does not follow model Calendar.isLeap (Java)
@@ -231,6 +318,16 @@ calendarFollowsTheModel failed after 3,298 tries (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LeapYearTest.calendarFollowsTheModel'
 ```
 
+</div>
+<div slot="rust">
+
+<RustOutput name="calendar/ten-thousand-tries" />
+
+The Rust run's draws differ from Java's: it drew one of the 7 at try 6,245, which shrank to 1200.
+
+</div>
+</EditionTabs>
+
 The same years again, carried on, and try 3,298 drew one of the 7, which shrinking took down to
 400. More tries make the bound smaller, but never zero: no number of tries says the code is right.
 
@@ -240,6 +337,9 @@ The bound is about the years proptastic drew, drawn as its domains draw them, wh
 says *drawn this way*. Change the domain and the same line is about other years.
 
 Say the app is only used this century, so the test draws this century's years:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: how-sure-this-century */}
 ```java
@@ -263,6 +363,16 @@ followed model Calendar.isLeap on 1,000 tries (Java) · outcomes leap 228 · com
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="how-sure-this-century" title="tests/calendar.rs" />
+
+<RustOutput name="calendar-passes/this-century" />
+
+</div>
+</EditionTabs>
+
 The same line, just as sure, and just as true: of the years 2001 to 2099, none fail. But they all
 sit in one row, and none is a century, where every one of the calendar's mistakes is:
 
@@ -280,6 +390,9 @@ and how often. A model that names only `leap` and `common` is content with this 
 both came up. So let the model name the rule's four cases, which it already tells apart, and follow
 that:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: how-sure-by-rule */}
 ```java
 @Test
@@ -295,6 +408,16 @@ model Calendar.isLeap's outcome century (a multiple of 100, not of 400) never ca
   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LeapYearTest.thisCenturyByRule'
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="how-sure-by-rule" title="tests/calendar.rs" />
+
+<RustOutput name="calendar/this-century-by-rule" />
+
+</div>
+</EditionTabs>
+
 A run that never reached one of the model's cases fails, since it said nothing of that case: here,
 the centuries. Where the bound says how rare a failure could be among what was drawn, the outcomes
 say whether each case was drawn at all.
@@ -302,6 +425,9 @@ say whether each case was drawn at all.
 To reach them, go back to the years 1 to 3,000 and give the domain
 [edges](/concepts/how-values-are-drawn/#how-to-change-whats-drawn) of its own, a century and a multiple of
 400 among them, so each is drawn often:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: how-sure-edges, how-sure-every-case */}
 ```java
@@ -328,7 +454,24 @@ everyCase failed after 4 tries (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LeapYearTest.everyCase'
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="how-sure-edges" title="tests/calendar.rs" />
+
+<RustSnippet name="every-case" title="tests/calendar.rs" />
+
+<RustOutput name="calendar/every-case-plain" />
+
+In Rust, found in 21 tries.
+
+</div>
+</EditionTabs>
+
 Found in 4 tries, where the plain years took 3,298. With the rule written whole:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: how-sure-fixed */}
 ```java
@@ -345,6 +488,16 @@ followed model Calendar.isLeap on 1,000 tries (Java) · outcomes common 624 · l
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="how-sure-fixed" title="src/calendar.rs" />
+
+<RustOutput name="calendar-passes/every-case-fixed" />
+
+</div>
+</EditionTabs>
+
 Now the two lines say two things together: every case of the rule came up, the 400th years 54
 times, and of the years drawn this way, fewer than 0.3% can fail.
 
@@ -352,6 +505,9 @@ times, and of the years drawn this way, fewer than 0.3% can fail.
 
 There are only 3,000 years, so there's no need to draw them: try every one, as examples, and
 `.tries(0)` for no random tries after them.
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: how-sure-every-year */}
 ```java
@@ -370,6 +526,16 @@ void everyYear() {
 followed model Calendar.isLeap on 3,000 tries (Java) · outcomes leap 727 · common 2,273
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="how-sure-every-year" title="tests/calendar.rs" />
+
+<RustOutput name="calendar-passes/every-year" />
+
+</div>
+</EditionTabs>
+
 There's no `how sure:` line. Nothing was drawn, so nothing was left to chance and there's no bound
 to state: the line counts every year, and each passed.
 
@@ -387,12 +553,23 @@ try's year is. Then proptastic runs those steps on every schedule, each order th
 interleave in, with up to two preemptions, as this page ran every year. So a pass on threads says
 two things:
 
+<EditionTabs>
+<div slot="java">
+
 {/* passes: concurrency.SharedAccountTest#theFixKeepsTheBooks */}
 ```text
 passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 3,906) · no deadlock · each fits an order of its steps, one at a time
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
+
+</div>
+<div slot="rust">
+
+<RustOutput name="concurrency-passes/fixed" />
+
+</div>
+</EditionTabs>
 
 The first line is exact: every schedule within the bound was run, 3,906 of them, and none was
 sampled. The second is the rule of three again, over the runs, whose steps were drawn: under 3% of

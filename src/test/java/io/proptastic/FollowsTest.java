@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.proptastic.core.Events;
+import io.proptastic.core.GradleWorker;
 import io.proptastic.core.Json;
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Setting;
@@ -139,6 +140,10 @@ class FollowsTest {
    */
   @Test
   void anOutcomeThatNeverCameUpNamesTheSeedThatDrawsItAgain() {
+    GradleWorker.run("test", FollowsTest::theNamedSeedDrawsItAgain);
+  }
+
+  private static void theNamedSeedDrawsItAgain() {
     var first = new ArrayList<List<Long>>();
     var failed = assertThrows(AssertionError.class, () -> rejectedNeverComesUp(first));
     var message = String.valueOf(failed.getMessage());

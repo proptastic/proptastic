@@ -3,6 +3,10 @@ title: From design to code
 description: Find a race in a design before writing it, with TLA+; prove the calculation it needs, with Lean; then test the Java against both with proptastic, and the tests with mutastic. One trading desk, six designs, one bug found at every stage.
 ---
 
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 import { Aside } from '@astrojs/starlight/components';
 import Timeline from '../../../components/Timeline.astro';
 
@@ -598,6 +602,9 @@ Here is the desk in Java, the design TLC chose. `canExecute` is the calculation 
 reservation is a lease, timed by a clock the desk is given (`java.time.InstantSource`): an order
 not executed before its lease runs out stops counting against the limit, and is expired.
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: desk */}
 ```java title="ReservationDesk.java"
 /**
@@ -654,6 +661,20 @@ private boolean ranOut(String order) {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="desk" title="src/reservation.rs" />
+
+In Rust the desk is given a `ManualClock` that times the lease. Where Java plants a bug by
+overriding a method, a Rust desk swaps one of two fields, `held` or `within`. The design's
+`within` is the calculation:
+
+<RustSnippet name="within" title="src/reservation.rs" />
+
+</div>
+</EditionTabs>
+
 There's no `crash` method, and no `expire`. A worker that dies doesn't tell anyone: it just never
 calls `execute` again. And a lease runs out because time passes, not because something calls a
 method. The spec's `Crash` and `Expire` are the world's steps; all the code has for them is the
@@ -677,6 +698,9 @@ proptastic's annotation processor writes two classes from it as the test code co
 ([Steps from an interface](/guides/stateful-testing/#steps-from-an-interface) sets it up). A step can't
 then be named for an action the interface doesn't have, and a pin that names one doesn't compile:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: spec-actions */}
 ```java title="Reserve.java"
 /**
@@ -695,7 +719,20 @@ interface Reserve {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="spec-actions" title="tests/reserve.rs" />
+
+In Rust, `#[step_builder]` writes `ReserveSteps` and `reserve_step` from the trait.
+
+</div>
+</EditionTabs>
+
 The floor takes each action, on the desk or on the world around it:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: trading-floor */}
 ```java title="TradingFloor.java"
@@ -743,6 +780,14 @@ boolean noLiveLease() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="trading-floor" title="tests/reserve.rs" />
+
+</div>
+</EditionTabs>
+
 Each step the test draws is something the world does:
 
 | Step | What happens | Spec action |
@@ -762,6 +807,9 @@ ones found it.
 The desk can't tell an order whose worker died from one still being worked on: both are approved,
 both hold 15. The floor can, so it calls the first `crashed`, as the spec does. The test reads the
 graph of every state TLC reached for `Reserve.tla` with leases and three orders:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: spec-trading */}
 ```java
@@ -812,7 +860,25 @@ void theDeskFollowsTheSpec() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="spec-trading" title="tests/reserve.rs" />
+
+<RustSnippet name="spec-follows" title="tests/reserve.rs" />
+
+<RustOutput name="reserve-passes/follows" />
+
+In Rust the state goes to `spec(â€¦)` as anything serde writes as an object, here a struct of the
+spec's three variables.
+
+</div>
+</EditionTabs>
+
 It passes, and says what it covered:
+
+<EditionTabs>
+<div slot="java">
 
 {/* passes: spec.DeskFollowsTheSpecTest#theDeskFollowsTheSpec */}
 ```text
@@ -820,6 +886,14 @@ followed spec Reserve 1 on 100 runs (TLC: 154 states, 57 of 204 edges reached) Â
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
+
+</div>
+<div slot="rust">
+
+<RustOutput name="reserve-passes/follows" />
+
+</div>
+</EditionTabs>
 
 To check a step, proptastic needs to know which step each edge of TLC's graph is, and for which
 order. A spec doesn't say: TLC labels an edge only with the action's name, and every spec allows a
@@ -831,6 +905,9 @@ and `Reserve.tla` stays as it was designed. ["Why the spec needs
 `last`"](/guides/follow-a-model/#why-the-spec-needs-last) says more.
 
 A desk whose check forgets what's already reserved is check then execute again:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: race-desk */}
 ```java
@@ -880,6 +957,20 @@ aCheckThenExecuteDeskDoesnt failed after 3 tries (seed 0x5eed)
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DeskFollowsTheSpecTest.aCheckThenExecuteDeskDoesnt'
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="race-desk" title="src/reservation.rs" />
+
+<RustSnippet name="spec-race" title="tests/reserve.rs" />
+
+<RustOutput name="reserve/race" />
+
+The Rust run finds it on its first try, and its pin is `reserve_step`'s, typed.
+
+</div>
+</EditionTabs>
+
 The spec says B is rejected with 15 already reserved; the desk approved it. proptastic shrank the
 run to the two steps that show it.
 
@@ -920,6 +1011,9 @@ def main : IO Unit :=
 ```
 
 The property draws a reservation and asks both the model and the desk whether it's approved:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: walkthrough-reservation, walkthrough-follows-lean */}
 ```java
@@ -982,7 +1076,23 @@ interface Desks extends java.io.Serializable {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="walkthrough-reservation" title="tests/walkthrough.rs" />
+
+<RustSnippet name="walkthrough-follows-lean" title="tests/walkthrough.rs" />
+
+In Rust, `.follows(model, answer)` takes a value that's a `SourceForm`, for the pin, and
+`Serialize`, for the model's JSON line.
+
+</div>
+</EditionTabs>
+
 It passes, naming the theorems the model proved and how often each outcome came up:
+
+<EditionTabs>
+<div slot="java">
 
 {/* passes: walkthrough.ReserveFollowsTheModelTest#theDeskFollowsTheModel */}
 ```text
@@ -991,11 +1101,22 @@ followed model Trading.reserve 0.1.0 on 100 tries (Lean; proved reserve_keeps_wi
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
 
+</div>
+<div slot="rust">
+
+<RustOutput name="walkthrough-passes/follows" />
+
+</div>
+</EditionTabs>
+
 A run fails unless every outcome came up at least once, so a pass has tried each case the model
 tells apart. The limit is drawn beside what the order would hold, so `fills`, an order that
 exactly fills the limit, comes up often. Drawn apart, four numbers seldom meet there.
 
 That edge is where an off-by-one lives:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: walkthrough-off-by-one, walkthrough-off-by-one-check */}
 ```java
@@ -1031,6 +1152,20 @@ anOffByOneDeskDoesnt failed after 9 tries (seed 0x5eed)
                  pin it: .example(new Reservation(0L, 0L, 1L, 1L))
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ReserveFollowsTheModelTest.anOffByOneDeskDoesnt'
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="walkthrough-off-by-one" title="src/reservation.rs" />
+
+<RustSnippet name="walkthrough-off-by-one-check" title="tests/walkthrough.rs" />
+
+<RustOutput name="walkthrough/off-by-one" />
+
+The Rust run shrinks to the same order: nothing held, an order of 1, a limit of 1.
+
+</div>
+</EditionTabs>
 
 The model said an order that exactly fills the limit is approved; the desk said no. proptastic
 shrank it to the smallest such order: nothing held, an order of 1, a limit of 1.

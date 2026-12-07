@@ -138,9 +138,10 @@ applied by google-java-format through Spotless: that is the spec, not taste.
 - **What isn't the API is `@Internal`.** A public type or member that only proptastic's own code
   calls (rewritten code, fuzz's worker, generated step builders, the commands) is marked
   `io.proptastic.Internal`: it may change in any release, and the API reference leaves it out.
-  Everything else public in `io.proptastic`, `bounds` and `serials`, and the five types of `core` a
-  test holds, is kept from one release to the next. `InternalTest` holds the reference, `core` and
-  the mark to one line, and the agent's `InternalCallsTest` holds what rewritten code calls to it.
+  Everything else public in `io.proptastic`, `bounds`, `serials` and `paths`, and the five types of
+  `core` a test holds, is kept from one release to the next, but for provisional words (decision
+  83). `InternalTest` holds the reference, `core` and the mark to one line, and the agent's
+  `InternalCallsTest` holds what rewritten code calls to it.
 - **Escape what can't be seen.** Values, pin lines and events escape control, format and bidi
   characters, so a drawn string can't hide or reorder what a person or an agent reads.
 - **The changelog is files until a release.** An entry is `changes/<section>/<slug>.md`, the entry

@@ -3,6 +3,9 @@ title: The corpus
 description: Inputs kept from earlier counterexamples, run before a property's random tries; where they're kept, how they're named, and when one goes stale.
 ---
 
+import RustOutput from '../../../components/RustOutput.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 A bug a run found once is worth checking every run after, even once it's fixed: bugs come back.
 A pin does that for the inputs you choose. The corpus does it for the rest, on its own: a store of
 inputs that found something before, run first each time.
@@ -11,6 +14,9 @@ inputs that found something before, run first each time.
 
 Each property has a folder under `.proptastic/corpus/`, and each input in it is a file:
 
+<EditionTabs>
+<div slot="java">
+
 {/* capture: docs/src/data/run/corpus-entry.txt */}
 ```text
 proptastic.corpus/v1
@@ -18,6 +24,14 @@ choices=50/1000000 0/1000000 49/999999
 domain=dbb236166b054eee
 input=aliceHas = 50, bobHas = 0, amount = 50
 ```
+
+</div>
+<div slot="rust">
+
+<RustOutput name="bank-account-files/corpus-entry" title="" />
+
+</div>
+</EditionTabs>
 
 - **`choices`** replay the input, as a saved counterexample's do.
 - **`domain`** is a fingerprint of the property's domains when the entry was found.

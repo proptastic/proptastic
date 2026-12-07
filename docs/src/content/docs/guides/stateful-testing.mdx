@@ -3,6 +3,9 @@ title: Stateful testing
 description: Test something you call many times, a bank or a cache, by its steps in any order, with what holds after every one, and get the fewest steps that break it.
 ---
 
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
 import { Aside, Code, TabItem, Tabs } from '@astrojs/starlight/components';
 import { release } from '../../../components/versions';
 
@@ -15,6 +18,9 @@ break it, and gives you a line that replays them.
 This guide tests a bank with one bug that takes three steps in the right order to find: a deposit,
 a transfer out, then a withdrawal. Its withdrawal checks what was ever paid into the account, not
 what's in it:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: stateful-leaky-bank */}
 ```java
@@ -47,11 +53,22 @@ final class LeakyBank {
   }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="stateful-leaky-bank" title="src/stateful.rs" />
+
+</div>
+</EditionTabs>
+
 ## The state, and its model
 
 Each try starts a new *state*: the system under test, and a *model* that says what it should hold.
 The model is usually a few lines written by hand, here a map of what each balance should be.
 [Follow a model](/getting-started/follow-a-model/) starts from a smaller one, a counter's `i`:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: stateful-accounts */}
 ```java
@@ -101,6 +118,16 @@ final class Accounts implements Banking {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="stateful-accounts" title="src/stateful.rs" />
+
+The model is the plain `Bank` of [A bank account](/guides/a-bank-account/). In Rust, what a failure prints after its last step is the state's `Debug`, here written by hand, and only when the steps say `.show()`: generic code can't ask whether a state is `Debug`.
+
+</div>
+</EditionTabs>
+
 The `Ledger` deposits, withdraws and transfers as a correct bank would, and `Accounts` does each
 on the bank and its model alike, so a step is one call. A `toString` of the state's own is
 optional: when the state's class defines one, a failure prints it after the step that broke it.
@@ -108,6 +135,9 @@ It implements `Banking`, an interface of the three steps; the steps below don't 
 [Steps from an interface](#steps-from-an-interface) shows what it gives.
 
 ## The steps, and what holds after every one
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: stateful-the-bank */}
 ```java
@@ -122,6 +152,16 @@ static Steps<Accounts> theBank() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="stateful-the-bank" title="tests/stateful.rs" />
+
+In Rust, a step's domains are a tuple, and its closure takes the state, `&mut Accounts`, and the tuple apart. `.show()` prints the state after the step that broke the rule.
+
+</div>
+</EditionTabs>
+
 - **`steps(Accounts::new)`** gives the state each try starts from.
 - **`.step(name, domains…, body)`** is one step: its name, a [domain](/guides/domains/) for each of its
   arguments, and what it does with them. Up to six, as `forAll` takes. An argument can also come
@@ -135,6 +175,9 @@ static Steps<Accounts> theBank() {
 
 ## Run it
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: stateful-check */}
 ```java
 @Test
@@ -144,11 +187,22 @@ void theBankKeepsItsBooks() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="stateful-check" title="tests/stateful.rs" />
+
+</div>
+</EditionTabs>
+
 `forAll(steps).check()` takes no lambda: the invariants are the check. `.tries`, `.seed`, `.id` and
 `.example` work as on any property. Each try draws a run of steps, eight on average and at most
 fifty, takes them one after another on a new state, and checks every invariant after each.
 
 ## What a failure says
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: stateful.StatefulBankTest#theBankKeepsItsBooks */}
 ```text
@@ -169,6 +223,16 @@ theBankKeepsItsBooks failed after 9 tries (seed 0x1)
     PROPTASTIC_SEED=0x1 ./gradlew test --tests 'StatefulBankTest.theBankKeepsItsBooks'
 ```
 
+</div>
+<div slot="rust">
+
+<RustOutput name="stateful/by-hand" />
+
+The Rust run shrinks to the same three steps with the accounts the other way round: alice deposits, transfers out, then withdraws. `failed at:` is the `check()` the invariant broke under.
+
+</div>
+</EditionTabs>
+
 Read it:
 
 - **The invariant that broke** comes first, and the step after which it broke.
@@ -182,6 +246,9 @@ assertion's message, and a step that throws says `step 3 threw: …`. Shrinking 
 found: a smaller run that breaks some other invariant, or fails another way, isn't the same bug.
 
 ## Pin the steps
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: stateful-pinned */}
 ```java
@@ -197,6 +264,16 @@ void theBankKeepsItsBooksPinned() {
       .check();
 }
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="stateful-pinned" title="tests/stateful.rs" />
+
+In Rust, `step(name, arguments)` takes the arguments as a tuple, as the step's closure does, and `.example` takes a list of steps.
+
+</div>
+</EditionTabs>
 
 Each `step(name, arguments…)` names a step and gives its arguments. A pinned run is taken as
 written, before the random tries, and never shrinks. It fails as the shrunk run did, its header
@@ -215,6 +292,9 @@ A step's domain can depend on the state: a withdrawal of at most the balance, a 
 still free. `fromState(state -> domain)` in a domain's place gives the domain as the state is when
 the run reaches the step, so every amount drawn is one the step can take. This purse refuses a
 withdrawal of everything in it:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: stateful-purse */}
 ```java
@@ -261,8 +341,21 @@ static void withdraw(Purse purse, long amount) {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="stateful-purse" title="src/stateful.rs" />
+
+<RustSnippet name="stateful-from-state" title="tests/stateful.rs" />
+
+</div>
+</EditionTabs>
+
 The precondition is checked before the arguments are drawn, so the domain can rely on it: here, a
 balance of at least 1. A step whose precondition doesn't hold draws nothing and is skipped.
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: stateful-from-state-check */}
 ```java
@@ -289,6 +382,16 @@ aWithdrawalThePurseCoversIsPaid failed after 1 try (seed 0x1)
     PROPTASTIC_SEED=0x1 ./gradlew test --tests 'FromStateTest.aWithdrawalThePurseCoversIsPaid'
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="stateful-from-state-check" title="tests/stateful.rs" />
+
+<RustOutput name="stateful/from-state" />
+
+</div>
+</EditionTabs>
+
 The same check with `amounts()` and `assume(amount <= purse.balance())` at the start of the step
 would draw amounts up to 100 and skip most withdrawals, so a run would seldom take one, and the
 withdrawal of exactly the balance would come up rarely. Shrinking works on the amount as on any
@@ -304,6 +407,9 @@ the step changes anything.
 When the operations already exist as records, `steps(start, domain, apply)` takes them as they are.
 A sealed interface of records gives the steps' domain from its type with
 [`any(…)`](/guides/domains/#one-of-several-kinds):
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: stateful-operation */}
 ```java
@@ -361,9 +467,24 @@ void everyOperationKeepsTheBooks() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="stateful-operation" title="src/stateful.rs" />
+
+<RustSnippet name="stateful-operations" title="tests/stateful.rs" />
+
+In Rust the operations are an enum, and `steps_of(start, domain, apply)` takes them. Its domain here is built with `domain_of` and `one_of`; `#[derive(SourceForm)]` lets a failure write each step as Rust.
+
+</div>
+</EditionTabs>
+
 A failure prints each step as its record, and the pin replays the records, so it compiles and
 refactors with them. A record step's precondition is its own: `assume(…)` in `apply`, or a check in
 the record.
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: stateful.OperationsTest#everyOperationKeepsTheBooks */}
 ```text
@@ -383,6 +504,14 @@ everyOperationKeepsTheBooks failed after 12 tries (seed 0x5eed)
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'OperationsTest.everyOperationKeepsTheBooks'
 ```
 
+</div>
+<div slot="rust">
+
+<RustOutput name="stateful/as-values" />
+
+</div>
+</EditionTabs>
+
 ## Steps from an interface
 
 Written by hand, a step's name is a string beside the method it calls: `.step("deposit", …,
@@ -393,6 +522,9 @@ not when it's compiled.
 
 When the steps are a fixed set of calls on the state, say so once, as an interface, and mark it
 `@StepBuilder`. Each abstract method is a step, named by the method:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: stateful-banking */}
 ```java
@@ -407,9 +539,22 @@ interface Banking {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="stateful-banking" title="src/stateful.rs" />
+
+In Rust, `#[step_builder]` on a trait does what the annotation processor does: it writes `BankingSteps` and `banking_step` beside the trait, as the test compiles, with no build setup. A step's arguments are owned, as they're drawn: a `String`, not a `&str`.
+
+</div>
+</EditionTabs>
+
 proptastic's annotation processor writes two classes beside it as the test code compiles.
 `BankingSteps` is the steps, with a method for each, its domains typed by the method's parameters.
 `.when` and `.invariant` work as on any steps:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: stateful-built */}
 ```java
@@ -424,9 +569,20 @@ static BankingSteps<Accounts> theBank() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="stateful-built" title="tests/stateful.rs" />
+
+</div>
+</EditionTabs>
+
 `BankingStep` is one step, for a pin, and a failure's `pin it:` line now writes it, as calls that
 read as the steps do, with the import they need under them. The run is the one the hand-written
 steps found, as the steps and their domains are the same:
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: stateful.BuiltStepsTest#theBankKeepsItsBooks */}
 ```text
@@ -461,6 +617,20 @@ void theBankKeepsItsBooksPinned() {
       .check();
 }
 ```
+
+</div>
+<div slot="rust">
+
+<RustOutput name="stateful/built" />
+
+<RustSnippet name="stateful-built-pinned" title="tests/stateful.rs" />
+
+<RustOutput name="stateful/built-pinned" />
+
+With `use docs::stateful::banking_step::*`, as the note says, the pin pastes as it printed.
+
+</div>
+</EditionTabs>
 
 With `import static stateful.BankingStep.*`, as the note says, the pin pastes as it printed. Rename
 `deposit` in the interface and `.deposit(…)` and the pinned `deposit(…)` stop compiling, each at
@@ -543,6 +713,9 @@ later step draws one of the values kept so far.
 This bank numbers its accounts as it opens them. Its transfer reads both balances before it writes
 either, so a transfer from an account to itself pays it twice:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: stateful-numbered-bank */}
 ```java
 /**
@@ -581,7 +754,18 @@ final class NumberedBank {
   }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="stateful-numbered-bank" title="src/stateful.rs" />
+
+</div>
+</EditionTabs>
+
 The state is the bank and what it should hold, money paid in less money paid out:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: stateful-branch */}
 ```java
@@ -621,9 +805,22 @@ final class Branch implements Branching {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="stateful-branch" title="src/stateful.rs" />
+
+In Rust, `Branch` implements `Branching`, the trait of its steps from [Handles from a trait](#handles-from-an-interface) below, and the steps written by hand call it.
+
+</div>
+</EditionTabs>
+
 `handles("account")` names the values steps keep. The open step keeps the number the bank gave
 back, and the other steps take `accounts` where a domain would go, so each draws an account the run
 has opened. Closing an account drops it, so no later step draws it:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: stateful-handles */}
 ```java
@@ -644,6 +841,16 @@ static Steps<Branch> theBank() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="stateful-handles" title="tests/stateful.rs" />
+
+In Rust, `handles::<u64>("account")` is a handle on the values that can be cloned into each step that keeps, drops or draws one, and `.drop(&value)` takes it by reference. A step that draws nothing takes `()`.
+
+</div>
+</EditionTabs>
+
 - **`handles(name)`** is the values, named for what they are. Each prints as its name and the order
   the run kept it: `account1`, `account2`.
 - **`.keep(value)`**, inside a step, keeps a value the step made, and returns it.
@@ -651,6 +858,9 @@ static Steps<Branch> theBank() {
   none to draw, such as a deposit before any account is open, is skipped, as one whose precondition
   doesn't hold.
 - **`.drop(value)`**, inside a step, says the step is done with it: no later step draws it.
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: stateful-handles-check */}
 ```java
@@ -680,10 +890,23 @@ accountsOpenedAsNeededKeepTheBooks failed after 10 tries (seed 0x1)
     PROPTASTIC_SEED=0x1 ./gradlew test --tests 'HandlesTest.accountsOpenedAsNeededKeepTheBooks'
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="stateful-handles-check" title="tests/stateful.rs" />
+
+<RustOutput name="stateful/handles" />
+
+</div>
+</EditionTabs>
+
 The step that made a value says so, `var account1 = open()`, and the steps after it name it. The
 pin gives each handle by its name and number, `handle("account", 1)`, the first account the run
 opened, whatever number the bank gave it. Written by hand, the steps pin by name; from an interface,
 below, the pin reads as the steps do:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: stateful-handles-pinned */}
 ```java
@@ -700,6 +923,16 @@ void accountsOpenedAsNeededKeepTheBooksPinned() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="stateful-handles-pinned" title="tests/stateful.rs" />
+
+<RustOutput name="stateful/handles-pinned" />
+
+</div>
+</EditionTabs>
+
 A handle is drawn as a choice among the values kept, the first the simplest. So when shrinking
 deletes the step that opened an account, the steps that used it use another one, or are skipped
 when none is left, and every run it tries still makes sense. A seed replays the same steps, as the
@@ -710,6 +943,9 @@ choices are the same.
 In an interface of steps, `@Handle("account")` says which values are handles. On a method, the step
 keeps what the method returns; on a parameter, the step draws one the run kept, so its generated
 method takes no domain for it:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: stateful-branching */}
 ```java
@@ -728,8 +964,21 @@ interface Branching {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="stateful-branching" title="src/stateful.rs" />
+
+In Rust, `#[handle("account")]` marks handles, on a method or an argument, as `@Handle` does.
+
+</div>
+</EditionTabs>
+
 `Branch` implements it, its `open()` the bank's. The closing step stays hand-written, as it drops
 the account it closes, and follows the generated ones:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: stateful-handles-built */}
 ```java
@@ -769,9 +1018,22 @@ accountsOpenedAsNeededKeepTheBooks failed after 10 tries (seed 0x1)
     PROPTASTIC_SEED=0x1 ./gradlew test --tests 'BuiltHandlesTest.accountsOpenedAsNeededKeepTheBooks'
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="stateful-handles-built" title="tests/stateful.rs" />
+
+<RustOutput name="stateful/handles-built" />
+
+</div>
+</EditionTabs>
+
 `BranchingStep` has a reference for each name, `account(1)`, the first account the run kept, and
 its pins take it where a step drew one. So the pin reads line for line as the steps do:
 `var account1 = open()` is `open()`, and `deposit(account1, 1)` is `deposit(account(1), 1L)`:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: stateful-handles-built-pinned */}
 ```java
@@ -788,8 +1050,21 @@ void accountsOpenedAsNeededKeepTheBooksPinned() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="stateful-handles-built-pinned" title="tests/stateful.rs" />
+
+<RustOutput name="stateful/handles-built-pinned" />
+
+</div>
+</EditionTabs>
+
 A step pinned by name takes the same reference, `step("close", account(2))`; `handle("account", 2)`
 is the form for handles no step builder names:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: stateful-handles-by-name */}
 ```java
@@ -807,6 +1082,16 @@ void aStepByNameTakesTheSameReference() {
       .check();
 }
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="stateful-handles-by-name" title="tests/stateful.rs" />
+
+<RustOutput name="stateful/handles-by-name" />
+
+</div>
+</EditionTabs>
 
 The same steps can run on several threads at once, sharing one state:
 [Concurrency](/guides/concurrency/) shows how.

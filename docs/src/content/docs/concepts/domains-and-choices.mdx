@@ -3,6 +3,10 @@ title: Domains and choices
 description: A domain draws whole-number choices and turns them into values; choice 0 is always the simplest, and that one rule is what shrinking, replay and ids rest on.
 ---
 
+import RustSnippet from '../../../components/RustSnippet.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 Every input proptastic tries comes from a domain, and every domain works the same way underneath.
 That one rule is why a counterexample shrinks to something readable, why a seed draws the same
 input every run, and why a saved counterexample still replays after the code has changed. It's
@@ -21,6 +25,9 @@ Every input is a sequence of choices, and the domains read it in order.
 ## One value, and its choices
 
 Here's a property that's wrong: it says digits never add up to ten.
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: choices-digits */}
 ```java title="ChoicesTest.java"
@@ -44,8 +51,21 @@ digitsAddUpToUnderTen failed after 1 try (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ChoicesTest.digitsAddUpToUnderTen'
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="choices-digits" title="tests/choices.rs" />
+
+<RustOutput name="choices/digits" />
+
+</div>
+</EditionTabs>
+
 The run saves the counterexample as the [choices](/concepts/counterexamples/#the-file) that drew
 it, each as the value chosen, a slash, and the most it could have been:
+
+<EditionTabs>
+<div slot="java">
 
 {/* capture: docs/src/data/run/choices.txt */}
 ```text
@@ -53,6 +73,14 @@ id=cf655a394
 seed=24301
 choices=1/1 1/9 1/1 9/9 0/1
 ```
+
+</div>
+<div slot="rust">
+
+<RustOutput name="choices-files/choices" />
+
+</div>
+</EditionTabs>
 
 Read in order, the `choices` line is the list:
 

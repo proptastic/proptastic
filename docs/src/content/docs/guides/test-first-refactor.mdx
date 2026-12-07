@@ -3,6 +3,10 @@ title: Refactoring under properties
 description: "A refactor keeps what the code does and changes its shape. Properties check the new shape on inputs you didn't pick, the old code or a model is the reference, and mutastic says whether the properties are strong enough."
 ---
 
+import RustSnippet from '../../../components/RustSnippet.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 A refactor should change how the code is written and nothing it does. Example tests check that for
 the inputs they name, and a refactor can go wrong just past them: a case the old shape handled by
 accident and the new one doesn't. Properties check the new shape on inputs nobody picked, and keep
@@ -17,6 +21,9 @@ through a refactor, and checking with mutastic that the properties are strong en
 Start where the worked example ends: `Pages.count`, with its two properties and the five examples
 they pinned, every test green and committed.
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: test-first-green */}
 ```java
 /** How many pages a list of items needs, a number of items to a page. */
@@ -26,6 +33,14 @@ final class Pages {
   }
 }
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="test-first-green" title="src/paging.rs" />
+
+</div>
+</EditionTabs>
 
 ## Are the properties strong enough?
 
@@ -49,6 +64,9 @@ same seed for every change, so a property's verdict on one doesn't come and go b
 The code divides, then adds a page for what's left over: a division and a remainder. One division
 does it: take one item off, divide, and add a page.
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: test-first-refactor */}
 ```java
 /** How many pages a list of items needs, a number of items to a page. */
@@ -59,7 +77,18 @@ final class Pages {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="test-first-refactor" title="src/paging.rs" />
+
+</div>
+</EditionTabs>
+
 The properties run against the new shape:
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: testfirst.refactor.PagesTest#theLastPageIsNeverEmpty */}
 ```text
@@ -75,12 +104,23 @@ theLastPageIsNeverEmpty failed after 13 tries (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PagesTest.theLastPageIsNeverEmpty'
 ```
 
+</div>
+<div slot="rust">
+
+<RustOutput name="test-first/refactor" />
+
+</div>
+</EditionTabs>
+
 No items, 2 to a page, now needs a page, where it needed none. None of the five pinned examples has
 no items, so they couldn't see it; the property drew a case that could, 13 tries in. With 1 to a
 page the refactor gets it right by accident, `-1 / 1 + 1` is `0`, and that's why the shrunk
 counterexample has 2.
 
 Pin it, and handle no items first:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: test-first-refactored */}
 ```java
@@ -108,6 +148,16 @@ void theLastPageIsNeverEmpty() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="test-first-refactored" title="src/paging.rs" />
+
+<RustSnippet name="test-first-refactored-last-page" title="tests/test_first.rs" />
+
+</div>
+</EditionTabs>
+
 Both properties pass, with all six examples.
 
 ## Check the new shape against the old
@@ -115,6 +165,9 @@ Both properties pass, with all six examples.
 The properties say what must hold, and not everything the code does. For a refactor, you have
 something better than a rule: the code you're replacing, which you trust because it's been
 running. Keep a copy of it beside the new code while you refactor:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: test-first-pages-before */}
 ```java
@@ -126,7 +179,18 @@ final class PagesBefore {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="test-first-pages-before" title="src/paging.rs" />
+
+</div>
+</EditionTabs>
+
 and check that they agree on every input, [compared with a reference](/patterns/compare-with-a-reference/):
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: test-first-agrees */}
 ```java
@@ -141,7 +205,18 @@ void agreesWithTheCodeItReplaces() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="test-first-agrees" title="tests/test_first.rs" />
+
+</div>
+</EditionTabs>
+
 It needs no expected values and no rule, and it catches any change at all. On the broken refactor:
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: testfirst.refactor.ReferenceTest#agreesWithTheCodeItReplaces */}
 ```text
@@ -154,6 +229,14 @@ agreesWithTheCodeItReplaces failed after 3 tries (seed 0x5eed)
                  pin it: .example(/* items */ 0, /* perPage */ 2)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ReferenceTest.agreesWithTheCodeItReplaces'
 ```
+
+</div>
+<div slot="rust">
+
+<RustOutput name="test-first/agrees" />
+
+</div>
+</EditionTabs>
 
 Once the refactor's merged, delete the copy and its property. The rule properties stay: they say
 what the code must do, and the copy only said what it did.

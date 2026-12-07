@@ -1,8 +1,9 @@
 // The cheatsheet as a PDF, printed from the page the build just wrote, so it can never say other
 // than the page does. Once the site is built, the built site is served on a local port, and
 // Playwright's headless Chromium, pinned in package.json, prints /cheatsheet/ with its print
-// stylesheet (src/styles/cheatsheet-print.css), once on A4 and once on US Letter, into
-// dist/cheatsheet/. Links in it point at the site's own address, not the local one, and nothing
+// stylesheet (src/styles/cheatsheet-print.css), for each edition, chosen as a link from
+// proptastic.io chooses it (?edition=rust), once on A4 and once on US Letter, into dist/cheatsheet/
+// (src/lib/cheatsheet-files.mjs names the files). Links in it point at the site's own address, not the local one, and nothing
 // is fetched from elsewhere while it prints.
 //
 // It needs Chromium where the site is built: `npx playwright install --only-shell chromium` in
@@ -14,13 +15,11 @@ import { createServer } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { EDITIONS } from '../editions.mjs';
+import { pdfs } from './cheatsheet-files.mjs';
 
-/** The page printed, and the files it's printed into, beside it, by paper size. */
+/** The page printed. */
 const PAGE = '/cheatsheet/';
-export const PAPERS = {
-  A4: 'cheatsheet/proptastic-cheatsheet-a4.pdf',
-  Letter: 'cheatsheet/proptastic-cheatsheet-letter.pdf',
-};
 
 /** The most pages the sheet may print on, on either paper: past it the build fails. */
 const MOST_PAGES = 2;
@@ -64,6 +63,54 @@ function pages(pdf) {
   return pdf.toString('latin1').match(/\/Type\s*\/Page(?![s\w])/g)?.length ?? 0;
 }
 
+/** Prints `edition`'s sheet, from the site served at `local`, into its PDFs under `root`. */
+async function print(browser, local, site, edition, root, logger) {
+  const page = await browser.newPage({ colorScheme: 'light' });
+  // The built site alone: the analytics, and anything else from elsewhere, aren't loaded.
+  await page.route('**/*', (route) =>
+    route.request().url().startsWith(local) ? route.continue() : route.abort(),
+  );
+  await page.goto(`${local}${PAGE}?edition=${edition}`, { waitUntil: 'networkidle' });
+  await page.emulateMedia({ media: 'print', colorScheme: 'light' });
+  await page.evaluate(() => document.fonts.ready);
+  // Every tab on it shows the edition, so the sheet is that edition's alone.
+  const label = EDITIONS.find(({ id }) => id === edition).label;
+  const shown = await page.evaluate(() =>
+    [...document.querySelectorAll('starlight-tabs [role="tab"][aria-selected="true"]')].map(
+      (tab) => tab.textContent.trim(),
+    ),
+  );
+  const other = shown.find((tab) => tab !== label);
+  if (shown.length === 0 || other !== undefined) {
+    throw new Error(`the ${edition} cheatsheet shows a ${other ?? 'missing'} tab`);
+  }
+  // A link on the sheet goes to the site, not to the port it was printed from.
+  await page.evaluate((base) => {
+    for (const link of document.querySelectorAll('a[href]')) {
+      link.href = new URL(link.getAttribute('href'), base + location.pathname).href;
+    }
+  }, site.replace(/\/$/, ''));
+  for (const [format, file] of Object.entries(pdfs(edition))) {
+    const pdf = await page.pdf({
+      format,
+      printBackground: true,
+      margin: { top: '9mm', bottom: '9mm', left: '9mm', right: '9mm' },
+      outline: true,
+      tagged: true,
+    });
+    const count = pages(pdf);
+    await writeFile(join(root, file), pdf);
+    if (count > MOST_PAGES) {
+      throw new Error(
+        `the ${edition} cheatsheet prints on ${count} pages of ${format}, more than ${MOST_PAGES}: ` +
+          `make it shorter, or its print stylesheet tighter (${file})`,
+      );
+    }
+    logger.info(`${file}: ${count} pages of ${format}`);
+  }
+  await page.close();
+}
+
 /** Prints the built site's cheatsheet into its PDFs; `site` is the address links point at. */
 export async function printCheatsheet(dist, site, logger) {
   const root = fileURLToPath(dist).replace(/[\\/]$/, '');
@@ -79,37 +126,8 @@ export async function printCheatsheet(dist, site, logger) {
           `docs/, or \`just setup\`\n${error.message}`,
       );
     }
-    const page = await browser.newPage({ colorScheme: 'light' });
-    // The built site alone: the analytics, and anything else from elsewhere, aren't loaded.
-    await page.route('**/*', (route) =>
-      route.request().url().startsWith(local) ? route.continue() : route.abort(),
-    );
-    await page.goto(local + PAGE, { waitUntil: 'networkidle' });
-    await page.emulateMedia({ media: 'print', colorScheme: 'light' });
-    await page.evaluate(() => document.fonts.ready);
-    // A link on the sheet goes to the site, not to the port it was printed from.
-    await page.evaluate((base) => {
-      for (const link of document.querySelectorAll('a[href]')) {
-        link.href = new URL(link.getAttribute('href'), base + location.pathname).href;
-      }
-    }, site.replace(/\/$/, ''));
-    for (const [format, file] of Object.entries(PAPERS)) {
-      const pdf = await page.pdf({
-        format,
-        printBackground: true,
-        margin: { top: '9mm', bottom: '9mm', left: '9mm', right: '9mm' },
-        outline: true,
-        tagged: true,
-      });
-      const count = pages(pdf);
-      await writeFile(join(root, file), pdf);
-      if (count > MOST_PAGES) {
-        throw new Error(
-          `the cheatsheet prints on ${count} pages of ${format}, more than ${MOST_PAGES}: ` +
-            `make it shorter, or its print stylesheet tighter (${file})`,
-        );
-      }
-      logger.info(`${file}: ${count} pages of ${format}`);
+    for (const { id } of EDITIONS) {
+      await print(browser, local, site, id, root, logger);
     }
   } finally {
     await browser?.close();

@@ -3,6 +3,10 @@ title: Classify and require
 description: See how often each kind of input came up with classify, and fail a run that draws a case that matters too rarely with require.
 ---
 
+import RustSnippet from '../../../components/RustSnippet.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 A pass says nothing about inputs that were never drawn. If the case you care about, a full
 basket, a leap year, an order at the limit, comes up once in a thousand tries, a pass hardly
 checked it. `classify` shows you how often each case came up, and `require` fails the run when
@@ -11,6 +15,9 @@ one that matters is too rare.
 ## Look at what you draw
 
 `classify(…)` counts the tries a condition holds for:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: see-the-draws */}
 ```java title="DrawingTest.java"
@@ -26,6 +33,14 @@ void quantitiesReachBothEnds() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="see-the-draws" title="tests/classify.rs" />
+
+</div>
+</EditionTabs>
+
 A failure prints the counts under it, and under them the sizes its lists, sets, maps, strings
 and byte strings came out, as percentiles: half were at most `p50`, nine in ten at most `p90`.
 Run with `PROPTASTIC_STATISTICS=on` and a pass prints both too.
@@ -34,6 +49,9 @@ Run with `PROPTASTIC_STATISTICS=on` and a pass prints both too.
 
 Where a case matters, say how often it must come up, and the
 run fails when it doesn't. `require(20, …)` asks for at least 20% of tries:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: require-full-baskets */}
 ```java title="RequireTest.java"
@@ -63,8 +81,21 @@ fullBasketsComeUp covered too little in 800 tries (seed 0x5eed)
   basket        5    17    31
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="require-full-baskets" title="tests/classify.rs" />
+
+<RustOutput name="classify/full-baskets" />
+
+</div>
+</EditionTabs>
+
 A basket is about 7 items long, so twenty or more comes up in about 7 tries in 100, far short of
 the 20% asked. Here the fix is longer baskets:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: require-longer-baskets */}
 ```java title="RequireTest.java"
@@ -78,6 +109,14 @@ void fullBasketsComeUpWhenBasketsAreLonger() {
           });
 }
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="require-longer-baskets" title="tests/classify.rs" />
+
+</div>
+</EditionTabs>
 
 ## How sure it has to be
 
@@ -103,6 +142,9 @@ tries, and wrong a thousand times as often.
 A share right at the line can't be told either way in any number of tries. About 9% of these
 baskets hold 18 items or more, and 10% asked puts the line at 9%:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: require-eighteen */}
 ```java title="RequireTest.java"
 @Test
@@ -127,6 +169,16 @@ basketsOfEighteenComeUp passed, but its coverage is incomplete after 6,400 tries
   ! PROPTASTIC_INCOMPLETE=fail fails the property on it, as for CI
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="require-eighteen" title="tests/classify.rs" />
+
+<RustOutput name="classify-passes/eighteen" />
+
+</div>
+</EditionTabs>
+
 After 64 times the tries it still can't say, so the share is *incomplete*. That's never a silent
 pass: the run says which labels it couldn't tell and how sure it got, a `leaning:` line saying
 which way the tries lean and how often a lean that strong would be wrong. The property passes, so a
@@ -143,6 +195,9 @@ The `!` line's second half is for a case that matters as one input rather than a
 full basket you saw fail last week, the year 2000, an order exactly at its limit. Give it as an
 example, and it runs first in every run, whatever the seed, before any random try:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: require-an-example */}
 ```java title="RequireTest.java"
 @Test
@@ -152,6 +207,14 @@ void aFullBasketIsCheckedEveryRun() {
       .check(basket -> assertTrue(total(basket) >= basket.size()));
 }
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="require-an-example" title="tests/classify.rs" />
+
+</div>
+</EditionTabs>
 
 `require` asks how often the random tries reach a case, so an example doesn't answer it: use one in
 place of the other, or both when you want the case checked every run and drawn often too.

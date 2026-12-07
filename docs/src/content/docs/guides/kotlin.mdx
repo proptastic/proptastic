@@ -3,6 +3,8 @@ title: Kotlin
 description: proptastic from Kotlin, what's the same as Java, and the one jar that adds Kotlin's own way of naming a data class's properties.
 ---
 
+import EditionOnly from '../../../components/EditionOnly.astro';
+
 proptastic is a Java library, and Kotlin calls it as Java does: the same functions, the same
 failures, run by the same test frameworks. This page is what's worth knowing when the tests are
 Kotlin's.
@@ -10,6 +12,8 @@ Kotlin's.
 ## A property in Kotlin
 
 A Kotlin lambda is the check, and its parameter's name is the one the failure prints:
+
+<EditionOnly edition="java" why="Kotlin runs on the JVM, with the Java edition">
 
 {/* snippet: kotlin-test */}
 ```kotlin title="SortTest.kt"
@@ -77,3 +81,6 @@ Kotest runs on the JUnit Platform, and a property inside a Kotest spec works as 
 proptastic names it by its spec's file and line, as a Kotest test's name isn't on the stack, and
 its `rerun` line runs the whole spec. [With your test framework](/guides/test-frameworks/#kotest)
 shows a failure in each of Kotest's styles.
+
+
+</EditionOnly>

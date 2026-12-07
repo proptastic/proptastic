@@ -461,6 +461,16 @@
             },
             {
               "kind": "method",
+              "name": "named",
+              "anchor": "named",
+              "signature": "Domain<T> named(String label)",
+              "doc": "This domain, its draw named `label` where a failure shows it: the counterexample line,\n `low = 1`; `fails for any`; the sizes table; and the block comment before its value\n in the pin line. A label is for output only: the pin passes values by place, so it needn't be a\n Java name, and it wins over the name javac kept for the check's parameter, or names a draw\n where javac kept none. Say it last, as a domain made from this one, by [`map`](#map) or [`filter`](#filter), has no name. It draws as this domain does, so no seed or corpus entry changes.\n Refused if it's empty, holds the two characters that end a block comment or a line break, or\n holds a backslash and a `u`, a Unicode escape javac reads even in a comment (decision\n 141).",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
               "name": "filter",
               "anchor": "filter",
               "signature": "Domain<T> filter(Predicate<? super T> keep)",
@@ -1855,6 +1865,26 @@
             },
             {
               "kind": "method",
+              "name": "paths",
+              "anchor": "paths",
+              "signature": "static Domain<String> paths()",
+              "doc": "Path text that must be safe on every system, [`PathProfile#PORTABLE`](../pathprofile/#portable)'s: see [`paths`](#paths). Provisional.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "paths",
+              "anchor": "paths-2",
+              "signature": "static Domain<String> paths(PathProfile profile)",
+              "doc": "Path text under `profile`'s rules, `paths(PathProfile.WINDOWS)`: one to five names\n joined by its separator, each an ordinary name or, one in four, a hostile one, such as `..`, `.Git`, `git~1`, `CON.txt`, `a.` or a name past 255 characters;\n one try in 8, a path that broke a real tool, such as `.Git/config`. Text, not a `Path`: `Path.of` refuses some of these names on Windows, and the bugs are in code that\n takes untrusted text. A counterexample shrinks toward `a`. Provisional: which system's\n rules count is contested, so a minor release may change what it draws.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
               "name": "luhnNumbers",
               "anchor": "luhnnumbers",
               "signature": "static IdentifierDomain luhnNumbers()",
@@ -3119,6 +3149,53 @@
               "anchor": "lessthan",
               "signature": "static Bound lessThan(int n)",
               "doc": "Fewer than `n`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "io.proptastic.paths",
+      "doc": "The `paths` module (decision 120, provisional): path text with the names that have broken\n real tools, under the rules of the system the text is for, `paths(PathProfile.WINDOWS)`.",
+      "types": [
+        {
+          "name": "PathProfile",
+          "slug": "pathprofile",
+          "kind": "enum",
+          "signature": "enum PathProfile",
+          "summary": "Whose rules a path is drawn under, for `paths(PathProfile.WINDOWS)` (decision 120): the  separator it's joined with, and which hostile names it draws.",
+          "doc": "Whose rules a path is drawn under, for `paths(PathProfile.WINDOWS)` (decision 120): the\n separator it's joined with, and which hostile names it draws. Provisional, as which system's\n rules count is contested.",
+          "params": [],
+          "members": [
+            {
+              "kind": "enum constant",
+              "name": "POSIX",
+              "anchor": "posix",
+              "signature": "POSIX",
+              "doc": "POSIX's: joined with `/`, a backslash an ordinary character; `..`, `.git` in\n other cases and with code points macOS's HFS+ ignores, NFC and NFD, a backslash inside a name,\n and names past 255 characters.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "enum constant",
+              "name": "WINDOWS",
+              "anchor": "windows",
+              "signature": "WINDOWS",
+              "doc": "Windows's: joined with `\\`, a `/` a separator too; `..`, `.git` in\n other cases, its 8.3 short name `git~1`, device names such as `CON` and `COM1.txt`, trailing dots and spaces, NFC and NFD, a `/` inside a name, and names past 255\n characters.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "enum constant",
+              "name": "PORTABLE",
+              "anchor": "portable",
+              "signature": "PORTABLE",
+              "doc": "Every system's: joined with `/`, drawing each hostile name either of the others draws,\n for text that must be safe wherever it ends up. What `paths()` draws.",
               "params": [],
               "returns": "",
               "throws": []

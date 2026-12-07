@@ -3,6 +3,10 @@ title: "Test first: a worked example"
 description: "Paging a list, built property first: each red's shrunk counterexample says what to build next, each is pinned, and two properties hold the code to the spec. Every failure as it prints."
 ---
 
+import RustSnippet from '../../../components/RustSnippet.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 Paging a list looks like one line of code, and it's easy to get wrong in three different ways.
 Written test first with examples, you'd find each when you thought of the case, or when a user
 did. Written property first, each one turns up as the next failing input, made as small as it goes,
@@ -20,6 +24,9 @@ The rule, said for every list: every item has a place. The pages, times the item
 at least the items. The property says that, for any number of items and any page size of at least
 one:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: test-first-every-item */}
 ```java
 @Test
@@ -34,7 +41,18 @@ void everyItemHasAPlace() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="test-first-every-item" title="tests/test_first.rs" />
+
+</div>
+</EditionTabs>
+
 And just enough code for it to compile:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: test-first-stub */}
 ```java
@@ -46,9 +64,20 @@ final class Pages {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="test-first-stub" title="src/paging.rs" />
+
+</div>
+</EditionTabs>
+
 ## Red
 
 Run it, and it fails:
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: testfirst.stub.PagesTest#everyItemHasAPlace */}
 ```text
@@ -64,6 +93,14 @@ everyItemHasAPlace failed after 1 try (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PagesTest.everyItemHasAPlace'
 ```
 
+</div>
+<div slot="rust">
+
+<RustOutput name="test-first/stub" />
+
+</div>
+</EditionTabs>
+
 The first input it drew failed, and proptastic [shrank](/concepts/shrinking/) it to the smallest
 that fails the same way: 1 item, 1 to a page. That's the smallest thing the code gets wrong, and
 so the next thing to build: a list with something in it needs a page. `fails for any` says it
@@ -72,6 +109,9 @@ would fail whatever either value was ([Which values mattered](/concepts/which-va
 ## Pin it
 
 Paste the `pin it` line after `forAll(…)`, before you write any code:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: test-first-pinned */}
 ```java
@@ -88,8 +128,19 @@ void everyItemHasAPlace() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="test-first-pinned" title="tests/test_first.rs" />
+
+</div>
+</EditionTabs>
+
 The example runs first, every time, before any random try, whatever the seed. The test stays red on
 that input until the code handles it:
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: testfirst.pinned.PagesTest#everyItemHasAPlace */}
 ```text
@@ -102,11 +153,22 @@ everyItemHasAPlace failed on example 1 of 1
   counterexample: items = 1, perPage = 1
 ```
 
+</div>
+<div slot="rust">
+
+<RustOutput name="test-first/pinned" />
+
+</div>
+</EditionTabs>
+
 ## Green
 
 The least code that passes. With one example test, that would be a constant, `return 1`, and it
 would take a second example to force anything more. The property is that second example, and the
 third: `return 1` passes the pinned one, then meets the inputs the property draws.
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: testfirst.constant.PagesTest#everyItemHasAPlace */}
 ```text
@@ -122,8 +184,19 @@ everyItemHasAPlace failed after 2 tries (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PagesTest.everyItemHasAPlace'
 ```
 
+</div>
+<div slot="rust">
+
+<RustOutput name="test-first/constant" />
+
+</div>
+</EditionTabs>
+
 Pin that too, `.example(/* items */ 2, /* perPage */ 1)`, under the first. One page an item
 passes every input:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: test-first-one-each */}
 ```java
@@ -135,6 +208,14 @@ final class Pages {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="test-first-one-each" title="src/paging.rs" />
+
+</div>
+</EditionTabs>
+
 The property passes. And the code is plainly wrong: 10 items, 10 to a page, is 10 pages. The rule
 holds, so the rule says too little. That's the cue for the next property.
 
@@ -142,6 +223,9 @@ holds, so the rule says too little. That's the cue for the next property.
 
 What the code is still free to do is give too many pages. So: the last page is never empty. The
 pages before it hold fewer than all the items:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: test-first-last-page */}
 ```java
@@ -171,12 +255,25 @@ theLastPageIsNeverEmpty failed after 1 try (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PagesTest.theLastPageIsNeverEmpty'
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="test-first-last-page" title="tests/test_first.rs" />
+
+<RustOutput name="test-first/last-page" />
+
+</div>
+</EditionTabs>
+
 2 items, 2 to a page, needs one page, not two. Pin it in this property, `.example(/* items */ 2,
 /* perPage */ 2)`, and on to green.
 
 ## Green, and the first property again
 
 The least code for this one is a division:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: test-first-round-down */}
 ```java
@@ -188,7 +285,18 @@ final class Pages {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="test-first-round-down" title="src/paging.rs" />
+
+</div>
+</EditionTabs>
+
 The new property passes, and the first one, which still runs, fails:
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: testfirst.rounddown.PagesTest#everyItemHasAPlace */}
 ```text
@@ -204,10 +312,21 @@ everyItemHasAPlace failed after 1 try (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PagesTest.everyItemHasAPlace'
 ```
 
+</div>
+<div slot="rust">
+
+<RustOutput name="test-first/round-down" />
+
+</div>
+</EditionTabs>
+
 A division in `int`s rounds down, and 1 item, 2 to a page, needs a page, not none. The examples
 pinned so far are 1 to a page, which divides exactly, so they couldn't see this; the property drew
 a case that could. Pin it beside them, and round up instead: add a page less one item, then
 divide.
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: test-first-round-up */}
 ```java
@@ -233,6 +352,20 @@ everyItemHasAPlace failed after 14 tries (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PagesTest.everyItemHasAPlace'
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="test-first-round-up" title="src/paging.rs" />
+
+<RustOutput name="test-first/round-up" />
+
+In Rust, a debug build panics on the overflow, `attempt to add with overflow`, where Java wraps
+round to a negative number. The shrunk counterexample is as many items as an `i32` holds, 1 to a
+page, and that's the fourth example to pin.
+
+</div>
+</EditionTabs>
+
 Every pinned example passes now, and 14 tries in, a random one didn't. With pages as big as an `int`
 goes, `items + perPage - 1` passes the largest `int` and wraps round to a negative number. A domain
 leans toward its edges, the largest number among them
@@ -241,6 +374,9 @@ leans toward its edges, the largest number among them
 ## Green
 
 Divide, and add a page for what's left over, so nothing is added before the division:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: test-first-green */}
 ```java
@@ -252,8 +388,19 @@ final class Pages {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="test-first-green" title="src/paging.rs" />
+
+</div>
+</EditionTabs>
+
 Both properties pass, every pinned example first. Here's the first property, with the four
 inputs the code once got wrong:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: test-first-green-every-item */}
 ```java
@@ -272,6 +419,14 @@ void everyItemHasAPlace() {
           });
 }
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="test-first-green-every-item" title="tests/test_first.rs" />
+
+</div>
+</EditionTabs>
 
 Commit. The pins are the example tests you'd have written by hand, but you didn't choose them: each
 is a case the code got wrong, made as small as it goes, and checked on every run from now on.

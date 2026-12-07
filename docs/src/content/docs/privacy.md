@@ -25,7 +25,8 @@ Umami uses your IP address to work out where a visit comes from and to tell one 
 another, and doesn't keep it. It knows no name, email or account, and what it keeps can't link a
 visit here to you or to anything you do elsewhere.
 
-Downloading the cheatsheet's PDF counts as an event, with the paper you picked, A4 or US Letter.
+Downloading the cheatsheet's PDF counts as an event, with the paper you picked, A4 or US Letter,
+and the edition, Java or Rust.
 
 ## Replays and heatmaps
 

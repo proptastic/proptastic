@@ -3,6 +3,9 @@ title: How values are drawn
 description: How often each domain draws each kind of value, and how to change it.
 ---
 
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
 import InputSpace from '../../../components/InputSpace.astro';
 
 A passing property has checked the values it drew, and no others. If you know how proptastic
@@ -35,12 +38,26 @@ largest:
 
 ## Numbers
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: quantities */}
 ```java title="DrawingTest.java"
 static Domain<Integer> quantities() {
   return integers().atLeast(1).atMost(10_000);
 }
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="quantities" title="tests/drawing.rs" />
+
+The range `1..=10_000_u32` draws exactly what `quantities()` draws, value for value from the
+same seed: a range is its bounds, so everything below holds for it too.
+
+</div>
+</EditionTabs>
 
 Choice 0 is the value nearest 0 that the bounds allow, here 1. The choices after it go outwards,
 the positive before the negative: 0, 1, −1, 2, −2 and so on when 0 is in range. So `quantities()`
@@ -63,6 +80,9 @@ one try in 16. `longs()` draws the same way.
 where comparisons, `Math.max`, sorting and `equals` go wrong. This hand-written maximum skips a
 `NaN` that `Math.max` would keep:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: a-nan-bug */}
 ```java title="DrawingTest.java"
 static double largest(List<Double> numbers) {
@@ -75,6 +95,14 @@ static double largest(List<Double> numbers) {
   return largest;
 }
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="a-nan-bug" title="tests/drawing.rs" />
+
+</div>
+</EditionTabs>
 
 Checked against the stream's `max()`, it fails with `numbers = [NaN]`, pinned as
 `List.of(Double.NaN)`. Each is drawn in place of a number drawn first, so a failure that number
@@ -147,6 +175,9 @@ drawn.
 
 **`elements(…)`** draws exactly the values you list. Repeat one to draw it more often:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: mostly-buying */}
 ```java title="DrawingTest.java"
 static Domain<String> sidesMostlyBuying() {
@@ -154,9 +185,20 @@ static Domain<String> sidesMostlyBuying() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="mostly-buying" title="tests/drawing.rs" />
+
+</div>
+</EditionTabs>
+
 This draws `"BUY"` three times in four.
 
 **`weighted(…)`** says the same of whole domains, inside a `oneOf(…)`:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: weighted-sides */}
 ```java title="DrawingTest.java"
@@ -165,12 +207,23 @@ static Domain<String> sidesWeighted() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="weighted-sides" title="tests/drawing.rs" />
+
+</div>
+</EditionTabs>
+
 Each part is drawn in proportion to its weight, and a part without one weighs 1, so this too draws
 `"BUY"` three times in four. A failure still shrinks to the first part.
 
 **`.edges(…)`** gives a domain edge values of your own, drawn one try in 8 on top of the domain's
 own. A leap-year rule that forgets every 400th year passes 100 tries of `integers().atLeast(1)
 .atMost(3000)`, as only 7 of its 3,000 years catch it. With the century years as edges it fails:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: century-edges */}
 ```java title="DrawingTest.java"
@@ -180,11 +233,22 @@ static Domain<Integer> years() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="century-edges" title="tests/drawing.rs" />
+
+</div>
+</EditionTabs>
+
 A counterexample found at an edge value shrinks among the edges, toward the first, then leaves them
 for the smallest value that fails, an edge or not: this one is found at 1600 or 2000 and reports
 `year = 400`, a year none of the edges is.
 
 **`oneOf(…)`** adds values of your own to a domain, such as both sides of a price break:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: near-the-break */}
 ```java title="DrawingTest.java"
@@ -193,10 +257,21 @@ static Domain<Integer> quantitiesNearTheBreak() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="near-the-break" title="tests/drawing.rs" />
+
+</div>
+</EditionTabs>
+
 About half the tries draw from the list. Put the domain that covers everything first: a failure
 shrinks toward the first, so here it still shrinks to 1.
 
 **`strings().from(…)`** draws strings from an alphabet, its characters only:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: sequences */}
 ```java title="DrawingTest.java"
@@ -205,12 +280,23 @@ static Domain<String> sequences() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="sequences" title="tests/drawing.rs" />
+
+</div>
+</EditionTabs>
+
 Each character is drawn as often as another, so one given twice is drawn twice as often, and the
 first is the simplest: a counterexample shrinks to `"A"`. To draw from words rather than characters, join
 a list of them, as the [idempotence](/patterns/idempotence/) page does with names.
 
 **`strings().matching(…)`** draws strings a regular expression matches in full, in Java's
 syntax, for a format of your own:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: skus */}
 ```java title="SkuTest.java"
@@ -219,10 +305,23 @@ static Domain<String> skus() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="skus" title="tests/drawing.rs" />
+
+Rust reads the `regex` crate's syntax, and checks every draw with that crate.
+
+</div>
+</EditionTabs>
+
 Each alternative is as likely as another, a repeat is its least and about 7 more unless it says its
 most, and each character is as likely as another in its class. A counterexample shrinks to the first
 alternative, the fewest repeats and the simplest characters: `a`, then the letters, then digits.
 Here a stock code is read and written back, and the number loses its leading zeros:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: sku-round-trip */}
 ```java title="SkuTest.java"
@@ -242,6 +341,16 @@ aSkuReadsBackAsWritten failed after 7 tries (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SkuTest.aSkuReadsBackAsWritten'
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="sku-round-trip" title="tests/drawing.rs" />
+
+<RustOutput name="drawing/sku" />
+
+</div>
+</EditionTabs>
+
 The code it first failed on had a number with a leading zero; it shrinks to the plainest such code,
 `"AAA-0000"`. A part of a regex that limits a
 match without drawing a character, such as a lookahead `(?=…)`, a back reference `\1` or a word
@@ -252,12 +361,23 @@ and the characters, so `matching(…)` goes on `strings()` alone.
 `.averageSize(n)`, and `.averageLength(n)` for a string, set how many there are on average, within
 those bounds:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: longer-baskets */}
 ```java title="DrawingTest.java"
 static Domain<List<Integer>> longerBaskets() {
   return lists(integers().atLeast(1).atMost(99)).averageSize(20);
 }
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="longer-baskets" title="tests/drawing.rs" />
+
+</div>
+</EditionTabs>
 
 These baskets hold 20 items on average, not 7. The chance of one more element is set to give that
 average, so the size still varies and the shortest is still the simplest, what a counterexample shrinks
@@ -270,6 +390,9 @@ string, and the strings or lists inside it: half the values were at most the `p5
 ten at most `p90`, 99 in 100 at most `p99`. A failure prints them under the counts, and so does a
 pass run with `PROPTASTIC_STATISTICS=on`. Asking for half the longer baskets to hold 20 items is
 asking too much:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: half-the-baskets */}
 ```java title="RequireTest.java"
@@ -297,6 +420,16 @@ halfTheLongerBasketsHoldTwenty covered too little in 1,600 tries (seed 0x5eed)
   sizes       p50   p90   p99
   basket       13    45    89
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="half-the-baskets" title="tests/drawing.rs" />
+
+<RustOutput name="drawing/half-the-baskets" />
+
+</div>
+</EditionTabs>
 
 About a third of the baskets held 20 items or more, so the run fails as too rare, once 1,600 tries
 make that sure. The sizes say why: half the baskets held 13 items or fewer, though they hold 20 on

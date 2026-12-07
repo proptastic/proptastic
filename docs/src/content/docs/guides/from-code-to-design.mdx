@@ -3,6 +3,10 @@ title: From code to design
 description: You inherit code whose tests pass and nobody can vouch for. Back a TLA+ spec out of it, check the spec describes the code, let TLC find the race, fix the code, and keep the fix with a stateful test that follows the design. One trading desk, run backwards from "From design to code".
 ---
 
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 import { Aside } from '@astrojs/starlight/components';
 import Timeline from '../../../components/Timeline.astro';
 
@@ -39,6 +43,9 @@ repository.
 The desk takes an order in two steps. A worker checks it against the position, and later
 executes it:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: inherited-desk */}
 ```java title="TradingDesk.java"
 /** Approves a new order if it fits beside the position, else rejects it. */
@@ -59,7 +66,18 @@ public synchronized void execute(String order) {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="inherited-desk" title="src/inherited.rs" />
+
+</div>
+</EditionTabs>
+
 Both methods are `synchronized`, so no two run at once. Its tests:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: inherited-tests */}
 ```java title="TradingDeskTest.java"
@@ -88,6 +106,14 @@ void theSecondOrderSeesTheFirst() {
   assertEquals(Status.REJECTED, desk.status("B"));
 }
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="inherited-tests" title="tests/inherited.rs" />
+
+</div>
+</EditionTabs>
 
 All three pass, and they're good tests: the last one even tries two orders. But it runs them one
 after the other, the way a person writes them. Whether the desk survives some *other* order of
@@ -234,6 +260,9 @@ NEXT Next
 
 The test names the desk's state as the spec names it, and its steps as the spec's actions:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: inherited-follows */}
 ```java title="InheritedDeskTest.java"
 /** The spec backed out of the desk: what the code does, not what it should. */
@@ -258,6 +287,14 @@ void theDeskFollowsTheSpecBackedOutOfIt() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="inherited-follows" title="tests/inherited.rs" />
+
+</div>
+</EditionTabs>
+
 <details>
 <summary>Before reading on: the desk has a race. Will it follow the spec?</summary>
 
@@ -265,12 +302,23 @@ Yes. The spec describes what the code does, race and all, so every step the code
 spec allows. Following a spec checks that code and spec agree, not that either is right.
 </details>
 
+<EditionTabs>
+<div slot="java">
+
 {/* passes: inherited.InheritedDeskTest#theDeskFollowsTheSpecBackedOutOfIt */}
 ```text
 followed spec CheckThenExecute 1 on 100 runs (TLC: 67 states, 71 of 87 edges reached) · actions Check 160 · Execute 80 · left the model 0%
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
+
+</div>
+<div slot="rust">
+
+<RustOutput name="inherited-passes/follows" />
+
+</div>
+</EditionTabs>
 
 The line says what was covered: how many of TLC's states and edges the runs reached, and how often
 each step came up. A spec that modelled a step the code doesn't take, or missed one it does, fails
@@ -404,6 +452,9 @@ the spec's `reserved` is something the code has all the same: 15 for each order 
 hasn't executed. The test computes it, and calls the desk's `check` where the design says
 `reserve`:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: inherited-reserve */}
 ```java title="InheritedDeskTest.java"
 /**
@@ -463,6 +514,18 @@ theInheritedDeskDoesntFollowTheDesign failed after 2 tries (seed 0x5eed)
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'InheritedDeskTest.theInheritedDeskDoesntFollowTheDesign'
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="inherited-reserve" title="tests/inherited.rs" />
+
+<RustOutput name="inherited/design" />
+
+Its steps were written by hand, by name, so the Rust pin names them: `step("reserve", …)`.
+
+</div>
+</EditionTabs>
+
 The spec says B is rejected with 15 already held for A; the desk approved it. proptastic drew
 longer runs and shrank the first that failed to the two steps that show the race. That's TLC's
 trace again, found this time in the Java rather than the spec, and it's the test the fix has to
@@ -474,6 +537,9 @@ The fixed desk is the design: `check` becomes `reserve`, which counts what's res
 its 15 in the same `synchronized` step. A reservation is a lease on an injected clock: if no one
 executes the order in time, as when its worker died, the 15 return. It's `ReservationDesk` in
 "From design to code":
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: desk */}
 ```java title="ReservationDesk.java"
@@ -531,6 +597,20 @@ private boolean ranOut(String order) {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="desk" title="src/reservation.rs" />
+
+In Rust the desk is given a `ManualClock` that times the lease. Where Java plants a bug by
+overriding a method, a Rust desk swaps one of two fields, `held` or `within`. The design's
+`within` is the calculation:
+
+<RustSnippet name="within" title="src/reservation.rs" />
+
+</div>
+</EditionTabs>
+
 The desk has no method for a crash: the spec's `Crash` and `Expire` are what the world does, a
 worker dying and time passing. The test takes them on a
 [`TradingFloor`](/guides/from-design-to-code/#follow-the-spec) around the desk, whose steps `crash` and
@@ -538,6 +618,9 @@ worker dying and time passing. The test takes them on a
 `Reserve`, an interface of the spec's actions marked `@StepBuilder`, so each is named for its
 action by the compiler, not by a string. The same check against the design, now with all four
 steps:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: spec-follows */}
 ```java
@@ -555,6 +638,16 @@ followed spec Reserve 1 on 100 runs (TLC: 154 states, 57 of 204 edges reached) �
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="spec-follows" title="tests/reserve.rs" />
+
+<RustOutput name="reserve-passes/follows" />
+
+</div>
+</EditionTabs>
+
 It passes, and every action of the spec came up: a run fails when one never does, so a pass has
 taken each step the design allows.
 
@@ -567,6 +660,9 @@ the inherited desk's steps are written by hand, because each is named for a spec
 a desk method of another name. The fixed desk's steps come from `Reserve`, so on its test the same
 two steps are `reserve(…)`, imported from `ReserveStep`, a pin the compiler checks against the
 interface:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: keep-the-fix */}
 ```java title="KeepTheFixTest.java"
@@ -586,6 +682,16 @@ followed spec Reserve 1 on 101 runs (TLC: 154 states, 36 of 204 edges reached) �
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="keep-the-fix" title="tests/reserve.rs" />
+
+<RustOutput name="reserve-passes/keep-the-fix" />
+
+</div>
+</EditionTabs>
 
 The example is the first of the 101 runs, on every build, whatever the seed: the race that was
 found is checked for ever. The 100 drawn runs after it are what catch the race coming back by

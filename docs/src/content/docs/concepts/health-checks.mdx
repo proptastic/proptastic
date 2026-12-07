@@ -3,6 +3,10 @@ title: Health checks
 description: The checks a run makes on what its domains draw before its tries are spent, filter, large and slow, what each says to do, and allow for when one is fine.
 ---
 
+import RustSnippet from '../../../components/RustSnippet.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 A property can pass while checking almost nothing: a filter that throws away most of what's
 drawn, inputs so large each try takes ages, drawing slower than the check itself. None of that is
 a bug in your code, but each wastes the run, or quietly makes a pass worth less. So proptastic
@@ -14,6 +18,9 @@ the tries are spent.
 A filter that keeps few values makes the run draw many to keep a few. When over 3 in 4 tries are
 discarded, by `.filter(…)` or an [`assume`](/guides/domains/#skip-a-try-with-assume), or a filter rejects over 3 in 4 of the values it draws,
 the run fails:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: health-round-lots */}
 ```java title="HealthTest.java"
@@ -34,6 +41,16 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
   ! or say why it's fine: .allow("filter", "…")
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="health-round-lots" title="tests/domains.rs" />
+
+<RustOutput name="domains/health-round-lots" />
+
+</div>
+</EditionTabs>
+
 Build the values you want instead of throwing the rest away. Here, a number of hundreds made with
 `.map(n -> n * 100)` draws only round lots, and
 [shrinks better](/concepts/how-values-are-drawn/) too.
@@ -42,6 +59,9 @@ Build the values you want instead of throwing the rest away. Here, a number of h
 
 An input of more than 10,000 choices, a long string, a list of lists, takes long to draw, check
 and shrink. When over 1 in 4 of the first draws is that large, the run fails:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: health-large */}
 ```java title="HealthTest.java"
@@ -61,6 +81,16 @@ aDocumentSurvivesARoundTrip failed a health check (seed 0x5eed)
   ! or say why it's fine: .allow("large", "…")
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="health-large" title="tests/domains.rs" />
+
+<RustOutput name="domains/health-large" />
+
+</div>
+</EditionTabs>
+
 Bound the sizes with `.ofSize(atMost(…))`, `.ofLength(atMost(…))`, or `.averageSize(…)`. A bug
 seldom needs a large input, and a small one is easier to read when it fails.
 
@@ -76,6 +106,9 @@ than none. Bound the sizes, as for `large`.
 Sometimes a check's cost is one you've chosen. Say so, with the reason, and that check isn't made
 for the property:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: health-allowed */}
 ```java title="HealthTest.java"
 @Test
@@ -85,6 +118,14 @@ void aRoundLotByFilterIsAWholeNumberOfHundreds() {
       .check(lot -> assertEquals(0, lot % 100));
 }
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="health-allowed" title="tests/domains.rs" />
+
+</div>
+</EditionTabs>
 
 `.allow(…)` takes `filter`, `large` or `slow`, and refuses any other name. The reason is for the
 next person to read the test.

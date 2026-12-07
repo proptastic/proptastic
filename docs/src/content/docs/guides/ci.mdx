@@ -3,6 +3,8 @@ title: Running in CI
 description: Properties on every pull request with the pr profile, the corpus cached between runs, and what a failure left kept, on GitHub Actions, GitLab CI and Jenkins.
 ---
 
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 import CliOutput from '../../../components/CliOutput.astro';
 
@@ -45,6 +47,9 @@ run the build's own test task, which needs nothing from proptastic but the libra
 Each does the same three things: runs the tests with the `pr` profile, restores and keeps the
 corpus, and keeps `build/proptastic/` when the tests fail. They use Gradle; under Maven, run
 `./mvnw test` and keep `target/proptastic/`.
+
+<EditionTabs>
+<div slot="java">
 
 <Tabs syncKey="ci">
 <TabItem label="GitHub Actions">
@@ -139,6 +144,106 @@ pipeline {
 </TabItem>
 </Tabs>
 
+</div>
+<div slot="rust">
+
+In Rust, `cargo test` runs the properties with the rest. Each file below runs it with the `pr`
+profile, restores and keeps the corpus, and keeps `target/proptastic/`, in the workspace's target
+directory, when the tests fail. The corpus is beside each package, so in a workspace list each
+package's `.proptastic/corpus`. A `pr` run reads the corpus and adds nothing to it.
+
+<Tabs syncKey="ci">
+<TabItem label="GitHub Actions">
+
+{/* capture: sample-frameworks/ci/rust-github-actions.yml */}
+```yaml title=".github/workflows/tests.yml"
+name: Tests
+
+on:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup update stable
+      # The inputs earlier runs found, so this one tries them first. v6.1.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .proptastic/corpus
+          key: proptastic-corpus-${{ github.run_id }}
+          restore-keys: proptastic-corpus-
+      - run: cargo test
+        env:
+          PROPTASTIC_PROFILE: pr
+      # What a failure left: its counterexample, its event, the manifest.
+      # v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: failure()
+        with:
+          name: proptastic
+          path: target/proptastic/
+```
+
+Each action is pinned to a commit, its version beside it.
+
+</TabItem>
+<TabItem label="GitLab CI">
+
+{/* capture: sample-frameworks/ci/rust-gitlab-ci.yml */}
+```yaml title=".gitlab-ci.yml"
+test:
+  image: rust:1
+  variables:
+    PROPTASTIC_PROFILE: pr
+  script:
+    - cargo test
+  # The inputs earlier runs found, so this one tries them first.
+  cache:
+    key: proptastic-corpus
+    paths:
+      - .proptastic/corpus/
+  # What a failure left: its counterexample, its event, the manifest.
+  artifacts:
+    when: on_failure
+    paths:
+      - target/proptastic/
+```
+
+</TabItem>
+<TabItem label="Jenkins">
+
+{/* capture: sample-frameworks/ci/rust-Jenkinsfile */}
+```groovy title="Jenkinsfile"
+pipeline {
+    agent any
+    environment {
+        PROPTASTIC_PROFILE = 'pr'
+    }
+    stages {
+        stage('Test') {
+            steps {
+                sh 'cargo test'
+            }
+        }
+    }
+    post {
+        // What a failure left: its counterexample, its event, the manifest.
+        failure {
+            archiveArtifacts artifacts: 'target/proptastic/**',
+                allowEmptyArchive: true
+        }
+    }
+}
+```
+
+</TabItem>
+</Tabs>
+
+</div>
+</EditionTabs>
+
 ## Every night: search longer
 
 A pull request's run is quick on purpose. A scheduled job has time: `proptastic fuzz --for=30m`
@@ -146,11 +251,15 @@ A pull request's run is quick on purpose. A scheduled job has time: `proptastic 
 what it finds is saved and replayed as any failure is. Each file below installs the command at the
 commit these docs describe, until it's released, and keeps the corpus in the same cache as the
 pull requests' runs. It also keeps `.proptastic/fuzz/`, the inputs each search kept, so the next
-night's search starts where the last one stopped; Jenkins keeps both in the workspace.
+night's search starts where the last one stopped; Jenkins keeps both in the workspace. `fuzz`
+searches the properties a run has registered, so each file runs `proptastic run` first.
 
 The search is coverage-guided where its worker can start: a test JDK of 24 or later, and
 `proptastic-fuzz` and `proptastic-agent` at the project's proptastic version where the build finds
 them. Otherwise it searches in rounds, and its first line says so.
+
+<EditionTabs>
+<div slot="java">
 
 <Tabs syncKey="ci">
 <TabItem label="GitHub Actions">
@@ -178,7 +287,7 @@ jobs:
           rustup toolchain install 1.100.0 --profile minimal
           cargo +1.100.0 install --locked proptastic-cli \
             --git https://github.com/proptastic/proptastic-rs \
-            --rev 7349002f99aa5437ad26042cf3fe18895eefe393
+            --rev 97240d19b5816b3fdb3857fc4958ebde0745fb15
       # The corpus pull requests start from, kept between runs. v6.1.0
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
@@ -191,6 +300,8 @@ jobs:
           path: .proptastic/fuzz
           key: proptastic-fuzz-${{ github.run_id }}
           restore-keys: proptastic-fuzz-
+      # Runs every test once, which registers the properties fuzz searches.
+      - run: proptastic run
       - run: proptastic fuzz --for=30m
       # What a find left: its counterexample, its event, the report.
       # v7.0.2
@@ -217,8 +328,10 @@ fuzz:
     - . "$HOME/.cargo/env"
     - cargo install --locked proptastic-cli
         --git https://github.com/proptastic/proptastic-rs
-        --rev 7349002f99aa5437ad26042cf3fe18895eefe393
+        --rev 97240d19b5816b3fdb3857fc4958ebde0745fb15
   script:
+    # Runs every test once, which registers the properties fuzz searches.
+    - proptastic run
     - proptastic fuzz --for=30m
   # The corpus pull requests start from, and the inputs the last search
   # kept, which this one starts from, both kept between runs.
@@ -255,7 +368,13 @@ pipeline {
             steps {
                 sh '''cargo install --locked proptastic-cli \\
                     --git https://github.com/proptastic/proptastic-rs \\
-                    --rev 7349002f99aa5437ad26042cf3fe18895eefe393'''
+                    --rev 97240d19b5816b3fdb3857fc4958ebde0745fb15'''
+            }
+        }
+        // Runs every test once, which registers the properties fuzz searches.
+        stage('Register') {
+            steps {
+                sh 'proptastic run'
             }
         }
         stage('Search') {
@@ -276,6 +395,146 @@ pipeline {
 
 </TabItem>
 </Tabs>
+
+</div>
+<div slot="rust">
+
+In Rust, the search needs no worker and no JDK: cargo builds the properties' test targets with
+coverage counters, on stable, in `target/proptastic/fuzz`. As for the pull requests, the corpus
+and the kept inputs are beside each package: in a workspace, list each package's
+`.proptastic/corpus` and `.proptastic/fuzz`.
+
+<Tabs syncKey="ci">
+<TabItem label="GitHub Actions">
+
+{/* capture: sample-frameworks/ci/rust-github-nightly.yml */}
+```yaml title=".github/workflows/search-longer.yml"
+name: Search longer
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup update stable
+      # The proptastic command, at the commit these docs describe.
+      - run: |
+          rustup toolchain install 1.100.0 --profile minimal
+          cargo +1.100.0 install --locked proptastic-cli \
+            --git https://github.com/proptastic/proptastic-rs \
+            --rev 97240d19b5816b3fdb3857fc4958ebde0745fb15
+      # The corpus pull requests start from, kept between runs. v6.1.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .proptastic/corpus
+          key: proptastic-corpus-${{ github.run_id }}
+          restore-keys: proptastic-corpus-
+      # The inputs the last search kept, which this one starts from. v6.1.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .proptastic/fuzz
+          key: proptastic-fuzz-${{ github.run_id }}
+          restore-keys: proptastic-fuzz-
+      # Runs every test once, which registers the properties fuzz searches.
+      - run: proptastic run
+      - run: proptastic fuzz --for=30m
+      # What a find left: its counterexample, its event, the report.
+      # v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: failure()
+        with:
+          name: proptastic
+          path: target/proptastic/
+```
+
+</TabItem>
+<TabItem label="GitLab CI">
+
+{/* capture: sample-frameworks/ci/rust-gitlab-nightly.yml */}
+```yaml title=".gitlab-ci.yml"
+fuzz:
+  image: rust:1
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+  # The proptastic command, at the commit these docs describe.
+  before_script:
+    - rustup toolchain install 1.100.0 --profile minimal
+    - cargo +1.100.0 install --locked proptastic-cli
+        --git https://github.com/proptastic/proptastic-rs
+        --rev 97240d19b5816b3fdb3857fc4958ebde0745fb15
+  script:
+    # Runs every test once, which registers the properties fuzz searches.
+    - proptastic run
+    - proptastic fuzz --for=30m
+  # The corpus pull requests start from, and the inputs the last search
+  # kept, which this one starts from, both kept between runs.
+  cache:
+    - key: proptastic-corpus
+      paths:
+        - .proptastic/corpus/
+    - key: proptastic-fuzz
+      paths:
+        - .proptastic/fuzz/
+  # What a find left: its counterexample, its event, the report.
+  artifacts:
+    when: on_failure
+    paths:
+      - target/proptastic/
+```
+
+Run it from a pipeline schedule.
+
+</TabItem>
+<TabItem label="Jenkins">
+
+{/* capture: sample-frameworks/ci/rust-Jenkinsfile.nightly */}
+```groovy title="Jenkinsfile"
+pipeline {
+    agent any
+    // Every night, on an agent with Rust 1.100 or later.
+    triggers {
+        cron('H 3 * * *')
+    }
+    stages {
+        // The proptastic command, at the commit these docs describe.
+        stage('Install') {
+            steps {
+                sh '''cargo install --locked proptastic-cli \\
+                    --git https://github.com/proptastic/proptastic-rs \\
+                    --rev 97240d19b5816b3fdb3857fc4958ebde0745fb15'''
+            }
+        }
+        // Runs every test once, which registers the properties fuzz searches.
+        stage('Register') {
+            steps {
+                sh 'proptastic run'
+            }
+        }
+        stage('Search') {
+            steps {
+                sh 'proptastic fuzz --for=30m'
+            }
+        }
+    }
+    post {
+        // What a find left: its counterexample, its event, the report.
+        failure {
+            archiveArtifacts artifacts: 'target/proptastic/**',
+                allowEmptyArchive: true
+        }
+    }
+}
+```
+
+</TabItem>
+</Tabs>
+
+</div>
+</EditionTabs>
 
 Where machines each keep a corpus of their own, `proptastic corpus --merge` takes another's in:
 [Keeping the corpus](/guides/corpus/).

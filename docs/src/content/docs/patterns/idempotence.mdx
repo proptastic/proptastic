@@ -3,6 +3,10 @@ title: Idempotence
 description: When doing something twice should be the same as doing it once, check that the second time changes nothing.
 ---
 
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 Some operations should finish the job in one go: tidy a name, normalize a path, deduplicate a
 list, apply a migration, retry a payment. If the second run still changes something, the first
 didn't finish, and a value tidied once won't match the same value tidied again elsewhere.
@@ -12,6 +16,9 @@ Idempotence checks that doing it twice is the same as doing it once.
 
 A sign-up form tidies the names people type: no spaces at either end, and one space between words.
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: tidy */}
 ```java title="Names.java" '"  "'
 /** The name without spaces at either end, and one space between words. */
@@ -20,7 +27,18 @@ static String tidy(String name) {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="tidy" title="src/patterns.rs" />
+
+</div>
+</EditionTabs>
+
 Whatever the name, tidying the tidied name should change nothing:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: idempotence */}
 ```java title="IdempotenceTest.java"
@@ -37,8 +55,19 @@ void tidyingTwiceIsTidyingOnce() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="idempotence" title="tests/patterns.rs" />
+
+</div>
+</EditionTabs>
+
 The names are built from words and spaces, so runs of spaces come up often. `strings()` would draw
 any text, but three spaces in a row between two words would be rare:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: names */}
 ```java title="IdempotenceTest.java"
@@ -50,7 +79,18 @@ static Domain<String> names() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="names" title="tests/patterns.rs" />
+
+</div>
+</EditionTabs>
+
 ## When it fails
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: patterns.IdempotenceTest#tidyingTwiceIsTidyingOnce */}
 ```text
@@ -61,6 +101,18 @@ tidyingTwiceIsTidyingOnce failed after 19 tries (seed 0xeeb3afada5ff4021)
                  pin it: .example("Ada   Ada")
                   rerun: PROPTASTIC_SEED=0xeeb3afada5ff4021 ./gradlew test --tests 'IdempotenceTest.tidyingTwiceIsTidyingOnce'
 ```
+
+</div>
+<div slot="rust">
+
+<RustOutput name="patterns/idempotence" />
+
+In Rust, `assert_eq!` names its two sides `left` and `right`: here the name tidied once, then
+twice. A fix joins the words with one space each:
+`name.split_whitespace().collect::<Vec<_>>().join(" ")`.
+
+</div>
+</EditionTabs>
 
 `tidy` calls `replace` with two spaces, marked above, and one space. It turns each pair of
 spaces into one space, in a single pass. Three spaces hold one pair and one left over, so they

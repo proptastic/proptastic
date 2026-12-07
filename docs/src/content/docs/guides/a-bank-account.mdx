@@ -3,6 +3,9 @@ title: A bank account
 description: One property built up in four steps, from a single transfer to an invariant checked after every operation, with the failure proptastic prints when it finds a bug.
 ---
 
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
 import { Aside } from '@astrojs/starlight/components';
 
 A bank's tests send 100 cents from alice to bob and check that the total didn't move. They pass.
@@ -11,6 +14,9 @@ builds a property that finds that bug on its own, in four steps: one transfer, t
 proptastic prints when it finds it, a list of transfers, and a rule checked after every step.
 
 The bank keeps accounts by name, in cents. A transfer moves money only when the payer has it:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: transfer */}
 ```java title="Bank.java"
@@ -22,6 +28,14 @@ void transfer(String from, String to, long amount) {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="transfer" title="src/bank.rs" />
+
+</div>
+</EditionTabs>
+
 Each property below is a method in a JUnit test class, with two static imports:
 `io.proptastic.Proptastic.*` and `io.proptastic.bounds.Bounds.*`.
 
@@ -29,6 +43,9 @@ Each property below is a method in a JUnit test class, with two static imports:
 
 Whatever alice and bob have, and whatever alice sends, the bank should hold as much money after the
 transfer as before. That's the property:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: step-1 */}
 ```java title="BankAccountTest.java"
@@ -49,6 +66,16 @@ void aTransferKeepsTheTotal() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="step-1" title="tests/bank_account.rs" />
+
+In Rust, `for_all` takes a tuple of domains, and the closure takes the tuple apart: `alice_has`, `bob_has` and `amount`. A failure prints the values in that order, and names one by its place, `value 2`, as Rust gives a closure's names to nothing outside it.
+
+</div>
+</EditionTabs>
+
 Read it top to bottom:
 
 - **`forAll(balances(), balances(), amounts())`** draws three values: what alice has, what bob
@@ -61,6 +88,9 @@ Read it top to bottom:
 proptastic runs the check many times, with new values each time. `balances()` and `amounts()` are
 *domains*: they say which values can be drawn.
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: balances-and-amounts */}
 ```java title="BankAccountTest.java"
 static Domain<Long> balances() {
@@ -71,6 +101,16 @@ static Domain<Long> amounts() {
   return longs().atLeast(1).atMost(1_000_000);
 }
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="balances-and-amounts" title="tests/bank_account.rs" />
+
+`integers::<i64>()` draws any `i64`. `.at_least(…)` and `.at_most(…)` bound it, and both ends are included.
+
+</div>
+</EditionTabs>
 
 `longs()` draws any `long`. `.atLeast(…)` and `.atMost(…)` bound it, and both ends are included.
 
@@ -84,6 +124,9 @@ static Domain<Long> amounts() {
 Now the bank charges one percent on each transfer, and keeps the fee in an account of its own,
 `fees`. Here's the change, with a bug in it:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: transfer-with-a-fee */}
 ```java title="BankWithAFee.java"
 void transfer(String from, String to, long amount) {
@@ -96,7 +139,18 @@ void transfer(String from, String to, long amount) {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="transfer-with-a-fee" title="src/bank.rs" />
+
+</div>
+</EditionTabs>
+
 Run step 1's property against the new bank:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: step-2 */}
 ```java title="BankAccountTest.java"
@@ -117,7 +171,18 @@ void aTransferWithAFeeKeepsTheTotal() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="step-2" title="tests/bank_account.rs" />
+
+</div>
+</EditionTabs>
+
 It fails with this message:
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: bank.BankAccountTest#aTransferWithAFeeKeepsTheTotal */}
 ```text
@@ -133,6 +198,16 @@ aTransferWithAFeeKeepsTheTotal failed after 2 tries (seed 0x4f1c2a9e7b3d5f60)
   rerun:
     PROPTASTIC_SEED=0x4f1c2a9e7b3d5f60 ./gradlew test --tests 'BankAccountTest.aTransferWithAFeeKeepsTheTotal'
 ```
+
+</div>
+<div slot="rust">
+
+<RustOutput name="bank-account/step-2" />
+
+The Rust edition's failure starts with the assertion's own message, `left` being what the bank held after and `right` before. `fails for any: value 2` is bob's balance, the second value drawn. `failed at:` is the line that failed, and `saved:` the file a later run replays it from.
+
+</div>
+</EditionTabs>
 
 Read it:
 
@@ -158,6 +233,9 @@ takes besides this one.
 The test from the top of the page passes on this bank. At 100 cents the fee is a whole cent, so the
 two roundings agree:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: an-example-test */}
 ```java title="BankAccountTest.java"
 @Test
@@ -172,9 +250,20 @@ void aTransferOf100KeepsTheTotal() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="an-example-test" title="tests/overview.rs" />
+
+</div>
+</EditionTabs>
+
 ## 3. A list of transfers
 
 A bank runs one transfer after another. Draw a list of them:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: step-3 */}
 ```java title="BankAccountTest.java"
@@ -197,7 +286,18 @@ void transfersKeepTheTotal() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="step-3" title="tests/bank_account.rs" />
+
+</div>
+</EditionTabs>
+
 A transfer is a record:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: transfer-record */}
 ```java title="Transfer.java"
@@ -209,7 +309,20 @@ record Transfer(String from, String to, long amount) implements Operation {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="transfer-record" title="src/bank.rs" />
+
+`#[derive(SourceForm)]` lets a failure write a transfer as Rust, so its pin line pastes as it is.
+
+</div>
+</EditionTabs>
+
 And this is the domain of transfers:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: transfers */}
 ```java title="BankAccountTest.java"
@@ -225,6 +338,16 @@ static Domain<Long> smallAmounts() {
   return longs().atLeast(1).atMost(200);
 }
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="transfers" title="tests/bank_account.rs" />
+
+`domain_of((people(), people(), small_amounts()), …)` draws a value from each domain in the tuple and makes a `Transfer` of them. `elements(["alice", "bob"])` draws one of the values given, and `.map(str::to_string)` makes it a `String`. `lists(transfers()).of_size(at_most(20))` draws lists of up to 20.
+
+</div>
+</EditionTabs>
 
 - **`domain(people(), people(), smallAmounts(), Transfer::new)`** draws a value from each domain
   and passes them, in order, to `Transfer`'s constructor: who pays, who's paid, and how much.
@@ -248,6 +371,9 @@ Add deposits and withdrawals too. They change the total on purpose, so "the tota
 no longer holds. Pick a rule that holds after every step, whatever ran: no balance goes below zero.
 A rule like that is an *invariant*.
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: step-4 */}
 ```java title="BankAccountTest.java"
 @Test
@@ -269,8 +395,19 @@ void noBalanceGoesBelowZero() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="step-4" title="tests/bank_account.rs" />
+
+</div>
+</EditionTabs>
+
 A deposit and a withdrawal are operations, as a transfer is. Each applies itself to the bank, so
 the loop doesn't need to know which kind it has:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: operation */}
 ```java title="Operation.java"
@@ -314,6 +451,18 @@ static Domain<Withdrawal> withdrawals() {
   return domain(people(), smallAmounts(), Withdrawal::new);
 }
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="operation" title="src/bank.rs" />
+
+<RustSnippet name="operations" title="tests/bank_account.rs" />
+
+In Rust the three kinds are one enum, and `apply_to` matches on it. `one_of((deposits(), withdrawals(), transfers().map(Operation::Transfer)))` picks one of the domains and draws from it; each draws an `Operation`, so a transfer is wrapped in its variant.
+
+</div>
+</EditionTabs>
 
 **`oneOf(deposits(), withdrawals(), transfers())`** picks one of the domains given and draws from
 it, so a list mixes all three kinds. Deposits and withdrawals take the same people and amounts as

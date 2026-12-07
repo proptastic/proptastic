@@ -3,6 +3,9 @@ title: Concurrency
 description: Test a class many threads share by running its steps on two threads at once, every interleaving of its locks tried, and get the fewest steps and the one interleaving that break it.
 ---
 
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
 import { Aside } from '@astrojs/starlight/components';
 
 A class that several threads share can be right one call at a time and wrong when two calls
@@ -20,6 +23,9 @@ schedule, a way for a step to say what it saw, and `.threads(2)`.
 
 An account is shared by the threads that pay out of it. Every read and write of its balance holds
 its lock, and a withdrawal checks the balance covers it before taking it:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: concurrency-account */}
 ```java
@@ -51,7 +57,20 @@ private void take(long amount) {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="concurrency-account" title="src/shared_account.rs" />
+
+In Rust the account's lock is a `proptastic::sync::Mutex<()>` and its balance an atomic read and written under the lock. [Races in plain code](/guides/races-in-plain-code/) says how code of your own takes `proptastic::sync` by a cfg.
+
+</div>
+</EditionTabs>
+
 Its tests pass:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: concurrency-tests */}
 ```java
@@ -70,6 +89,14 @@ void aWithdrawalPastTheBalanceIsRefused() {
   assertEquals(40, account.balance());
 }
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="concurrency-tests" title="tests/concurrency.rs" />
+
+</div>
+</EditionTabs>
 
 The second even makes two withdrawals that can't both be covered, but one after the other, on one
 thread.
@@ -96,6 +123,9 @@ account.
 The steps are the stateful guide's kind. The account is opened on a scheduled lock, through a
 function, so the fix can be tested with the same steps later; a withdrawal records its result:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: concurrency-steps */}
 ```java
 /** Steps on an account that {@code open} makes, guarded by {@code lock}. */
@@ -111,7 +141,20 @@ static void withdraw(Account account, long amount) {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="concurrency-steps" title="tests/concurrency.rs" />
+
+In Rust, `shared_steps(start)` gives the steps the threads share, each taking the state as `&A`, as the threads hold it at once; the state must be `Send` and `Sync`. `lock("account")` makes the lock proptastic schedules.
+
+</div>
+</EditionTabs>
+
 `amounts()` is `longs().atLeast(1).atMost(100)`, and every account opens with 100 in it.
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: concurrency-check */}
 ```java
@@ -122,8 +165,19 @@ void withdrawalsAtOnceKeepTheBooks() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="concurrency-check" title="tests/concurrency.rs" />
+
+</div>
+</EditionTabs>
+
 Each try draws some steps to take first, on one thread, then a list of steps for each thread,
 two steps each on average. It fails:
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: concurrency.SharedAccountTest#withdrawalsAtOnceKeepTheBooks */}
 ```text
@@ -153,6 +207,16 @@ withdrawalsAtOnceKeepTheBooks failed after 1 try (seed 0x90)
   rerun:
     PROPTASTIC_SEED=0x90 ./gradlew test --tests 'SharedAccountTest.withdrawalsAtOnceKeepTheBooks'
 ```
+
+</div>
+<div slot="rust">
+
+<RustOutput name="concurrency/at-once" />
+
+The Rust run shrinks to two withdrawals of 26 and 75, which come to more than 100 as Java's 1 and 100 do.
+
+</div>
+</EditionTabs>
 
 ## Read the failure
 
@@ -185,6 +249,9 @@ such withdrawals show the same bug, and the pin is the place to say so.
 A race often needs the state set up first: an account paid into, an order placed, a session
 opened. Each try takes some steps on one thread *first*, before the threads start, then the
 threads' steps at once. Open the account empty, and the withdrawals need a deposit before them:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: concurrency-first */}
 ```java
@@ -227,6 +294,16 @@ withdrawalsFromAnEmptyAccountKeepTheBooks failed after 2 tries (seed 0x1)
   rerun:
     PROPTASTIC_SEED=0x1 ./gradlew test --tests 'SharedAccountTest.withdrawalsFromAnEmptyAccountKeepTheBooks'
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="concurrency-first" title="tests/concurrency.rs" />
+
+<RustOutput name="concurrency/first" />
+
+</div>
+</EditionTabs>
 
 The deposit is under `first`, numbered, above the threads' columns. A step's place, first or
 on a thread, is drawn with it, so shrinking moves a step that needn't overlap the others from
@@ -273,6 +350,9 @@ The pin replays each thread's steps. It holds no schedule: a pinned example runs
 too, so it keeps finding the interleaving after the code changes how it locks. The pin can be made
 plainer by hand, to the two withdrawals the bug needs:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: concurrency-pinned */}
 ```java
 @Test
@@ -286,12 +366,25 @@ void withdrawalsAtOnceKeepTheBooksPinned() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="concurrency-pinned" title="tests/concurrency.rs" />
+
+<RustOutput name="concurrency/pinned" />
+
+</div>
+</EditionTabs>
+
 It fails as the shrunk run did, the header saying `failed on example 1 of 1`: both withdrawals of
 60 record `true`.
 
 ## Fix it
 
 Hold the lock from the check to the take:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: concurrency-fix */}
 ```java
@@ -310,7 +403,18 @@ public boolean withdraw(long amount) {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="concurrency-fix" title="src/shared_account.rs" />
+
+</div>
+</EditionTabs>
+
 The same steps pass on the fix, with the pin kept as an example:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: concurrency-fixed */}
 ```java
@@ -323,7 +427,18 @@ void theFixKeepsTheBooks() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="concurrency-fixed" title="tests/concurrency.rs" />
+
+</div>
+</EditionTabs>
+
 A pass says what it searched:
+
+<EditionTabs>
+<div slot="java">
 
 {/* passes: concurrency.SharedAccountTest#theFixKeepsTheBooks */}
 ```text
@@ -331,6 +446,14 @@ passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 3,906) Â
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
+
+</div>
+<div slot="rust">
+
+<RustOutput name="concurrency-passes/fixed" />
+
+</div>
+</EditionTabs>
 
 The first line is exact. Each of the 101 runs, the pinned one and 100 drawn, ran every schedule
 with up to two preemptions, 3,906 in all, and each schedule finished with every withdrawal fitting

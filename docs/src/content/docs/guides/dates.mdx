@@ -3,6 +3,9 @@ title: Dates
 description: Draw dates, times and business days, test calendar code where it breaks, and check spreadsheet dates, with domains that put a fifth of their tries on the calendar's edges.
 ---
 
+import Coming from '../../../components/Coming.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 import { Aside } from '@astrojs/starlight/components';
 
 Date bugs hide on days a test rarely meets. On 29 February 2012, Microsoft Azure went down because
@@ -22,6 +25,9 @@ in a JUnit test class, with `io.proptastic.Proptastic.*` imported.
 ## The leap day, found
 
 Here is the Azure code, and the property it should keep: a certificate is valid for a year.
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: valid-to */}
 ```java title="Certificates.java"
@@ -55,6 +61,14 @@ aCertificateIsValidForAYear failed after 18 tries (seed 0x5eed)
                  pin it: .example(LocalDate.of(2000, 2, 29))
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DatesTest.aCertificateIsValidForAYear'
 ```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="PD7" />
+
+</div>
+</EditionTabs>
 
 `dates()` draws a `LocalDate` from 1 January 1900 to 31 December 2100. About one try in five it
 draws a calendar edge instead, and the days around 29 February are one class of them, so a leap day
@@ -90,6 +104,9 @@ a grid. [Domains](/reference/domains/) measures how often each draws what.
 The month end is another edge. Adding a month and taking it away doesn't give the day back when
 the next month is shorter:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: plus-months */}
 ```java title="DatesTest.java"
 @Test
@@ -113,11 +130,22 @@ aMonthOnAndBackIsTheSameDay failed after 1 try (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DatesTest.aMonthOnAndBackIsTheSameDay'
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="PD7" />
+
+</div>
+</EditionTabs>
+
 ## Business days, by construction
 
 A desk's calendar is weekends and holidays. proptastic never ships holiday data, as rules change at
 a week's notice and no test library should vouch for a jurisdiction's calendar. The holidays are
 yours: a set, or a function. Here they're a fixed past year, which can't go stale:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: holidays */}
 ```java title="DatesTest.java"
@@ -140,8 +168,19 @@ static final BusinessCalendar DESK =
     new BusinessCalendar(Set.of(SATURDAY, SUNDAY), HOLIDAYS_2025);
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="PD7" />
+
+</div>
+</EditionTabs>
+
 `.excluding(…)` leaves days out: days of the week, a set of dates, or a predicate. `.on(…)` keeps only
 the days of the week you give it:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: days-in-2025 */}
 ```java title="DatesTest.java"
@@ -155,6 +194,14 @@ static DateDomain businessDays() {
   return daysIn2025().excluding(SATURDAY, SUNDAY).excluding(HOLIDAYS_2025);
 }
 ```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="PD7" />
+
+</div>
+</EditionTabs>
 
 A calendar library you already trust works the same way, through its own question: with Jollyday,
 `.excluding(day -> holidays.isHoliday(day))`, where `holidays` is its `HolidayManager`; with Strata,
@@ -172,6 +219,9 @@ days off, and the days whose next day or the one after is a day off or in the ne
 </Aside>
 
 These are the calendar the properties check:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: business-calendar */}
 ```java title="BusinessCalendar.java"
@@ -231,9 +281,20 @@ record BusinessCalendar(Set<DayOfWeek> weekend, Set<LocalDate> holidays) {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="PD7" />
+
+</div>
+</EditionTabs>
+
 ### The properties a calendar keeps
 
 An adjusted day is a business day, keeps its month, and adjusting it again changes nothing:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: adjusting */}
 ```java title="DatesTest.java"
@@ -251,7 +312,18 @@ void anAdjustedDayIsABusinessDayInItsMonth() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="PD7" />
+
+</div>
+</EditionTabs>
+
 Counting and stepping agree, either way round, and stepping further never lands sooner:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: counting */}
 ```java title="DatesTest.java"
@@ -281,9 +353,20 @@ void steppingFurtherNeverLandsSooner() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="PD7" />
+
+</div>
+</EditionTabs>
+
 The counting property draws only business days, and it needs to: stepping forward and back
 returns to the start only from a business day. Draw the weekends with `.on(…)` and the property
 says so:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: there-and-back */}
 ```java title="DatesTest.java"
@@ -314,11 +397,22 @@ steppingThereAndBackReturns failed after 1 try (seed 0x5eed)
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DatesTest.steppingThereAndBackReturns'
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="PD7" />
+
+</div>
+</EditionTabs>
+
 ### Settling a trade
 
 Since 28 May 2024, US trades settle one business day after the trade, T+1, where they settled at
 T+2 before ([SEC](https://www.sec.gov/news/press-release/2024-62)). The days whose next day is a
 day off are the ones that break a settlement date, and they're among the edges `.excluding` adds:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: settlement */}
 ```java title="DatesTest.java"
@@ -339,6 +433,14 @@ void aTradeSettlesOnTheNextBusinessDay() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="PD7" />
+
+</div>
+</EditionTabs>
+
 ## A clock that goes backwards
 
 On 1 January 2017 a leap second made a measured time negative at Cloudflare, and the negative
@@ -346,6 +448,9 @@ number crashed a random-number call
 ([Cloudflare](https://blog.cloudflare.com/how-and-why-the-leap-second-affected-cloudflare-dns/)).
 No `java.time` type can hold second 60, so the way to test for it is a fake clock whose readings
 are drawn, some of them backwards. Here's a stopwatch that adds up a clock's ticks:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: stopwatch */}
 ```java title="DatesTest.java"
@@ -387,6 +492,14 @@ aRunNeverTakesLessThanNothing failed after 1 try (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DatesTest.aRunNeverTakesLessThanNothing'
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="PD7" />
+
+</div>
+</EditionTabs>
+
 One reading a second back, the bound, is enough: the code has to decide what a run that took less
 than nothing means.
 
@@ -397,6 +510,9 @@ for the hour around each jump: a reminder an hour after a meeting can come two h
 none. `offsets()` never jumps, as a fixed offset has no summer time. `zones()` draws region zones,
 London, New York, Lord Howe's half-hour summer time and others, and in `.inZones(zones())` about
 one try in five lands a second, an hour or a day either side of one of the zone's transitions:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: an-hour-later */}
 ```java title="DatesTest.java"
@@ -436,6 +552,14 @@ aReminderComesAnHourAfterTheStart failed after 59 tries (seed 0x5eed)
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DatesTest.aReminderComesAnHourAfterTheStart'
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="PD7" />
+
+</div>
+</EditionTabs>
+
 It shrank to the simplest start that fails: the clocks went back at 02:00 on 29 October 2000 in
 London, so an hour on the wall clock from 01:00 was two by the watch. `.plusHours(1)` on the
 `ZonedDateTime` itself counts real hours.
@@ -456,6 +580,9 @@ and goes negative before it.
 `.inSerials(…)` draws dates as serials in any of the three, `Serial.EXCEL_1900`,
 `Serial.EXCEL_1904` or `Serial.OLE_AUTOMATION`, from `io.proptastic.serials`. It adds the serials
 no date gives, 0 and the fictitious 60 first. An importer that forgot the leap day that wasn't:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: import-export */}
 ```java title="Cells.java"
@@ -503,6 +630,14 @@ anImportedCellExportsAsItWas failed after 75 tries (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DatesTest.anImportedCellExportsAsItWas'
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="PD7" />
+
+</div>
+</EditionTabs>
+
 Serial 60 imports as 1 March 1900, which exports as 61. The importer has to refuse 60, or say what
 it maps it to. The serials no date gives are one class of edges among the calendar's, so 60 comes up
 about one try in two hundred: this property runs 1,000 tries, and met it after 75. A serial is a
@@ -511,6 +646,9 @@ edge causes shrinks to that edge, here 60.
 
 For the time of day, a serial's fraction: draw date-times on a millisecond grid, convert each to a
 serial and back in both systems, and expect the start:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: serial-round-trip */}
 ```java title="DatesTest.java"
@@ -530,8 +668,19 @@ void aCellsDateRoundTrips() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="PD7" />
+
+</div>
+</EditionTabs>
+
 It passes: a double near today's serials holds about 0.6 µs, so milliseconds survive. Take the
 grid away and it fails, shrinking to the anchor with one stray nanosecond:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: serial-nanoseconds */}
 ```java title="DatesTest.java"
@@ -555,6 +704,14 @@ aCellsDateRoundTripsToTheNanosecond failed after 50 tries (seed 0x5eed)
                  pin it: .example(LocalDateTime.of(2001, 1, 1, 0, 0, 0, 1))
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DatesTest.aCellsDateRoundTripsToTheNanosecond'
 ```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="PD7" />
+
+</div>
+</EditionTabs>
 
 ## Next
 

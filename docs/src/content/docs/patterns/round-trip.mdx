@@ -3,6 +3,10 @@ title: Round trip
 description: When one function undoes another, check that going there and back gives you what you started with.
 ---
 
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 You write data out and read it back: to text, to JSON, to a database row, over the wire. The
 writer and the reader are two pieces of code that have to agree, and a test that writes one value
 checks only that one. A round trip checks that reading undoes writing for every value.
@@ -11,6 +15,9 @@ checks only that one. A round trip checks that reading undoes writing for every 
 
 An app shows amounts of money as people write them, `12.34` for 1,234 cents, and reads them back
 the same way:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: money */}
 ```java title="Money.java"
@@ -23,7 +30,18 @@ static int parse(String text) {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="money" title="src/patterns.rs" />
+
+</div>
+</EditionTabs>
+
 Whatever amount you start with, formatting it and parsing the text should give it back:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: round-trip */}
 ```java title="RoundTripTest.java"
@@ -34,7 +52,18 @@ void parsingUndoesFormatting() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="round-trip" title="tests/patterns.rs" />
+
+</div>
+</EditionTabs>
+
 ## When it fails
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: patterns.RoundTripTest#parsingUndoesFormatting */}
 ```text
@@ -45,6 +74,17 @@ parsingUndoesFormatting failed after 1 try (seed 0x401df1df36156c13)
                  pin it: .example(1)
                   rerun: PROPTASTIC_SEED=0x401df1df36156c13 ./gradlew test --tests 'RoundTripTest.parsingUndoesFormatting'
 ```
+
+</div>
+<div slot="rust">
+
+<RustOutput name="patterns/round-trip" />
+
+In Rust, `parse` answers `None` for text it can't read, so the check compares `Option`s: `Some(10)`
+came back for `Some(1)`.
+
+</div>
+</EditionTabs>
 
 One cent formats as `0.1`, with no zero before the 1, and `0.1` is ten cents. Any amount that
 ends in 1 to 9 cents comes back wrong: 12.05 formats as `12.5`, which reads back as 12.50. A test

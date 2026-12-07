@@ -131,6 +131,9 @@ secrets and the Bitwarden item each comes from, never a value.
    then repo1), the Gradle plugin, then the GitHub release.
 6. **The docs** (Brian's, or Claude's when asked): docs.proptastic.io is deployed by hand,
    `gh workflow run docs.yml --ref main -f release=true`, once Central serves the release.
+7. **The Rust CLI's pins** (Claude's): add the release's jar SHA-256s to proptastic-rs's
+   `crates/proptastic-cli/src/fuzz/jars.rs`, or the CLI won't fetch it from Central
+   (proptastic-rs#137).
 
 ## The dry run
 

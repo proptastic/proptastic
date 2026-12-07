@@ -3,6 +3,10 @@ title: Compare with a reference
 description: When a simple, slow way to get the answer exists, check that the fast, clever way agrees with it.
 ---
 
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 Fast code is often clever code: a binary search, a cache, a hand-tuned parser. Clever code is
 where the off-by-ones live, and it's hard to say what the right answer is for an input you didn't
 think of. If there's a simple way to get the same answer, even a slow one, let it say. Compare
@@ -11,6 +15,9 @@ the two on every input.
 ## The example
 
 A sorted list is searched by halving the range to look in, each time:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: binary-search */}
 ```java title="Search.java"
@@ -37,8 +44,19 @@ static boolean contains(List<Integer> sorted, int target) {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="binary-search" title="src/patterns.rs" />
+
+</div>
+</EditionTabs>
+
 `List.contains` looks at every element in turn. It's slow on a long list, and it's obviously right.
 That makes it the reference:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: reference */}
 ```java title="ReferenceTest.java"
@@ -62,10 +80,21 @@ static Domain<Integer> digits() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="reference" title="tests/patterns.rs" />
+
+</div>
+</EditionTabs>
+
 The lists hold digits, 0 to 9, and so does the target. With so few values, the target is often in
 the list, often at one end, and often there more than once.
 
 ## When it fails
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: patterns.ReferenceTest#binarySearchAgreesWithAScan */}
 ```text
@@ -76,6 +105,14 @@ binarySearchAgreesWithAScan failed after 7 tries (seed 0xae5f9e93dfe082a7)
                  pin it: .example(/* sorted */ List.of(0), /* target */ 0)
                   rerun: PROPTASTIC_SEED=0xae5f9e93dfe082a7 ./gradlew test --tests 'ReferenceTest.binarySearchAgreesWithAScan'
 ```
+
+</div>
+<div slot="rust">
+
+<RustOutput name="patterns/reference" />
+
+</div>
+</EditionTabs>
 
 A list of one, holding the target, and the search says it isn't there. With one element, `low` and
 `high` are both 0, so `low < high` is false and the loop never looks. The loop should run while

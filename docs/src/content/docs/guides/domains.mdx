@@ -3,6 +3,10 @@ title: Domains
 description: Say which values a property draws, from bounded numbers to records and a choice of several kinds, and see why the bounds matter.
 ---
 
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import Coming from '../../../components/Coming.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
 import { Aside } from '@astrojs/starlight/components';
 
 A property checks a rule for every value it draws, so it's only as good as what it draws. Draw
@@ -17,6 +21,9 @@ imports: `io.proptastic.Proptastic.*` and `io.proptastic.bounds.Bounds.*`.
 
 `integers()` draws any `int`. Bound it to the values that make sense:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: quantities-and-prices */}
 ```java title="DomainsTest.java"
 static Domain<Integer> quantities() {
@@ -28,6 +35,23 @@ static Domain<Integer> pricesInCents() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="quantities-and-prices" title="tests/domains.rs" />
+
+A number range is a domain too, with the bounds it spells: `1..=10_000` is
+`.at_least(1).at_most(10_000)`, and `1..1_000_000` is `.at_least(1).less_than(1_000_000)`. Each
+draws the same values as its named bounds, in the same order from the same seed. A range reads
+better when both ends are known; `.at_least(…)` and the others read better for one end, or
+before `.map` and the rest, as a bare range's `.map` is the iterator's, not a domain's. A size
+takes a range as well:
+
+<RustSnippet name="ranges-as-bounds, ranges-as-sizes" title="tests/ranges.rs" />
+
+</div>
+</EditionTabs>
+
 | Bound | Means | So |
 |---|---|---|
 | `.atLeast(1)` | 1 or more | a quantity of 1 can be drawn |
@@ -38,6 +62,9 @@ static Domain<Integer> pricesInCents() {
 `longs()` and `doubles()` take the same four bounds. `booleans()` draws `true` or `false`.
 
 A domain goes into `forAll(…)`, and the lambda names what it draws:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: two-lots */}
 ```java title="DomainsTest.java"
@@ -54,6 +81,14 @@ void aQuantitySplitsIntoTwoLots() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="two-lots" title="tests/domains.rs" />
+
+</div>
+</EditionTabs>
+
 proptastic doesn't draw evenly. It leans to small values and to the far end of a range, because
 bugs live at the edges: here 1 and 10,000 come up far more often than an even draw would give them.
 [How values are drawn](/concepts/how-values-are-drawn/) says how often, for every domain.
@@ -61,6 +96,9 @@ bugs live at the edges: here 1 and 10,000 come up far more often than an even dr
 ## One of a few values
 
 `elements(…)` draws one of the values you give it. `any(…)` draws any value of an enum:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: symbols-and-sides */}
 ```java title="DomainsTest.java"
@@ -73,6 +111,16 @@ static Domain<Side> sides() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="symbols-and-sides" title="tests/domains.rs" />
+
+`any::<Side>()` draws the enum's variants, from its `#[derive(Arbitrary)]`.
+
+</div>
+</EditionTabs>
+
 The first value is the simplest. When a property fails, proptastic shrinks toward `"AAPL"` and
 `BUY`.
 
@@ -81,12 +129,23 @@ The first value is the simplest. When a property fails, proptastic shrinks towar
 `strings()` draws text of any length up to 100 characters. `.ofLength(…)` takes the same bound
 words as a size:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: notes */}
 ```java title="DomainsTest.java"
 static Domain<String> notes() {
   return strings().ofLength(atMost(20));
 }
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="notes" title="tests/domains.rs" />
+
+</div>
+</EditionTabs>
 
 <Aside title="Strings draw the awkward characters">
 Strings lean to the characters text handling gets wrong: a separator such as `|` or `,`, a tab or
@@ -98,6 +157,9 @@ Some text has rules of its own: a ticker is a few capital letters, an order id l
 `.from(…)` draws only the characters it's given, and takes the alphabets proptastic names, or a
 string of your own, `.from("ACGT")`:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: alphabets */}
 ```java title="DomainsTest.java"
 static Domain<String> tickers() {
@@ -108,6 +170,16 @@ static Domain<String> orderIds() {
   return strings().from(UPPERCASE, DIGITS).ofLength(12);
 }
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="alphabets" title="tests/domains.rs" />
+
+Rust's alphabets are `&str` constants in `proptastic::alphabets`, and several are an array.
+
+</div>
+</EditionTabs>
 
 The named alphabets are `DIGITS`, `HEX_DIGITS`, `LOWERCASE`, `UPPERCASE`, `LETTERS`,
 `ALPHANUMERIC`, `PRINTABLE_ASCII` and `WHITESPACE`, all ASCII. The first character given is the
@@ -125,6 +197,9 @@ draws text with at least one character that isn't whitespace, so a name or a com
 say something does. `.singleLine()` leaves out line breaks, for a field that ends at the end of the
 line:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: non-blank */}
 ```java title="DomainsTest.java"
 static Domain<String> accountNames() {
@@ -140,6 +215,16 @@ void anAccountNameStripsToSomething() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="non-blank" title="tests/domains.rs" />
+
+<RustSnippet name="names-are-never-blank" title="tests/domains.rs" />
+
+</div>
+</EditionTabs>
+
 Neither throws a value away: a string drawn all spaces and tabs gets one of its characters drawn
 again from the rest, and a line break is never drawn at all. A filter, `.filter(name ->
 !name.isBlank())`, would throw away a good share of what `strings()` draws, as it draws spaces and
@@ -149,6 +234,9 @@ tabs often, and a failure would shrink less well.
 
 `lists(…)`, `sets(…)` and `maps(…)` draw Java's own collections, of values from the domains you
 give them. `.ofSize(…)` bounds how many:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: collections */}
 ```java title="DomainsTest.java"
@@ -165,6 +253,16 @@ static Domain<Map<String, Integer>> holdings() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="collections" title="tests/domains.rs" />
+
+`sets` draws a `HashSet` and `maps` a `HashMap`; a `BTreeSet` or `BTreeMap` is `any::<BTreeSet<T>>()`.
+
+</div>
+</EditionTabs>
+
 `.ofSize(3)` is exactly three, and `.nonEmpty()` is at least one. Without a size, a collection
 holds 0 to 100 values, and usually only a few. `optionals(…)` draws an `Optional`, sometimes
 empty.
@@ -172,6 +270,9 @@ empty.
 ## Change what's drawn: map and filter
 
 `.map(…)` turns each value into another. Shares often trade in round lots of 100:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: round-lots */}
 ```java title="DomainsTest.java"
@@ -192,6 +293,16 @@ void aRoundLotIsAWholeNumberOfHundreds() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="round-lots" title="tests/domains.rs" />
+
+<RustSnippet name="round-lot-property" title="tests/domains.rs" />
+
+</div>
+</EditionTabs>
+
 `.filter(…)` keeps only the values that pass, and draws again for the rest. Both domains above
 draw round lots, but the filter throws most of its draws away to do it, and after 100 rejections
 in a row it gives up on that try. The two don't draw the same mix either:
@@ -200,6 +311,9 @@ in a row it gives up on that try. The two don't draw the same mix either:
 
 A run checks this for you. Over its first 100 tries, if filters reject more than 3 in 4 of the
 values they draw, it fails a **health check** before spending its tries:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: health-round-lots */}
 ```java title="HealthTest.java"
@@ -220,10 +334,23 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
   ! or say why it's fine: .allow("filter", "…")
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="health-round-lots" title="tests/domains.rs" />
+
+<RustOutput name="domains/health-round-lots" />
+
+</div>
+</EditionTabs>
+
 So does a run that discards more than 3 in 4 tries with [`assume(…)`](#skip-a-try-with-assume), and one where more than 1 in 4
 draws take over 10,000 choices (`large`): a domain drawing more than the check needs. Drawing that
 takes over a second only warns (`slow`), as a busy machine draws slowly too. Where a check is fine
 for a property, say why, and it isn't made:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: health-allowed */}
 ```java title="HealthTest.java"
@@ -235,9 +362,20 @@ void aRoundLotByFilterIsAWholeNumberOfHundreds() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="health-allowed" title="tests/domains.rs" />
+
+</div>
+</EditionTabs>
+
 ### Leave a few values out
 
 `.excluding(…)` leaves out the values you name. A divisor can be anything but zero:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: excluding-zero */}
 ```java title="DomainsTest.java"
@@ -247,7 +385,8 @@ static Domain<Integer> divisors() {
 
 @Test
 void dividingThenMultiplyingGivesTheNumberBack() {
-  forAll(integers(), divisors())
+  // Integer.MIN_VALUE / -1 overflows: leave it out
+  forAll(integers().greaterThan(Integer.MIN_VALUE), divisors())
       .check(
           (number, divisor) -> {
             var back = number / divisor * divisor + number % divisor;
@@ -255,6 +394,22 @@ void dividingThenMultiplyingGivesTheNumberBack() {
           });
 }
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="excluding-zero" title="tests/domains.rs" />
+
+The Rust edition has no `.excluding(…)` yet, so a filter leaves the zero out: one value in
+2,001, which costs nothing.
+
+</div>
+</EditionTabs>
+
+The numbers leave out the smallest one. Divided by -1 it gives one more than the largest, which
+doesn't fit: Java wraps it round to the smallest again, silently, so the check still passes on a
+wrong quotient, and a Rust debug build panics, which is how the Rust edition's run of this
+property found it. Neither says anything about the rule being checked, so both leave it out.
 
 A whole number, one of `elements(…)` or a date steps over the values by its index, so none is ever
 drawn, nothing is thrown away, and a counterexample shrinks past them to the next simplest value,
@@ -270,6 +425,9 @@ values at once, which no one domain can say. `assume(…)` says it inside the ch
 condition doesn't hold, the try is skipped, neither passed nor failed, and the run draws another
 in its place.
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: assume-a-range */}
 ```java title="AssumeTest.java"
 @Test
@@ -284,6 +442,14 @@ void clampingKeepsAValueInItsRange() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="assume-a-range" title="tests/domains.rs" />
+
+</div>
+</EditionTabs>
+
 Reach for it last. For a rule about one value, build a domain that only draws what you want:
 `integers().atLeast(1)` rather than `assume(n > 0)`, as it never wastes a try and shrinks within
 the rule. For a rule about one value that's hard to build, `.filter(…)` on that domain keeps the
@@ -293,6 +459,9 @@ drawn values, or one the check only learns partway through.
 A skipped try is a try that checked nothing. Here the run passes, so few enough were skipped. Ask for something rarer, and most tries are thrown away; once more than 3 in 4
 of the first 100 are, the run fails the [filter health check](/concepts/health-checks/#filter)
 instead of passing on the few that got through:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: assume-too-much */}
 ```java title="AssumeTest.java"
@@ -316,11 +485,24 @@ clampingIntoOneValueGivesThatValue failed a health check (seed 0x5eed)
   ! or say why it's fine: .allow("filter", "…")
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="assume-too-much" title="tests/domains.rs" />
+
+<RustOutput name="domains/assume-too-much" />
+
+</div>
+</EditionTabs>
+
 Draw what the check needs instead: here, one bound, passed as both ends.
 
 JUnit's own `assumeTrue(…)` works the same inside a check: proptastic skips the try, rather than
 skipping the whole test as JUnit would, so a property written with JUnit's assumptions runs as you'd
 expect:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: assume-junit */}
 ```java title="AssumeTest.java"
@@ -336,9 +518,20 @@ void clampingKeepsAValueInItsRangeWithJUnit() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+Rust's test framework has no assumptions of its own: `proptastic::assume` is the one to use.
+
+</div>
+</EditionTabs>
+
 ## Records
 
 A trade is a record:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: trade-record */}
 ```java title="Trade.java"
@@ -349,8 +542,19 @@ record Trade(String symbol, Side side, int quantity, int priceInCents) {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="trade-record" title="src/trading.rs" />
+
+</div>
+</EditionTabs>
+
 `domain(…)` builds a record from the domains you already have. It draws a value from each, and
 passes them, in order, to the constructor:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: trades */}
 ```java title="DomainsTest.java"
@@ -359,7 +563,18 @@ static Domain<Trade> trades() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="trades" title="tests/domains.rs" />
+
+</div>
+</EditionTabs>
+
 A trade's value is its quantity times its price. Check that:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: trade-value */}
 ```java title="DomainsTest.java"
@@ -375,7 +590,18 @@ void aTradesValueIsItsQuantityTimesItsPrice() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="trade-value" title="tests/domains.rs" />
+
+</div>
+</EditionTabs>
+
 It fails:
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: domains.DomainsTest#aTradesValueIsItsQuantityTimesItsPrice */}
 ```text
@@ -386,6 +612,17 @@ aTradesValueIsItsQuantityTimesItsPrice failed after 28 tries (seed 0xb6fa8422087
                  pin it: .example(new Trade("AAPL", Side.BUY, 6520, 329369))
                   rerun: PROPTASTIC_SEED=0xb6fa8422087bd6db ./gradlew test --tests 'DomainsTest.aTradesValueIsItsQuantityTimesItsPrice'
 ```
+
+</div>
+<div slot="rust">
+
+<RustOutput name="domains/trade-value" />
+
+In Rust, a debug build checks the multiplication, so the overflow panics where it happens, and
+`failed at:` names the line in `value_in_cents`.
+
+</div>
+</EditionTabs>
 
 `valueInCents()` multiplies two `int`s, and the answer is just past the largest `int`, 2,147,483,647.
 So it wraps around to a negative number. The counterexample shows why the bounds matter: with prices
@@ -401,6 +638,9 @@ small as it could while the product still overflowed. Make one smaller and the b
 When a record has many fields, it can be easier to read with each one named where it's drawn.
 `domain(source -> …)` hands you a `source` to draw from:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: trades-by-name */}
 ```java title="DomainsTest.java"
 static Domain<Trade> tradesByName() {
@@ -414,12 +654,23 @@ static Domain<Trade> tradesByName() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="trades-by-name" title="tests/domains.rs" />
+
+</div>
+</EditionTabs>
+
 Values are drawn in the order written. Use the first form when a constructor takes the values
 in order, and this one when you need to work something out between two draws.
 
 ## One of several kinds
 
 An order is either a market order or a limit order:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: order */}
 ```java title="Order.java"
@@ -456,7 +707,18 @@ record LimitOrder(
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="order" title="src/trading.rs" />
+
+</div>
+</EditionTabs>
+
 Build a domain for each kind, then `oneOf(…)` picks one of them and draws from it:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: orders */}
 ```java title="DomainsTest.java"
@@ -486,6 +748,16 @@ void anOrderNamesItsSymbol() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="orders" title="tests/domains.rs" />
+
+<RustSnippet name="order-property" title="tests/domains.rs" />
+
+</div>
+</EditionTabs>
+
 Like `elements(…)`, `oneOf(…)` counts its first choice as the simplest. Put the plainest kind
 first, and a counterexample shrinks toward it.
 
@@ -493,6 +765,9 @@ first, and a counterexample shrinks toward it.
 permits, in the order it permits them, and each record is drawn component by component. From
 Kotlin, a `data class` is drawn the same way, through its primary constructor, an `object` is its
 one instance, and a `sealed class` or `sealed interface` is its subtypes:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: any-order */}
 ```java title="DomainsTest.java"
@@ -507,9 +782,22 @@ void anyOrderNamesItsSymbol() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="any-order" title="tests/domains.rs" />
+
+`#[derive(Arbitrary)]` on the enum draws each variant, and each field by its type.
+
+</div>
+</EditionTabs>
+
 It draws each component as `any(…)` of its type would: any `String`, any `int`, negative ones and
 all. Where the values matter, give a component its own domain with `.with(…)`, naming it by its
 accessor:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: any-trades */}
 ```java title="DomainsTest.java"
@@ -521,6 +809,17 @@ static Domain<Trade> anyTrades() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="any-trades" title="tests/domains.rs" />
+
+The derive makes a token for each field, `Trade::QUANTITY`, which `.with` takes, so a misspelt
+field is a compile error.
+
+</div>
+</EditionTabs>
+
 This draws what `trades()` draws, the side from its enum. `.with(…)` reaches its record wherever
 it's drawn, however deep: `any(Order.class).with(Line::quantity, quantities())` bounds every line
 of every order. Naming a component the type never holds is refused, so a typo can't pass
@@ -529,6 +828,9 @@ unnoticed.
 In Kotlin, `any(…)` draws a `data class` through its primary constructor, and `.with(…)` names a
 property, from the `proptastic-kotlin` jar ([Install](/getting-started/install/#in-kotlin)):
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: kotlin-orders */}
 ```kotlin title="WithTest.kt"
 fun orders(): Domain<Order> =
@@ -536,6 +838,14 @@ fun orders(): Domain<Order> =
         .with(Order::customer, elements("ada", "grace"))
         .with(Line::quantity, longs().atLeast(1).atMost(9))
 ```
+
+</div>
+<div slot="rust">
+
+In Rust, `.with` reaches a field at any depth the same way, by the field's token.
+
+</div>
+</EditionTabs>
 
 It's an extension, `import io.proptastic.with`, taking Kotlin's own property reference, so a
 renamed property breaks at compile time there too. A property outside the primary constructor,
@@ -560,6 +870,9 @@ everything the domain knows comes with it.
 `dates()` with `.excluding(…)` draws business days by construction, and `map` turns each into Joda's
 `LocalDate`:
 
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: joda-dates */}
 ```java title="JodaTest.java"
 static Domain<org.joda.time.LocalDate> jodaWeekdays() {
@@ -575,12 +888,29 @@ static Domain<org.joda.time.LocalDate> jodaWeekdays() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="foreign-dates" title="tests/another_library.rs" />
+
+In Rust the date is jiff's `civil::Date`, and here the weekdays are built by hand from an
+integer, five days in each of 52 weeks from Monday 5 January 2026, to show `written_as` at work.
+A function that makes a domain of another crate's type returns `impl Writes<Date>`, not
+`impl Domain<Date>`: `Writes` is how `check` knows the domain says how to write its values, and
+`impl Domain` hides it.
+
+</div>
+</EditionTabs>
+
 `writtenAs` says how to write a value as Java source, which proptastic can't do for a type it
 doesn't know. With it, a failure's pin line is the value itself, ready to paste into
 `.example(…)`; without it, the pin is the seed, which stops drawing the same value the moment the
 domain changes.
 
 Here's a desk's settlement code, still on Joda, and the property it should keep:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: joda-settle */}
 ```java title="Settlement.java"
@@ -619,6 +949,21 @@ aTradeSettlesOnAWeekday failed after 2 tries (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'JodaTest.aTradeSettlesOnAWeekday'
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="foreign-settle" title="src/settlement.rs" />
+
+<RustSnippet name="foreign-settles-on-a-weekday" title="tests/another_library.rs" />
+
+<RustOutput name="another-library/settles" />
+
+The Rust run shrinks to Friday 9 January, the first Friday its weekdays hold, and its pin line is
+the date as `written_as` wrote it. The counterexample line shows the value by its `Debug`.
+
+</div>
+</EditionTabs>
+
 A Friday's settlement lands on a Sunday. It shrank to Friday 2 January 2026, the first in the
 range, because it was drawn as a `java.time` date: the weekdays-only construction, the calendar
 edges and the shrinking toward the start of the range all carried over, and the pin line writes the
@@ -632,6 +977,9 @@ ends or leap days aimed at, and a failure shrinking to 1 January 1970, the date 
 An amount is a currency and a number of its minor units, so drawing the minor units makes every
 amount valid for its currency, whatever its decimal places: none for the yen, two for the dollar
 and the pound, three for the Bahraini and Kuwaiti dinars.
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: joda-money */}
 ```java title="JodaTest.java"
@@ -651,10 +999,30 @@ static Domain<Money> money() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="foreign-money" title="tests/another_library.rs" />
+
+In Rust the amount is rusty-money's `Money`, with its ISO currencies. `domain(…)` draws the
+currency, then the minor units, then makes the `Money`, and a counterexample pins as
+`Money::from_minor(…, USD)`. `minor_units` returns `impl Writes<i64>` too, though `i64` writes
+itself, as the properties below draw it in a tuple beside an amount, and a tuple writes through
+each of its parts.
+
+</div>
+</EditionTabs>
+
 `domain(…)` draws the currency, then the minor units, then makes the `Money`. A counterexample
 shrinks toward zero in the first currency, `USD 0.00`, and pins as `Money.parse("USD 0.00")`. The properties money code should keep:
 adding then taking away gives the amount back, a split sums back to the whole, and a rounding with
-a `RoundingMode` keeps the currency's places and lands within half a minor unit:
+a `RoundingMode` never leaves a fraction of a minor unit and lands within half of one. The check
+asks for at most the currency's places, not exactly them: a fee of nothing is zero, and a decimal
+type may write zero with fewer places, as Rust's `rust_decimal` does, which is no fault in the
+money:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: joda-money-properties */}
 ```java title="JodaTest.java"
@@ -693,7 +1061,7 @@ void roundingAFeeKeepsTheCurrencysPlaces() {
             var fee = amount.multipliedBy(rate, RoundingMode.HALF_EVEN);
             var places = amount.getCurrencyUnit().getDecimalPlaces();
 
-            assertEquals(places, fee.getAmount().scale());
+            assertThat(fee.getAmount().scale()).isLessThanOrEqualTo(places);
             var exact = amount.getAmount().multiply(rate);
             var off = fee.getAmount().subtract(exact).abs();
             var halfAMinorUnit = new BigDecimal("0.5").movePointLeft(places);
@@ -702,9 +1070,25 @@ void roundingAFeeKeepsTheCurrencysPlaces() {
 }
 ```
 
+</div>
+<div slot="rust">
+
+<RustSnippet name="foreign-money-properties" title="tests/another_library.rs" />
+
+rusty-money's `split` is the split, and the check asks that its shares sum back and differ by at
+most a minor unit. The rate is a `rust_decimal::Decimal`, another crate's type, so its domain says
+how to write it too. proptastic found the zero fee's missing places when this check asked for the
+places exactly: `rust_decimal` writes a fee on nothing as `0`, not `0.00`.
+
+</div>
+</EditionTabs>
+
 A fee of one percent, rounded half-even, is zero whenever one percent of the amount is at most half
 a minor unit, as exactly half rounds to the even neighbour, 0: any amount up to and including 50
 cents. An amount of zero has a zero fee too, but that's no surprise, so the filter leaves it out:
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: joda-money-fee */}
 ```java title="JodaTest.java"
@@ -729,6 +1113,19 @@ aFeeIsNeverZero failed after 4 tries (seed 0x5eed)
                  pin it: .example(Money.parse("USD 0.01"))
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'JodaTest.aFeeIsNeverZero'
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="foreign-money-fee" title="tests/another_library.rs" />
+
+<RustOutput name="another-library/fee" />
+
+The counterexample line is `Money`'s `Debug`, which names the whole currency. The pin line is the
+form `written_as` gave it.
+
+</div>
+</EditionTabs>
 
 This is the recipe for money with a currency. proptastic doesn't ship a list of currencies: like
 holidays, ISO 4217 changes, and the list your code accepts is yours.

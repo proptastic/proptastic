@@ -3,6 +3,9 @@ title: What a property is
 description: A rule that holds for every input, the inputs proptastic draws for it, and what it does when one breaks the rule.
 ---
 
+import RustSnippet from '../../../components/RustSnippet.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 A test written by hand checks the inputs its author thought of. That's often fine, and it's often
 where a bug hides: in the input nobody thought to try. A property is a way to stop choosing the
 inputs yourself.
@@ -11,6 +14,9 @@ inputs yourself.
 
 An example test says "for this input, this happens". A property says "for every input of this
 kind, this holds":
+
+<EditionTabs>
+<div slot="java">
 
 {/* snippet: sort-keeps-size */}
 ```java title="SortTest.java"
@@ -21,6 +27,14 @@ void sortKeepsSize() {
       .check(xs -> assertEquals(xs.size(), sort(xs).size()));
 }
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="sort-keeps-size" title="tests/overview.rs" />
+
+</div>
+</EditionTabs>
 
 It has three parts:
 

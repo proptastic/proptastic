@@ -34,6 +34,35 @@ holds it:
 `just docs-output` writes the outputs, passes, errors, colour captures and data again from the
 code. A hand-written block, such as a shell command, has no marker.
 
+## Editions: a tab for each
+
+A part of a page that each edition writes its own way is an `<EditionTabs>`, with a slot for each
+edition in `src/editions.mjs`: `<div slot="java">` holds the Java blocks above, and `<div
+slot="rust">` the Rust edition's. Starlight syncs the tabs by the key `edition` and remembers the
+choice in the browser, so a reader who picks Rust sees Rust on every page.
+
+| Block | Comes from | Held by |
+|---|---|---|
+| `<RustSnippet name="…" />` | A `// snippet: name` region of proptastic-rs's docs crate (`docs/` there), whose tests compile and run it | proptastic-rs's tests; `docs.RustEditionTest`, that the name is in the pinned copy |
+| `<RustOutput name="page/name" />` | What that crate's property printed, held there to a real run | The same |
+| `<Coming edition="rust" slice="RD3" />` | A side not written yet: it says when it comes | `scripts/check-editions.mjs`, which lists every one |
+| `<EditionOnly edition="java" why="…">` | A part only one edition has, such as Kotlin | The same |
+
+Both come from `src/data/rust/rust.json`, the crate's export at the commit `src/data/rust/pin.json`
+names: `scripts/pin-rust.sh [commit]` moves it, and refuses a pin that drops a name a page uses. No
+page writes a ```` ```rust ```` block by hand.
+
+proptastic.io's samples have the same switch, keeping the choice under the same key, Starlight's
+`starlight-synced-tabs__edition`, with the label as the value. The two sites' storage is apart, so
+a link from the site carries the choice, `?edition=rust`, and a script in the head
+(`astro.config.mjs`) keeps it before the tabs are drawn.
+
+`scripts/check-editions.mjs` runs before every build: each Java block must be in a tab group whose
+every edition has a side, written or `<Coming>`, in an `<EditionOnly>`, or on a page marked as a
+whole with `<Coming … page />`. It fails the build on one that isn't, and lists every `<Coming>`
+by slice; `node scripts/check-editions.mjs --release` fails while any is left. A new edition is a
+row in `src/editions.mjs`, and then a side, or a `<Coming>`, in every tab group.
+
 ## Where things are
 
 - `src/content/docs/`: the pages, one `.mdx` file each; the sidebar is in `astro.config.mjs`.
@@ -43,11 +72,12 @@ code. A hand-written block, such as a shell command, has no marker.
 - `src/grammars/`: TextMate grammars for TLA+, PlusCal and TLC configs, from vscode-tlaplus.
 - `ec.config.mjs`: Expressive Code, the code blocks' styling.
 - `../src/docs/java/`: the code the pages show, and the tests that hold them.
-- `src/lib/cheatsheet-pdf.mjs`: the cheatsheet's PDF. Once the site is built, it serves `dist`
+- `src/lib/cheatsheet-pdf.mjs`: the cheatsheet's PDFs. Once the site is built, it serves `dist`
   locally and prints `/cheatsheet/` with Playwright's headless Chromium, pinned in
-  `package.json`, through `src/styles/cheatsheet-print.css`, on A4 and US Letter, into
-  `dist/cheatsheet/`. So the PDF is always the page as served. The build fails if either paper
-  takes more than two pages, or if Chromium isn't installed: `npx playwright install
+  `package.json`, through `src/styles/cheatsheet-print.css`, for each edition, on A4 and US
+  Letter, into `dist/cheatsheet/` (`src/lib/cheatsheet-files.mjs` names them). So each PDF is
+  always the page as served. The build fails if any takes more than two pages, or if Chromium
+  isn't installed: `npx playwright install
   --only-shell chromium` here, which `just setup` runs.
 
 ## Serving docs.proptastic.io
@@ -62,7 +92,7 @@ The site counts its visits with Umami, cookie-free, as docs.mutastic.io does: `a
 loads Umami's script, counting only on docs.proptastic.io, never a preview, and nothing from a
 browser that sends Do Not Track; and its recorder, for replays and heatmaps of a sample of
 sessions, every form input masked, which records nothing where the script counts nothing. The
-cheatsheet's download buttons count as a `cheatsheet-pdf` event with the paper. The Privacy page
+cheatsheet's download buttons count as a `cheatsheet-pdf` event with the paper and the edition. The Privacy page
 (`src/content/docs/privacy.md`, linked under every page's footer) tells readers all of this, so a
 change to what's recorded changes it too.
 
