@@ -8,6 +8,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
@@ -56,18 +58,78 @@ public final class Host {
 
   /**
    * The rerun line: {@code command} with {@code seed}, {@code 0x} and hex digits, as an option of
-   * the CLI's or a plugin's, else before the host's command in the seed's variable.
+   * the CLI's or a plugin's, else before the host's command in the seed's variable; and the
+   * settings that shaped the run, as the process's environment set them (decision 142).
    */
   public static String rerun(String command, String seed) {
+    return rerun(command, seed, System.getenv());
+  }
+
+  /**
+   * The settings a seed reproduces a failure only under, in the order a rerun line writes them: the
+   * tries and the profile, which the CLI and the plugins take as options, then {@code require}'s
+   * two, which they don't (decision 142).
+   */
+  private static final List<Setting> SHAPING =
+      List.of(Setting.TRIES, Setting.PROFILE, Setting.CERTAINTY, Setting.INCOMPLETE);
+
+  /** The settings among {@link #SHAPING} that a command's options carry. */
+  private static final Map<Setting, String> OPTIONS =
+      Map.of(Setting.TRIES, "tries", Setting.PROFILE, "profile");
+
+  /** A value the shell takes as typed; anything else is quoted. */
+  private static final Pattern PLAIN = Pattern.compile("[A-Za-z0-9._+-]+");
+
+  /**
+   * {@link #rerun(String, String)}, {@code environment} for the process's: each of {@link #SHAPING}
+   * it sets is kept, an option where the command takes one, else a variable. A setting a build file
+   * gives as a system property isn't, as the rerun runs that build again.
+   */
+  static String rerun(String command, String seed, Map<String, String> environment) {
+    var variables = new StringBuilder();
+    var options = new StringBuilder();
+    var prefix = optionPrefix(command);
+    for (var setting : SHAPING) {
+      var said = environment.get(setting.env());
+      if (said == null || said.isBlank()) {
+        continue;
+      }
+      var value = shell(setting == Setting.PROFILE ? said.strip().toLowerCase(Locale.ROOT) : said);
+      var option = OPTIONS.get(setting);
+      if (prefix.isPresent() && option != null) {
+        options.append(' ').append(prefix.get()).append(option).append('=').append(value);
+      } else {
+        variables.append(setting.env()).append('=').append(value).append(' ');
+      }
+    }
+    if (prefix.isPresent()) {
+      return variables + command + " " + prefix.get() + "seed=" + seed + options;
+    }
+    return Settings.SEED_ENV + "=" + seed + " " + variables + command;
+  }
+
+  /**
+   * How {@code command} takes an option: {@code --} for the CLI's, {@code -Pproptastic.} or {@code
+   * -Dproptastic.} for a plugin's; none for a host's own, which takes settings as variables.
+   */
+  private static Optional<String> optionPrefix(String command) {
     if (command.startsWith(CLI + " ")) {
-      return command + " --seed=" + seed;
+      return Optional.of("--");
     }
     for (var prefix : new String[] {"-Pproptastic.", "-Dproptastic."}) {
       if (command.contains(" " + prefix + "only=")) {
-        return command + " " + prefix + "seed=" + seed;
+        return Optional.of(prefix);
       }
     }
-    return Settings.SEED_ENV + "=" + seed + " " + command;
+    return Optional.empty();
+  }
+
+  /** {@code value} stripped, as the shell reads it: as typed when plain, else in single quotes. */
+  private static String shell(String value) {
+    var stripped = value.strip();
+    return PLAIN.matcher(stripped).matches()
+        ? stripped
+        : "'" + stripped.replace("'", "'\\''") + "'";
   }
 
   /**

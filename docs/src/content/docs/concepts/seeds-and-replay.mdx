@@ -80,7 +80,12 @@ PROPTASTIC_SEED=0x4f1c2a9e7b3d5f60 ./gradlew test \
   --tests 'BankAccountTest.aTransferWithAFeeKeepsTheTotal'
 ```
 
-or `./mvnw test -Dtest=…` under Maven. When the [proptastic command](/reference/settings/) runs your build,
+or `./mvnw test -Dtest=…` under Maven. A run that set its tries keeps them on the line, as the
+seed only reaches a failure at try 6,865 of 20,000 when it's given 20,000:
+`PROPTASTIC_SEED=0x… PROPTASTIC_TRIES=20000 ./gradlew test --tests '…'`. So does a run that set
+its profile, or how sure `require` must be.
+
+When the [proptastic command](/reference/settings/) runs your build,
 it sets `PROPTASTIC_COMMANDS=proptastic`, and the line is the command's own, which works the same
 on any build:
 
