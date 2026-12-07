@@ -391,6 +391,7 @@ Some rules every edition keeps in its own form: how a test is named, the rerun l
 - Rust `.in_base64()` with `.url_safe()` and `.unpadded()` (R27): std has no base64 encoder to pass, as Java passes a `Base64.Encoder`.
 - Rust `domains_under(top_level)`, `emails_at(hosts)` and `urls_at(hosts)` (R28): no overloads, as `domain_of`.
 - Rust `paths_under(profile)` for `paths(profile)` (R43): no overloads, as `domains_under`.
+- Rust `zones::zone(name)` and `zones::zoned(text)` in pins (R44): read the bundled tz database the values came from, where jiff's `TimeZone::get` and `.parse()` read the system's first.
 - Rust follows a value `.written_as(…)` draws by its type and its `Debug` (R29), as a moved value has no identity to follow.
 - Rust `FromState` and `Kept` (R30): what `from_state(…)` and `handle("account", 1)` return, types a Rust signature names where Java's return an `Argument` or a value.
 - Rust's domain, not its drawn type, says how a value is written in a pin line, through the trait `Writes` (R31): the orphan rule keeps another crate's type from being a `SourceForm`, so `.written_as(…)` asks nothing of the type, and a helper that makes such a domain returns `impl Writes<T>`.
