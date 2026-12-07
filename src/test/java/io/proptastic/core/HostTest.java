@@ -8,6 +8,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -119,11 +120,11 @@ class HostTest {
     assertEquals("proptastic run --only='io.proptastic.core.HostTest#it()'", command);
     assertEquals(
         "proptastic run --only='io.proptastic.core.HostTest#it()' --seed=0x5eed",
-        Host.rerun(command, "0x5eed"));
+        Host.rerun(command, "0x5eed", Map.of()));
     assertEquals(Host.command(caller, null), Host.command(caller, "proptastic-2"));
     assertEquals(
         "PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'HostTest.it'",
-        Host.rerun("./gradlew test --tests 'HostTest.it'", "0x5eed"));
+        Host.rerun("./gradlew test --tests 'HostTest.it'", "0x5eed", Map.of()));
   }
 
   /**
@@ -137,9 +138,92 @@ class HostTest {
     assertEquals(
         "./gradlew :core:proptasticRun -Pproptastic.only='io.proptastic.core.HostTest#it()'",
         gradle);
-    assertEquals(gradle + " -Pproptastic.seed=0x5eed", Host.rerun(gradle, "0x5eed"));
+    assertEquals(gradle + " -Pproptastic.seed=0x5eed", Host.rerun(gradle, "0x5eed", Map.of()));
     var maven = Host.command(caller, "./mvnw -pl core proptastic:run -Dproptastic.").orElseThrow();
-    assertEquals(maven + " -Dproptastic.seed=0x5eed", Host.rerun(maven, "0x5eed"));
+    assertEquals(maven + " -Dproptastic.seed=0x5eed", Host.rerun(maven, "0x5eed", Map.of()));
     assertEquals(Host.command(caller, null), Host.command(caller, "-Pproptastic."));
+  }
+
+  /** The settings a failure at try 6,865 of 20,000 was found under (decision 142). */
+  private static final Map<String, String> SHAPED =
+      Map.of(
+          "PROPTASTIC_TRIES", "20000",
+          "PROPTASTIC_PROFILE", "Nightly",
+          "PROPTASTIC_CERTAINTY", "0.001",
+          "PROPTASTIC_INCOMPLETE", "fail");
+
+  /**
+   * A run that set its tries is rerun with them, or a failure at try 6,865 of 20,000 is never
+   * reached: on the host's line each setting that shaped the run is a variable after the seed.
+   */
+  @Test
+  void aHostsLineKeepsTheSettingsThatShapedTheRun() {
+    var gradle = "./gradlew test --tests 'HostTest.it'";
+    assertEquals(
+        "PROPTASTIC_SEED=0x5eed PROPTASTIC_TRIES=20000 " + gradle,
+        Host.rerun(gradle, "0x5eed", Map.of("PROPTASTIC_TRIES", "20000")));
+    assertEquals(
+        "PROPTASTIC_SEED=0x5eed PROPTASTIC_TRIES=20000 PROPTASTIC_PROFILE=nightly"
+            + " PROPTASTIC_CERTAINTY=0.001 PROPTASTIC_INCOMPLETE=fail "
+            + gradle,
+        Host.rerun(gradle, "0x5eed", SHAPED));
+  }
+
+  /**
+   * The CLI's and a plugin's lines take the tries and the profile as options, the rest as
+   * variables.
+   */
+  @Test
+  void theCommandsLinesTakeTheTriesAndTheProfileAsOptions() {
+    var cli = "proptastic run --only='io.proptastic.core.HostTest#it()'";
+    assertEquals(
+        cli + " --seed=0x5eed --tries=20000",
+        Host.rerun(cli, "0x5eed", Map.of("PROPTASTIC_TRIES", "20000")));
+    assertEquals(
+        "PROPTASTIC_CERTAINTY=0.001 PROPTASTIC_INCOMPLETE=fail "
+            + cli
+            + " --seed=0x5eed --tries=20000 --profile=nightly",
+        Host.rerun(cli, "0x5eed", SHAPED));
+    var gradle =
+        "./gradlew :core:proptasticRun -Pproptastic.only='io.proptastic.core.HostTest#it()'";
+    assertEquals(
+        "PROPTASTIC_CERTAINTY=0.001 PROPTASTIC_INCOMPLETE=fail "
+            + gradle
+            + " -Pproptastic.seed=0x5eed -Pproptastic.tries=20000 -Pproptastic.profile=nightly",
+        Host.rerun(gradle, "0x5eed", SHAPED));
+    var maven =
+        "./mvnw -pl core proptastic:run -Dproptastic.only='io.proptastic.core.HostTest#it()'";
+    assertEquals(
+        maven + " -Dproptastic.seed=0x5eed -Dproptastic.tries=0",
+        Host.rerun(maven, "0x5eed", Map.of("PROPTASTIC_TRIES", "0")));
+  }
+
+  /**
+   * What the seed reproduces without is left out: the budget, shrinking, redraws, the corpus's
+   * directory; and a blank setting, which counts as not set.
+   */
+  @Test
+  void settingsTheSeedDoesntNeedAreLeftOut() {
+    var gradle = "./gradlew test --tests 'HostTest.it'";
+    assertEquals(
+        "PROPTASTIC_SEED=0x5eed " + gradle,
+        Host.rerun(
+            gradle,
+            "0x5eed",
+            Map.of(
+                "PROPTASTIC_BUDGET", "2s",
+                "PROPTASTIC_SHRINK", "false",
+                "PROPTASTIC_REDRAWS", "0",
+                "PROPTASTIC_CORPUS", "/tmp/ci-corpus",
+                "PROPTASTIC_TRIES", "  ")));
+  }
+
+  /** A value the shell would split or expand is quoted, so the line runs as printed. */
+  @Test
+  void aValueTheShellWouldReadOtherwiseIsQuoted() {
+    var gradle = "./gradlew test --tests 'HostTest.it'";
+    assertEquals(
+        "PROPTASTIC_SEED=0x5eed PROPTASTIC_CERTAINTY='1e-3 $x'\\''' " + gradle,
+        Host.rerun(gradle, "0x5eed", Map.of("PROPTASTIC_CERTAINTY", " 1e-3 $x' ")));
   }
 }
