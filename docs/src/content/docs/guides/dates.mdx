@@ -5,6 +5,8 @@ description: Draw dates, times and business days, test calendar code where it br
 
 import Coming from '../../../components/Coming.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
 
 import { Aside } from '@astrojs/starlight/components';
 
@@ -20,7 +22,8 @@ date over two centuries reaches a given leap day about once in 73,000 tries.
 This page shows the date domains, which aim a fifth of their tries at the calendar's edges; how to
 draw business days and test the code that counts them; how to time code with a clock that goes
 backwards; and how to check code that reads and writes spreadsheet dates. Each property is a method
-in a JUnit test class, with `io.proptastic.Proptastic.*` imported.
+in a JUnit test class, with `io.proptastic.Proptastic.*` imported; in Rust, a `#[test]` on jiff's
+`civil` types, with proptastic's `jiff` feature on.
 
 ## The leap day, found
 
@@ -65,17 +68,25 @@ aCertificateIsValidForAYear failed after 18 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="PD7" />
+<RustSnippet name="valid-to" title="src/certificates.rs" />
+
+<RustSnippet name="a-year-on" title="tests/dates.rs" />
+
+<RustOutput name="dates/a-year-on" />
+
+jiff's `date(…)` panics on a day that doesn't exist: `invalid date`.
 
 </div>
 </EditionTabs>
 
-`dates()` draws a `LocalDate` from 1 January 1900 to 31 December 2100. About one try in five it
+`dates()` draws a date from 1 January 1900 to 31 December 2100: a `LocalDate` in Java, and in Rust
+`dates::<Date>()` a `jiff::civil::Date`. About one try in five it
 draws a calendar edge instead, and the days around 29 February are one class of them, so a leap day
 comes up about one try in a hundred, where an even draw would take about one in 1,500. This
-property runs 1,000 tries to be sure of meeting one; here it did after 18. Whichever leap day
-failed first, it shrinks to the one nearest 1 January 2001: 29 February 2000. The fix is
-`issued.plusYears(1)`, which gives 28 February.
+property runs 1,000 tries to be sure of meeting one; here it did within 20. Whichever leap day
+failed first, it shrinks to the one nearest 1 January 2001: 29 February 2000. The fix is a
+year on by the calendar, `issued.plusYears(1)` in Java and `issued + 1.year()` in Rust, which gives
+28 February.
 
 ## What `dates()` draws
 
@@ -99,7 +110,10 @@ mid-2000 causes shrinks to the last of them, not to the month end it was found o
 Bound a domain as you bound numbers, `dates().atLeast(LocalDate.of(2026, 1, 1))`, with `atMost`,
 `greaterThan` and `lessThan` too. `times()`, `dateTimes()`, `instants()`, `durations()` and
 `offsets()` draw the other `java.time` types, and `.every(Duration.ofMinutes(15))` keeps a time on
-a grid. [Domains](/reference/domains/) measures how often each draws what.
+a grid. In Rust it's `dates::<Date>().at_least(date(2026, 1, 1))`, with `at_most`, `greater_than`
+and `less_than`; `times`, `date_times` and `offsets` draw jiff's `Time`, `DateTime` and `Offset`,
+and `.every(Duration::from_secs(15 * 60))` keeps a time on a grid.
+[Domains](/reference/domains/) measures how often each draws what.
 
 The month end is another edge. Adding a month and taking it away doesn't give the day back when
 the next month is shorter:
@@ -133,7 +147,9 @@ aMonthOnAndBackIsTheSameDay failed after 1 try (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="PD7" />
+<RustSnippet name="plus-months" title="tests/dates.rs" />
+
+<RustOutput name="dates/plus-months" />
 
 </div>
 </EditionTabs>
@@ -171,7 +187,7 @@ static final BusinessCalendar DESK =
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="PD7" />
+<RustSnippet name="holidays" title="tests/dates.rs" />
 
 </div>
 </EditionTabs>
@@ -198,14 +214,15 @@ static DateDomain businessDays() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="PD7" />
+<RustSnippet name="days-in-2025" title="tests/dates.rs" />
 
 </div>
 </EditionTabs>
 
-A calendar library you already trust works the same way, through its own question: with Jollyday,
-`.excluding(day -> holidays.isHoliday(day))`, where `holidays` is its `HolidayManager`; with Strata,
-`.excluding(calendar::isHoliday)` on a `HolidayCalendar`.
+A calendar library you already trust works the same way, through its own question. In Java, with
+Jollyday, `.excluding(day -> holidays.isHoliday(day))`, where `holidays` is its `HolidayManager`;
+with Strata, `.excluding(calendar::isHoliday)` on a `HolidayCalendar`. In Rust, `.excluding(…)`
+takes a closure the same way: `.excluding(move |day: Date| calendar.is_holiday(day))`.
 
 <Aside title="Why not a filter?">
 `dates().filter(day -> calendar.isBusinessDay(day))` would work, but it throws away about two
@@ -284,7 +301,7 @@ record BusinessCalendar(Set<DayOfWeek> weekend, Set<LocalDate> holidays) {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="PD7" />
+<RustSnippet name="business-calendar" title="src/business_calendar.rs" />
 
 </div>
 </EditionTabs>
@@ -315,7 +332,7 @@ void anAdjustedDayIsABusinessDayInItsMonth() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="PD7" />
+<RustSnippet name="adjusting" title="tests/dates.rs" />
 
 </div>
 </EditionTabs>
@@ -356,7 +373,7 @@ void steppingFurtherNeverLandsSooner() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="PD7" />
+<RustSnippet name="counting" title="tests/dates.rs" />
 
 </div>
 </EditionTabs>
@@ -400,7 +417,9 @@ steppingThereAndBackReturns failed after 1 try (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="PD7" />
+<RustSnippet name="there-and-back" title="tests/dates.rs" />
+
+<RustOutput name="dates/there-and-back" />
 
 </div>
 </EditionTabs>
@@ -436,7 +455,7 @@ void aTradeSettlesOnTheNextBusinessDay() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="PD7" />
+<RustSnippet name="settlement" title="tests/dates.rs" />
 
 </div>
 </EditionTabs>
