@@ -83,7 +83,7 @@
         "J8": { "state": "implemented", "since": "1.0.0" },
         "J9": { "state": "implemented", "since": "1.0.0" },
         "J10": { "state": "implemented", "since": "1.0.0" },
-        "J11": { "state": "implemented", "prs": ["proptastic/proptastic#PRNUM"] },
+        "J11": { "state": "implemented", "prs": ["proptastic/proptastic#325"] },
         "C1": { "state": "implemented", "prs": ["proptastic/proptastic#258"] },
         "C2": { "state": "implemented", "prs": ["proptastic/proptastic#258"] },
         "C3": { "state": "implemented", "prs": ["proptastic/proptastic#258"] },
