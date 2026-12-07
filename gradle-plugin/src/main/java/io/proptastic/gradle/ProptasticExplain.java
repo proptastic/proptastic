@@ -3,6 +3,7 @@ package io.proptastic.gradle;
 import io.proptastic.commands.Explain;
 import io.proptastic.commands.Failure;
 import io.proptastic.commands.Run;
+import io.proptastic.commands.Spelling;
 import io.proptastic.commands.Text;
 import java.nio.file.Path;
 import java.util.List;
@@ -55,11 +56,8 @@ public abstract class ProptasticExplain extends DefaultTask {
   }
 
   private void prepare(Project project) {
-    var options = Asked.of("explain", project.getProviders());
     var spelling = ProptasticRun.spelling(project);
-    var explain =
-        new Explain(
-            options, Asked.args("explain", options), ProptasticRun.Said.of(options, spelling));
+    var explain = explain(project, spelling);
     try {
       var plan = explain.plan(List.of(ProptasticRun.module(project)));
       var unrun = plan.unrun();
@@ -78,6 +76,16 @@ public abstract class ProptasticExplain extends DefaultTask {
     } catch (Failure failure) {
       throw new GradleException(failure.rendered().strip(), failure);
     }
+  }
+
+  /** The command as this build asks it, reading the corpus where the tests' environment puts it. */
+  private static Explain explain(Project project, Spelling spelling) {
+    var options = Asked.of("explain", project.getProviders());
+    return new Explain(
+        options,
+        Asked.args("explain", options),
+        ProptasticRun.Said.of(options, spelling),
+        ProptasticCorpus.environment(project));
   }
 
   @TaskAction

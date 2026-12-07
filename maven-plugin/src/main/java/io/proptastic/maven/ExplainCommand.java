@@ -19,7 +19,12 @@ final class ExplainCommand extends Command {
   ExplainCommand(Build build) {
     super(build);
     var options = build.options("explain");
-    explain = new Explain(options, Options.args("explain", options), build.said(options));
+    explain =
+        new Explain(
+            options,
+            Options.args("explain", options),
+            build.said(options),
+            CorpusCommand.environment(build));
     plan = explain.plan(List.of(build.module()));
     for (var each : plan.unrun()) {
       var only = "--only=" + Text.quoted(each.property().id());

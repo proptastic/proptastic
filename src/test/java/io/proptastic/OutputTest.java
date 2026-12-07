@@ -299,6 +299,14 @@ class OutputTest {
     assertTrue(said.get(2).matches("  empty +\\d+ +\\d+\\.\\d%  [█▏▎▍▌▋▊▉]+"), said.get(2));
   }
 
+  @Test
+  void anExhaustivePassSaysItRanEveryValue() {
+    var said =
+        printed(() -> forAll(booleans()).exhaustively().check(flag -> assertEquals(flag, flag)));
+    // the line ends so; the name before it is the caller's, which a runner's stack can move
+    assertTrue(said.strip().endsWith(" passed every value, all 2"), said);
+  }
+
   private static String printed(Executable property) {
     var out = new ByteArrayOutputStream();
     var was = System.out;

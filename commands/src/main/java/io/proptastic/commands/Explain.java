@@ -30,7 +30,13 @@ import org.jspecify.annotations.Nullable;
  * @param args the line as typed, the CLI's words, the command first
  * @param said how the answer is written
  */
-public record Explain(Options asked, List<String> args, Run.Said said) {
+public record Explain(
+    Options asked, List<String> args, Run.Said said, Map<String, String> environment) {
+  /** Explain with no {@code PROPTASTIC_*} variables: the corpus where it is by default. */
+  public Explain(Options asked, List<String> args, Run.Said said) {
+    this(asked, args, said, Map.of());
+  }
+
   /**
    * What {@code explain} answers of: the properties the manifests have, and those chosen; none
    * chosen lists them all.
@@ -77,7 +83,7 @@ public record Explain(Options asked, List<String> args, Run.Said said) {
     var out = new StringBuilder();
     boolean jsonl = said.format().equals("jsonl");
     for (int index = 0; index < plan.chosen().size(); index++) {
-      var found = Found.of(plan.chosen().get(index), project);
+      var found = Found.of(plan.chosen().get(index), project, environment);
       if (index > 0 && !jsonl) {
         out.append('\n');
       }
@@ -113,7 +119,7 @@ public record Explain(Options asked, List<String> args, Run.Said said) {
       Kept kept,
       Optional<Path> source,
       Path project) {
-    static Found of(Module.Known known, Path project) {
+    static Found of(Module.Known known, Path project, Map<String, String> environment) {
       var module = known.module();
       var property = known.property();
       var proposals =
@@ -126,7 +132,7 @@ public record Explain(Options asked, List<String> args, Run.Said said) {
           Event.read(module.files(), property.id()),
           saved(module, property),
           proposals,
-          Explain.kept(module, property),
+          Explain.kept(module, property, environment),
           property.at().flatMap(at -> Explain.source(module.dir(), at.path())),
           project);
     }
@@ -198,8 +204,10 @@ public record Explain(Options asked, List<String> args, Run.Said said) {
    * The inputs kept for {@code property} in its module's corpus, and how many its domains no longer
    * draw as they were found.
    */
-  private static Kept kept(Module module, Manifest.Property property) {
-    var dir = CorpusFiles.dir(module.dir().resolve(CorpusFiles.DIR), property.key());
+  private static Kept kept(
+      Module module, Manifest.Property property, Map<String, String> environment) {
+    var root = Corpus.root(module, environment);
+    var dir = CorpusFiles.dir(root, property.key());
     CorpusFiles.Kept read;
     try {
       read = CorpusFiles.kept(dir);
@@ -261,11 +269,11 @@ public record Explain(Options asked, List<String> args, Run.Said said) {
   }
 
   /** What's known of each property in {@code known}, those whose files can be read. */
-  private static List<Found> readable(List<Module.Known> known, Path project) {
+  private List<Found> readable(List<Module.Known> known, Path project) {
     var found = new ArrayList<Found>();
     for (var each : known) {
       try {
-        found.add(Found.of(each, project));
+        found.add(Found.of(each, project, environment));
       } catch (Failure unreadable) {
         // as the CLI: a property whose files it can't read is left out of the list
       }

@@ -103,7 +103,7 @@ public abstract class ProptasticCorpus extends DefaultTask {
    * The variables the tests would have: the build's own {@code PROPTASTIC_*}, then the settings the
    * extension and the {@code -Pproptastic.<name>} properties give.
    */
-  private static Map<String, String> environment(Project project) {
+  static Map<String, String> environment(Project project) {
     var environment = new HashMap<String, String>();
     Asked.environment()
         .forEach(
