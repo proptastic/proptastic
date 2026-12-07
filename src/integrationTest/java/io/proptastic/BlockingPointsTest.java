@@ -291,8 +291,11 @@ class BlockingPointsTest {
                     stamped -> {
                       var lock = stamped.lock;
                       long stamp = Points.writeLock(lock);
-                      assertEquals(0, Points.tryWriteLock(lock, 1, TimeUnit.MILLISECONDS));
-                      assertEquals(0, Points.tryReadLock(lock, 1, TimeUnit.MILLISECONDS));
+                      // No time passes on a schedule, but checking that the threads' steps fit
+                      // an order replays them off it, where the lock waits for real: 1 ms took
+                      // 96 s over the replays, so the time is 0. It's still the timed call.
+                      assertEquals(0, Points.tryWriteLock(lock, 0, TimeUnit.MILLISECONDS));
+                      assertEquals(0, Points.tryReadLock(lock, 0, TimeUnit.MILLISECONDS));
                       lock.unlockWrite(stamp);
                       lock.unlockRead(Points.readLock(lock));
                     }))
