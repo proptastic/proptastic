@@ -17,7 +17,7 @@
     /* White paper, not the screen's off-white. */
     --sl-color-bg: #fff;
     --sl-color-black: #fff;
-    --ec-codeLineHt: 1.32;
+    --ec-codeLineHt: 1.26;
 
     /* The page alone: no site header, edit link or pagination, and no buttons. */
     & header.header,
