@@ -131,6 +131,18 @@ public final class Source {
     return choices.even(max, likely, p);
   }
 
+  /**
+   * At random, with probability {@code p}, one of {@code count} picks: see {@link Choices#lean}.
+   */
+  int lean(double p, int count) {
+    return choices.lean(p, count);
+  }
+
+  /** At random, the next draws' choices: see {@link Choices#write}. */
+  void write(long... values) {
+    choices.write(values);
+  }
+
   /** A choice of 0 or 1, recorded with its bound; at random, 1 with probability {@code p}. */
   boolean flag(double p) {
     return choices.flag(p);

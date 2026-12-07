@@ -90,7 +90,54 @@ public abstract class Choices {
 
   /** A choice in {@code [0, max]}, {@code max} unsigned. */
   public final long choice(long max) {
-    return record(raw(max, Double.NaN), max);
+    return record(writing() ? written() : raw(max, Double.NaN), max);
+  }
+
+  /** The choices {@link #write} gave that are still to be drawn, in order; none but at random. */
+  private long[] toWrite = NONE;
+
+  private int writtenAt;
+
+  /**
+   * At random, makes the next draws {@code values}, in order, each within its bound, so a domain
+   * can write a value of several choices at once, a grapheme cluster's characters (decision 155):
+   * they're recorded as any choices are, so a replay reads them as it would had each been drawn so.
+   * A replay or a byte buffer draws its own, so this does nothing there.
+   */
+  public final void write(long... values) {
+    if (atRandom()) {
+      toWrite = values.clone();
+      writtenAt = 0;
+    }
+  }
+
+  /** Whether these choices are drawn at random, so {@link #lean} and {@link #write} act. */
+  protected boolean atRandom() {
+    return false;
+  }
+
+  /**
+   * At random, with probability {@code p}, one of {@code count} picks, each as likely; else -1, and
+   * always -1 from a replay or a byte buffer, and while choices {@link #write} gave are still to be
+   * drawn, so a lean never cuts one short. Nothing is recorded: it only says where a random draw
+   * leans, as {@link #write} then writes it, never what choices mean.
+   */
+  public final int lean(double p, int count) {
+    return count > 0 && !writing() ? leanAtRandom(p, count) : -1;
+  }
+
+  /** {@link #lean}'s pick; only a random source leans. */
+  protected int leanAtRandom(double p, int count) {
+    return -1;
+  }
+
+  private boolean writing() {
+    return writtenAt < toWrite.length;
+  }
+
+  /** The next value {@link #write} gave, which its domain made within the draw's bound. */
+  private long written() {
+    return toWrite[writtenAt++];
   }
 
   /**
@@ -144,7 +191,7 @@ public abstract class Choices {
 
   /** A choice of 0 or 1, 1 with probability {@code p} when drawn at random. */
   public final boolean flag(double p) {
-    return record(raw(1, p), 1) == 1;
+    return record(writing() ? written() : raw(1, p), 1) == 1;
   }
 
   /**
@@ -356,6 +403,16 @@ public abstract class Choices {
 
     AtRandom(SplittableRandom random) {
       this.random = random;
+    }
+
+    @Override
+    protected boolean atRandom() {
+      return true;
+    }
+
+    @Override
+    protected int leanAtRandom(double p, int count) {
+      return raw(1, p) == 1 ? random.nextInt(count) : -1;
     }
 
     @Override
