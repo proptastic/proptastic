@@ -433,8 +433,9 @@ public final class StringDomain extends Domain<String> {
           || (length < spec.max() && d.flag(SizedDomain.more(spec.average(), spec.min()))))) {
         break;
       }
-      if (letters.leans()) {
-        leanToAnEdge(d, length);
+      var all = letters.leaning();
+      if (all != null) {
+        leanToAnEdge(d, length, all);
       }
       int element = d.open(Spans.Label.ELEMENT, flag);
       int point = letters.plain(d);
@@ -453,60 +454,51 @@ public final class StringDomain extends Domain<String> {
    * (decision 152), and the whole string one whose {@code hashCode} breaks code one time in 16,
    * where its length bounds hold it (decision 159).
    */
-  private void leanToAnEdge(Source d, int length) {
-    int[] singles = letters.edges();
+  private void leanToAnEdge(Source d, int length, CodePoints all) {
+    int[] singles = all.edges();
     int pick = d.lean(EDGE, singles.length + CLUSTERS.length);
-    if (pick < 0 || (length == 0 && leanFirst(d))) {
+    if (pick < 0 || (length == 0 && leanFirst(d, all))) {
       return;
     }
     if (pick >= singles.length) {
       var cluster = CLUSTERS[pick - singles.length];
-      if (length + cluster.length <= spec.max() && write(d, length, cluster, false)) {
+      // a cluster's characters are never left out: a single line leaves out only line breaks
+      if (length + cluster.length <= spec.max()) {
+        write(d, all.choices(cluster, length, spec.min()), false);
         return;
       }
       pick = d.lean(1, singles.length);
     }
     if (pick >= 0) {
-      write(d, length, new int[] {singles[pick]}, false);
+      write(d, all.choices(new int[] {singles[pick]}, length, spec.min()), false);
     }
   }
 
   /** A first edge as a string whose hash breaks code, or a formula trigger; false for neither. */
-  private boolean leanFirst(Source d) {
+  private boolean leanFirst(Source d, CodePoints all) {
     int hash = d.lean(HASH, HASHES.length);
     if (hash >= 0) {
       var points = HASHES[hash].codePoints().toArray();
-      if (points.length >= spec.min() && points.length <= spec.max() && write(d, 0, points, true)) {
+      // ASCII letters and digits, which every domain that leans draws
+      if (points.length >= spec.min() && points.length <= spec.max()) {
+        write(d, all.choices(points, 0, spec.min()), points.length < spec.max());
         return true;
       }
     }
     int trigger = d.lean(TRIGGER, TRIGGERS.length);
-    return trigger >= 0 && write(d, 0, new int[] {TRIGGERS[trigger]}, false);
+    return trigger >= 0
+        && write(d, all.choices(new int[] {TRIGGERS[trigger]}, 0, spec.min()), false);
   }
 
   /**
-   * Writes {@code points} as the choices a plain draw takes for them from the {@code length}th
-   * character on, with the length's flags between them, and if {@code end}, the end's: false if a
-   * character isn't one this domain draws.
+   * Writes {@code choices}, the end's flag after them if {@code end}: false, and nothing written,
+   * for none, where a character isn't one this domain draws.
    */
-  private boolean write(Source d, int length, int[] points, boolean end) {
-    var choices = new long[points.length * 2 + 1];
-    int at = 0;
-    for (int index = 0; index < points.length; index++) {
-      long choice = letters.index(points[index]);
-      if (choice < 0) {
-        return false;
-      }
-      if (index > 0 && length + index >= spec.min()) {
-        choices[at++] = 1;
-      }
-      choices[at++] = choice;
+  private static boolean write(Source d, long @Nullable [] choices, boolean end) {
+    if (choices == null) {
+      return false;
     }
-    int after = length + points.length;
-    if (end && after >= spec.min() && after < spec.max()) {
-      choices[at++] = 0;
-    }
-    d.write(Arrays.copyOf(choices, at));
+    d.write(end ? Arrays.copyOf(choices, choices.length + 1) : choices);
     return true;
   }
 

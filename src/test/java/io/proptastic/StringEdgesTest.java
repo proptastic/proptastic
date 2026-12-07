@@ -177,4 +177,95 @@ class StringEdgesTest {
             text -> text.codePoints().anyMatch(point -> point >= 0xD800 && point <= 0xDFFF));
     assertThat(input).isEqualTo("text = \"\\ud800\"");
   }
+
+  /** What {@code domain} draws where each lean picks as {@code leans} says, every flag 1. */
+  private static String leaning(Domain<String> domain, int... leans) {
+    return new Source(new Scripted(leans)).draw(domain);
+  }
+
+  private static final String FAMILY = new String(StringDomain.CLUSTERS[0], 0, 5);
+
+  @Test
+  void aLeanWritesTheEdgeItPicksFirstToLast() {
+    var one = strings().ofLength(atMost(1));
+    int singles = StringDomain.EDGES.length;
+    assertThat(leaning(one, 0, -1, -1)).isEqualTo(Character.toString(StringDomain.EDGES[0]));
+    assertThat(leaning(one, singles - 1, -1, -1)).isEqualTo("Α");
+    assertThat(leaning(one.loneSurrogates(), singles + 3, -1, -1)).isEqualTo("\udfff");
+    // no lean, no first edge either: the plain draw's 1 is "b"
+    assertThat(leaning(one, -1, 0, 0)).isEqualTo("b");
+  }
+
+  @Test
+  void aClusterIsWrittenWithTheLengthsFlagsWhereverTheMinimumFalls() {
+    int family = StringDomain.EDGES.length;
+    for (int least = 0; least <= 5; least++) {
+      assertThat(leaning(strings().ofLength(atLeast(least), atMost(5)), family, -1, -1))
+          .as("at least %d", least)
+          .isEqualTo(FAMILY);
+    }
+    // with no room, another lean picks a single edge, the first too, or none
+    assertThat(leaning(strings().ofLength(atMost(4)), family, -1, -1, 3)).isEqualTo("'bbb");
+    assertThat(leaning(strings().ofLength(atMost(4)), family, -1, -1, 0)).isEqualTo("\\bbb");
+    assertThat(leaning(strings().ofLength(atMost(4)), family, -1, -1, -1)).isEqualTo("bbbb");
+  }
+
+  @Test
+  void aHashStringIsWrittenWholeWhereItsBoundsHoldIt() {
+    int any = 3;
+    var polygene = "polygenelubricants";
+    assertThat(leaning(strings().ofLength(atMost(30)), any, 0)).isEqualTo(polygene);
+    assertThat(leaning(strings().ofLength(atLeast(18), atMost(30)), any, 0)).isEqualTo(polygene);
+    // at its most nothing ends it, and the next draw is its own
+    var source = new Source(new Scripted(new int[] {any, 0}));
+    assertThat(source.draw(strings().ofLength(atMost(18)))).isEqualTo(polygene);
+    assertThat(source.draw(strings().ofLength(atMost(18)))).isEqualTo("b".repeat(18));
+    // too long or too short for the bounds, the lean goes on to the edge it picked
+    var edge = Character.toString(StringDomain.EDGES[any]);
+    assertThat(leaning(strings().ofLength(atLeast(19), atMost(19)), any, 0, -1))
+        .isEqualTo(edge + "b".repeat(18));
+    assertThat(leaning(strings().ofLength(atMost(17)), any, 0, -1))
+        .isEqualTo(edge + "b".repeat(16));
+  }
+
+  @Test
+  void aTriggerComesFirstOnlyWhereItsDrawnAndThenNothingElse() {
+    int any = 3;
+    assertThat(leaning(strings().ofLength(atMost(1)), any, -1, 0)).isEqualTo("=");
+    // a trigger a domain leaves out is no trigger: the edge picked comes instead
+    var edge = Character.toString(StringDomain.EDGES[0]);
+    int carriageReturn = StringDomain.TRIGGERS.length - 1;
+    assertThat(leaning(strings().singleLine().ofLength(atMost(1)), 0, -1, carriageReturn))
+        .isEqualTo(edge);
+  }
+
+  @Test
+  void codePointsKnowTheSurrogatesOnlyWhenAsked() {
+    assertThat(CodePoints.ALL.index(0xD800)).isEqualTo(-1);
+    assertThat(CodePoints.ALL.index(0xDFFF)).isEqualTo(-1);
+    assertThat(CodePoints.ALL.index(0xD7FF)).isEqualTo(StringDomain.choiceOf(0xD7FF));
+    assertThat(CodePoints.ALL.index(0xE000)).isEqualTo(StringDomain.choiceOf(0xE000));
+    assertThat(CodePoints.WITH_SURROGATES.index(0xD800)).isEqualTo(StringDomain.CODE_POINTS);
+    assertThat(CodePoints.WITH_SURROGATES.index(0xDFFF))
+        .isEqualTo(StringDomain.CODE_POINTS + 0x7FFL);
+    assertThat(CodePoints.ALL.without('a').index('a')).isEqualTo(-1);
+    assertThat(CodePoints.ALL.without('a').index('b')).isZero();
+    assertThat(CodePoints.ALL.edges()).containsExactly(StringDomain.EDGES);
+    assertThat(CodePoints.ALL.without('a').edges()).containsExactly(StringDomain.EDGES);
+    assertThat(CodePoints.WITH_SURROGATES.without('a').edges())
+        .hasSize(99)
+        .endsWith(StringDomain.SURROGATE_EDGES);
+    assertThat(Arrays.copyOfRange(CodePoints.WITH_SURROGATES.edges(), 0, 95))
+        .containsExactly(StringDomain.EDGES);
+    assertThat(Arrays.copyOfRange(CodePoints.WITH_SURROGATES.edges(), 95, 99))
+        .containsExactly(StringDomain.SURROGATE_EDGES);
+    for (int point : new int[] {0xD7FF, 0xD800, 0xDFFF, 0xE000}) {
+      assertThat(StringDomain.pointAt(StringDomain.choiceOf(point))).isEqualTo(point);
+    }
+    assertThat(StringDomain.choiceOf(0xD800)).isEqualTo(StringDomain.CODE_POINTS);
+    assertThat(StringDomain.choiceOf(0xDFFF)).isEqualTo(StringDomain.CODE_POINTS + 0x7FF);
+    // with characters left out, the last is still U+10FFFF
+    assertThat(DomainsTest.at(strings().singleLine().ofLength(1), StringDomain.CODE_POINTS))
+        .isEqualTo("􏿿");
+  }
 }

@@ -2,6 +2,7 @@ package io.proptastic;
 
 import java.util.Arrays;
 import java.util.stream.LongStream;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Strings' order of code points with some left out, drawn by index so a left-out one is never drawn
@@ -94,6 +95,27 @@ final class CodePoints {
     }
     long choice = StringDomain.choiceOf(point);
     return Arrays.binarySearch(skipped, choice) >= 0 ? -1 : indexOf(skipped, choice);
+  }
+
+  /**
+   * The choices a string's plain draws take for {@code points} from its {@code length}th character
+   * on, with the flags for one more between them once its {@code min} is reached; null if one isn't
+   * in this order.
+   */
+  long @Nullable [] choices(int[] points, int length, int min) {
+    var choices = new long[points.length * 2];
+    int at = 0;
+    for (int index = 0; index < points.length; index++) {
+      long choice = index(points[index]);
+      if (choice < 0) {
+        return null;
+      }
+      if (index > 0 && length + index >= min) {
+        choices[at++] = 1;
+      }
+      choices[at++] = choice;
+    }
+    return Arrays.copyOf(choices, at);
   }
 
   private int pointAt(long index) {

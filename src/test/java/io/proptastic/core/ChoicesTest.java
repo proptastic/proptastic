@@ -85,4 +85,42 @@ class ChoicesTest {
     assertEquals(3, replay.choice(9, likely, 1.0));
     assertEquals(TypedChoices.parse("3/9"), replay.drawn());
   }
+
+  @Test
+  void aWriteMakesTheNextDrawsItsValuesAndRecordsThem() {
+    var source = Choices.random(new SplittableRandom(4));
+    source.write(2, 3, 1, 0);
+    assertEquals(2, source.choice(3));
+    assertEquals(3, source.choice(3), "its bound itself");
+    assertTrue(source.flag(0.0), "a flag written 1 at any chance");
+    assertEquals(0, source.choice(9));
+    assertEquals(TypedChoices.parse("2/3 3/3 1/1 0/9"), source.drawn());
+  }
+
+  @Test
+  void aWriteDoesNothingInAReplay() {
+    var source = Choices.replay(TypedChoices.untyped(2));
+    source.write(7);
+    assertEquals(2, source.choice(9));
+    assertEquals(-1, source.lean(1.0, 5), "and a replay never leans");
+  }
+
+  @Test
+  void aLeanPicksAtItsChanceAndNeverWhileAWriteIsPending() {
+    var source = Choices.random(new SplittableRandom(5));
+    var seen = new boolean[5];
+    for (int i = 0; i < 1_000; i++) {
+      int pick = source.lean(1.0, 5);
+      assertTrue(pick >= 0 && pick < 5, "pick " + pick);
+      seen[pick] = true;
+      assertEquals(-1, source.lean(0.0, 5));
+    }
+    assertArrayEquals(new boolean[] {true, true, true, true, true}, seen);
+    assertEquals(-1, source.lean(1.0, 0), "nothing to pick");
+    source.write(1);
+    assertEquals(-1, source.lean(1.0, 5), "a write still to be drawn");
+    assertEquals(1, source.choice(9));
+    assertTrue(source.lean(1.0, 5) >= 0, "and once it's drawn, leans again");
+    assertEquals(0, source.drawn().values().length - 1, "a lean records nothing");
+  }
 }

@@ -90,7 +90,7 @@ public abstract class Choices {
 
   /** A choice in {@code [0, max]}, {@code max} unsigned. */
   public final long choice(long max) {
-    return record(writing() ? written(max) : raw(max, Double.NaN), max);
+    return record(writing() ? written() : raw(max, Double.NaN), max);
   }
 
   /** The choices {@link #write} gave that are still to be drawn, in order; none but at random. */
@@ -99,10 +99,10 @@ public abstract class Choices {
   private int writtenAt;
 
   /**
-   * At random, makes the next draws {@code values}, in order, each clamped to its bound, so a
-   * domain can write a value of several choices at once, a grapheme cluster's characters (decision
-   * 155): they're recorded as any choices are, so a replay reads them as it would had each been
-   * drawn so. A replay or a byte buffer draws its own, so this does nothing there.
+   * At random, makes the next draws {@code values}, in order, each within its bound, so a domain
+   * can write a value of several choices at once, a grapheme cluster's characters (decision 155):
+   * they're recorded as any choices are, so a replay reads them as it would had each been drawn so.
+   * A replay or a byte buffer draws its own, so this does nothing there.
    */
   public final void write(long... values) {
     if (atRandom()) {
@@ -135,9 +135,9 @@ public abstract class Choices {
     return writtenAt < toWrite.length;
   }
 
-  private long written(long max) {
-    long value = toWrite[writtenAt++];
-    return Long.compareUnsigned(value, max) > 0 ? max : value;
+  /** The next value {@link #write} gave, which its domain made within the draw's bound. */
+  private long written() {
+    return toWrite[writtenAt++];
   }
 
   /**
@@ -154,7 +154,7 @@ public abstract class Choices {
    * is one of {@code likely}: for any number in a range, and its ends.
    */
   public final long even(long max, long[] likely, double p) {
-    return record(writing() ? written(max) : evenly(max, likely, p), max);
+    return record(evenly(max, likely, p), max);
   }
 
   private static final long[] NONE = {};
@@ -170,7 +170,7 @@ public abstract class Choices {
    * a replay or a byte buffer reads it as {@link #choice(long)} would, and shrinking lowers it.
    */
   public final long choice(long max, long[] likely, double p) {
-    return record(writing() ? written(max) : leaning(max, likely, p), max);
+    return record(leaning(max, likely, p), max);
   }
 
   /**
@@ -191,7 +191,7 @@ public abstract class Choices {
 
   /** A choice of 0 or 1, 1 with probability {@code p} when drawn at random. */
   public final boolean flag(double p) {
-    return record(writing() ? written(1) : raw(1, p), 1) == 1;
+    return record(writing() ? written() : raw(1, p), 1) == 1;
   }
 
   /**
@@ -412,7 +412,7 @@ public abstract class Choices {
 
     @Override
     protected int leanAtRandom(double p, int count) {
-      return random.nextDouble() < p ? random.nextInt(count) : -1;
+      return raw(1, p) == 1 ? random.nextInt(count) : -1;
     }
 
     @Override

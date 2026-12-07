@@ -46,9 +46,12 @@ final class Letters {
     return alphabet != null && alphabet.length == 0;
   }
 
-  /** Whether these lean to the edge characters: every code point does, an alphabet doesn't. */
-  boolean leans() {
-    return alphabet == null;
+  /**
+   * Every code point, less those left out, where these lean to the edge characters; null for an
+   * alphabet, which doesn't.
+   */
+  @Nullable CodePoints leaning() {
+    return alphabet == null ? all : null;
   }
 
   /** One character; at random, an edge character one time in four, without an alphabet. */
@@ -59,16 +62,6 @@ final class Letters {
   /** One character, with no lean to the edges: a string writes its own where it leans. */
   int plain(Source source) {
     return alphabet == null ? all.plain(source) : draw(source);
-  }
-
-  /** The edge characters left in, in order; none with an alphabet. */
-  int[] edges() {
-    return alphabet == null ? all.edges() : new int[0];
-  }
-
-  /** The choice {@link #plain} draws {@code point} from without an alphabet; -1 if it can't. */
-  long index(int point) {
-    return alphabet == null ? all.index(point) : -1;
   }
 
   private static boolean contains(int[] points, int point) {
