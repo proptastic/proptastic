@@ -3,7 +3,7 @@ title: Build plugins
 description: Run proptastic's five commands from your Gradle or Maven build, with no native command to install, each command it offers written as your build takes it.
 ---
 
-import { Aside, Code, Tabs, TabItem } from '@astrojs/starlight/components';
+import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
 import { release } from '../../../components/versions';
 
 export const gradle = `plugins {
@@ -47,23 +47,6 @@ The tasks are `proptasticRun`, `proptasticFuzz`, `proptasticExplain`, `proptasti
 [setting](/reference/settings/) by its name in camel case without `PROPTASTIC_`: `seed`, `tries`,
 `corpusRecord`. The plugin sets each on every test task as its variable, so `./gradlew test` runs
 with them too, and a changed setting runs the tests again.
-
-<Aside type="caution" title="On Maven Central while the Plugin Portal reviews it">
-The Gradle Plugin Portal reviews a plugin's first release by hand, which takes a few days, so
-until it has approved `io.proptastic`, Gradle won't find the plugin there. Maven Central has it
-already. Tell Gradle to look there too, in `settings.gradle.kts`:
-
-```kotlin title="settings.gradle.kts"
-pluginManagement {
-    repositories {
-        gradlePluginPortal()
-        mavenCentral()
-    }
-}
-```
-
-Once the Portal has it, the extra line does no harm, and you can drop it.
-</Aside>
 
 </TabItem>
 <TabItem label="Maven">

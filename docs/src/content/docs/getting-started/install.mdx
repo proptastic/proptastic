@@ -180,23 +180,6 @@ how each command is spelled there.
 
 Then `./gradlew proptasticRun` runs the properties and summarises them.
 
-<Aside type="caution" title="On Maven Central while the Plugin Portal reviews it">
-The Gradle Plugin Portal reviews a plugin's first release by hand, which takes a few days, so
-until it has approved `io.proptastic`, Gradle won't find the plugin there. Maven Central has it
-already. Tell Gradle to look there too, in `settings.gradle.kts`:
-
-```kotlin title="settings.gradle.kts"
-pluginManagement {
-    repositories {
-        gradlePluginPortal()
-        mavenCentral()
-    }
-}
-```
-
-Once the Portal has it, the extra line does no harm, and you can drop it.
-</Aside>
-
 </TabItem>
 <TabItem label="Maven">
 
