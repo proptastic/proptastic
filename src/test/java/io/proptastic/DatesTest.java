@@ -184,10 +184,13 @@ class DatesTest {
   @Test
   void aPlainDayThatIsAnEdgeIsSaidToBeOne() {
     var leapDay = LocalDate.of(2000, 2, 29);
-    var plain = dates().plainChoices(leapDay);
+    // a domain of its own, as dates() is shared and works its edges out once in the JVM, in
+    // whichever test draws from it first
+    var window = dates().atLeast(DateDomain.EARLIEST);
+    var plain = window.plainChoices(leapDay);
     assertThat(plain).isNotNull();
     var choices = Choices.replay(io.proptastic.core.TypedChoices.untyped(plain));
-    assertThat(dates().drawFrom(new Source(choices))).isEqualTo(leapDay);
+    assertThat(window.drawFrom(new Source(choices))).isEqualTo(leapDay);
     // its first class is the days around 29 February, where it's the first member
     var asEdge = choices.drawn().asEdges();
     assertThat(asEdge).isNotNull();
