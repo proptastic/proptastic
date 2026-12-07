@@ -42,17 +42,23 @@ final class Fuzz {
     this.random = new SplittableRandom(plan.seed());
   }
 
-  /** Searches from {@code seeds}, the corpus's entries, until it ends. */
+  /**
+   * Searches from {@code seeds}, the corpus's entries, until it ends: its time is up, its count of
+   * tries is reached, it's stopped, or an input fails. The seeds count as tries.
+   */
   Outcome search(List<TypedChoices> seeds) {
     long deadline = System.nanoTime() + plan.budget().toNanos();
     long report = System.nanoTime() + SECOND;
     for (var seed : seeds) {
+      if (plan.counted(tries)) {
+        break;
+      }
       var failed = run(Choices.replay(seed));
       if (failed != null) {
         return new Outcome(failed, progress());
       }
     }
-    while (!Fuzzing.stopping() && System.nanoTime() - deadline < 0) {
+    while (!Fuzzing.stopping() && !plan.counted(tries) && inTime(deadline)) {
       var failed = run(next());
       if (failed != null) {
         return new Outcome(failed, progress());
@@ -63,6 +69,10 @@ final class Fuzz {
       }
     }
     return new Outcome(null, progress());
+  }
+
+  private boolean inTime(long deadline) {
+    return !plan.timed() || System.nanoTime() - deadline < 0;
   }
 
   /** A kept input changed, or every so often, or before any is kept, a fresh one. */

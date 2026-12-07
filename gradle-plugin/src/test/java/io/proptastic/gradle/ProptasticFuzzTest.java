@@ -94,17 +94,21 @@ class ProptasticFuzzTest {
                 project,
                 "proptasticFuzz",
                 "-Pproptastic.for=60s",
+                "-Pproptastic.seed=0x5eed",
                 "-Pproptastic.only=anyBytesReadAsAHeaderOrNone")
             .buildAndFail();
     var output = found.getOutput();
     assertThat(output)
         .contains("fuzz: coverage-guided, counting branches in codec/: 1 worker, proptastic-fuzz ")
-        .contains(" on JDK 25")
+        .contains(" on JDK 25 · seed 0x5eed")
         .contains(" Found ───")
         .contains("✗ HeaderTest#anyBytesReadAsAHeaderOrNone  counterexample ")
         .contains(" Next: gradle proptasticExample -Pproptastic.id=")
         .contains("rerun: gradle proptasticRun -Pproptastic.only=")
-        .contains("· found ")
+        .contains(
+            " · search again: gradle proptasticFuzz -Pproptastic.seed=0x5eed -Pproptastic.for=60s"
+                + " -Pproptastic.only=anyBytesReadAsAHeaderOrNone")
+        .contains("· seed 0x5eed · found ")
         .contains("the search found a counterexample");
     assertThat(found.task(":test").getOutcome())
         .isEqualTo(org.gradle.testkit.runner.TaskOutcome.SKIPPED);
@@ -125,7 +129,7 @@ class ProptasticFuzzTest {
         .contains(
             "fuzz: host rounds, not coverage-guided: the test JDK is 17, and the agent needs 24")
         .contains(" ! host rounds, not coverage-guided: the test JDK is 17, and the agent needs 24")
-        .containsPattern("searched [0-9.]+s · [0-9.,M]+ tries · nothing found");
+        .containsPattern("searched [0-9.]+s · [0-9.,M]+ tries · seed 0x[0-9a-f]+ · nothing found");
     var report = Files.readString(project.resolve("build/proptastic/report/report.json"));
     assertThat(report).contains("\"command\": \"fuzz\"").contains("\"guided\": false");
   }

@@ -29,15 +29,23 @@ final class Search {
   }
 
   /**
-   * {@code FUZZ <property id> <test> <seed> <millis>}: says {@code STARTED} and the search's
-   * progress, and returns its one last line, for the worker to say once it's ready for the next.
+   * What ends a search: {@code millis}, and {@code tries} when above 0, a {@code millis} of 0
+   * beside them no time limit.
    */
-  Protocol.Line fuzz(String property, String test, long seed, long millis) {
+  record Limits(long millis, long tries) {}
+
+  /**
+   * {@code FUZZ <property id> <test> <seed> <millis> [<tries>]}: says {@code STARTED} and the
+   * search's progress, and returns its one last line, for the worker to say once it's ready for the
+   * next.
+   */
+  Protocol.Line fuzz(String property, String test, long seed, Limits limits) {
     Fuzzing.arm(
         new Fuzzing.Plan(
             property,
             seed,
-            Duration.ofMillis(millis),
+            Duration.ofMillis(limits.millis()),
+            limits.tries(),
             protocol::progress,
             kept.computeIfAbsent(property, written::read)));
     protocol.say("STARTED", property, Long.getLong("proptastic.probes", 0));

@@ -13,8 +13,9 @@ import org.jspecify.annotations.Nullable;
  * line that says what was searched.
  *
  * @param said how the answer is written
+ * @param again the options that search again as this search did, its seed first (decision 169)
  */
-record FuzzAnswer(Run.Said said) {
+record FuzzAnswer(Run.Said said, List<String> again) {
   /** {@code AMBER}, the colour of a note's {@code !}. */
   private static final String AMBER = "33";
 
@@ -48,12 +49,19 @@ record FuzzAnswer(Run.Said said) {
             why(searched),
             "cover",
             guided ? plan.cover() : null,
-            "durationMs",
-            searched.elapsed.toMillis(),
-            "tries",
-            searched.tries,
-            "valid",
-            searched.valid);
+            "seed",
+            plan.seedShown());
+    json.putAll(counts(searched, cwd));
+    return json;
+  }
+
+  /** What the search counted, and the inputs it wrote. */
+  private static Map<String, @Nullable Object> counts(Searched searched, Path cwd) {
+    var json =
+        JsonOut.object(
+            "durationMs", searched.elapsed.toMillis(),
+            "tries", searched.tries,
+            "valid", searched.valid);
     json.putAll(
         JsonOut.object(
             "branchesReached", searched.reached,
@@ -113,7 +121,12 @@ record FuzzAnswer(Run.Said said) {
         .rendered()
         .lines()
         .forEach(line -> out.append(("    " + line + "\n").replace("    \n", "\n")));
-    out.append("\n ").append(Text.paint(color, Text.BLUE, "Next:")).append(' ').append(next(fail));
+    out.append("\n ")
+        .append(Text.paint(color, Text.BLUE, "Next:"))
+        .append(' ')
+        .append(next(fail))
+        .append(" · search again: ")
+        .append(said.spelling().command("fuzz", again.toArray(String[]::new)));
     return out.append("\n\n").toString();
   }
 
@@ -130,7 +143,10 @@ record FuzzAnswer(Run.Said said) {
         .orElseGet(() -> spelling.command("run", "--only=" + Text.quoted(fail.id())));
   }
 
-  /** {@code searched 31m · 2.1M tries · 1,204 of 3,977 branches in com/example · nothing found}. */
+  /**
+   * {@code searched 31m · 2.1M tries · 1,204 of 3,977 branches in com/example · seed 0x5eed ·
+   * nothing found}.
+   */
   static String said(Searched searched, Fuzz.Plan plan) {
     var parts = new ArrayList<String>();
     parts.add("searched " + Live.elapsed(searched.elapsed));
@@ -143,6 +159,7 @@ record FuzzAnswer(Run.Said said) {
               + " branches in "
               + plan.cover().replaceAll("/$", "").replace("/,", ", "));
     }
+    parts.add("seed " + plan.seedShown());
     parts.add(
         searched
             .found

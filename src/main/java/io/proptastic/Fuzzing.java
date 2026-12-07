@@ -20,23 +20,35 @@ public final class Fuzzing {
 
   /**
    * A search to run: for {@code property}, the manifest's id ({@code class#signature}), or the next
-   * property to run when null; from {@code seed}; for {@code budget}; telling {@code progress} how
-   * it's going about once a second.
+   * property to run when null; from {@code seed}; for {@code budget}, and at most {@code tries}
+   * tries when that's above 0, a budget of zero beside them no time limit (decision 169); telling
+   * {@code progress} how it's going about once a second; starting from the inputs {@code from}.
    */
   public record Plan(
       @Nullable String property,
       long seed,
       Duration budget,
+      long tries,
       Consumer<Progress> progress,
       List<TypedChoices> from) {
     public Plan {
       from = List.copyOf(from);
     }
 
-    /** A plan that starts from the property's corpus alone. */
+    /** A plan for {@code budget} alone that starts from the property's corpus alone. */
     public Plan(
         @Nullable String property, long seed, Duration budget, Consumer<Progress> progress) {
-      this(property, seed, budget, progress, List.of());
+      this(property, seed, budget, 0, progress, List.of());
+    }
+
+    /** Whether the search's time is limited: always, but for a count with a budget of zero. */
+    boolean timed() {
+      return tries <= 0 || !budget.isZero();
+    }
+
+    /** Whether {@code tried} tries reach the count, if there is one. */
+    boolean counted(long tried) {
+      return tries > 0 && tried >= tries;
     }
   }
 

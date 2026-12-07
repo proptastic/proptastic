@@ -56,8 +56,13 @@ class WorkerTest {
 
   /** Deletes the proptastic directory, as a build's clean does. */
   private static void clean() throws IOException {
-    if (Files.exists(build())) {
-      try (var paths = Files.walk(build())) {
+    delete(build());
+  }
+
+  /** Deletes {@code root} and all under it, if it's there. */
+  private static void delete(Path root) throws IOException {
+    if (Files.exists(root)) {
+      try (var paths = Files.walk(root)) {
         for (var path : paths.sorted(Comparator.reverseOrder()).toList()) {
           Files.delete(path);
         }
@@ -127,7 +132,10 @@ class WorkerTest {
   @Test
   void aSearchFindsWhatTheRandomTriesMissAndNamesItsCounterexample() throws Exception {
     var worker = Worker.start();
-    assertThat(worker.next()).startsWith("READY\t").contains("\t1\t").endsWith("points,coverage");
+    assertThat(worker.next())
+        .startsWith("READY\t")
+        .contains("\t1\t")
+        .endsWith("points,coverage\ttries");
     worker.send("FUZZ", id("aHeaderReads"), test("aHeaderReads"), "0x1", "30000");
     assertThat(worker.next()).startsWith("STARTED\t" + id("aHeaderReads") + "\t");
     var found = worker.outcome().split("\t", -1);
@@ -168,6 +176,28 @@ class WorkerTest {
     next.send("CORPUS", id("aHeaderHasCodes"));
     var startedFrom = next.next().split("\t", -1);
     assertThat(Long.parseLong(startedFrom[1])).isGreaterThanOrEqualTo(Long.parseLong(entries[1]));
+  }
+
+  @Test
+  void aCountEndsASearchAtExactlyThatManyTriesAndASeedRepeatsIt() throws Exception {
+    var first = searchedFor(5_000);
+    assertThat(first).startsWith("SEARCHED\t5000\t");
+    clean();
+    delete(dir.resolve(".proptastic"));
+    assertThat(searchedFor(5_000)).isEqualTo(first);
+  }
+
+  /** A fresh worker's search of 0x7 for {@code tries} tries and no time limit: what it said. */
+  private static String searchedFor(long tries) throws Exception {
+    var worker = Worker.start();
+    worker.next();
+    worker.send(
+        "FUZZ", id("aHeaderHasCodes"), test("aHeaderHasCodes"), "0x7", "0", Long.toString(tries));
+    worker.next();
+    var searched = worker.outcome();
+    worker.send("HALT");
+    assertThat(worker.process().waitFor(30, TimeUnit.SECONDS)).isTrue();
+    return searched;
   }
 
   @Test

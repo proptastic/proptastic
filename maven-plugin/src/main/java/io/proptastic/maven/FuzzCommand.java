@@ -48,7 +48,7 @@ final class FuzzCommand extends Command {
     if (why.isPresent()) {
       fuzz.refuseFixedSeed(plan);
       if (!fuzz.said().streams()) {
-        say("fuzz: " + Rounds.note(why.get()));
+        say(Rounds.first(plan, why.get()));
       }
     }
   }
