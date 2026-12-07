@@ -21,7 +21,9 @@ just check     # compile, Error Prone and NullAway, format, Checkstyle, javadoc,
                # the branch-coverage floor (79%, target 85%)
 just fmt       # format the code
 just lint      # the checks without the tests
+just test     # the unit tier: every module's unit tests
 just test --tests '*OutputTest'  # one class's tests
+just integration  # the integration tier: TLC, models, builds, the worker, threads
 just coverage  # build/reports/jacoco/test/html
 just failing   # the showcase properties that fail on purpose: shrinking and the pin line
 just lock      # after changing a version: rewrites gradle.lockfile
@@ -29,6 +31,31 @@ just docs      # the docs site at localhost:4321, reloading as you edit
 just docs-build  # the docs site into docs/dist, failing on a broken link
 just docs-output  # the generated pages' data again, from the code: read the diff
 ```
+
+### Test tiers
+
+A test that starts a process or waits on a thread costs the same on every run, and mutastic pays
+it again for each mutant the test reaches. So the tests are in two tiers, by what they do, not by
+what they're for.
+
+A **unit** test, in `src/test/java`:
+
+- starts no child process: no TLC, model process, Gradle or Maven build, fuzz worker JVM, `lake`,
+  `git` or docker;
+- opens no network connection;
+- never sleeps or waits on the wall clock: no `Thread.sleep`, timed park or timed `wait`, which
+  rules out threads run on a real schedule (`.threads(n)`);
+- reads checked-in test resources and fixtures, and writes only under a temporary folder or the
+  build directory, caches included.
+
+Every other test is an **integration** test, in `src/integrationTest/java`. What a test calls
+counts as its own: one that calls a helper that starts a process is an integration test.
+`UnitTierTest` (`src/tiers`), in every module's unit suite, holds each to that. It follows the
+calls each unit test class can make, through proptastic's own code, and fails naming the test and
+the path to the first process, connection or wait it reaches. A class whose tests are mostly
+unit can be split in two, the tests unchanged. `just test` runs the unit tier, `just integration`
+the integration tier, and `just check` and CI run both; coverage counts both. mutastic runs both
+against each mutant (`--suite=allTests`) until the unit tier catches as much on its own.
 
 Each test gets folders of its own for what proptastic saves and reads back, and starts from the
 settings its JVM was started with: `src/isolation`'s `OwnFolders`, which every test source set

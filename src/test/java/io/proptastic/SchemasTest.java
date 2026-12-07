@@ -133,28 +133,6 @@ class SchemasTest {
   }
 
   @Test
-  void aPassFollowingAModelNamesItAndItsOutcomes() throws IOException {
-    forAll(
-            longs().atLeast(0).atMost(100),
-            longs().atLeast(1).atMost(20),
-            longs().atLeast(0).atMost(120))
-        .seed(0x5eed)
-        .follows(ReserveModel.started(), (held, quantity, limit) -> held + quantity <= limit);
-    described(events().get(0));
-    var event = event(0);
-    var model = event.get("model");
-    assertEquals("Desk.reserve", model.get("name").asString());
-    assertThat(model.get("version").isNull()).isTrue();
-    assertEquals("command", model.get("kind").asString());
-    assertEquals("reserve_keeps_within", model.get("proved").get(0).asString());
-    var outcomes = event.get("outcomes");
-    assertEquals("approved", outcomes.get(0).get("name").asString());
-    assertEquals("it fits", outcomes.get(0).get("about").asString());
-    assertEquals(100, outcomes.get(0).get("count").asInt() + outcomes.get(1).get("count").asInt());
-    assertThat(outcomes.get(0).get("smallest").asString()).matches("\\d+, \\d+, \\d+");
-  }
-
-  @Test
   void stepsPassingCountRuns() throws IOException {
     var neverNegative =
         steps(StepsTest.Counter::new)

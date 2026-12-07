@@ -21,8 +21,12 @@ joda-money = "1.0.7"
 maven = "3.9.9"
 # The Maven plugin's annotations, read at build time into its descriptor.
 maven-plugin-annotations = "3.15.2"
+# Reads the unit tier's classes, and holds them to its rule (UnitTierTest): in tests only. The
+# version mutastic's tests resolve.
+archunit = "1.4.1"
 
 [libraries]
+archunit = { module = "com.tngtech.archunit:archunit", version.ref = "archunit" }
 opentest4j = { module = "org.opentest4j:opentest4j", version.ref = "opentest4j" }
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }

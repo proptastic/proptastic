@@ -93,7 +93,8 @@ mavenPublishing {
 // Each test builds a copy of sample-maven with the plugin, through the sample's own Maven wrapper,
 // against the build's repository: Maven and what it fetches go in a directory inside the build,
 // never ~/.m2.
-tasks.test {
+// Both tiers alike (AGENTS.md's "Test tiers").
+tasks.withType<Test>().matching { it.name in setOf("test", "integrationTest") }.configureEach {
     useJUnitPlatform()
     dependsOn(
         rootProject.tasks.named("publishAllPublicationsToBuildRepository"),

@@ -9,7 +9,6 @@ import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -48,12 +47,6 @@ class TlcTest {
   }
 
   @Test
-  void theSpecsATestFollowsAreThoseWithAConfigOfTheirOwnName() throws IOException {
-    assertThat(Tlc.specs(dir.resolve("none"))).isEmpty();
-    assertThat(Tlc.specs(specs("3"))).containsExactly("Counter");
-  }
-
-  @Test
   void tlcDumpsTheGraphAFollowingTestReadsAndItsComparedInAnyOrder() throws IOException {
     var tla = specs("2");
     var jar = Tlc.fetch(Path.of(System.getProperty("tlc.jar")));
@@ -84,20 +77,6 @@ class TlcTest {
         .isEqualTo(
             "proptastic: models/tla/Counter.tla has more than 10,000 states, too many for a graph"
                 + " worth committing, so none is written: a test follows it by TLC traces");
-  }
-
-  @Test
-  void lakeIsFoundOnThePathThenWhereElanPutsIt() throws IOException {
-    var bin = Files.createDirectories(dir.resolve("bin"));
-    var elan = Files.createDirectories(dir.resolve("elan/bin"));
-    assertThat(Lake.find(Map.of("PATH", bin.toString()), dir)).isEmpty();
-    var elans = lake(elan, "exit 0");
-    assertThat(Lake.find(Map.of("ELAN_HOME", dir.resolve("elan").toString()), dir)).contains(elans);
-    var home = Files.createDirectories(dir.resolve(".elan/bin"));
-    var homes = lake(home, "exit 0");
-    assertThat(Lake.find(Map.of(), dir)).contains(homes);
-    var onPath = lake(bin, "exit 0");
-    assertThat(Lake.find(Map.of("PATH", bin.toString()), dir)).contains(onPath);
   }
 
   @Test

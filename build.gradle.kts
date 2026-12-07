@@ -53,6 +53,7 @@ tasks.withType<JavaCompile>().configureEach {
 dependencies {
     api(libs.opentest4j)
 
+    testImplementation(libs.archunit)
     testImplementation(libs.assertj)
     testImplementation(libs.jackson.databind)
     testImplementation(libs.json.schema.validator)
@@ -217,12 +218,74 @@ tasks.withType<Test>().configureEach {
 // registers. Each test source set here and in the modules has it, so no test reads what another,
 // an earlier run or a run against a mutant left (LeftoversTest, scripts/test-twice.sh).
 val isolation = file("src/isolation")
+val tiers = file("src/tiers/java")
 sourceSets.test {
     java.srcDir(isolation.resolve("java"))
     resources.srcDir(isolation.resolve("resources"))
+    // UnitTierTest, which holds this suite to the unit tier's rule.
+    java.srcDir(tiers)
 }
 
-tasks.test {
+// Two tiers of tests (AGENTS.md's "Test tiers"). `test` is the unit tier: no child process, no
+// network, no waiting on the wall clock, which UnitTierTest (src/tiers) holds every module's unit
+// suite to. `integrationTest` is the rest, in src/integrationTest/java: TLC, models' processes,
+// Gradle and Maven builds, fuzz's worker, threads on a real schedule and timed waits. It sees the
+// unit tier's classes, so a fixture is written once. `check` runs both.
+fun Project.integrationTier() {
+    val suite =
+        the<TestingExtension>().suites.register<JvmTestSuite>("integrationTest") {
+            dependencies { implementation(project()) }
+            targets.all { testTask.configure { shouldRunAfter(tasks.named("test")) } }
+        }
+    val unit = the<SourceSetContainer>()["test"]
+    val integration = the<SourceSetContainer>()["integrationTest"]
+    dependencies.add(integration.implementationConfigurationName, unit.output)
+    configurations[integration.implementationConfigurationName].extendsFrom(configurations[unit.implementationConfigurationName])
+    configurations[integration.runtimeOnlyConfigurationName].extendsFrom(configurations[unit.runtimeOnlyConfigurationName])
+    configurations[integration.compileOnlyConfigurationName].extendsFrom(configurations[unit.compileOnlyConfigurationName])
+    tasks.named("check") { dependsOn(suite.map { it.targets.map { target -> target.testTask } }) }
+}
+integrationTier()
+subprojects {
+    plugins.withId("java") {
+        the<SourceSetContainer>()["test"].java.srcDir(tiers)
+        dependencies { "testImplementation"(rootProject.libs.archunit) }
+        if (file("src/integrationTest/java").isDirectory) {
+            integrationTier()
+        }
+    }
+}
+
+// Both tiers as one suite, which mutastic runs against each mutant (.github/workflows/mutants.yml,
+// --suite=allTests): until the unit tier catches as much on its own, a mutant still meets every
+// test. The same files as the two suites, compiled together; nothing else runs it, and Checkstyle
+// has checked them there.
+val allTests: SourceSet by sourceSets.creating {
+    compileClasspath += sourceSets.main.get().output
+    runtimeClasspath += sourceSets.main.get().output
+    java.srcDirs("src/test/java", "src/integrationTest/java", isolation.resolve("java"))
+    resources.srcDirs("src/test/resources", "src/integrationTest/resources", isolation.resolve("resources"))
+}
+configurations[allTests.implementationConfigurationName].extendsFrom(configurations.testImplementation.get())
+configurations[allTests.runtimeOnlyConfigurationName].extendsFrom(configurations.testRuntimeOnly.get())
+configurations[allTests.compileOnlyConfigurationName].extendsFrom(configurations.testCompileOnly.get())
+tasks.named("checkstyleAllTests") { enabled = false }
+// Test code to Error Prone, as the suites' own are.
+tasks.named<JavaCompile>(allTests.compileJavaTaskName) {
+    (options as ExtensionAware).extensions.configure<net.ltgt.gradle.errorprone.ErrorProneOptions> {
+        isCompilingTestOnlyCode = true
+    }
+}
+val allTestsRun =
+    tasks.register<Test>("allTests") {
+        description = "Runs both tiers of tests as one suite, as mutastic runs them against a mutant."
+        group = "verification"
+        testClassesDirs = allTests.output.classesDirs
+        classpath = allTests.runtimeClasspath
+    }
+
+// What every tier's run reads and is given.
+tasks.withType<Test>().matching { it.name in setOf("test", "integrationTest", "allTests") }.configureEach {
     useJUnitPlatform { excludeTags("failing") }
     // ContractTest reads them, so a change to either runs the tests again.
     inputs.file("contract/v1.json").withPathSensitivity(PathSensitivity.RELATIVE)
@@ -393,9 +456,11 @@ val docsTest by tasks.registering(Test::class) {
     systemProperty("docs.source", file("src/docs/java").path)
     // proptastic-kotlin's tests, where the Kotlin snippets live.
     systemProperty("docs.kotlin", file("kotlin/src/test/kotlin").path)
-    // proptastic-agent's test kit, where the races in plain code live, and the captures it writes.
-    systemProperty("docs.agent", file("agent/src/test/java").path)
+    // proptastic-agent's test kit, where the races in plain code live, in both its tiers, and the
+    // captures it writes.
+    systemProperty("docs.agent", file("agent/src").path)
     inputs.dir("agent/src/test/java").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir("agent/src/integrationTest/java").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir("agent/captures").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir("kotlin/src/test/kotlin").withPathSensitivity(PathSensitivity.RELATIVE)
     // The TLA+ specs and the Lean model the guides show, the graphs and the verdicts TLC found.
@@ -461,7 +526,10 @@ val kotlinTestRun by tasks.registering(Test::class) {
 }
 tasks.check { dependsOn(kotlinTestRun) }
 
+// Coverage is both tiers': a branch only an integration test reaches is still covered.
 tasks.jacocoTestReport {
+    dependsOn(tasks.named("integrationTest"))
+    executionData(layout.buildDirectory.file("jacoco/integrationTest.exec"))
     reports {
         xml.required = true
         html.required = true
@@ -472,6 +540,8 @@ tasks.jacocoTestReport {
 // rises as coverage does, and a change that drops it fails the build. It is never lowered to
 // pass: a branch whose coverage depends on the machine gets a test instead.
 tasks.jacocoTestCoverageVerification {
+    dependsOn(tasks.named("integrationTest"))
+    executionData(layout.buildDirectory.file("jacoco/integrationTest.exec"))
     violationRules {
         rule {
             limit {

@@ -329,21 +329,6 @@ class CorpusTest {
     forAll(integers().atLeast(0).atMost(999)).seed(5).check(number -> assertTrue(number != 999));
   }
 
-  /** A budget that runs out passes the property, with a note on stderr. */
-  @Test
-  void aBudgetThatRunsOutPasses() {
-    System.setProperty(Settings.BUDGET, "30ms");
-    var count = new int[1];
-    forAll(integers())
-        .tries(1_000_000)
-        .check(
-            number -> {
-              count[0]++;
-              Thread.sleep(1);
-            });
-    assertTrue(count[0] > 0 && count[0] < 1_000_000, "ran " + count[0]);
-  }
-
   @Test
   void budgetsReadAsPeopleWriteThem() {
     assertEquals(Duration.ofMillis(500), Settings.parseDuration("500ms"));

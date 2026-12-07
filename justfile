@@ -48,12 +48,18 @@ fmt:
 # Checks the format, Error Prone, NullAway, Checkstyle and the javadoc, without the tests
 [group('check')]
 lint:
-    {{ gradle }} check -x test -x jacocoTestReport -x jacocoTestCoverageVerification
+    {{ gradle }} check -x test -x integrationTest -x jacocoTestReport -x jacocoTestCoverageVerification
 
-# Runs the tests, or those the arguments pick: just test --tests '*OutputTest'
+# Runs the unit tier, or the tests the arguments pick: just test --tests '*OutputTest'
 [group('check')]
 test *args:
     {{ gradle }} test "$@"
+
+# Runs the integration tier, the tests that start a process, use the network or wait on the
+# clock: just integration --tests '*ThreadsTest'
+[group('check')]
+integration *args:
+    {{ gradle }} integrationTest "$@"
 
 # Everything a pull request needs to pass: the checks, the tests and the coverage floor
 [group('check')]

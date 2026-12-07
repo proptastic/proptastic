@@ -12,6 +12,7 @@ failing
 fmt
 frameworks
 install
+integration
 justfile-check
 lint
 lock
