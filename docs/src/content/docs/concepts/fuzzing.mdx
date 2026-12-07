@@ -124,9 +124,9 @@ in a million tries. Each guided search found the bug, between try 1,455 and try 
 </EditionTabs>
 
 The grey lines are the random searches. Each line steps up when a try first gets one byte further
-into the header. Each soon found an input starting `CA`, and most one starting `CA FE`, but none
-found `CA FE BA` in a million tries, and so none found the
-bug: ten million random tries, and the property passed every one.
+into the header. Each soon found an input starting `CA`, and most one starting `CA FE`.
+None found `CA FE BA` in a million tries, and so none found the bug: ten million random tries,
+and the property passed every one.
 
 That's what random tries should do. Each byte is one of 256, so an input that starts with four
 given bytes comes up about once in 4 billion tries, and it must have a count of 0 after them too.
@@ -228,8 +228,9 @@ so each is kept. The input that reaches the division passes a branch no input be
 the search went on changing what it had kept until one had a count of 0.
 
 Count branches alone and random tries look as good: a random input soon starts `CA`, and then it
-has run both sides of the loop's `if`. A loop's branches are the same whichever byte it stops at.
-What random tries never did was match a third byte of it.
+has run both sides of the loop's `if`. A loop's branches are the same whichever byte it stops at:
+in Java, every random search above reached 7 of the reader's branches, as many as some of the
+guided searches that found the bug. What random tries never did was match a third byte of it.
 
 ## How a kept input is changed
 
@@ -321,8 +322,8 @@ Rust's `u8` is unsigned, so this one reads each byte as an `i8`, where `0xCA` is
 </EditionTabs>
 
 A byte's choice runs from 0 to 255, so -54 goes in as `CA`, the byte read as -54. Five guided
-searches of 50,000 tries each, from the seeds `0x1` to `0x5`, found the bug in every one: in Java
-in 2,346 to 8,080 tries, and in Rust in 3,190 to 4,535.
+searches of 50,000 tries each, from the seeds `0x1` to `0x5`, found the bug in every one, in 2,346 to 8,080 tries
+in Java, and in 3,190 to 4,535 in Rust.
 
 Read as one `int`, or a `u32` in Rust, the magic is a single comparison with `0xCAFEBABE`:
 
@@ -383,8 +384,8 @@ coverage.
 
 Nor does finding nothing say much about the next search. The ten guided searches above needed
 anywhere from 1,167 to 7,166 tries for the same bug in Java, and 1,455 to 7,827 in Rust, from the
-same code, by the same rules: one search took five or six times what another did. Give a search
-a different seed, or a little less time, and a bug one finds the next may miss.
+same code, by the same rules: in Java one search took six times what another did, and in Rust
+five times. Give a search a different seed, or a little less time, and a bug one finds the next may miss.
 
 ## When to reach for it
 
