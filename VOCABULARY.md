@@ -384,6 +384,8 @@ Some rules every edition keeps in its own form: how a test is named, the rerun l
 - Rust steps on threads take `Clone` arguments (R20): a run plays the same arguments on up to 1,000 schedules, and a pin gives them as values, which can't be drawn again.
 - Rust names a stuck thread without stack frames, and says it's left running (R21): Rust can't read another thread's stack or stop it.
 - Rust's coverage probes are counter indexes for one build, and their counts wrap at 256 (R22): sanitizer coverage numbers and counts them so, where decision 66 hashes a probe's place and saturates.
+- Rust has no `ambient` (R52): std has no locale, and its zone is the process's `TZ`, which `set_var` can't safely change under running threads and jiff reads once; take a `TimeZone` and test over `zones()`.
+- Rust has no `lone_surrogates` (R53): a `String` or `char` can't hold a lone surrogate; EC9's invalid UTF-8 from `bytes()`, and an unpaired surrogate in a list of `u16` for `String::from_utf16`, reach the code that decodes them.
 - Rust feeds back no string comparisons to a search (R23): `str` and slice equality ends in `memcmp`, which stable Rust can't trace; integer and `match` comparisons are fed back.
 - Rust `Source`'s `choice`, `even` and `flag`, `Source::random` and `Source::replay`, and `.choices()` with `Choice` and `Choices` (R24): what a `Domain` written by hand draws, as `Domain` is a trait a crate can implement.
 - Rust `Property`, `Run` with `len` and `is_empty`, and `CheckResult` with `failure` (R25): the types a Rust signature names, what `for_all(…)` returns, the steps a stateful try drew, and what a check returns.
