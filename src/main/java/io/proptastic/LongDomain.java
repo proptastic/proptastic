@@ -13,7 +13,7 @@ public final class LongDomain extends RangeDomain<Long, LongDomain> {
   private final String left;
 
   LongDomain(long min, long max) {
-    this(min, max, new Whole(min, max), "");
+    this(min, max, new Whole(min, max).widths(), "");
   }
 
   private LongDomain(long min, long max, Whole whole, String left) {

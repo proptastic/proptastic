@@ -117,7 +117,7 @@ proptastic: the system property proptastic.seed is 12345, which isn't a seed. Se
 ```text
 aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
   filter:
-    filters rejected 1,628 of the 1,728 values they drew in the first 100 tries, over 3 in 4
+    filters rejected 1,846 of the 1,946 values they drew in the first 100 tries, over 3 in 4
   rerun:
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'HealthTest.aRoundLotIsAWholeNumberOfHundreds'
   ! build values that meet the filter, in place of discarding the rest

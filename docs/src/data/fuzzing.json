@@ -41,8 +41,8 @@
     "found": 10,
     "each": [
       {"seed": 1, "found": true, "tries": 2, "branches": 0, "loaded": 0, "first": [], "counterexample": "bytes = HexFormat.of().parseHex(\"cafebabe0000\")", "kept": []},
-      {"seed": 2, "found": true, "tries": 15, "branches": 0, "loaded": 0, "first": [], "counterexample": "bytes = HexFormat.of().parseHex(\"cafebabe0000\")", "kept": []},
-      {"seed": 3, "found": true, "tries": 5, "branches": 0, "loaded": 0, "first": [], "counterexample": "bytes = HexFormat.of().parseHex(\"cafebabe0000\")", "kept": []},
+      {"seed": 2, "found": true, "tries": 1, "branches": 0, "loaded": 0, "first": [], "counterexample": "bytes = HexFormat.of().parseHex(\"cafebabe0000\")", "kept": []},
+      {"seed": 3, "found": true, "tries": 24, "branches": 0, "loaded": 0, "first": [], "counterexample": "bytes = HexFormat.of().parseHex(\"cafebabe0000\")", "kept": []},
       {"seed": 4, "found": true, "tries": 2, "branches": 0, "loaded": 0, "first": [], "counterexample": "bytes = HexFormat.of().parseHex(\"cafebabe0000\")", "kept": []},
       {"seed": 5, "found": true, "tries": 2, "branches": 0, "loaded": 0, "first": [], "counterexample": "bytes = HexFormat.of().parseHex(\"cafebabe0000\")", "kept": []},
       {"seed": 6, "found": true, "tries": 10, "branches": 0, "loaded": 0, "first": [], "counterexample": "bytes = HexFormat.of().parseHex(\"cafebabe0000\")", "kept": []},

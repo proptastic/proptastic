@@ -45,13 +45,13 @@ it was drawn:
 {/* output: concepts.ShrinkingTest#asFound */}
 ```text
 Expecting actual:
-  2892
+  2889
 to be less than:
   100
 
 aSmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
-  counterexample: prices = [988, 135, 704, 1000, 65]
-          pin it: .example(List.of(988, 135, 704, 1000, 65))
+  counterexample: prices = [124, 591, 1000, 1000, 174]
+          pin it: .example(List.of(124, 591, 1000, 1000, 174))
            rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ShrinkingTest.aSmallBasketCostsUnderAHundred'
 ```
 

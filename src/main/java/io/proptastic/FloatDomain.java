@@ -8,7 +8,8 @@ package io.proptastic;
  *
  * <p>Unbounded, it also draws {@code NaN}, the infinities, {@code -0.0f} and the smallest
  * subnormal, {@code Float.MIN_VALUE}, one try in 16 among them; {@code .finite()} or any bound
- * leaves them out.
+ * leaves them out. Any domain whose range holds one draws {@code doubles()}' finite edges as
+ * floats, one try in 16 (decisions 145 and 157).
  */
 public final class FloatDomain extends RangeDomain<Float, FloatDomain> {
   /** The unbounded edges, in this order, as {@code doubles()} has its own. */
@@ -17,6 +18,40 @@ public final class FloatDomain extends RangeDomain<Float, FloatDomain> {
   };
 
   private static final double SPECIAL = 1.0 / 16;
+
+  /**
+   * The doubles' finite edges as floats, in their order, each the nearest float but where that
+   * would be another edge or zero: the largest float below a half, 2^24 and the float after it, and
+   * {@code Float.MIN_NORMAL} (decision 157).
+   */
+  static final double[] FINITE_EDGES = {
+    0.1f,
+    -0.1f,
+    0.2f,
+    -0.2f,
+    0.3f,
+    -0.3f,
+    1.15f,
+    -1.15f,
+    0.29f,
+    -0.29f,
+    4.35f,
+    -4.35f,
+    0.5f,
+    -0.5f,
+    1.5f,
+    2.5f,
+    -2.5f,
+    0.49999997f,
+    0x1p24f,
+    0x1p24f + 2,
+    Float.MIN_NORMAL,
+    1.0E7f,
+    0.001f
+  };
+
+  /** The finite edges in range, in order. */
+  private final double[] edges;
 
   private final float min;
   private final float max;
@@ -30,6 +65,7 @@ public final class FloatDomain extends RangeDomain<Float, FloatDomain> {
     this.min = min;
     this.max = max;
     this.specials = specials;
+    this.edges = DoubleDomain.within(FINITE_EDGES, min, max);
   }
 
   /** Every float, NaN and the infinities included: {@code floats()}. */
@@ -83,6 +119,9 @@ public final class FloatDomain extends RangeDomain<Float, FloatDomain> {
     var number = (float) DoubleDomain.number(source, min, max);
     if (specials && source.flag(SPECIAL)) {
       return SPECIALS[(int) source.even(SPECIALS.length - 1)];
+    }
+    if (edges.length > 0 && source.flag(DoubleDomain.FINITE_EDGE)) {
+      return (float) edges[(int) source.even(edges.length - 1L)];
     }
     return number;
   }

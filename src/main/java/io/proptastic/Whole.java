@@ -38,11 +38,58 @@ final class Whole {
   /** How often the near end is drawn: as often as any choice is its largest. */
   private static final double NEAR_END = 1.0 / 16;
 
+  /**
+   * Where narrowing, overflow and doubles break, in this order: each signed width's most and least
+   * and one past each, each unsigned width's most and one past it, and 2^53 and one either side,
+   * either way (decision 149).
+   */
+  static final long[] WIDTHS = {
+    127,
+    128,
+    -128,
+    -129,
+    255,
+    256,
+    32_767,
+    32_768,
+    -32_768,
+    -32_769,
+    65_535,
+    65_536,
+    2_147_483_647L,
+    2_147_483_648L,
+    -2_147_483_648L,
+    -2_147_483_649L,
+    4_294_967_295L,
+    4_294_967_296L,
+    9_007_199_254_740_991L,
+    -9_007_199_254_740_991L,
+    9_007_199_254_740_992L,
+    -9_007_199_254_740_992L,
+    9_007_199_254_740_993L,
+    -9_007_199_254_740_993L
+  };
+
+  private static final long[] NONE = {};
+
+  /**
+   * The choices of the width edges in range that aren't its ends or left out; none unless asked.
+   */
+  private final long[] widths;
+
   Whole(long min, long max) {
-    this(min, max, new long[0]);
+    this(min, max, new long[0], false);
   }
 
-  private Whole(long min, long max, long[] skipped) {
+  /**
+   * These numbers, leaning one try in 16 to the {@link #WIDTHS} in range that aren't their ends:
+   * for a whole-number domain's own value, an int's or a long's (decision 149).
+   */
+  Whole widths() {
+    return new Whole(min, max, skipped, true);
+  }
+
+  private Whole(long min, long max, long[] skipped, boolean widths) {
     if (min > max) {
       throw new RangeDomain.Empty(min, max);
     }
@@ -65,6 +112,17 @@ final class Whole {
       inward++;
     }
     nearEnd = inward == near ? new long[0] : new long[] {nearChoice - before(nearChoice)};
+    this.widths = widths ? widthChoices() : new long[0];
+  }
+
+  /** The choices of the width edges in range, left in, and not an end. */
+  private long[] widthChoices() {
+    return java.util.Arrays.stream(WIDTHS)
+        .filter(width -> width > min && width < max)
+        .mapToObj(this::indexOf)
+        .filter(java.util.Objects::nonNull)
+        .mapToLong(Long::longValue)
+        .toArray();
   }
 
   /**
@@ -84,7 +142,8 @@ final class Whole {
     if (!choices.isEmpty() && Long.compareUnsigned(choices.size() - 1L, span) >= 0) {
       return null;
     }
-    return new Whole(min, max, choices.stream().mapToLong(Long::longValue).toArray());
+    // only a whole-number domain leaves numbers out, and it leans to the widths
+    return new Whole(min, max, choices.stream().mapToLong(Long::longValue).toArray(), true);
   }
 
   /** How a shape shows {@code numbers} left out: {@code .excluding(0, 7)}. */
@@ -112,7 +171,13 @@ final class Whole {
    * choice itself, 1000 as choice 1999 (decision 71).
    */
   long number(Source source) {
-    return at(past(source.choice(span - skipped.length, nearEnd, NEAR_END, encoding)));
+    // the near end and the widths each one try in 16; with no widths, as a choice has always leant
+    int slots = nearEnd.length + (widths.length > 0 ? 1 : 0);
+    int pick = source.lean(slots * NEAR_END, slots);
+    if (pick >= 0) {
+      source.write(pick < nearEnd.length ? nearEnd[pick] : widths[source.lean(1, widths.length)]);
+    }
+    return at(past(source.choice(span - skipped.length, NONE, 0, encoding)));
   }
 
   /**

@@ -1,46 +1,70 @@
 expected: <true> but was: <false>
 
-[1mdeliveryIsFreeForEveryBasket[0m [1;31mfailed[0m after 48 tries (seed [36m0xf[0m)
+[1mdeliveryIsFreeForEveryBasket[0m [1;31mfailed[0m after 69 tries (seed [36m0xf[0m)
   [2mshrunk counterexample:[0m
     [1mbasket = [[0m
+        [1m501,[0m
+        [1m1000,[0m
+        [1m457,[0m
+        [1m477,[0m
+        [1m182,[0m
+        [1m507,[0m
         [1m1000,[0m
         [1m1000,[0m
+        [1m613,[0m
+        [1m73,[0m
+        [1m1000,[0m
+        [1m51,[0m
+        [1m131,[0m
+        [1m64,[0m
+        [1m72,[0m
+        [1m1000,[0m
+        [1m18,[0m
+        [1m1000,[0m
+        [1m321,[0m
+        [1m1000,[0m
+        [1m855,[0m
         [1m1000,[0m
         [1m1000,[0m
-        [1m1000,[0m
-        [1m1000,[0m
-        [1m1000,[0m
-        [1m1000,[0m
-        [1m1000,[0m
-        [1m1000,[0m
-        [1m1000,[0m
-        [1m1000,[0m
-        [1m1000,[0m
-        [1m1000,[0m
-        [1m1000][0m
+        [1m838,[0m
+        [1m257,[0m
+        [1m56,[0m
+        [1m527][0m
   [2mpin it:[0m
     [36m.example([0m
         [36mList.of([0m
+            [36m501,[0m
+            [36m1000,[0m
+            [36m457,[0m
+            [36m477,[0m
+            [36m182,[0m
+            [36m507,[0m
             [36m1000,[0m
             [36m1000,[0m
+            [36m613,[0m
+            [36m73,[0m
+            [36m1000,[0m
+            [36m51,[0m
+            [36m131,[0m
+            [36m64,[0m
+            [36m72,[0m
+            [36m1000,[0m
+            [36m18,[0m
+            [36m1000,[0m
+            [36m321,[0m
+            [36m1000,[0m
+            [36m855,[0m
             [36m1000,[0m
             [36m1000,[0m
-            [36m1000,[0m
-            [36m1000,[0m
-            [36m1000,[0m
-            [36m1000,[0m
-            [36m1000,[0m
-            [36m1000,[0m
-            [36m1000,[0m
-            [36m1000,[0m
-            [36m1000,[0m
-            [36m1000,[0m
-            [36m1000))[0m
+            [36m838,[0m
+            [36m257,[0m
+            [36m56,[0m
+            [36m527))[0m
   [2mrerun:[0m
     [36mPROPTASTIC_SEED=0xf ./gradlew test --tests 'TargetTest.deliveryIsFreeForEveryBasket'[0m
 
   classify                tries
-  10,000 cents or more       15   31.3%  ██████▎
+  10,000 cents or more       27   39.1%  ███████▉
 
   sizes       p50   p90   p99
-  basket       13    32    32
+  basket       15    34    34

@@ -177,9 +177,8 @@ Expecting actual:
 to be greater than or equal to:
   2L
 
-everyItemHasAPlace failed after 2 tries (seed 0x5eed)
+everyItemHasAPlace failed after 3 tries (seed 0x5eed)
   shrunk counterexample: items = 2, perPage = 1
-          fails for any: items
                  pin it: .example(/* items */ 2, /* perPage */ 1)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PagesTest.everyItemHasAPlace'
 ```
@@ -248,9 +247,9 @@ Expecting actual:
 to be less than:
   2L
 
-theLastPageIsNeverEmpty failed after 1 try (seed 0x5eed)
+theLastPageIsNeverEmpty failed after 2 tries (seed 0x5eed)
   shrunk counterexample: items = 2, perPage = 2
-          fails for any: items, perPage
+          fails for any: perPage
                  pin it: .example(/* items */ 2, /* perPage */ 2)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PagesTest.theLastPageIsNeverEmpty'
 ```
@@ -341,15 +340,17 @@ final class Pages {
 {/* output: testfirst.roundup.PagesTest#everyItemHasAPlace */}
 ```text
 Expecting actual:
-  -2147483647L
+  -2107419246L
 to be greater than or equal to:
-  2L
+  2079502383L
 
-everyItemHasAPlace failed after 14 tries (seed 0x5eed)
-  shrunk counterexample: items = 2, perPage = 2147483647
-          fails for any: items
-                 pin it: .example(/* items */ 2, /* perPage */ 2147483647)
-                  rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PagesTest.everyItemHasAPlace'
+everyItemHasAPlace failed after 6 tries (seed 0x5eed)
+  shrunk counterexample:
+    items = 2079502383, perPage = 67981266
+  pin it:
+    .example(/* items */ 2079502383, /* perPage */ 67981266)
+  rerun:
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PagesTest.everyItemHasAPlace'
 ```
 
 </div>
@@ -366,10 +367,10 @@ page, and that's the fourth example to pin.
 </div>
 </EditionTabs>
 
-Every pinned example passes now, and a few tries in, a random one didn't. With pages as big as an `int`
-goes, `items + perPage - 1` passes the largest `int` and wraps round to a negative number. A domain
-leans toward its edges, the largest number among them
-([How values are drawn](/concepts/how-values-are-drawn/)), which is how it got there. Pin it too.
+Every pinned example passes now, and a few tries in, a random one didn't. Many items and big
+pages together pass the largest `int` in `items + perPage - 1`, which wraps round to a negative
+number. Shrunk, 2,079,502,383 items and 67,981,266 to a page add up, less one, to 2^31: one past
+the largest `int`. Make either smaller and the sum fits, so neither shrinks further. Pin it too.
 
 ## Green
 
@@ -410,7 +411,7 @@ void everyItemHasAPlace() {
       .example(/* items */ 1, /* perPage */ 1)
       .example(/* items */ 2, /* perPage */ 1)
       .example(/* items */ 1, /* perPage */ 2)
-      .example(/* items */ 2, /* perPage */ 2147483647)
+      .example(/* items */ 2079502383, /* perPage */ 67981266)
       .check(
           (items, perPage) -> {
             int pages = Pages.count(items, perPage);

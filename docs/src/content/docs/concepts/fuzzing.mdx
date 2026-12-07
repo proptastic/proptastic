@@ -431,7 +431,7 @@ From the seed `0x1`, a plain run finds the bug:
 
 A count of 0 is a byte at its smallest, which a domain draws often on purpose, so a plain run of
 random tries finds it at once: in Java, ten plain runs of 100 tries, from the same ten seeds, found
-it in all ten, each within 15 tries. No search needed.
+it in all ten, each within 24 tries. No search needed.
 
 The research agrees. Etna, which ran property-testing tools over the same set of bugs many times
 each, found that a generator written for the job, one that builds only valid inputs, solved every

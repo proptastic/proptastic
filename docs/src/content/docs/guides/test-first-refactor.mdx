@@ -97,7 +97,7 @@ Expecting actual:
 to be less than:
   0L
 
-theLastPageIsNeverEmpty failed after 13 tries (seed 0x5eed)
+theLastPageIsNeverEmpty failed after 1 try (seed 0x5eed)
   shrunk counterexample: items = 0, perPage = 2
           fails for any: perPage
                  pin it: .example(/* items */ 0, /* perPage */ 2)
@@ -113,7 +113,7 @@ theLastPageIsNeverEmpty failed after 13 tries (seed 0x5eed)
 </EditionTabs>
 
 No items, 2 to a page, now needs a page, where it needed none. None of the five pinned examples has
-no items, so they couldn't see it; the property drew a case that could, 13 tries in. With 1 to a
+no items, so they couldn't see it; the property drew a case that could, on its first try. With 1 to a
 page the refactor gets it right by accident, `-1 / 1 + 1` is `0`, and that's why the shrunk
 counterexample has 2.
 
@@ -223,7 +223,7 @@ It needs no expected values and no rule, and it catches any change at all. On th
 expected: 0
  but was: 1
 
-agreesWithTheCodeItReplaces failed after 3 tries (seed 0x5eed)
+agreesWithTheCodeItReplaces failed after 15 tries (seed 0x5eed)
   shrunk counterexample: items = 0, perPage = 2
           fails for any: perPage
                  pin it: .example(/* items */ 0, /* perPage */ 2)

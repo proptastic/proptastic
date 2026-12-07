@@ -30,8 +30,8 @@ counterexample isn't just some input the code gets wrong. It's the simplest thin
 wrong, and that's exactly what to build next.
 
 A stub that says every list needs no pages fails on 1 item, 1 to a page. A fix that rounds down
-fails on 1 item, 2 to a page. A fix that rounds up by adding first fails on pages as big as an
-`int` goes. Each failure names the next step, smallest case first, without you choosing it.
+fails on 1 item, 2 to a page. A fix that rounds up by adding first fails once items and pages
+together pass the largest `int`. Each failure names the next step, smallest case first, without you choosing it.
 
 ## Green
 

@@ -135,7 +135,13 @@ public final class DecimalDomain extends Domain<BigDecimal> {
     int kind = edge ? (int) source.even(DecimalEdges.KINDS - 1L) : 0;
     int scale = fewest + (int) source.choice(places - fewest);
     var drawn = BigDecimal.valueOf(unscaled[scale].draw(source), scale);
-    return edge ? edge(source, mark, DecimalEdges.of(kind, drawn, this)) : drawn;
+    if (!edge) {
+      return drawn;
+    }
+    int further = DecimalEdges.further(drawn, places);
+    // a tie further along picks its place, nearest first, where there's room for one
+    int place = kind == DecimalEdges.FURTHER && further > 0 ? (int) source.even(further - 1L) : 0;
+    return edge(source, mark, DecimalEdges.of(kind, drawn, place, this));
   }
 
   /** No edge, then the value's places and its unscaled value at them. */
@@ -151,7 +157,12 @@ public final class DecimalDomain extends Domain<BigDecimal> {
 
   /** Whether {@code value} is within the bounds and the places, its unscaled value in 64 bits. */
   boolean holds(BigDecimal value) {
-    if (value.scale() < 0 || value.scale() > places || value.unscaledValue().bitLength() > 63) {
+    return value.scale() >= 0 && value.scale() <= places && holdsAnyScale(value);
+  }
+
+  /** Whether {@code value} is within the bounds, its unscaled value in 64 bits, at any scale. */
+  boolean holdsAnyScale(BigDecimal value) {
+    if (value.unscaledValue().bitLength() > 63) {
       return false;
     }
     boolean above =

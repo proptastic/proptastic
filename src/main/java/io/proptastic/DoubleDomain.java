@@ -10,6 +10,13 @@ package io.proptastic;
  * and division break; {@code .finite()} or any bound leaves them out. One is drawn in place of a
  * number drawn first, so a failure that number shares shrinks to it: a special is always more
  * choices than the number beside it.
+ *
+ * <p>Any domain whose range holds one, bounded or {@code .finite()}, draws the finite edges one try
+ * in 16: the amounts of money binary can't hold, {@code 0.1}, {@code 0.2}, {@code 0.3}, {@code
+ * 1.15}, {@code 0.29} and {@code 4.35}, each either way; then the rounding ties {@code 0.5}, {@code
+ * 1.5} and {@code 2.5}, the largest double below a half, 2^53 and the double after it, {@code
+ * Double.MIN_NORMAL}, and {@code 1.0E7} and {@code 0.001}, where {@code toString} turns to
+ * scientific notation and back (decisions 145 and 157).
  */
 public final class DoubleDomain extends RangeDomain<Double, DoubleDomain> {
   /** Fractions in sixteenths: short to print, exact in binary. */
@@ -34,6 +41,43 @@ public final class DoubleDomain extends RangeDomain<Double, DoubleDomain> {
   /** How often an unbounded double is one of {@link #SPECIALS}. */
   private static final double SPECIAL = 1.0 / 16;
 
+  /**
+   * The finite edges, in this order: amounts of money binary can't hold (decision 145), then
+   * rounding ties and the values printing turns on (decision 157). Drawn by any domain whose range
+   * holds one, bounded or not.
+   */
+  static final double[] FINITE_EDGES = {
+    0.1,
+    -0.1,
+    0.2,
+    -0.2,
+    0.3,
+    -0.3,
+    1.15,
+    -1.15,
+    0.29,
+    -0.29,
+    4.35,
+    -4.35,
+    0.5,
+    -0.5,
+    1.5,
+    2.5,
+    -2.5,
+    0.49999999999999994,
+    0x1p53,
+    0x1p53 + 2,
+    Double.MIN_NORMAL,
+    1.0E7,
+    0.001
+  };
+
+  /** How often a domain with a finite edge in range draws one. */
+  static final double FINITE_EDGE = 1.0 / 16;
+
+  /** The finite edges in range, in order. */
+  private final double[] edges;
+
   private final double min;
   private final double max;
 
@@ -57,6 +101,12 @@ public final class DoubleDomain extends RangeDomain<Double, DoubleDomain> {
     this.min = min;
     this.max = max;
     this.specials = specials;
+    this.edges = within(FINITE_EDGES, min, max);
+  }
+
+  /** {@code edges} in {@code [min, max]}, in order. */
+  static double[] within(double[] edges, double min, double max) {
+    return java.util.Arrays.stream(edges).filter(edge -> edge >= min && edge <= max).toArray();
   }
 
   /** Finite numbers only: no {@code NaN} and no infinities. A bounded range is always finite. */
@@ -96,6 +146,10 @@ public final class DoubleDomain extends RangeDomain<Double, DoubleDomain> {
     // prefers fewer, and lowering the flag leaves that number.
     if (specials && source.flag(SPECIAL)) {
       return SPECIALS[(int) source.even(SPECIALS.length - 1)];
+    }
+    // after the specials' flag, so a special's choices are as they were
+    if (edges.length > 0 && source.flag(FINITE_EDGE)) {
+      return edges[(int) source.even(edges.length - 1L)];
     }
     return number;
   }

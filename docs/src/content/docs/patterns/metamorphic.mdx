@@ -80,26 +80,25 @@ void aHeavierParcelNeverCostsLess() {
 ```text
 the heavier parcel costs 650 ==> expected: <true> but was: <false>
 
-aHeavierParcelNeverCostsLess failed after 51 tries (seed 0x562255fd672f7917)
+aHeavierParcelNeverCostsLess failed after 31 tries (seed 0x562255fd672f7917)
   shrunk counterexample:
-    weightInGrams = 1001, extraGrams = 4000
+    weightInGrams = 2103, extraGrams = 2898
   pin it:
-    .example(/* weightInGrams */ 1001, /* extraGrams */ 4000)
+    .example(/* weightInGrams */ 2103, /* extraGrams */ 2898)
   rerun:
     PROPTASTIC_SEED=0x562255fd672f7917 ./gradlew test --tests 'MetamorphicTest.aHeavierParcelNeverCostsLess'
 ```
 
-proptastic shrank the parcel to the lightest that costs 900, 1,001 grams, and the extra weight to
-the least that tips it past 5 kg, 4,000 grams.
+proptastic shrank the two weights until together they come to 5,001 grams, just past 5 kg: make
+either smaller and the heavier parcel is back under 5 kg, where it costs 900.
 
 </div>
 <div slot="rust">
 
 <RustOutput name="patterns/metamorphic" />
 
-The Rust edition stops at 1,438 and 3,563 grams, which also weigh 5,001 together. Its shrinker
-lowers each draw while the property still fails, and it doesn't yet move weight from one draw to
-the other, as Java's does to reach 1,001 and 4,000. The bug it shows is the same.
+The Rust edition stops at 1,438 and 3,563 grams, which also weigh 5,001 together. The bug it shows
+is the same.
 
 </div>
 </EditionTabs>

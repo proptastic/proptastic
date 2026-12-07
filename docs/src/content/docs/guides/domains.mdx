@@ -333,7 +333,7 @@ void aRoundLotIsAWholeNumberOfHundreds() {
 ```text
 aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
   filter:
-    filters rejected 1,628 of the 1,728 values they drew in the first 100 tries, over 3 in 4
+    filters rejected 1,846 of the 1,946 values they drew in the first 100 tries, over 3 in 4
   rerun:
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'HealthTest.aRoundLotIsAWholeNumberOfHundreds'
   ! build values that meet the filter, in place of discarding the rest
@@ -611,11 +611,11 @@ It fails:
 
 {/* output: domains.DomainsTest#aTradesValueIsItsQuantityTimesItsPrice */}
 ```text
-expected: <2147485880> but was: <-2147481416>
+expected: <2147484396> but was: <-2147482900>
 
-aTradesValueIsItsQuantityTimesItsPrice failed after 28 tries (seed 0xb6fa8422087bd6db)
-  shrunk counterexample: trade = new Trade("AAPL", Side.BUY, 6520, 329369)  // Trade(symbol, side, quantity, priceInCents)
-                 pin it: .example(new Trade("AAPL", Side.BUY, 6520, 329369))
+aTradesValueIsItsQuantityTimesItsPrice failed after 1 try (seed 0xb6fa8422087bd6db)
+  shrunk counterexample: trade = new Trade("AAPL", Side.BUY, 2441, 879756)  // Trade(symbol, side, quantity, priceInCents)
+                 pin it: .example(new Trade("AAPL", Side.BUY, 2441, 879756))
                   rerun: PROPTASTIC_SEED=0xb6fa8422087bd6db ./gradlew test --tests 'DomainsTest.aTradesValueIsItsQuantityTimesItsPrice'
 ```
 

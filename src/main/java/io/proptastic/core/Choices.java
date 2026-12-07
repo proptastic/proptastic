@@ -170,7 +170,7 @@ public abstract class Choices {
    * a replay or a byte buffer reads it as {@link #choice(long)} would, and shrinking lowers it.
    */
   public final long choice(long max, long[] likely, double p) {
-    return record(leaning(max, likely, p), max);
+    return record(writing() ? written() : leaning(max, likely, p), max);
   }
 
   /**
@@ -222,11 +222,20 @@ public abstract class Choices {
     boolean onMax = true;
     for (int at = 0; at < maxLimbs.length; at++) {
       long bound = onMax ? maxLimbs[at] : -1L;
-      long limb = record(limbs == null ? raw(bound, Double.NaN) : limbs[at], bound);
+      long limb =
+          record(writing() ? written() : limbs == null ? raw(bound, Double.NaN) : limbs[at], bound);
       onMax &= limb == maxLimbs[at];
       index = index.shiftLeft(64).or(new BigInteger(Long.toUnsignedString(limb)));
     }
     return index;
+  }
+
+  /**
+   * At random, makes the next {@link #wide} draw under {@code max} {@code index}, written as its
+   * 64-bit choices, as {@link #write} writes any.
+   */
+  public final void writeWide(BigInteger index, BigInteger max) {
+    write(limbs(index, count(max)));
   }
 
   /** The index a random source draws for {@link #wide}; none for a replay or bytes. */
