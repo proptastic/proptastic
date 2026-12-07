@@ -39,6 +39,7 @@ class SizesTest {
     System.clearProperty(Settings.DIR);
     System.clearProperty(Settings.CORPUS);
     System.clearProperty(Statistics.SETTING);
+    System.clearProperty(Events.SETTING);
   }
 
   @Test
@@ -88,6 +89,8 @@ class SizesTest {
 
   @Test
   void aFailureWithAClassifyTableHasTheSizesUnderIt() throws Exception {
+    // a gate can switch events off around the run; this test reads one
+    System.setProperty(Events.SETTING, "true");
     var failed =
         assertThrows(
             PropertyFailure.class,

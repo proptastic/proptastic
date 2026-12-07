@@ -196,6 +196,7 @@ export default defineConfig({
                 'guides/build-plugins',
                 'guides/keeping-an-example',
                 'guides/searching-longer',
+                'guides/faster-runs',
                 'guides/corpus',
               ],
             },

@@ -24,11 +24,14 @@ many you make.
 reader with a bug only one shape of input reaches. It runs the same property at random and guided,
 ten times each from ten seeds, then looks at what a guided search keeps, how it changes what it
 keeps, what it claims when it's done, and when it's the wrong tool. Every number below is from those
-searches: the reader, its properties and the searches that measure them are in proptastic's
+searches. For Java, the reader, its properties and the searches that measure them are in proptastic's
 [`agent/src/test/java/codec`](https://github.com/proptastic/proptastic/tree/main/agent/src/test/java/codec)
 and [`fuzzing`](https://github.com/proptastic/proptastic/tree/main/agent/src/test/java/fuzzing),
-and the docs build runs them again on every change and fails if a number here moves. A search from
-the same seed does the same thing every time, on every machine, so they don't.
+and the docs build runs them again on every change and fails if a number here moves. For Rust,
+they're in proptastic-rs's
+[`crates/proptastic-cli/tests/searches.rs`](https://github.com/proptastic/proptastic-rs/blob/main/crates/proptastic-cli/tests/searches.rs),
+which fails if they move. A search from the same seed does the same thing every time, on every
+machine, so they don't.
 
 ## The reader
 
@@ -105,22 +108,25 @@ Run at random, ten times, from the seeds `0x1` to `0xa`, a million tries each:
 
 <FuzzSearches view="climb" />
 
+Every random search found an input starting `CA` within the first 1,276 tries, and one starting
+`CA FE` by try 373,385. Each guided search found the bug, between try 579 and try 9,456.
+
 </div>
 <div slot="rust">
 
 <FuzzSearches view="climb" edition="rust" />
 
-In Rust, from the same seeds, every random search found an input starting `CA` within 1,516
+Every random search found an input starting `CA` within the first 1,516
 tries, and nine of the ten found one starting `CA FE`, the last at try 569,453. None got further
-in a million tries. Each guided search found the bug, between try 1,750 and try 12,836.
+in a million tries. Each guided search found the bug, between try 1,455 and try 7,827.
 
 </div>
 </EditionTabs>
 
 The grey lines are the random searches. Each line steps up when a try first gets one byte further
-into the header. Every one of them found an input starting `CA` within the first 1,276 tries, and
-one starting `CA FE` by try 373,385. None found `CA FE BA` in a million tries, and so none found the
-bug: ten million random tries, and the property passed every one.
+into the header. Each soon found an input starting `CA`, and most one starting `CA FE`.
+None found `CA FE BA` in a million tries, and so none found the bug: ten million random tries,
+and the property passed every one.
 
 That's what random tries should do. Each byte is one of 256, so an input that starts with four
 given bytes comes up about once in 4 billion tries, and it must have a count of 0 after them too.
@@ -131,7 +137,8 @@ out, and like any bound it's silent on code the tries never reached.
 ## A search that keeps what gets further
 
 The accent lines are guided searches of the same property, from the same ten seeds. Each found the
-bug, between try 579 and try 9,456, and the shrunk counterexample is the same every time:
+bug, in thousands of tries rather than millions, and the shrunk counterexample is the same every
+time:
 
 <EditionTabs>
 <div slot="java">
@@ -139,6 +146,8 @@ bug, between try 579 and try 9,456, and the shrunk counterexample is the same ev
 ```text
 shrunk counterexample: bytes = HexFormat.of().parseHex("cafebabe0000")
 ```
+
+On a laptop each search took under half a second.
 
 </div>
 <div slot="rust">
@@ -150,8 +159,7 @@ shrunk counterexample: b"\xca\xfe\xba\xbe\x00\x00".to_vec()
 </div>
 </EditionTabs>
 
-On a laptop each search took under half a second. The tries are what the build checks, as they're
-the same on every machine.
+The tries are what's held to, not the time, as they're the same on every machine.
 
 Each guided line climbs the header a step at a time. A guided search watches which parts of the
 reader each input runs, and keeps an input that runs something no input before it did. It makes
@@ -167,6 +175,8 @@ what it found:
 
 <CliOutput name="fuzz/found" />
 
+That search took 3,112 tries, from a seed none of the ten above had.
+
 </div>
 <div slot="rust">
 
@@ -177,13 +187,12 @@ That search took 3,334 tries, from a seed of its own.
 </div>
 </EditionTabs>
 
-That search took 3,112 tries, from a seed none of the ten above had.
-
 ## What it keeps
 
-To see which parts of the code an input runs, proptastic's [agent](/reference/agent/#coverage)
-adds a probe at every branch of the code under test as it loads: at each side of each `if`, each
-`case` of a switch, each exception handler. The search counts which branches each input passes,
+To see which parts of the code an input runs, proptastic adds a probe at every branch of the code
+under test: in Java its [agent](/reference/agent/#coverage) does, as each class loads, and in Rust
+the build `proptastic fuzz` makes of your crate. A probe goes at each side of each `if`, and each
+case of a `switch` or arm of a `match`. The search counts which branches each input passes,
 and how often.
 
 Here are the inputs the first search, from seed `0x1`, kept, in the order it kept them:
@@ -193,30 +202,35 @@ Here are the inputs the first search, from seed `0x1`, kept, in the order it kep
 
 <FuzzSearches view="kept" />
 
+The first input was kept because anything is new to a search that has seen nothing. The second
+starts `CA`, so it takes the other side of the `if` for the first time, and goes round the loop
+again. The third, `CA FE`, reaches no branch the second didn't: the same loop, the same `if`, only
+one more time round. The fifth reaches the division.
+
 </div>
 <div slot="rust">
 
 <FuzzSearches view="kept" edition="rust" />
 
-Rust's search kept a second input that doesn't start `CA` before it kept one that does, so here
-the inputs that climb the header are the third to the sixth. The text below follows Java's.
+The first input was kept because anything is new to a search that has seen nothing. The second
+doesn't start `CA` either: it ran something the first hadn't, or ran it more times. The
+third starts `CA`, so it takes the other side of the `if` for the first time, and goes round the
+loop again. The fourth, `CA FE`, reaches no branch the third didn't: the same loop, the same `if`,
+only one more time round. The sixth reaches the division.
 
 </div>
 </EditionTabs>
 
-The first input was kept because anything is new to a search that has seen nothing. The second
-starts `CA`, so it takes the other side of the `if` for the first time, and goes round the loop
-again. The third, `CA FE`, reaches no branch the second didn't: the same loop, the same `if`, only
-one more time round. That's why a search counts how often, not only whether.
-It keeps an input that passes a branch more times than any before it, counted in steps: 1, 2, 3, 4
-to 7, 8 to 15, 16 to 31, 32 to 127, and 128 or more. Each byte of the magic that matches is one
-more time round the loop, a new count, so each is kept. The fifth input reaches the division, a
-branch no input before it had, and the search went on changing what it had kept until one had a
-count of 0.
+That's why a search counts how often, not only whether. It keeps an input that passes a branch
+more times than any before it, counted in steps: 1, 2, 3, 4 to 7, 8 to 15, 16 to 31, 32 to 127,
+and 128 or more. Each byte of the magic that matches is one more time round the loop, a new count,
+so each is kept. The input that reaches the division passes a branch no input before it had, and
+the search went on changing what it had kept until one had a count of 0.
 
-Count branches alone and random tries look as good. Every random search above reached 7 of the
-reader's branches, as many as some of the guided searches that found the bug: a loop's branches are
-the same whichever byte it stops at. What random tries never did was go round it a third time.
+Count branches alone and random tries look as good: a random input soon starts `CA`, and then it
+has run both sides of the loop's `if`. A loop's branches are the same whichever byte it stops at:
+in Java, every random search above reached 7 of the reader's branches, as many as some of the
+guided searches that found the bug. What random tries never did was match a third byte of it.
 
 ## How a kept input is changed
 
@@ -242,20 +256,35 @@ generator makes, rather than the bytes of its output, is from
 
 ## Values the code compares with
 
-Moving a byte one or 16 at a time, or doubling it, would take a long walk to land on `CA`. Yet the
-first search had an input starting `CA` by its 27th try.
+Moving a byte one or 16 at a time, or doubling it, would take a long walk to land on `CA`, and
+then on `FE`, `BA` and `BE`.
 
-The agent rewrites each comparison of two `int`s or two `long`s, and each `String.equals`, so that
-while a search runs it notes what the code compared with, in an input's first 64 comparisons. A
-comparison with a constant, as `bytes[0] != (byte) 0xCA` is, notes the constant alone; one of two
-values the code worked out notes both: `Byte.toUnsignedInt(bytes[0]) != MAGIC[0]` compares the
-input's first byte with 202, which is `CA`. Two equal sides wait for nothing, and aren't noted.
-The search counts the values the code compares with,
-and in one change in three puts one of the 16 most compared into a choice that can hold it, or a
-compared string where a string's characters start. A constant comes up input after input, as the
-same check runs again and again, while the input's own side keeps changing, so the constants rise
-to the top. That's how the search guesses `CA`, then `FE`, `BA` and `BE`: it reads them off the
-comparisons that stopped it.
+<EditionTabs>
+<div slot="java">
+
+Yet the first search had an input starting `CA` by its 27th try.
+
+</div>
+<div slot="rust">
+
+The first search had an input starting `CA` by try 1,291, no sooner than random tries do, but each
+byte after it in a few thousand more at most, where random tries mostly took tens of thousands
+more for `FE`, and never found `BA`.
+
+</div>
+</EditionTabs>
+
+While a search runs, proptastic notes what each comparison the code makes compared with. In Java the
+agent rewrites each comparison of two `int`s or two `long`s, and each `String.equals`, to do it, in
+an input's first 64 comparisons: a comparison with a constant, as `bytes[0] != (byte) 0xCA` is,
+notes the constant alone, one of two values the code worked out notes both, and two equal sides wait
+for nothing and aren't noted. In Rust the build `proptastic fuzz` makes traces each comparison of
+two integers. The reader's check of the first byte compares it with 202, which is `CA`. The search
+counts the values the code compares with, and in one change in three puts one of the 16 most
+compared into a choice that can hold it, or a compared string where a string's characters start. A
+constant comes up input after input, as the same check runs again and again, while the input's own
+side keeps changing, so the constants rise to the top. That's how the search guesses `CA`, then
+`FE`, `BA` and `BE`: it reads them off the comparisons that stopped it.
 
 It puts a compared value into one choice: as the number it is, or a negative one as the bits it has
 in a `byte`, `short`, `int` or `long`, where a choice is that wide. A choice of `integers()` or
@@ -294,11 +323,11 @@ Rust's `u8` is unsigned, so this one reads each byte as an `i8`, where `0xCA` is
 </div>
 </EditionTabs>
 
-A byte's choice runs from 0 to 255, so -54 goes in as `CA`, the byte Java reads as -54. Five guided
-searches of 50,000 tries each, from the seeds `0x1` to `0x5`, found the bug in every one, in 518
-to 1,709 tries.
+A byte's choice runs from 0 to 255, so -54 goes in as `CA`, the byte read as -54. Five guided
+searches of 50,000 tries each, from the seeds `0x1` to `0x5`, found the bug in every one, in 518 to 1,709 tries
+in Java, and in 3,190 to 4,535 in Rust.
 
-Read as one `int`, the magic is a single comparison with `0xCAFEBABE`:
+Read as one `int`, or a `u32` in Rust, the magic is a single comparison with `0xCAFEBABE`:
 
 <EditionTabs>
 <div slot="java">
@@ -347,17 +376,18 @@ it searched, and never that the property passed:
 </div>
 </EditionTabs>
 
-A pass is what a run of random tries claims, with [how sure](/concepts/how-sure-is-a-pass/) it is,
-a bound on how rare a failure could be among inputs drawn the same way. A guided search draws no
-two inputs the same way: each is a change of what it kept, so no such bound follows from it. What
-it can say is what it did: how many tries, and how many branches it reached of those loaded. Loaded
-means the classes the search's inputs made the JVM load in the packages it counts, not every class
-in them, so the share isn't coverage of your code, and nothing a search keeps is called coverage.
+A pass is what a run of random tries claims, with [how sure](/concepts/how-sure-is-a-pass/) it is, a
+bound on how rare a failure could be among inputs drawn the same way. A guided search draws no two
+inputs the same way: each is a change of what it kept, so no such bound follows from it. What it can
+say is what it did: how many tries, and how many branches it reached of those loaded. In Java,
+loaded means the classes the search's inputs made the JVM load in the packages it counts, not every
+class in them, so the share isn't coverage of your code, and nothing a search keeps is called
+coverage.
 
 Nor does finding nothing say much about the next search. The ten guided searches above needed
-anywhere from 579 to 9,456 tries for the same bug, from the same code, by the same rules: one
-search took sixteen times what another did. Give a search a different seed, or a little less time,
-and a bug one finds the next may miss.
+anywhere from 579 to 9,456 tries for the same bug in Java, and 1,455 to 7,827 in Rust, from the
+same code, by the same rules: in Java one search took sixteen times what another did, and in Rust
+five times. Give a search a different seed, or a little less time, and a bug one finds the next may miss.
 
 ## When to reach for it
 
@@ -399,16 +429,17 @@ From the seed `0x1`, a plain run finds the bug:
 </div>
 </EditionTabs>
 
-Ten plain runs of it, 100 random tries each, from the same ten seeds, found the bug in all ten,
-each within 15 tries: a count of 0 is a byte at its smallest, which a domain draws often on
-purpose. No agent, no JDK 24, no search.
+A count of 0 is a byte at its smallest, which a domain draws often on purpose, so a plain run of
+random tries finds it at once: in Java, ten plain runs of 100 tries, from the same ten seeds, found
+it in all ten, each within 15 tries. No search needed.
 
 The research agrees. Etna, which ran property-testing tools over the same set of bugs many times
 each, found that a generator written for the job, one that builds only valid inputs, solved every
 task, while coverage-guided fuzzers "exhibit more variance" from run to run: on one set of tasks,
 about 30 were solved at least once in ten runs, but fewer than 10 every time
 ([Keles et al., 2026](/further-reading/#keles-et-al-2026)). The ten guided searches above vary the
-same way: each found the bug, but one took sixteen times as long as another.
+same way: each found the bug, but one took sixteen times as long as another in Java, and five times
+in Rust.
 
 So reach for `proptastic fuzz` when valid inputs are hard to build: when what reaches the code is
 bytes or text from outside, a file, a message, a request, and the checks that guard it are what
@@ -418,9 +449,9 @@ It's the tool for after the domain is as good as you can make it, not before.
 
 ## Where it can't
 
-A guided search needs proptastic's agent to count branches, and the agent rewrites classes with
-the JDK's own class-file API, final in JDK 24. So it needs a test JVM of 24 or later, whatever the
-code is compiled for, and `proptastic-fuzz` and `proptastic-agent` at the project's proptastic
+In Java, a guided search needs proptastic's agent to count branches, and the agent rewrites classes
+with the JDK's own class-file API, final in JDK 24. So it needs a test JVM of 24 or later, whatever
+the code is compiled for, and `proptastic-fuzz` and `proptastic-agent` at the project's proptastic
 version. Where it can't start them, `fuzz` runs the build in rounds, each a run of random tries from
 a fresh seed, for as long as it's given, and its first line says it isn't coverage-guided, and why:
 

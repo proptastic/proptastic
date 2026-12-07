@@ -1,0 +1,124 @@
+---
+title: Faster runs
+description: Which build and test settings make proptastic's runs faster in Rust, measured on its own docs examples, and which ones don't pay.
+---
+
+import EditionOnly from '../../../components/EditionOnly.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+
+Properties run many tries, so a slow build or a slow test runner shows up on every run. Most of
+that time is the build and the runner, not proptastic. This page says which settings saved time,
+which didn't, and which tools to leave out.
+
+<EditionTabs>
+<div slot="java">
+
+A Java run's time goes to Gradle or Maven and the JVM, which proptastic leaves as they are:
+whatever speeds up your other tests speeds up properties too. This page's measurements are the
+Rust edition's. Choose Rust here to read them.
+
+</div>
+<div slot="rust">
+
+In short:
+
+- Run the tests with cargo-nextest.
+- Build dev and test with `debug = "line-tables-only"`.
+- Keep incremental builds on while you edit.
+- Use sccache only in CI, with incremental builds off.
+- Keep rustc's own linker.
+- Under miri, turn isolation off.
+- Build with LLVM, not Cranelift.
+
+The sections below give the figures.
+
+</div>
+</EditionTabs>
+
+<EditionOnly edition="rust" why="the figures are for cargo, rustc and Rust's own tools">
+
+The figures come from building and running proptastic's docs examples, `cargo test -p docs`, on
+6 and 7 December 2026. The machine was an AMD Ryzen 9 9950X3D on Linux 6.18 under WSL2, with
+16 of its 32 threads given to the build. The tools were Rust 1.100.0 (nightly 1.102.0 for miri
+and Cranelift), cargo-nextest 0.9.152, sccache 0.19.0, mold 3.0.0 and GNU ld 2.46, with rustc's
+own rust-lld (LLD 23.1.5). Each is the median of three runs. A cold build starts from an empty
+`target`. A warm one follows an edit to the library, so every test binary relinks. Your own
+figures will differ.
+
+## Run the tests with nextest
+
+`cargo test` runs the test binaries one after another, so one slow binary holds up the rest.
+cargo-nextest runs the tests side by side. The docs examples ran in 7.96 s under
+`cargo nextest run`, against 19.8 s under `cargo test`, 60% faster.
+
+`proptastic run` already runs your tests with nextest where it's installed.
+[With your test framework](/guides/test-frameworks/) shows what a failure looks like there.
+
+## Less debug info
+
+A property's report doesn't need debug info: `failed at:` comes from the panic's location, and
+pins and replays worked with none. Less of it makes builds faster:
+
+```toml title="Cargo.toml"
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.test]
+debug = "line-tables-only"
+```
+
+That made a cold build 17% faster (12.73 s to 10.53 s), and a warm one 22% faster (2.61 s to
+2.03 s). It keeps backtraces readable, so it's the one to choose. `debug = 0` saves a little more,
+25% on both (9.49 s and 1.97 s), and the largest rustc's memory went from 553 MB to 484 MB, but
+backtraces lose their lines.
+
+## Keep incremental builds on
+
+Incremental builds are cargo's default in dev and test, and they're what makes edit-and-rerun
+quick. With `CARGO_INCREMENTAL=0`, a warm build took 8.02 s, against 2.61 s with it on, three
+times slower.
+
+## sccache in CI, with incremental off
+
+sccache can't cache a crate built incrementally, and your own crates are, so with incremental on
+it saved nothing. With `CARGO_INCREMENTAL=0` and a warm cache, a cold build took 6.63 s, 48%
+faster than the default's 12.73 s. But an edit then rebuilt in 6.11 s, not 2.61 s.
+
+So use it where every build starts fresh and the cache is shared: CI. On your own machine, keep
+incremental on and leave sccache out.
+
+## Keep rustc's linker
+
+On x86_64 Linux, rustc already links with its own rust-lld. Other linkers were slower: mold took
+14.32 s cold and 3.46 s warm, and GNU ld 15.18 s and 4.47 s.
+
+## Under miri, turn isolation off
+
+proptastic reads the test binary's path and the clock, and writes the failures it saves, so miri's
+isolation stops it. Turn isolation off:
+
+```sh
+MIRIFLAGS=-Zmiri-disable-isolation cargo +nightly miri test
+```
+
+Then the quickstart's property found and shrank its counterexample, in 11.6 s. miri runs code far
+more slowly than a normal build, so keep `PROPTASTIC_TRIES` low there.
+
+## Build with LLVM, not Cranelift
+
+proptastic doesn't support the Cranelift backend. With Cranelift, a failing property prints
+nothing: a panic after one that the run caught loses its message, and every failing property
+catches its tries' panics. A dependency's SIMD code can stop the tests outright too: `serde_json`'s
+float formatting aborts under it. And the guided search needs LLVM for its coverage counters, so
+under Cranelift it falls back to random rounds.
+
+## What didn't pay
+
+These made no difference, or made builds slower:
+
+- `codegen-units = 16`: within the noise.
+- Dependencies built at `opt-level` 1 or 3: cold builds took about 16 s, and the tests ran no
+  faster.
+- A shared `CARGO_TARGET_DIR`: no faster, though it saves disk when projects share dependencies.
+
+</EditionOnly>
