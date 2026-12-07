@@ -1,6 +1,7 @@
 package io.proptastic;
 
 import static io.proptastic.Proptastic.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -228,6 +229,19 @@ class SpecTracesTest {
                     .follows(spec));
     assertTrue(said.contains("(TLC traces: "), said);
     assertTrue(!said.contains("left the model 0%"), said);
+    // each run's own steps only: none run again for nondeterministic is counted
+    var alone =
+        printed(
+            () ->
+                forAll(
+                        steps(Counter::new)
+                            .step("inc", counter -> counter.value++)
+                            .step("reset", counter -> counter.value = 0)
+                            .step("jump", counter -> counter.value = 1L << 31))
+                    .seed(1)
+                    .allow(Determinism.CHECK, "runs nothing again")
+                    .follows(spec));
+    assertEquals(alone.lines().findFirst(), said.lines().findFirst());
   }
 
   @Test

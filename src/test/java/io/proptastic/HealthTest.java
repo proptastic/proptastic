@@ -75,6 +75,6 @@ class HealthTest {
   void onlyTheChecksCanBeTolerated() {
     assertThatThrownBy(() -> forAll(integers()).allow("fast", "why"))
         .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining("[filter, large, slow]");
+        .hasMessageContaining("[filter, large, slow, nondeterministic]");
   }
 }

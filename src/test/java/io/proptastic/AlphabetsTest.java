@@ -35,7 +35,11 @@ class AlphabetsTest {
 
   private static List<String> drawn(Domain<String> domain, long seed) {
     var drawn = new ArrayList<String>();
-    forAll(domain).tries(3_000).seed(seed).check(drawn::add);
+    forAll(domain)
+        .tries(3_000)
+        .seed(seed)
+        .allow("nondeterministic", "counts its checks")
+        .check(drawn::add);
     return drawn;
   }
 

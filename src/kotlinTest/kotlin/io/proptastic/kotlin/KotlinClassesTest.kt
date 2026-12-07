@@ -46,7 +46,10 @@ data class Limit(
 class KotlinClassesTest {
     private fun <T : Any> drawn(type: Class<T>): List<T> {
         val drawn = mutableListOf<T>()
-        forAll(any(type)).tries(500).check { drawn.add(it) }
+        forAll(any(type))
+            .tries(500)
+            .allow("nondeterministic", "counts its checks")
+            .check { drawn.add(it) }
         return drawn
     }
 

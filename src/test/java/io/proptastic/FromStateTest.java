@@ -127,7 +127,7 @@ class FromStateTest {
                 fromState(account -> longs().atLeast(1).atMost(account.balance)),
                 Account::withdraw)
             .when(account -> account.balance > 0);
-    forAll(steps).tries(50).check();
+    forAll(steps).tries(50).allow("nondeterministic", "counts its checks").check();
     assertEquals(50, starts.get());
   }
 }

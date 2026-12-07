@@ -145,6 +145,7 @@ class DatesTest {
     var seen = new ArrayList<LocalDate>();
     forAll(dates().atLeast(JAN_1).atMost(DEC_31).excluding(SATURDAY, SUNDAY))
         .exhaustively()
+        .allow("nondeterministic", "counts its checks")
         .check(seen::add);
     assertThat(seen).hasSize(261).doesNotHaveDuplicates();
     var every = Exhaustive.every(choices -> dates().drawFrom(new Source(choices)), Exhaustive.MOST);

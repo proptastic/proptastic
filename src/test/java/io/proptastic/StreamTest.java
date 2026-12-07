@@ -52,7 +52,11 @@ class StreamTest {
 
   private static List<Long> drawn(long seed) {
     var drawn = new ArrayList<Long>();
-    forAll(BITS).seed(seed).tries(TRIES).check(drawn::add);
+    forAll(BITS)
+        .seed(seed)
+        .tries(TRIES)
+        .allow("nondeterministic", "counts its checks")
+        .check(drawn::add);
     return drawn;
   }
 }

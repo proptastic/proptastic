@@ -273,7 +273,11 @@ class CorpusTest {
     var seen = new ArrayList<List<Integer>>();
     // what the first three random tries draw, with no corpus
     System.setProperty(Settings.CORPUS, "off");
-    forAll(lists(integers())).seed(3).tries(3).check(seen::add);
+    forAll(lists(integers()))
+        .seed(3)
+        .tries(3)
+        .allow("nondeterministic", "counts its checks")
+        .check(seen::add);
     var random = List.copyOf(seen);
     // the second of them, recorded as a failure
     System.setProperty(Settings.CORPUS, corpus.toString());
@@ -287,7 +291,11 @@ class CorpusTest {
                 .check(xs -> assertTrue(!xs.equals(random.get(1)))));
     System.clearProperty(Settings.RECORD);
     seen.clear();
-    forAll(lists(integers())).seed(3).tries(3).check(seen::add);
+    forAll(lists(integers()))
+        .seed(3)
+        .tries(3)
+        .allow("nondeterministic", "counts its checks")
+        .check(seen::add);
     // the entry first, then the random tries without the one it ran: the same three inputs
     assertEquals(List.of(random.get(1), random.get(0), random.get(2)), seen);
   }
@@ -302,11 +310,17 @@ class CorpusTest {
     }
     System.setProperty(Settings.PROFILE, "pr");
     var count = new int[1];
-    forAll(lists(integers())).tries(500).check(xs -> count[0]++);
+    forAll(lists(integers()))
+        .tries(500)
+        .allow("nondeterministic", "counts its checks")
+        .check(xs -> count[0]++);
     assertEquals(4 + Settings.PR_TRIES, count[0]);
     System.setProperty(Settings.TRIES, "2");
     count[0] = 0;
-    forAll(lists(integers())).tries(500).check(xs -> count[0]++);
+    forAll(lists(integers()))
+        .tries(500)
+        .allow("nondeterministic", "counts its checks")
+        .check(xs -> count[0]++);
     assertEquals(4 + 2, count[0]);
   }
 
@@ -315,7 +329,10 @@ class CorpusTest {
   void theNightlyProfileTriesLongerAndRecords() {
     System.setProperty(Settings.PROFILE, "nightly");
     var count = new int[1];
-    forAll(integers()).tries(7).check(number -> count[0]++);
+    forAll(integers())
+        .tries(7)
+        .allow("nondeterministic", "counts its checks")
+        .check(number -> count[0]++);
     assertEquals(70, count[0]);
     assertThrows(PropertyFailure.class, this::nightlyFind);
     assertEquals(

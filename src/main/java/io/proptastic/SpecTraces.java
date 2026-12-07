@@ -67,7 +67,7 @@ final class SpecTraces<S> implements Spec.Route<S>, Runner.Later {
 
   @Override
   public void start(S state) {
-    runs++;
+    runs += Determinism.one();
     pending.clear();
     var projected = given(state);
     out = !spec.within(state) || beyond(projected);
@@ -87,14 +87,14 @@ final class SpecTraces<S> implements Spec.Route<S>, Runner.Later {
     var step = taken.get(taken.size() - 1);
     if (out || !spec.within(state)) {
       out = true;
-      left++;
+      left += Determinism.one();
       return;
     }
     var projected = given(state);
     var last = Spec.lastOf(step);
     if (beyond(projected) || beyond(last)) {
       out = true;
-      left++;
+      left += Determinism.one();
       return;
     }
     var edge = new TracedSteps.Step(at, steps.last(last), steps.state(projected));

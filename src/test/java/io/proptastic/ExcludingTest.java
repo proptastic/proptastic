@@ -73,7 +73,10 @@ class ExcludingTest {
   @Test
   void exhaustivelyRunsEachValueLeftOnce() {
     var seen = new ArrayList<Integer>();
-    forAll(integers().atLeast(-3).atMost(3).excluding(0, 2, 99)).exhaustively().check(seen::add);
+    forAll(integers().atLeast(-3).atMost(3).excluding(0, 2, 99))
+        .exhaustively()
+        .allow("nondeterministic", "counts its checks")
+        .check(seen::add);
     assertThat(seen).containsExactlyInAnyOrder(-3, -2, -1, 1, 3).startsWith(1);
   }
 
