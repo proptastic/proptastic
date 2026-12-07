@@ -77,14 +77,16 @@ jobs:
       # fetch (Mutastic board, 4 Dec).
       - run: ./gradlew fetchTlaTools
       # ":" is the root project, the library.
-      - run: mutastic run . ":" --since="$BASE" --fail-on-new
+      - run: mutastic run . ":" --since="$BASE" --fail-on-new --force-coverage
         env:
           BASE: ${{ github.event.merge_group.base_sha || format('origin/{0}', github.base_ref) }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: success() || failure()
         with:
           name: mutation-report-${{ github.run_attempt }}
-          path: build/mutastic/mutation.*
+          path: |
+            build/mutastic/mutation.*
+            build/mutastic/worker.log
           if-no-files-found: ignore
 
   # Two shares of 32, each night: the night's, so 16 nights run them all.
