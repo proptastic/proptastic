@@ -20,6 +20,9 @@ final class Fuzz {
 
   private static final long SECOND = 1_000_000_000L;
 
+  /** A search's time when only its count ends it: about 73 years, past any search's reach. */
+  private static final long UNTIMED = Long.MAX_VALUE / 4;
+
   /** How a search ended: the input that failed, if one did, and its last progress. */
   record Outcome(Runner.@Nullable Attempt failed, Fuzzing.Progress progress) {}
 
@@ -47,18 +50,16 @@ final class Fuzz {
    * tries is reached, it's stopped, or an input fails. The seeds count as tries.
    */
   Outcome search(List<TypedChoices> seeds) {
-    long deadline = System.nanoTime() + plan.budget().toNanos();
+    long deadline = System.nanoTime() + (plan.timed() ? plan.budget().toNanos() : UNTIMED);
     long report = System.nanoTime() + SECOND;
-    for (var seed : seeds) {
+    var first = replayed(seeds);
+    if (first != null) {
+      return new Outcome(first, progress());
+    }
+    while (!Fuzzing.stopping() && System.nanoTime() - deadline < 0) {
       if (plan.counted(tries)) {
         break;
       }
-      var failed = run(Choices.replay(seed));
-      if (failed != null) {
-        return new Outcome(failed, progress());
-      }
-    }
-    while (!Fuzzing.stopping() && !plan.counted(tries) && inTime(deadline)) {
       var failed = run(next());
       if (failed != null) {
         return new Outcome(failed, progress());
@@ -71,8 +72,18 @@ final class Fuzz {
     return new Outcome(null, progress());
   }
 
-  private boolean inTime(long deadline) {
-    return !plan.timed() || System.nanoTime() - deadline < 0;
+  /** Runs each of {@code seeds} until the count is reached: the attempt that failed, if one did. */
+  private Runner.@Nullable Attempt replayed(List<TypedChoices> seeds) {
+    for (var seed : seeds) {
+      if (plan.counted(tries)) {
+        break;
+      }
+      var failed = run(Choices.replay(seed));
+      if (failed != null) {
+        return failed;
+      }
+    }
+    return null;
   }
 
   /** A kept input changed, or every so often, or before any is kept, a fresh one. */

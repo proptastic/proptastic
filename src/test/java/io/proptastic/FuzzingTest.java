@@ -60,6 +60,30 @@ class FuzzingTest {
   }
 
   @Test
+  void aCountEndsASearchAtExactlyThatManyTriesWithNoTimeLimit() {
+    Fuzzing.arm(new Fuzzing.Plan(null, 5, Duration.ZERO, 300, progress -> {}, List.of()));
+    forAll(integers()).check(number -> {});
+    assertThat(Fuzzing.result().orElseThrow().progress().tries()).isEqualTo(300);
+  }
+
+  @Test
+  void theInputsASearchStartsFromCountTowardItsTries() {
+    var kept = TypedChoices.of(new long[] {3}, new long[] {9});
+    var from = List.of(kept, kept, kept);
+    Fuzzing.arm(new Fuzzing.Plan(null, 5, Duration.ZERO, 2, progress -> {}, from));
+    forAll(integers().atLeast(0).atMost(9)).check(number -> {});
+    assertThat(Fuzzing.result().orElseThrow().progress().tries()).isEqualTo(2);
+  }
+
+  @Test
+  void aCountWithABudgetEndsAtWhicheverRunsOutFirst() {
+    Fuzzing.arm(
+        new Fuzzing.Plan(null, 6, Duration.ofMillis(20), 50_000_000, progress -> {}, List.of()));
+    forAll(integers()).check(number -> {});
+    assertThat(Fuzzing.result().orElseThrow().progress().tries()).isBetween(1L, 49_999_999L);
+  }
+
+  @Test
   void aHitCountFallsInAFeaturesBucket() {
     assertThat(
             List.of(1, 2, 3, 4, 7, 8, 15, 16, 31, 32, 127, 128, 255).stream().map(Features::bucket))
