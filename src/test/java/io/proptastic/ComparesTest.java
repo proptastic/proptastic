@@ -39,6 +39,18 @@ class ComparesTest {
   }
 
   @Test
+  void aComparisonWithAConstantKeepsNothingOutsideASearchAndNothingWhenEqual() {
+    Compares.keep(false);
+    assertThat(Compares.icmpConstant(7, 0xCA)).isNegative();
+    assertThat(Compares.lcmpConstant(1_001L, 1_000L)).isPositive();
+    assertThat(Compares.numbers()).isEmpty();
+    Compares.keep(true);
+    assertThat(Compares.lcmpConstant(5L, 5L)).isZero();
+    assertThat(Compares.numbers()).isEmpty();
+    Compares.keep(false);
+  }
+
+  @Test
   void anInputKeepsItsFirst64Comparisons() {
     Compares.keep(true);
     for (int each = 0; each < Compares.TABLE; each++) {
