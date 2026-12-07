@@ -151,6 +151,21 @@ class DatesTest {
   }
 
   @Test
+  void datesIsOneDomainSoItsEdgesAreWorkedOutOnce() {
+    // a dates() inside a flatMap once worked out the window's edges again on every draw
+    assertThat(dates()).isSameAs(dates());
+  }
+
+  @Test
+  void aDayInTwoPlacesOfAClassIsOneMember() {
+    var day = LocalDate.of(2024, 2, 29);
+    // the range's ends are the one day: a class lists it once
+    assertThat(CalendarEdges.of(AllowedDays.every(day, day), DateDomain.ANCHOR))
+        .isNotEmpty()
+        .allSatisfy(members -> assertThat(members).containsExactly(day));
+  }
+
+  @Test
   void aFifthOfTriesAreCalendarEdges() {
     var days = drawn(dates(), 10_000);
     long leapDays =

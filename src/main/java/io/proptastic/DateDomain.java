@@ -10,6 +10,7 @@ import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
@@ -47,6 +48,13 @@ public final class DateDomain extends Domain<LocalDate> {
   /** The most days a refined domain's range spans, as {@code .exhaustively()} runs at most. */
   static final long MOST_DAYS = Exhaustive.MOST;
 
+  /**
+   * {@code dates()}, one for every caller: a domain never changes, and working out the window's
+   * edges, the first time it draws, takes a millisecond that a {@code dates()} written inside a
+   * {@code flatMap} or a loop would otherwise pay on every draw.
+   */
+  private static final DateDomain ALL = new DateDomain("dates()", null, null, List.of());
+
   private final String said;
   private final @Nullable LocalDate low;
   private final @Nullable LocalDate high;
@@ -60,12 +68,14 @@ public final class DateDomain extends Domain<LocalDate> {
 
   /**
    * What a draw needs, worked out once: the allowed days, their edge classes, and each edge's
-   * choices, its class's then its own, the first class it's in.
+   * choices, its class's then its own, the first class it's in, by its epoch day: a {@code
+   * LocalDate}'s hash puts a day and the same day 8 years on in one bucket, so a map of the
+   * window's edges keyed by date spent most of a first draw on its collisions.
    */
   private record Drawing(
       AllowedDays days,
       List<LocalDate[]> edges,
-      Map<LocalDate, long[]> asEdges,
+      Map<Long, long[]> asEdges,
       Whole offsets,
       long anchor) {}
 
@@ -103,7 +113,7 @@ public final class DateDomain extends Domain<LocalDate> {
 
   /** Every date in 1900 to 2100: see {@link Proptastic#dates()}. */
   static DateDomain all() {
-    return new DateDomain("dates()", null, null, List.of());
+    return ALL;
   }
 
   /** {@code day} or later. */
@@ -250,7 +260,7 @@ public final class DateDomain extends Domain<LocalDate> {
       return edge(source, mark, members[(int) source.even(members.length - 1L)]);
     }
     var day = drawn.days().at(drawn.anchor() + drawn.offsets().evenly(source));
-    source.asEdge(mark, this, day, drawn.asEdges().get(day));
+    source.asEdge(mark, this, day, drawn.asEdges().get(day.toEpochDay()));
     return day;
   }
 
@@ -297,13 +307,13 @@ public final class DateDomain extends Domain<LocalDate> {
     long anchor = days.nearest(ANCHOR);
     var offsets = new Whole(-anchor, days.count() - 1 - anchor);
     var edges = CalendarEdges.of(days, ANCHOR);
-    var asEdges = new HashMap<LocalDate, long[]>();
+    var asEdges = new HashMap<Long, long[]>();
     for (int kind = 0; kind < edges.size(); kind++) {
       var members = edges.get(kind);
       for (int member = 0; member < members.length; member++) {
-        asEdges.putIfAbsent(members[member], new long[] {1, kind, member});
+        asEdges.putIfAbsent(members[member].toEpochDay(), new long[] {1, kind, member});
       }
     }
-    return new Drawing(days, edges, Map.copyOf(asEdges), offsets, anchor);
+    return new Drawing(days, edges, Collections.unmodifiableMap(asEdges), offsets, anchor);
   }
 }
