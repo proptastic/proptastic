@@ -7,10 +7,9 @@ import java.time.YearMonth;
 import java.time.temporal.IsoFields;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Set;
-import java.util.TreeSet;
 import java.util.function.Consumer;
 
 /**
@@ -39,7 +38,7 @@ final class CalendarEdges {
   static List<LocalDate[]> of(AllowedDays days, LocalDate anchor) {
     var near = days.at(days.nearest(anchor));
     var years = years(days, near.getYear());
-    var classes = new ArrayList<Set<LocalDate>>();
+    var classes = new ArrayList<Collection<LocalDate>>();
     classes.add(set(days, add -> ends(days, add)));
     classes.add(set(days, add -> years.forEach(year -> leapDays(year, add))));
     classes.add(set(days, add -> years.forEach(year -> leapYearEnd(year, add))));
@@ -68,9 +67,12 @@ final class CalendarEdges {
     return years;
   }
 
-  /** What {@code adding} adds, kept only where it's one of {@code days}. */
-  private static Set<LocalDate> set(AllowedDays days, Consumer<Consumer<LocalDate>> adding) {
-    var members = new TreeSet<LocalDate>();
+  /**
+   * What {@code adding} adds, kept only where it's one of {@code days}, a day added twice twice:
+   * {@link #nearestFirst} drops the repeats, as it sorts them anyway.
+   */
+  private static List<LocalDate> set(AllowedDays days, Consumer<Consumer<LocalDate>> adding) {
+    var members = new ArrayList<LocalDate>();
     adding.accept(
         day -> {
           if (days.has(day)) {
@@ -126,7 +128,7 @@ final class CalendarEdges {
    * 28 December to 4 January around each year with an ISO week 53, where 1 January can be in the
    * year before's last week; around every year if none has one.
    */
-  private static Set<LocalDate> seams(AllowedDays days, List<Integer> years) {
+  private static List<LocalDate> seams(AllowedDays days, List<Integer> years) {
     var long53 =
         set(
             days,
@@ -164,12 +166,22 @@ final class CalendarEdges {
     return day.getMonth() == Month.FEBRUARY && day.getDayOfMonth() == 29;
   }
 
-  private static LocalDate[] nearestFirst(Set<LocalDate> members, LocalDate anchor) {
+  /** Each member once, nearest {@code anchor} first, the sooner of two as near. */
+  private static LocalDate[] nearestFirst(Collection<LocalDate> members, LocalDate anchor) {
     long from = anchor.toEpochDay();
-    return members.stream()
-        .sorted(
-            Comparator.comparingLong((LocalDate day) -> Math.abs(day.toEpochDay() - from))
-                .thenComparing(Comparator.naturalOrder()))
-        .toArray(LocalDate[]::new);
+    var sorted =
+        members.stream()
+            .sorted(
+                Comparator.comparingLong((LocalDate day) -> Math.abs(day.toEpochDay() - from))
+                    .thenComparing(Comparator.naturalOrder()))
+            .toArray(LocalDate[]::new);
+    // a day added twice sorts beside itself
+    int kept = 0;
+    for (var day : sorted) {
+      if (kept == 0 || !sorted[kept - 1].equals(day)) {
+        sorted[kept++] = day;
+      }
+    }
+    return Arrays.copyOf(sorted, kept);
   }
 }

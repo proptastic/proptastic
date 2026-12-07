@@ -15,8 +15,10 @@ import io.proptastic.core.Settings;
 import java.time.LocalDate;
 import java.time.Month;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
 import org.junit.jupiter.api.AfterEach;
@@ -148,6 +150,51 @@ class DatesTest {
     var every = Exhaustive.every(choices -> dates().drawFrom(new Source(choices)), Exhaustive.MOST);
     assertThat(every).isPresent();
     assertThat(every.orElseThrow()).hasSize(73_414);
+  }
+
+  @Test
+  void datesIsOneDomainSoItsEdgesAreWorkedOutOnce() {
+    // a dates() inside a flatMap once worked out the window's edges again on every draw
+    assertThat(dates()).isSameAs(dates());
+  }
+
+  @Test
+  void aDayInTwoPlacesOfAClassIsOneMember() {
+    var day = LocalDate.of(2024, 2, 29);
+    // the range's ends are the one day: a class lists it once
+    assertThat(CalendarEdges.of(AllowedDays.every(day, day), DateDomain.ANCHOR))
+        .isNotEmpty()
+        .allSatisfy(members -> assertThat(members).containsExactly(day));
+  }
+
+  @Test
+  void aClassListsItsMembersNearestTheAnchorFirst() {
+    var window = AllowedDays.every(DateDomain.EARLIEST, DateDomain.LATEST);
+    var quarterEnds = CalendarEdges.of(window, DateDomain.ANCHOR).get(5);
+    assertThat(Arrays.copyOf(quarterEnds, 5))
+        .containsExactly(
+            LocalDate.of(2000, 12, 31),
+            LocalDate.of(2001, 3, 31),
+            LocalDate.of(2000, 9, 30),
+            LocalDate.of(2001, 6, 30),
+            LocalDate.of(2000, 6, 30));
+    assertThat(quarterEnds).hasSize(201 * 4).doesNotHaveDuplicates();
+  }
+
+  @Test
+  void aPlainDayThatIsAnEdgeIsSaidToBeOne() {
+    var leapDay = LocalDate.of(2000, 2, 29);
+    // a domain of its own, as dates() is shared and works its edges out once in the JVM, in
+    // whichever test draws from it first
+    var window = dates().atLeast(DateDomain.EARLIEST);
+    var plain = window.plainChoices(leapDay);
+    assertThat(plain).isNotNull();
+    var choices = Choices.replay(io.proptastic.core.TypedChoices.untyped(plain));
+    assertThat(window.drawFrom(new Source(choices))).isEqualTo(leapDay);
+    // its first class is the days around 29 February, where it's the first member
+    var asEdge = choices.drawn().asEdges();
+    assertThat(asEdge).isNotNull();
+    assertThat(Objects.requireNonNull(asEdge).values()).containsExactly(1L, 1L, 0L);
   }
 
   @Test
