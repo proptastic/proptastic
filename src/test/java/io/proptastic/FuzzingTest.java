@@ -76,6 +76,22 @@ class FuzzingTest {
   }
 
   @Test
+  void eachInputASearchStartsFromRunsBeforeItsOwn() {
+    var passes = TypedChoices.of(new long[] {0}, new long[] {1_000_000});
+    var fails = TypedChoices.of(new long[] {777_777}, new long[] {1_000_000});
+    Fuzzing.arm(
+        new Fuzzing.Plan(null, 5, Duration.ZERO, 2, progress -> {}, List.of(passes, fails)));
+    var failure =
+        assertThrows(
+            PropertyFailure.class,
+            () ->
+                forAll(integers().atLeast(0).atMost(1_000_000))
+                    .check(number -> assertThat(number).isNotEqualTo(777_777)));
+    assertThat(failure.getMessage()).contains("777777");
+    assertThat(Fuzzing.result().orElseThrow().progress().tries()).isEqualTo(2);
+  }
+
+  @Test
   void aCountWithABudgetEndsAtWhicheverRunsOutFirst() {
     Fuzzing.arm(
         new Fuzzing.Plan(null, 6, Duration.ofMillis(20), 50_000_000, progress -> {}, List.of()));
