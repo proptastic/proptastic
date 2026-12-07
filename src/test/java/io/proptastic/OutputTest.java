@@ -47,7 +47,13 @@ class OutputTest {
   @AfterEach
   void asBefore() {
     for (var key :
-        List.of(Settings.REPLAY, Settings.DIR, Settings.SEED, Statistics.SETTING, Agent.SETTING)) {
+        List.of(
+            Settings.REPLAY,
+            Settings.DIR,
+            Settings.SEED,
+            Statistics.SETTING,
+            Agent.SETTING,
+            Events.SETTING)) {
       System.clearProperty(key);
     }
   }
@@ -309,6 +315,8 @@ class OutputTest {
 
   @Test
   void anEventGoesUnderTheBuildDirectory() throws Exception {
+    // a gate can switch events off around the run; this test reads one
+    System.setProperty(Events.SETTING, "true");
     failure(() -> sortBySetKeepsSize(0x5eed));
     var file =
         Events.file(dir, OutputTest.class.getName() + "#anEventGoesUnderTheBuildDirectory()");
