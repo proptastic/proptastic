@@ -111,6 +111,8 @@ class RequireTest {
     var tries = new AtomicInteger();
     var was = System.getProperty(Settings.DIR);
     System.setProperty(Settings.DIR, dir.toString());
+    // a gate can switch events off around the run; this test reads one
+    System.setProperty(Events.SETTING, "true");
     try {
       printed(
           () ->
@@ -118,6 +120,7 @@ class RequireTest {
                   .seed(0x5eedL)
                   .check(flag -> require(10, tries.incrementAndGet() % 11 == 0, "one in eleven")));
     } finally {
+      System.clearProperty(Events.SETTING);
       if (was == null) {
         System.clearProperty(Settings.DIR);
       } else {
