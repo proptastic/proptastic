@@ -82,6 +82,8 @@ exclude-tests:
     reason: mutastic 1.5 gives proptastic's classes no CodeSource; Caller misreads tests
   - test: OutputTest#aNullInARecordPrintsAsNull
     reason: mutastic 1.5 gives proptastic's classes no CodeSource; Caller misreads tests
+  - test: OutputTest#anEventGoesUnderTheBuildDirectory
+    reason: mutastic 1.5 gives proptastic's classes no CodeSource; Caller misreads tests
   - test: PrettyTest#aNestedRecordBreaksOverLines
     reason: mutastic 1.5 gives proptastic's classes no CodeSource; Caller misreads tests
   - test: PrettyTest#aValueBreaksOnlyWhereItHelps
@@ -104,6 +106,8 @@ exclude-tests:
     reason: mutastic 1.5 gives proptastic's classes no CodeSource; Caller misreads tests
   - test: RequireTest#anIncompleteShareFailsWhenAsked
     reason: mutastic 1.5 gives proptastic's classes no CodeSource; Caller misreads tests
+  - test: RequireTest#anIncompleteShareIsInThePassEvent
+    reason: mutastic 1.5 gives proptastic's classes no CodeSource; Caller misreads tests
   - test: SameBugTest#aPropertyWithTwoBugsShrinksTheOneFound
     reason: mutastic 1.5 gives proptastic's classes no CodeSource; Caller misreads tests
   - test: ScalarsByTypeTest#aRecordOfJavaTimeTypesDrawsFromTheirWords
@@ -115,6 +119,8 @@ exclude-tests:
   - test: SchemasTest#aCounterexampleHasTheIdItsFileHas
     reason: mutastic 1.5 gives proptastic's classes no CodeSource; Caller misreads tests
   - test: SizesTest#aPassPrintsTheSizesWhenAsked
+    reason: mutastic 1.5 gives proptastic's classes no CodeSource; Caller misreads tests
+  - test: SizesTest#aFailureWithAClassifyTableHasTheSizesUnderIt
     reason: mutastic 1.5 gives proptastic's classes no CodeSource; Caller misreads tests
   - test: StepBuilderProcessorTest#anInterfacesMethodsBecomeTypedStepsAndPins
     reason: mutastic 1.5 gives proptastic's classes no CodeSource; Caller misreads tests
