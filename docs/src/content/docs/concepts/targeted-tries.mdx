@@ -14,7 +14,7 @@ an end no try reaches.
 
 Say delivery is free for a basket under 150.00, and the code gives it to every basket. The bug is
 real, but only a basket of fifteen or so items near the top price shows it, and a basket is drawn
-about 7 items long, each anywhere from 0 to 1,000 cents. In proptastic's own tests, random tries
+about 7 items long, each anywhere from 0 to 1,000 cents. In the Java edition's own tests, random tries
 reached 15,000 cents from 5 of 40 seeds, and 25,000 from none, even in 400 tries each, where
 targeted tries reached it from 15 or more.
 
@@ -101,12 +101,13 @@ has 400, `PROPTASTIC_TRIES=400`.
 
 <RustOutput name="targeted/totals" />
 
+It failed after 157 tries: 19 of them, about one in eight, cost 10,000 cents or more.
+
 </div>
 </EditionTabs>
 
-It failed after 48 tries, from seed `0xf`. The table under the failure is the climb: 15 of those
-tries, nearly a third, cost 10,000 cents or more, where a random basket of about 7 items seldom
-comes near. They're the climb: tries that started from the dearest basket so far and changed it,
+The table under the failure is the climb: the tries that cost 10,000 cents or more, where a random
+basket of about 7 items seldom comes near. They're the climb: tries that started from the dearest basket so far and changed it,
 until one passed 15,000.
 
 The counterexample is an ordinary one: proptastic shrank the basket the climb found, as it shrinks

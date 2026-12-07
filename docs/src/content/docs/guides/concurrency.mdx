@@ -224,15 +224,14 @@ The Rust run shrinks to two withdrawals of 26 and 75, which come to more than 10
   the threads saw.
 - **`they saw:`** is each thread's steps as they ended on it: both withdrawals were paid.
 - **`one at a time:`** is every order proptastic tried, and where each stopped fitting. Withdraw
-  100 first and the account is empty, so the 1 is refused; withdraw 1 first and 99 is left, so the
-  100 is refused. Neither order pays both. With more threads or steps there are more orders: it
+  either first and what's left can't pay the other, so it's refused. Neither order pays both. With more threads or steps there are more orders: it
   shows the four that got furthest and says how many more it tried.
 - **The last line says which steps overlapped:** thread 1's withdrawal began before thread 2's and
   ended after it, so either could have gone first, and something inside them let both through.
 - **`shrunk steps:` is the interleaving,** a column for each thread, time going down. Thread 1
   checked the balance (`locks and unlocks "account"`: it took the lock and let it go, with nothing
-  in between), then thread 2 checked and took 100, while thread 1 waited between its check and its
-  take. Then thread 1 took its 1, from an account that no longer had it. Where there's one lock, a
+  in between), then thread 2 checked and took its withdrawal, while thread 1 waited between its
+  check and its take. Then thread 1 took its own, from an account that no longer had it. Where there's one lock, a
   column names it the first time and not after. Each `→` is what a step recorded, written where it
   returned.
 - **`pin it:`** is each thread's steps, a `thread(…)` for each, after a `first(…)` when any steps
@@ -456,7 +455,7 @@ passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 3,906) �
 </EditionTabs>
 
 The first line is exact. Each of the 101 runs, the pinned one and 100 drawn, ran every schedule
-with up to two preemptions, 3,906 in all, and each schedule finished with every withdrawal fitting
+with up to two preemptions, nearly 4,000 in all, and each schedule finished with every withdrawal fitting
 some order of them one at a time. The schedules come in a fixed order, not at random, so there's no
 estimate over them: a schedule within the bound was run, or the line doesn't say it was. A run with
 more than 1,000 schedules within the bound stops there, and the line then claims only the bounds it

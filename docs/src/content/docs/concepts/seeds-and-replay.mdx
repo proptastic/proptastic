@@ -59,7 +59,8 @@ Rust has only the variable, so the message names it:
 ## A failure is kept, and replayed
 
 When a property fails, proptastic saves its counterexample's choices in
-`build/proptastic/counterexamples/` (`target/proptastic/` under Maven), a file [named for the
+`build/proptastic/counterexamples/` (`target/proptastic/` under Maven, and
+`target/proptastic/counterexamples/` in Rust), a file [named for the
 test](/concepts/counterexamples/#the-files-name). The next run tries that input before anything else. While it still fails, the header says
 `failed on its saved counterexample`, so a bug you're working on fails at once, every run, with
 no seed to copy. Once it passes, the file is deleted.
@@ -75,6 +76,9 @@ change the code, or the domain.
 A failure ends with a line that runs that one test again with its seed. It's written in the
 command your build runs tests with:
 
+<EditionTabs>
+<div slot="java">
+
 ```sh
 PROPTASTIC_SEED=0x4f1c2a9e7b3d5f60 ./gradlew test \
   --tests 'BankAccountTest.aTransferWithAFeeKeepsTheTotal'
@@ -84,6 +88,17 @@ or `./mvnw test -Dtest=…` under Maven. A run that set its tries keeps them on 
 seed only reaches a failure at try 6,865 of 20,000 when it's given 20,000:
 `PROPTASTIC_SEED=0x… PROPTASTIC_TRIES=20000 ./gradlew test --tests '…'`. So does a run that set
 its profile, or how sure `require` must be.
+
+</div>
+<div slot="rust">
+
+```sh
+PROPTASTIC_SEED=0x5eed cargo test --test seeds -- \
+  --exact a_basket_costs_under_a_thousand
+```
+
+</div>
+</EditionTabs>
 
 When the [proptastic command](/reference/settings/) runs your build,
 it sets `PROPTASTIC_COMMANDS=proptastic`, and the line is the command's own, which works the same
