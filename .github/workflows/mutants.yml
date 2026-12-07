@@ -77,7 +77,7 @@ jobs:
       # fetch (Mutastic board, 4 Dec).
       - run: ./gradlew fetchTlaTools
       # ":" is the root project, the library.
-      - run: mutastic run . ":" --since="$BASE" --fail-on-new --force-coverage
+      - run: mutastic run . ":" --since="$BASE" --fail-on-new
         env:
           BASE: ${{ github.event.merge_group.base_sha || format('origin/{0}', github.base_ref) }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
