@@ -30,7 +30,8 @@ final class ZoneDomain extends Domain<ZoneId> {
               "Asia/Kathmandu",
               "America/Mexico_City",
               "Pacific/Apia",
-              "Africa/Casablanca")
+              "Africa/Casablanca",
+              "America/Sao_Paulo")
           .map(ZoneId::of)
           .toList();
 

@@ -324,19 +324,19 @@
       "value" : "0.0%"
     }, {
       "label" : "1900-01-01 or 2100-12-31, the ends",
-      "value" : "2.8%"
+      "value" : "2.9%"
     }, {
       "label" : "29 February",
       "value" : "1.0%"
     }, {
       "label" : "another day from 28 December to 4 January",
-      "value" : "10.0%"
+      "value" : "9.0%"
     }, {
       "label" : "another 29th to 31st of a month",
       "value" : "10.3%"
     }, {
       "label" : "any other day",
-      "value" : "75.9%"
+      "value" : "76.8%"
     } ]
   }, {
     "code" : "dates().excluding(SATURDAY, SUNDAY)",
@@ -347,7 +347,7 @@
       "value" : "0.0%"
     }, {
       "label" : "a month's first or last weekday",
-      "value" : "20.2%"
+      "value" : "19.9%"
     }, {
       "label" : "another Monday",
       "value" : "15.9%"
@@ -356,7 +356,7 @@
       "value" : "15.4%"
     }, {
       "label" : "any other weekday",
-      "value" : "48.5%"
+      "value" : "48.8%"
     } ]
   }, {
     "code" : "times()",
@@ -364,16 +364,16 @@
     "shrinks" : "midnight, the fraction first",
     "measured" : [ {
       "label" : "midnight",
-      "value" : "0.0%"
+      "value" : "1.7%"
     }, {
       "label" : "a fraction of a second",
-      "value" : "11.6%"
+      "value" : "17.6%"
     }, {
       "label" : "another whole second before noon",
-      "value" : "44.6%"
+      "value" : "38.8%"
     }, {
       "label" : "a whole second from noon on",
-      "value" : "43.8%"
+      "value" : "41.9%"
     } ]
   }, {
     "code" : "dateTimes()",
@@ -387,10 +387,10 @@
       "value" : "1.0%"
     }, {
       "label" : "the 29th to the 31st of another month, after midnight",
-      "value" : "18.2%"
+      "value" : "17.7%"
     }, {
       "label" : "any other time",
-      "value" : "80.8%"
+      "value" : "81.3%"
     } ]
   }, {
     "code" : "instants()",
@@ -398,13 +398,13 @@
     "shrinks" : "2001-01-01T00:00:00Z",
     "measured" : [ {
       "label" : "before 1970, a whole second",
-      "value" : "31.3%"
+      "value" : "30.9%"
     }, {
       "label" : "before 1970, a fraction",
       "value" : "3.9%"
     }, {
       "label" : "from 1970, a whole second",
-      "value" : "57.4%"
+      "value" : "57.8%"
     }, {
       "label" : "from 1970, a fraction",
       "value" : "7.4%"
@@ -464,13 +464,13 @@
     "shrinks" : "UTC",
     "measured" : [ {
       "label" : "UTC",
-      "value" : "13.1%"
+      "value" : "12.7%"
     }, {
       "label" : "a zone not a whole hour from UTC",
-      "value" : "20.6%"
+      "value" : "18.8%"
     }, {
       "label" : "any other zone",
-      "value" : "66.3%"
+      "value" : "68.5%"
     } ]
   }, {
     "code" : "dateTimes().inZones(zones())",

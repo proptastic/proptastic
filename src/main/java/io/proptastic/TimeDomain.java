@@ -4,6 +4,7 @@ import io.proptastic.core.Plain;
 import io.proptastic.core.Show;
 import java.time.Duration;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
@@ -11,17 +12,44 @@ import org.jspecify.annotations.Nullable;
  * Times of day, {@code LocalTime}s: {@code times().atLeast(LocalTime.of(9, 0)).every(
  * Duration.ofMinutes(15))}. Whole seconds most tries, a fraction of a second one try in 8; a
  * counterexample shrinks toward midnight, or the bound nearest it, its fraction first (decision
- * 81).
+ * 81). About one try in five it's an edge within its bounds and on its grid, where 12- and 24-hour
+ * clocks and rounding break: 00:00, half a microsecond and half a millisecond after it, 00:59:59,
+ * 11:59:59, 12:00, 12:59:59, 13:00, 23:59:59, 23:59:59.9995, 23:59:59.9999995 and the day's last
+ * nanosecond (decision 146).
  */
 public final class TimeDomain extends Domain<LocalTime> {
   /** Nanoseconds in a day: a step must divide it. */
   static final long DAY = 86_400L * Fractional.NANOS;
+
+  /**
+   * The times of day where 12- and 24-hour clocks and rounding break, the earliest first: midnight,
+   * half a microsecond and half a millisecond after it, the hour and noon seams, the day's last
+   * second, the two that round into the next day at milliseconds and microseconds, and its last
+   * nanosecond (decision 146).
+   */
+  static final List<LocalTime> EDGES =
+      List.of(
+          LocalTime.MIDNIGHT,
+          LocalTime.ofNanoOfDay(500),
+          LocalTime.ofNanoOfDay(500_000),
+          LocalTime.of(0, 59, 59),
+          LocalTime.of(11, 59, 59),
+          LocalTime.NOON,
+          LocalTime.of(12, 59, 59),
+          LocalTime.of(13, 0),
+          LocalTime.of(23, 59, 59),
+          LocalTime.of(23, 59, 59, 999_500_000),
+          LocalTime.of(23, 59, 59, 999_999_500),
+          LocalTime.MAX);
 
   private final String said;
   private final long low;
   private final long high;
   private final @Nullable Duration step;
   private final Grid grid;
+
+  /** The edges within the bounds and on the grid, the earliest first. */
+  private final List<LocalTime> edges;
 
   /** How the domain draws: the grid's points, or seconds and fractions. */
   private sealed interface Grid permits OnGrid, Free {}
@@ -36,6 +64,11 @@ public final class TimeDomain extends Domain<LocalTime> {
     this.high = high;
     this.step = step;
     this.grid = grid(said, low, high, step);
+    this.edges =
+        EDGES.stream()
+            .filter(edge -> edge.toNanoOfDay() >= low && edge.toNanoOfDay() <= high)
+            .filter(edge -> step == null || edge.toNanoOfDay() % step.toNanos() == 0)
+            .toList();
   }
 
   private static Grid grid(String said, long low, long high, @Nullable Duration step) {
@@ -113,14 +146,39 @@ public final class TimeDomain extends Domain<LocalTime> {
     return "times[" + low + "," + high + "]" + (step == null ? "" : ".every(" + step + ")");
   }
 
+  /**
+   * About one try in five an edge, as {@code durations()} draws one, else a time: whether it's an
+   * edge is the first choice. {@code dateTimes()} and {@code instants()} draw their times with no
+   * edges, by {@link #nanoOfDay}.
+   */
   @Override
   LocalTime drawFrom(Source source) {
+    int mark = source.mark();
+    if (!edges.isEmpty() && source.edge(DateDomain.EDGE_SHARE)) {
+      return edge(source, mark, edges.get((int) source.even(edges.size() - 1L)));
+    }
+    return plain(source);
+  }
+
+  /** A time with no edges, as {@code dateTimes()} and {@code instants()} draw theirs. */
+  LocalTime plain(Source source) {
     return LocalTime.ofNanoOfDay(nanoOfDay(source));
   }
 
-  /** The grid point's place, or the second and any fraction. */
+  /** {@link #plain}'s choices for {@code time}: no edge flag. */
+  long @Nullable [] plainTimeChoices(LocalTime time) {
+    return timeChoices(time);
+  }
+
+  /** Whether there's an edge, then the time's own choices. */
   @Override
   long @Nullable [] plainChoices(LocalTime time) {
+    var own = timeChoices(time);
+    return own == null || edges.isEmpty() ? own : then(new long[] {0}, own);
+  }
+
+  /** The grid point's place, or the second and any fraction. */
+  private long @Nullable [] timeChoices(LocalTime time) {
     long nano = time.toNanoOfDay();
     if (grid instanceof OnGrid points) {
       var index =

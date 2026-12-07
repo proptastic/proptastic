@@ -3124,7 +3124,7 @@
           "kind": "class",
           "signature": "class TimeDomain",
           "summary": "Times of day, `LocalTime`s: `times().atLeast(LocalTime.of(9, 0)).every( Duration.ofMinutes(15))`.",
-          "doc": "Times of day, `LocalTime`s: `times().atLeast(LocalTime.of(9, 0)).every( Duration.ofMinutes(15))`. Whole seconds most tries, a fraction of a second one try in 8; a\n counterexample shrinks toward midnight, or the bound nearest it, its fraction first (decision\n 81).",
+          "doc": "Times of day, `LocalTime`s: `times().atLeast(LocalTime.of(9, 0)).every( Duration.ofMinutes(15))`. Whole seconds most tries, a fraction of a second one try in 8; a\n counterexample shrinks toward midnight, or the bound nearest it, its fraction first (decision\n 81). About one try in five it's an edge within its bounds and on its grid, where 12- and 24-hour\n clocks and rounding break: 00:00, half a microsecond and half a millisecond after it, 00:59:59,\n 11:59:59, 12:00, 12:59:59, 13:00, 23:59:59, 23:59:59.9995, 23:59:59.9999995 and the day's last\n nanosecond (decision 146).",
           "params": [],
           "members": [
             {
