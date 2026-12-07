@@ -4,9 +4,10 @@
     "https://checkstyle.org/dtds/configuration_1_3.dtd">
 <!-- The size limits from AGENTS.md. Formatting is Spotless's; names and nullness are Error Prone's. -->
 <module name="Checker">
-  <!-- Sizes are for production code: a test's fixture is often a text block, read as one thing. -->
+  <!-- Sizes are for production code: a test's fixture is often a text block, read as one thing.
+       Tests of either tier (AGENTS.md's "Test tiers"). -->
   <module name="SuppressionSingleFilter">
-    <property name="files" value="[/\\]src[/\\]test[/\\]"/>
+    <property name="files" value="[/\\]src[/\\](test|integrationTest)[/\\]"/>
     <property name="checks" value="MethodLength|ParameterNumber|CyclomaticComplexity"/>
   </module>
   <!-- The typed arities of the fluent vocabulary: forAll(d1, …, d6), domain(d1, …, d6, make),
@@ -23,7 +24,7 @@
   </module>
   <!-- Tests and the docs' examples print nothing a user reads, so they may format as they like. -->
   <module name="SuppressionSingleFilter">
-    <property name="files" value="[/\\]src[/\\](test|docs)[/\\]"/>
+    <property name="files" value="[/\\]src[/\\](test|integrationTest|docs)[/\\]"/>
     <property name="id" value="localeFreeFormat"/>
   </module>
   <module name="TreeWalker">

@@ -73,7 +73,8 @@ sourceSets.test {
 
 // The test kit: the races in io.proptastic.races, run on JDK 25 with the agent rewriting that
 // package. Any rewriter must pass it (agent/README.md).
-tasks.test {
+// Both tiers alike (AGENTS.md's "Test tiers").
+tasks.withType<Test>().matching { it.name in setOf("test", "integrationTest") }.configureEach {
     useJUnitPlatform()
     dependsOn(tasks.jar)
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }

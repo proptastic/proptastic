@@ -15,6 +15,10 @@
 #   prunes the baseline. It isn't a GitHub runner: a public repository's pull requests can't
 #   reach it.
 #
+# The tests are both tiers (AGENTS.md's "Test tiers"), as one suite, `allTests`: a mutant meets
+# every test until the unit tier catches as much on its own. A suite but `test` keeps its record
+# and reports under build/mutastic/suites/<suite>/.
+#
 # A new miss is fixed with a test, or for a case that can't happen, `mutastic ignore` with a reason.
 # The baseline is never rewritten to take one in. As tests catch its mutants, the week's run
 # prunes them. mutastic.yaml leaves out the tests that fail only in mutastic, each with its
@@ -77,7 +81,7 @@ jobs:
       # fetch (Mutastic board, 4 Dec).
       - run: ./gradlew fetchTlaTools
       # ":" is the root project, the library.
-      - run: mutastic run . ":" --since="$BASE" --fail-on-new
+      - run: mutastic run . ":" --suite=allTests --since="$BASE" --fail-on-new
         env:
           BASE: ${{ github.event.merge_group.base_sha || format('origin/{0}', github.base_ref) }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -85,8 +89,8 @@ jobs:
         with:
           name: mutation-report-${{ github.run_attempt }}
           path: |
-            build/mutastic/mutation.*
-            build/mutastic/worker.log
+            build/mutastic/suites/allTests/mutation.*
+            build/mutastic/suites/allTests/worker.log
           if-no-files-found: ignore
 
   # Two shares of 32, each night: the night's, so 16 nights run them all.
@@ -122,21 +126,21 @@ jobs:
       # run saves its own and the next restores the newest.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: build/mutastic/shares/${{ steps.tonight.outputs.share }}-of-32/
+          path: build/mutastic/suites/allTests/shares/${{ steps.tonight.outputs.share }}-of-32/
           key: mutastic-share-${{ steps.tonight.outputs.share }}-${{ github.run_id }}
           restore-keys: mutastic-share-${{ steps.tonight.outputs.share }}-
       # A share's score is only its own, so it's held to no threshold: a miss in it that isn't in
       # the baseline fails it.
-      - run: mutastic run . ":" --shard="$SHARE"/32 --fail-on-new
+      - run: mutastic run . ":" --suite=allTests --shard="$SHARE"/32 --fail-on-new
         env:
           SHARE: ${{ steps.tonight.outputs.share }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: success() || failure()
         with:
           name: share-${{ steps.tonight.outputs.share }}
-          path: build/mutastic/shares/${{ steps.tonight.outputs.share }}-of-32/
+          path: build/mutastic/suites/allTests/shares/${{ steps.tonight.outputs.share }}-of-32/
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: success() || failure()
         with:
-          path: build/mutastic/shares/${{ steps.tonight.outputs.share }}-of-32/
+          path: build/mutastic/suites/allTests/shares/${{ steps.tonight.outputs.share }}-of-32/
           key: mutastic-share-${{ steps.tonight.outputs.share }}-${{ github.run_id }}

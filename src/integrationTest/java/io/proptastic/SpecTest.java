@@ -1,14 +1,12 @@
 package io.proptastic;
 
 import static io.proptastic.Proptastic.*;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Setting;
 import io.proptastic.core.Settings;
-import io.proptastic.core.TlaValue;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
@@ -17,7 +15,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -134,23 +131,6 @@ class SpecTest {
         floor.getMessage());
   }
 
-  @Test
-  void aSpecWithoutAHistoryVariableIsRefused() throws IOException {
-    var graph = graph(false);
-    var refused =
-        assertThrows(
-            IllegalArgumentException.class,
-            () ->
-                spec(
-                    "Counter",
-                    graph,
-                    (Counter counter) -> Map.of("x", counter.value),
-                    counter -> true));
-    assertTrue(
-        refused.getMessage().startsWith("spec Counter's graph has no `last` history variable"),
-        refused.getMessage());
-  }
-
   /**
    * The counter's graph as TLC dumps it from the module io.proptastic.tla.Followed writes: every
    * edge labelled with that module's relation, each state's {@code last} naming its action.
@@ -207,26 +187,5 @@ class SpecTest {
     } finally {
       System.clearProperty(Setting.MODELS.property());
     }
-  }
-
-  @Test
-  void byDefaultSpecsAreInModelsTla() {
-    var missing =
-        assertThrows(
-            java.io.UncheckedIOException.class,
-            () ->
-                spec("Nowhere", (Counter counter) -> Map.of("x", counter.value), counter -> true));
-    assertTrue(
-        missing.getMessage().contains(Path.of("models", "tla", "Nowhere.dot").toString()),
-        missing.getMessage());
-  }
-
-  @Test
-  void tlcsValuesAreReadAsJavasOwn() {
-    assertEquals(Map.of("A", "new", "B", 15L), TlaValue.read("(A :> \"new\" @@ B :> 15)"));
-    assertEquals(List.of("Reserve", "B"), TlaValue.read("<<\"Reserve\", B>>"));
-    assertEquals(Set.of(1L, 2L), TlaValue.read("{1, 2}"));
-    assertEquals(Map.of("held", -1L, "open", true), TlaValue.read("[held |-> -1, open |-> TRUE]"));
-    assertThrows(IllegalArgumentException.class, () -> TlaValue.read("<<1"));
   }
 }

@@ -7,12 +7,14 @@ across Java, Rust and Swift.
 
 Try it:
   just setup    turn on the commit message hook
-  just test     run the library's tests and properties
+  just test     run the library's unit tests and properties
+  just integration  the tests that start processes or wait on threads
   just failing  the properties that fail on purpose: shrinking, the pin line
 
 Where things are:
   src/main/java/  the library
-  src/test/java/  its tests and properties
+  src/test/java/  its unit tests and properties
+  src/integrationTest/java/  the tests that start processes or wait
   sample-maven/   properties run through Maven's Surefire
   sample-frameworks/  a property in each test framework, for the docs
   contract/       the vocabulary, in a form a test checks

@@ -238,26 +238,6 @@ class PointsTest {
     }
   }
 
-  @Test
-  void aMonitorIsNamedByTheFieldThatHoldsItElseByItsClass() {
-    var transfers = new Transfers();
-    assertThat(Monitors.kind(transfers.london, transfers)).isEqualTo("monitor of Transfers.london");
-    assertThat(Monitors.kind(transfers, transfers)).isEqualTo("monitor of Transfers");
-    assertThat(Monitors.kind(new Object(), transfers)).isEqualTo("monitor of Object");
-    assertThat(Monitors.kind(Holder.SHARED, Holder.class)).isEqualTo("monitor of Holder.SHARED");
-    assertThat(Monitors.byClass(new ReentrantLock())).isEqualTo("ReentrantLock");
-  }
-
-  /** A static monitor, as {@code synchronized (SHARED)} in static code takes it. */
-  static final class Holder {
-    static final Object SHARED = new Object();
-    private final int size = 1;
-
-    int size() {
-      return size;
-    }
-  }
-
   /** A loop over a field, as rewritten: a point at each read, thousands in one step. */
   static final class Totals {
     private final int[] items = new int[1_000];

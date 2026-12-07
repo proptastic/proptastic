@@ -74,7 +74,8 @@ tasks.jar {
 // test class path with the agent adding coverage to io.proptastic.targets, whose properties are
 // what it searches. They fail on purpose, so this task never runs them itself.
 val agentJar = project(":proptastic-agent").tasks.named<Jar>("jar")
-tasks.test {
+// Both tiers alike (AGENTS.md's "Test tiers").
+tasks.withType<Test>().matching { it.name in setOf("test", "integrationTest") }.configureEach {
     useJUnitPlatform { excludeTags("target") }
     dependsOn(agentJar, tasks.jar)
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }

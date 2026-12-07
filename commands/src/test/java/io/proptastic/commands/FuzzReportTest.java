@@ -10,8 +10,6 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -22,8 +20,11 @@ import org.junit.jupiter.api.io.TempDir;
  * ({@code cli/magic}), and each line its worker said. The JVM is a stand-in worker that speaks
  * protocol 1 as its {@code fake-worker} file says, replaying that search; what {@code fuzz} prints
  * is held to proptastic-rs's {@code docs/fuzz.md}, byte for byte.
+ *
+ * <p>What reads and prints a search, in this JVM; FuzzTest, in the integration tier, starts the
+ * worker.
  */
-class FuzzTest {
+class FuzzReportTest {
   /** The worker: protocol 1, as {@code fake-worker} says it goes. */
   private static final String WORKER =
       """
@@ -79,16 +80,11 @@ class FuzzTest {
       done
       """;
 
-  private static final String ANY = "codec.HeaderTest#anyBytesReadAsAHeaderOrNone()";
-  private static final String SHORT = "codec.HeaderTest#aShortHeaderIsNone()";
-
   /**
    * The first draws of {@code 0x5eed}'s streams, by decision 169's split, worked out apart from the
    * code: worker 0's, then worker 1's. Every edition's split gives these.
    */
   private static final String[] WORKER_0 = {"0x1282c5cd2debcee8", "0xbed30645e847c38c"};
-
-  private static final String[] WORKER_1 = {"0x59fe8d43528bb8ad", "0x1f1a2e9fa1c322e8"};
 
   @TempDir Path temp;
 
@@ -125,30 +121,6 @@ class FuzzTest {
   /** What a search said and answered. */
   private record Answered(List<String> said, Run.Answer answer, Report report) {}
 
-  /** A guided search by {@code fuzz} of {@code module}, on a JDK of {@code jdk}. */
-  private static Answered guided(Fuzz fuzz, Module module, int jdk) {
-    var plan = fuzz.plan(List.of(module));
-    var said = new ArrayList<String>();
-    var ready = Guided.ready(plan, (each, task) -> group(each, task, plan, jdk));
-    var live = Live.asked(Optional.of("none"), Map.of(), said::add);
-    var searched = Guided.search(plan, ready, live, said::add);
-    return answered(fuzz, module, plan, searched, said);
-  }
-
-  private static Guided.Group group(Module module, Optional<String> task, Fuzz.Plan plan, int jdk) {
-    var tests =
-        new Guided.Tests(
-            module.dir().resolve("jdk/bin/java"),
-            Optional.of(jdk),
-            List.of(module.dir().resolve("build/classes")));
-    var jars =
-        new Guided.Jars(
-            Path.of("m2/proptastic-agent-0.1.0.jar"),
-            Path.of("m2/proptastic-fuzz-0.1.0.jar"),
-            "0.1.0");
-    return Guided.group(module, task, tests, new Guided.Setup(jars, plan.cover(), "proptastic"));
-  }
-
   private static Answered answered(
       Fuzz fuzz, Module module, Fuzz.Plan plan, Searched searched, List<String> said) {
     var report = new Report();
@@ -161,112 +133,6 @@ class FuzzTest {
   /** {@code text} with how long it searched as {@code 1.0s}, which a real run can't hold still. */
   private static String steady(String text) {
     return text.replaceAll("searched [0-9.]+[smh][0-9ms]*", "searched 1.0s");
-  }
-
-  private static String documented(String name) {
-    return RunDocsTest.documented(Fixtures.dir("cli/fuzz.md"), name);
-  }
-
-  private static String lines(Path file) throws IOException {
-    return Files.exists(file) ? Files.readString(file) : "";
-  }
-
-  @Test
-  void aGuidedSearchFindsTheMagicBytesAndSaysWhatToRun() throws IOException {
-    var module = project("found");
-    var found =
-        guided(
-            fuzz("--for=20s", "--only=anyBytesReadAsAHeaderOrNone", "--seed=0x5eed"), module, 25);
-    assertThat(found.answer().exit()).isEqualTo(1);
-    assertThat(steady(found.answer().stdout())).isEqualTo(documented("found"));
-    assertThat(found.said())
-        .containsExactly(
-            "fuzz: coverage-guided, counting branches in codec/: 1 worker, proptastic-fuzz 0.1.0"
-                + " on JDK 25 · seed 0x5eed");
-    var args = lines(module.dir().resolve("worker-args.txt"));
-    assertThat(args)
-        .startsWith("-javaagent:")
-        .contains("proptastic-agent-0.1.0.jar=codec/;points,coverage\n-cp\n")
-        .contains("proptastic-fuzz-0.1.0.jar\nio.proptastic.fuzz.Worker\n--dir=");
-    assertThat(lines(module.dir().resolve("fuzzed.txt")))
-        .isEqualTo(ANY + " codec.HeaderTest#anyBytesReadAsAHeaderOrNone 20000\n");
-    var report = lines(module.files().resolve("report/report.json"));
-    assertThat(report)
-        .contains("\"command\": \"fuzz\"")
-        .contains("\"guided\": true")
-        .contains("\"tries\": 3112")
-        .contains("\"seed\": \"0x5eed\"")
-        // it found the bytes inside its first second, before the worker said any PROGRESS
-        .contains("\"branchesReached\": 0")
-        .contains("\"verdict\": \"failed\"");
-  }
-
-  @Test
-  void aGuidedSearchThatFindsNothingCountsBranchesNeverAPass() throws IOException {
-    var module = project("searched");
-    var nothing = guided(fuzz("--for=4s", "--seed=0x5eed", "--report=none"), module, 25);
-    assertThat(nothing.answer().exit()).isZero();
-    assertThat(steady(nothing.answer().stdout())).isEqualTo(documented("nothing"));
-    assertThat(lines(module.dir().resolve("fuzzed.txt")))
-        .isEqualTo(
-            SHORT
-                + " codec.HeaderTest#aShortHeaderIsNone 2000\n"
-                + ANY
-                + " codec.HeaderTest#anyBytesReadAsAHeaderOrNone 2000\n");
-    var two =
-        guided(
-            fuzz("--for=2s", "--workers=2", "--cover=codec,codec.io", "--report=none"), module, 25);
-    assertThat(two.answer().stdout())
-        .contains("83,645 tries · 11 of 43 branches in codec, codec/io");
-    assertThat(two.said().get(0)).contains("2 workers");
-  }
-
-  @Test
-  void triesStopASearchEarly() throws IOException {
-    var module = project("stop");
-    var stopped =
-        guided(
-            fuzz(
-                "--for=2s",
-                "--tries=50",
-                "--only=aShortHeaderIsNone",
-                "--seed=0x5eed",
-                "--report=none"),
-            module,
-            25);
-    assertThat(stopped.answer().exit()).isZero();
-    assertThat(steady(stopped.answer().stdout()))
-        .endsWith(
-            "searched 1.0s · 30,123 tries · 3 of 43 branches in codec · seed 0x5eed · nothing"
-                + " found\n");
-  }
-
-  @Test
-  void withoutAWorkerItRunsTheBuildInRoundsAndSaysWhy() throws IOException {
-    var module = project("notready");
-    var fuzz = fuzz("--for=1500ms", "--only=aShortHeaderIsNone", "--seed=0x5eed");
-    var plan = fuzz.plan(List.of(module));
-    assertThatThrownBy(() -> group(module, Optional.empty(), plan, 17))
-        .isInstanceOf(Guided.NotReady.class)
-        .hasMessage("the test JDK is 17, and the agent needs 24");
-    assertThatThrownBy(() -> Guided.ready(plan, (each, task) -> group(each, task, plan, 25)))
-        .isInstanceOf(Guided.NotReady.class)
-        .hasMessageContaining("the agent adds no coverage");
-    assertThat(Rounds.variables(plan, "proptastic"))
-        .containsEntry("PROPTASTIC_TRIES", "1000000000")
-        .containsEntry("PROPTASTIC_CORPUS_RECORD", "true")
-        .containsEntry("PROPTASTIC_BUDGET", "1500ms")
-        .containsEntry("PROPTASTIC_SEED", WORKER_0[0]);
-    assertThat(Rounds.first(plan, "why"))
-        .isEqualTo("fuzz: host rounds, not coverage-guided: why · seed 0x5eed");
-    var why = "the test JDK is 17, and the agent needs 24";
-    round(module, "codec.HeaderTest_aShortHeaderIsNone__-57cc2e7b.json");
-    var searched =
-        Rounds.read(
-            plan, new Rounds.Round(why, 0, "./gradlew test"), new Run.Built(true, "", List.of()));
-    var rounds = answered(fuzz, module, plan, searched, List.of());
-    assertThat(rounds.answer().exit()).isZero();
-    assertThat(steady(rounds.answer().stdout())).isEqualTo(documented("rounds"));
   }
 
   /** The events a round of the build wrote: {@code names}, from the fixture's. */
@@ -338,48 +204,6 @@ class FuzzTest {
   }
 
   @Test
-  void aHangAndAFailureBeforeTheSearchAreSaid() throws IOException {
-    var only = new String[] {"--for=5s", "--only=anyBytesReadAsAHeaderOrNone"};
-    var hang = project("hang");
-    assertThatThrownBy(() -> guided(fuzz(only), hang, 25))
-        .isInstanceOfSatisfying(
-            Failure.class,
-            failure -> {
-              assertThat(failure.code()).isEqualTo(Failure.Code.INPUT_HUNG);
-              assertThat(failure.said())
-                  .contains(
-                      "ran past its limit, so the worker stopped; it's in"
-                          + " build/proptastic/fuzz/hang-1a2b3c4d");
-            });
-    Files.writeString(hang.dir().resolve("fake-worker"), "before");
-    assertThatThrownBy(() -> guided(fuzz(only), hang, 25))
-        .isInstanceOfSatisfying(
-            Failure.class,
-            failure -> {
-              assertThat(failure.code().exit()).isEqualTo(3);
-              assertThat(failure.said()).contains("failed before its search began");
-            });
-  }
-
-  @Test
-  void aCrashOrASearchThatDidntRunIsANote() throws IOException {
-    var said =
-        Map.of(
-            "crash", "the worker ended in the middle of HeaderTest#aShortHeaderIsNone",
-            "notprop", "HeaderTest#aShortHeaderIsNone isn't a property",
-            "unstarted", "HeaderTest#aShortHeaderIsNone didn't start: no test",
-            "broken", "the search of HeaderTest#aShortHeaderIsNone went wrong");
-    var module = project("crash");
-    for (var worker : List.of("crash", "notprop", "unstarted", "broken")) {
-      Files.writeString(module.dir().resolve("fake-worker"), worker);
-      var noted =
-          guided(fuzz("--for=2s", "--only=aShortHeaderIsNone", "--report=none"), module, 25);
-      assertThat(noted.answer().exit()).as(worker).isZero();
-      assertThat(noted.answer().stdout()).as(worker).contains(said.get(worker));
-    }
-  }
-
-  @Test
   void aSeedFixedInAChainOrABadOptionIsRefused() throws IOException {
     var module = project("refused");
     var manifest = module.files().resolve("properties.json");
@@ -401,47 +225,6 @@ class FuzzTest {
         .hasMessageContaining("--workers takes how many workers search at once");
     assertThatThrownBy(() -> fuzz("--for=soon").plan(List.of(module)))
         .hasMessage("--for takes a duration, such as 90s, 30m or 2h, not soon");
-  }
-
-  @Test
-  void eachSearchsSeedIsItsWorkersNextDrawOfTheSeed() throws IOException {
-    var module = project("searched");
-    guided(fuzz("--for=2s", "--seed=0x5eed", "--report=none"), module, 25);
-    assertThat(lines(module.dir().resolve("seeds.txt")))
-        .isEqualTo(String.join("\n", WORKER_0) + "\n");
-    Files.delete(module.dir().resolve("seeds.txt"));
-    guided(fuzz("--for=2s", "--seed=0x5eed", "--workers=2", "--report=none"), module, 25);
-    assertThat(lines(module.dir().resolve("seeds.txt")).lines())
-        .containsExactlyInAnyOrder(WORKER_0[0], WORKER_1[0]);
-  }
-
-  @Test
-  void aCountAloneSearchesEachPropertyOnceWithNoTimeLimit() throws IOException {
-    var module = project("counted");
-    var once = guided(fuzz("--tries=5000", "--seed=0x5eed", "--report=none"), module, 25);
-    assertThat(once.answer().exit()).isZero();
-    assertThat(lines(module.dir().resolve("fuzzed.txt")))
-        .isEqualTo(
-            SHORT
-                + " codec.HeaderTest#aShortHeaderIsNone 0 5000\n"
-                + ANY
-                + " codec.HeaderTest#anyBytesReadAsAHeaderOrNone 0 5000\n");
-    Files.delete(module.dir().resolve("fuzzed.txt"));
-    guided(fuzz("--tries=5000", "--for=4s", "--report=none"), module, 25);
-    assertThat(lines(module.dir().resolve("fuzzed.txt")))
-        .contains(SHORT + " codec.HeaderTest#aShortHeaderIsNone 2000 5000\n");
-  }
-
-  @Test
-  void anOlderWorkerIsGivenTimeItReadsAndStoppedAtTheCount() throws IOException {
-    var module = project("searched");
-    guided(fuzz("--tries=5000", "--report=none"), module, 25);
-    assertThat(lines(module.dir().resolve("fuzzed.txt")))
-        .isEqualTo(
-            SHORT
-                + " codec.HeaderTest#aShortHeaderIsNone 4294967295\n"
-                + ANY
-                + " codec.HeaderTest#anyBytesReadAsAHeaderOrNone 4294967295\n");
   }
 
   @Test
@@ -474,24 +257,6 @@ class FuzzTest {
   }
 
   @Test
-  void anInterruptionStopsTheSearchWhichSaysWhatItSearched() throws Exception {
-    var module = project("stop");
-    var fuzz = fuzz("--only=aShortHeaderIsNone", "--seed=0x5eed", "--report=none");
-    var answered = new java.util.concurrent.atomic.AtomicReference<Answered>();
-    var searching = new Thread(() -> answered.set(guided(fuzz, module, 25)));
-    searching.start();
-    var fuzzed = module.dir().resolve("fuzzed.txt");
-    for (int wait = 0; wait < 400 && !Files.exists(fuzzed); wait++) {
-      Thread.sleep(50);
-    }
-    Thread.sleep(500);
-    searching.interrupt();
-    searching.join();
-    assertThat(answered.get().answer().exit()).isEqualTo(130);
-    assertThat(steady(answered.get().answer().stdout())).isEqualTo(documented("ctrl-c"));
-  }
-
-  @Test
   void aTimeAndACountAreSaidAsAPersonSaysThem() {
     assertThat(Live.elapsed(java.time.Duration.ofMillis(2_540))).isEqualTo("2.5s");
     assertThat(Live.elapsed(java.time.Duration.ofSeconds(45))).isEqualTo("45s");
@@ -519,21 +284,5 @@ class FuzzTest {
       assertThat(fuzz.getManifest().getMainAttributes().getValue("Main-Class"))
           .isEqualTo("io.proptastic.fuzz.Worker");
     }
-  }
-
-  @Test
-  void aHeartbeatSaysHowTheSearchGoes() throws InterruptedException {
-    var said = new ArrayList<String>();
-    var live = Live.asked(Optional.empty(), Map.of("PROPTASTIC_HEARTBEAT", "1ms"), said::add);
-    Thread.sleep(5);
-    live.show(new Live.Now(4_400, Optional.of(new long[] {6, 9}), 12, "HeaderTest#reads"));
-    assertThat(said).hasSize(1);
-    assertThat(said.get(0))
-        .startsWith("fuzz: searching ")
-        .endsWith("4,400 tries · 6 of 9 branches · 12 kept · HeaderTest#reads");
-    var quiet = new ArrayList<String>();
-    Live.asked(Optional.empty(), Map.of("PROPTASTIC_HEARTBEAT", "0"), quiet::add)
-        .show(Live.Now.NONE);
-    assertThat(quiet).isEmpty();
   }
 }

@@ -88,7 +88,8 @@ tasks.jar {
 
 // On 17, the oldest JDK a build using the plugins can run on. ContractTest reads the contract and
 // the others proptastic-rs's fixtures, so a change to either runs the tests again.
-tasks.test {
+// Both tiers alike (AGENTS.md's "Test tiers").
+tasks.withType<Test>().matching { it.name in setOf("test", "integrationTest") }.configureEach {
     useJUnitPlatform()
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
     inputs.file(rootProject.file("contract/v1.json")).withPathSensitivity(PathSensitivity.RELATIVE)

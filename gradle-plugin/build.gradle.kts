@@ -44,6 +44,8 @@ tasks.withType<JavaCompile>().configureEach {
 // Published to Maven Central with the other modules, and to the Gradle Plugin Portal, as
 // mutastic's plugin is.
 gradlePlugin {
+    // TestKit's builds find the plugin under test from the integration tier, where they run.
+    testSourceSets(sourceSets["integrationTest"])
     website = "https://docs.proptastic.io"
     vcsUrl = "https://github.com/proptastic/proptastic"
     plugins {
@@ -91,7 +93,8 @@ tasks.jar {
 // Each test runs a build of its own through TestKit, its test classes on the library's jar, as a
 // reader's build would have it from Maven Central.
 val library = rootProject.tasks.named<Jar>("jar")
-tasks.test {
+// Both tiers alike (AGENTS.md's "Test tiers").
+tasks.withType<Test>().matching { it.name in setOf("test", "integrationTest") }.configureEach {
     useJUnitPlatform()
     dependsOn(library)
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }

@@ -40,14 +40,15 @@ export PROPTASTIC_CORPUS=off PROPTASTIC_REPLAY=false
 # The run is one share of one: the whole run, whose results it keeps, so the baseline is pruned
 # from them below rather than by running every mutant again. Its record is last week's, so this
 # run says how it moved and names a test whose catches came and went.
-share=build/mutastic/shares/1-of-1
+# Both tiers, as the workflow runs them (AGENTS.md's "Test tiers").
+share=build/mutastic/suites/allTests/shares/1-of-1
 mkdir -p "$share"
 cp -R "$record/." "$share/" 2>/dev/null
 
 # TLC's jar, which the test task depends on and mutastic 1.5.0 doesn't fetch.
 ./gradlew --quiet fetchTlaTools || exit 2
 
-"$mutastic" run . ":" --shard=1/1 --fail-on-new --format=jsonl \
+"$mutastic" run . ":" --suite=allTests --shard=1/1 --fail-on-new --format=jsonl \
   > "$state/events.jsonl" 2> "$state/run.err"
 judged=$?
 sh scripts/score-floor.sh "$state/events.jsonl" "$FLOOR" > "$state/floor.txt" 2>&1

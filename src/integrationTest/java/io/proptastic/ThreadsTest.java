@@ -159,23 +159,6 @@ class ThreadsTest {
     assertFalse(claim.contains("how sure"), claim);
   }
 
-  @Test
-  void aRunCutShortClaimsOnlyTheBoundsItFinished() {
-    var searched = new Searched();
-    searched.add(new Searched.Run(2, 40));
-    searched.add(new Searched.Run(2, 60));
-    searched.add(new Searched.Run(1, 900));
-    assertEquals(
-        "every schedule with up to 2 preemptions on 2 runs, up to 1 on 1 run: 1,000",
-        searched.said());
-    var cut = new Searched();
-    cut.add(new Searched.Run(-1, 1_000));
-    assertEquals("the first 1,000 schedules: 1,000", cut.said());
-    var one = new Searched();
-    one.add(new Searched.Run(1, 7));
-    assertEquals("every schedule with up to 1 preemption: 7", one.said());
-  }
-
   /** A lock taken and let go, again and again: many points, so many schedules. */
   static final class Busy {
     private final ReentrantLock lock = lock("busy");
@@ -549,29 +532,6 @@ class ThreadsTest {
                 + " runs one thread at a time, so the thread that would let this one go on can't"
                 + " run. That's proptastic's limit, not a deadlock it found in the code"),
         message);
-  }
-
-  @Test
-  void aPinIsAThreadForEachThread() {
-    var threaded = forAll(anAccount()).threads(2);
-    var oneThread = thread(step("withdraw", 1L));
-    assertThrows(IllegalArgumentException.class, () -> threaded.example(oneThread));
-    assertThrows(
-        IllegalArgumentException.class,
-        () -> threaded.example(step("withdraw", 1L), step("withdraw", 1L)));
-    assertThrows(
-        IllegalStateException.class,
-        () -> forAll(anAccount()).example(step("withdraw", 1L)).threads(2));
-    assertThrows(IllegalArgumentException.class, () -> forAll(anAccount()).threads(0));
-  }
-
-  @Test
-  void aLockOffAScheduleIsAPlainLock() {
-    var account = new Account(100, lock("account"));
-    assertTrue(account.withdraw(60));
-    assertFalse(account.withdrawInTwo(60));
-    assertThrows(UnsupportedOperationException.class, () -> lock("account").newCondition());
-    record("heard by nobody");
   }
 
   /** Steps as a step builder generates them: {@code step} pinned by {@code type}'s method. */

@@ -1,7 +1,6 @@
 package io.proptastic;
 
 import static io.proptastic.Proptastic.*;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -12,11 +11,8 @@ import io.proptastic.core.Settings;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.TreeMap;
 import java.util.function.Predicate;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -197,38 +193,5 @@ class InvariantsTest {
         failed(
             graph("last", module, "CONSTANT Most = 1\nINVARIANT Recorded\n"), 2, counter -> true);
     assertTrue(said.contains("\n  keeps   invariant Recorded\n"), said);
-  }
-
-  @Test
-  void differencesGoDownToTheValueThatDiffers() {
-    var allowed = new TreeMap<String, Object>();
-    allowed.put("status", new TreeMap<>(Map.of("A", "new", "B", "rejected")));
-    allowed.put("queue", List.of(1L, 2L));
-    allowed.put("held", Set.of(1L));
-    var did = new TreeMap<String, Object>();
-    did.put("status", new TreeMap<>(Map.of("A", "new", "B", "approved")));
-    did.put("queue", List.of(1L, 3L));
-    did.put("held", Set.of(1L, 2L));
-    assertEquals(
-        List.of("held [1] → [1, 2]", "queue[2] 2 → 3", "status[B] rejected → approved"),
-        Differences.between(allowed, did).stream()
-            .map(said -> said.replace("[2, 1]", "[1, 2]"))
-            .toList());
-    assertEquals(
-        List.of("queue [1] → [1, 2]"),
-        Differences.between(Map.of("queue", List.of(1L)), Map.of("queue", List.of(1L, 2L))));
-  }
-
-  @Test
-  void aValueIsWrittenBackAsTlaPlus() {
-    var text = new TlaText(Set.of("A", "B"));
-    var function = new LinkedHashMap<String, Object>();
-    function.put("A", "new");
-    function.put("2", true);
-    assertEquals("(A :> \"new\" @@ 2 :> TRUE)", text.of(function));
-    assertEquals("<<A, \"a \\\"b\\\"\", 3>>", text.of(List.of("A", "a \"b\"", 3L)));
-    assertEquals("{FALSE}", text.of(Set.of(false)));
-    assertEquals("[key \\in {} |-> 0]", text.of(Map.of()));
-    assertThrows(IllegalArgumentException.class, () -> text.of(2.5));
   }
 }
