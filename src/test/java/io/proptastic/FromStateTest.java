@@ -1,12 +1,14 @@
 package io.proptastic;
 
 import static io.proptastic.Proptastic.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Settings;
 import java.nio.file.Path;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -101,5 +103,31 @@ class FromStateTest {
                         .check())
             .getMessage();
     assertTrue(message.startsWith("invariant \"never overdrawn\" broke after step 1: withdraw(3)"));
+  }
+
+  /**
+   * Decision 167: a try draws its steps as it takes them, on the one state it starts, so it makes
+   * one state a try, and a service made outside {@code start} sees each step once.
+   */
+  @Test
+  void aTryTakesEachStepOnce() {
+    var starts = new AtomicInteger();
+    var steps =
+        steps(
+                () -> {
+                  starts.incrementAndGet();
+                  return new Account();
+                })
+            .step(
+                "deposit",
+                longs().atLeast(1).atMost(100),
+                (account, amount) -> account.balance += amount)
+            .step(
+                "withdraw",
+                fromState(account -> longs().atLeast(1).atMost(account.balance)),
+                Account::withdraw)
+            .when(account -> account.balance > 0);
+    forAll(steps).tries(50).check();
+    assertEquals(50, starts.get());
   }
 }
