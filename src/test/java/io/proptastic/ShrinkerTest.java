@@ -11,6 +11,7 @@ import io.proptastic.core.Characters;
 import io.proptastic.core.Choices;
 import io.proptastic.core.Settings;
 import io.proptastic.core.Shrinker;
+import io.proptastic.core.Spans;
 import io.proptastic.core.TypedChoices;
 import java.util.List;
 import java.util.Optional;
@@ -21,6 +22,12 @@ import org.junit.jupiter.api.Test;
 /** The shrinker knows nothing of domains; these check what it leaves of their values. */
 class ShrinkerTest {
   private static <T> T shrunk(Domain<T> domain, long seed, Predicate<T> fails) {
+    var result = shrinking(domain, seed, fails);
+    return new Source(Choices.replay(result.choices())).draw(domain);
+  }
+
+  /** How {@code domain}'s first failing value from {@code seed} shrinks: its choices and runs. */
+  private static <T> Shrinker.Result shrinking(Domain<T> domain, long seed, Predicate<T> fails) {
     var random = new SplittableRandom(seed);
     TypedChoices start;
     while (true) {
@@ -47,7 +54,7 @@ class ShrinkerTest {
               }
             },
             Settings.SHRINK_BUDGET);
-    return new Source(Choices.replay(result.choices())).draw(domain);
+    return result;
   }
 
   private static final Domain<List<Integer>> LISTS = lists(integers()).ofSize(atMost(50));
@@ -196,6 +203,20 @@ class ShrinkerTest {
     assertEquals(List.of(0, 0), shrunk(LISTS, 2, xs -> xs.stream().distinct().count() < xs.size()));
   }
 
+  /**
+   * Two strings that differ shrink to the simplest two, and the merge pass tries only whole
+   * elements: a string's span inside an element ends where the next element starts too, but isn't
+   * one.
+   */
+  @Test
+  void twoDifferentStringsMergeOnlyAsElements() {
+    Domain<List<String>> texts = lists(strings()).ofSize(atMost(10));
+    Predicate<List<String>> differ = xs -> xs.stream().distinct().count() > 1;
+    var result = shrinking(texts, 2, differ);
+    assertEquals(List.of("a", ""), new Source(Choices.replay(result.choices())).draw(texts));
+    assertEquals(180, result.runs());
+  }
+
   @Test
   void anIntPastABoundShrinksToTheBound() {
     assertEquals(1000, shrunk(integers(), 3, number -> number >= 1000));
@@ -241,5 +262,91 @@ class ShrinkerTest {
   void theBudgetBoundsTheRuns() {
     var result = Shrinker.shrink(untyped(1, 2, 3, 4, 5, 6, 7, 8, 9), Optional::of, 10);
     assertTrue(result.runs() <= 10);
+  }
+
+  /**
+   * Numbers as a path draws its names: the first with no flag, each after it after a flag that says
+   * there's one more, and a flag of 0 to end. Each number is two choices, a thousand and a rest, so
+   * no other pass deletes a number with the flag after it.
+   */
+  private static final Domain<List<Long>> NAMES =
+      new Domain<>() {
+        @Override
+        List<Long> drawFrom(Source source) {
+          var drawn = new java.util.ArrayList<Long>();
+          drawn.add(source.draw(Spans.Label.ELEMENT, NUMBER));
+          for (int count = 1; count < 5; count++) {
+            int flag = source.mark();
+            if (!source.flag(0.5)) {
+              break;
+            }
+            drawn.add(source.draw(Spans.Label.ELEMENT, flag, NUMBER));
+          }
+          return drawn;
+        }
+
+        @Override
+        String shape() {
+          return "names";
+        }
+      };
+
+  private static final Domain<Long> NUMBER =
+      Domain.of(
+          "number",
+          source -> {
+            long number = 0;
+            for (int digit = 0; digit < 12; digit++) {
+              number = number * 10 + source.choice(9);
+            }
+            return number;
+          });
+
+  /**
+   * A list whose failing element is the second, after a first with no flag of its own, shrinks to
+   * that element alone: only deleting the first's value with the second's flag gets there (decision
+   * 166).
+   */
+  @Test
+  void theElementAfterAFirstWithNoFlagTakesItsPlace() {
+    var result = merged(Settings.SHRINK_BUDGET);
+    assertEquals(
+        List.of(777_777_777_777L), new Source(Choices.replay(result.choices())).draw(NAMES));
+    // what the merge pass costs, so a change to how it searches says so
+    assertEquals(RUNS_TO_MERGE, result.runs());
+  }
+
+  /** A budget that runs out between the merge pass's two tries stops it there. */
+  @Test
+  void theMergePassKeepsToItsBudget() {
+    assertEquals(MERGES_AT, merged(MERGES_AT).runs());
+  }
+
+  /** A budget the merge pass runs out of between its two tries at an element. */
+  private static final int MERGES_AT = 1_423;
+
+  private static final int RUNS_TO_MERGE = 1_997;
+
+  /** 555555555555 then 777777777777, shrunk keeping the second: the first has no flag. */
+  private static Shrinker.Result merged(int budget) {
+    // the first's digits, a flag, the second's, and the end
+    var spanned =
+        Choices.spanned(
+            untyped(5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 0));
+    new Source(spanned).draw(NAMES);
+    return Shrinker.shrink(
+        spanned.drawn(),
+        candidate -> {
+          var source = Choices.spanned(candidate);
+          try {
+            var names = new Source(source).draw(NAMES);
+            return names.contains(777_777_777_777L)
+                ? Optional.of(source.drawn())
+                : Optional.empty();
+          } catch (Choices.Overrun overrun) {
+            return Optional.empty();
+          }
+        },
+        budget);
   }
 }

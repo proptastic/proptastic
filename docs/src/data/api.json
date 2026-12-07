@@ -1959,7 +1959,7 @@
               "name": "ibans",
               "anchor": "ibans",
               "signature": "static IdentifierDomain ibans()",
-              "doc": "IBANs from countries whose account numbers carry no check of their own, their two check digits\n by ISO 13616's mod 97, with no spaces. `.mistyped()` gives ones a character off.",
+              "doc": "IBANs from countries whose account numbers carry no check of their own, their two check digits\n by ISO 13616's mod 97, with no spaces. `.mistyped()` gives ones a character off. A\n counterexample shrinks to the country with the fewest characters to draw, `NL54AAAA0000000000`, unless it lowers to German first: shrinking never raises a choice, so that\n one stops at `DE36000000000000000000`.",
               "params": [],
               "returns": "",
               "throws": []

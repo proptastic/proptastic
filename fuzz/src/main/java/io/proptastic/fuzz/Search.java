@@ -70,6 +70,8 @@ final class Search {
     written.write(property, result);
     last.put(property, result.progress());
     if (result.found()) {
+      // one more, so a find in the first second still shows what it reached (decision 70)
+      protocol.progress(result.progress());
       var id = result.counterexample();
       return Protocol.Line.of("FOUND", id == null ? "-" : id, result.progress().tries());
     }

@@ -1,6 +1,7 @@
 package io.proptastic;
 
 import static io.proptastic.Proptastic.*;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.proptastic.core.Settings;
@@ -60,5 +61,46 @@ class CorpusBudgetTest {
               Thread.sleep(1);
             });
     assertTrue(count[0] > 0 && count[0] < 1_000_000, "ran " + count[0]);
+  }
+
+  /** A count of the steps run. */
+  static final class Counter {
+    int steps;
+  }
+
+  /** Steps' runs stop when the budget runs out, on one thread or on several, and pass. */
+  @Test
+  void stepsAndThreadsStopWhenTheBudgetRunsOut() {
+    System.setProperty(Settings.BUDGET, "30ms");
+    var counted = new int[1];
+    var steps =
+        steps(Counter::new)
+            .step(
+                "count",
+                integers(),
+                (counter, number) -> {
+                  counter.steps++;
+                  counted[0]++;
+                });
+    forAll(steps).tries(1_000_000).check();
+    assertTrue(counted[0] > 0 && counted[0] < 1_000_000, "ran " + counted[0]);
+    counted[0] = 0;
+    forAll(steps).threads(2).tries(1_000_000).check();
+    assertTrue(counted[0] > 0 && counted[0] < 1_000_000, "ran " + counted[0]);
+  }
+
+  /** A budget that runs out before every value ran doesn't say every value passed. */
+  @Test
+  void aBudgetThatRunsOutBeforeEveryValueSaysNoMore() {
+    System.setProperty(Settings.BUDGET, "30ms");
+    var was = System.out;
+    var out = new java.io.ByteArrayOutputStream();
+    System.setOut(new java.io.PrintStream(out, true, java.nio.charset.StandardCharsets.UTF_8));
+    try {
+      forAll(integers().atLeast(1).atMost(1_000)).exhaustively().check(number -> Thread.sleep(1));
+    } finally {
+      System.setOut(was);
+    }
+    assertFalse(out.toString(java.nio.charset.StandardCharsets.UTF_8).contains("every value"));
   }
 }

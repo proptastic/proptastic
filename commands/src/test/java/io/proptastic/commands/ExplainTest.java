@@ -199,6 +199,26 @@ class ExplainTest {
     assertThat(still).contains("NOT RUN").contains("last run: none");
   }
 
+  /** The corpus fact reads the corpus where {@code PROPTASTIC_CORPUS} puts it, as a run does. */
+  @Test
+  void theCorpusIsReadWhereTheEnvironmentPutsIt() throws IOException {
+    var project = project(dir);
+    keptAndProposed(project);
+    Files.move(project.resolve(CorpusFiles.DIR), project.resolve("elsewhere"));
+    var at = "src/test/java/calendar/CalendarTest.java:13";
+    var options = Options.of(Map.of("at", List.of(at), "format", List.of("jsonl")));
+    var line = List.of("explain", "--at=" + at, "--format=jsonl");
+    var explain =
+        new Explain(
+            options,
+            line,
+            new Run.Said("jsonl", false, Spelling.CLI),
+            Map.of("PROPTASTIC_CORPUS", "elsewhere"));
+    var lines = explain.answer(explain.plan(modules(project)), project).stdout();
+    var read = JsonMapper.builder().build().readTree(lines.stripTrailing());
+    assertThat(read.at("/corpus/entries").asInt()).isEqualTo(2);
+  }
+
   @Test
   void aToolReadsEachPropertyAsALineOfJson() throws IOException {
     var project = project(dir);

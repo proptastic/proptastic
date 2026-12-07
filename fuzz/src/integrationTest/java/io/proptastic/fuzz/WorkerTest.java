@@ -138,8 +138,18 @@ class WorkerTest {
         .endsWith("points,coverage\ttries");
     worker.send("FUZZ", id("aHeaderReads"), test("aHeaderReads"), "0x1", "30000");
     assertThat(worker.next()).startsWith("STARTED\t" + id("aHeaderReads") + "\t");
-    var found = worker.outcome().split("\t", -1);
+    // a PROGRESS just before FOUND, however soon it finds (decision 70)
+    String before = null;
+    var line = worker.next();
+    while (line.startsWith("PROGRESS\t")) {
+      assertThat(line.split("\t", -1)).hasSize(7);
+      before = line;
+      line = worker.next();
+    }
+    assertThat(before).isNotNull();
+    var found = line.split("\t", -1);
     assertThat(found[0]).isEqualTo("FOUND");
+    assertThat(found[2]).isEqualTo(before.split("\t", -1)[1]);
     assertThat(found[1]).matches("c[0-9a-f]{8}");
     worker.send("HALT");
     assertThat(worker.process().waitFor(30, TimeUnit.SECONDS)).isTrue();

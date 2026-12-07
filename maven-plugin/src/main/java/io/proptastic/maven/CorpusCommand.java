@@ -41,7 +41,7 @@ final class CorpusCommand extends Command {
   /**
    * The variables the tests would have: the build's own {@code PROPTASTIC_*}, then the settings.
    */
-  private static Map<String, String> environment(Build build) {
+  static Map<String, String> environment(Build build) {
     var environment = new HashMap<String, String>();
     System.getenv()
         .forEach(

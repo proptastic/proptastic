@@ -33,6 +33,10 @@ import org.jspecify.annotations.Nullable;
  *   <li>spread a choice's value over the room the others of its bound have, deleting the element,
  *       entry or step that holds it, whatever sits between its flag and the value: a sum of items
  *       up to a bound shrinks to the fewest full ones, and a stateful test's steps to the fewest;
+ *   <li>once the others are stuck, delete an element's value together with the flag that starts the
+ *       next element, the elements after it moving up by one, as when the element after a long
+ *       first one is what fails: deleting either element alone, or lowering the first, gets no
+ *       shorter failing list (decision 166);
  *   <li>once the others are stuck, lower a wide value as one number: a choice and the 64-bit
  *       choices after it (decision 87), where lowering one choice alone can't borrow from the one
  *       before, so {@code [1, 0]} reaches {@code [0, 2]};
@@ -110,6 +114,7 @@ public final class Shrinker {
         progress = stepEachDown();
         progress |= everydayEach();
         progress |= lowerWideEach();
+        progress |= mergeElements();
       }
       if (!progress) {
         progress = plainer();
@@ -119,6 +124,51 @@ public final class Shrinker {
       }
     }
   }
+
+  /**
+   * Deletes each element's value with the flag that starts the element after it, so the next
+   * element's value takes its place: {@code [long hazard name, ".gIt"]} becomes {@code [".gIt"]}
+   * where neither element's deletion alone fails (decision 166). An element is a list's, a set's or
+   * a string's, as the spans say; the flag is the next element's first choice.
+   */
+  private boolean mergeElements() {
+    boolean progress = false;
+    for (int span = 0; span < current.spans().size(); span++) {
+      var spans = current.spans();
+      // an element another starts right after: its flag is there, so before the end
+      if (spans.label(span) == Spans.Label.ELEMENT
+          && startsElement(spans, spans.to(span))
+          && mergeAt(spans.from(span), spans.to(span))) {
+        progress = true;
+        span--;
+      }
+    }
+    return progress;
+  }
+
+  /**
+   * Deletes the element at {@code from}, up to {@code to}, where the next element's flag is, its
+   * value with that flag: after the element's own flag, as a list's elements each have one, or from
+   * its start, as an element drawn with none does, such as a path's first name.
+   */
+  private boolean mergeAt(int from, int to) {
+    for (int value = from + 1; value >= from && runs < budget; value--) {
+      int length = to + 1 - value;
+      if (tryIt(without(best, value, length), without(bounds, value, length))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Whether an element's span starts at {@code at}, after the one that ends there. */
+  private static boolean startsElement(Spans spans, int at) {
+    int next = spans.innermost(at, ELEMENTS);
+    return next != -1 && spans.from(next) == at;
+  }
+
+  /** An element of a list, a set or a string. */
+  private static final Set<Spans.Label> ELEMENTS = EnumSet.of(Spans.Label.ELEMENT);
 
   /**
    * The best's plain values that are edges each drawn as that edge, shrunk again from there with

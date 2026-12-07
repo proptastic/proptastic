@@ -165,4 +165,14 @@ class SerialsTest {
     assertThat(ChronoUnit.DAYS.between(LocalDate.of(1904, 1, 1), LocalDate.of(2001, 1, 1)))
         .isEqualTo(35_430);
   }
+
+  /** Excel 1900's 0 and 60 are serials no real date gives, and nor is one before 1904's first. */
+  @Test
+  void aSerialBeforeASystemsFirstDayIsNoDate() {
+    assertThat(Serials.at(0, EXCEL_1900)).isNull();
+    assertThat(Serials.at(60, EXCEL_1900)).isNull();
+    assertThat(Serials.at(1, EXCEL_1900)).isEqualTo(LocalDate.of(1900, 1, 1).atStartOfDay());
+    assertThat(Serials.at(-1, EXCEL_1904)).isNull();
+    assertThat(Serials.at(0, EXCEL_1904)).isEqualTo(LocalDate.of(1904, 1, 1).atStartOfDay());
+  }
 }

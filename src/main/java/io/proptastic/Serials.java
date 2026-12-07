@@ -68,6 +68,9 @@ final class Serials {
     if (system == Serial.EXCEL_1900 && date.isBefore(MARCH_1900)) {
       date = date.plusDays(1);
     }
+    if (date.isBefore(first(system))) {
+      return null; // before the system's first day, as Excel 1900's 0 is
+    }
     var time = date.atStartOfDay().plusNanos(Math.round(Math.abs(serial - day) * DAY_NANOS));
     return of(time, system) == serial ? time : null;
   }

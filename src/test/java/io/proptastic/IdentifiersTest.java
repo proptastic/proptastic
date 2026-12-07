@@ -36,11 +36,15 @@ class IdentifiersTest {
   }
 
   private static String smallest(Domain<String> domain) {
+    return smallest(domain, 0x5eedL);
+  }
+
+  private static String smallest(Domain<String> domain, long seed) {
     return assertThrows(
             PropertyFailure.class,
             () ->
                 forAll(domain)
-                    .seed(0x5eedL)
+                    .seed(seed)
                     .check(
                         value -> {
                           throw new AssertionError(value);
@@ -123,6 +127,17 @@ class IdentifiersTest {
         .allMatch(iban -> iban.length() == 22);
     // the country with the fewest characters to draw, Dutch, and its bank code of As
     assertThat(smallest(ibans())).isEqualTo("value = \"NL54AAAA0000000000\"");
+  }
+
+  @Test
+  void anIbanStopsAtGermanyWhenItLowersThereFirst() {
+    // shrinking never raises a choice, so a failure that reaches Germany's 0s stays German
+    var stops = new java.util.TreeSet<String>();
+    for (long seed = 1; seed <= 120; seed++) {
+      stops.add(smallest(ibans(), seed));
+    }
+    assertThat(stops)
+        .containsExactly("value = \"DE36000000000000000000\"", "value = \"NL54AAAA0000000000\"");
   }
 
   @Test

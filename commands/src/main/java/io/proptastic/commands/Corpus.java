@@ -142,6 +142,11 @@ public record Corpus(
    * it's relative, else {@code .proptastic/corpus} in it.
    */
   private Path root(Module module) {
+    return root(module, environment);
+  }
+
+  /** {@code module}'s corpus root under {@code environment}, as {@link #root(Module)} says. */
+  static Path root(Module module, Map<String, String> environment) {
     return module.dir().resolve(environment.getOrDefault("PROPTASTIC_CORPUS", CorpusFiles.DIR));
   }
 

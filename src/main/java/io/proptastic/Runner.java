@@ -343,12 +343,14 @@ final class Runner {
       // first, so a property that fails on an example or a saved counterexample is re-keyed too
       rekey(settings.corpus().map(root -> Corpus.of(root, key)));
       examples();
+      // the manifest line once the examples pass, before any replay or try, so a property whose
+      // saved counterexample fails again has its line too (decision 29)
+      long seed = settings.seed().orElseGet(() -> new SecureRandom().nextLong() & Long.MAX_VALUE);
+      Manifest.record(settings.dir(), manifested(seed));
       var store = new Store(settings.dir());
       if (settings.replay()) {
         replayCounterexample(store);
       }
-      long seed = settings.seed().orElseGet(() -> new SecureRandom().nextLong() & Long.MAX_VALUE);
-      Manifest.record(settings.dir(), manifested(seed));
       var random = stream(seed);
       var corpus = settings.corpus().map(root -> Corpus.of(root, key));
       corpus.ifPresent(found -> found.describe(key, fingerprint, shape));
@@ -576,7 +578,7 @@ final class Runner {
 
     private Passed passed(Tries tries, long seed, List<Coverage.Unsure> incomplete) {
       int ran = tries.tried - 1;
-      if (tries.every != null) {
+      if (tries.every != null && !tries.ranOut) {
         System.out.println(Colour.painted(Exhaustive.passed(caller.name(), ran, tries.discarded)));
       } else if (!tries.ranOut && ran > 0 && spec.hintsExhaustively()) {
         hintExhaustively(ran);

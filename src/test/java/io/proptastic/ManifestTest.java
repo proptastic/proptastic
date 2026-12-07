@@ -4,10 +4,13 @@ import static io.proptastic.Proptastic.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.proptastic.core.Events;
 import io.proptastic.core.GradleWorker;
 import io.proptastic.core.Manifest;
+import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Settings;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -103,6 +106,28 @@ class ManifestTest {
     assertEquals("0x3", properties.get(0).get("seed").asString());
     forAll(integers()).check(number -> assertEquals(number, number));
     assertEquals("random", manifest().get("properties").get(0).get("seeded").asString());
+  }
+
+  /** A property no chain seeds draws a fresh seed each run. */
+  @Test
+  void anUnseededRunDrawsAFreshSeed() throws Exception {
+    var seeds = new java.util.HashSet<String>();
+    for (int run = 0; run < 2; run++) {
+      forAll(integers()).tries(1).check(number -> assertEquals(number, number));
+      seeds.add(manifest().get("properties").get(0).get("seed").asString());
+    }
+    assertEquals(2, seeds.size(), seeds.toString());
+  }
+
+  /** A saved counterexample that fails again still has its line, written before it's tried. */
+  @Test
+  void aSavedFailureFailingAgainHasItsLine() throws Exception {
+    System.setProperty(Settings.REPLAY, "true");
+    Runnable small = () -> forAll(integers()).seed(0x5eed).check(number -> assertTrue(number < 9));
+    assertThrows(PropertyFailure.class, small::run);
+    Files.delete(dir.resolve(Manifest.FILE));
+    assertThrows(PropertyFailure.class, small::run);
+    assertEquals(1, manifest().get("properties").size());
   }
 
   @Test
