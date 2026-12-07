@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -40,6 +41,9 @@ final class Worker {
   /** proptastic's directory it was given, where it writes a hang's input. */
   final Path files;
 
+  /** Whether its {@code READY} ends with {@code tries}: it takes {@code FUZZ}'s sixth field. */
+  private boolean takesTries;
+
   private Worker(Process process, int group, Path files) {
     this.process = process;
     this.stdin = new OutputStreamWriter(process.getOutputStream(), StandardCharsets.UTF_8);
@@ -68,6 +72,8 @@ final class Worker {
     var worker = new Worker(process, index, group.module().files());
     var first = worker.next(STARTING);
     if (first.filter(line -> line.startsWith("READY\t")).isPresent()) {
+      var fields = List.of(first.get().split("\t", -1));
+      worker.takesTries = fields.size() > 5 && fields.subList(5, fields.size()).contains("tries");
       return worker;
     }
     worker.halt();
@@ -120,6 +126,14 @@ final class Worker {
     }
     ended = line.isEmpty();
     return line;
+  }
+
+  /**
+   * Whether it takes a count of tries, {@code FUZZ}'s sixth field, and a {@code <millis>} of 0 as
+   * no time limit (decision 169).
+   */
+  boolean takesTries() {
+    return takesTries;
   }
 
   /** Whether the worker's stdout has ended. */

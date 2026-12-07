@@ -117,7 +117,7 @@ public abstract class ProptasticFuzz extends DefaultTask {
       return List.of();
     }
     fuzz.refuseFixedSeed(plan);
-    say(fuzz, "fuzz: " + Rounds.note(why.get()));
+    say(fuzz, Rounds.first(plan, why.get()));
     var variables = Rounds.variables(plan, commands(project));
     return Forced.tests(project, new Run.Plan(plan.chosen(), plan.chosen()), variables);
   }

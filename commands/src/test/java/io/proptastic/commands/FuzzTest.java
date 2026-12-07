@@ -36,11 +36,15 @@ class FuzzTest {
         notready) printf 'NOT-READY\\tthe agent adds no coverage: put ;coverage after its packages\\n'; exit 0;;
         silent) exit 0;;
       esac
-      printf 'READY\\t0.1.0\\t1\\t25\\tpoints,coverage\\n'
-      while IFS="$(printf '\\t')" read -r command id test seed millis; do
+      case "$FAKE_WORKER" in
+        counted) printf 'READY\\t0.1.0\\t1\\t25\\tpoints,coverage\\ttries\\n';;
+        *) printf 'READY\\t0.1.0\\t1\\t25\\tpoints,coverage\\n';;
+      esac
+      while IFS="$(printf '\\t')" read -r command id test seed millis tries; do
         case "$command" in
           FUZZ)
-            printf '%s %s %s\\n' "$id" "$test" "$millis" >> fuzzed.txt
+            printf '%s %s %s%s\\n' "$id" "$test" "$millis" "${tries:+ $tries}" >> fuzzed.txt
+            printf '%s\\n' "$seed" >> seeds.txt
             printf 'STARTED\\t%s\\t0\\n' "$id"
             case "$FAKE_WORKER:$test" in
               found:*) ;;
@@ -77,6 +81,14 @@ class FuzzTest {
 
   private static final String ANY = "codec.HeaderTest#anyBytesReadAsAHeaderOrNone()";
   private static final String SHORT = "codec.HeaderTest#aShortHeaderIsNone()";
+
+  /**
+   * The first draws of {@code 0x5eed}'s streams, by decision 169's split, worked out apart from the
+   * code: worker 0's, then worker 1's. Every edition's split gives these.
+   */
+  private static final String[] WORKER_0 = {"0x1282c5cd2debcee8", "0xbed30645e847c38c"};
+
+  private static final String[] WORKER_1 = {"0x59fe8d43528bb8ad", "0x1f1a2e9fa1c322e8"};
 
   @TempDir Path temp;
 
@@ -162,13 +174,15 @@ class FuzzTest {
   @Test
   void aGuidedSearchFindsTheMagicBytesAndSaysWhatToRun() throws IOException {
     var module = project("found");
-    var found = guided(fuzz("--for=20s", "--only=anyBytesReadAsAHeaderOrNone"), module, 25);
+    var found =
+        guided(
+            fuzz("--for=20s", "--only=anyBytesReadAsAHeaderOrNone", "--seed=0x5eed"), module, 25);
     assertThat(found.answer().exit()).isEqualTo(1);
     assertThat(steady(found.answer().stdout())).isEqualTo(documented("found"));
     assertThat(found.said())
         .containsExactly(
             "fuzz: coverage-guided, counting branches in codec/: 1 worker, proptastic-fuzz 0.1.0"
-                + " on JDK 25");
+                + " on JDK 25 · seed 0x5eed");
     var args = lines(module.dir().resolve("worker-args.txt"));
     assertThat(args)
         .startsWith("-javaagent:")
@@ -181,6 +195,7 @@ class FuzzTest {
         .contains("\"command\": \"fuzz\"")
         .contains("\"guided\": true")
         .contains("\"tries\": 3112")
+        .contains("\"seed\": \"0x5eed\"")
         // it found the bytes inside its first second, before the worker said any PROGRESS
         .contains("\"branchesReached\": 0")
         .contains("\"verdict\": \"failed\"");
@@ -189,7 +204,7 @@ class FuzzTest {
   @Test
   void aGuidedSearchThatFindsNothingCountsBranchesNeverAPass() throws IOException {
     var module = project("searched");
-    var nothing = guided(fuzz("--for=4s", "--report=none"), module, 25);
+    var nothing = guided(fuzz("--for=4s", "--seed=0x5eed", "--report=none"), module, 25);
     assertThat(nothing.answer().exit()).isZero();
     assertThat(steady(nothing.answer().stdout())).isEqualTo(documented("nothing"));
     assertThat(lines(module.dir().resolve("fuzzed.txt")))
@@ -211,18 +226,25 @@ class FuzzTest {
     var module = project("stop");
     var stopped =
         guided(
-            fuzz("--for=2s", "--tries=50", "--only=aShortHeaderIsNone", "--report=none"),
+            fuzz(
+                "--for=2s",
+                "--tries=50",
+                "--only=aShortHeaderIsNone",
+                "--seed=0x5eed",
+                "--report=none"),
             module,
             25);
     assertThat(stopped.answer().exit()).isZero();
     assertThat(steady(stopped.answer().stdout()))
-        .endsWith("searched 1.0s · 30,123 tries · 3 of 43 branches in codec · nothing found\n");
+        .endsWith(
+            "searched 1.0s · 30,123 tries · 3 of 43 branches in codec · seed 0x5eed · nothing"
+                + " found\n");
   }
 
   @Test
   void withoutAWorkerItRunsTheBuildInRoundsAndSaysWhy() throws IOException {
     var module = project("notready");
-    var fuzz = fuzz("--for=1500ms", "--only=aShortHeaderIsNone");
+    var fuzz = fuzz("--for=1500ms", "--only=aShortHeaderIsNone", "--seed=0x5eed");
     var plan = fuzz.plan(List.of(module));
     assertThatThrownBy(() -> group(module, Optional.empty(), plan, 17))
         .isInstanceOf(Guided.NotReady.class)
@@ -233,7 +255,10 @@ class FuzzTest {
     assertThat(Rounds.variables(plan, "proptastic"))
         .containsEntry("PROPTASTIC_TRIES", "1000000000")
         .containsEntry("PROPTASTIC_CORPUS_RECORD", "true")
-        .containsEntry("PROPTASTIC_BUDGET", "1500ms");
+        .containsEntry("PROPTASTIC_BUDGET", "1500ms")
+        .containsEntry("PROPTASTIC_SEED", WORKER_0[0]);
+    assertThat(Rounds.first(plan, "why"))
+        .isEqualTo("fuzz: host rounds, not coverage-guided: why · seed 0x5eed");
     var why = "the test JDK is 17, and the agent needs 24";
     round(module, "codec.HeaderTest_aShortHeaderIsNone__-57cc2e7b.json");
     var searched =
@@ -274,7 +299,8 @@ class FuzzTest {
     assertThat(found.answer().exit()).isEqualTo(1);
     assertThat(found.answer().stdout()).contains("counterexample c657fb13a");
     assertThat(steady(found.answer().stdout()))
-        .endsWith("searched 1.0s · 3,112 tries · found c657fb13a\n");
+        .endsWith(
+            "searched 1.0s · 3,112 tries · seed " + plan.seedShown() + " · found c657fb13a\n");
     var jsonl = fuzz("--for=5s", "--only=anyBytesReadAsAHeaderOrNone", "--format=jsonl");
     var lines =
         answered(
@@ -378,9 +404,79 @@ class FuzzTest {
   }
 
   @Test
+  void eachSearchsSeedIsItsWorkersNextDrawOfTheSeed() throws IOException {
+    var module = project("searched");
+    guided(fuzz("--for=2s", "--seed=0x5eed", "--report=none"), module, 25);
+    assertThat(lines(module.dir().resolve("seeds.txt")))
+        .isEqualTo(String.join("\n", WORKER_0) + "\n");
+    Files.delete(module.dir().resolve("seeds.txt"));
+    guided(fuzz("--for=2s", "--seed=0x5eed", "--workers=2", "--report=none"), module, 25);
+    assertThat(lines(module.dir().resolve("seeds.txt")).lines())
+        .containsExactlyInAnyOrder(WORKER_0[0], WORKER_1[0]);
+  }
+
+  @Test
+  void aCountAloneSearchesEachPropertyOnceWithNoTimeLimit() throws IOException {
+    var module = project("counted");
+    var once = guided(fuzz("--tries=5000", "--seed=0x5eed", "--report=none"), module, 25);
+    assertThat(once.answer().exit()).isZero();
+    assertThat(lines(module.dir().resolve("fuzzed.txt")))
+        .isEqualTo(
+            SHORT
+                + " codec.HeaderTest#aShortHeaderIsNone 0 5000\n"
+                + ANY
+                + " codec.HeaderTest#anyBytesReadAsAHeaderOrNone 0 5000\n");
+    Files.delete(module.dir().resolve("fuzzed.txt"));
+    guided(fuzz("--tries=5000", "--for=4s", "--report=none"), module, 25);
+    assertThat(lines(module.dir().resolve("fuzzed.txt")))
+        .contains(SHORT + " codec.HeaderTest#aShortHeaderIsNone 2000 5000\n");
+  }
+
+  @Test
+  void anOlderWorkerIsGivenTimeItReadsAndStoppedAtTheCount() throws IOException {
+    var module = project("searched");
+    guided(fuzz("--tries=5000", "--report=none"), module, 25);
+    assertThat(lines(module.dir().resolve("fuzzed.txt")))
+        .isEqualTo(
+            SHORT
+                + " codec.HeaderTest#aShortHeaderIsNone 4294967295\n"
+                + ANY
+                + " codec.HeaderTest#anyBytesReadAsAHeaderOrNone 4294967295\n");
+  }
+
+  @Test
+  void aCountAloneSetsARoundNoBudget() throws IOException {
+    var module = project("notready");
+    var plan = fuzz("--tries=5000", "--seed=0x5eed").plan(List.of(module));
+    assertThat(Rounds.variables(plan, "proptastic"))
+        .containsEntry("PROPTASTIC_TRIES", "5000")
+        .containsEntry("PROPTASTIC_SEED", WORKER_0[0])
+        .doesNotContainKey("PROPTASTIC_BUDGET");
+  }
+
+  @Test
+  void aSeedWithoutItsHexIsRefusedBeforeAnyManifest() throws IOException {
+    assertThatThrownBy(() -> fuzz("--seed=5eed", "--for=1s").plan(List.of()))
+        .isInstanceOfSatisfying(
+            Failure.class,
+            failure -> {
+              assertThat(failure.code()).isEqualTo(Failure.Code.OPTION_VALUE);
+              assertThat(failure.said())
+                  .isEqualTo(
+                      "--seed takes 0x and up to 16 hex digits, as a failure prints the seed, not"
+                          + " 5eed.\n  proptastic fuzz --seed=0x5eed --for=1s");
+            });
+    assertThatThrownBy(() -> fuzz("--seed=seed").plan(List.of()))
+        .hasMessage(
+            "--seed takes 0x and up to 16 hex digits, as a failure prints the seed, not seed");
+    var drawn = fuzz("--for=1s").plan(List.of(project("searched")));
+    assertThat(drawn.seedShown()).matches("0x[0-9a-f]{1,16}");
+  }
+
+  @Test
   void anInterruptionStopsTheSearchWhichSaysWhatItSearched() throws Exception {
     var module = project("stop");
-    var fuzz = fuzz("--only=aShortHeaderIsNone", "--report=none");
+    var fuzz = fuzz("--only=aShortHeaderIsNone", "--seed=0x5eed", "--report=none");
     var answered = new java.util.concurrent.atomic.AtomicReference<Answered>();
     var searching = new Thread(() -> answered.set(guided(fuzz, module, 25)));
     searching.start();

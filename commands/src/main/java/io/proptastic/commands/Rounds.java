@@ -4,7 +4,6 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * The search when no worker can run, as proptastic-rs's {@code fuzz/rounds.rs} has it: the build
@@ -27,6 +26,11 @@ public final class Rounds {
    */
   public record Round(String why, long start, String ran) {}
 
+  /** The first line: {@code fuzz: host rounds, not …: why · seed 0x5eed}. */
+  public static String first(Fuzz.Plan plan, String why) {
+    return "fuzz: " + note(why) + " · seed " + plan.seedShown();
+  }
+
   /** The first line's words, and the report's note: {@code host rounds, not …: why}. */
   public static String note(String why) {
     return "host rounds, not coverage-guided: " + why;
@@ -38,17 +42,19 @@ public final class Rounds {
   }
 
   /**
-   * A round's variables: {@code commands} for the rerun lines, a fresh seed, the tries, each
-   * property's share of the round, and the corpus recorded.
+   * A round's variables: {@code commands} for the rerun lines, a seed, worker 0's first draw of the
+   * plan's (decision 169), the tries, each property's share of the round unless a count alone ends
+   * it, and the corpus recorded.
    */
   public static Map<String, String> variables(Fuzz.Plan plan, String commands) {
     var share = round(plan).dividedBy(Math.max(1, plan.chosen().size()));
     var variables = new LinkedHashMap<String, String>();
     variables.put("PROPTASTIC_COMMANDS", commands);
-    variables.put(
-        "PROPTASTIC_SEED", "0x" + Long.toHexString(ThreadLocalRandom.current().nextLong()));
+    variables.put("PROPTASTIC_SEED", Split.hex(Split.stream(plan.seed(), 0).nextLong()));
     variables.put("PROPTASTIC_TRIES", plan.tries().map(String::valueOf).orElse(UNLIMITED));
-    variables.put("PROPTASTIC_BUDGET", Math.max(share.toMillis(), 100) + "ms");
+    if (!plan.counted()) {
+      variables.put("PROPTASTIC_BUDGET", Math.max(share.toMillis(), 100) + "ms");
+    }
     variables.put("PROPTASTIC_CORPUS_RECORD", "true");
     return variables;
   }

@@ -1,5 +1,6 @@
 package io.proptastic.commands;
 
+import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,6 +27,12 @@ public record Fuzz(Options asked, List<String> args, Run.Said said) {
 
   private static final Pattern DURATION = Pattern.compile("(?<amount>[0-9]+)(?<unit>ms|s|m|h)");
 
+  private static final Pattern SEED = Pattern.compile("0x(?<hex>[0-9a-fA-F]{1,16})");
+
+  /** The options that shape a search, as {@code Next:} gives them back to search again. */
+  private static final List<String> SHAPING =
+      List.of("tries", "for", "workers", "only", "at", "cover");
+
   /**
    * What to search, for how long, and how.
    *
@@ -34,16 +41,32 @@ public record Fuzz(Options asked, List<String> args, Run.Said said) {
    * @param tries {@code --tries}: a property's search stops after this many
    * @param workers {@code --workers}
    * @param cover {@code --cover}, or the chosen test classes' packages, as the agent takes them
+   * @param seed {@code --seed}, or one drawn: every search's seed is drawn from it (decision 169)
    */
   public record Plan(
       List<Module.Known> chosen,
       Optional<Duration> budget,
       Optional<Long> tries,
       int workers,
-      String cover) {}
+      String cover,
+      long seed) {
+    /** The seed as the first line and the summary print it: {@code 0x5eed}. */
+    public String seedShown() {
+      return Split.hex(seed);
+    }
 
-  /** The plan the options make of the properties {@code modules}' manifests have. */
+    /** Whether a count of tries, and no time, ends each search: it searches each property once. */
+    public boolean counted() {
+      return tries.isPresent() && budget.isEmpty();
+    }
+  }
+
+  /**
+   * The plan the options make of the properties {@code modules}' manifests have. The seed is
+   * checked first, as the CLI checks it reading its line, before any manifest.
+   */
   public Plan plan(List<Module> modules) {
+    long seed = seed();
     var known = Module.known(modules);
     if (known.isEmpty()) {
       throw Failure.Code.OTHER.with(
@@ -56,7 +79,39 @@ public record Fuzz(Options asked, List<String> args, Run.Said said) {
     var budget = asked.value("for").map(Fuzz::checkedDuration);
     var tries = asked.value("tries").map(Fuzz::checkedTries);
     var cover = asked.value("cover").map(Fuzz::covered).orElseGet(() -> packages(chosen));
-    return new Plan(chosen, budget, tries, workers(), cover);
+    return new Plan(chosen, budget, tries, workers(), cover, seed);
+  }
+
+  /** {@code --seed}, or one drawn at random. */
+  private long seed() {
+    var given = asked.value("seed");
+    if (given.isEmpty()) {
+      return new SecureRandom().nextLong();
+    }
+    var value = given.get();
+    var matched = SEED.matcher(value);
+    if (matched.matches()) {
+      return Long.parseUnsignedLong(matched.group("hex"), 16);
+    }
+    var wrong =
+        "--seed takes 0x and up to 16 hex digits, as a failure prints the seed, not " + value;
+    if (SEED.matcher("0x" + value).matches()) {
+      // a seed copied without its 0x: the line again, with it
+      var typed = "--seed=" + value;
+      var line = args.stream().skip(1).map(word -> word.equals(typed) ? "--seed=0x" + value : word);
+      wrong += ".\n  " + said.spelling().command("fuzz", line.toArray(String[]::new));
+    }
+    throw Failure.Code.OPTION_VALUE.with(wrong);
+  }
+
+  /** What searches again as {@code plan} searched: its seed, then the options that shaped it. */
+  List<String> again(Plan plan) {
+    var words = new ArrayList<String>();
+    words.add("--seed=" + plan.seedShown());
+    for (var name : SHAPING) {
+      asked.values(name).forEach(value -> words.add("--" + name + "=" + Text.quoted(value)));
+    }
+    return words;
   }
 
   private int workers() {
@@ -193,7 +248,7 @@ public record Fuzz(Options asked, List<String> args, Run.Said said) {
             report.failed.forEach(fail -> data.append(fail.event().rendered()));
             yield new Formats(said.spelling()).agent(report, Formats.token(data.toString()));
           }
-          default -> new FuzzAnswer(said).summary(searched, plan, report);
+          default -> new FuzzAnswer(said, again(plan)).summary(searched, plan, report);
         };
     return new Run.Answer(stdout, "", exit);
   }

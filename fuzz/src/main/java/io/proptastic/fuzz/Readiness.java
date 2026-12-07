@@ -29,9 +29,13 @@ record Readiness(boolean ready, String line) {
     if (!launcher()) {
       return not("no JUnit Platform Launcher on the class path");
     }
-    return new Readiness(
-        true,
-        String.join("\t", "READY", version, Protocol.VERSION, Integer.toString(jdk), modes.get()));
+    return ready(version, jdk, modes.get());
+  }
+
+  /** {@code READY <version> 1 <jdk> <agent modes> tries}. */
+  private static Readiness ready(String version, int jdk, String modes) {
+    var fields = List.of(version, Protocol.VERSION, Integer.toString(jdk), modes, Protocol.TRIES);
+    return new Readiness(true, "READY\t" + String.join("\t", fields));
   }
 
   private static Readiness not(String why) {

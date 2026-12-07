@@ -28,9 +28,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * <table>
  *   <caption>Protocol 1</caption>
  *   <tr><th>The CLI sends</th><th>The worker answers</th></tr>
- *   <tr><td>(on start)</td><td>{@code READY <version> 1 <jdk> <agent modes>}, or {@code NOT-READY
- *       <why>}</td></tr>
- *   <tr><td>{@code FUZZ <property id> <test> <seed> <millis>}</td><td>{@code STARTED <property id>
+ *   <tr><td>(on start)</td><td>{@code READY <version> 1 <jdk> <agent modes> tries}, or {@code
+ *       NOT-READY <why>}</td></tr>
+ *   <tr><td>{@code FUZZ <property id> <test> <seed> <millis> [<tries>]}, a {@code <millis>} of 0
+ *       beside {@code <tries>} no time limit</td><td>{@code STARTED <property id>
  *       <probes loaded>}, {@code PROGRESS} each second, then one of {@code FOUND}, {@code
  *       SEARCHED}, {@code NOT-A-PROPERTY}, {@code UNSTARTED} or {@code ERROR}</td></tr>
  *   <tr><td>{@code STOP}</td><td>the running search's {@code SEARCHED}, early</td></tr>
@@ -104,31 +105,34 @@ public final class Worker {
     }
   }
 
-  /** {@code FUZZ <property id> <test> <seed> <millis>}, run while the worker reads on. */
+  /** {@code FUZZ <property id> <test> <seed> <millis> [<tries>]}, run while the worker reads on. */
   private void fuzz(String[] fields) {
     if (searching.get()) {
       protocol.say("ERROR", "a search is already running: send STOP, then FUZZ");
       return;
     }
-    if (fields.length != 5) {
-      protocol.say("ERROR", "FUZZ takes a property id, a test, a seed and millis");
+    if (fields.length != 5 && fields.length != 6) {
+      protocol.say("ERROR", "FUZZ takes a property id, a test, a seed, millis and maybe tries");
       return;
     }
     try {
+      var limits =
+          new Search.Limits(
+              Long.parseLong(fields[4]),
+              fields.length == 6 ? Long.parseUnsignedLong(fields[5]) : 0);
       long seed = Long.parseUnsignedLong(fields[3].replaceFirst("^0x", ""), 16);
-      long millis = Long.parseLong(fields[4]);
       searching.set(true);
-      runner.execute(() -> fuzz(fields[1], fields[2], seed, millis));
+      runner.execute(() -> fuzz(fields[1], fields[2], seed, limits));
     } catch (NumberFormatException notANumber) {
-      protocol.say("ERROR", "FUZZ's seed is 0x and hex digits, its millis a number");
+      protocol.say("ERROR", "FUZZ's seed is 0x and hex digits, its millis and tries numbers");
     }
   }
 
   /** A search, whose every way of ending is a line: one that throws says what it threw. */
-  private void fuzz(String property, String test, long seed, long millis) {
+  private void fuzz(String property, String test, long seed, Search.Limits limits) {
     Protocol.Line last;
     try {
-      last = search.fuzz(property, test, seed, millis);
+      last = search.fuzz(property, test, seed, limits);
     } catch (RuntimeException | LinkageError broken) {
       broken.printStackTrace();
       last = Protocol.Line.of("ERROR", "the search broke: " + broken);

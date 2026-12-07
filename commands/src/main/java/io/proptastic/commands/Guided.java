@@ -190,7 +190,9 @@ public final class Guided {
             + ": "
             + workers
             + (workers == 1 ? " worker, " : " workers, ")
-            + ready.groups.get(0).on());
+            + ready.groups.get(0).on()
+            + " · seed "
+            + plan.seedShown());
     return new Slots(plan, ready, workers).search(live);
   }
 }

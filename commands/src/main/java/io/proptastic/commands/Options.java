@@ -41,6 +41,7 @@ public final class Options {
           List.of(
               "for",
               "tries",
+              "seed",
               "only",
               "at",
               "cover",

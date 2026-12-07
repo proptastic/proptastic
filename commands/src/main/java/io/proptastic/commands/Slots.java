@@ -9,17 +9,24 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.SplittableRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
 /**
  * The workers' shares of a guided search, each on a thread of its own: each of a slot's properties
- * searched in turn for its share of {@code --for}, or a minute at a time round and round until
- * stopped, and what they all found so far.
+ * searched in turn for its share of {@code --for}, or once for {@code --tries} alone, or a minute
+ * at a time round and round until stopped, and what they all found so far. Each slot draws its
+ * searches' seeds from a stream of the plan's seed of its own (decision 169).
  */
 final class Slots {
+  /**
+   * {@code <millis>} to a worker that takes no count when a count alone ends the search, about 50
+   * days, as it reads 0 as no time at all (decision 169).
+   */
+  static final long OLDER_UNTIMED = 4_294_967_295L;
+
   /** One property to search: its manifest id, its test, its name, and which group's worker. */
   private record Job(String id, String test, String name, int group) {}
 
@@ -27,6 +34,10 @@ final class Slots {
   private final Guided.Ready ready;
   private final List<Job> jobs;
   private final Live.Now[] now;
+
+  /** Each slot's stream of seeds, which only that slot's thread draws from. */
+  private final SplittableRandom[] seeds;
+
   private final Searched searched = new Searched();
 
   /** A counterexample was found, or a failure before the search: every search stops. */
@@ -41,6 +52,8 @@ final class Slots {
     this.jobs = jobs(plan, ready.groups);
     this.now = new Live.Now[workers];
     Arrays.fill(now, Live.Now.NONE);
+    this.seeds = new SplittableRandom[workers];
+    Arrays.setAll(seeds, slot -> Split.stream(plan.seed(), slot));
     searched.valid = Optional.of(0L);
     searched.reached = Optional.of(0L);
     searched.loaded = Optional.of(0L);
@@ -123,10 +136,13 @@ final class Slots {
     return new Live.Now(tries, reached, kept, String.join(", ", searching));
   }
 
-  /** One slot's properties, searched in turn, round and round when there's no {@code --for}. */
+  /**
+   * One slot's properties, searched in turn, round and round when neither {@code --for} nor {@code
+   * --tries} ends it.
+   */
   private void runSlot(int slot, List<Job> mine, @Nullable Worker first) {
     var share = plan.budget().map(budget -> budget.dividedBy(Math.max(1, mine.size())));
-    long millis = Math.max(share.orElse(Fuzz.SLICE).toMillis(), 1_000);
+    long millis = plan.counted() ? 0 : Math.max(share.orElse(Fuzz.SLICE).toMillis(), 1_000);
     Worker worker = first;
     boolean again = true;
     while (again && !stopping()) {
@@ -142,7 +158,7 @@ final class Slots {
         }
       }
       // a slot none of whose workers would start has nothing to search again
-      again = share.isEmpty() && any;
+      again = share.isEmpty() && plan.tries().isEmpty() && any;
     }
     halted(worker);
   }
@@ -173,8 +189,7 @@ final class Slots {
 
   /** One {@code FUZZ}, read to its end: whether the worker is still there. */
   private boolean searchedOne(Worker worker, Job job, int slot, long millis) {
-    var seed = "0x" + Long.toHexString(ThreadLocalRandom.current().nextLong());
-    if (!worker.send("FUZZ", job.id(), job.test(), seed, Long.toString(millis))) {
+    if (!worker.send(fuzz(worker, job, slot, millis))) {
       return ended(worker, job);
     }
     setNow(slot, Live.Now.searching(job.name()));
@@ -186,7 +201,7 @@ final class Slots {
           setNow(slot, Live.Now.NONE);
           return true;
         }
-        stopSent = stopSent || (pastTries(slot) && worker.send("STOP"));
+        stopSent = stopSent || stoppedAtCount(worker, slot);
       } else if (worker.ended()) {
         setNow(slot, Live.Now.NONE);
         return ended(worker, job);
@@ -194,6 +209,25 @@ final class Slots {
         stopSent = stopSent || (stopping() && worker.send("STOP"));
       }
     }
+  }
+
+  /**
+   * {@code FUZZ} for {@code job}, its seed the slot's next draw: with the count to a worker that
+   * takes it, else a time it reads, and {@code STOP} once a {@code PROGRESS} passes the count.
+   */
+  private String[] fuzz(Worker worker, Job job, int slot, long millis) {
+    var seed = Split.hex(seeds[slot].nextLong());
+    if (plan.tries().isPresent() && worker.takesTries()) {
+      var tries = Long.toUnsignedString(plan.tries().get());
+      return new String[] {"FUZZ", job.id(), job.test(), seed, Long.toString(millis), tries};
+    }
+    var time = millis == 0 ? OLDER_UNTIMED : millis;
+    return new String[] {"FUZZ", job.id(), job.test(), seed, Long.toString(time)};
+  }
+
+  /** {@code STOP} to a worker that takes no count once its search passes it: whether it went. */
+  private boolean stoppedAtCount(Worker worker, int slot) {
+    return !worker.takesTries() && pastTries(slot) && worker.send("STOP");
   }
 
   private synchronized boolean pastTries(int slot) {

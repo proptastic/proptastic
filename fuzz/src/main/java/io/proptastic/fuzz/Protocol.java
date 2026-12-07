@@ -10,6 +10,12 @@ import java.util.List;
 final class Protocol {
   static final String VERSION = "1";
 
+  /**
+   * {@code READY}'s last field: this worker takes {@code FUZZ}'s sixth field, {@code <tries>}, and
+   * a {@code <millis>} of 0 beside it as no time limit (decision 169).
+   */
+  static final String TRIES = "tries";
+
   private final PrintStream out;
 
   Protocol(PrintStream out) {
