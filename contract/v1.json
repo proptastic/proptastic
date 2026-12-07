@@ -204,7 +204,7 @@
         "R41": { "state": "pending", "cards": ["AS3b"], "target": "1.1.0" },
         "R42": { "state": "implemented", "prs": ["proptastic/proptastic-rs#147"] },
         "R43": { "state": "implemented", "prs": ["proptastic/proptastic-rs#159"] },
-        "R44": { "state": "pending", "cards": ["PD9"], "target": "1.1.0", "left": "pins through the bundled copy (decision 168)" },
+        "R44": { "state": "implemented", "prs": ["proptastic/proptastic-rs#179"] },
         "R45": { "state": "implemented", "prs": ["proptastic/proptastic-rs#165"] },
         "R46": { "state": "implemented", "prs": ["proptastic/proptastic-rs#165"] },
         "R47": { "state": "implemented", "prs": ["proptastic/proptastic-rs#165"] },
