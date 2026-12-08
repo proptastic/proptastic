@@ -54,6 +54,11 @@ final class Letters {
     return alphabet == null ? all : null;
   }
 
+  /** Whether {@code point} is one of these characters, one they draw. */
+  boolean has(int point) {
+    return alphabet == null ? all.index(point) >= 0 : contains(alphabet, point);
+  }
+
   /** One character; at random, an edge character one time in four, without an alphabet. */
   int draw(Source source) {
     return alphabet == null ? all.draw(source) : alphabet[(int) source.even(alphabet.length - 1)];

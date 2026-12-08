@@ -1,7 +1,11 @@
 antisymmetric: compare(b, c) is -2147483648 and compare(c, b) is -2147483648
 
-[1mbyPriorityIsAnOrder[0m [1;31mfailed[0m after 27 tries (seed [36m0x5eed[0m)
-  [2mshrunk counterexample:[0m [1ma = 0, b = -1, c = 2147483647[0m
-          [1mfails for any: a[0m
-                 [2mpin it:[0m [36m.example(/* a */ 0, /* b */ -1, /* c */ 2147483647)[0m
-                  [2mrerun:[0m [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LawsTest.byPriorityIsAnOrder'[0m
+[1mbyPriorityIsAnOrder[0m [1;31mfailed[0m after 6 tries (seed [36m0x5eed[0m)
+  [2mshrunk counterexample:[0m
+    [1ma = 0, b = 0, c = -2147483648[0m
+  fails for any:
+    a, b
+  [2mpin it:[0m
+    [36m.example(/* a */ 0, /* b */ 0, /* c */ Integer.MIN_VALUE)[0m
+  [2mrerun:[0m
+    [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LawsTest.byPriorityIsAnOrder'[0m

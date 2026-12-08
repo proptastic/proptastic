@@ -479,6 +479,31 @@ class ContractTest {
   }
 
   /**
+   * The letters a near draw swaps the case of are the contract's table: its Unicode version, its
+   * count and the SHA-256 of its lines, which every edition holds its own copy to (decision 171).
+   */
+  @Test
+  void theCaseTableIsTheContracts() throws Exception {
+    var pairs = CONTRACT.get("strings").get("casePairs");
+    assertThat(text(pairs.get("unicode"))).isEqualTo(CasePairs.UNICODE);
+    String table;
+    try (var in =
+        java.util.Objects.requireNonNull(CasePairs.class.getResourceAsStream("case-pairs.txt"))) {
+      table = new String(in.readAllBytes(), StandardCharsets.US_ASCII);
+    }
+    var lines = new StringBuilder();
+    table
+        .lines()
+        .filter(line -> !line.startsWith("#"))
+        .forEach(line -> lines.append(line).append('\n'));
+    var digest =
+        MessageDigest.getInstance("SHA-256")
+            .digest(lines.toString().getBytes(StandardCharsets.US_ASCII));
+    assertThat(HexFormat.of().formatHex(digest)).isEqualTo(text(pairs.get("sha256")));
+    assertThat(CasePairs.count()).isEqualTo(pairs.get("count").asInt());
+  }
+
+  /**
    * The Unicode version escaping follows is the contract's, and each golden character is escaped,
    * or not, as it says, in a value, a pin line and an event alike, whatever the JDK (decision 101).
    */

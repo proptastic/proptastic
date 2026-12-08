@@ -417,10 +417,41 @@ public final class StringDomain extends Domain<String> {
   String drawFrom(Source d) {
     int depth = d.sizing();
     int string = d.open(Spans.Label.STRING);
-    var text = text(d);
+    var text = d.near(this, text(d));
     d.close(string);
     d.sized(depth, Sizes.Kind.STRING, text.codePointCount(0, text.length()));
     return text;
+  }
+
+  /**
+   * {@code value} with one letter's case swapped, a law's near draw's neighbour (decision 171): of
+   * the letters whose case swaps, by the contract's table, and whose other case this domain draws,
+   * the one at {@code hint} mod their count; null for a string with none.
+   */
+  @Override
+  @Nullable String neighbour(String value, long hint) {
+    int[] points = value.codePoints().toArray();
+    int swappable = 0;
+    for (int point : points) {
+      swappable += swaps(point) ? 1 : 0;
+    }
+    if (swappable == 0) {
+      return null;
+    }
+    long pick = Long.remainderUnsigned(hint, swappable);
+    for (int at = 0; at < points.length; at++) {
+      if (swaps(points[at]) && pick-- == 0) {
+        points[at] = CasePairs.other(points[at]);
+        break;
+      }
+    }
+    return new String(points, 0, points.length);
+  }
+
+  /** Whether {@code point}'s case swaps to a character this domain draws. */
+  private boolean swaps(int point) {
+    int other = CasePairs.other(point);
+    return other >= 0 && letters.has(other);
   }
 
   private String text(Source d) {

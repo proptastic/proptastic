@@ -1,17 +1,15 @@
-hash: b.equals(c), but b.hashCode() is 519408219 and c.hashCode() is -477609413
+hash: a.equals(b), but a.hashCode() is 97 and b.hashCode() is 65
 
-[1memailsAreEqualAsTheyHash[0m [1;31mfailed[0m after 1 try (seed [36m0x5eed[0m)
+[1memailsAreEqualAsTheyHash[0m [1;31mfailed[0m after 8 tries (seed [36m0x5eed[0m)
   [2mshrunk counterexample:[0m
-    [1ma = new Tasks.Email("ada@example.com"),[0m
-    [1mb = new Tasks.Email("ada@example.com"),[0m
-    [1mc = new Tasks.Email("Ada@example.com")[0m
+    [1ma = new Tasks.Email("a"), b = new Tasks.Email("A"), c = new Tasks.Email("")[0m
     [2m// Tasks.Email(text)[0m
   fails for any:
-    a, b
+    c
   [2mpin it:[0m
     [36m.example([0m
-        [36m/* a */ new Tasks.Email("ada@example.com"),[0m
-        [36m/* b */ new Tasks.Email("ada@example.com"),[0m
-        [36m/* c */ new Tasks.Email("Ada@example.com"))[0m
+        [36m/* a */ new Tasks.Email("a"),[0m
+        [36m/* b */ new Tasks.Email("A"),[0m
+        [36m/* c */ new Tasks.Email(""))[0m
   [2mrerun:[0m
     [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LawsTest.emailsAreEqualAsTheyHash'[0m

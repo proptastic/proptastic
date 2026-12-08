@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import io.proptastic.core.Choices;
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Settings;
+import io.proptastic.core.TypedChoices;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.math.BigDecimal;
@@ -86,39 +87,224 @@ class LawsTest {
     assertThat(printed.lines().filter(line -> line.startsWith("! consistent"))).hasSize(1);
   }
 
+  /** How a law's draw drew, by its two flags: again, near, or on its own. */
+  private enum Way {
+    AGAIN,
+    NEAR,
+    OWN
+  }
+
+  private static Way way(TypedChoices drawn) {
+    return drawn.value(0) == 1 ? Way.AGAIN : drawn.value(1) == 1 ? Way.NEAR : Way.OWN;
+  }
+
   @Test
-  void bAndCAreDrawnAgainOneTryInFourAsSeparateValues() {
-    var drawA = new Again<>(lists(integers()), null);
-    var drawB = new Again<>(lists(integers()), drawA);
-    var drawC = new Again<>(lists(integers()), drawB);
+  void bAndCAreDrawnAgainOneTryInFourAndNearOneInFour() {
+    var drawA = new Again<>(lists(strings().from(LETTERS)), null);
+    var drawB = new Again<>(lists(strings().from(LETTERS)), drawA);
+    var drawC = new Again<>(lists(strings().from(LETTERS)), drawB);
     var random = new SplittableRandom(9);
-    int someB = 0;
-    int sameB = 0;
-    int someC = 0;
-    int sameC = 0;
-    for (int at = 0; at < 4_000; at++) {
+    var ways = new java.util.EnumMap<Way, Integer>(Way.class);
+    int tries = 4_000;
+    for (int at = 0; at < tries; at++) {
       var source = new Source(Choices.random(random.split()));
       var first = source.draw(drawA);
+      int mark = source.mark();
       var second = source.draw(drawB);
+      var wayB = way(source.since(mark));
+      mark = source.mark();
       var third = source.draw(drawC);
-      // a list of one or more, which two separate draws seldom give again
-      if (!first.isEmpty()) {
-        someB++;
-        if (first.equals(second)) {
-          assertThat(second).isNotSameAs(first);
-          sameB++;
-        }
+      var wayC = way(source.since(mark));
+      ways.merge(wayB, 1, Integer::sum);
+      ways.merge(wayC, 1, Integer::sum);
+      // a copy is a separate value, equal to the one before even when that one was drawn near
+      if (wayB == Way.AGAIN) {
+        assertThat(second).isEqualTo(first).isNotSameAs(first);
       }
-      if (!second.isEmpty()) {
-        someC++;
-        if (second.equals(third)) {
-          assertThat(third).isNotSameAs(second);
-          sameC++;
-        }
+      if (wayC == Way.AGAIN) {
+        assertThat(third).isEqualTo(second).isNotSameAs(second);
       }
     }
-    assertThat((double) sameB / someB).isCloseTo(0.25, within(0.03));
-    assertThat((double) sameC / someC).isCloseTo(0.25, within(0.03));
+    assertThat(ways.get(Way.AGAIN) / (2.0 * tries)).isCloseTo(0.25, within(0.02));
+    assertThat(ways.get(Way.NEAR) / (2.0 * tries)).isCloseTo(0.25, within(0.02));
+  }
+
+  /** Each value a law's draws draw from {@code domain} over {@code tries} random tries. */
+  private static <T> List<List<T>> drawn(Domain<T> domain, int tries) {
+    var drawA = new Again<>(domain, null);
+    var drawB = new Again<>(domain, drawA);
+    var drawC = new Again<>(domain, drawB);
+    var random = new SplittableRandom(17);
+    var out = new java.util.ArrayList<List<T>>();
+    for (int at = 0; at < tries; at++) {
+      var choices = Choices.random(random.split());
+      var source = new Source(choices);
+      var values = List.of(source.draw(drawA), source.draw(drawB), source.draw(drawC));
+      // the try's choices draw the same three again
+      var again = new Source(Choices.replay(choices.drawn()));
+      assertThat(List.of(again.draw(drawA), again.draw(drawB), again.draw(drawC)))
+          .isEqualTo(values);
+      out.add(values);
+    }
+    return out;
+  }
+
+  @Test
+  void aNearFloatStaysInBoundsAndReplays() {
+    var tries = drawn(floats().atLeast(0).atMost(1), 2_000);
+    assertThat(tries).allSatisfy(values -> assertThat(values).allMatch(value -> value >= 0 && value <= 1));
+    // and some are a hair apart: the next float, or a small power of two away
+    assertThat(tries)
+        .anyMatch(
+            values ->
+                !values.get(0).equals(values.get(1))
+                    && Math.abs(values.get(0) - values.get(1)) <= Math.ulp(values.get(0)));
+  }
+
+  @Test
+  void aNearStringSwapsOneLettersCase() {
+    var letters = strings().from(LETTERS);
+    assertThat(letters.neighbour("ab", 0)).isEqualTo("Ab");
+    assertThat(letters.neighbour("ab", 1)).isEqualTo("aB");
+    assertThat(letters.neighbour("ab", 2)).isEqualTo("Ab");
+    assertThat(letters.neighbour("a1B", 1)).isEqualTo("a1b");
+    // only to a character the domain draws, so a near value is one it could have drawn
+    assertThat(strings().from(LOWERCASE).neighbour("ab", 0)).isNull();
+    assertThat(strings().from(LOWERCASE, "B").neighbour("ab", 0)).isEqualTo("aB");
+    assertThat(letters.neighbour("", 0)).isNull();
+    // only Lu and Ll, by Unicode 16.0's simple mapping, round trip: not title case, ß, İ,
+    // the long s, Kelvin, a circled letter or a Roman numeral
+    for (var none :
+        List.of("1-2", "\u01C5", "\u00DF", "\u0130", "\u017F", "\u212A", "\u24B6", "\u2160")) {
+      assertThat(strings().neighbour(none, 0)).as(none).isNull();
+    }
+    assertThat(strings().neighbour("\u00E9\uD801\uDC28", 1)).isEqualTo("\u00E9\uD801\uDC00");
+  }
+
+  @Test
+  void theCaseTableSwapsLettersBothWays() {
+    assertThat(CasePairs.other('a')).isEqualTo('A');
+    assertThat(CasePairs.other('A')).isEqualTo('a');
+    assertThat(CasePairs.other('1')).isEqualTo(-1);
+    assertThat(CasePairs.UNICODE).isEqualTo("16.0.0");
+  }
+
+  @Test
+  void aNearDoubleIsTheNextOneOrAPowerOfTwoAway() {
+    assertThat(doubles().neighbour(1.0, 0)).isEqualTo(Math.nextUp(1.0));
+    assertThat(doubles().neighbour(1.0, 1)).isEqualTo(Math.nextDown(1.0));
+    // (hint >>> 1) mod 3 isn't 0: 2^((hint >>> 3) mod 121 - 60) away, here 2^1
+    long two = 2 | (61L << 3);
+    assertThat(doubles().neighbour(1.0, two)).isEqualTo(3.0);
+    assertThat(doubles().neighbour(1.0, two | 1)).isEqualTo(-1.0);
+    assertThat(doubles().neighbour(1.0, 2)).isEqualTo(1.0 + 0x1p-60);
+    // held to the range
+    assertThat(doubles().atLeast(0).atMost(1).neighbour(1.0, 0)).isEqualTo(1.0);
+    assertThat(doubles().atLeast(0).atMost(1).neighbour(0.5, two)).isEqualTo(1.0);
+    assertThat(doubles().neighbour(Double.NaN, 0)).isNull();
+    assertThat(doubles().neighbour(Double.POSITIVE_INFINITY, 0)).isNull();
+    assertThat(floats().neighbour(1f, 0)).isEqualTo(Math.nextUp(1f));
+    assertThat(floats().neighbour(1f, two | 1)).isEqualTo(-1f);
+    // in float's own arithmetic: 2^-20 is a float step from 1, 2^-60 none
+    assertThat(floats().neighbour(1f, 2 | (40L << 3))).isEqualTo(1f + 0x1p-20f);
+    assertThat(floats().neighbour(1f, 2)).isEqualTo(1f);
+    assertThat(floats().atLeast(0).atMost(1).neighbour(1f, 0)).isEqualTo(1f);
+    assertThat(floats().neighbour(Float.NaN, 0)).isNull();
+  }
+
+  /** {@code domain}'s value from some random choices, then drawn again with a hint of 0. */
+  private static <T> List<T> plainAndNear(Domain<T> domain) {
+    var choices = Choices.random(new SplittableRandom(3));
+    new Source(choices).draw(domain);
+    var drawn = new Source.Drawn(choices.drawn(), Source.Drawn.NO_HINTS);
+    var near = Source.replaying(drawn.hinted(0));
+    var value = near.draw(domain);
+    assertThat(near.tookEveryHint()).isTrue();
+    return List.of(Source.replaying(drawn).draw(domain), value);
+  }
+
+  /** {@code text} with its first letter's case swapped. */
+  private static String swapped(String text) {
+    char first = text.charAt(0);
+    char other =
+        Character.isUpperCase(first) ? Character.toLowerCase(first) : Character.toUpperCase(first);
+    return other + text.substring(1);
+  }
+
+  record Email(String text) {}
+
+  record Pair(int number, String text) {}
+
+  @Test
+  void aDomainMadeFromOthersPassesTheHintToItsLeaves() {
+    var text = strings().from(LETTERS).ofLength(3);
+    var mapped = plainAndNear(text.map(Email::new));
+    assertThat(mapped.get(1).text()).isEqualTo(swapped(mapped.get(0).text()));
+    var pairs = plainAndNear(domain(integers(), text, Pair::new));
+    assertThat(pairs.get(1))
+        .isEqualTo(new Pair(pairs.get(0).number(), swapped(pairs.get(0).text())));
+    var flat =
+        plainAndNear(
+            integers().atLeast(1).atMost(3).flatMap(length -> strings().from(LETTERS).ofLength(length)));
+    assertThat(flat.get(1)).isEqualTo(swapped(flat.get(0)));
+    var either = plainAndNear(oneOf(text, strings().from(LETTERS).ofLength(5)));
+    assertThat(either.get(1)).isEqualTo(swapped(either.get(0)));
+    var filtered = plainAndNear(text.filter(word -> !word.isEmpty()));
+    assertThat(filtered.get(1)).isEqualTo(swapped(filtered.get(0)));
+    // no leaf with a neighbour takes no hint, so the draw falls back to moving a choice
+    var choices = Choices.random(new SplittableRandom(3));
+    new Source(choices).draw(integers());
+    var unhinted = Source.replaying(new Source.Drawn(choices.drawn(), new long[] {0}));
+    unhinted.draw(integers());
+    assertThat(unhinted.tookEveryHint()).isFalse();
+  }
+
+  /** An address equal to another by its letters, any case, but hashed as written. */
+  record CaseBlind(String text) {
+    @Override
+    public boolean equals(Object other) {
+      return other instanceof CaseBlind that && that.text.equalsIgnoreCase(text);
+    }
+
+    @Override
+    public int hashCode() {
+      return text.hashCode();
+    }
+  }
+
+  private static final Domain<CaseBlind> ADDRESSES =
+      strings().from(LETTERS, DIGITS, "@.").map(CaseBlind::new);
+
+  /**
+   * The near draw's headline find: an {@code equals} that ignores case with a {@code hashCode} that
+   * doesn't, over an address's characters, where the copy alone took a median of 2,137 tries.
+   * Measured over 500 seeds, the near draw found it within 100 on every one (median 4, p90 12); 9
+   * of 10 leaves room for the draws a test's own name keys.
+   */
+  @Test
+  void anEqualsThatIgnoresCaseIsFoundWithin100Tries() {
+    int found = 0;
+    for (long seed = 1; seed <= 10; seed++) {
+      try {
+        equalityLaws(ADDRESSES).seed(seed).tries(100).check();
+      } catch (PropertyFailure failure) {
+        assertThat(failure.getMessage()).contains("hash:");
+        found++;
+      }
+    }
+    assertThat(found).isGreaterThanOrEqualTo(9);
+  }
+
+  @Test
+  void anEqualsThatIgnoresCaseShrinksToOneLetterBothWays() {
+    var failed = failure(equalityLaws(ADDRESSES));
+    assertThat(failed.input())
+        .contains("a = new CaseBlind(\"a\")")
+        .contains("b = new CaseBlind(\"A\")");
+    // and a seed draws the same failure again
+    var again = failure(equalityLaws(ADDRESSES));
+    assertThat(again.input()).isEqualTo(failed.input());
+    assertThat(again.getMessage()).isEqualTo(failed.getMessage());
   }
 
   @Test
@@ -224,13 +410,13 @@ class LawsTest {
   }
 
   @Test
-  void aLawsDrawsPlainChoicesAreItsDomainsAfterAnUnsetFlag() {
+  void aLawsDrawsPlainChoicesAreItsDomainsAfterTwoUnsetFlags() {
     var drawA = new Again<>(integers(), null);
     var drawB = new Again<>(integers(), drawA);
     assertThat(drawA.plainChoices(5)).isEqualTo(integers().plainChoices(5));
     assertThat(drawB.plainChoices(5))
-        .startsWith(0L)
-        .hasSize(integers().plainChoices(5).length + 1)
+        .startsWith(0L, 0L)
+        .hasSize(integers().plainChoices(5).length + 2)
         .endsWith(integers().plainChoices(5));
     var mapped = integers().map(number -> number);
     assertThat(new Again<>(mapped, null).plainChoices(5)).isNull();

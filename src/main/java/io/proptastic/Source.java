@@ -38,10 +38,16 @@ public final class Source {
   private final IdentityHashMap<Object, Supplier<String>> written = new IdentityHashMap<>();
 
   /**
-   * The choices each of a law's draws took, by the draw, so the next can draw its value again
-   * (decisions 150 and 151).
+   * What each of a law's draws took, by the draw, so the next can draw its value again, or near it
+   * (decisions 150, 151 and 171).
    */
-  private final IdentityHashMap<Object, TypedChoices> remembered = new IdentityHashMap<>();
+  private final IdentityHashMap<Object, Drawn> remembered = new IdentityHashMap<>();
+
+  /** The hints a replay's leaves take, in order, each the first that has a neighbour for it. */
+  private long[] hints = Drawn.NO_HINTS;
+
+  /** How many of {@link #hints} a leaf has taken. */
+  private int taken;
 
   Source(Choices choices) {
     this(choices, false);
@@ -52,9 +58,9 @@ public final class Source {
     this.checking = checking;
   }
 
-  /** Keeps the choices {@code draw} took, so a later draw can draw its value again. */
-  void remember(Object draw, TypedChoices choices) {
-    remembered.put(draw, choices);
+  /** Keeps what {@code draw} took, so a later draw can draw its value again, or near it. */
+  void remember(Object draw, Drawn drawn) {
+    remembered.put(draw, drawn);
   }
 
   /** Keeps the choices each draw {@code other} drew took, for a draw drawn after them here. */
@@ -62,16 +68,67 @@ public final class Source {
     remembered.putAll(other.remembered);
   }
 
-  /** The choices {@code draw} took, if it drew in this try. */
-  @Nullable TypedChoices remembered(Object draw) {
+  /** What {@code draw} took, if it drew in this try. */
+  @Nullable Drawn remembered(Object draw) {
     return remembered.get(draw);
   }
 
   /**
-   * A separate value {@code domain} draws from {@code choices}, without drawing from this try's.
+   * A separate value {@code domain} draws from {@code drawn}'s choices, its leaves taking its
+   * hints, without drawing from this try's.
    */
-  <T> T again(Domain<T> domain, TypedChoices choices) {
-    return domain.drawFrom(new Source(Choices.replay(choices), true));
+  <T> T again(Domain<T> domain, Drawn drawn) {
+    return domain.drawFrom(replaying(drawn));
+  }
+
+  /** A source that replays {@code drawn}'s choices and hands its leaves its hints. */
+  static Source replaying(Drawn drawn) {
+    var replay = new Source(Choices.replay(drawn.choices()), true);
+    replay.hints = drawn.hints();
+    return replay;
+  }
+
+  /** Whether a leaf has taken every hint this source was given. */
+  boolean tookEveryHint() {
+    return taken == hints.length;
+  }
+
+  /**
+   * {@code value}, which the leaf {@code domain} drew, moved to its neighbour for each hint left
+   * that it has one for, in order (decision 171): a leaf with neighbours draws through this.
+   */
+  <T> T near(Domain<T> domain, T value) {
+    T near = value;
+    while (taken < hints.length) {
+      var moved = domain.neighbour(near, hints[taken]);
+      if (moved == null) {
+        break;
+      }
+      near = moved;
+      taken++;
+    }
+    return near;
+  }
+
+  /**
+   * The choices one of a law's draws took and the hints its leaves took, in order: replayed, they
+   * draw the same value again (decision 171).
+   */
+  @SuppressWarnings("ArrayRecordComponent") // never compared or hashed, only replayed
+  record Drawn(TypedChoices choices, long[] hints) {
+    static final long[] NO_HINTS = {};
+
+    /** These, with {@code hint} after the hints. */
+    Drawn hinted(long hint) {
+      var more = java.util.Arrays.copyOf(hints, hints.length + 1);
+      more[hints.length] = hint;
+      return new Drawn(choices, more);
+    }
+
+    /** These, with the choice at {@code index} moved to {@code value}. */
+    Drawn moved(int index, long value) {
+      return new Drawn(choices.with(index, value), hints);
+    }
   }
 
   /** Marks that a value was drawn in a region zone, so a failure names the tzdb version. */

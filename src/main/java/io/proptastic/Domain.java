@@ -35,6 +35,17 @@ public abstract non-sealed class Domain<T> implements Argument<Object, T> {
   }
 
   /**
+   * A value near {@code value}, which this domain just drew, that {@code hint} picks: this domain's
+   * own neighbour, for a law's near draw (decision 171); null where it has none. A leaf domain that
+   * knows one overrides it and passes what it drew through {@link Source#near}. A domain made from
+   * others, by {@link #map}, {@link #flatMap}, {@link #filter}, a record or {@code oneOf}, needs
+   * nothing: its leaves draw from the same source, which hands them the hint.
+   */
+  @Nullable T neighbour(T value, long hint) {
+    return null;
+  }
+
+  /**
    * {@code value}, an edge drawn from {@code mark} on, said to the choices as the value the plain
    * path draws: see {@link #plainChoices}.
    */
