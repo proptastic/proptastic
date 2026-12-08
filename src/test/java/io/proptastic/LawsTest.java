@@ -152,7 +152,8 @@ class LawsTest {
   @Test
   void aNearFloatStaysInBoundsAndReplays() {
     var tries = drawn(floats().atLeast(0).atMost(1), 2_000);
-    assertThat(tries).allSatisfy(values -> assertThat(values).allMatch(value -> value >= 0 && value <= 1));
+    assertThat(tries)
+        .allSatisfy(values -> assertThat(values).allMatch(value -> value >= 0 && value <= 1));
     // and some are a hair apart: the next float, or a small power of two away
     assertThat(tries)
         .anyMatch(
@@ -245,7 +246,10 @@ class LawsTest {
         .isEqualTo(new Pair(pairs.get(0).number(), swapped(pairs.get(0).text())));
     var flat =
         plainAndNear(
-            integers().atLeast(1).atMost(3).flatMap(length -> strings().from(LETTERS).ofLength(length)));
+            integers()
+                .atLeast(1)
+                .atMost(3)
+                .flatMap(length -> strings().from(LETTERS).ofLength(length)));
     assertThat(flat.get(1)).isEqualTo(swapped(flat.get(0)));
     var either = plainAndNear(oneOf(text, strings().from(LETTERS).ofLength(5)));
     assertThat(either.get(1)).isEqualTo(swapped(either.get(0)));
