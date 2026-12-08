@@ -1,5 +1,7 @@
 package io.proptastic;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * {@code float}s, all of them unless bounded: {@code floats().atLeast(0).lessThan(1)}. Drawn by
  * {@code doubles()}'s laws in {@code float}'s own range, so {@code Float.MAX_VALUE} is an end, not
@@ -115,6 +117,31 @@ public final class FloatDomain extends RangeDomain<Float, FloatDomain> {
 
   @Override
   Float drawFrom(Source source) {
+    return source.near(this, drawn(source));
+  }
+
+  /**
+   * The float next to {@code value} or 2^k from it, in float's own arithmetic, as doubles take
+   * theirs (decision 171); held to the range. NaN and the infinities have none.
+   */
+  @Override
+  @Nullable Float neighbour(Float value, long hint) {
+    float from = value;
+    if (!Float.isFinite(from)) {
+      return null;
+    }
+    boolean up = (hint & 1) == 0;
+    float moved;
+    if (DoubleDomain.nextOne(hint)) {
+      moved = up ? Math.nextUp(from) : Math.nextDown(from);
+    } else {
+      float step = Math.scalb(1.0f, DoubleDomain.power(hint));
+      moved = up ? from + step : from - step;
+    }
+    return Math.max(min, Math.min(max, moved));
+  }
+
+  private float drawn(Source source) {
     // Between two floats, a double rounds to one of them, so it stays in range.
     var number = (float) DoubleDomain.number(source, min, max);
     if (specials && source.flag(SPECIAL)) {

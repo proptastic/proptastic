@@ -9,8 +9,9 @@ import Coming from '../../../components/Coming.astro';
 Sorting and hash tables trust the code you hand them. A comparator that isn't a total order
 breaks a sort only on some inputs: Java's sort throws `Comparison method violates its general
 contract!` on some lists of 32 or more, and passes on the rest. An `equals` whose `hashCode`
-disagrees puts a key in a `HashMap` that can't be found again. An ordinary property seldom shows
-either, as it needs two values that are equal, or nearly, and two random draws seldom are.
+disagrees puts a key in a `HashMap` that can't be found again. Some of these bugs show only on two
+values that are equal but separate objects, others only on two that are nearly equal, such as two
+addresses that differ in case. Two independent draws over a wide domain seldom give either.
 `orderLaws` and `equalityLaws` check the laws themselves, on values drawn to meet.
 
 ## A comparator's laws
@@ -53,11 +54,15 @@ void byPriorityIsAnOrder() {
 ```text
 antisymmetric: compare(b, c) is -2147483648 and compare(c, b) is -2147483648
 
-byPriorityIsAnOrder failed after 27 tries (seed 0x5eed)
-  shrunk counterexample: a = 0, b = -1, c = 2147483647
-          fails for any: a
-                 pin it: .example(/* a */ 0, /* b */ -1, /* c */ 2147483647)
-                  rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LawsTest.byPriorityIsAnOrder'
+byPriorityIsAnOrder failed after 6 tries (seed 0x5eed)
+  shrunk counterexample:
+    a = 0, b = 0, c = -2147483648
+  fails for any:
+    a, b
+  pin it:
+    .example(/* a */ 0, /* b */ 0, /* c */ Integer.MIN_VALUE)
+  rerun:
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LawsTest.byPriorityIsAnOrder'
 ```
 
 </div>
@@ -71,9 +76,9 @@ byPriorityIsAnOrder failed after 27 tries (seed 0x5eed)
 Each try draws three values, `a`, `b` and `c`, and checks that comparing `a` with itself gives 0,
 `reflexive`; that comparing two values both ways gives opposite signs, `antisymmetric`; and that
 an order that holds from `a` to `b` and from `b` to `c` holds from `a` to `c`, `transitive`. A
-failure names the law it broke. Here the difference overflows: -1 less `Integer.MAX_VALUE` is
-`Integer.MIN_VALUE`, and `Integer.MAX_VALUE` less -1 wraps round to `Integer.MIN_VALUE` too, so
-each of the two comes before the other. `Integer.compare(one, other)` is the fix.
+failure names the law it broke. Here the difference overflows: two values far enough apart
+subtract past the end of an `int` and wrap round, so the order comes out wrong one way or both.
+`Integer.compare(one, other)` is the fix.
 
 A fourth law only warns, on stderr, and the run passes: comparing gives 0 exactly when the two
 are `equals`. `Comparator` only recommends it, and `BigDecimal`'s own order breaks it on purpose,
@@ -108,28 +113,26 @@ record Email(String text) {
 ```java title="LawsTest.java"
 @Test
 void emailsAreEqualAsTheyHash() {
-  var emails = elements("ada@example.com", "Ada@example.com").map(Email::new);
+  var emails = strings().from(LETTERS, DIGITS, "@.").map(Email::new);
   equalityLaws(emails).check();
 }
 ```
 
 {/* output: patterns.LawsTest#emailsAreEqualAsTheyHash */}
 ```text
-hash: b.equals(c), but b.hashCode() is 519408219 and c.hashCode() is -477609413
+hash: a.equals(b), but a.hashCode() is 97 and b.hashCode() is 65
 
-emailsAreEqualAsTheyHash failed after 1 try (seed 0x5eed)
+emailsAreEqualAsTheyHash failed after 8 tries (seed 0x5eed)
   shrunk counterexample:
-    a = new Tasks.Email("ada@example.com"),
-    b = new Tasks.Email("ada@example.com"),
-    c = new Tasks.Email("Ada@example.com")
+    a = new Tasks.Email("a"), b = new Tasks.Email("A"), c = new Tasks.Email("")
     // Tasks.Email(text)
   fails for any:
-    a, b
+    c
   pin it:
     .example(
-        /* a */ new Tasks.Email("ada@example.com"),
-        /* b */ new Tasks.Email("ada@example.com"),
-        /* c */ new Tasks.Email("Ada@example.com"))
+        /* a */ new Tasks.Email("a"),
+        /* b */ new Tasks.Email("A"),
+        /* c */ new Tasks.Email(""))
   rerun:
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LawsTest.emailsAreEqualAsTheyHash'
 ```
@@ -148,16 +151,28 @@ makes `a` equal to `c`, `transitive`; that equal values hash the same, `hash`; a
 `a.equals(null)` is false and doesn't throw, `null`. Hashing the address in lower case is the
 fix.
 
+The pair it found shrinks to `"a"` and `"A"`: one letter's case swapped, which drawing `b` near `a`
+gives. Three independent draws from the same alphabet seldom meet so: a plain `forAll(a, b, c)` with
+the same checks typically takes over a thousand tries to find it, and over eight-character strings
+it didn't in 10,000.
+
 ## How the values meet
 
-The laws turn on equal values, and two independent draws are seldom equal. So one try in 4, `b`
-is drawn again from the choices `a` took: a separate value, equal to `a` if `equals` is any good.
-`c` is drawn from `b`'s choices one try in 4 too. A failure shrinks the three together, as any
-does, and shrinking can draw a value on its own again.
+Some laws break only on equal values that aren't the same object, others only on values that are
+nearly equal, and two independent draws over a wide domain are seldom either. So one try in 4,
+`b` is drawn again from `a`'s choices, equal to it; one try in 4 it's drawn near `a`: one of its
+choices moved, or, for text and doubles, a letter's case swapped or the next double along. `c` is
+drawn from `b` the same way. A failure shrinks the three together, as any does, and shrinking can
+draw a value on its own again.
+
+The copy catches an `equals` without its own `hashCode`, and a comparator that breaks ties with
+`==` on boxed numbers: two equal values that are separate objects. The near draw catches an
+`equals` that ignores case but a `hashCode` that doesn't, doubles equal within a tolerance but
+hashed apart, and a `Point` that equals a `ColorPoint` at the same place.
 
 The awkward values come from the domain's own edges: NaN and `-0.0` from `doubles()`, `1.0` and
-`1.00` from `decimals()`, the ends of `integers()`. A domain that draws few values, as above,
-makes equal ones common too.
+`1.00` from `decimals()`, the ends of `integers()`. A domain that draws few values makes equal ones
+common too.
 
 ## Reach for it when…
 
@@ -170,5 +185,9 @@ makes equal ones common too.
 - **A wrong order that's still an order.** A comparator that sorts the most urgent last keeps
   every law. Check what the order is for with a property of its own: that the first task out is
   the most urgent.
-- **Values the domain doesn't draw.** The laws hold only for what's drawn: draw the values that
-  meet, such as two addresses that differ only in case.
+- **Values the domain doesn't draw.** The laws hold only for what's drawn, and a near value is
+  always one the domain could draw: a letter's other case only where the alphabet has it.
+- **Nearness the domain doesn't know.** Only text, doubles and floats have a neighbour of their
+  own; elsewhere a near draw moves one choice, which may not be what your `equals` calls close,
+  such as `1.0` against `1.00`. Draw those from the domain: a short range, a small alphabet, or
+  edges of your own.

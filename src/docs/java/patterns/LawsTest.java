@@ -21,7 +21,7 @@ class LawsTest {
   // snippet: equality-laws
   @Test
   void emailsAreEqualAsTheyHash() {
-    var emails = elements("ada@example.com", "Ada@example.com").map(Email::new);
+    var emails = strings().from(LETTERS, DIGITS, "@.").map(Email::new);
     equalityLaws(emails).check();
   }
 

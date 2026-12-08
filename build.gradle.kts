@@ -407,6 +407,57 @@ val checkEscapedTable by tasks.registering {
 }
 tasks.check { dependsOn(checkEscapedTable) }
 
+// One Unicode version for a near draw's case swap (decision 171), as for escaping: the contract's
+// `strings.casePairs`, Unicode 16.0.0's, written from the data of the JDK Gradle runs on, never
+// read from the JDK a test runs on, so a seed draws the same on every JDK.
+val casePairsTable = file("src/main/resources/io/proptastic/case-pairs.txt")
+
+fun casePairs(): String {
+    val feature = Runtime.version().feature()
+    if (feature != 24 && feature != 25) {
+        throw GradleException("case-pairs.txt is Unicode 16.0's, which JDK 24 and 25 have; Gradle runs on $feature")
+    }
+    val upper = Character.UPPERCASE_LETTER.toInt()
+    val lower = Character.LOWERCASE_LETTER.toInt()
+    val out = StringBuilder()
+    out.append("# The letters a near draw swaps the case of, each beside its other case, in hex: Unicode\n")
+    out.append("# 16.0.0's Lu and Ll whose simple case mapping is one letter of the other, mapping back.\n")
+    out.append("# Written by ./gradlew writeCasePairsTable (decision 171).\n")
+    for (point in 0..0x10FFFF) {
+        val type = Character.getType(point)
+        val other =
+            when (type) {
+                lower -> Character.toUpperCase(point)
+                upper -> Character.toLowerCase(point)
+                else -> continue
+            }
+        val back = if (type == lower) Character.toLowerCase(other) else Character.toUpperCase(other)
+        if (other != point && Character.getType(other) == upper + lower - type && back == point) {
+            out
+                .append(hex(point))
+                .append(' ')
+                .append(hex(other))
+                .append('\n')
+        }
+    }
+    return out.toString()
+}
+tasks.register("writeCasePairsTable") {
+    description = "Writes the table of letters a near draw swaps the case of, from Unicode 16.0's data."
+    outputs.file(casePairsTable)
+    doLast { casePairsTable.writeText(casePairs()) }
+}
+val checkCasePairsTable by tasks.registering {
+    description = "Fails when the table of letters a near draw swaps isn't Unicode 16.0's."
+    inputs.file(casePairsTable)
+    doLast {
+        if (casePairsTable.readText() != casePairs()) {
+            throw GradleException("src/main/resources/io/proptastic/case-pairs.txt is out of date: ./gradlew writeCasePairsTable")
+        }
+    }
+}
+tasks.check { dependsOn(checkCasePairsTable) }
+
 // The docs' examples, compiled and run by the build: every claim a page makes is checked by
 // running it. DocsTest holds each page's code blocks (docs/src/content/docs) to the code here,
 // and each failure a page shows to the failure the property prints.

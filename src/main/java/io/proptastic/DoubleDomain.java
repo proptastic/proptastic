@@ -1,5 +1,7 @@
 package io.proptastic;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * {@code double}s, all of them unless bounded: {@code doubles().atLeast(0).lessThan(1)}. A try
  * draws a whole number first, then one with a short fraction, then anything in range: so a
@@ -141,6 +143,42 @@ public final class DoubleDomain extends RangeDomain<Double, DoubleDomain> {
 
   @Override
   Double drawFrom(Source source) {
+    return source.near(this, drawn(source));
+  }
+
+  /**
+   * The double next to {@code value} or 2^k from it, a law's near draw's neighbour (decision 171):
+   * up where {@code hint}'s bit 0 is clear; the next double where {@code hint >>> 1} mod 3 is 0,
+   * else 2^((hint >>> 3) mod 121 - 60) away; held to the range. NaN and the infinities have none.
+   */
+  @Override
+  @Nullable Double neighbour(Double value, long hint) {
+    double from = value;
+    if (!Double.isFinite(from)) {
+      return null;
+    }
+    boolean up = (hint & 1) == 0;
+    double moved;
+    if (nextOne(hint)) {
+      moved = up ? Math.nextUp(from) : Math.nextDown(from);
+    } else {
+      double step = Math.scalb(1.0, power(hint));
+      moved = up ? from + step : from - step;
+    }
+    return Math.max(min, Math.min(max, moved));
+  }
+
+  /** Whether a near draw's {@code hint} takes the next number along, not one 2^k away. */
+  static boolean nextOne(long hint) {
+    return Long.remainderUnsigned(hint >>> 1, 3) == 0;
+  }
+
+  /** The power of two a near draw's {@code hint} moves a number by: -60 to 60. */
+  static int power(long hint) {
+    return (int) Long.remainderUnsigned(hint >>> 3, 121) - 60;
+  }
+
+  private double drawn(Source source) {
     double number = number(source);
     // After the number, so a special is always more choices than the number beside it: shrinking
     // prefers fewer, and lowering the flag leaves that number.
