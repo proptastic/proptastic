@@ -77,6 +77,7 @@ class PropertyTest {
     var seen = new AtomicInteger();
     forAll(integers(), longs(), doubles(), booleans(), strings(), lists(integers()))
         .tries(5)
+        .allow("nondeterministic", "counts its checks")
         .check((first, second, third, fourth, fifth, sixth) -> seen.incrementAndGet());
     assertEquals(5, seen.get());
   }
@@ -84,7 +85,12 @@ class PropertyTest {
   @Test
   void examplesRunFirstDontCountAndNeverShrink() {
     var seen = new ArrayList<List<Integer>>();
-    forAll(lists(integers())).example(List.of(9, 9)).tries(10).seed(3).check(seen::add);
+    forAll(lists(integers()))
+        .example(List.of(9, 9))
+        .tries(10)
+        .seed(3)
+        .allow("nondeterministic", "counts its checks")
+        .check(seen::add);
     assertEquals(11, seen.size());
     assertEquals(List.of(9, 9), seen.get(0));
 
@@ -113,6 +119,7 @@ class PropertyTest {
     var counted = new AtomicInteger();
     forAll(integers())
         .tries(50)
+        .allow("nondeterministic", "counts its checks")
         .check(
             number -> {
               assume(number % 2 == 0);

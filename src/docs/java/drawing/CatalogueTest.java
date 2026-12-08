@@ -844,6 +844,7 @@ class CatalogueTest {
     forAll(entry.domain())
         .tries(TRIES)
         .seed(0x5eedL)
+        .allow("nondeterministic", "this counts what a domain draws")
         .check(value -> counts[slice(shares, value, entry.code())]++);
     var tenths = Shares.tenths(counts, TRIES);
     var measured = new ArrayList<Map<String, String>>();

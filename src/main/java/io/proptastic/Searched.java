@@ -25,7 +25,10 @@ final class Searched {
   private boolean overBudget;
 
   void add(Run run) {
-    runs.add(run);
+    // a run nondeterministic runs again is no run of its own
+    if (!Determinism.runningAgain()) {
+      runs.add(run);
+    }
   }
 
   /** A schedule in which a step passed its points' budget (decision 74). */

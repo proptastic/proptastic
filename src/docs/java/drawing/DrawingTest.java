@@ -418,6 +418,7 @@ class DrawingTest {
         .tries(TRIES)
         .seed(seed)
         .allow("filter", "this measures what a domain draws, a strict filter's among them")
+        .allow("nondeterministic", "this counts what a domain draws")
         .check(drawn::add);
     assertEquals(TRIES, drawn.size());
     return drawn;

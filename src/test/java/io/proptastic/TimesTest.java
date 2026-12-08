@@ -37,7 +37,11 @@ class TimesTest {
 
   private static <T> List<T> drawn(Domain<T> domain, int tries) {
     var drawn = new ArrayList<T>();
-    forAll(domain).tries(tries).seed(0x5eedL).check(drawn::add);
+    forAll(domain)
+        .tries(tries)
+        .seed(0x5eedL)
+        .allow("nondeterministic", "counts its checks")
+        .check(drawn::add);
     return drawn;
   }
 
@@ -92,7 +96,10 @@ class TimesTest {
     assertThatThrownBy(() -> times().every(Duration.ofMinutes(7)))
         .hasMessageContaining("takes a step that divides a day");
     var seen = new ArrayList<LocalTime>();
-    forAll(times().every(Duration.ofHours(1))).exhaustively().check(seen::add);
+    forAll(times().every(Duration.ofHours(1)))
+        .exhaustively()
+        .allow("nondeterministic", "counts its checks")
+        .check(seen::add);
     assertThat(seen).hasSize(24).doesNotHaveDuplicates();
   }
 

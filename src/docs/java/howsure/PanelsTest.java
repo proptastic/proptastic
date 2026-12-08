@@ -159,12 +159,16 @@ class PanelsTest {
 
     @Test
     void calendarFollowsTheModel() {
-      forAll(LeapYearTest.years()).check(YEARS::add);
+      forAll(LeapYearTest.years())
+          .allow("nondeterministic", "this counts what a domain draws")
+          .check(YEARS::add);
     }
 
     @Test
     void thisCentury() {
-      forAll(LeapYearTest.yearsThisCentury()).check(YEARS::add);
+      forAll(LeapYearTest.yearsThisCentury())
+          .allow("nondeterministic", "this counts what a domain draws")
+          .check(YEARS::add);
     }
   }
 
@@ -172,7 +176,9 @@ class PanelsTest {
   private static int[] measured() {
     System.setProperty(Setting.TRIES.property(), Integer.toString(MEASURED));
     var counts = new int[3_001];
-    forAll(LeapYearTest.years()).check(year -> counts[year]++);
+    forAll(LeapYearTest.years())
+        .allow("nondeterministic", "this counts what a domain draws")
+        .check(year -> counts[year]++);
     return counts;
   }
 

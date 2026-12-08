@@ -277,6 +277,9 @@ final class Runner {
   private static final class Ran {
     Optional<Store.Saved> saved = Optional.empty();
     final List<TypedChoices> tries = new ArrayList<>();
+
+    /** The tries that passed, for {@code nondeterministic} to run some again (decision 160). */
+    final Determinism determinism = new Determinism();
   }
 
   /**
@@ -363,8 +366,31 @@ final class Runner {
       tries.targeting = new Targeting(new SplittableRandom(seed ^ TARGETING));
       tries.run(store, corpus, seed);
       var incomplete = covered(tries, store, corpus, seed);
-      later(tries, store, corpus, seed);
+      after(tries, store, corpus, seed);
       return passed(tries, seed, incomplete);
+    }
+
+    /**
+     * Once the tries pass: the {@link Later} check, then {@code nondeterministic}'s second runs.
+     */
+    private void after(Tries tries, Store store, Optional<Corpus> corpus, long seed) {
+      later(tries, store, corpus, seed);
+      ran.determinism.afterTries(again(seed, tries.ranOut));
+    }
+
+    /**
+     * How {@code nondeterministic} runs this property's choices again, and what it says when they
+     * give another outcome (decision 160).
+     */
+    private Determinism.Again again(long seed, boolean ranOut) {
+      return new Determinism.Again(
+          caller.name(),
+          spec.allowed().containsKey(Determinism.CHECK),
+          drawn -> attempt(Choices.replay(drawn)),
+          (one, other) -> Bug.of(one, caller.type()).same(Bug.of(other, caller.type())),
+          ranOut,
+          seed,
+          rerun(seed));
     }
 
     /**
@@ -807,7 +833,9 @@ final class Runner {
     }
 
     private void fail(Store store, Optional<Corpus> corpus, Found found) {
-      var outcome = shrink(found.attempt());
+      // shrinking keeps to its own budget of runs, not the run's time: a try that failed ran in
+      // time
+      var outcome = shrink(found.attempt(), again(found.seed(), false));
       var last = outcome.last();
       var tzdb = drewRegionZones(last.drawn()) ? ZoneDomain.tzdb() : null;
       if (settings.replay()) {
@@ -887,7 +915,7 @@ final class Runner {
     }
 
     /** The smallest failing try shrinking finds from {@code found}, unless it's flaky or off. */
-    private Shrunk shrink(Attempt found) {
+    private Shrunk shrink(Attempt found, Determinism.Again checked) {
       // Replayed keeping each draw's span, which a random try doesn't, for the shrinker
       var again = attempt(Choices.spanned(found.drawn()));
       if (!again.failed()) {
@@ -902,7 +930,7 @@ final class Runner {
       var result =
           Shrinker.shrink(
               sameBug(again, bug) ? again.drawn() : found.drawn(),
-              candidate -> stillFails(candidate, bug, traced),
+              candidate -> stillFails(candidate, bug, traced, checked),
               settings.shrinkBudget());
       var smallest = attempt(Choices.replay(result.choices()));
       return sameBug(smallest, bug)
@@ -915,8 +943,12 @@ final class Runner {
      * when it has a message or a stack.
      */
     private Optional<TypedChoices> stillFails(
-        TypedChoices candidate, Bug bug, AtomicReference<@Nullable Throwable> traced) {
+        TypedChoices candidate,
+        Bug bug,
+        AtomicReference<@Nullable Throwable> traced,
+        Determinism.Again checked) {
       var attempt = attempt(Choices.spanned(candidate));
+      ran.determinism.candidate(attempt.drawn(), attempt, checked);
       if (!sameBug(attempt, bug)) {
         return Optional.empty();
       }
@@ -1447,6 +1479,7 @@ final class Runner {
         if (attempt.failed()) {
           failed(store, corpus, attempt, seed);
         }
+        run.ran().determinism.passed(tried, attempt.drawn());
         tried++;
       }
     }

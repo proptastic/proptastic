@@ -74,9 +74,9 @@ final class TracedSteps {
     return lasts.get(id - 1);
   }
 
-  /** A run took {@code step}, or started from it. */
+  /** A run took {@code step}, or started from it: counted, unless the run is one run again. */
   void took(Step step) {
-    taken.merge(step, 1L, Long::sum);
+    taken.merge(step, (long) Determinism.one(), Long::sum);
   }
 
   /** What TLC said of {@code step}, if it has. */

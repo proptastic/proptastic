@@ -1,6 +1,7 @@
 package io.proptastic;
 
 import static io.proptastic.Proptastic.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -101,6 +102,19 @@ class SpecTest {
                 + " the counter\\) · left the model \\d+%\n  how sure: 0 of 100 runs failed, so"
                 + " under 3% of runs drawn this way fail it \\(95% confidence\\)\n.*"),
         said);
+    // each run's own steps only: none run again for nondeterministic is counted
+    var alone =
+        printed(
+            () ->
+                forAll(raising(counter -> counter.value++))
+                    .unreachable("Reset", "no step resets the counter")
+                    .seed(1)
+                    .allow(Determinism.CHECK, "runs nothing again")
+                    .follows(spec));
+    assertEquals(alone.lines().findFirst(), said.lines().findFirst());
+    // a share of the steps that changed the state or left the model, so at most all of them
+    var share = said.replaceAll("(?s).*left the model (\\d+)%.*", "$1");
+    assertTrue(Integer.parseInt(share) <= 100, said);
   }
 
   @Test

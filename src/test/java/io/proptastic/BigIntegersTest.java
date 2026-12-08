@@ -103,6 +103,7 @@ class BigIntegersTest {
     var seen = new ArrayList<BigInteger>();
     forAll(bigIntegers().atLeast(BigInteger.valueOf(-5)).atMost(BigInteger.valueOf(5)))
         .exhaustively()
+        .allow("nondeterministic", "counts its checks")
         .check(seen::add);
     assertThat(seen).hasSize(11).doesNotHaveDuplicates().startsWith(BigInteger.ZERO);
   }

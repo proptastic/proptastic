@@ -32,6 +32,7 @@ class RequireTest {
     var tries = new AtomicInteger();
     forAll(integers().atLeast(1).atMost(4))
         .seed(0x5eedL)
+        .allow("nondeterministic", "counts its checks")
         .check(
             number -> {
               tries.incrementAndGet();
@@ -89,6 +90,7 @@ class RequireTest {
             () ->
                 forAll(booleans())
                     .seed(0x5eedL)
+                    .allow("nondeterministic", "counts its checks")
                     .check(
                         flag -> require(10, tries.incrementAndGet() % 11 == 0, "one in eleven")));
     assertThat(tries).hasValue(6_400);
@@ -175,6 +177,7 @@ class RequireTest {
     try {
       forAll(booleans())
           .seed(0x5eedL)
+          .allow("nondeterministic", "counts its checks")
           .check(flag -> require(10, tries.incrementAndGet() % 5 == 0, "one in five"));
     } finally {
       System.clearProperty(Setting.CERTAINTY.property());

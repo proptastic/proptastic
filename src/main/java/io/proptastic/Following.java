@@ -27,7 +27,8 @@ final class Following {
 
   /**
    * One try: the model's answer, then the code's, which must be it. Each outcome's count goes up,
-   * and its smallest input is kept, as {@link #smaller} picks it.
+   * and its smallest input is kept, as {@link #smaller} picks it, unless the try is one {@code
+   * nondeterministic} runs again.
    */
   static void oneTry(
       Model.Running model, PropertyChain.Answering answer, Object[] values, Reached reached)
@@ -35,8 +36,10 @@ final class Following {
     var input = input(values);
     var said = model.ask(values);
     var did = Json.plain(answer.answer(values));
-    reached.counts().merge(said.outcome(), 1, Integer::sum);
-    reached.smallest().merge(said.outcome(), input, Following::smaller);
+    if (!Determinism.runningAgain()) {
+      reached.counts().merge(said.outcome(), 1, Integer::sum);
+      reached.smallest().merge(said.outcome(), input, Following::smaller);
+    }
     if (!Json.same(said.value(), did)) {
       throw new AssertionError(
           Plain.format(

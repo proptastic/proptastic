@@ -25,6 +25,7 @@ class ExhaustivelyTest {
     var seen = new ArrayList<String>();
     forAll(booleans(), elements("a", "b", "c"))
         .exhaustively()
+        .allow("nondeterministic", "counts its checks")
         .check((flag, letter) -> seen.add(flag + letter));
     assertThat(seen).hasSize(6).doesNotHaveDuplicates().startsWith("falsea");
   }
@@ -32,7 +33,10 @@ class ExhaustivelyTest {
   @Test
   void aBoundedNumberIsEachNumberInItsRange() {
     var seen = new ArrayList<Integer>();
-    forAll(integers().atLeast(1).atMost(50)).exhaustively().check(seen::add);
+    forAll(integers().atLeast(1).atMost(50))
+        .exhaustively()
+        .allow("nondeterministic", "counts its checks")
+        .check(seen::add);
     assertThat(seen)
         .hasSize(50)
         .doesNotHaveDuplicates()
@@ -42,10 +46,16 @@ class ExhaustivelyTest {
   @Test
   void recordsEnumsAndOptionalsAreEveryCombination() {
     var orders = new ArrayList<Order>();
-    forAll(any(Order.class)).exhaustively().check(orders::add);
+    forAll(any(Order.class))
+        .exhaustively()
+        .allow("nondeterministic", "counts its checks")
+        .check(orders::add);
     assertThat(orders).hasSize(4).doesNotHaveDuplicates();
     var maybe = new ArrayList<Optional<Boolean>>();
-    forAll(optionals(booleans())).exhaustively().check(maybe::add);
+    forAll(optionals(booleans()))
+        .exhaustively()
+        .allow("nondeterministic", "counts its checks")
+        .check(maybe::add);
     assertThat(maybe)
         .containsExactlyInAnyOrder(Optional.empty(), Optional.of(false), Optional.of(true));
   }
@@ -73,7 +83,10 @@ class ExhaustivelyTest {
   @Test
   void theMostIsOneHundredThousandValues() {
     var ran = new int[1];
-    forAll(integers().atLeast(1).atMost(100_000)).exhaustively().check(number -> ran[0]++);
+    forAll(integers().atLeast(1).atMost(100_000))
+        .exhaustively()
+        .allow("nondeterministic", "counts its checks")
+        .check(number -> ran[0]++);
     assertThat(ran[0]).isEqualTo(100_000);
     assertThatThrownBy(
             () -> forAll(integers().atLeast(1).atMost(100_001)).exhaustively().check(number -> {}))
@@ -92,7 +105,11 @@ class ExhaustivelyTest {
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("more than 100,000");
     var tried = new int[1];
-    forAll(sets(integers())).tries(40_000).seed(0x5eedL).check(set -> tried[0]++);
+    forAll(sets(integers()))
+        .tries(40_000)
+        .seed(0x5eedL)
+        .allow("nondeterministic", "counts its checks")
+        .check(set -> tried[0]++);
     assertThat(tried[0]).isEqualTo(40_000);
   }
 
@@ -113,6 +130,7 @@ class ExhaustivelyTest {
     var seen = new ArrayList<List<Object>>();
     forAll(integers().atLeast(-2).atMost(2), booleans())
         .exhaustively()
+        .allow("nondeterministic", "counts its checks")
         .check((number, flag) -> seen.add(List.of(number, flag)));
     assertThat(seen.get(0)).isEqualTo(List.of(0, false));
     assertThat(seen).hasSize(10);

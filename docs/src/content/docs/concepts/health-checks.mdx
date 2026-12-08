@@ -1,11 +1,12 @@
 ---
 title: Health checks
-description: The checks a run makes on what its domains draw before its tries are spent, filter, large and slow, what each says to do, and allow for when one is fine.
+description: The checks a run makes on what its domains draw before its tries are spent, filter, large and slow, and on whether the same choices give the same outcome, what each says to do, and allow for when one is fine.
 ---
 
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 A property can pass while checking almost nothing: a filter that throws away most of what's
 drawn, inputs so large each try takes ages, drawing slower than the check itself. None of that is
@@ -101,6 +102,41 @@ prints a warning naming the property and how long drawing took, and goes on. It'
 the same draws take longer on a busier machine, and a failure that comes and goes would be worse
 than none. Bound the sizes, as for `large`.
 
+## nondeterministic
+
+Shrinking, replay, pinned examples and the corpus all take a property's outcome to follow from the
+choices its values were drawn from. When it doesn't, a saved counterexample doesn't come back, and
+a shrink stops at a value that passes. So once the tries have passed, the run checks again, from
+their own choices, up to 10 of the tries that passed, spread over them; and while shrinking, every
+10th candidate, up to 10. When one gives another outcome, a failure where it passed, a pass where
+it failed, or not the same failure, it warns:
+
+<EditionTabs>
+<div slot="java">
+
+```text
+proptastic: sortKeepsSize ran differently from the same choices (seed 0x5eed)
+  rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortTest.sortKeepsSize'
+  ! nondeterministic: try 6 passed, then failed when run again from the same choices
+  ! look for the clock, hash codes, threads of its own, or state an earlier try left
+  ! or say why it's fine: .allow("nondeterministic", "…")
+```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="EC18" />
+
+</div>
+</EditionTabs>
+
+It's only a warning, as for `slow`, and the run passes or fails as it would have. Look for what
+isn't the same from one run to the next: the clock, an object's hash code, a thread the check
+starts itself, or state a try before it left behind, such as a static cache. The second runs draw
+nothing new, so a seed still draws the same tries; they cost at most 20 more checks, and none
+once a [budget](/concepts/profiles-and-budgets/) has run out. A check that collects or counts what
+it's given sees those tries twice.
+
 ## When it's fine: allow
 
 Sometimes a check's cost is one you've chosen. Say so, with the reason, and that check isn't made
@@ -127,7 +163,7 @@ void aRoundLotByFilterIsAWholeNumberOfHundreds() {
 </div>
 </EditionTabs>
 
-`.allow(…)` takes `filter`, `large` or `slow`, and refuses any other name. The reason is for the
+`.allow(…)` takes `filter`, `large`, `slow` or `nondeterministic`, and refuses any other name. The reason is for the
 next person to read the test.
 
 A health check is made once, on the first draws, and the same seed draws the same inputs, so a

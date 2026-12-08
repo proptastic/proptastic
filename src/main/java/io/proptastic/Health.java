@@ -14,12 +14,13 @@ import java.util.Optional;
  * discarded, by a filter or an assumption. {@code large}: more than 1 in 4 draws taking over
  * {@value #LARGE} choices. Both fail the run, as the same seed draws the same again. {@code slow}:
  * drawing, not checking, took over a second; only a warning, as the same draws take longer on a
- * busier machine, and a failure that comes and goes is worse than none. {@code .allow(name, why)}
- * says why one is fine, and it isn't checked.
+ * busier machine, and a failure that comes and goes is worse than none. {@code nondeterministic},
+ * the same choices run again giving another outcome, only warns too ({@link Determinism}). {@code
+ * .allow(name, why)} says why one is fine, and it isn't checked.
  */
 final class Health {
   /** The checks, by the names {@code .allow} takes. */
-  static final List<String> CHECKS = List.of("filter", "large", "slow");
+  static final List<String> CHECKS = List.of("filter", "large", "slow", Determinism.CHECK);
 
   /** How many random draws the checks look at. */
   static final int WINDOW = 100;

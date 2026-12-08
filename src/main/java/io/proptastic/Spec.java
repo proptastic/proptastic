@@ -244,7 +244,7 @@ public final class Spec<S> {
 
     @Override
     public void start(S state) {
-      runs++;
+      runs += Determinism.one();
       out = !within.test(state);
       at = matching(initial, state, null);
       if (!out && at.isEmpty()) {
@@ -257,7 +257,7 @@ public final class Spec<S> {
       var step = steps.get(steps.size() - 1);
       if (out || !within.test(state)) {
         out = true;
-        left++;
+        left += Determinism.one();
         return;
       }
       var action = action(step);
@@ -310,8 +310,10 @@ public final class Spec<S> {
     private void moved(Set<String> did, String action) {
       at.forEach(from -> did.forEach(to -> reached.add(from + " " + to)));
       at = did;
-      taken.merge(action, 1L, Long::sum);
-      changed++;
+      if (!Determinism.runningAgain()) {
+        taken.merge(action, 1L, Long::sum);
+        changed++;
+      }
     }
 
     /** The states the spec's edges for this step reach: its action, its {@code last}. */

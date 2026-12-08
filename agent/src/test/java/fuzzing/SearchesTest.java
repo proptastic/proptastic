@@ -265,6 +265,7 @@ class SearchesTest {
     @Test
     void anyBytesReadAsAHeaderOrNone() {
       forAll(anyBytes())
+          .allow("nondeterministic", "this counts the tries it's given")
           .check(
               bytes -> {
                 SearchAccess.nextInput();
