@@ -95,4 +95,18 @@ class FormatsTest {
   }
 
   // end snippet
+
+  @Tag("failing")
+  // snippet: numerals-quantity
+  @Test
+  void aQuantityReadsAsItWasTyped() {
+    forAll(numerals())
+        .check(
+            text -> {
+              var quantity = Quantities.parse(text);
+              quantity.ifPresent(typed -> assertEquals(text, typed.toString()));
+            });
+  }
+
+  // end snippet
 }
