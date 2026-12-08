@@ -8,6 +8,191 @@ The newest come first. A release's notes on GitHub are its section here.
 What's merged since the last release waits in [`changes/`](changes/), one file for each entry,
 until the next release gathers it here.
 
+## 1.1.0 (8 Dec 2026)
+
+### Additions
+
+- **A Privacy page.** The docs say what they record about a reader, linked under every page: no
+  cookies, Umami's counts without the IP address, the sample of masked replays and heatmaps, the
+  cheatsheet download event, and how to turn it off. A browser that sends Do Not Track is neither
+  counted nor recorded.
+- **Path text, the `paths` module (provisional).** `paths()` draws path text with the names that
+  have broken real tools: `..`, `.git` in another case or with a code point macOS ignores, `git~1`,
+  Windows device names such as `CON.txt`, trailing dots and spaces, NFC against NFD, the other
+  separator inside a name, and names past 255 characters, each about one name in four, and the
+  paths of CVE-2014-9390 one try in 8. `paths(PathProfile.POSIX)` and
+  `paths(PathProfile.WINDOWS)` draw under one system's rules. A failure shrinks toward `a`
+  (decision 120).
+- **Events and reports name cargo and nextest.** The `host` of a `run-started` event and of a run's
+  report may now be `cargo` or `nextest`, beside `gradle` and `maven`, for the CLI's runs of a Rust
+  project (decision 123). A reader that checks `host` against the schema takes them.
+- **`--host` chooses the host.** Every command takes `--host=cargo` to run a Rust project on cargo
+  where nextest is installed, so its doctests run, and `--host=maven` to run Maven beside a Gradle
+  build, and read what it wrote: `gradle`, `maven`, `cargo` or `nextest` (decision 132). The build
+  plugins leave it out, as they do `--edition`: each runs the build it's in.
+- **Name a draw with `.named("…")`.** `forAll(integers().named("amount in cents"), strings())`
+  shows `amount in cents = 100` in the counterexample, `fails for any` and the sizes table, and
+  `/* amount in cents */ 100` in the pin line. The label is for output only, so it needn't be a
+  Java name; it wins over the parameter name javac kept, and names a draw where javac kept none.
+- **`proptasticFuzz` and `proptastic:fuzz` take a seed, and say theirs.** Every search's seed is
+  drawn from `-Pproptastic.seed=0x…` (`-Dproptastic.seed` in Maven), or from one fuzz draws and
+  prints on its first line and in its summary, `searched 4.2s · 18,409 tries · seed 0x5eed ·
+  nothing found`. A find's `Next:` says how to search again, and the report's `fuzz` gains `seed`.
+  With the same build, fuzz area, workers and `--tries`, the same seed repeats a search.
+- **`strings().loneSurrogates()`.** Draws strings that may hold half a surrogate pair alone, as a
+  cut, a `char` loop or a lenient decoder leaves one: the 2,048 surrogates come last in strings'
+  order, and U+D800, U+DBFF, U+DC00 and U+DFFF are edges. A lone surrogate counts one toward the
+  length, shrinks toward `a` and prints escaped, `"\ud800"`. Without it a string never holds one
+  (decision 163).
+- **`.ambient()` runs each try under a drawn default locale and time zone.** Java formats, parses
+  and upper-cases with the JVM's defaults, so code that passes on one machine can fail on another
+  set to Turkish or to Sydney time. `forAll(…).ambient()` draws, after the property's own values,
+  a locale (`Locale.ROOT`, tr-TR, de-DE, ar or th-TH-u-nu-thai) and a zone from those `zones()`
+  draws, sets both for the check and puts the JVM's own back after it. A failure shrinks toward
+  `Locale.ROOT` and UTC and names the locale and zone it needs. Off unless asked; run such tests
+  apart, as the defaults are the whole JVM's.
+- **`numerals()` draws text that looks like a number, for code that parses one.** Mostly a whole
+  number in decimal, a fraction one try in 4, shrinking toward `0`; one try in 8 text where parsers
+  disagree: a sign or a point alone, `-0`, `00`, `1e5`, `0x1F`, `0X80000000`, `1L`, `NaN`,
+  `Infinity`, ` 1 `, `1_000` and other scripts' digits. Provisional, as the list may grow
+  (decision 154).
+- **A health check warns when the same choices give another outcome, `nondeterministic`.**
+  Shrinking, replay, pins and the corpus take a property's outcome to follow from its choices; a
+  check that reads the clock, an identity hash code, or state an earlier try left behind breaks that
+  quietly. Once the tries have passed, up to 10 of them run again from their own choices, and while
+  shrinking every 10th candidate does, up to 10; another outcome prints a warning on stderr naming
+  the try, what to look for and `.allow("nondeterministic", "why")`. The run passes or fails as
+  before, and a seed draws the same tries. A check that collects or counts what it's given now sees
+  up to 20 more calls.
+- **`checkOrdering` and `checkEquals` check a comparator's and an `equals`'s contract.** A
+  comparator that isn't a total order breaks sorting only on some inputs, and an `equals` whose
+  `hashCode` disagrees loses keys in a `HashMap`. `forAll(domain).checkOrdering(comparator)` runs
+  the property over three values the domain draws, `a`, `b` and `c`, as `reflexive`,
+  `antisymmetric` and `transitive`, and warns when comparing isn't consistent with `equals`;
+  `forAll(domain).checkEquals()` checks `reflexive`, `symmetric`, `transitive`, `hash` and `null`.
+  One try in 4, `b` is drawn again from `a`'s choices, a separate value equal to `a`, which catches
+  an `equals` without its own `hashCode`; one try in 4 it's drawn near `a`, one letter's case
+  swapped, the next double or float along, or one of `a`'s choices moved, which catches an
+  `equals` that ignores case but a `hashCode` that doesn't. `c` is drawn from `b` the same way.
+  The case swap follows Unicode 16.0's letters on every JDK. The chain's settings and the domain's
+  filters and edges apply, and a failure is pinned as `.example(a, b, c)` after `forAll(…)`, which
+  `example` inserts as it does any pin (decisions 150, 151, 171 and 172).
+
+### Changes
+
+- **Fuzz keeps a compared constant alone.** A guided search noted both sides of each comparison
+  its input reached, so the input's own side, different every time, crowded out the constant the
+  code waits for. A comparison with a constant now notes the constant alone, and an input notes its
+  first 64 comparisons rather than its last. On the fuzzing page's signed reader the search finds
+  the bug in 518 to 1,709 tries, from 2,346 to 8,080.
+- **fuzz with `--tries` and no `--for` searches each property once.** It searched round and round
+  until stopped; now each property's search ends after exactly that many tries, with no time
+  limit, and fuzz ends. The worker stops at the count itself, where it was told to stop up to a
+  second late, so the count is exact.
+- **Strings lean to more of the text that breaks code.** Beside the 50 edge characters, `strings()`
+  draws letters whose case mapping changes their length or script (`ß`, `İ`, `ı`, `Σ`, `ς`, the
+  Kelvin sign, `ſ`, `ﬁ`, `ǅ`), regex and template syntax (`$ { } ( ) [ ] . * + ? ^` and the
+  backtick), digits other than ASCII's (`٠` to `٩`, `०`, `０`, `１`, `²`), the formula triggers `=`,
+  `-`, `@` and `＝`, whole grapheme clusters (a family, a flag, a skin tone, a keycap) and look-alikes
+  (`ᴮ`, `Ａ`, `ℌ`, Cyrillic `а`, Greek `Α`). A string's first edge is a formula trigger one time in
+  8, and one time in 16 the whole string is one whose `hashCode` breaks code:
+  `"polygenelubricants"`, `"f5a5a608"`, `"Aa"` or `"BB"` (decisions 143, 144, 147, 152, 155, 156
+  and 159). Each is still plain characters in strings' order, so it shrinks toward `a` and a saved
+  counterexample replays as before; a seed draws other strings than it did.
+- **Numbers and bytes lean to more of the values that break code.** Whole numbers draw each width's
+  most, least and one past, and 2^53 and one either side, one try in 16, where they're in range and
+  not an end: `integers()` 127, 128, 32,768 and the rest, `longs()` and `bigIntegers()` up to 2^53
+  + 1. `doubles()` and `floats()` draw, bounded or not, the amounts money code breaks on (`0.1`,
+  `0.29`, `4.35` and others, each either way), rounding ties, the largest double below a half, 2^53
+  and the next double, `MIN_NORMAL`, `1.0E7` and `0.001`. `decimals()` draws ties further along,
+  just below a tie (`1.2499`), negative ties and, in Java, a negative scale (`1E+2`). `bytes()` draws
+  invalid UTF-8: an overlong `/`, an encoded surrogate, a cut sequence, a stray continuation byte,
+  the byte-order mark and a code point past U+10FFFF (decisions 145, 148, 149, 157 and 158). Saved
+  choices decode as before but for bounded doubles, floats, decimals and bytes, whose edges add a
+  choice or a kind; a seed draws other values than it did.
+- **Times, dates and zones lean to more edges.** `times()` draws, one try in five, the times of day
+  where 12- and 24-hour clocks and rounding break: 00:00, 12:00, 13:00 and the seconds before them,
+  23:59:59, the day's last nanosecond, and the half millisecond and half microsecond either end of
+  the day that round across midnight; a bound or `.every(…)` keeps only those it holds.
+  `dateTimes()` and `instants()` draw their times as before. `dates()` adds the GPS and NTP
+  rollovers, 1999-08-21 and 22, 2019-04-06 and 07, 2036-02-07, and 2038-11-20 and 21, to the class
+  where 32-bit seconds turn, and `zones()` adds America/Sao_Paulo, where some days had no midnight.
+  A saved `times()` choice from before replays as a different time, as the edge flag is a new
+  first choice. The round-trip pattern gains a section on dates and times.
+
+### Fixes
+
+- **The docs install from Maven Central.** The README and the Install page said proptastic wasn't
+  released and had you build it from a clone. They now add it from Maven Central and the
+  `io.proptastic` plugin from the Gradle Plugin Portal, and say the command line comes with the
+  Rust edition's first release, with how to build it until then.
+- **A replay draws nothing new, even past a discarded corpus entry.** With `PROPTASTIC_TRIES=0`, as
+  `proptastic run --replay` sets it, a corpus entry the check discarded with `assume` had its place
+  taken by a random try, so a replay could run an input nobody kept. Now only the pinned examples,
+  the saved counterexample and the corpus run, as decision 53 says.
+- **`.exhaustively()` stops at 100,000 values.** A domain of 100,001 values ran every one of them,
+  one more than the most decision 47 allows. It's refused now, naming the most, as a larger one is.
+- **A flaky saved counterexample says it was the saved one.** A saved counterexample that failed,
+  then passed when run again, printed `failed on try 0, then passed when that input ran again`, a
+  try no one ran. It now prints `failed on its saved counterexample, then passed when it ran again`.
+- **`example` pins a chain kept on one line.** google-java-format keeps a short chain on one line,
+  `forAll(…).check(x -> {`, and `example` refused it, printing the line to paste. It now breaks the
+  chain before the pin's place, as the formatter would, and puts a pin past 100 columns' `.via(…)`
+  on a line of its own. `--remove` finds a pin wherever the formatter has since moved it, on one
+  line or several.
+- **The rerun line keeps the tries.** A failure found at try 6,865 of `PROPTASTIC_TRIES=20000`
+  printed a `rerun:` line with its seed alone, which runs 100 tries and never reaches it. The line
+  now keeps the tries, the profile and `require`'s certainty and incomplete settings when the run's
+  environment set them: `PROPTASTIC_SEED=0x… PROPTASTIC_TRIES=20000 ./gradlew test --tests '…'`,
+  or `--tries=20000` on the `proptastic run` line.
+- **A `dates()` written inside a `flatMap` no longer slows every try.** Each `dates()` was a new
+  domain, and a domain works out its calendar edges the first time it draws, about 1.5 ms for the
+  201-year window, so one built afresh on every draw paid that on every try. `dates()` is now one
+  domain, worked out once, and any date domain's first draw takes a third of the time it did. What
+  each seed draws is unchanged.
+- **A budget that runs out before every value ran says no more than that.** `.exhaustively()`
+  printed "passed every value" when the budget stopped it short. It now prints only the budget's
+  note on stderr, how many of the values passed before it ran out.
+- **`explain` counts the corpus where `PROPTASTIC_CORPUS` puts it.** Its corpus fact read the
+  default folder whatever the variable said, as `corpus` already didn't; the CLI, Gradle and Maven
+  now pass it through.
+- **`proptastic fuzz` shows what a quick find reached.** A search that found a counterexample in
+  its first second said `FOUND` with no `PROGRESS` before it, so the CLI showed 0 branches. The
+  worker now sends one more `PROGRESS` just before `FOUND` (decision 70).
+- **`ibans()` says where a failure can stop.** Its catalogue entry and Javadoc said every failure
+  shrinks to `NL54AAAA0000000000`. Shrinking never raises a choice, so one that lowers to German
+  first stops at `DE36000000000000000000`, about one seed in 13; both now say so.
+- **A property whose saved counterexample fails again has its manifest line.** The line was written
+  after the saved counterexample was replayed, so one that failed again left the last run's line in
+  place, or none. It's now written once the pinned examples pass, before any replay or try
+  (decision 29).
+- **Excel 1900's serial 0 is no date.** Read back, it gave 31 December 1899, against decision 85,
+  which lists it among the serials no real date gives. A serial before a system's first day now
+  gives none.
+- **A list whose failing element follows a long first one shrinks to that element.** When the first
+  element has no flag of its own, as a path's first name hasn't, deleting it alone or lowering it
+  can leave a shortest failing list out of reach. Once its other passes are stuck, the shrinker now
+  deletes an element's value with the flag that starts the next, the elements after it moving up
+  (decision 166).
+
+### Internal
+
+- **The tests of what a Gradle worker prints pass in any runner.** Three tests read the task name
+  and rerun line Gradle's test worker gives, and failed where another runner ran them, such as
+  mutastic's worker. They now run their code in a Gradle worker of their own (`GradleWorker`), so
+  they check the same thing wherever they run.
+- **mutastic runs on proptastic's own code.** A baseline of the mutants the library's tests miss
+  today is in `.mutastic/baseline.yaml`. A pull request fails on a new miss on the lines it
+  changed; every night two of 32 shares run, covering every mutant in 16 nights, and every week the
+  whole run, on a machine of the project's own, is held to its floor and prunes the baseline
+  (`.github/workflows/mutants.yml`, `scripts/mutants-week.sh`).
+- **The tests come in two tiers.** A unit test starts no child process, opens no network
+  connection and never waits on the wall clock; it may read checked-in fixtures and write under a
+  temp dir or the build directory. `just test` runs those, and `just integration` the rest, from
+  `src/integrationTest/java`. A test in each module, `UnitTierTest`, follows each unit test's calls
+  and fails one that can reach a process, a socket or a sleep, naming the path to it. CI and
+  coverage take both tiers, and mutastic's runs take both through one `allTests` suite.
+
 ## 1.0.0 (5 Dec 2026)
 
 ### Additions
