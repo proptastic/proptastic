@@ -76,9 +76,9 @@ byPriorityIsAnOrder failed after 6 tries (seed 0x5eed)
 Each try draws three values, `a`, `b` and `c`, and checks that comparing `a` with itself gives 0,
 `reflexive`; that comparing two values both ways gives opposite signs, `antisymmetric`; and that
 an order that holds from `a` to `b` and from `b` to `c` holds from `a` to `c`, `transitive`. A
-failure names the law it broke. Here the difference overflows: 0 less `Integer.MIN_VALUE` wraps
-round to `Integer.MIN_VALUE`, and `Integer.MIN_VALUE` less 0 is `Integer.MIN_VALUE` too, so each
-of the two comes before the other. `Integer.compare(one, other)` is the fix.
+failure names the law it broke. Here the difference overflows: two values far enough apart
+subtract past the end of an `int` and wrap round, so the order comes out wrong one way or both.
+`Integer.compare(one, other)` is the fix.
 
 A fourth law only warns, on stderr, and the run passes: comparing gives 0 exactly when the two
 are `equals`. `Comparator` only recommends it, and `BigDecimal`'s own order breaks it on purpose,

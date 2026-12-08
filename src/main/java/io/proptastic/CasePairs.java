@@ -26,10 +26,10 @@ final class CasePairs {
   /** The letters, ascending, and each one's other case at the same place. */
   private static final int[][] PAIRS = read();
 
-  /** {@code point}'s other case, or -1 if it's not a letter whose case swaps. */
+  /** {@code point}'s other case, or {@code point} itself if it's not a letter whose case swaps. */
   static int other(int point) {
     int at = Arrays.binarySearch(PAIRS[0], point);
-    return at < 0 ? -1 : PAIRS[1][at];
+    return at < 0 ? point : PAIRS[1][at];
   }
 
   /** How many letters swap. */

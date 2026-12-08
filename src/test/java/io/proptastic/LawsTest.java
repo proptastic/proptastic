@@ -186,7 +186,7 @@ class LawsTest {
   void theCaseTableSwapsLettersBothWays() {
     assertThat(CasePairs.other('a')).isEqualTo('A');
     assertThat(CasePairs.other('A')).isEqualTo('a');
-    assertThat(CasePairs.other('1')).isEqualTo(-1);
+    assertThat(CasePairs.other('1')).isEqualTo('1');
     assertThat(CasePairs.UNICODE).isEqualTo("16.0.0");
   }
 
@@ -205,6 +205,7 @@ class LawsTest {
     assertThat(doubles().neighbour(Double.NaN, 0)).isNull();
     assertThat(doubles().neighbour(Double.POSITIVE_INFINITY, 0)).isNull();
     assertThat(floats().neighbour(1f, 0)).isEqualTo(Math.nextUp(1f));
+    assertThat(floats().neighbour(1f, 1)).isEqualTo(Math.nextDown(1f));
     assertThat(floats().neighbour(1f, two | 1)).isEqualTo(-1f);
     // in float's own arithmetic: 2^-20 is a float step from 1, 2^-60 none
     assertThat(floats().neighbour(1f, 2 | (40L << 3))).isEqualTo(1f + 0x1p-20f);
@@ -263,6 +264,67 @@ class LawsTest {
     assertThat(unhinted.tookEveryHint()).isFalse();
   }
 
+  /** {@code values} under {@code bounds} nudged by the choices {@code index}, {@code up}, k. */
+  private static long[] nudged(long[] values, long[] bounds, long... choices) {
+    var from = new Source.Drawn(TypedChoices.of(values, bounds), Source.Drawn.NO_HINTS);
+    var source = new Source(Choices.replay(TypedChoices.untyped(choices)));
+    return Again.nudged(source, from).choices().values();
+  }
+
+  @Test
+  void aNudgeMovesOneChoiceByAPowerOfTwoWithinItsBound() {
+    long[] hundreds = {100, 100};
+    assertThat(nudged(new long[] {5, 7}, hundreds, 1, 1, 3)).containsExactly(5, 15);
+    assertThat(nudged(new long[] {5, 7}, hundreds, 0, 0, 2)).containsExactly(1, 7);
+    // held to 0 and to the bound
+    assertThat(nudged(new long[] {3}, new long[] {100}, 0, 0, 2)).containsExactly(0);
+    assertThat(nudged(new long[] {0}, new long[] {100}, 0, 0, 0)).containsExactly(0);
+    assertThat(nudged(new long[] {98}, new long[] {100}, 0, 1, 2)).containsExactly(100);
+    assertThat(nudged(new long[] {100}, new long[] {100}, 0, 1, 0)).containsExactly(100);
+    // k no wider than the bound: 100 is 7 bits, so 2^6 at most
+    assertThat(nudged(new long[] {5}, new long[] {100}, 0, 1, 60)).containsExactly(69);
+    assertThat(nudged(new long[] {0}, new long[] {0}, 0, 1, 5)).containsExactly(0);
+    // unsigned: a choice past Long.MAX_VALUE, and 2^62 the widest step
+    assertThat(nudged(new long[] {-2}, new long[] {-1}, 0, 1, 2)).containsExactly(-1);
+    assertThat(nudged(new long[] {-1}, new long[] {-1}, 0, 0, 63)).containsExactly(-1 - (1L << 62));
+    assertThat(nudged(new long[] {0}, new long[] {-1}, 0, 1, 63)).containsExactly(1L << 62);
+    // no choices: nothing moves, and nothing more is drawn
+    var none = new Source.Drawn(TypedChoices.empty(), Source.Drawn.NO_HINTS);
+    var source = new Source(Choices.replay(TypedChoices.untyped(1, 1, 1)));
+    assertThat(Again.nudged(source, none)).isSameAs(none);
+    assertThat(source.mark()).isZero();
+  }
+
+  /** {@code b}, drawn from {@code choices} after {@code a} took its own, the first of them. */
+  private static <T> T second(Domain<T> domain, long... choices) {
+    var drawA = new Again<>(domain, null);
+    var drawB = new Again<>(domain, drawA);
+    var source = new Source(Choices.replay(TypedChoices.untyped(choices)));
+    source.draw(drawA);
+    return source.draw(drawB);
+  }
+
+  @Test
+  void eachWayOfDrawingBTakesItsOwnChoices() {
+    var pairs = strings().from(LETTERS).ofLength(2);
+    // "ab", then: again; on its own, "cd"; near, the hint asking the domain; near, nudged
+    assertThat(second(pairs, 0, 1, 1)).isEqualTo("ab");
+    assertThat(second(pairs, 0, 1, 0, 0, 2, 3)).isEqualTo("cd");
+    assertThat(second(pairs, 0, 1, 0, 1, 1)).isEqualTo("aB");
+    assertThat(second(pairs, 0, 1, 0, 1, 1L << 61, 0, 1, 0)).isEqualTo("bb");
+    // a domain with no neighbour takes no hint, so its value is nudged
+    assertThat(second(elements("x", "y", "z"), 0, 0, 1, 0, 0, 1, 0)).isEqualTo("y");
+  }
+
+  @Test
+  void lettersHaveOnlyTheCharactersTheyDraw() {
+    var oneLine = Letters.of(null, StringDomain.LINE_BREAKS, false);
+    assertThat(oneLine.has('a')).isTrue();
+    assertThat(oneLine.has('\n')).isFalse();
+    assertThat(Letters.of("ab".codePoints().toArray(), new int[0], false).has('c')).isFalse();
+    assertThat(strings().neighbour("A", 0)).isEqualTo("a");
+  }
+
   /** An address equal to another by its letters, any case, but hashed as written. */
   record CaseBlind(String text) {
     @Override
@@ -303,8 +365,9 @@ class LawsTest {
   void anEqualsThatIgnoresCaseShrinksToOneLetterBothWays() {
     var failed = failure(equalityLaws(ADDRESSES));
     assertThat(failed.input())
-        .contains("a = new CaseBlind(\"a\")")
-        .contains("b = new CaseBlind(\"A\")");
+        // the record shows by its class's name, which mutastic's copy of this class changes
+        .containsPattern("a = new [\\w.]*CaseBlind\\(\"a\"\\)")
+        .containsPattern("b = new [\\w.]*CaseBlind\\(\"A\"\\)");
     // and a seed draws the same failure again
     var again = failure(equalityLaws(ADDRESSES));
     assertThat(again.input()).isEqualTo(failed.input());

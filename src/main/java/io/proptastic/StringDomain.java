@@ -3,6 +3,7 @@ package io.proptastic;
 import io.proptastic.core.Characters;
 import io.proptastic.core.Spans;
 import java.util.Arrays;
+import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -431,27 +432,19 @@ public final class StringDomain extends Domain<String> {
   @Override
   @Nullable String neighbour(String value, long hint) {
     int[] points = value.codePoints().toArray();
-    int swappable = 0;
-    for (int point : points) {
-      swappable += swaps(point) ? 1 : 0;
-    }
-    if (swappable == 0) {
+    int[] swapping = IntStream.range(0, points.length).filter(at -> swaps(points[at])).toArray();
+    if (swapping.length == 0) {
       return null;
     }
-    long pick = Long.remainderUnsigned(hint, swappable);
-    for (int at = 0; at < points.length; at++) {
-      if (swaps(points[at]) && pick-- == 0) {
-        points[at] = CasePairs.other(points[at]);
-        break;
-      }
-    }
+    int at = swapping[(int) Long.remainderUnsigned(hint, swapping.length)];
+    points[at] = CasePairs.other(points[at]);
     return new String(points, 0, points.length);
   }
 
   /** Whether {@code point}'s case swaps to a character this domain draws. */
   private boolean swaps(int point) {
     int other = CasePairs.other(point);
-    return other >= 0 && letters.has(other);
+    return other != point && letters.has(other);
   }
 
   private String text(Source d) {

@@ -88,16 +88,17 @@ final class Again<T> extends Domain<T> {
     return from.moved(index, up ? raised(value, step, bound) : lowered(value, step));
   }
 
-  /** {@code value} raised by {@code step}, or {@code bound} where that passes it, all unsigned. */
+  /** {@code value} raised by {@code step}, but never past {@code bound}, all unsigned. */
   private static long raised(long value, long step, long bound) {
-    long moved = value + step;
-    boolean past = Long.compareUnsigned(moved, value) < 0 || Long.compareUnsigned(moved, bound) > 0;
-    return past ? bound : moved;
+    long room = bound - value;
+    // room past Long.MAX_VALUE is more than any step, which is 2^62 at most
+    return value + (room < 0 ? step : Math.min(step, room));
   }
 
-  /** {@code value} lowered by {@code step}, or 0 where that passes it, both unsigned. */
+  /** {@code value} lowered by {@code step}, but never past 0, both unsigned. */
   private static long lowered(long value, long step) {
-    return Long.compareUnsigned(value, step) < 0 ? 0 : value - step;
+    // value past Long.MAX_VALUE is more than any step, which is 2^62 at most
+    return value < 0 ? value - step : Math.max(value - step, 0);
   }
 
   @Override
