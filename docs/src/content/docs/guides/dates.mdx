@@ -98,6 +98,7 @@ year on by the calendar, `issued.plusYears(1)` in Java and `issued + 1.year()` i
 | 28 December to 4 January | the ISO week-year's seam, years with a week 53 first |
 | quarter ends | reporting periods |
 | 1969-12-31, 1970-01-01, 2038-01-19, 2038-01-20 | where 32-bit seconds turn |
+| in Java, 1999-08-21 and 22, 2019-04-06 and 07, 2036-02-07, 2038-11-20 and 21 | where GPS's week number and NTP's seconds roll over |
 
 A failure shrinks toward Monday 1 January 2001, or the bound nearest it. That day has nothing odd
 about it: a Monday, ISO week 1 of its own year, in a year that's neither leap nor a century, so a
@@ -109,7 +110,10 @@ mid-2000 causes shrinks to the last of them, not to the month end it was found o
 Bound a domain as you bound numbers, `dates().atLeast(LocalDate.of(2026, 1, 1))`, with `atMost`,
 `greaterThan` and `lessThan` too. `times()`, `dateTimes()`, `instants()`, `durations()` and
 `offsets()` draw the other `java.time` types, and `.every(Duration.ofMinutes(15))` keeps a time on
-a grid. In Rust it's `dates::<Date>().at_least(date(2026, 1, 1))`, with `at_most`, `greater_than`
+a grid. In Java, `times()` lean a fifth of their tries to the times of day where clocks and
+rounding break: midnight, noon and the hours either side, 23:59:59, and the half millisecond and
+half microsecond that round into the next day; [Round trip](/patterns/round-trip/#dates-and-times)
+shows one catching a format's wrong hour letter. In Rust it's `dates::<Date>().at_least(date(2026, 1, 1))`, with `at_most`, `greater_than`
 and `less_than`; `times`, `date_times` and `offsets` draw jiff's `Time`, `DateTime` and `Offset`,
 and `.every(Duration::from_secs(15 * 60))` keeps a time on a grid.
 [Domains](/reference/domains/) measures how often each draws what.
@@ -533,7 +537,8 @@ than nothing means.
 Twice a year most of the world's clocks jump, and code that adds hours on the wall clock is wrong
 for the hour around each jump: a reminder an hour after a meeting can come two hours later, or
 none. `offsets()` never jumps, as a fixed offset has no summer time. `zones()` draws region zones,
-London, New York, Lord Howe's half-hour summer time and others, and in `.inZones(zones())` about
+London, New York, Lord Howe's half-hour summer time, São Paulo's, whose clocks jumped at midnight so
+some days had none, and others, and in `.inZones(zones())` about
 one try in five lands a second, an hour or a day either side of one of the zone's transitions:
 
 <EditionTabs>
@@ -566,7 +571,7 @@ void aReminderComesAnHourAfterTheStart() {
 expected: 1H
  but was: 2H
 
-aReminderComesAnHourAfterTheStart failed after 59 tries (seed 0x5eed)
+aReminderComesAnHourAfterTheStart failed after 68 tries (seed 0x5eed)
   shrunk counterexample:
     start = 2000-10-29T01:00+01:00[Europe/London]
   tzdb:

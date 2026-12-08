@@ -130,14 +130,14 @@ public final class DateTimeDomain extends Domain<LocalDateTime> {
   @Override
   LocalDateTime drawFrom(Source source) {
     var date = dates.drawFrom(source);
-    return date.atTime(timesOn(date).drawFrom(source));
+    return date.atTime(timesOn(date).plain(source));
   }
 
   /** The date's choices, then the time's on it. */
   @Override
   long @Nullable [] plainChoices(LocalDateTime time) {
     var date = dates.plainChoices(time.toLocalDate());
-    var onIt = timesOn(time.toLocalDate()).plainChoices(time.toLocalTime());
+    var onIt = timesOn(time.toLocalDate()).plainTimeChoices(time.toLocalTime());
     return date == null || onIt == null ? null : then(date, onIt);
   }
 

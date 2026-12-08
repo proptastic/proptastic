@@ -63,7 +63,8 @@ class TimesTest {
     var times = drawn(times(), 4_000);
     long fractions =
         times.stream().filter(time -> time.toNanoOfDay() % 1_000_000_000L != 0).count();
-    assertThat(fractions).isBetween(350L, 650L);
+    // 1 in 8 of plain times, and 5 of the 12 edges drawn one try in 5 (decision 146)
+    assertThat(fractions).isBetween(580L, 880L);
     assertThat(failure(times(), time -> true))
         .contains("value = 00:00\n", ".example(LocalTime.of(0, 0))");
     assertThat(failure(times(), time -> time.getHour() >= 13)).contains("value = 13:00\n");

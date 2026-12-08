@@ -6,6 +6,7 @@ description: When one function undoes another, check that going there and back g
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 You write data out and read it back: to text, to JSON, to a database row, over the wire. The
 writer and the reader are two pieces of code that have to agree, and a test that writes one value
@@ -90,6 +91,129 @@ One cent formats as `0.1`, with no zero before the 1, and `0.1` is ten cents. An
 ends in 1 to 9 cents comes back wrong: 12.05 formats as `12.5`, which reads back as 12.50. A test
 of `12.34` passes, because 34 has two digits.
 Paste the `pin it:` line after `forAll(…)` and one cent runs first, every time.
+
+## Dates and times
+
+Dates and times go out as text all the time, and the pattern letters are easy to get wrong. This
+pair writes a time to the minute and a date by its year, month and day:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: stamps */}
+```java title="Stamps.java"
+private static final DateTimeFormatter TIME =
+    new DateTimeFormatterBuilder()
+        .appendPattern("hh:mm")
+        .parseDefaulting(ChronoField.AMPM_OF_DAY, 0)
+        .toFormatter(Locale.ROOT);
+
+static String time(LocalTime time) {
+  return TIME.format(time);
+}
+
+static LocalTime readTime(String text) {
+  return LocalTime.parse(text, TIME);
+}
+
+@SuppressWarnings("MisusedWeekYear") // the bug this page finds
+static String date(LocalDate date) {
+  return date.format(DateTimeFormatter.ofPattern("YYYY-MM-dd", Locale.US));
+}
+
+static LocalDate readDate(String text) {
+  return LocalDate.parse(text, DateTimeFormatter.ISO_LOCAL_DATE);
+}
+```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="EC22" />
+
+</div>
+</EditionTabs>
+
+The time is written to the minute, so the property draws only times it can hold,
+`.every(Duration.ofMinutes(1))`. A format that drops something round-trips only on what it keeps:
+draw those, or compare what the format keeps.
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: time-round-trip */}
+```java title="RoundTripTest.java"
+@Test
+void aTimeReadsBackAsItWasWritten() {
+  forAll(times().every(Duration.ofMinutes(1)))
+      .check(time -> assertEquals(time, Stamps.readTime(Stamps.time(time))));
+}
+```
+
+{/* output: patterns.RoundTripTest#aTimeReadsBackAsItWasWritten */}
+```text
+expected: <12:00> but was: <00:00>
+
+aTimeReadsBackAsItWasWritten failed after 1 try (seed 0x5eed)
+  shrunk counterexample: time = 12:00
+                 pin it: .example(LocalTime.of(12, 0))
+                  rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'RoundTripTest.aTimeReadsBackAsItWasWritten'
+```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="EC22" />
+
+</div>
+</EditionTabs>
+
+`hh` is the hour on a 12-hour clock, so every afternoon comes back as a morning, and noon comes
+back as midnight. `times()` draws noon, midnight and the hours either side of them one try in
+five, so a format with the wrong hour letter fails within a run, and the failure shrinks to the
+edge where the letters part. `HH` is the one meant.
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: date-round-trip */}
+```java title="RoundTripTest.java"
+@Test
+void aDateReadsBackAsItWasWritten() {
+  forAll(dates())
+      .check(
+          date -> {
+            var text = Stamps.date(date);
+            assertEquals(date, Stamps.readDate(text));
+          });
+}
+```
+
+{/* output: patterns.RoundTripTest#aDateReadsBackAsItWasWritten */}
+```text
+expected: <2000-12-31> but was: <2001-12-31>
+
+aDateReadsBackAsItWasWritten failed after 4 tries (seed 0x5eed)
+  shrunk counterexample: date = 2000-12-31
+                 pin it: .example(LocalDate.of(2000, 12, 31))
+                  rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'RoundTripTest.aDateReadsBackAsItWasWritten'
+```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="EC22" />
+
+</div>
+</EditionTabs>
+
+`YYYY` is the year a week belongs to, not the calendar's: in the US, where a week starts on a
+Sunday and the week with 1 January is the year's first, 31 December 2000 was a Sunday in 2001's
+first week, so it's written as 2001-12-31. For a few days around most New Years the two years
+differ, and `dates()` leans to the turn of the year, as it does to leap days, 1970 and 2038, so it
+draws them in an ordinary run. `yyyy` is the one meant. Error Prone flags this one as you build,
+as `MisusedWeekYear`, which is why the example says not to; a round trip finds it with or without
+it.
 
 ## Reach for it when…
 

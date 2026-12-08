@@ -16,9 +16,10 @@ import java.util.function.Consumer;
  * A date domain's edges as rules, not fixed dates (decision 80): each class's members within the
  * domain's days, nearest the anchor first, a class with none left out. The classes, in order: the
  * range's ends; the days around 29 February; a leap year's 366th day; the 29th to the 31st of a
- * month; the ISO week-year's seam; quarter ends; where 32-bit seconds turn; and, after {@code
- * .excluding} or {@code .on}, each month's first and last allowed days, the days either side of a
- * run of left-out days, and those whose next day or the day after is left out or in the next month.
+ * month; the ISO week-year's seam; quarter ends; where 32-bit seconds turn, then where GPS's and
+ * NTP's counters roll over; and, after {@code .excluding} or {@code .on}, each month's first and
+ * last allowed days, the days either side of a run of left-out days, and those whose next day or
+ * the day after is left out or in the next month.
  */
 final class CalendarEdges {
   private CalendarEdges() {}
@@ -34,6 +35,21 @@ final class CalendarEdges {
           LocalDate.of(2038, 1, 19),
           LocalDate.of(2038, 1, 20));
 
+  /**
+   * The counters that rolled over, or will, after those four in class 7: GPS's week number either
+   * side of 1999's and 2019's rollovers, NTP's seconds running out in 2036, and GPS's third
+   * rollover (decision 161).
+   */
+  private static final List<LocalDate> ROLLOVERS =
+      List.of(
+          LocalDate.of(1999, 8, 21),
+          LocalDate.of(1999, 8, 22),
+          LocalDate.of(2019, 4, 6),
+          LocalDate.of(2019, 4, 7),
+          LocalDate.of(2036, 2, 7),
+          LocalDate.of(2038, 11, 20),
+          LocalDate.of(2038, 11, 21));
+
   /** Each class that has a member among {@code days}, its members nearest {@code anchor} first. */
   static List<LocalDate[]> of(AllowedDays days, LocalDate anchor) {
     var near = days.at(days.nearest(anchor));
@@ -45,15 +61,25 @@ final class CalendarEdges {
     classes.add(set(days, add -> years.forEach(year -> monthEnds(year, add))));
     classes.add(seams(days, years));
     classes.add(set(days, add -> years.forEach(year -> quarterEnds(year, add))));
-    classes.add(set(days, add -> SECONDS_TURN.forEach(add)));
+    var turns = set(days, add -> SECONDS_TURN.forEach(add));
+    var rollovers = set(days, add -> ROLLOVERS.forEach(add));
     if (days instanceof AllowedDays.Listed listed) {
       classes.addAll(BusinessEdges.of(listed));
     }
-    return classes.stream()
-        .filter(members -> !members.isEmpty())
-        .map(members -> nearestFirst(members, anchor))
-        .map(CalendarEdges::leapDaysFirst)
-        .toList();
+    var ordered =
+        classes.stream()
+            .map(members -> leapDaysFirst(nearestFirst(members, anchor)))
+            .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+    // class 7's rollovers come after its four, each part nearest the anchor first, so a saved
+    // choice in it still decodes to the day it did (decision 161)
+    ordered.add(6, then(nearestFirst(turns, anchor), nearestFirst(rollovers, anchor)));
+    return ordered.stream().filter(members -> members.length > 0).toList();
+  }
+
+  private static LocalDate[] then(LocalDate[] first, LocalDate[] second) {
+    var out = Arrays.copyOf(first, first.length + second.length);
+    System.arraycopy(second, 0, out, first.length, second.length);
+    return out;
   }
 
   /** The years classes 2 to 7 look in: the range's, at most {@link #YEARS} around {@code year}. */
