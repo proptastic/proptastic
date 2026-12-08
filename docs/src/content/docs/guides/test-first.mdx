@@ -361,8 +361,8 @@ everyItemHasAPlace failed after 6 tries (seed 0x5eed)
 <RustOutput name="test-first/round-up" />
 
 In Rust, a debug build panics on the overflow, `attempt to add with overflow`, where Java wraps
-round to a negative number. The shrunk counterexample is as many items as an `i32` holds, 1 to a
-page, and that's the fourth example to pin.
+round to a negative number. The shrunk counterexample is 1 item, as many to a page as an `i32`
+holds, and that's the fourth example to pin.
 
 </div>
 </EditionTabs>
