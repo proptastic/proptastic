@@ -220,7 +220,7 @@ class ExampleTest {
                             + " CalendarTest#novemberHas30Days yourself:\n"
                             + "  .example(1).via(\"proptastic: c890c8808\")\n"));
     assertThatThrownBy(() -> example(project, ID))
-        .hasMessageContaining("that line has no forAll( now");
+        .hasMessageContaining("that line has no forAll(, orderLaws( or equalityLaws( now");
     Files.delete(file);
     assertThatThrownBy(() -> example(project, ID))
         .hasMessageContaining("calendar/CalendarTest.java isn't there now");

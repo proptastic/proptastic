@@ -50,7 +50,8 @@ class PinTest {
   void aChainItDoesntEditIsRefused() {
     assertThatThrownBy(() -> Pin.insert(TEST, 3, ".example(1)", "c1"))
         .hasMessage(
-            "that line has no forAll( now: the code moved, or the chain is built elsewhere");
+            "that line has no forAll(, orderLaws( or equalityLaws( now: the code moved, or the chain"
+                + " is built elsewhere");
     assertThatThrownBy(() -> Pin.insert(TEST, 40, ".example(1)", "c1"))
         .hasMessage("the file is shorter than that now");
     assertThatThrownBy(() -> Pin.insert(TEST, 0, ".example(1)", "c1"))
@@ -76,6 +77,55 @@ class PinTest {
                     "c1"))
         .isInstanceOf(Pin.Refused.class)
         .hasMessage("the .example(…) on line 2 spans more than one line");
+  }
+
+  @Test
+  void aPinGoesInAChainTheLawsStart() throws Exception {
+    var order = "    orderLaws(integers(), BY_PRIORITY).check();\n";
+    var pinned = Pin.insert(order, 1, ".example(/* a */ 0, /* b */ -7, /* c */ 1)", "c1");
+    assertThat(pinned.line()).isEqualTo(2);
+    assertThat(pinned.text())
+        .isEqualTo(
+            """
+                orderLaws(integers(), BY_PRIORITY)
+                    .example(/* a */ 0, /* b */ -7, /* c */ 1).via("proptastic: c1")
+                    .check();
+            """);
+    assertThat(Pin.remove(pinned.text(), "c1").orElseThrow().text())
+        .isEqualTo("    orderLaws(integers(), BY_PRIORITY)\n        .check();\n");
+    var equality =
+        """
+            equalityLaws(any(Order.class))
+                .example(/* a */ new Order(1), /* b */ new Order(1), /* c */ new Order(2))
+                .tries(50)
+                .check();
+        """;
+    var after = Pin.insert(equality, 1, ".example(/* a */ null)", "c2");
+    assertThat(after.line()).isEqualTo(3);
+    assertThat(after.inserted())
+        .isEqualTo("        .example(/* a */ null).via(\"proptastic: c2\")");
+  }
+
+  @Test
+  void theFirstCallOnTheLineThatStartsAChainIsTheOneItBreaksAfter() throws Exception {
+    var laws = "  equalityLaws(strings().filter(s -> !s.equals(\"forAll(\"))).check();\n";
+    assertThat(Pin.insert(laws, 1, ".example(\"\")", "c1").text())
+        .startsWith(
+            "  equalityLaws(strings().filter(s -> !s.equals(\"forAll(\")))\n      .example(");
+    var forAll = "  forAll(strings().filter(s -> !s.equals(\"orderLaws(\"))).check(s -> {});\n";
+    assertThat(Pin.insert(forAll, 1, ".example(\"\")", "c1").text())
+        .startsWith("  forAll(strings().filter(s -> !s.equals(\"orderLaws(\")))\n      .example(");
+  }
+
+  @Test
+  void aLawsChainItDoesntEditIsRefusedNamingItsCall() {
+    assertThatThrownBy(
+            () ->
+                Pin.insert(
+                    "orderLaws(integers(),\n    ORDER)\n    .check();\n", 1, ".example(1)", "c1"))
+        .hasMessage("its orderLaws(…) call spans more than one line");
+    assertThatThrownBy(() -> Pin.insert("equalityLaws(integers());\n", 1, ".example(1)", "c1"))
+        .hasMessage("its chain doesn't go on to a line of its own after equalityLaws(…)");
   }
 
   @Test

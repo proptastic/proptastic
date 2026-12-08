@@ -12,9 +12,9 @@ import java.util.stream.Stream;
 /**
  * A test class a run runs whole beside the properties it chose, so a property added since the
  * manifest was written is registered, as proptastic-rs's {@code run} finds them: each class whose
- * source calls {@code forAll} and changed since its module's manifest. It runs under the task of a
- * property it has, else, on Gradle, the task its source set is named for, {@code docsTest} for
- * {@code src/docsTest}.
+ * source starts a property, calling {@code forAll}, {@code orderLaws} or {@code equalityLaws}, and
+ * changed since its module's manifest. It runs under the task of a property it has, else, on
+ * Gradle, the task its source set is named for, {@code docsTest} for {@code src/docsTest}.
  *
  * @param module the module it's in
  * @param className the class, {@code com.example.SortTest}
@@ -22,6 +22,9 @@ import java.util.stream.Stream;
  */
 public record Whole(Module module, String className, Optional<String> task) {
   private static final List<String> LANGUAGES = List.of("java", "kotlin", "groovy");
+
+  /** The words that start a property: {@code forAll}, and the laws (decisions 150 and 151). */
+  private static final List<String> STARTS = List.of("forAll", "orderLaws", "equalityLaws");
 
   /**
    * The classes to run whole in {@code modules}, among the properties {@code known}; {@code gradle}
@@ -54,7 +57,7 @@ public record Whole(Module module, String className, Optional<String> task) {
   /** A source changed: its class, and the source set it's in. */
   private record Changed(String className, String set) {}
 
-  /** The test sources in {@code module} changed since {@code since} that call {@code forAll}. */
+  /** The test sources in {@code module} changed since {@code since} that start a property. */
   private static List<Changed> changed(Path module, long since) {
     var found = new ArrayList<Changed>();
     for (var set : Listing.dirs(module.resolve("src"))) {
@@ -78,7 +81,7 @@ public record Whole(Module module, String className, Optional<String> task) {
       return files
           .filter(Files::isRegularFile)
           .filter(file -> file.getFileName().toString().contains("."))
-          .filter(file -> newer(file, since) && callsForAll(file))
+          .filter(file -> newer(file, since) && startsProperty(file))
           .sorted()
           .toList();
     } catch (IOException e) {
@@ -94,9 +97,10 @@ public record Whole(Module module, String className, Optional<String> task) {
     }
   }
 
-  private static boolean callsForAll(Path file) {
+  private static boolean startsProperty(Path file) {
     try {
-      return Files.readString(file, StandardCharsets.UTF_8).contains("forAll");
+      var text = Files.readString(file, StandardCharsets.UTF_8);
+      return STARTS.stream().anyMatch(text::contains);
     } catch (IOException e) {
       return false;
     }

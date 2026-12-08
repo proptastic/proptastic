@@ -9,16 +9,41 @@ import java.util.Optional;
  * Pinning a counterexample in a property's source, as text, never as a parse (decision 54, Java's
  * {@code pin} binding): the pin goes on a line of its own in the chain, {@code
  * .example(…).via("proptastic: c4f1a2b9e")}, after the chain's last {@code .example(…)} or {@code
- * .examples(…)} line, else straight after the {@code forAll(…)} line, indented as the chain's line
- * after {@code forAll(…)}. A chain google-java-format kept on one line, {@code forAll(…).check(x ->
- * …)}, is broken first, before the call the pin goes in front of, its rest four spaces in from the
- * statement, as google-java-format breaks a chain; and a pin past 100 columns puts its {@code
- * .via(…)} on a line of its own, as google-java-format would. A pin is found again by its {@code
- * .via(…)}, wherever the formatter has since moved it. A chain this doesn't edit is refused, never
- * guessed at: the caller prints the line to paste instead.
+ * .examples(…)} line, else straight after the line the chain starts on, indented as the chain's
+ * line after it. A chain starts with {@code forAll(…)}, {@code orderLaws(…)} or {@code
+ * equalityLaws(…)}, each a property with {@code .example(…)} (decisions 54 and 172). A chain
+ * google-java-format kept on one line, {@code forAll(…).check(x -> …)}, is broken first, before the
+ * call the pin goes in front of, its rest four spaces in from the statement, as google-java-format
+ * breaks a chain; and a pin past 100 columns puts its {@code .via(…)} on a line of its own, as
+ * google-java-format would. A pin is found again by its {@code .via(…)}, wherever the formatter has
+ * since moved it. A chain this doesn't edit is refused, never guessed at: the caller prints the
+ * line to paste instead.
  */
 final class Pin {
   private Pin() {}
+
+  /** The calls a chain a pin goes in starts with: decision 54's, and the laws' (decision 172). */
+  private static final List<String> STARTS = List.of("forAll", "orderLaws", "equalityLaws");
+
+  /** Where a chain starts on a line: the call's name, and where on the line the call is. */
+  private record Start(String name, int at) {
+    /** Where the call's parenthesis opens. */
+    int open() {
+      return at + name.length();
+    }
+  }
+
+  /** The first call on {@code line} that starts a chain; none if it has none. */
+  private static Optional<Start> start(String line) {
+    Optional<Start> first = Optional.empty();
+    for (var name : STARTS) {
+      int call = line.indexOf(name + "(");
+      if (call >= 0 && first.map(found -> call < found.at()).orElse(true)) {
+        first = Optional.of(new Start(name, call));
+      }
+    }
+    return first;
+  }
 
   /** Why a chain isn't one this edits, in a person's words. */
   static final class Refused extends Exception {
@@ -49,7 +74,7 @@ final class Pin {
     var lines = lines(source);
     broken(lines, at);
     int place = chainEnd(lines, at);
-    // indented as the chain's line after forAll(…), which chainEnd found there
+    // indented as the chain's line after its start, which chainEnd found there
     var next = lines.get(at);
     var indent = next.substring(0, next.length() - next.stripLeading().length());
     var inserted = indent + pinned(pin, id);
@@ -68,9 +93,9 @@ final class Pin {
   }
 
   /**
-   * Breaks a chain kept on {@code forAll(…)}'s line, {@code at}, before the call a pin goes in
-   * front of: after the line's last {@code .example(…)} or {@code .examples(…)}, else after {@code
-   * forAll(…)}. The rest goes on a line of its own, four spaces in from the statement. A line whose
+   * Breaks a chain kept on the line it starts on, {@code at}, before the call a pin goes in front
+   * of: after the line's last {@code .example(…)} or {@code .examples(…)}, else after the call that
+   * starts it. The rest goes on a line of its own, four spaces in from the statement. A line whose
    * chain already goes on to the next line, or that has no chain, is left as it is.
    */
   private static void broken(List<String> lines, int at) {
@@ -84,11 +109,15 @@ final class Pin {
     lines.add(at, indent + "    " + first.substring(split));
   }
 
-  /** Where a chain kept on {@code line} breaks for a pin; -1 with no closed {@code forAll(}. */
+  /** Where a chain kept on {@code line} breaks for a pin; -1 with no closed call starting one. */
   private static int splitAt(String line) {
-    int call = line.indexOf("forAll(");
-    int close = call < 0 ? -1 : closing(line.substring(call + "forAll".length()));
-    return close < 0 ? -1 : afterExamples(line, call + "forAll".length() + close + 1);
+    var found = start(line);
+    if (found.isEmpty()) {
+      return -1;
+    }
+    int open = found.get().open();
+    int close = closing(line.substring(open));
+    return close < 0 ? -1 : afterExamples(line, open + close + 1);
   }
 
   /** Past the last {@code .example(…)} or {@code .examples(…)} in the calls from {@code from}. */
@@ -111,9 +140,8 @@ final class Pin {
   }
 
   /**
-   * The index of the line a pin goes before, in the chain whose {@code forAll(} is on {@code at}:
-   * after the chain's last {@code .example(…)} or {@code .examples(…)}, else after the {@code
-   * forAll(…)} line.
+   * The index of the line a pin goes before, in the chain that starts on {@code at}: after the
+   * chain's last {@code .example(…)} or {@code .examples(…)}, else after the line it starts on.
    */
   private static int chainEnd(List<String> lines, int at) throws Refused {
     opens(lines, at);
@@ -130,22 +158,25 @@ final class Pin {
     return after;
   }
 
-  /** Refuses a chain whose {@code forAll(…)} isn't on line {@code at}, closed, with more after. */
+  /** Refuses a chain that doesn't start on line {@code at}, its call closed, with more after. */
   private static void opens(List<String> lines, int at) throws Refused {
     if (at < 1 || at > lines.size()) {
       throw new Refused("the file is shorter than that now");
     }
     var first = lines.get(at - 1);
-    int call = first.indexOf("forAll(");
-    if (call < 0) {
-      throw new Refused(
-          "that line has no forAll( now: the code moved, or the chain is built elsewhere");
-    }
-    if (closing(first.substring(call + "forAll".length())) < 0) {
-      throw new Refused("its forAll(…) call spans more than one line");
+    var found =
+        start(first)
+            .orElseThrow(
+                () ->
+                    new Refused(
+                        "that line has no forAll(, orderLaws( or equalityLaws( now: the code"
+                            + " moved, or the chain is built elsewhere"));
+    if (closing(first.substring(found.open())) < 0) {
+      throw new Refused("its " + found.name() + "(…) call spans more than one line");
     }
     if (at >= lines.size() || !chained(lines.get(at))) {
-      throw new Refused("its chain doesn't go on to a line of its own after forAll(…)");
+      throw new Refused(
+          "its chain doesn't go on to a line of its own after " + found.name() + "(…)");
     }
   }
 
