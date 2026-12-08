@@ -3,8 +3,9 @@ title: Equals and compare contracts
 description: When a comparator or an equals must keep its contract, check the laws sorting and hash tables rely on.
 ---
 
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
 
 Sorting and hash tables trust the code you hand them. A comparator that isn't a total order
 breaks a sort only on some inputs: Java's sort throws `Comparison method violates its general
@@ -31,7 +32,9 @@ static final Comparator<Integer> BY_PRIORITY = (one, other) -> one - other;
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="EC2" />
+<RustSnippet name="by-priority" title="src/patterns.rs" />
+
+`wrapping_sub` subtracts as Java's `int` does, wrapping round past the ends.
 
 </div>
 </EditionTabs>
@@ -68,7 +71,14 @@ byPriorityIsAnOrder failed after 6 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="EC2" />
+<RustSnippet name="order-laws" title="tests/patterns.rs" />
+
+<RustOutput name="patterns/order-laws" />
+
+In Rust, `for_all(domain).check_ord()` checks a type's own `Ord`, and `.check_ord_by(cmp)` a
+function's, as std's `sort` and `sort_by` take them. The pin line is `.example_abc(a, b, c)`,
+three values for the three draws, as Rust has no overloads for a second `.example`. Here
+`one.cmp(other)` is the fix.
 
 </div>
 </EditionTabs>
@@ -141,7 +151,14 @@ emailsAreEqualAsTheyHash failed after 8 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="EC6" />
+<RustSnippet name="email" title="src/patterns.rs" />
+
+<RustSnippet name="equality-laws" title="tests/patterns.rs" />
+
+<RustOutput name="patterns/equality-laws" />
+
+In Rust, `for_all(domain).check_eq()` checks a type that's `Eq + Hash + Debug`, and its pin line
+is `.example_abc(a, b, c)`. Rust has no null, so it checks the first four laws below.
 
 </div>
 </EditionTabs>
@@ -152,10 +169,24 @@ and `b` to `c` makes `a` equal to `c`, `transitive`; that equal values hash the 
 that `a.equals(null)` is false and doesn't throw, `null`. Hashing the address in lower case is the
 fix.
 
-The pair it found shrinks to `"a"` and `"A"`: one letter's case swapped, which drawing `b` near `a`
-gives. Three independent draws from the same alphabet seldom meet so: a plain `forAll(a, b, c)` with
-the same checks typically takes over a thousand tries to find it, and over eight-character strings
-it didn't in 10,000.
+<EditionTabs>
+<div slot="java">
+
+The pair it found shrinks to `"a"` and `"A"`, `a` and `b`: one letter's case swapped, which drawing
+`b` near `a` gives.
+
+</div>
+<div slot="rust">
+
+The Rust run found it after 3 tries, and the pair shrinks to `"a"` and `"A"`, `b` and `c`, with `a`
+shrunk to `""`: one letter's case swapped, which drawing `c` near `b` gives.
+
+</div>
+</EditionTabs>
+
+Three independent draws from the same alphabet seldom meet so: a plain `forAll(a, b, c)` with the
+same checks typically takes over a thousand tries to find it, and over eight-character strings it
+didn't in 10,000.
 
 ## How the values meet
 
@@ -166,7 +197,8 @@ choices moved, or, for text and doubles, a letter's case swapped or the next dou
 drawn from `b` the same way. A failure shrinks the three together, as any does, and shrinking can
 draw a value on its own again. The three come from the one domain, so its filters and edges hold
 for each, and the chain's settings, `.tries`, `.seed` and the rest, apply as to any property.
-`.example(a, b, c)` pins three values; only `checkOrdering` and `checkEquals` take it.
+`.example(a, b, c)`, Rust's `.example_abc(a, b, c)`, pins three values; only `checkOrdering` and
+`checkEquals` take it.
 
 The copy catches an `equals` without its own `hashCode`, and a comparator that breaks ties with
 `==` on boxed numbers: two equal values that are separate objects. The near draw catches an

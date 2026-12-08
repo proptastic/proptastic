@@ -118,7 +118,7 @@ Every random search found an input starting `CA` within the first 1,276 tries, a
 
 Every random search found an input starting `CA` within the first 1,516
 tries, and nine of the ten found one starting `CA FE`, the last at try 569,453. None got further
-in a million tries. Each guided search found the bug, between try 1,455 and try 7,827.
+in a million tries. Each guided search found the bug, between try 1,109 and try 7,584.
 
 </div>
 </EditionTabs>
@@ -182,7 +182,7 @@ That search took 3,112 tries, from a seed none of the ten above had.
 
 <RustOutput name="fuzzing-searches/found" title="proptastic fuzz --for=60s --only=any_bytes_read_as_a_header_or_none" />
 
-That search took 3,334 tries, from a seed of its own.
+That search took 9,017 tries, from a seed of its own.
 
 </div>
 </EditionTabs>
@@ -325,7 +325,7 @@ Rust's `u8` is unsigned, so this one reads each byte as an `i8`, where `0xCA` is
 
 A byte's choice runs from 0 to 255, so -54 goes in as `CA`, the byte read as -54. Five guided
 searches of 50,000 tries each, from the seeds `0x1` to `0x5`, found the bug in every one, in 518 to 1,709 tries
-in Java, and in 3,190 to 4,535 in Rust.
+in Java, and in 2,172 to 7,199 in Rust.
 
 Read as one `int`, or a `u32` in Rust, the magic is a single comparison with `0xCAFEBABE`:
 
@@ -385,9 +385,9 @@ class in them, so the share isn't coverage of your code, and nothing a search ke
 coverage.
 
 Nor does finding nothing say much about the next search. The ten guided searches above needed
-anywhere from 579 to 9,456 tries for the same bug in Java, and 1,455 to 7,827 in Rust, from the
+anywhere from 579 to 9,456 tries for the same bug in Java, and 1,109 to 7,584 in Rust, from the
 same code, by the same rules: in Java one search took sixteen times what another did, and in Rust
-five times. Give a search a different seed, or a little less time, and a bug one finds the next may miss.
+nearly seven times. Give a search a different seed, or a little less time, and a bug one finds the next may miss.
 
 ## When to reach for it
 
@@ -438,8 +438,8 @@ each, found that a generator written for the job, one that builds only valid inp
 task, while coverage-guided fuzzers "exhibit more variance" from run to run: on one set of tasks,
 about 30 were solved at least once in ten runs, but fewer than 10 every time
 ([Keles et al., 2026](/further-reading/#keles-et-al-2026)). The ten guided searches above vary the
-same way: each found the bug, but one took sixteen times as long as another in Java, and five times
-in Rust.
+same way: each found the bug, but one took sixteen times as long as another in Java, and nearly
+seven times in Rust.
 
 So reach for `proptastic fuzz` when valid inputs are hard to build: when what reaches the code is
 bytes or text from outside, a file, a message, a request, and the checks that guard it are what

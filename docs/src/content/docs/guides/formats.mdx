@@ -3,7 +3,6 @@ title: Formats
 description: Draw base64 and hex that stay canonical as they shrink, test that a decoder refuses what it must, draw the path names that broke real tools, and build colours, locales and other formats from the general words.
 ---
 
-import Coming from '../../../components/Coming.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
@@ -236,7 +235,14 @@ aQuantityReadsAsItWasTyped failed after 50 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="EC11" />
+<RustSnippet name="quantity-parse" title="src/patterns.rs" />
+
+<RustSnippet name="numerals-quantity" title="tests/formats.rs" />
+
+<RustOutput name="formats/numerals-quantity" />
+
+Rust's `str::parse` reads `-0` as 0 too, and `00` and `+1`, though not the digits of other
+scripts.
 
 </div>
 </EditionTabs>

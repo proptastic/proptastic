@@ -6,7 +6,6 @@ description: The checks a run makes on what its domains draw before its tries ar
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
 
 A property can pass while checking almost nothing: a filter that throws away most of what's
 drawn, inputs so large each try takes ages, drawing slower than the check itself. None of that is
@@ -125,7 +124,15 @@ proptastic: sortKeepsSize ran differently from the same choices (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="EC18" />
+<RustSnippet name="discounted" title="src/patterns.rs" />
+
+<RustSnippet name="nondeterministic" title="tests/health_checks.rs" />
+
+<RustOutput name="health-checks/nondeterministic" />
+
+The cache of orders already discounted outlives each call, so the same try run again prices the
+order in full, and fails. Rust's warning names a `HashMap`'s or `HashSet`'s order where Java's names hash codes:
+each Rust map hashes with keys of its own, drawn at random.
 
 </div>
 </EditionTabs>

@@ -591,7 +591,9 @@ aReminderComesAnHourAfterTheStart failed after 68 tries (seed 0x5eed)
 
 <RustOutput name="dates/an-hour-later" />
 
-In Rust, `zones()` is in `proptastic::zones`, with the `zones` feature on.
+In Rust, `zones()` is in `proptastic::zones`, with the `zones` feature on. The Rust run shrank to
+another change of offset: at midnight on 1 January 1986 Nepal moved from +05:30 to +05:45, so an
+hour on the wall clock from 23:15 the evening before was 45 minutes by the watch.
 
 </div>
 </EditionTabs>

@@ -6,7 +6,6 @@ description: When one function undoes another, check that going there and back g
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
 
 You write data out and read it back: to text, to JSON, to a database row, over the wire. The
 writer and the reader are two pieces of code that have to agree, and a test that writes one value
@@ -129,7 +128,7 @@ static LocalDate readDate(String text) {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="EC22" />
+<RustSnippet name="stamps" title="src/patterns.rs" />
 
 </div>
 </EditionTabs>
@@ -163,7 +162,12 @@ aTimeReadsBackAsItWasWritten failed after 1 try (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="EC22" />
+<RustSnippet name="time-round-trip" title="tests/patterns.rs" />
+
+<RustOutput name="patterns/time-round-trip" />
+
+In Rust the hour is written as `time.hour() % 12`, the 12-hour clock's, and read with `%H`, the
+24-hour clock's, so noon comes back as midnight here too.
 
 </div>
 </EditionTabs>
@@ -202,7 +206,13 @@ aDateReadsBackAsItWasWritten failed after 4 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="EC22" />
+<RustSnippet name="date-round-trip" title="tests/patterns.rs" />
+
+<RustOutput name="patterns/date-round-trip" />
+
+In Rust the date is written with `%G`, the ISO week's year, where weeks start on a Monday and the
+first holds the year's first Thursday: Monday 31 December 2001 was in 2002's first week, so it's
+written as 2002-12-31. `%Y` is the one meant.
 
 </div>
 </EditionTabs>

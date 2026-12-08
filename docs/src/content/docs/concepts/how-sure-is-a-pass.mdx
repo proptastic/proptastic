@@ -156,11 +156,14 @@ followed model Calendar.isLeap on 10 tries (Java) · outcomes leap 1 · common 9
 <div slot="rust">
 
 ```sh
-PROPTASTIC_TRIES=10 cargo test --test calendar -- \
+PROPTASTIC_SEED=0x2 PROPTASTIC_TRIES=10 cargo test --test calendar -- \
   --exact calendar_follows_the_model
 ```
 
 <RustOutput name="calendar-passes/ten-tries-plain" />
+
+The Rust runs on this page take the seed `0x2`, whose first 1,000 tries miss the 7 years the
+calendar gets wrong, as Java's from `0x5eed` do.
 
 </div>
 </EditionTabs>
@@ -198,7 +201,7 @@ followed model Calendar.isLeap on 100 tries (Java) · outcomes leap 18 · common
 <div slot="rust">
 
 ```sh
-PROPTASTIC_TRIES=100 cargo test --test calendar -- \
+PROPTASTIC_SEED=0x2 PROPTASTIC_TRIES=100 cargo test --test calendar -- \
   --exact calendar_follows_the_model
 ```
 
@@ -238,7 +241,7 @@ followed model Calendar.isLeap on 1,000 tries (Java) · outcomes leap 233 · com
 <div slot="rust">
 
 ```sh
-PROPTASTIC_TRIES=1000 cargo test --test calendar -- \
+PROPTASTIC_SEED=0x2 PROPTASTIC_TRIES=1000 cargo test --test calendar -- \
   --exact calendar_follows_the_model
 ```
 
@@ -340,13 +343,13 @@ It drew one of the 7 at try 2,839, which shrank to 1200.
 <div slot="rust">
 
 ```sh
-PROPTASTIC_TRIES=10000 cargo test --test calendar -- \
+PROPTASTIC_SEED=0x2 PROPTASTIC_TRIES=10000 cargo test --test calendar -- \
   --exact calendar_follows_the_model
 ```
 
 <RustOutput name="calendar/ten-thousand-tries" />
 
-The Rust run's draws differ from Java's: it drew one of the 7 at try 6,245, which shrank to 1200.
+The Rust run's draws differ from Java's: it drew one of the 7 at try 1,705, which shrank to 1200.
 
 </div>
 </EditionTabs>
