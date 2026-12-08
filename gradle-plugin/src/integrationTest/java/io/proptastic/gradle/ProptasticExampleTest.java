@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 import org.gradle.testkit.runner.TaskOutcome;
@@ -34,6 +35,46 @@ class ProptasticExampleTest {
 
   private static final Pattern ID = Pattern.compile("c[0-9a-f]{8}");
 
+  /** A comparator and an equals that break their laws, each property's chain on one line. */
+  private static final String LAWS =
+      """
+      import static io.proptastic.Proptastic.*;
+
+      import java.util.Comparator;
+      import org.junit.jupiter.api.Test;
+
+      class LawsTest {
+        static final Comparator<Integer> BY_PRIORITY = (x, y) -> x < y ? -1 : 1;
+
+        record Loose(int value) {
+          @Override
+          public boolean equals(Object other) {
+            return other instanceof Loose;
+          }
+
+          @Override
+          public int hashCode() {
+            return value;
+          }
+        }
+
+        @Test
+        void priorityIsAnOrder() {
+          forAll(integers()).checkOrdering(BY_PRIORITY);
+        }
+
+        @Test
+        void looseIsAnEquality() {
+          forAll(integers().map(Loose::new)).checkEquals();
+        }
+      }
+      """;
+
+  /** A listed counterexample: its id, its property's method and its pin line. */
+  private static final Pattern LISTED =
+      Pattern.compile(
+          "  (c[0-9a-f]{8})  LawsTest#(\\w+)  [^\\n]*\\n\\s+pin it: (\\.example\\([^\\n]*\\))\\n");
+
   private static Path project(String name) throws IOException {
     var project = ProptasticPluginTest.project(name, "", Map.of("SmallTest.java", SMALL));
     ProptasticPluginTest.gradle(project, "proptasticRun", "-Pproptastic.seed=0x5eed")
@@ -42,7 +83,11 @@ class ProptasticExampleTest {
   }
 
   private static String source(Path project) throws IOException {
-    return Files.readString(project.resolve("src/test/java/SmallTest.java"));
+    return source(project, "SmallTest.java");
+  }
+
+  private static String source(Path project, String name) throws IOException {
+    return Files.readString(project.resolve("src/test/java").resolve(name));
   }
 
   @Test
@@ -87,6 +132,58 @@ class ProptasticExampleTest {
     assertThat(removed.getOutput())
         .contains("took out the line pinning " + id + ", src/test/java/SmallTest.java:10:");
     assertThat(source(project)).isEqualTo(SMALL);
+  }
+
+  @Test
+  void aThreeValueCounterexampleIsPinnedInAChainTheLawsEnd() throws IOException {
+    var project = ProptasticPluginTest.project("example-laws", "", Map.of("LawsTest.java", LAWS));
+    ProptasticPluginTest.gradle(project, "proptasticRun", "-Pproptastic.seed=0x5eed")
+        .buildAndFail();
+    var listed = ProptasticPluginTest.gradle(project, "proptasticExample").build().getOutput();
+    var pins = new java.util.TreeMap<String, List<String>>();
+    for (var matched = LISTED.matcher(listed); matched.find(); ) {
+      pins.put(matched.group(2), List.of(matched.group(1), matched.group(3)));
+    }
+    assertThat(pins).as(listed).containsOnlyKeys("looseIsAnEquality", "priorityIsAnOrder");
+    var expected = LAWS;
+    // the lower first, as a pin moves the lines below it from where the manifest says they are
+    var chains =
+        List.of(
+            List.of("looseIsAnEquality", "forAll(integers().map(Loose::new))", ".checkEquals();"),
+            List.of("priorityIsAnOrder", "forAll(integers())", ".checkOrdering(BY_PRIORITY);"));
+    for (var chain : chains) {
+      var id = pins.get(chain.get(0)).get(0);
+      var pin = pins.get(chain.get(0)).get(1);
+      assertThat(pin).startsWith(".example(/* a */ ").contains(", /* b */ ", ", /* c */ ");
+      var pinned =
+          ProptasticPluginTest.gradle(project, "proptasticExample", "-Pproptastic.id=" + id)
+              .withEnvironment(local())
+              .build();
+      assertThat(pinned.getOutput())
+          .contains("pinned " + id + " in src/test/java/LawsTest.java:")
+          .contains("  " + pin + ".via(\"proptastic: " + id + "\")")
+          .contains("still fails on it, as saved");
+      var via = ".via(\"proptastic: " + id + "\")";
+      // past 100 columns, the .via(…) goes on a line of its own, as google-java-format puts it
+      var lines = ("        " + pin + via).length() > 100 ? pin + "\n        " + via : pin + via;
+      expected =
+          expected.replace(
+              "    " + chain.get(1) + chain.get(2) + "\n",
+              "    " + chain.get(1) + "\n        " + lines + "\n        " + chain.get(2) + "\n");
+      assertThat(source(project, "LawsTest.java")).isEqualTo(expected);
+    }
+    for (var pinned : pins.values()) {
+      ProptasticPluginTest.gradle(
+              project,
+              "proptasticExample",
+              "-Pproptastic.id=" + pinned.get(0),
+              "-Pproptastic.remove")
+          .build();
+    }
+    assertThat(source(project, "LawsTest.java"))
+        .isEqualTo(
+            LAWS.replace(").checkOrdering(", ")\n        .checkOrdering(")
+                .replace(").checkEquals(", ")\n        .checkEquals("));
   }
 
   @Test

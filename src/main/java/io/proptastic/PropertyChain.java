@@ -22,8 +22,7 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
         Property5,
         Property6,
         StatefulProperty,
-        ThreadedProperty,
-        Laws {
+        ThreadedProperty {
   private final List<Domain<?>> draws;
   private final List<Runner.Example> examples = new ArrayList<>();
   private int tries = Settings.TRIES_BY_DEFAULT;
@@ -50,6 +49,13 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
   final S add(Object... values) {
     examples.add(new Runner.Example(values, null));
     return self();
+  }
+
+  /** Refuses, saying {@code why}, an example that isn't {@code width} values, before any try. */
+  final void examplesOf(int width, String why) {
+    if (examples.stream().anyMatch(example -> example.values().length != width)) {
+      throw new IllegalStateException(why);
+    }
   }
 
   /**
@@ -217,6 +223,11 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
     return passing(check, body).counted(HowSure.Unit.TRIES).write();
   }
 
+  /** {@link #run(Serializable, Runner.Body)} over {@code drawn} in place of the chain's draws. */
+  final void run(List<Domain<?>> drawn, Serializable check, Runner.Body body) {
+    passing(drawn, check, body, null).counted(HowSure.Unit.TRIES).write();
+  }
+
   /** Runs the property; on a pass, the pass, its event left for the caller to finish and write. */
   final Runner.Passed passing(Serializable check, Runner.Body body) {
     return passing(check, body, null);
@@ -224,9 +235,14 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
 
   /** {@link #passing(Serializable, Runner.Body)}, then {@code later}'s check of the tries. */
   final Runner.Passed passing(Serializable check, Runner.Body body, Runner.@Nullable Later later) {
+    return passing(draws, check, body, later);
+  }
+
+  private Runner.Passed passing(
+      List<Domain<?>> drawn, Serializable check, Runner.Body body, Runner.@Nullable Later later) {
     return Runner.check(
         new Runner.Spec(
-            draws,
+            drawn,
             List.copyOf(examples),
             tries,
             seed,

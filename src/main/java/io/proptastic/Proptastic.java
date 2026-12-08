@@ -91,35 +91,6 @@ public final class Proptastic {
     return new StatefulProperty<>(steps.script());
   }
 
-  /**
-   * A property whose check is {@code comparator}'s laws over three values {@code domain} draws,
-   * {@code a}, {@code b} and {@code c}: {@code orderLaws(versions(), Version.ORDER).check()}, or
-   * {@code Comparator.naturalOrder()} for a type's own {@code compareTo}. {@code b} is drawn again
-   * from {@code a}'s choices one try in 4, and {@code c} from {@code b}'s, so equal values meet.
-   * {@code reflexive}, comparing {@code a} with itself gives 0; {@code antisymmetric}, two values
-   * compared both ways give opposite signs or 0 both ways; and {@code transitive}, an order of
-   * {@code a}, {@code b} and {@code c} that holds pairwise holds from {@code a} to {@code c}, fail
-   * the property, each named in the failure. {@code consistent with equals}, comparing gives 0
-   * exactly when the two are equal, only warns: {@code Comparator} only recommends it, and {@code
-   * BigDecimal}'s order breaks it on purpose. A failure shrinks the three together (decision 150).
-   */
-  public static <T> Laws<T> orderLaws(
-      Domain<T> domain, java.util.Comparator<? super T> comparator) {
-    return Laws.order(domain, comparator);
-  }
-
-  /**
-   * A property whose check is equality's laws over three values {@code domain} draws, {@code a},
-   * {@code b} and {@code c}, drawn as {@link #orderLaws} draws them: {@code
-   * equalityLaws(any(Order.class)).check()}. {@code reflexive}, {@code symmetric}, {@code
-   * transitive}, {@code hash}, equal values have equal {@code hashCode}s, and {@code null}, {@code
-   * a.equals(null)} is false and doesn't throw: each fails the property, named in the failure
-   * (decision 151).
-   */
-  public static <T> Laws<T> equalityLaws(Domain<T> domain) {
-    return Laws.equality(domain);
-  }
-
   // ---- models a property follows
 
   /**

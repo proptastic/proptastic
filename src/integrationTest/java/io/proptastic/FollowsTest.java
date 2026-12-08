@@ -61,6 +61,18 @@ class FollowsTest {
   }
 
   @Test
+  void aThreeValueExampleIsntFollowed() {
+    var three = forAll(integers()).example(1, 2, 3);
+    var refused =
+        assertThrows(
+            IllegalStateException.class, () -> three.follows(command("true"), number -> null));
+    assertEquals(
+        "an example of three values, .example(a, b, c), is for checkEquals() and"
+            + " checkOrdering(…): .follows(…) draws one, pinned as .example(a)",
+        refused.getMessage());
+  }
+
+  @Test
   void codeThatFollowsTheModelPassesAndSaysWhatItChecked() {
     var said =
         printed(

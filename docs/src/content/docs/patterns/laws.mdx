@@ -1,5 +1,5 @@
 ---
-title: Laws
+title: Equals and compare contracts
 description: When a comparator or an equals must keep its contract, check the laws sorting and hash tables rely on.
 ---
 
@@ -12,7 +12,7 @@ contract!` on some lists of 32 or more, and passes on the rest. An `equals` whos
 disagrees puts a key in a `HashMap` that can't be found again. Some of these bugs show only on two
 values that are equal but separate objects, others only on two that are nearly equal, such as two
 addresses that differ in case. Two independent draws over a wide domain seldom give either.
-`orderLaws` and `equalityLaws` check the laws themselves, on values drawn to meet.
+`checkOrdering` and `checkEquals` check the laws themselves, on values drawn to meet.
 
 ## A comparator's laws
 
@@ -36,8 +36,8 @@ static final Comparator<Integer> BY_PRIORITY = (one, other) -> one - other;
 </div>
 </EditionTabs>
 
-`orderLaws(domain, comparator)` starts a property, as `forAll` does, whose check is the laws, so
-`.check()` runs it with nothing more:
+`forAll(domain).checkOrdering(comparator)` runs the property as the comparator's laws, in place of
+a `.check(…)` of your own:
 
 <EditionTabs>
 <div slot="java">
@@ -46,7 +46,7 @@ static final Comparator<Integer> BY_PRIORITY = (one, other) -> one - other;
 ```java title="LawsTest.java"
 @Test
 void byPriorityIsAnOrder() {
-  orderLaws(integers(), Tasks.BY_PRIORITY).check();
+  forAll(integers()).checkOrdering(Tasks.BY_PRIORITY);
 }
 ```
 
@@ -76,8 +76,9 @@ byPriorityIsAnOrder failed after 6 tries (seed 0x5eed)
 Each try draws three values, `a`, `b` and `c`, and checks that comparing `a` with itself gives 0,
 `reflexive`; that comparing two values both ways gives opposite signs, `antisymmetric`; and that
 an order that holds from `a` to `b` and from `b` to `c` holds from `a` to `c`, `transitive`. A
-failure names the law it broke. Here the difference overflows: two values far enough apart
-subtract past the end of an `int` and wrap round, so the order comes out wrong one way or both.
+failure names the law it broke, and its `pin it` line goes after `forAll(…)`, as any pin does.
+Here the difference overflows: two values far enough apart subtract past the end of an `int` and
+wrap round, so the order comes out wrong one way or both.
 `Integer.compare(one, other)` is the fix.
 
 A fourth law only warns, on stderr, and the run passes: comparing gives 0 exactly when the two
@@ -114,7 +115,7 @@ record Email(String text) {
 @Test
 void emailsAreEqualAsTheyHash() {
   var emails = strings().from(LETTERS, DIGITS, "@.").map(Email::new);
-  equalityLaws(emails).check();
+  forAll(emails).checkEquals();
 }
 ```
 
@@ -145,10 +146,10 @@ emailsAreEqualAsTheyHash failed after 8 tries (seed 0x5eed)
 </div>
 </EditionTabs>
 
-`equalityLaws(domain)` draws as `orderLaws` does and checks that `a` equals itself, `reflexive`;
-that `a` equals `b` exactly when `b` equals `a`, `symmetric`; that `a` equal to `b` and `b` to `c`
-makes `a` equal to `c`, `transitive`; that equal values hash the same, `hash`; and that
-`a.equals(null)` is false and doesn't throw, `null`. Hashing the address in lower case is the
+`forAll(domain).checkEquals()` draws as `checkOrdering` does and checks that `a` equals itself,
+`reflexive`; that `a` equals `b` exactly when `b` equals `a`, `symmetric`; that `a` equal to `b`
+and `b` to `c` makes `a` equal to `c`, `transitive`; that equal values hash the same, `hash`; and
+that `a.equals(null)` is false and doesn't throw, `null`. Hashing the address in lower case is the
 fix.
 
 The pair it found shrinks to `"a"` and `"A"`: one letter's case swapped, which drawing `b` near `a`
@@ -163,7 +164,9 @@ nearly equal, and two independent draws over a wide domain are seldom either. So
 `b` is drawn again from `a`'s choices, equal to it; one try in 4 it's drawn near `a`: one of its
 choices moved, or, for text and doubles, a letter's case swapped or the next double along. `c` is
 drawn from `b` the same way. A failure shrinks the three together, as any does, and shrinking can
-draw a value on its own again.
+draw a value on its own again. The three come from the one domain, so its filters and edges hold
+for each, and the chain's settings, `.tries`, `.seed` and the rest, apply as to any property.
+`.example(a, b, c)` pins three values; only `checkOrdering` and `checkEquals` take it.
 
 The copy catches an `equals` without its own `hashCode`, and a comparator that breaks ties with
 `==` on boxed numbers: two equal values that are separate objects. The near draw catches an
