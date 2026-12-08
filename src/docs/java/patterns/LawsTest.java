@@ -12,7 +12,7 @@ class LawsTest {
   // snippet: order-laws
   @Test
   void byPriorityIsAnOrder() {
-    orderLaws(integers(), Tasks.BY_PRIORITY).check();
+    forAll(integers()).checkOrdering(Tasks.BY_PRIORITY);
   }
 
   // end snippet
@@ -22,7 +22,7 @@ class LawsTest {
   @Test
   void emailsAreEqualAsTheyHash() {
     var emails = strings().from(LETTERS, DIGITS, "@.").map(Email::new);
-    equalityLaws(emails).check();
+    forAll(emails).checkEquals();
   }
 
   // end snippet

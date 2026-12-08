@@ -79,6 +79,29 @@ class PinTest {
   }
 
   @Test
+  void aThreeValuePinGoesInAChainTheLawsEnd() throws Exception {
+    var order = "    forAll(integers()).checkOrdering(BY_PRIORITY);\n";
+    var pinned = Pin.insert(order, 1, ".example(/* a */ 0, /* b */ -7, /* c */ 1)", "c1");
+    assertThat(pinned.line()).isEqualTo(2);
+    assertThat(pinned.text())
+        .isEqualTo(
+            """
+                forAll(integers())
+                    .example(/* a */ 0, /* b */ -7, /* c */ 1).via("proptastic: c1")
+                    .checkOrdering(BY_PRIORITY);
+            """);
+    var equality =
+        """
+            forAll(any(Order.class))
+                .example(/* a */ new Order(1), /* b */ new Order(1), /* c */ new Order(2))
+                .tries(50)
+                .checkEquals();
+        """;
+    var after = Pin.insert(equality, 1, ".example(/* a */ null, /* b */ null, /* c */ null)", "c2");
+    assertThat(after.line()).isEqualTo(3);
+  }
+
+  @Test
   void aChainOnOneLineIsBrokenBeforeThePinsPlace() throws Exception {
     var source =
         "    forAll(integers()).tries(5).check(x -> {\n      assertTrue(x > 0);\n    });\n";

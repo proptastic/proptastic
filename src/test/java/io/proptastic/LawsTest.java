@@ -2,25 +2,31 @@ package io.proptastic;
 
 import static io.proptastic.Proptastic.*;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.proptastic.core.Choices;
+import io.proptastic.core.Events;
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Settings;
 import io.proptastic.core.TypedChoices;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.PrintStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
 import java.util.SplittableRandom;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
-/** {@code orderLaws} and {@code equalityLaws} (decisions 150 and 151). */
+/** {@code checkOrdering} and {@code checkEquals} (decisions 150, 151 and 172). */
 class LawsTest {
   @BeforeEach
   void freshly() {
@@ -34,8 +40,16 @@ class LawsTest {
     System.clearProperty(Settings.CORPUS);
   }
 
-  private static PropertyFailure failure(Laws<?> laws) {
-    return assertThrows(PropertyFailure.class, () -> laws.seed(0x5eedL).check());
+  /** How {@code property} fails {@code comparator}'s laws, from the seed the docs use. */
+  private static <T> PropertyFailure ordering(
+      Property1<T> property, Comparator<? super T> comparator) {
+    return assertThrows(
+        PropertyFailure.class, () -> property.seed(0x5eedL).checkOrdering(comparator));
+  }
+
+  /** How {@code property} fails equality's laws, from the seed the docs use. */
+  private static PropertyFailure equality(Property1<?> property) {
+    return assertThrows(PropertyFailure.class, () -> property.seed(0x5eedL).checkEquals());
   }
 
   /** What {@code running} printed on stderr. */
@@ -52,16 +66,88 @@ class LawsTest {
   }
 
   @Test
+  void aPassingLawWritesItsPassEvent(@TempDir Path dir) throws IOException {
+    var was = System.getProperty(Settings.DIR);
+    System.setProperty(Settings.DIR, dir.toString());
+    // a gate can switch events off around the run; this test reads one
+    System.setProperty(Events.SETTING, "true");
+    try {
+      forAll(integers()).tries(5).checkOrdering(Comparator.naturalOrder());
+      assertThat(passEvent(dir)).contains("\"reason\":\"property-passed\"");
+      forAll(integers()).tries(5).checkEquals();
+      assertThat(passEvent(dir)).contains("\"reason\":\"property-passed\"");
+    } finally {
+      System.clearProperty(Events.SETTING);
+      if (was == null) {
+        System.clearProperty(Settings.DIR);
+      } else {
+        System.setProperty(Settings.DIR, was);
+      }
+    }
+  }
+
+  /**
+   * The one event under {@code dir}, taken away so the next run writes its own: found by listing,
+   * as the file's name is the test's id, which mutastic's renamed copy of this class changes.
+   */
+  private static String passEvent(Path dir) throws IOException {
+    var file = Events.file(dir, "any").getParent();
+    try (var files = Files.list(file)) {
+      var only = files.filter(path -> path.toString().endsWith(".json")).toList();
+      assertThat(only).hasSize(1);
+      var text = Files.readString(only.get(0));
+      Files.delete(only.get(0));
+      return text;
+    }
+  }
+
+  @Test
+  void aThreeValueExampleIsForTheLawsAndALawsExampleIsThreeValues() {
+    var three = forAll(integers()).example(1, 2, 3);
+    assertThatThrownBy(() -> three.check(number -> {}))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage(
+            "an example of three values, .example(a, b, c), is for checkEquals() and"
+                + " checkOrdering(…): .check(…) draws one, pinned as .example(a)");
+    var one = forAll(integers()).example(1);
+    assertThatThrownBy(one::checkEquals)
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage("checkEquals() draws three values, a, b and c: pin them as .example(a, b, c)");
+    var listed = forAll(integers()).examples(List.of(1, 2, 3));
+    assertThatThrownBy(() -> listed.checkOrdering(Comparator.naturalOrder()))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage(
+            "checkOrdering(…) draws three values, a, b and c: pin them as .example(a, b, c)");
+  }
+
+  @Test
+  void theLawsTakeTheChainsSettingsAndTheDomainsFilter() {
+    var printed =
+        stderr(
+            () ->
+                forAll(integers().filter(number -> number % 2 == 0))
+                    .tries(7)
+                    .example(2, 2, 4)
+                    .checkOrdering(
+                        (one, other) -> {
+                          assertThat(one % 2).isZero();
+                          assertThat(other % 2).isZero();
+                          return Integer.compare(one, other);
+                        }));
+    assertThat(printed).isEmpty();
+  }
+
+  @Test
   void aTotalOrderPasses() {
-    orderLaws(integers(), Comparator.naturalOrder()).seed(0x5eedL).check();
-    orderLaws(strings(), Comparator.naturalOrder()).seed(0x5eedL).check();
-    orderLaws(doubles(), Double::compare).seed(0x5eedL).check();
+    forAll(integers()).seed(0x5eedL).checkOrdering(Comparator.naturalOrder());
+    forAll(strings()).seed(0x5eedL).checkOrdering(Comparator.naturalOrder());
+    forAll(doubles()).seed(0x5eedL).checkOrdering(Double::compare);
   }
 
   @Test
   void aComparatorThatIgnoresNaNFailsAntisymmetricOrTransitive() {
     Comparator<Double> naive = (one, other) -> one < other ? -1 : one > other ? 1 : 0;
-    var failed = failure(orderLaws(doubles(), naive).tries(1_000));
+    var failed = ordering(forAll(doubles()).tries(1_000), naive);
     assertThat(failed.getMessage()).containsAnyOf("transitive:", "antisymmetric:");
     assertThat(failed.input()).contains("NaN").contains("a = ").contains("b = ").contains("c = ");
   }
@@ -69,20 +155,20 @@ class LawsTest {
   @Test
   void eachOrderLawIsNamed() {
     Comparator<Integer> after = (one, other) -> one.equals(other) ? 1 : Integer.compare(one, other);
-    assertThat(failure(orderLaws(integers(), after)).getMessage()).contains("reflexive:");
+    assertThat(ordering(forAll(integers()), after).getMessage()).contains("reflexive:");
     Comparator<Integer> lopsided = (one, other) -> one.equals(other) ? 0 : one < other ? -1 : 0;
-    assertThat(failure(orderLaws(integers(), lopsided)).getMessage()).contains("antisymmetric:");
+    assertThat(ordering(forAll(integers()), lopsided).getMessage()).contains("antisymmetric:");
     // level with all but a neighbour: close values tie, so 0 ~ 1 ~ 2 but 0 < 2
     Comparator<Integer> near =
         (one, other) -> Math.abs((long) one - other) <= 1 ? 0 : Integer.compare(one, other);
-    assertThat(failure(orderLaws(integers().atLeast(0).atMost(3), near)).getMessage())
+    assertThat(ordering(forAll(integers().atLeast(0).atMost(3)), near).getMessage())
         .contains("transitive:");
   }
 
   @Test
   void anOrderInconsistentWithEqualsOnlyWarnsOnce() {
     var scales = elements(new BigDecimal("1.0"), new BigDecimal("1.00"));
-    var printed = stderr(() -> orderLaws(scales, BigDecimal::compareTo).seed(0x5eedL).check());
+    var printed = stderr(() -> forAll(scales).seed(0x5eedL).checkOrdering(BigDecimal::compareTo));
     assertThat(printed).contains("! consistent with equals: compare(");
     assertThat(printed.lines().filter(line -> line.startsWith("! consistent"))).hasSize(1);
   }
@@ -352,7 +438,7 @@ class LawsTest {
     int found = 0;
     for (long seed = 1; seed <= 10; seed++) {
       try {
-        equalityLaws(ADDRESSES).seed(seed).tries(100).check();
+        forAll(ADDRESSES).seed(seed).tries(100).checkEquals();
       } catch (PropertyFailure failure) {
         assertThat(failure.getMessage()).contains("hash:");
         found++;
@@ -363,13 +449,13 @@ class LawsTest {
 
   @Test
   void anEqualsThatIgnoresCaseShrinksToOneLetterBothWays() {
-    var failed = failure(equalityLaws(ADDRESSES));
+    var failed = equality(forAll(ADDRESSES));
     assertThat(failed.input())
         // the record shows by its class's name, which mutastic's copy of this class changes
         .containsPattern("a = new [\\w.]*CaseBlind\\(\"a\"\\)")
         .containsPattern("b = new [\\w.]*CaseBlind\\(\"A\"\\)");
     // and a seed draws the same failure again
-    var again = failure(equalityLaws(ADDRESSES));
+    var again = equality(forAll(ADDRESSES));
     assertThat(again.input()).isEqualTo(failed.input());
     assertThat(again.getMessage()).isEqualTo(failed.getMessage());
   }
@@ -377,16 +463,15 @@ class LawsTest {
   @Test
   void anExampleIsTheThreeValues() {
     var failed =
-        failure(
-            equalityLaws(integers().map(Near::new)).example(new Near(0), new Near(1), new Near(2)));
+        equality(forAll(integers().map(Near::new)).example(new Near(0), new Near(1), new Near(2)));
     assertThat(failed.input()).contains("a = ", "b = ", "c = ");
     assertThat(failed.getMessage()).contains("transitive:");
   }
 
   /** The failure's message on the one example {@code a}, {@code b}, {@code c}. */
   private static <T> String broken(Comparator<T> order, T a, T b, T c) {
-    var example = orderLaws(integers().map(number -> a), order).example(a, b, c).tries(0);
-    return assertThrows(PropertyFailure.class, example::check).getMessage();
+    var example = forAll(integers().map(number -> a)).example(a, b, c).tries(0);
+    return assertThrows(PropertyFailure.class, () -> example.checkOrdering(order)).getMessage();
   }
 
   /** Rock, paper, scissors on 0, 1 and 2: each beats the next, so no order. */
@@ -425,10 +510,10 @@ class LawsTest {
     // each way round, and level, for each pair: none fails the laws
     for (var triple :
         List.of(List.of(0, 1, 2), List.of(2, 1, 0), List.of(1, 1, 1), List.of(0, 2, 1))) {
-      orderLaws(integers(), Comparator.<Integer>naturalOrder())
+      forAll(integers())
           .example(triple.get(0), triple.get(1), triple.get(2))
           .tries(0)
-          .check();
+          .checkOrdering(Comparator.<Integer>naturalOrder());
     }
   }
 
@@ -439,10 +524,10 @@ class LawsTest {
     var printed =
         stderr(
             () ->
-                orderLaws(elements(one), BigDecimal::compareTo)
+                forAll(elements(one))
                     .example(one, two, one)
                     .tries(0)
-                    .check());
+                    .checkOrdering(BigDecimal::compareTo));
     assertThat(printed)
         .isEqualTo(
             "! consistent with equals: compare(a, b) is 0, but a.equals(b) is false, with a = 1.0"
@@ -455,7 +540,10 @@ class LawsTest {
     var other =
         stderr(
             () ->
-                orderLaws(elements(ada), byNameThenAge).example(ada, ada, older).tries(0).check());
+                forAll(elements(ada))
+                    .example(ada, ada, older)
+                    .tries(0)
+                    .checkOrdering(byNameThenAge));
     // the record shows by its class's name, which mutastic's copy of this class changes
     assertThat(other)
         .startsWith(
@@ -464,7 +552,8 @@ class LawsTest {
         .endsWith(
             "Badly(\"Ada\", 2): a TreeSet or TreeMap ordered so keeps both as different"
                 + System.lineSeparator());
-    assertThat(stderr(() -> orderLaws(elements(1, 2), Comparator.<Integer>naturalOrder()).check()))
+    assertThat(
+            stderr(() -> forAll(elements(1, 2)).checkOrdering(Comparator.<Integer>naturalOrder())))
         .isEmpty();
   }
 
@@ -506,7 +595,7 @@ class LawsTest {
 
   @Test
   void anEqualsThatThrowsOnNullBreaksTheNullLaw() {
-    var failed = failure(equalityLaws(integers().map(Throwing::new)));
+    var failed = equality(forAll(integers().map(Throwing::new)));
     assertThat(failed.getMessage())
         .contains("null: a.equals(null) threw java.lang.NullPointerException");
     assertThat(failed.getCause()).hasCauseInstanceOf(NullPointerException.class);
@@ -527,15 +616,13 @@ class LawsTest {
 
   @Test
   void eachEqualityLawIsNamed() {
-    equalityLaws(any(Badly.class).map(badly -> badly.name())).seed(0x5eedL).check();
+    forAll(any(Badly.class).map(badly -> badly.name())).seed(0x5eedL).checkEquals();
     var ada = integers().atLeast(0).atMost(3).map(age -> new Badly("Ada", age));
-    assertThat(failure(equalityLaws(ada)).getMessage()).contains("hash:");
-    assertThat(failure(equalityLaws(integers().map(Never::new))).getMessage())
-        .contains("reflexive:");
-    assertThat(failure(equalityLaws(integers().map(Nullish::new))).getMessage()).contains("null:");
-    assertThat(failure(equalityLaws(integers().map(Lopsided::new))).getMessage())
-        .contains("symmetric:");
-    assertThat(failure(equalityLaws(integers().atLeast(0).atMost(3).map(Near::new))).getMessage())
+    assertThat(equality(forAll(ada)).getMessage()).contains("hash:");
+    assertThat(equality(forAll(integers().map(Never::new))).getMessage()).contains("reflexive:");
+    assertThat(equality(forAll(integers().map(Nullish::new))).getMessage()).contains("null:");
+    assertThat(equality(forAll(integers().map(Lopsided::new))).getMessage()).contains("symmetric:");
+    assertThat(equality(forAll(integers().atLeast(0).atMost(3).map(Near::new))).getMessage())
         .contains("transitive:");
   }
 
