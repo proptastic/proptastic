@@ -15,7 +15,7 @@ repositories {
 
 // snippet: gradle-junit4-dependencies
 dependencies {
-    testImplementation("io.proptastic:proptastic:1.0.0")
+    testImplementation("io.proptastic:proptastic:1.1.0")
     testImplementation("junit:junit:4.13.2")
 }
 
