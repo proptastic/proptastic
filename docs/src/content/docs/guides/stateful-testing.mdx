@@ -12,8 +12,8 @@ import { release } from '../../../components/versions';
 A property draws one input and checks one thing. Much code is a thing you call many times: a bank,
 a cache, a queue. Its bugs are in the order of the calls. A stateful test names the *steps* that can
 be taken, draws runs of them in any order, and checks what must hold after every one, its
-*invariants*. When one breaks, proptastic shrinks the run to the fewest, simplest steps that still
-break it, and gives you a line that replays them.
+*invariants*. When one breaks, proptastic shrinks the run, dropping and simplifying steps while it still
+breaks, and gives you a line that replays them.
 
 This guide tests a bank with one bug that takes three steps in the right order to find: a deposit,
 a transfer out, then a withdrawal. Its withdrawal checks what was ever paid into the account, not
@@ -241,8 +241,8 @@ The Rust run shrinks to the same three steps with the accounts the other way rou
 Read it:
 
 - **The invariant that broke** comes first, and the step after which it broke.
-- **The shrunk steps** are the fewest, simplest steps that still break it, numbered, as they were
-  taken. Here: a deposit, a transfer out of that account into the other, then a withdrawal from the
+- **The shrunk steps** are what's left once shrinking can drop or simplify no more, numbered, as
+  they were taken. Here: a deposit, a transfer out of that account into the other, then a withdrawal from the
   other, every amount `1`. After the last comes the state, as its `toString` says it.
 - **The pin** replays exactly those steps: paste it before `.check()`.
 

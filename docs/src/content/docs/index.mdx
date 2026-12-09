@@ -1,9 +1,9 @@
 ---
 title: proptastic
-description: Property-based testing for Java, with model-based testing, coverage-guided fuzzing and concurrency testing built in. Say what must hold for every input, and proptastic finds the input where it doesn't, shrunk to the smallest one.
+description: Property-based testing for Java and Rust, with model-based testing, coverage-guided fuzzing and concurrency testing built in. Say what must hold for every input, and proptastic finds the input where it doesn't, shrunk as small as it will go.
 template: splash
 hero:
-  tagline: Property-based testing for Java. Say what must hold for every input, and proptastic finds the input where it doesn't, shrunk to the smallest one.
+  tagline: Property-based testing for Java and Rust. Say what must hold for every input, and proptastic finds the input where it doesn't, shrunk as small as it will go.
   actions:
     - text: Quickstart
       link: /getting-started/quickstart/
@@ -61,8 +61,8 @@ across threads to find races and deadlocks ([concurrency](/guides/concurrency/))
 ## What a property is
 
 A property is a rule that should hold for every input, not just one. You say which inputs and what
-must be true. proptastic tries many inputs, and when one breaks the rule, it shrinks it to the
-smallest input that still breaks it. That input is the counterexample.
+must be true. proptastic tries many inputs, and when one breaks the rule, it shrinks it as small
+as it will go while it still breaks it. That input is the counterexample.
 
 <EditionTabs>
 <div slot="java">
@@ -98,7 +98,7 @@ dots it checks:
 <InputSpace />
 
 An example test checks what you thought of. A property checks many inputs you didn't, leaning to
-the edges where bugs live, and shrinks a counterexample to the smallest input that still fails. A proof
+the edges where bugs live, and shrinks a counterexample as small as it will go. A proof
 covers every input, at the cost of writing one. Mutation testing adds no dots: it changes the code
 on purpose, and checks that the dots you have would notice the wrong answer. Between a property and
 a proof sits a model: the code's behaviour written to be obviously right, which proptastic runs

@@ -30,7 +30,7 @@ If any input fails, from step 1 to 5, proptastic:
 
 1. **Runs it once more.** If it passes, the failure is
    [flaky](/concepts/shrinking/#when-a-failure-doesnt-come-back), and it's reported as found.
-2. **Shrinks it** to the smallest input that fails the same way
+2. **Shrinks it** as far as it will go while it fails the same way
    ([Shrinking](/concepts/shrinking/)).
 3. **Saves it,** so the next run tries it first.
 4. **Checks which values mattered** ([Which values mattered](/concepts/which-values-mattered/)).

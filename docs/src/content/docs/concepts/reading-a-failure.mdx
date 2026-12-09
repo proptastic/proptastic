@@ -7,8 +7,8 @@ import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
-A failure is the most useful thing proptastic prints: it's a bug, with the smallest input that
-shows it and a line that keeps it from coming back. Each line has one job, and this page says what
+A failure is the most useful thing proptastic prints: it's a bug, with an input that shows it,
+shrunk small, and a line that keeps it from coming back. Each line has one job, and this page says what
 each is for.
 
 ## The lines
@@ -46,7 +46,7 @@ aTransferWithAFeeKeepsTheTotal failed after 2 tries (seed 0x4f1c2a9e7b3d5f60)
   doesn't replace it.
 - **The header** names the test, how many tries it took to fail, and the seed. The
   [seed](/concepts/seeds-and-replay/) decides every input the run draws.
-- **`shrunk counterexample`** is the smallest input that still fails the same way: here alice
+- **`shrunk counterexample`** is the input made as small as it would go while it failed the same way: here alice
   has 50 cents, bob none, and alice sends 50. Values are written as you'd say them, `50`, and a
   record's components are named in a comment after it. [Shrinking](/concepts/shrinking/) says how
   it got there. It reads `counterexample:` without `shrunk` when shrinking was off, or the input

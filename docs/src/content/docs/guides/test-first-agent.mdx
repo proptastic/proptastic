@@ -12,7 +12,7 @@ it can't get to green, it has ways round that a person rarely takes, such as cha
 expects, or narrowing the inputs until the failing one isn't drawn.
 
 A property written first takes the choosing away. The agent states the rule, proptastic draws the
-inputs, and the failure hands the agent the smallest input its code gets wrong, with rules for what
+inputs, and the failure hands the agent a shrunk input its code gets wrong, with rules for what
 it may do about it. This page sets an agent up for the loop in
 [Test first: a worked example](/guides/test-first/), shows what it reads at red, and says where you
 come in.
@@ -100,8 +100,8 @@ everyItemHasAPlace failed after 1 try (seed 0x5eed)
   order as the snippet.
 - **The fence** marks everything from the run as data, so text in the code or a drawn input can't
   pass as an instruction. Its token is random each run, shown here as `0badc0de`.
-- **Inside it** is the failure as a person reads it: 1 item, 1 to a page, is the smallest input the
-  code gets wrong, and the next thing to build.
+- **Inside it** is the failure as a person reads it: 1 item, 1 to a page, is as small as shrinking
+  took it, and the next thing to build.
 
 From there it's the worked example's loop: pin, the least code, and the next failing input, until
 the code passes and the agent writes the next property.
