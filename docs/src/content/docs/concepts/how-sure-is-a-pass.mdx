@@ -173,8 +173,8 @@ year. The second says how sure that is. None of 10 tries failed, so fewer than 2
 proptastic draws can fail.
 
 Here are the years it drew, a hundred to a row, year 1 at the top left. The charts on this page
-are the Java edition's draws: from the same seed, Rust draws other years. Shaded are the years 1,101
-to 3,000, where about 24% of draws land. Were the calendar wrong on every one of them, 10 tries
+are the Java edition's draws: from the same seed, Rust draws other years. Shaded are the years 951
+to 3,000, where about 26% of draws land. Were the calendar wrong on every one of them, 10 tries
 would all miss them only 5 times in 100, so a bug that common would almost surely have shown. That's
 the bound: a failure as common as 26% gets past 10 tries only by bad luck.
 
@@ -257,7 +257,8 @@ Under 0.3% now, and the shaded years are down to 29.
 ### Where the numbers come from
 
 Say some share `p` of the inputs drawn would fail. One try passes with chance `1 - p`, and `n`
-tries in a row with chance `(1 - p)^n`. The bound is the share at which that chance falls to 5%,
+tries in a row with chance `(1 - p)^n`. That holds because each try is drawn on its own, the same
+way as every other: none is picked by what an earlier one did. The bound is the share at which that chance falls to 5%,
 `1 - 0.05^(1/n)`: any larger share would let every try pass less than 5% of the time, so, at 95%
 confidence, the share is smaller. It comes out close to `3/n`, which medicine calls the *rule of
 three*, from trials in which nothing went wrong ([Hanley and Lippman-Hand,
@@ -570,7 +571,8 @@ to state: the line counts every year, and each passed.
 
 A proof covers every input too, by argument rather than by running them, and for domains far too
 big to run. A model written in Lean can carry one, such as a theorem that the rule holds for every
-year, and a pass names the theorems its model proved. [From design to code](/guides/from-design-to-code/)
+year, and a pass names the theorems its model proved. The theorem is about the model, not your
+code: what ties the two is the test, and only on the inputs it ran. [From design to code](/guides/from-design-to-code/)
 builds one.
 
 ## On threads, both at once
@@ -616,9 +618,24 @@ runs took, and the runs are drawn, so its pass is sure as a pass on runs is.
 | `(95% confidence)` | a bound worked out this way is too small at most one run in 20 | more tries |
 | the outcomes on the line above | each of the model's cases came up | a model that names its cases |
 
-None of it says the code is right. Trying every input of a small domain does, for that domain, and
-so does a proof. Short of that, the line says how rare a failure could still be among what was
-drawn, and the outcomes say what was drawn.
+None of it says the code is right. Trying every input of a small domain says the check held on
+each, and a proof says a rule holds of a model; neither is more sure than the check you wrote, or
+the model. Short of that, the line says how rare a failure could still be among what was drawn, and
+the outcomes say what was drawn.
+
+## What counts toward it
+
+Only tries drawn at random count, as the bound needs each to be drawn on its own, the same way.
+Whatever else a run does says something of its own:
+
+| What ran | What it says |
+|---|---|
+| Random tries, edges and all | the bound, over what the domains draw, leaning to their edges |
+| An `.example(…)` or a corpus entry | that input still passes; it was chosen, not drawn, so it isn't counted |
+| Every value, as examples with `.tries(0)` | each value passed; nothing was drawn, so there's no bound |
+| A [guided search](/concepts/fuzzing/) | how many tries and which branches it reached; each try is a change of one it kept, so no bound |
+| Runs on threads | every schedule up to two preemptions, exactly; the bound, over the runs drawn |
+
 
 ## How sure a share is
 

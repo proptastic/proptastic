@@ -44,10 +44,13 @@ class PanelsTest {
   /** How many years are drawn to measure what share of draws a stretch of years gets. */
   private static final int MEASURED = 200_000;
 
-  /** The years shaded on the first three panels: about as many draws land there as the bound. */
+  /**
+   * The years shaded on the first three panels: about as many draws land there as the bound, so a
+   * run's tries would all miss them about 5 times in 100, as the page says.
+   */
   private static final Map<String, int[]> REGIONS =
       Map.of(
-          "tenTries", new int[] {1101, 3000},
+          "tenTries", new int[] {951, 3000},
           "aHundredTries", new int[] {2701, 2999},
           "aThousandTries", new int[] {2971, 2999});
 
@@ -241,8 +244,23 @@ class PanelsTest {
       return "";
     }
     long hits = run.years().stream().filter(year -> within(year, region)).count();
+    assertMissedFiveTimesInAHundred(name, run.years().size(), measured, region);
     return "      \"region\": { \"from\": %d, \"to\": %d, \"share\": \"%s\", \"hits\": %d },\n"
         .formatted(region[0], region[1], share(measured, year -> within(year, region)), hits);
+  }
+
+  /**
+   * The page says {@code tries} tries would all miss the shaded years only 5 times in 100: {@code
+   * (1 - share)^tries}, the share measured, rounds to that.
+   */
+  private static void assertMissedFiveTimesInAHundred(
+      String name, int tries, int[] measured, int[] region) {
+    int landed = IntStream.rangeClosed(region[0], region[1]).map(year -> measured[year]).sum();
+    double missedEveryTry = Math.pow(1 - (double) landed / MEASURED, tries);
+    assertEquals(
+        5,
+        Math.round(100 * missedEveryTry),
+        name + "'s shaded years: every try misses them " + missedEveryTry + " of the time");
   }
 
   private static boolean within(int year, int[] region) {
