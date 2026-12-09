@@ -1,0 +1,17 @@
+hash: a.equals(b), but a.hashCode() is 97 and b.hashCode() is 65
+
+[1midentifiersAreEqualAsTheyHash[0m [1;31mfailed[0m after 2 tries (seed [36m0x5eed[0m)
+  [2mshrunk counterexample:[0m
+    [1ma = new Tasks.Identifier("a"),[0m
+    [1mb = new Tasks.Identifier("A"),[0m
+    [1mc = new Tasks.Identifier("A")[0m
+    [2m// Tasks.Identifier(text)[0m
+  fails for any:
+    c
+  [2mpin it:[0m
+    [36m.example([0m
+        [36m/* a */ new Tasks.Identifier("a"),[0m
+        [36m/* b */ new Tasks.Identifier("A"),[0m
+        [36m/* c */ new Tasks.Identifier("A"))[0m
+  [2mrerun:[0m
+    [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LawsTest.identifiersAreEqualAsTheyHash'[0m

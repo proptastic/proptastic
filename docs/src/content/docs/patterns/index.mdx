@@ -17,7 +17,7 @@ reach for the pattern, and what it won't catch.
 | [Conservation](/patterns/conservation/) | Nothing is made or lost. | Something is moved or split, and its total should stay put. | A bill split that loses the leftover cents. |
 | [Compare with a reference](/patterns/compare-with-a-reference/) | A simple way and the clever way agree. | A slow, obviously right way to get the answer exists. | A binary search that never looks at the last place. |
 | [Metamorphic](/patterns/metamorphic/) | Changing the input changes the answer as it should. | You can't say what the answer is, but you know how answers relate. | A heavier parcel that costs less. |
-| [Equals and compare contracts](/patterns/laws/) | A comparator or an `equals` keeps its contract. | Values are sorted, or go into a hash table or a sorted one. | A priority order that overflows; an email hashed by its case. |
+| [Equals and compare contracts](/patterns/laws/) | A comparator or an `equals` keeps its contract. | Values are sorted, or go into a hash table or a sorted one. | A priority order that overflows; an identifier hashed by its case. |
 
 A property can use more than one. The [bank account](/guides/a-bank-account/) checks conservation, that
 transfers keep the total, then an invariant, that no balance goes below zero after any step.
