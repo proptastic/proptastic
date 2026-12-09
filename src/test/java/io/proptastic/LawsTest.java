@@ -165,6 +165,19 @@ class LawsTest {
         .contains("transitive:");
   }
 
+  /**
+   * Values a step apart tie, so 1 ~ 2 and 2 ~ 3 but 1 < 3: found over every {@code int}, not a
+   * range picked to make it likely. {@code Comparator}'s contract asks that values comparing as 0
+   * compare the same way with any third, which is transitivity's level case.
+   */
+  @Test
+  void anOrderThatTiesNeighboursBreaksTransitivity() {
+    Comparator<Integer> tiesNeighbours =
+        (one, other) -> Math.abs((long) one - other) <= 1 ? 0 : Integer.compare(one, other);
+    assertThat(ordering(forAll(integers()).tries(1_000), tiesNeighbours).getMessage())
+        .startsWith("transitive: compare(a, b) is 0, but compare(a, c) is ");
+  }
+
   @Test
   void anOrderInconsistentWithEqualsOnlyWarnsOnce() {
     var scales = elements(new BigDecimal("1.0"), new BigDecimal("1.00"));
