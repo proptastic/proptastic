@@ -30,8 +30,10 @@ input found on two machines is one file:
 ## Pruning
 
 `--prune` drops the orphans, re-keys stale entries whose choices still mean the same input and
-drops the rest, keeps the fewest entries that still catch every mutant any entry caught, from
-mutastic's record, and holds each property to 16 entries:
+drops the rest, and keeps a cover: entries that between them still catch every mutant any entry
+caught, from mutastic's record. It picks the cover greedily, the entry that catches the most not yet
+caught first, so the cover is small but not always the fewest. Then it holds each property to 16
+entries, the cover's first; the cap wins, so a cover of more than 16 loses the entries past it:
 
 <CliOutput name="corpus/prune" />
 
