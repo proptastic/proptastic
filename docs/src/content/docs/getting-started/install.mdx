@@ -3,7 +3,6 @@ title: Install
 description: Add proptastic to a Gradle or Maven build from Maven Central, with the build plugins that run its commands. The command line comes with the Rust edition's first release.
 ---
 
-import Coming from '../../../components/Coming.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import { Aside, Code, Tabs, TabItem } from '@astrojs/starlight/components';
 import { release } from '../../../components/versions';
@@ -122,26 +121,22 @@ To assert with AssertJ, as the Quickstart's AssertJ tabs do, add it beside JUnit
 </div>
 <div slot="rust">
 
-The Rust edition is a dev-dependency, as the tests use it and your code doesn't. Until it's
-on crates.io, add it from its repository:
+The Rust edition is a dev-dependency, as the tests use it and your code doesn't. Add it from
+crates.io:
 
 ```sh
-cargo add --dev --git https://github.com/proptastic/proptastic-rs proptastic
+cargo add --dev proptastic
 ```
 
 which adds it to `Cargo.toml`:
 
 ```toml title="Cargo.toml"
 [dev-dependencies]
-proptastic = { git = "https://github.com/proptastic/proptastic-rs" }
+proptastic = "1.1"
 ```
 
 A property is a plain `#[test]`, so `cargo test` runs it, and cargo-nextest too; there's
 nothing else to set up.
-
-<Coming edition="rust" slice="RR1">
-  From crates.io, `cargo add --dev proptastic`.
-</Coming>
 
 </div>
 </EditionTabs>
