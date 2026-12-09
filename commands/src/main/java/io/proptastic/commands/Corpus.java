@@ -424,7 +424,7 @@ public record Corpus(
     var staled = plan.stale();
     said.add(rekeyed(held, staled));
     var covers = new TreeMap<Path, Set<String>>();
-    said.add(covered(held, covers));
+    said.addAll(covered(held, covers));
     said.add(capped(held, covers));
     var lines = new StringBuilder();
     said.forEach(line -> lines.append(line).append(".\n"));
@@ -507,71 +507,102 @@ public record Corpus(
   }
 
   /**
-   * The fewest entries that catch every mutant any entry caught, greedily: the entry that catches
-   * most not yet caught, the smallest name on a tie.
+   * The cover (decision 173): each property's entries that mutastic measured and that the cover
+   * doesn't need are dropped; one it never measured is kept, as nothing says what it catches. An
+   * entry the record names that the corpus no longer has is left out of the search.
    */
-  static Set<String> cover(Map<String, Set<String>> caught) {
-    var left = new TreeSet<String>(JsonOut.BY_CODE_POINT);
-    caught.values().forEach(left::addAll);
-    var chosen = new TreeSet<String>(JsonOut.BY_CODE_POINT);
-    while (!left.isEmpty()) {
-      Optional<String> best = Optional.empty();
-      long most = -1;
-      for (var entry : caught.entrySet()) {
-        if (chosen.contains(entry.getKey())) {
-          continue;
-        }
-        long count = entry.getValue().stream().filter(left::contains).count();
-        if (count > most) {
-          most = count;
-          best = Optional.of(entry.getKey());
-        }
-      }
-      if (best.isEmpty()) {
-        break;
-      }
-      left.removeAll(caught.get(best.get()));
-      chosen.add(best.get());
-    }
-    return chosen;
-  }
-
-  /**
-   * The minimal cover: each property's entries that mutastic measured and that the cover doesn't
-   * need are dropped; one it never measured is kept, as nothing says what it catches.
-   */
-  private String covered(Held held, Map<Path, Set<String>> covers) {
+  private List<String> covered(Held held, Map<Path, Set<String>> covers) {
     var file = environment.get("PROPTASTIC_CORPUS_MATRIX");
     if (file == null) {
-      return "no minimal cover: it needs a mutastic run that records which entry caught which"
-          + " mutant, with PROPTASTIC_CORPUS_MATRIX naming the file, then this prune with it set";
+      return List.of(
+          "no minimal cover: it needs a mutastic run that records which entry caught which"
+              + " mutant, with PROPTASTIC_CORPUS_MATRIX naming the file, then this prune with it"
+              + " set");
     }
     var measured = matrix(matrixText(file));
-    long kept = 0;
-    long dropped = 0;
+    var said = new CoverSaid();
     for (int index = 0; index < held.kept.size(); index++) {
-      var caught = measured.get(held.kept.get(index).known().property().key());
-      if (caught != null) {
-        var cover = cover(caught);
-        dropped += uncovered(held, index, caught, cover);
-        kept += cover.size();
-        covers.put(held.kept.get(index).kept().dir(), cover);
+      var key = held.kept.get(index).known().property().key();
+      var recorded = measured.get(key);
+      if (recorded != null) {
+        var caught = present(held.kept.get(index).kept(), recorded);
+        var cover = Cover.of(caught);
+        said.dropped += uncovered(held, index, caught, cover.kept());
+        said.add(key, cover);
+        covers.put(held.kept.get(index).kept().dir(), cover.kept());
       }
     }
-    return coverSaid(file, kept, dropped);
+    return said.lines(file);
   }
 
-  /** What the cover kept, and dropped. */
-  private static String coverSaid(String file, long kept, long dropped) {
-    return "the minimal cover from "
-        + file
-        + " keeps "
-        + inputs(kept)
-        + " that "
-        + (kept == 1 ? "catches" : "catch")
-        + " every mutant any entry caught; "
-        + Text.thousands(dropped)
-        + " dropped";
+  /** Of {@code recorded}, the entries {@code kept} still has. */
+  private static Map<String, Set<String>> present(
+      CorpusFiles.Kept kept, Map<String, Set<String>> recorded) {
+    var present = new TreeMap<String, Set<String>>(JsonOut.BY_CODE_POINT);
+    for (var entry : kept.entries()) {
+      var caught = recorded.get(entry.hash());
+      if (caught != null) {
+        present.put(entry.hash(), caught);
+      }
+    }
+    return present;
+  }
+
+  /** What the covers kept and dropped, and where one isn't the fewest or misses a mutant. */
+  static final class CoverSaid {
+    long kept;
+    long dropped;
+
+    /** For each property whose cover isn't the fewest or misses a mutant, the line saying so. */
+    final List<String> caveats = new ArrayList<>();
+
+    void add(String key, Cover cover) {
+      kept += cover.kept().size();
+      var steps = Text.thousands(Cover.STEPS);
+      if (!cover.missed().isEmpty()) {
+        var why =
+            cover.searched()
+                ? "no " + CAP + " inputs catch every mutant any entry caught"
+                : "the search for a cover stopped after " + steps + " steps";
+        caveats.add(key + ": " + why + ", so the " + CAP + " kept, " + missed(cover));
+      } else if (!cover.searched()) {
+        caveats.add(
+            key
+                + ": the search for the fewest stopped after "
+                + steps
+                + " steps, so its "
+                + inputs(cover.kept().size())
+                + " catch every mutant any entry caught but may not be the fewest");
+      }
+    }
+
+    /** What the kept entries of {@code cover} miss. */
+    private static String missed(Cover cover) {
+      return "picked greedily, miss "
+          + Text.counted(cover.missed().size(), "mutant", "mutants")
+          + ": "
+          + Text.listed(List.copyOf(cover.missed()));
+    }
+
+    List<String> lines(String file) {
+      var lines = new ArrayList<String>();
+      var dropped = Text.thousands(this.dropped) + " dropped";
+      if (caveats.isEmpty()) {
+        lines.add(
+            "the minimal cover from "
+                + file
+                + " keeps "
+                + inputs(kept)
+                + " that "
+                + (kept == 1 ? "catches" : "catch")
+                + " every mutant any entry caught; "
+                + dropped);
+      } else {
+        lines.add("the cover from " + file + " keeps " + inputs(kept) + "; " + dropped);
+      }
+      lines.addAll(caveats);
+      return lines;
+    }
   }
 
   /**
