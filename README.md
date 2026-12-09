@@ -110,35 +110,31 @@ build compiles and runs, and every failure is what that code prints.
 
 ## Editions
 
-proptastic is one library with an edition for each language, checked against one contract, so a
-property, a failure and a command read the same in each. This repository is the Java edition, for
-Java and Kotlin. The Rust edition is being built to that contract, and the Swift edition is
-planned; neither has anything to install yet.
+proptastic has editions for other languages, built to one contract, so a property, a failure and
+a command read the same in each. This repository is the Java edition, for Java and Kotlin.
+[Editions](https://docs.proptastic.io/editions/) lists them all.
 
-The `proptastic` command, which runs your properties through your own build, searches for longer,
-and keeps a counterexample as a test once you say so, is
-[proptastic-rs](https://github.com/proptastic/proptastic-rs), and it comes with the Rust edition's
-first release. Until then, the installer says so and installs nothing, and you build the command
-from a clone of proptastic-rs with `just install`. A Java project doesn't need it: the Gradle and
+The `proptastic` command runs your properties through your own build, searches for longer, and
+keeps a counterexample as a test once you say so. A Java project doesn't need it: the Gradle and
 Maven plugins run the same commands from the build
-([Build plugins](https://docs.proptastic.io/guides/build-plugins/)). From that release, one line
-installs it on macOS or Linux, and `irm https://proptastic.io/install.ps1 | iex` in PowerShell:
+([Build plugins](https://docs.proptastic.io/guides/build-plugins/)). To install it on macOS or
+Linux, or with `irm https://proptastic.io/install.ps1 | iex` in PowerShell:
 
 ```sh
 curl -fsSL https://proptastic.io/install.sh | sh
 ```
 
-[Editions](https://docs.proptastic.io/editions/) says how far along each one is.
+Its source is [proptastic-rs](https://github.com/proptastic/proptastic-rs).
 
 ## Status
 
 The Java edition runs under Gradle or Maven, with JUnit 5, JUnit 4, TestNG, Kotest or Spock, on
 JDK 17 or later. It checks properties of values, of steps and of threads, shrinks what fails,
 keeps the inputs worth trying again, and prints a failure for people and one for coding agents.
-1.0.0 is out: [CHANGELOG.md](CHANGELOG.md) says what each release changed, and the changes
-waiting for the next are in [changes/](changes/). From 1.0.0, [Compatibility](https://docs.proptastic.io/reference/compatibility/) says what each
-release keeps from the one before: your tests, your pins, what a seed draws, the files and the
-command line.
+[CHANGELOG.md](CHANGELOG.md) says what each release changed, and the changes waiting for the next
+are in [changes/](changes/). [Compatibility](https://docs.proptastic.io/reference/compatibility/)
+says what each release keeps from the one before: your tests, your pins, what a seed draws, the
+files and the command line.
 
 ## Contributing
 
