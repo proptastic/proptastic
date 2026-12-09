@@ -12,7 +12,7 @@ breaks a sort only on some inputs: Java's sort throws `Comparison method violate
 contract!` on some lists of 32 or more, and passes on the rest. An `equals` whose `hashCode`
 disagrees puts a key in a `HashMap` that can't be found again. Some of these bugs show only on two
 values that are equal but separate objects, others only on two that are nearly equal, such as two
-addresses that differ in case. Two independent draws over a wide domain seldom give either.
+names that differ only in case. Two independent draws over a wide domain seldom give either.
 `checkOrdering` and `checkEquals` check the laws themselves, on values drawn to meet.
 
 ## A comparator's laws
@@ -84,11 +84,13 @@ three values for the three draws, as Rust has no overloads for a second `.exampl
 </EditionTabs>
 
 Each try draws three values, `a`, `b` and `c`, and checks that comparing `a` with itself gives 0,
-`reflexive`; that comparing two values both ways gives opposite signs, `antisymmetric`; and that
-an order that holds from `a` to `b` and from `b` to `c` holds from `a` to `c`, `transitive`. A
-failure names the law it broke, and its `pin it` line goes after `forAll(…)`, as any pin does.
-Here the difference overflows: two values far enough apart subtract past the end of an `int` and
-wrap round, so the order comes out wrong one way or both.
+`reflexive`; that comparing two values both ways gives opposite signs, `antisymmetric`; and that an
+order that holds from `a` to `b` and from `b` to `c` holds from `a` to `c`, and that two values that
+compare as 0 compare the same way with a third, `transitive`. That last is what `Comparator` asks of
+values it calls equal, and what a comparator that calls values a step apart equal breaks: 1 and 2
+level, 2 and 3 level, but 1 before 3. A failure names the law it broke, and its `pin it` line goes
+after `forAll(…)`, as any pin does. Here the difference overflows: two values far enough apart
+subtract past the end of an `int` and wrap round, so the order comes out wrong one way or both.
 `Integer.compare(one, other)` is the fix.
 
 A fourth law only warns, on stderr, and the run passes: comparing gives 0 exactly when the two
@@ -99,18 +101,19 @@ apart, so the warning names the pair. `Comparator.naturalOrder()` checks a type'
 
 ## Equality's laws
 
-An email address is the same whatever its case, so `equals` ignores case. `hashCode` doesn't:
+An identifier is the same whatever its letters' case, so `equals` ignores case. `hashCode`
+doesn't:
 
 <EditionTabs>
 <div slot="java">
 
-{/* snippet: email */}
+{/* snippet: identifier */}
 ```java title="Tasks.java"
-/** An email address, the same whatever its case. */
-record Email(String text) {
+/** An ASCII identifier, the same whatever its letters' case. */
+record Identifier(String text) {
   @Override
   public boolean equals(Object other) {
-    return other instanceof Email that && that.text.equalsIgnoreCase(text);
+    return other instanceof Identifier that && that.text.equalsIgnoreCase(text);
   }
 
   @Override
@@ -123,35 +126,37 @@ record Email(String text) {
 {/* snippet: equality-laws */}
 ```java title="LawsTest.java"
 @Test
-void emailsAreEqualAsTheyHash() {
-  var emails = strings().from(LETTERS, DIGITS, "@.").map(Email::new);
-  forAll(emails).checkEquals();
+void identifiersAreEqualAsTheyHash() {
+  var identifiers = strings().from(LETTERS, DIGITS, "_-").map(Identifier::new);
+  forAll(identifiers).checkEquals();
 }
 ```
 
-{/* output: patterns.LawsTest#emailsAreEqualAsTheyHash */}
+{/* output: patterns.LawsTest#identifiersAreEqualAsTheyHash */}
 ```text
 hash: a.equals(b), but a.hashCode() is 97 and b.hashCode() is 65
 
-emailsAreEqualAsTheyHash failed after 8 tries (seed 0x5eed)
+identifiersAreEqualAsTheyHash failed after 2 tries (seed 0x5eed)
   shrunk counterexample:
-    a = new Tasks.Email("a"), b = new Tasks.Email("A"), c = new Tasks.Email("")
-    // Tasks.Email(text)
+    a = new Tasks.Identifier("a"),
+    b = new Tasks.Identifier("A"),
+    c = new Tasks.Identifier("A")
+    // Tasks.Identifier(text)
   fails for any:
     c
   pin it:
     .example(
-        /* a */ new Tasks.Email("a"),
-        /* b */ new Tasks.Email("A"),
-        /* c */ new Tasks.Email(""))
+        /* a */ new Tasks.Identifier("a"),
+        /* b */ new Tasks.Identifier("A"),
+        /* c */ new Tasks.Identifier("A"))
   rerun:
-    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LawsTest.emailsAreEqualAsTheyHash'
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LawsTest.identifiersAreEqualAsTheyHash'
 ```
 
 </div>
 <div slot="rust">
 
-<RustSnippet name="email" title="src/patterns.rs" />
+<RustSnippet name="identifier" title="src/patterns.rs" />
 
 <RustSnippet name="equality-laws" title="tests/patterns.rs" />
 
@@ -164,10 +169,14 @@ is `.example_abc(a, b, c)`. Rust has no null, so it checks the first four laws b
 </EditionTabs>
 
 `forAll(domain).checkEquals()` draws as `checkOrdering` does and checks that `a` equals itself,
-`reflexive`; that `a` equals `b` exactly when `b` equals `a`, `symmetric`; that `a` equal to `b`
-and `b` to `c` makes `a` equal to `c`, `transitive`; that equal values hash the same, `hash`; and
-that `a.equals(null)` is false and doesn't throw, `null`. Hashing the address in lower case is the
-fix.
+`reflexive`; that `a` equals `b` exactly when `b` equals `a`, `symmetric`; that `a` equal to `b` and
+`b` to `c` makes `a` equal to `c`, `transitive`; that equal values hash the same, `hash`; and that
+`a.equals(null)` is false and doesn't throw, `null`. The fix hashes the text in lower case,
+`text.toLowerCase(Locale.ROOT).hashCode()`, in Rust `self.0.to_ascii_lowercase().hash(state)`: over
+ASCII, that drops exactly the difference `equals` ignores. Past ASCII the editions part ways: Rust's
+`eq_ignore_ascii_case` folds only ASCII letters, and Java's `equalsIgnoreCase` calls `σ` and `ς`
+equal though their lower cases differ. For text beyond ASCII, compare and hash one form, such as the
+lower case, in both.
 
 <EditionTabs>
 <div slot="java">

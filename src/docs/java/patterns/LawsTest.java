@@ -4,7 +4,7 @@ import static io.proptastic.Proptastic.*;
 
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import patterns.Tasks.Email;
+import patterns.Tasks.Identifier;
 
 /** docs/patterns/laws.mdx. */
 class LawsTest {
@@ -20,9 +20,9 @@ class LawsTest {
   @Tag("failing")
   // snippet: equality-laws
   @Test
-  void emailsAreEqualAsTheyHash() {
-    var emails = strings().from(LETTERS, DIGITS, "@.").map(Email::new);
-    forAll(emails).checkEquals();
+  void identifiersAreEqualAsTheyHash() {
+    var identifiers = strings().from(LETTERS, DIGITS, "_-").map(Identifier::new);
+    forAll(identifiers).checkEquals();
   }
 
   // end snippet

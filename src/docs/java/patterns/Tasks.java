@@ -12,12 +12,12 @@ final class Tasks {
 
   // end snippet
 
-  // snippet: email
-  /** An email address, the same whatever its case. */
-  record Email(String text) {
+  // snippet: identifier
+  /** An ASCII identifier, the same whatever its letters' case. */
+  record Identifier(String text) {
     @Override
     public boolean equals(Object other) {
-      return other instanceof Email that && that.text.equalsIgnoreCase(text);
+      return other instanceof Identifier that && that.text.equalsIgnoreCase(text);
     }
 
     @Override
