@@ -598,7 +598,10 @@ is the step up for proofs about real mathematics; a desk's arithmetic doesn't ne
 
 ## 3. Test the code against both
 
-Here is the desk in Java, the design TLC chose. `canExecute` is the calculation Lean proved. A
+Here is the desk in Java, the design TLC chose. `canExecute` is the calculation Lean proved,
+written again. The proof doesn't come with it: it's about Lean's `canExecute`, over whole numbers
+with no largest, and this one adds 64-bit numbers, which have one. What carries the proof over is
+the test below, and only as far as the inputs it runs. A
 reservation is a lease, timed by a clock the desk is given (`java.time.InstantSource`): an order
 not executed before its lease runs out stops counting against the limit, and is expired.
 
