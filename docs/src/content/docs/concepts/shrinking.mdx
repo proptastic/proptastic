@@ -1,6 +1,6 @@
 ---
 title: Shrinking
-description: How proptastic turns a failing input into the smallest one that fails the same way, what each domain shrinks toward, and when it doesn't shrink.
+description: How proptastic turns a failing input into a smaller one that fails the same way, what each domain shrinks toward, and when it doesn't shrink.
 ---
 
 import RustOutput from '../../../components/RustOutput.astro';
@@ -101,6 +101,12 @@ value in every domain, smaller choices make simpler inputs, and every sequence i
 the domains could have drawn. It works the same for any domain, including your own `map`,
 `flatMap` and records, with nothing to write.
 
+It stops when no change it tries still fails. That's as small as those changes can take the input,
+which needn't be the smallest input that fails: a smaller one can sit past inputs that pass, where
+no change reaches it. A property that fails on 50, and on everything from 1,000 up, shrinks to
+1,000, as every step down from there passes. So a shrunk counterexample is small, not a proof that
+nothing smaller fails.
+
 So a counterexample shrinks toward these:
 
 | Domain | Shrinks toward |
@@ -113,13 +119,18 @@ So a counterexample shrinks toward these:
 | a string | as short as allowed, each character toward `a`, or toward an alphabet's first |
 | `optionals(…)` | `Optional.empty()` |
 
-## The same bug, not another
+## The same failure, not another
 
 A smaller input that fails for a different reason isn't kept. proptastic compares each failure
 with the first: the same type of exception, thrown from the same line of your test, or with the
-same message once the values in it are taken out. So a shrink can't trade the bug you hit for an
-easier one nearby, such as an index out of bounds in place of a wrong total. A stateful test's
-bug is the invariant that broke, by name.
+same message once the values in it are taken out. So a shrink can't trade the failure you hit for
+one of another kind nearby, such as an index out of bounds in place of a wrong total. A stateful
+test's bug is the invariant that broke, by name.
+
+It goes by how a failure looks, not by what caused it. Two bugs that fail the same assertion on the
+same line look like one, and shrinking can move from one to the other. An order check that refuses
+quantities of 1,000 or more, and also, by a second bug, every odd quantity, can find a quantity too
+big and shrink it to 1, which is refused for being odd.
 
 Once the JVM has compiled a line that throws one of its own exceptions often, such as a null
 pointer or an index out of bounds, it throws one made in advance, with no message and no stack.
@@ -156,6 +167,8 @@ aNameFitsTheField failed after 3 tries (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ShrinkingTest.aNameFitsTheField'
 ```
 
+AssertJ counts a string's size by its `length()`, in UTF-16 units: an emoji such as 😀 counts 2.
+
 </div>
 <div slot="rust">
 
@@ -163,7 +176,9 @@ aNameFitsTheField failed after 3 tries (seed 0x5eed)
 
 <RustOutput name="shrinking/a-short-name" />
 
-A Rust string's length here is its characters, `chars().count()`: what the shrinker counts too.
+A Rust string's length here is its `char`s, `chars().count()`: what the shrinker counts too. An
+emoji such as 😀 is 1, where Java's `length()` counts 2. Neither is what a reader sees as one
+character: the flag 🇺🇸 is 2 `char`s, and 4 in Java.
 
 </div>
 </EditionTabs>

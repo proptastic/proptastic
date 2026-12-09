@@ -233,7 +233,7 @@ bySetKeepsSize failed after 2 tries (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'CheatsheetTest.bySetKeepsSize'
 ```
 
-Your assertion's message, the header, then the **smallest input** that still fails (`fails for
+Your assertion's message, the header, then the **shrunk input** that still fails (`fails for
 any` names values that played no part), **`pin it`** to paste after `forAll(…)`, and **`rerun`**
 from the same seed. [Reading a failure](/concepts/reading-a-failure/)
 
@@ -244,7 +244,7 @@ from the same seed. [Reading a failure](/concepts/reading-a-failure/)
 
 <RustOutput name="cheatsheet/by-set" />
 
-Your assertion's message, the header, then the **smallest input** that still fails (`fails for
+Your assertion's message, the header, then the **shrunk input** that still fails (`fails for
 any` names values that played no part), **`pin it`** to paste after `for_all(…)`, the line that
 failed, and **`rerun`** from the same seed. [Reading a failure](/concepts/reading-a-failure/)
 

@@ -48,7 +48,7 @@ held, it fails whatever bob has. So the bug is in the fee on the amount, not in 
 
 Once shrinking has made the input as small as it goes, proptastic takes each value in turn and
 draws it afresh 20 times, the others held as shrinking left them. A value that fails the same way
-every time, the same [bug](/concepts/shrinking/#the-same-bug-not-another), didn't matter, and is
+every time, the same [failure](/concepts/shrinking/#the-same-failure-not-another), didn't matter, and is
 named under `fails for any`. One that passed even once did matter.
 
 It's a check of 20 draws, not a proof: a value named there could still matter for some value it
@@ -64,5 +64,5 @@ There's no `fails for any` line when:
 - **fewer than half of a value's draws counted,** because the property rejected the rest as
   inputs it doesn't apply to, so there's too little to say;
 - **`PROPTASTIC_REDRAWS` is `0`,** which turns the check off;
-- **shrinking was off,** or found nothing smaller, so there's no smallest input to hold;
+- **shrinking was off,** or found nothing smaller, so there's no shrunk input to hold;
 - **the test runs [steps](/guides/stateful-testing/),** which name their own.

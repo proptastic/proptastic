@@ -25,9 +25,9 @@ invariant, a comparison with a simpler version you trust.
 ## Red: the counterexample says what to build
 
 Run it, and it fails. proptastic doesn't stop at the first input that fails: it
-[shrinks](/concepts/shrinking/) it to the smallest that still fails the same way. So the
-counterexample isn't just some input the code gets wrong. It's the simplest thing the code gets
-wrong, and that's exactly what to build next.
+[shrinks](/concepts/shrinking/) it as small as it will go while it still fails the same way. So
+the counterexample isn't just some input the code gets wrong. It's the simplest one shrinking could
+reach, and that's exactly what to build next.
 
 A stub that says every list needs no pages fails on 1 item, 1 to a page. A fix that rounds down
 fails on 1 item, 2 to a page. A fix that rounds up by adding first fails once items and pages

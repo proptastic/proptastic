@@ -268,7 +268,7 @@ different number of tries, with its own seed. This one is the run with `PROPTAST
 - **Your assertion's message** comes first: a list of 2 came back with 1 in it.
 - **The header** names the property, says how many tries it took to fail, and gives the seed,
   which decides what's drawn.
-- **The shrunk counterexample** is the smallest input that still fails. proptastic found a failing
+- **The shrunk counterexample** is a failing input made small. proptastic found a failing
   list among random ones, then made it smaller until it couldn't. `[0, 0]` has a number twice,
   and the sort goes through a `TreeSet`, which keeps each number once. The example had no repeats,
   so it couldn't see that.

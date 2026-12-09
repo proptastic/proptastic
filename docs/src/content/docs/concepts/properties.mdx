@@ -54,8 +54,8 @@ A run tries the property on many inputs, 100 [unless you say](/reference/setting
 at random from the domain, with a lean toward the [edges](/concepts/how-values-are-drawn/): 0,
 the empty list, the largest number. If every input passes, the test passes.
 
-If one fails, proptastic doesn't stop there. It [shrinks](/concepts/shrinking/) the input to
-the smallest one that still fails the same way, and reports that, the
+If one fails, proptastic doesn't stop there. It [shrinks](/concepts/shrinking/) the input
+as small as it will go while it still fails the same way, and reports that, the
 **counterexample**, with a line to [pin it](/concepts/reading-a-failure/) as an example, so the bug
 can't come back unnoticed.
 

@@ -215,7 +215,7 @@ Read it:
   more than the 50 it held before.
 - **The header** names the test, says how many tries it took to fail, and gives the seed. The seed
   decides what's drawn.
-- **The shrunk counterexample** is the smallest input that still fails. proptastic found a failing
+- **The shrunk counterexample** is a failing input made small. proptastic found a failing
   input among random ones, then made it smaller until it couldn't. Here alice has 50 cents, bob has
   none, and alice sends 50. One percent of 50 is half a cent. The transfer charges it rounded down,
   which is nothing, and the bank keeps it rounded to the nearest cent, which is one. Values print
