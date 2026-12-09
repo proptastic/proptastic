@@ -143,7 +143,8 @@ things are, the build's commands are [just](https://just.systems) recipes (`just
 `just check` runs everything a pull request needs to pass. [AGENTS.md](AGENTS.md) has the
 conventions the code is held to, and [VOCABULARY.md](VOCABULARY.md) the vocabulary and what a
 failure prints; [contract/v1.json](contract/v1.json) holds the same words in a form a test checks,
-for every edition.
+for every edition. To report a vulnerability, see [SECURITY.md](SECURITY.md). Everyone taking part
+agrees to the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Licence
 
