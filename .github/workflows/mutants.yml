@@ -46,7 +46,7 @@ permissions:
   contents: read
 
 env:
-  MUTASTIC_NATIVE_VERSION: 1.5.0
+  MUTASTIC_NATIVE_VERSION: 1.5.3
 
 # A pull request's new push cancels the run for its last one, which no one will read. Every other
 # run has a group of its own, so a run of the merge queue or the night is never cancelled.
