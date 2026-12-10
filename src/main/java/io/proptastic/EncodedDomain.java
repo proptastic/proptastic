@@ -101,8 +101,8 @@ public final class EncodedDomain extends Domain<String> {
      * padding, one {@code =}, or the three that fill the group.
      */
     private String cutOff(String text, int left, Source source) {
-      int end = text.indexOf('=') < 0 ? text.length() : text.indexOf('=');
-      var cut = left == 0 ? text + "A" : text.substring(0, end - left);
+      var digits = text.replace("=", "");
+      var cut = left == 0 ? digits + "A" : digits.substring(0, digits.length() - left);
       long padding = source.even(2);
       return cut + "=".repeat(padding == 2 ? 3 : (int) padding);
     }

@@ -7,8 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import io.proptastic.core.Choices;
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Settings;
+import io.proptastic.core.TypedChoices;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HexFormat;
@@ -114,6 +116,31 @@ class BytesTest {
       }
       // a group cut off after its first character: alone, before one =, or padded to a group
       assertThat(digits).contains(0, 1, 3).allMatch(padding -> padding != 2);
+    }
+  }
+
+  private static String replayed(Domain<String> domain, long... choices) {
+    return new Source(Choices.replay(TypedChoices.untyped(choices))).draw(domain);
+  }
+
+  /** An edge or not, each byte after a flag, a last flag, the way it's wrong, a cut's padding. */
+  @Test
+  void eachWayBase64IsWrongHasItsChoice() {
+    var base64 = bytes().inBase64().nonCanonical();
+    assertEquals("AI==", replayed(base64, 0, 1, 0, 0, 0));
+    assertEquals("AAC=", replayed(base64, 0, 1, 0, 1, 0, 0, 0));
+    assertEquals("AA=", replayed(base64, 0, 1, 0, 0, 1));
+    assertEquals("AAA", replayed(base64, 0, 1, 0, 1, 0, 0, 1));
+    assertEquals("AAAA=", replayed(base64, 0, 1, 0, 1, 0, 1, 0, 0));
+    assertEquals("=", replayed(base64));
+    for (var cut :
+        List.of(base64, bytes().inBase64(Base64.getEncoder().withoutPadding()).nonCanonical())) {
+      assertEquals("A", replayed(cut, 0, 1, 0, 0, 2, 0));
+      assertEquals("A=", replayed(cut, 0, 1, 0, 0, 2, 1));
+      assertEquals("A===", replayed(cut, 0, 1, 0, 0, 2, 2));
+      assertEquals("/", replayed(cut, 0, 1, 255, 1, 0, 0, 2, 0));
+      assertEquals("A", replayed(cut, 0, 0, 1, 0));
+      assertEquals("AAAAA=", replayed(cut, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1));
     }
   }
 
