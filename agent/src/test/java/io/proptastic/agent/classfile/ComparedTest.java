@@ -43,15 +43,14 @@ class ComparedTest {
         continue;
       }
       each.findAttribute(java.lang.classfile.Attributes.code())
-          .ifPresent(
-              code -> {
-                for (var element : (CodeModel) code) {
-                  if (element instanceof InvokeInstruction call
-                      && call.owner().asInternalName().equals("io/proptastic/Compares")) {
-                    called.add(call.name().stringValue());
-                  }
-                }
-              });
+          .ifPresent(code -> {
+            for (var element : (CodeModel) code) {
+              if (element instanceof InvokeInstruction call
+                  && call.owner().asInternalName().equals("io/proptastic/Compares")) {
+                called.add(call.name().stringValue());
+              }
+            }
+          });
     }
     return called;
   }

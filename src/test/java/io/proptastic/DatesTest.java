@@ -60,12 +60,11 @@ class DatesTest {
                 forAll(domain)
                     .tries(2_000)
                     .seed(0x5eedL)
-                    .check(
-                        day -> {
-                          if (fails.test(day)) {
-                            throw new AssertionError("fails on " + day);
-                          }
-                        }));
+                    .check(day -> {
+                      if (fails.test(day)) {
+                        throw new AssertionError("fails on " + day);
+                      }
+                    }));
     return failure
         .getMessage()
         .lines()
@@ -103,10 +102,9 @@ class DatesTest {
             PropertyFailure.class,
             () ->
                 forAll(dates())
-                    .check(
-                        day -> {
-                          throw new AssertionError("no");
-                        }));
+                    .check(day -> {
+                      throw new AssertionError("no");
+                    }));
     assertThat(failure.getMessage()).contains(".example(LocalDate.of(2001, 1, 1))");
   }
 
@@ -249,10 +247,9 @@ class DatesTest {
     var days = drawn(weekdays, 10_000);
     long monthsEnds =
         days.stream()
-            .filter(
-                day ->
-                    !day.getMonth().equals(nextWeekday(day, 1).getMonth())
-                        || !day.getMonth().equals(nextWeekday(day, -1).getMonth()))
+            .filter(day ->
+                !day.getMonth().equals(nextWeekday(day, 1).getMonth())
+                    || !day.getMonth().equals(nextWeekday(day, -1).getMonth()))
             .count();
     // uniformly, 24 of 261 weekdays: about 920
     assertThat(monthsEnds).isGreaterThan(1_100);

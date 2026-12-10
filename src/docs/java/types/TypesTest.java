@@ -25,13 +25,12 @@ class TypesTest {
   @Test
   void aLargerCounterIsPast() {
     forAll(unsigned64(), unsigned64())
-        .check(
-            (later, earlier) -> {
-              long laterBits = later.longValue();
-              long earlierBits = earlier.longValue();
-              boolean past = Counters.isPast(laterBits, earlierBits);
-              assertEquals(later.compareTo(earlier) > 0, past);
-            });
+        .check((later, earlier) -> {
+          long laterBits = later.longValue();
+          long earlierBits = earlier.longValue();
+          boolean past = Counters.isPast(laterBits, earlierBits);
+          assertEquals(later.compareTo(earlier) > 0, past);
+        });
   }
 
   // end snippet

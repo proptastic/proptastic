@@ -76,10 +76,9 @@ class MatchingTest {
             PropertyFailure.class,
             () ->
                 forAll(strings().matching(regex))
-                    .check(
-                        code -> {
-                          throw new AssertionError("fails for " + code);
-                        }));
+                    .check(code -> {
+                      throw new AssertionError("fails for " + code);
+                    }));
     return failure.getMessage() + "\n";
   }
 

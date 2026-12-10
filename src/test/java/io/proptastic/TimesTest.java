@@ -53,12 +53,11 @@ class TimesTest {
                 forAll(domain)
                     .tries(2_000)
                     .seed(0x5eedL)
-                    .check(
-                        value -> {
-                          if (fails.test(value)) {
-                            throw new AssertionError("fails on " + value);
-                          }
-                        }))
+                    .check(value -> {
+                      if (fails.test(value)) {
+                        throw new AssertionError("fails on " + value);
+                      }
+                    }))
         .getMessage();
   }
 
@@ -183,11 +182,10 @@ class TimesTest {
         .hasMessageContaining("has no values");
     assertThatThrownBy(() -> durations().greaterThan(Duration.ZERO).lessThan(Duration.ofNanos(1)))
         .hasMessageContaining("has no values");
-    assertThatThrownBy(
-            () ->
-                dateTimes()
-                    .atLeast(LocalDate.of(2026, 1, 2).atStartOfDay())
-                    .atMost(LocalDate.of(2026, 1, 1).atStartOfDay()))
+    assertThatThrownBy(() ->
+            dateTimes()
+                .atLeast(LocalDate.of(2026, 1, 2).atStartOfDay())
+                .atMost(LocalDate.of(2026, 1, 1).atStartOfDay()))
         .hasMessageContaining("has no values");
   }
 }

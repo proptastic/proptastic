@@ -141,9 +141,8 @@ final class TlcTraces {
   private String judging() {
     var initial =
         variables.stream()
-            .map(
-                variable ->
-                    Plain.format("%1$s = TracedStates[TracedSteps[traced][1]].%1$s", variable))
+            .map(variable ->
+                Plain.format("%1$s = TracedStates[TracedSteps[traced][1]].%1$s", variable))
             .collect(Collectors.joining("\n              /\\ "));
     return verdicts()
         + Plain.format(

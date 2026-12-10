@@ -119,13 +119,12 @@ final class Following {
     var proved = model.proved.isEmpty() ? "" : "; proved " + String.join(", ", model.proved);
     var outcomes =
         model.outcomes.stream()
-            .map(
-                outcome ->
-                    unreachable.containsKey(outcome.name())
-                        ? outcome.name() + " unreachable (" + unreachable.get(outcome.name()) + ")"
-                        : outcome.name()
-                            + " "
-                            + Plain.format("%,d", counts.getOrDefault(outcome.name(), 0)))
+            .map(outcome ->
+                unreachable.containsKey(outcome.name())
+                    ? outcome.name() + " unreachable (" + unreachable.get(outcome.name()) + ")"
+                    : outcome.name()
+                        + " "
+                        + Plain.format("%,d", counts.getOrDefault(outcome.name(), 0)))
             .collect(Collectors.joining(" · "));
     var claim =
         Plain.format(

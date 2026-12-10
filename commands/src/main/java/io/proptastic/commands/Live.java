@@ -76,12 +76,11 @@ public final class Live {
     parts.add("searching " + elapsed(elapsed()));
     parts.add(count(now.tries()) + " tries");
     now.branches()
-        .ifPresent(
-            branches -> {
-              parts.add(
-                  Text.thousands(branches[0]) + " of " + Text.thousands(branches[1]) + " branches");
-              parts.add(count(now.kept()) + " kept");
-            });
+        .ifPresent(branches -> {
+          parts.add(
+              Text.thousands(branches[0]) + " of " + Text.thousands(branches[1]) + " branches");
+          parts.add(count(now.kept()) + " kept");
+        });
     if (!now.searching().isEmpty()) {
       parts.add(now.searching());
     }

@@ -55,25 +55,23 @@ class PinTest {
         .hasMessage("the file is shorter than that now");
     assertThatThrownBy(() -> Pin.insert(TEST, 0, ".example(1)", "c1"))
         .hasMessage("the file is shorter than that now");
-    assertThatThrownBy(
-            () ->
-                Pin.insert(
-                    "forAll(integers(),\n    strings())\n    .check(x -> {});\n",
-                    1,
-                    ".example(1)",
-                    "c1"))
+    assertThatThrownBy(() ->
+            Pin.insert(
+                "forAll(integers(),\n    strings())\n    .check(x -> {});\n",
+                1,
+                ".example(1)",
+                "c1"))
         .hasMessage("its forAll(…) call spans more than one line");
     assertThatThrownBy(() -> Pin.insert("forAll(integers());\n}\n", 1, ".example(1)", "c1"))
         .hasMessage("its chain doesn't go on to a line of its own after forAll(…)");
     assertThatThrownBy(() -> Pin.insert("forAll(integers())\n", 1, ".example(1)", "c1"))
         .hasMessage("its chain doesn't go on to a line of its own after forAll(…)");
-    assertThatThrownBy(
-            () ->
-                Pin.insert(
-                    "forAll(integers())\n  .example(\n    1)\n  .check(x -> {});\n",
-                    1,
-                    ".example(2)",
-                    "c1"))
+    assertThatThrownBy(() ->
+            Pin.insert(
+                "forAll(integers())\n  .example(\n    1)\n  .check(x -> {});\n",
+                1,
+                ".example(2)",
+                "c1"))
         .isInstanceOf(Pin.Refused.class)
         .hasMessage("the .example(…) on line 2 spans more than one line");
   }

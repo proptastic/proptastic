@@ -64,11 +64,10 @@ class DatesTest {
   void aCertificateIsValidForAYear() {
     forAll(dates())
         .tries(1_000)
-        .check(
-            issued -> {
-              var expires = Certificates.validTo(issued);
-              assertEquals(issued.plusYears(1), expires);
-            });
+        .check(issued -> {
+          var expires = Certificates.validTo(issued);
+          assertEquals(issued.plusYears(1), expires);
+        });
   }
 
   // end snippet
@@ -76,11 +75,10 @@ class DatesTest {
   @Test
   void theFixIsPlusYears() {
     forAll(dates())
-        .check(
-            issued -> {
-              var expires = Certificates.validToFixed(issued);
-              assertEquals(issued.plusYears(1), expires);
-            });
+        .check(issued -> {
+          var expires = Certificates.validToFixed(issued);
+          assertEquals(issued.plusYears(1), expires);
+        });
   }
 
   @Tag("failing")
@@ -88,11 +86,10 @@ class DatesTest {
   @Test
   void aMonthOnAndBackIsTheSameDay() {
     forAll(dates())
-        .check(
-            day -> {
-              var back = day.plusMonths(1).minusMonths(1);
-              assertEquals(day, back);
-            });
+        .check(day -> {
+          var back = day.plusMonths(1).minusMonths(1);
+          assertEquals(day, back);
+        });
   }
 
   // end snippet
@@ -101,14 +98,13 @@ class DatesTest {
   @Test
   void anAdjustedDayIsABusinessDayInItsMonth() {
     forAll(daysIn2025())
-        .check(
-            day -> {
-              var adjusted = DESK.modifiedFollowing(day);
+        .check(day -> {
+          var adjusted = DESK.modifiedFollowing(day);
 
-              assertTrue(DESK.isBusinessDay(adjusted));
-              assertEquals(day.getMonth(), adjusted.getMonth());
-              assertEquals(adjusted, DESK.modifiedFollowing(adjusted));
-            });
+          assertTrue(DESK.isBusinessDay(adjusted));
+          assertEquals(day.getMonth(), adjusted.getMonth());
+          assertEquals(adjusted, DESK.modifiedFollowing(adjusted));
+        });
   }
 
   // end snippet
@@ -117,26 +113,24 @@ class DatesTest {
   @Test
   void countingAndSteppingAgree() {
     forAll(businessDays(), integers().atLeast(-20).atMost(20))
-        .check(
-            (day, steps) -> {
-              var later = DESK.plusBusinessDays(day, steps);
+        .check((day, steps) -> {
+          var later = DESK.plusBusinessDays(day, steps);
 
-              assertEquals(steps, DESK.businessDaysBetween(day, later));
-              assertEquals(-steps, DESK.businessDaysBetween(later, day));
-            });
+          assertEquals(steps, DESK.businessDaysBetween(day, later));
+          assertEquals(-steps, DESK.businessDaysBetween(later, day));
+        });
   }
 
   @Test
   void steppingFurtherNeverLandsSooner() {
     var steps = integers().atLeast(0).atMost(20);
     forAll(businessDays(), steps, steps)
-        .check(
-            (day, some, more) -> {
-              var sooner = DESK.plusBusinessDays(day, some);
-              var later = DESK.plusBusinessDays(day, some + more);
+        .check((day, some, more) -> {
+          var sooner = DESK.plusBusinessDays(day, some);
+          var later = DESK.plusBusinessDays(day, some + more);
 
-              assertThat(later).isAfterOrEqualTo(sooner);
-            });
+          assertThat(later).isAfterOrEqualTo(sooner);
+        });
   }
 
   // end snippet
@@ -147,11 +141,10 @@ class DatesTest {
   void steppingThereAndBackReturns() {
     var weekends = daysIn2025().on(SATURDAY, SUNDAY);
     forAll(weekends, integers().atLeast(1).atMost(5))
-        .check(
-            (day, steps) -> {
-              var there = DESK.plusBusinessDays(day, steps);
-              assertEquals(day, DESK.plusBusinessDays(there, -steps));
-            });
+        .check((day, steps) -> {
+          var there = DESK.plusBusinessDays(day, steps);
+          assertEquals(day, DESK.plusBusinessDays(there, -steps));
+        });
   }
 
   // end snippet
@@ -164,13 +157,12 @@ class DatesTest {
   @Test
   void aTradeSettlesOnTheNextBusinessDay() {
     forAll(businessDays().atLeast(LocalDate.of(2025, 5, 28)))
-        .check(
-            trade -> {
-              var settles = settle(trade);
+        .check(trade -> {
+          var settles = settle(trade);
 
-              assertTrue(DESK.isBusinessDay(settles));
-              assertEquals(1, DESK.businessDaysBetween(trade, settles));
-            });
+          assertTrue(DESK.isBusinessDay(settles));
+          assertEquals(1, DESK.businessDaysBetween(trade, settles));
+        });
   }
 
   // end snippet
@@ -194,11 +186,10 @@ class DatesTest {
     var second = Duration.ofSeconds(1);
     var ticks = durations().atLeast(second.negated()).atMost(second);
     forAll(lists(ticks).ofSize(atMost(10)))
-        .check(
-            readings -> {
-              var took = elapsed(readings);
-              assertThat(took).isGreaterThanOrEqualTo(Duration.ZERO);
-            });
+        .check(readings -> {
+          var took = elapsed(readings);
+          assertThat(took).isGreaterThanOrEqualTo(Duration.ZERO);
+        });
   }
 
   // end snippet
@@ -217,11 +208,10 @@ class DatesTest {
   @Test
   void aReminderComesAnHourAfterTheStart() {
     forAll(dateTimes().inZones(zones()))
-        .check(
-            start -> {
-              var waited = Duration.between(start, anHourLater(start));
-              assertThat(waited).isEqualTo(Duration.ofHours(1));
-            });
+        .check(start -> {
+          var waited = Duration.between(start, anHourLater(start));
+          assertThat(waited).isEqualTo(Duration.ofHours(1));
+        });
   }
 
   // end snippet
@@ -235,11 +225,10 @@ class DatesTest {
   @Test
   void aCellsDateRoundTrips() {
     forAll(toTheMillisecond(), elements(DateSystem.values()))
-        .check(
-            (time, system) -> {
-              var serial = Cells.toSerial(time, system);
-              assertEquals(time, Cells.fromSerial(serial, system));
-            });
+        .check((time, system) -> {
+          var serial = Cells.toSerial(time, system);
+          assertEquals(time, Cells.fromSerial(serial, system));
+        });
   }
 
   // end snippet
@@ -249,11 +238,10 @@ class DatesTest {
   @Test
   void aCellsDateRoundTripsToTheNanosecond() {
     forAll(dateTimes().atLeast(LocalDateTime.of(1904, 1, 1, 0, 0)))
-        .check(
-            time -> {
-              var serial = Cells.toSerial(time, EXCEL_1900);
-              assertEquals(time, Cells.fromSerial(serial, EXCEL_1900));
-            });
+        .check(time -> {
+          var serial = Cells.toSerial(time, EXCEL_1900);
+          assertEquals(time, Cells.fromSerial(serial, EXCEL_1900));
+        });
   }
 
   // end snippet
@@ -264,11 +252,10 @@ class DatesTest {
   void anImportedCellExportsAsItWas() {
     forAll(dates().inSerials(Serial.EXCEL_1900))
         .tries(1_000)
-        .check(
-            serial -> {
-              var day = Cells.importDate(serial);
-              assertEquals(serial, Cells.exportDate(day));
-            });
+        .check(serial -> {
+          var day = Cells.importDate(serial);
+          assertEquals(serial, Cells.exportDate(day));
+        });
   }
 
   // end snippet

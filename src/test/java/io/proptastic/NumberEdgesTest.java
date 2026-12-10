@@ -100,16 +100,13 @@ class NumberEdgesTest {
   void decimalsDrawTiesFurtherAlongBelowThemNegativeAndAtANegativeScale() {
     var drawn = drawn(decimals().places(4), 40_000);
     assertThat(drawn)
-        .anyMatch(
-            value ->
-                value.scale() == 4
-                    && value.unscaledValue().mod(BigInteger.TEN).intValue() == 5
-                    && value.scale() >= 3)
+        .anyMatch(value ->
+            value.scale() == 4
+                && value.unscaledValue().mod(BigInteger.TEN).intValue() == 5
+                && value.scale() >= 3)
         .anyMatch(value -> value.toPlainString().endsWith("499"))
-        .anyMatch(
-            value ->
-                value.signum() < 0
-                    && value.unscaledValue().abs().mod(BigInteger.TEN).intValue() == 5)
+        .anyMatch(value ->
+            value.signum() < 0 && value.unscaledValue().abs().mod(BigInteger.TEN).intValue() == 5)
         .anyMatch(value -> value.scale() == -2);
     var edge = new BigDecimal("1.2");
     var places4 = decimals().places(4);

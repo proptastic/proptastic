@@ -88,13 +88,12 @@ class CheatsheetTest {
   void division() {
     // snippet: cheatsheet-inside
     forAll(integers(), integers())
-        .check(
-            (num, den) -> {
-              assume(den != 0); // not a try: draw again
-              classify(num == 0, "zero"); // counted
-              require(10, num < 0, "negative"); // or fail
-              assertThat(num / den * den + num % den).isEqualTo(num);
-            });
+        .check((num, den) -> {
+          assume(den != 0); // not a try: draw again
+          classify(num == 0, "zero"); // counted
+          require(10, num < 0, "negative"); // or fail
+          assertThat(num / den * den + num % den).isEqualTo(num);
+        });
     // end snippet
   }
 

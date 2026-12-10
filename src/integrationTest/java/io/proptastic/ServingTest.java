@@ -51,11 +51,10 @@ class ServingTest {
 
   @Test
   void aJavaModelsErrorFailsTheProperty() {
-    assertThatThrownBy(
-            () ->
-                forAll(longs().atLeast(-5).atMost(-1))
-                    .seed(0x5eed)
-                    .follows(java(LeapModel.class), year -> false))
+    assertThatThrownBy(() ->
+            forAll(longs().atLeast(-5).atMost(-1))
+                .seed(0x5eed)
+                .follows(java(LeapModel.class), year -> false))
         .hasMessageContaining(
             "the model LeapYear said: IllegalArgumentException: no year before 0");
   }

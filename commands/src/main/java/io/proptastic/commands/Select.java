@@ -42,10 +42,9 @@ public record Select(List<Module.Known> known, List<String> args, Spelling spell
     }
     var called =
         known.stream()
-            .filter(
-                each ->
-                    Module.header(each.property()).equals(name)
-                        || each.property().method().equals(name))
+            .filter(each ->
+                Module.header(each.property()).equals(name)
+                    || each.property().method().equals(name))
             .toList();
     if (called.isEmpty()) {
       throw unknown(name);

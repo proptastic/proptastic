@@ -179,11 +179,10 @@ class DocsTest {
             .body()
             .lines()
             .filter(line -> line.length() > OUTPUT_WIDTH)
-            .forEach(
-                line ->
-                    wide.add(
-                        "%s, %s %s: %d columns"
-                            .formatted(block.page(), kind, block.names(), line.length())));
+            .forEach(line ->
+                wide.add(
+                    "%s, %s %s: %d columns"
+                        .formatted(block.page(), kind, block.names(), line.length())));
       }
     }
     if (!wide.isEmpty()) {

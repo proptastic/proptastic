@@ -15,13 +15,12 @@ class IdempotenceTest {
   @Test
   void tidyingTwiceIsTidyingOnce() {
     forAll(names())
-        .check(
-            name -> {
-              String once = Names.tidy(name);
-              String twice = Names.tidy(once);
+        .check(name -> {
+          String once = Names.tidy(name);
+          String twice = Names.tidy(once);
 
-              assertEquals(once, twice);
-            });
+          assertEquals(once, twice);
+        });
   }
 
   // end snippet

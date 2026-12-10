@@ -99,13 +99,12 @@ class FuzzTest {
     var tries = new int[1];
     try {
       forAll(integers())
-          .check(
-              amount -> {
-                if (++tries[0] == INT_TRIES) {
-                  Fuzzing.stop();
-                }
-                limit.accept(amount);
-              });
+          .check(amount -> {
+            if (++tries[0] == INT_TRIES) {
+              Fuzzing.stop();
+            }
+            limit.accept(amount);
+          });
     } catch (PropertyFailure failure) {
       return failure.getMessage();
     }

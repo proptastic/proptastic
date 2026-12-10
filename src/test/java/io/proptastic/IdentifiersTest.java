@@ -45,10 +45,9 @@ class IdentifiersTest {
             () ->
                 forAll(domain)
                     .seed(seed)
-                    .check(
-                        value -> {
-                          throw new AssertionError(value);
-                        }))
+                    .check(value -> {
+                      throw new AssertionError(value);
+                    }))
         .input();
   }
 

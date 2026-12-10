@@ -28,14 +28,13 @@ record FuzzAnswer(Run.Said said, List<String> again) {
     report.durationMs = searched.elapsed.toMillis();
     report.warnings.addAll(searched.notes);
     report.fuzz = Optional.of(json(searched, plan, cwd));
-    searched.found.ifPresent(
-        found ->
-            plan.chosen().stream()
-                .filter(each -> each.property().id().equals(found.property()))
-                .findFirst()
-                .flatMap(each -> Event.read(each.module().files(), found.property()))
-                .filter(Event.Failed.class::isInstance)
-                .ifPresent(event -> report.sort(found.property(), Optional.of(event))));
+    searched.found.ifPresent(found ->
+        plan.chosen().stream()
+            .filter(each -> each.property().id().equals(found.property()))
+            .findFirst()
+            .flatMap(each -> Event.read(each.module().files(), found.property()))
+            .filter(Event.Failed.class::isInstance)
+            .ifPresent(event -> report.sort(found.property(), Optional.of(event))));
   }
 
   /** The report's {@code fuzz}: what was searched, and how. */
@@ -135,11 +134,10 @@ record FuzzAnswer(Run.Said said, List<String> again) {
     var spelling = said.spelling();
     return fail.event()
         .id()
-        .map(
-            id ->
-                spelling.command("example", "--id=" + id)
-                    + " · or propose: "
-                    + spelling.command("example", "--id=" + id, "--propose", "--reason=\"<why>\""))
+        .map(id ->
+            spelling.command("example", "--id=" + id)
+                + " · or propose: "
+                + spelling.command("example", "--id=" + id, "--propose", "--reason=\"<why>\""))
         .orElseGet(() -> spelling.command("run", "--only=" + Text.quoted(fail.id())));
   }
 
@@ -163,12 +161,11 @@ record FuzzAnswer(Run.Said said, List<String> again) {
     parts.add(
         searched
             .found
-            .map(
-                found ->
-                    found
-                        .counterexample()
-                        .map(id -> "found " + id)
-                        .orElse("found a counterexample of " + found.property()))
+            .map(found ->
+                found
+                    .counterexample()
+                    .map(id -> "found " + id)
+                    .orElse("found a counterexample of " + found.property()))
             .orElse(searched.stopped ? "stopped with Ctrl-C, nothing found" : "nothing found"));
     return String.join(" · ", parts);
   }

@@ -93,12 +93,11 @@ record Build(
   /** The options in {@code args}, past the command, each value quoted for a shell. */
   static String[] words(List<String> args) {
     return args.subList(1, args.size()).stream()
-        .map(
-            arg ->
-                arg.contains("=")
-                    ? arg.substring(0, arg.indexOf('=') + 1)
-                        + Text.quoted(arg.substring(arg.indexOf('=') + 1))
-                    : arg)
+        .map(arg ->
+            arg.contains("=")
+                ? arg.substring(0, arg.indexOf('=') + 1)
+                    + Text.quoted(arg.substring(arg.indexOf('=') + 1))
+                : arg)
         .toArray(String[]::new);
   }
 }

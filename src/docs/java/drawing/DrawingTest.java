@@ -210,21 +210,19 @@ class DrawingTest {
     }
     assertThat(shrunk(sequences())).contains("value = \"A\"\n");
     assertThat(draws(strings().from("😀é"), 0x5eedL))
-        .allSatisfy(
-            text ->
-                assertThat(text.codePoints()).allMatch(point -> point == 0x1F600 || point == 'é'));
+        .allSatisfy(text ->
+            assertThat(text.codePoints()).allMatch(point -> point == 0x1F600 || point == 'é'));
   }
 
   // snippet: see-the-draws
   @Test
   void quantitiesReachBothEnds() {
     forAll(quantities())
-        .check(
-            quantity -> {
-              classify(quantity == 1, "the least");
-              classify(quantity == 10_000, "the most");
-              classify(quantity > 1 && quantity < 10_000, "between");
-            });
+        .check(quantity -> {
+          classify(quantity == 1, "the least");
+          classify(quantity == 10_000, "the most");
+          classify(quantity > 1 && quantity < 10_000, "between");
+        });
   }
 
   // end snippet
@@ -317,14 +315,10 @@ class DrawingTest {
             () ->
                 forAll(lists(doubles()).nonEmpty())
                     .seed(0x5eedL)
-                    .check(
-                        numbers ->
-                            assertEquals(
-                                numbers.stream()
-                                    .mapToDouble(Double::doubleValue)
-                                    .max()
-                                    .orElseThrow(),
-                                largest(numbers))));
+                    .check(numbers ->
+                        assertEquals(
+                            numbers.stream().mapToDouble(Double::doubleValue).max().orElseThrow(),
+                            largest(numbers))));
     assertThat(failure.report()).contains("numbers = [NaN]").contains("List.of(Double.NaN)");
   }
 
@@ -342,13 +336,12 @@ class DrawingTest {
               () ->
                   forAll(notNegative)
                       .seed(each)
-                      .check(
-                          number -> {
-                            if (first.isEmpty()) {
-                              first.add(number);
-                            }
-                            throw new AssertionError("fails for " + number);
-                          }));
+                      .check(number -> {
+                        if (first.isEmpty()) {
+                          first.add(number);
+                        }
+                        throw new AssertionError("fails for " + number);
+                      }));
       specialFirst += Double.isFinite(first.get(0)) ? 0 : 1;
       assertThat(failure.report()).contains("shrunk counterexample: number = 0.0\n");
     }
@@ -404,10 +397,9 @@ class DrawingTest {
             PropertyFailure.class,
             () ->
                 forAll(domain)
-                    .check(
-                        value -> {
-                          throw new AssertionError("fails for " + value);
-                        }));
+                    .check(value -> {
+                      throw new AssertionError("fails for " + value);
+                    }));
     return failure.getMessage() + "\n";
   }
 

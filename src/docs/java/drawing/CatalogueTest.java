@@ -862,12 +862,11 @@ class CatalogueTest {
     forAll(entry.domain())
         .tries(TRIES)
         .seed(0x5eedL)
-        .check(
-            value -> {
-              for (int at = 0; at < totals.length; at++) {
-                totals[at] += amount(averages.get(at), value);
-              }
-            });
+        .check(value -> {
+          for (int at = 0; at < totals.length; at++) {
+            totals[at] += amount(averages.get(at), value);
+          }
+        });
     var shown = new ArrayList<Map<String, String>>();
     for (int at = 0; at < totals.length; at++) {
       shown.add(row(averages.get(at).label(), "%.1f".formatted(totals[at] / TRIES)));

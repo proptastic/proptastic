@@ -25,22 +25,20 @@ class HealthTest {
 
   @Test
   void aFilterRejectingMostValuesFailsTheFilterCheck() {
-    assertThatThrownBy(
-            () ->
-                forAll(integers().atLeast(1).atMost(1_000).filter(number -> number % 10 == 0))
-                    .seed(0x5eedL)
-                    .check(number -> {}))
+    assertThatThrownBy(() ->
+            forAll(integers().atLeast(1).atMost(1_000).filter(number -> number % 10 == 0))
+                .seed(0x5eedL)
+                .check(number -> {}))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("filters rejected ");
   }
 
   @Test
   void drawsOfTooManyChoicesFailTheLargeCheck() {
-    assertThatThrownBy(
-            () ->
-                forAll(lists(strings().ofLength(atLeast(60), atMost(70))).ofSize(atLeast(200)))
-                    .seed(0x5eedL)
-                    .check(texts -> {}))
+    assertThatThrownBy(() ->
+            forAll(lists(strings().ofLength(atLeast(60), atMost(70))).ofSize(atLeast(200)))
+                .seed(0x5eedL)
+                .check(texts -> {}))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("took over 10,000 choices each, over 1 in 4");
   }

@@ -34,11 +34,10 @@ tries is valid:
 @Test
 void aBase64TextDecodesAndEncodesBack() {
   forAll(bytes().inBase64())
-      .check(
-          text -> {
-            var bytes = Base64.getDecoder().decode(text);
-            assertEquals(text, Base64.getEncoder().encodeToString(bytes));
-          });
+      .check(text -> {
+        var bytes = Base64.getDecoder().decode(text);
+        assertEquals(text, Base64.getEncoder().encodeToString(bytes));
+      });
 }
 ```
 
@@ -71,16 +70,15 @@ A decoder that lets one through gives the same bytes for two texts:
 @Test
 void onlyOneTextDecodesToTheseBytes() {
   forAll(bytes().nonEmpty().inBase64().nonCanonical())
-      .check(
-          text -> {
-            byte[] bytes;
-            try {
-              bytes = Base64.getDecoder().decode(text);
-            } catch (IllegalArgumentException refused) {
-              return; // refusing it is right
-            }
-            assertEquals(text, Base64.getEncoder().encodeToString(bytes));
-          });
+      .check(text -> {
+        byte[] bytes;
+        try {
+          bytes = Base64.getDecoder().decode(text);
+        } catch (IllegalArgumentException refused) {
+          return; // refusing it is right
+        }
+        assertEquals(text, Base64.getEncoder().encodeToString(bytes));
+      });
 }
 ```
 
@@ -123,14 +121,13 @@ lets the CVE's `.Git` through:
 @Test
 void aCheckoutNeverWritesIntoDotGit() {
   forAll(paths())
-      .check(
-          path -> {
-            if (Checkout.accepts(path)) {
-              for (var name : path.split("/", -1)) {
-                assertNotEquals(".git", name.toLowerCase(Locale.ROOT));
-              }
-            }
-          });
+      .check(path -> {
+        if (Checkout.accepts(path)) {
+          for (var name : path.split("/", -1)) {
+            assertNotEquals(".git", name.toLowerCase(Locale.ROOT));
+          }
+        }
+      });
 }
 ```
 
@@ -221,11 +218,10 @@ static Optional<Integer> parse(String text) {
 @Test
 void aQuantityReadsAsItWasTyped() {
   forAll(numerals())
-      .check(
-          text -> {
-            var quantity = Quantities.parse(text);
-            quantity.ifPresent(typed -> assertEquals(text, typed.toString()));
-          });
+      .check(text -> {
+        var quantity = Quantities.parse(text);
+        quantity.ifPresent(typed -> assertEquals(text, typed.toString()));
+      });
 }
 ```
 
@@ -281,11 +277,10 @@ static final String COLOUR = "#(%1$s{3,4}|%1$s{6}|%1$s{8})".formatted(HEX);
 @Test
 void aColourParsesToItsRgb() {
   forAll(strings().matching(COLOUR).edges("#000000", "#FFFFFF", "#fff"))
-      .check(
-          colour -> {
-            boolean shortForm = colour.length() <= 5;
-            assertEquals(shortForm, Colours.isShort(colour));
-          });
+      .check(colour -> {
+        boolean shortForm = colour.length() <= 5;
+        assertEquals(shortForm, Colours.isShort(colour));
+      });
 }
 ```
 
@@ -314,11 +309,10 @@ void aTitleLowersTheSameEverywhere() {
           Locale.forLanguageTag("az"),
           Locale.forLanguageTag("lt"));
   forAll(locales)
-      .check(
-          locale -> {
-            var lowered = "TITLE".toLowerCase(locale);
-            assertEquals("title", lowered);
-          });
+      .check(locale -> {
+        var lowered = "TITLE".toLowerCase(locale);
+        assertEquals("title", lowered);
+      });
 }
 ```
 

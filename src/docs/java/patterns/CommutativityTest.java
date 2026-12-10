@@ -15,12 +15,11 @@ class CommutativityTest {
   @Test
   void combiningBasketsInEitherOrderAgrees() {
     forAll(baskets(), baskets())
-        .check(
-            (mine, yours) -> {
-              var oneWay = Baskets.combine(mine, yours);
-              var otherWay = Baskets.combine(yours, mine);
-              assertEquals(oneWay, otherWay);
-            });
+        .check((mine, yours) -> {
+          var oneWay = Baskets.combine(mine, yours);
+          var otherWay = Baskets.combine(yours, mine);
+          assertEquals(oneWay, otherWay);
+        });
   }
 
   static Domain<Map<String, Integer>> baskets() {

@@ -58,12 +58,11 @@ public abstract class ProptasticExample extends DefaultTask {
     project
         .getGradle()
         .getTaskGraph()
-        .whenReady(
-            graph -> {
-              if (graph.hasTask(example.get())) {
-                example.get().prepare(project);
-              }
-            });
+        .whenReady(graph -> {
+          if (graph.hasTask(example.get())) {
+            example.get().prepare(project);
+          }
+        });
   }
 
   private void prepare(Project project) {

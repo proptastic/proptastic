@@ -69,9 +69,8 @@ final class Forced {
   static Run.Built built(List<Test> tests) {
     return Run.Built.of(
         tests.stream()
-            .map(
-                test ->
-                    test.getReports().getJunitXml().getOutputLocation().get().getAsFile().toPath())
+            .map(test ->
+                test.getReports().getJunitXml().getOutputLocation().get().getAsFile().toPath())
             .toList());
   }
 }

@@ -19,11 +19,10 @@ class RequireTest {
   @Test
   void fullBasketsComeUp() {
     forAll(lists(integers().atLeast(1).atMost(99)))
-        .check(
-            basket -> {
-              require(20, basket.size() >= 20, "twenty items or more");
-              assert total(basket) >= basket.size();
-            });
+        .check(basket -> {
+          require(20, basket.size() >= 20, "twenty items or more");
+          assert total(basket) >= basket.size();
+        });
   }
 
   // end snippet
@@ -32,11 +31,10 @@ class RequireTest {
   @Test
   void basketsOfEighteenComeUp() {
     forAll(lists(integers().atLeast(1).atMost(99)))
-        .check(
-            basket -> {
-              require(10, basket.size() >= 18, "eighteen items or more");
-              assert total(basket) >= basket.size();
-            });
+        .check(basket -> {
+          require(10, basket.size() >= 18, "eighteen items or more");
+          assert total(basket) >= basket.size();
+        });
   }
 
   // end snippet
@@ -45,11 +43,10 @@ class RequireTest {
   @Test
   void fullBasketsComeUpWhenBasketsAreLonger() {
     forAll(lists(integers().atLeast(1).atMost(99)).averageSize(20))
-        .check(
-            basket -> {
-              require(10, basket.size() >= 20, "twenty items or more");
-              assert total(basket) >= basket.size();
-            });
+        .check(basket -> {
+          require(10, basket.size() >= 20, "twenty items or more");
+          assert total(basket) >= basket.size();
+        });
   }
 
   // end snippet
@@ -59,10 +56,9 @@ class RequireTest {
   @Test
   void halfTheLongerBasketsHoldTwenty() {
     forAll(lists(integers().atLeast(1).atMost(99)).averageSize(20))
-        .check(
-            basket -> {
-              require(50, basket.size() >= 20, "twenty items or more");
-            });
+        .check(basket -> {
+          require(50, basket.size() >= 20, "twenty items or more");
+        });
   }
 
   // end snippet

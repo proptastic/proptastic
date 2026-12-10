@@ -134,20 +134,18 @@ public record Run(Options asked, List<String> args, Said said) {
     for (var setting : List.of("seed", "tries", "profile", "color")) {
       asked
           .value(setting)
-          .ifPresent(
-              value ->
-                  variables.put("PROPTASTIC_" + setting.toUpperCase(java.util.Locale.ROOT), value));
+          .ifPresent(value ->
+              variables.put("PROPTASTIC_" + setting.toUpperCase(java.util.Locale.ROOT), value));
     }
     if (asked.flag("replay")) {
       asked
           .value("tries")
-          .ifPresent(
-              tries -> {
-                throw Failure.Code.OPTION_VALUE.with(
-                    "--replay runs no new tries, so it doesn't go with --tries="
-                        + tries
-                        + ": give one or the other.");
-              });
+          .ifPresent(tries -> {
+            throw Failure.Code.OPTION_VALUE.with(
+                "--replay runs no new tries, so it doesn't go with --tries="
+                    + tries
+                    + ": give one or the other.");
+          });
       variables.put("PROPTASTIC_TRIES", "0");
     }
     flagged(variables);

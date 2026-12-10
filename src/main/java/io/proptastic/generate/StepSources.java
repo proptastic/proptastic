@@ -89,11 +89,11 @@ final class StepSources {
   private static String reference(String handles) {
     return """
 
-          /** The {@code number}th {handles} the run kept, from 1, as a pin names it. */
-          public static io.proptastic.core.Handle {handles}(int number) {
-            return io.proptastic.Proptastic.handle("{handles}", number);
-          }
-        """
+      /** The {@code number}th {handles} the run kept, from 1, as a pin names it. */
+      public static io.proptastic.core.Handle {handles}(int number) {
+        return io.proptastic.Proptastic.handle("{handles}", number);
+      }
+    """
         .replace("{handles}", handles);
   }
 

@@ -55,11 +55,10 @@ class CorpusBudgetTest {
     var count = new int[1];
     forAll(integers())
         .tries(1_000_000)
-        .check(
-            number -> {
-              count[0]++;
-              Thread.sleep(1);
-            });
+        .check(number -> {
+          count[0]++;
+          Thread.sleep(1);
+        });
     assertTrue(count[0] > 0 && count[0] < 1_000_000, "ran " + count[0]);
   }
 

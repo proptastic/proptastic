@@ -50,11 +50,10 @@ record Readiness(boolean ready, String line) {
         .filter(
             argument -> argument.startsWith("-javaagent:") && argument.contains("proptastic-agent"))
         .findFirst()
-        .map(
-            argument -> {
-              int semicolon = argument.indexOf(';');
-              return semicolon < 0 ? "points" : argument.substring(semicolon + 1);
-            });
+        .map(argument -> {
+          int semicolon = argument.indexOf(';');
+          return semicolon < 0 ? "points" : argument.substring(semicolon + 1);
+        });
   }
 
   private static boolean launcher() {

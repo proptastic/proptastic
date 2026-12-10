@@ -218,13 +218,9 @@ class CorpusTest {
     assertThat(again)
         .contains("no entry was stale")
         .contains("no minimal cover: it needs a mutastic run");
-    assertThatThrownBy(
-            () ->
-                corpus(
-                    project,
-                    Map.of("PROPTASTIC_CORPUS_MATRIX", "gone.tsv"),
-                    new Rekeyed(),
-                    "--prune"))
+    assertThatThrownBy(() ->
+            corpus(
+                project, Map.of("PROPTASTIC_CORPUS_MATRIX", "gone.tsv"), new Rekeyed(), "--prune"))
         .isInstanceOfSatisfying(
             Failure.class, failure -> assertThat(failure.code().exit()).isEqualTo(2))
         .hasMessageContaining("couldn't read PROPTASTIC_CORPUS_MATRIX, gone.tsv");

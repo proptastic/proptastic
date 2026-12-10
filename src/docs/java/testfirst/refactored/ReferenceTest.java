@@ -11,10 +11,9 @@ class ReferenceTest {
   @Test
   void agreesWithTheCodeItReplaces() {
     forAll(integers().atLeast(0), integers().atLeast(1))
-        .check(
-            (items, perPage) -> {
-              int before = PagesBefore.count(items, perPage);
-              assertThat(Pages.count(items, perPage)).isEqualTo(before);
-            });
+        .check((items, perPage) -> {
+          int before = PagesBefore.count(items, perPage);
+          assertThat(Pages.count(items, perPage)).isEqualTo(before);
+        });
   }
 }

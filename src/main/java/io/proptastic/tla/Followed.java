@@ -198,13 +198,12 @@ public final class Followed {
     tokens.stream()
         .filter(token -> ADDED.contains(token.text()))
         .findFirst()
-        .ifPresent(
-            token -> {
-              throw new NotFollowable(
-                  Plain.format(
-                      "the spec uses `%s` at line %d, a name proptastic adds",
-                      token.text(), token.line()));
-            });
+        .ifPresent(token -> {
+          throw new NotFollowable(
+              Plain.format(
+                  "the spec uses `%s` at line %d, a name proptastic adds",
+                  token.text(), token.line()));
+        });
   }
 
   /** The operator the config names after {@code keyword}: {@code INIT Init}. */

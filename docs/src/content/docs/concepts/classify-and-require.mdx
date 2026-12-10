@@ -24,12 +24,11 @@ one that matters is too rare.
 @Test
 void quantitiesReachBothEnds() {
   forAll(quantities())
-      .check(
-          quantity -> {
-            classify(quantity == 1, "the least");
-            classify(quantity == 10_000, "the most");
-            classify(quantity > 1 && quantity < 10_000, "between");
-          });
+      .check(quantity -> {
+        classify(quantity == 1, "the least");
+        classify(quantity == 10_000, "the most");
+        classify(quantity > 1 && quantity < 10_000, "between");
+      });
 }
 ```
 
@@ -58,11 +57,10 @@ run fails when it doesn't. `require(20, …)` asks for at least 20% of tries:
 @Test
 void fullBasketsComeUp() {
   forAll(lists(integers().atLeast(1).atMost(99)))
-      .check(
-          basket -> {
-            require(20, basket.size() >= 20, "twenty items or more");
-            assert total(basket) >= basket.size();
-          });
+      .check(basket -> {
+        require(20, basket.size() >= 20, "twenty items or more");
+        assert total(basket) >= basket.size();
+      });
 }
 ```
 
@@ -102,11 +100,10 @@ the 20% asked. Here the fix is longer baskets:
 @Test
 void fullBasketsComeUpWhenBasketsAreLonger() {
   forAll(lists(integers().atLeast(1).atMost(99)).averageSize(20))
-      .check(
-          basket -> {
-            require(10, basket.size() >= 20, "twenty items or more");
-            assert total(basket) >= basket.size();
-          });
+      .check(basket -> {
+        require(10, basket.size() >= 20, "twenty items or more");
+        assert total(basket) >= basket.size();
+      });
 }
 ```
 
@@ -150,11 +147,10 @@ baskets hold 18 items or more, and 10% asked puts the line at 9%:
 @Test
 void basketsOfEighteenComeUp() {
   forAll(lists(integers().atLeast(1).atMost(99)))
-      .check(
-          basket -> {
-            require(10, basket.size() >= 18, "eighteen items or more");
-            assert total(basket) >= basket.size();
-          });
+      .check(basket -> {
+        require(10, basket.size() >= 18, "eighteen items or more");
+        assert total(basket) >= basket.size();
+      });
 }
 ```
 

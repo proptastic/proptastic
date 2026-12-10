@@ -19,12 +19,11 @@ class AssumeTest {
   @Test
   void clampingKeepsAValueInItsRange() {
     forAll(integers(), integers(), integers())
-        .check(
-            (value, low, high) -> {
-              assume(low <= high);
-              int clamped = clamp(value, low, high);
-              assertTrue(low <= clamped && clamped <= high);
-            });
+        .check((value, low, high) -> {
+          assume(low <= high);
+          int clamped = clamp(value, low, high);
+          assertTrue(low <= clamped && clamped <= high);
+        });
   }
 
   // end snippet
@@ -34,11 +33,10 @@ class AssumeTest {
   @Test
   void clampingIntoOneValueGivesThatValue() {
     forAll(integers(), integers(), integers())
-        .check(
-            (value, low, high) -> {
-              assume(low.equals(high));
-              assertEquals(low, clamp(value, low, high));
-            });
+        .check((value, low, high) -> {
+          assume(low.equals(high));
+          assertEquals(low, clamp(value, low, high));
+        });
   }
 
   // end snippet
@@ -47,12 +45,11 @@ class AssumeTest {
   @Test
   void clampingKeepsAValueInItsRangeWithJUnit() {
     forAll(integers(), integers(), integers())
-        .check(
-            (value, low, high) -> {
-              assumeTrue(low <= high);
-              int clamped = clamp(value, low, high);
-              assertTrue(low <= clamped && clamped <= high);
-            });
+        .check((value, low, high) -> {
+          assumeTrue(low <= high);
+          int clamped = clamp(value, low, high);
+          assertTrue(low <= clamped && clamped <= high);
+        });
   }
   // end snippet
 }

@@ -15,11 +15,10 @@ class FormatsTest {
   @Test
   void aBase64TextDecodesAndEncodesBack() {
     forAll(bytes().inBase64())
-        .check(
-            text -> {
-              var bytes = Base64.getDecoder().decode(text);
-              assertEquals(text, Base64.getEncoder().encodeToString(bytes));
-            });
+        .check(text -> {
+          var bytes = Base64.getDecoder().decode(text);
+          assertEquals(text, Base64.getEncoder().encodeToString(bytes));
+        });
   }
 
   // end snippet
@@ -29,16 +28,15 @@ class FormatsTest {
   @Test
   void onlyOneTextDecodesToTheseBytes() {
     forAll(bytes().nonEmpty().inBase64().nonCanonical())
-        .check(
-            text -> {
-              byte[] bytes;
-              try {
-                bytes = Base64.getDecoder().decode(text);
-              } catch (IllegalArgumentException refused) {
-                return; // refusing it is right
-              }
-              assertEquals(text, Base64.getEncoder().encodeToString(bytes));
-            });
+        .check(text -> {
+          byte[] bytes;
+          try {
+            bytes = Base64.getDecoder().decode(text);
+          } catch (IllegalArgumentException refused) {
+            return; // refusing it is right
+          }
+          assertEquals(text, Base64.getEncoder().encodeToString(bytes));
+        });
   }
 
   // end snippet
@@ -48,14 +46,13 @@ class FormatsTest {
   @Test
   void aCheckoutNeverWritesIntoDotGit() {
     forAll(paths())
-        .check(
-            path -> {
-              if (Checkout.accepts(path)) {
-                for (var name : path.split("/", -1)) {
-                  assertNotEquals(".git", name.toLowerCase(Locale.ROOT));
-                }
-              }
-            });
+        .check(path -> {
+          if (Checkout.accepts(path)) {
+            for (var name : path.split("/", -1)) {
+              assertNotEquals(".git", name.toLowerCase(Locale.ROOT));
+            }
+          }
+        });
   }
 
   // end snippet
@@ -67,11 +64,10 @@ class FormatsTest {
   @Test
   void aColourParsesToItsRgb() {
     forAll(strings().matching(COLOUR).edges("#000000", "#FFFFFF", "#fff"))
-        .check(
-            colour -> {
-              boolean shortForm = colour.length() <= 5;
-              assertEquals(shortForm, Colours.isShort(colour));
-            });
+        .check(colour -> {
+          boolean shortForm = colour.length() <= 5;
+          assertEquals(shortForm, Colours.isShort(colour));
+        });
   }
 
   // end snippet
@@ -87,11 +83,10 @@ class FormatsTest {
             Locale.forLanguageTag("az"),
             Locale.forLanguageTag("lt"));
     forAll(locales)
-        .check(
-            locale -> {
-              var lowered = "TITLE".toLowerCase(locale);
-              assertEquals("title", lowered);
-            });
+        .check(locale -> {
+          var lowered = "TITLE".toLowerCase(locale);
+          assertEquals("title", lowered);
+        });
   }
 
   // end snippet
@@ -101,11 +96,10 @@ class FormatsTest {
   @Test
   void aQuantityReadsAsItWasTyped() {
     forAll(numerals())
-        .check(
-            text -> {
-              var quantity = Quantities.parse(text);
-              quantity.ifPresent(typed -> assertEquals(text, typed.toString()));
-            });
+        .check(text -> {
+          var quantity = Quantities.parse(text);
+          quantity.ifPresent(typed -> assertEquals(text, typed.toString()));
+        });
   }
 
   // end snippet

@@ -18,17 +18,16 @@ class BankAccountTest {
   @Test
   void aTransferKeepsTheTotal() {
     forAll(balances(), balances(), amounts())
-        .check(
-            (aliceHas, bobHas, amount) -> {
-              var bank = new Bank();
-              bank.open("alice", aliceHas);
-              bank.open("bob", bobHas);
-              long totalBefore = bank.total();
+        .check((aliceHas, bobHas, amount) -> {
+          var bank = new Bank();
+          bank.open("alice", aliceHas);
+          bank.open("bob", bobHas);
+          long totalBefore = bank.total();
 
-              bank.transfer("alice", "bob", amount);
+          bank.transfer("alice", "bob", amount);
 
-              assertEquals(totalBefore, bank.total());
-            });
+          assertEquals(totalBefore, bank.total());
+        });
   }
 
   // end snippet
@@ -65,17 +64,16 @@ class BankAccountTest {
   @Test
   void aTransferWithAFeeKeepsTheTotal() {
     forAll(balances(), balances(), amounts())
-        .check(
-            (aliceHas, bobHas, amount) -> {
-              var bank = new BankWithAFee();
-              bank.open("alice", aliceHas);
-              bank.open("bob", bobHas);
-              long totalBefore = bank.total();
+        .check((aliceHas, bobHas, amount) -> {
+          var bank = new BankWithAFee();
+          bank.open("alice", aliceHas);
+          bank.open("bob", bobHas);
+          long totalBefore = bank.total();
 
-              bank.transfer("alice", "bob", amount);
+          bank.transfer("alice", "bob", amount);
 
-              assertEquals(totalBefore, bank.total());
-            });
+          assertEquals(totalBefore, bank.total());
+        });
   }
 
   // end snippet
@@ -86,19 +84,18 @@ class BankAccountTest {
   @Test
   void transfersKeepTheTotal() {
     forAll(lists(transfers()).ofSize(atMost(20)))
-        .check(
-            transfers -> {
-              var bank = new Bank();
-              bank.open("alice", 100);
-              bank.open("bob", 100);
-              long totalBefore = bank.total();
+        .check(transfers -> {
+          var bank = new Bank();
+          bank.open("alice", 100);
+          bank.open("bob", 100);
+          long totalBefore = bank.total();
 
-              for (var transfer : transfers) {
-                transfer.applyTo(bank);
-              }
+          for (var transfer : transfers) {
+            transfer.applyTo(bank);
+          }
 
-              assertEquals(totalBefore, bank.total());
-            });
+          assertEquals(totalBefore, bank.total());
+        });
   }
 
   // end snippet
@@ -124,19 +121,18 @@ class BankAccountTest {
   @Test
   void noBalanceGoesBelowZero() {
     forAll(lists(operations()).ofSize(atMost(20)))
-        .check(
-            operations -> {
-              var bank = new Bank();
-              bank.open("alice", 100);
-              bank.open("bob", 100);
+        .check(operations -> {
+          var bank = new Bank();
+          bank.open("alice", 100);
+          bank.open("bob", 100);
 
-              for (var operation : operations) {
-                operation.applyTo(bank);
+          for (var operation : operations) {
+            operation.applyTo(bank);
 
-                assertThat(bank.balance("alice")).isNotNegative();
-                assertThat(bank.balance("bob")).isNotNegative();
-              }
-            });
+            assertThat(bank.balance("alice")).isNotNegative();
+            assertThat(bank.balance("bob")).isNotNegative();
+          }
+        });
   }
 
   // end snippet

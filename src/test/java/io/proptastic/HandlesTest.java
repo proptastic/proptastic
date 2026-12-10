@@ -200,10 +200,10 @@ class HandlesTest {
     assertTrue(
         message.contains(
             """
-                  pin it:
-                    .example(open(), step("fill", box(1), 1), step("fill", box(1), 1))
-                    // import static bank.BoxingStep.*\
-                """),
+              pin it:
+                .example(open(), step("fill", box(1), 1), step("fill", box(1), 1))
+                // import static bank.BoxingStep.*\
+            """),
         message);
     assertFalse(message.contains("typed pins come from"), message);
   }

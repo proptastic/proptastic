@@ -45,12 +45,11 @@ class EdgesTest {
     try {
       forAll(domain)
           .seed(seed)
-          .check(
-              value -> {
-                if (fails.test(value)) {
-                  throw new AssertionError("fails on " + value);
-                }
-              });
+          .check(value -> {
+            if (fails.test(value)) {
+              throw new AssertionError("fails on " + value);
+            }
+          });
       return Optional.empty();
     } catch (PropertyFailure failure) {
       return failure

@@ -312,14 +312,13 @@ final class Runner {
      */
     private List<TypedChoices> every() {
       return Exhaustive.every(this::draw, Exhaustive.MOST)
-          .orElseThrow(
-              () ->
-                  new IllegalArgumentException(
-                      Plain.format(
-                          ("%s: .exhaustively() runs every value, but its draws have more than %,d:"
-                              + " bound them, or draw them at random"),
-                          caller.name(),
-                          Exhaustive.MOST)));
+          .orElseThrow(() ->
+              new IllegalArgumentException(
+                  Plain.format(
+                      ("%s: .exhaustively() runs every value, but its draws have more than %,d:"
+                          + " bound them, or draw them at random"),
+                      caller.name(),
+                      Exhaustive.MOST)));
     }
 
     /** The rerun line for {@code seed}, where the host's command is known and no chain set one. */
@@ -596,10 +595,9 @@ final class Runner {
     /** A random pass over draws with no more values than it tried: how to check them all. */
     private void hintExhaustively(int ran) {
       Exhaustive.every(this::draw, ran)
-          .ifPresent(
-              every ->
-                  System.out.println(
-                      Colour.painted(Exhaustive.hint(caller.name(), ran, every.size()))));
+          .ifPresent(every ->
+              System.out.println(
+                  Colour.painted(Exhaustive.hint(caller.name(), ran, every.size()))));
     }
 
     private Passed passed(Tries tries, long seed, List<Coverage.Unsure> incomplete) {
@@ -674,24 +672,23 @@ final class Runner {
     private void log(String outcome, int tries, String by, Tries state) {
       settings
           .log()
-          .ifPresent(
-              file ->
-                  append(
-                      file,
-                      String.join(
-                              "\t",
-                              caller.type().getName(),
-                              caller.signature(),
-                              settings.record() ? "recording" : "-",
-                              outcome,
-                              Integer.toString(tries),
-                              Integer.toString(state.fromCorpus),
-                              by,
-                              Long.toString((System.nanoTime() - started) / 1_000),
-                              key,
-                              Integer.toString(state.entries.size()),
-                              Integer.toString(state.stale))
-                          + "\n"));
+          .ifPresent(file ->
+              append(
+                  file,
+                  String.join(
+                          "\t",
+                          caller.type().getName(),
+                          caller.signature(),
+                          settings.record() ? "recording" : "-",
+                          outcome,
+                          Integer.toString(tries),
+                          Integer.toString(state.fromCorpus),
+                          by,
+                          Long.toString((System.nanoTime() - started) / 1_000),
+                          key,
+                          Integer.toString(state.entries.size()),
+                          Integer.toString(state.stale))
+                      + "\n"));
     }
 
     /**
@@ -1199,14 +1196,13 @@ final class Runner {
         return;
       }
       var out = new LinkedHashMap<String, Object>();
-      sizes.forEach(
-          (label, said) -> {
-            var row = new LinkedHashMap<String, Object>();
-            row.put("p50", said.p50());
-            row.put("p90", said.p90());
-            row.put("p99", said.p99());
-            out.put(label, row);
-          });
+      sizes.forEach((label, said) -> {
+        var row = new LinkedHashMap<String, Object>();
+        row.put("p50", said.p50());
+        row.put("p90", said.p90());
+        row.put("p99", said.p99());
+        out.put(label, row);
+      });
       event.put("sizes", out);
     }
 

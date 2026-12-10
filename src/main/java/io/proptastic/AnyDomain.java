@@ -56,14 +56,13 @@ public final class AnyDomain<T> extends Domain<T> {
     Objects.requireNonNull(domain);
     var component =
         Kotlin.componentOf(owner, property)
-            .orElseThrow(
-                () ->
-                    new IllegalArgumentException(
-                        "with() names a data class's property, such as Line::quantity, but "
-                            + owner.getSimpleName()
-                            + "."
-                            + property
-                            + " isn't one"));
+            .orElseThrow(() ->
+                new IllegalArgumentException(
+                    "with() names a data class's property, such as Line::quantity, but "
+                        + owner.getSimpleName()
+                        + "."
+                        + property
+                        + " isn't one"));
     return overridden(owner, component, domain);
   }
 

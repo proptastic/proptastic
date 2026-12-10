@@ -63,10 +63,9 @@ class ScalarsByTypeTest {
             PropertyFailure.class,
             () ->
                 forAll(any(Trade.class))
-                    .check(
-                        trade -> {
-                          throw new AssertionError("no");
-                        }));
+                    .check(trade -> {
+                      throw new AssertionError("no");
+                    }));
     assertThat(failure.getMessage())
         .contains(
             "trade = new Trade(2001-01-01, 00:00, 2001-01-01T00:00:00Z, PT0S, Z)",
@@ -94,10 +93,9 @@ class ScalarsByTypeTest {
             PropertyFailure.class,
             () ->
                 forAll(any(Packet.class))
-                    .check(
-                        packet -> {
-                          throw new AssertionError("no");
-                        }));
+                    .check(packet -> {
+                      throw new AssertionError("no");
+                    }));
     assertThat(failure.getMessage())
         .contains(
             "packet = new Packet(0, 0, 'a', 0.0, 0, HexFormat.of().parseHex(\"\"))",
@@ -129,10 +127,9 @@ class ScalarsByTypeTest {
             PropertyFailure.class,
             () ->
                 forAll(any(Shape.class))
-                    .check(
-                        shape -> {
-                          throw new AssertionError("no");
-                        }));
+                    .check(shape -> {
+                      throw new AssertionError("no");
+                    }));
     // Square is the first the permits clause names, though Arc is first by name
     assertThat(failure.getMessage()).contains("shape = new Square(0)");
   }

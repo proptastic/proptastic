@@ -145,13 +145,10 @@ final class Determinism {
     checked++;
     var second = runAgain(again, drawn);
     differs(first.failure(), second.failure(), again.same())
-        .ifPresent(
-            what ->
-                warn(
-                    again,
-                    "a candidate while shrinking "
-                        + what
-                        + " when run again from the same choices"));
+        .ifPresent(what ->
+            warn(
+                again,
+                "a candidate while shrinking " + what + " when run again from the same choices"));
   }
 
   /** How two runs of the same choices differ, if they do: none when both passed or failed alike. */

@@ -168,10 +168,9 @@ public final class StepBuilderProcessor extends AbstractProcessor {
   private Optional<Parameter> parameter(Element parameter, Map<String, String> handles) {
     var type = parameter.asType();
     return handle(parameter, drawn(type), handles)
-        .map(
-            handle ->
-                new Parameter(
-                    parameter.getSimpleName().toString(), type.toString(), drawn(type), handle));
+        .map(handle ->
+            new Parameter(
+                parameter.getSimpleName().toString(), type.toString(), drawn(type), handle));
   }
 
   /** Why a method can't be a step, if it can't. */

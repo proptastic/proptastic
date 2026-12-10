@@ -34,10 +34,9 @@ class TestFramesTest {
             PropertyFailure.class,
             () ->
                 forAll(integers())
-                    .check(
-                        number -> {
-                          assertTrue(number > 1_000, "small");
-                        }));
+                    .check(number -> {
+                      assertTrue(number > 1_000, "small");
+                    }));
     var frames = failure.getStackTrace();
     int mine = 0;
     while (!frames[mine].getClassName().equals(TestFramesTest.class.getName())) {

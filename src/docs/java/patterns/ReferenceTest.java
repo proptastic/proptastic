@@ -15,12 +15,11 @@ class ReferenceTest {
   @Test
   void binarySearchAgreesWithAScan() {
     forAll(sortedLists(), digits())
-        .check(
-            (sorted, target) -> {
-              boolean expected = sorted.contains(target);
+        .check((sorted, target) -> {
+          boolean expected = sorted.contains(target);
 
-              assertEquals(expected, Search.contains(sorted, target));
-            });
+          assertEquals(expected, Search.contains(sorted, target));
+        });
   }
 
   static Domain<List<Integer>> sortedLists() {

@@ -23,10 +23,7 @@ class JodaTest {
         .atLeast(java.time.LocalDate.of(2026, 1, 1))
         .atMost(java.time.LocalDate.of(2026, 12, 31))
         .excluding(SATURDAY, SUNDAY)
-        .map(
-            day ->
-                new org.joda.time.LocalDate(
-                    day.getYear(), day.getMonthValue(), day.getDayOfMonth()))
+        .map(day -> org.joda.time.LocalDate.parse(day.toString()))
         .writtenAs(day -> "org.joda.time.LocalDate.parse(\"" + day + "\")");
   }
 
@@ -37,10 +34,9 @@ class JodaTest {
   @Test
   void aTradeSettlesOnAWeekday() {
     forAll(jodaWeekdays())
-        .check(
-            trade ->
-                assertThat(Settlement.settle(trade).getDayOfWeek())
-                    .isLessThanOrEqualTo(DateTimeConstants.FRIDAY));
+        .check(trade ->
+            assertThat(Settlement.settle(trade).getDayOfWeek())
+                .isLessThanOrEqualTo(DateTimeConstants.FRIDAY));
   }
 
   // end snippet
@@ -67,44 +63,41 @@ class JodaTest {
   @Test
   void addingThenTakingAwayGivesTheAmountBack() {
     forAll(money(), longs().atLeast(-1_000_000).atMost(1_000_000))
-        .check(
-            (amount, minor) -> {
-              var other = Money.ofMinor(amount.getCurrencyUnit(), minor);
+        .check((amount, minor) -> {
+          var other = Money.ofMinor(amount.getCurrencyUnit(), minor);
 
-              assertEquals(amount, amount.plus(other).minus(other));
-            });
+          assertEquals(amount, amount.plus(other).minus(other));
+        });
   }
 
   @Test
   void aSplitSumsBackToTheWhole() {
     forAll(money(), integers().atLeast(1).atMost(12))
-        .check(
-            (amount, parts) -> {
-              var share = amount.dividedBy(parts, RoundingMode.DOWN);
-              var others = share.multipliedBy(parts - 1);
-              var last = amount.minus(others);
+        .check((amount, parts) -> {
+          var share = amount.dividedBy(parts, RoundingMode.DOWN);
+          var others = share.multipliedBy(parts - 1);
+          var last = amount.minus(others);
 
-              assertEquals(amount, others.plus(last));
-              var over = last.minus(share).abs();
-              assertThat(over.getAmountMinorLong()).isLessThan(parts);
-            });
+          assertEquals(amount, others.plus(last));
+          var over = last.minus(share).abs();
+          assertThat(over.getAmountMinorLong()).isLessThan(parts);
+        });
   }
 
   @Test
   void roundingAFeeKeepsTheCurrencysPlaces() {
     var rates = decimals().atLeast(BigDecimal.ZERO).atMost(BigDecimal.ONE);
     forAll(money(), rates.places(4))
-        .check(
-            (amount, rate) -> {
-              var fee = amount.multipliedBy(rate, RoundingMode.HALF_EVEN);
-              var places = amount.getCurrencyUnit().getDecimalPlaces();
+        .check((amount, rate) -> {
+          var fee = amount.multipliedBy(rate, RoundingMode.HALF_EVEN);
+          var places = amount.getCurrencyUnit().getDecimalPlaces();
 
-              assertThat(fee.getAmount().scale()).isLessThanOrEqualTo(places);
-              var exact = amount.getAmount().multiply(rate);
-              var off = fee.getAmount().subtract(exact).abs();
-              var halfAMinorUnit = new BigDecimal("0.5").movePointLeft(places);
-              assertThat(off).isLessThanOrEqualTo(halfAMinorUnit);
-            });
+          assertThat(fee.getAmount().scale()).isLessThanOrEqualTo(places);
+          var exact = amount.getAmount().multiply(rate);
+          var off = fee.getAmount().subtract(exact).abs();
+          var halfAMinorUnit = new BigDecimal("0.5").movePointLeft(places);
+          assertThat(off).isLessThanOrEqualTo(halfAMinorUnit);
+        });
   }
 
   // end snippet
@@ -115,11 +108,10 @@ class JodaTest {
   void aFeeIsNeverZero() {
     var onePercent = new BigDecimal("0.01");
     forAll(money().filter(amount -> !amount.isZero()))
-        .check(
-            amount -> {
-              var fee = amount.multipliedBy(onePercent, RoundingMode.HALF_EVEN);
-              assertThat(fee.isZero()).isFalse();
-            });
+        .check(amount -> {
+          var fee = amount.multipliedBy(onePercent, RoundingMode.HALF_EVEN);
+          assertThat(fee.isZero()).isFalse();
+        });
   }
 
   // end snippet

@@ -108,10 +108,8 @@ class DomainsTest {
         one,
         text ->
             text.codePoints()
-                .allMatch(
-                    point ->
-                        Character.isValidCodePoint(point)
-                            && !(point >= 0xD800 && point <= 0xDFFF)));
+                .allMatch(point ->
+                    Character.isValidCodePoint(point) && !(point >= 0xD800 && point <= 0xDFFF)));
   }
 
   @Test

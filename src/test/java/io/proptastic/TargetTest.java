@@ -29,13 +29,12 @@ class TargetTest {
         forAll(lists(integers().atLeast(0).atMost(1_000)))
             .seed(seed)
             .tries(400)
-            .check(
-                basket -> {
-                  if (aim) {
-                    target(total(basket));
-                  }
-                  assertThat(total(basket)).isLessThan(25_000);
-                });
+            .check(basket -> {
+              if (aim) {
+                target(total(basket));
+              }
+              assertThat(total(basket)).isLessThan(25_000);
+            });
       } catch (PropertyFailure failure) {
         found++;
       }
@@ -73,11 +72,10 @@ class TargetTest {
     forAll(lists(integers()))
         .seed(9)
         .tries(40)
-        .check(
-            basket -> {
-              scored.add(basket);
-              target(basket.size());
-            });
+        .check(basket -> {
+          scored.add(basket);
+          target(basket.size());
+        });
     // the first quarter is random, as without a target; the rest climb
     assertThat(scored.subList(0, 10)).isEqualTo(plain.subList(0, 10));
   }

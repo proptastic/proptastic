@@ -32,12 +32,11 @@ counts how many tries got past 10,000 cents, to show the climb:
 @Test
 void deliveryIsFreeForEveryBasket() {
   forAll(lists(integers().atLeast(0).atMost(1_000)))
-      .check(
-          basket -> {
-            target(total(basket));
-            classify(total(basket) >= 10_000, "10,000 cents or more");
-            assertTrue(deliveredFree(basket));
-          });
+      .check(basket -> {
+        target(total(basket));
+        classify(total(basket) >= 10_000, "10,000 cents or more");
+        assertTrue(deliveredFree(basket));
+      });
 }
 ```
 

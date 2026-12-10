@@ -68,11 +68,10 @@ class LocaleTest {
                 forAll(integers())
                     .tries(2_000)
                     .seed(0x5eedL)
-                    .check(
-                        number -> {
-                          classify(number < 0, "negative");
-                          assertThat(tries.incrementAndGet()).isLessThanOrEqualTo(1_500);
-                        }));
+                    .check(number -> {
+                      classify(number < 0, "negative");
+                      assertThat(tries.incrementAndGet()).isLessThanOrEqualTo(1_500);
+                    }));
     out.add(failed.report());
     var stdout = new ByteArrayOutputStream();
     var console = System.out;

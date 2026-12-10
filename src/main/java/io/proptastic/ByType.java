@@ -63,17 +63,15 @@ final class ByType {
   static Domain<?> of(Type type, Map<Class<?>, Map<String, Domain<?>>> overrides) {
     var byType = new ByType(overrides);
     var made = byType.domain(type);
-    overrides.forEach(
-        (record, components) ->
-            components.keySet().stream()
-                .map(name -> record.getSimpleName() + "::" + name)
-                .filter(name -> !byType.used.contains(name))
-                .findFirst()
-                .ifPresent(
-                    name -> {
-                      throw new IllegalArgumentException(
-                          name + " is never drawn: " + type.getTypeName() + " doesn't hold one");
-                    }));
+    overrides.forEach((record, components) ->
+        components.keySet().stream()
+            .map(name -> record.getSimpleName() + "::" + name)
+            .filter(name -> !byType.used.contains(name))
+            .findFirst()
+            .ifPresent(name -> {
+              throw new IllegalArgumentException(
+                  name + " is never drawn: " + type.getTypeName() + " doesn't hold one");
+            }));
     return made;
   }
 

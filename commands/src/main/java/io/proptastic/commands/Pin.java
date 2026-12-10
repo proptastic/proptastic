@@ -201,11 +201,10 @@ final class Pin {
    */
   static Optional<Found> find(String source, String id) {
     return span(source, id)
-        .map(
-            span ->
-                new Found(
-                    lineOf(source, span[0]),
-                    source.substring(span[0], span[1]).replaceAll("\\s*\\R\\s*", "")));
+        .map(span ->
+            new Found(
+                lineOf(source, span[0]),
+                source.substring(span[0], span[1]).replaceAll("\\s*\\R\\s*", "")));
   }
 
   /** Where the pin for {@code id} starts and ends in {@code source}; none if it isn't there. */
@@ -272,27 +271,24 @@ final class Pin {
    */
   static Optional<Removed> remove(String source, String id) {
     return find(source, id)
-        .map(
-            found -> {
-              var span = span(source, id).orElseThrow();
-              int lineStart = source.lastIndexOf('\n', span[0] - 1) + 1;
-              int lineEnd = source.indexOf('\n', span[1]);
-              lineEnd = lineEnd < 0 ? source.length() : lineEnd;
-              var left = source.substring(lineStart, span[0]) + source.substring(span[1], lineEnd);
-              String text;
-              if (left.isBlank()) {
-                int next = lineEnd < source.length() ? lineEnd + 1 : lineEnd;
-                int from = next == lineEnd && lineStart > 0 ? lineStart - 1 : lineStart;
-                from =
-                    from < lineStart && from > 0 && source.charAt(from - 1) == '\r'
-                        ? from - 1
-                        : from;
-                text = source.substring(0, from) + source.substring(next);
-              } else {
-                text = source.substring(0, span[0]) + source.substring(span[1]);
-              }
-              return new Removed(text, found);
-            });
+        .map(found -> {
+          var span = span(source, id).orElseThrow();
+          int lineStart = source.lastIndexOf('\n', span[0] - 1) + 1;
+          int lineEnd = source.indexOf('\n', span[1]);
+          lineEnd = lineEnd < 0 ? source.length() : lineEnd;
+          var left = source.substring(lineStart, span[0]) + source.substring(span[1], lineEnd);
+          String text;
+          if (left.isBlank()) {
+            int next = lineEnd < source.length() ? lineEnd + 1 : lineEnd;
+            int from = next == lineEnd && lineStart > 0 ? lineStart - 1 : lineStart;
+            from =
+                from < lineStart && from > 0 && source.charAt(from - 1) == '\r' ? from - 1 : from;
+            text = source.substring(0, from) + source.substring(next);
+          } else {
+            text = source.substring(0, span[0]) + source.substring(span[1]);
+          }
+          return new Removed(text, found);
+        });
   }
 
   /** The source with a pinned line taken out, and the line. */

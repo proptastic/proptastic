@@ -437,10 +437,9 @@ class ContractTest {
           var id = text(entry.get("absent"));
           var lists =
               absentFor(edition).stream()
-                  .anyMatch(
-                      difference ->
-                          text(difference.get("id")).equals(id)
-                              && items(difference).contains("scalar:" + scalar));
+                  .anyMatch(difference ->
+                      text(difference.get("id")).equals(id)
+                          && items(difference).contains("scalar:" + scalar));
           assertThat(lists).as("%s's %s: %s lists scalar:%s", scalar, edition, id, scalar).isTrue();
         } else {
           assertThat(text(entry.get("type"))).as("%s's %s type", scalar, edition).isNotBlank();

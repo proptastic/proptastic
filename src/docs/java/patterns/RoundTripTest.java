@@ -34,11 +34,10 @@ class RoundTripTest {
   @Test
   void aDateReadsBackAsItWasWritten() {
     forAll(dates())
-        .check(
-            date -> {
-              var text = Stamps.date(date);
-              assertEquals(date, Stamps.readDate(text));
-            });
+        .check(date -> {
+          var text = Stamps.date(date);
+          assertEquals(date, Stamps.readDate(text));
+        });
   }
 
   // end snippet

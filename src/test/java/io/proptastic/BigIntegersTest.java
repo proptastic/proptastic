@@ -44,12 +44,11 @@ class BigIntegersTest {
                 forAll(domain)
                     .tries(5_000)
                     .seed(0x5eedL)
-                    .check(
-                        number -> {
-                          if (fails.test(number)) {
-                            throw new AssertionError("fails on " + number);
-                          }
-                        }))
+                    .check(number -> {
+                      if (fails.test(number)) {
+                        throw new AssertionError("fails on " + number);
+                      }
+                    }))
         .getMessage();
   }
 
@@ -57,10 +56,9 @@ class BigIntegersTest {
   void smallValuesAndTheEndsComeUpAsTheyDoForIntegers() {
     var values = drawn(bigIntegers());
     assertThat(values)
-        .allMatch(
-            number ->
-                number.compareTo(BigIntegerDomain.LEAST) >= 0
-                    && number.compareTo(BigIntegerDomain.MOST) <= 0);
+        .allMatch(number ->
+            number.compareTo(BigIntegerDomain.LEAST) >= 0
+                && number.compareTo(BigIntegerDomain.MOST) <= 0);
     long small =
         values.stream()
             .filter(number -> number.abs().compareTo(BigInteger.valueOf(128)) <= 0)

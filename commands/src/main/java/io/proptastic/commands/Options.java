@@ -90,14 +90,13 @@ public final class Options {
   /** {@code given}, by the CLI's names; a flag's value {@code true} or empty, given. */
   public static Options of(Map<String, List<String>> given) {
     var kept = new LinkedHashMap<String, List<String>>();
-    given.forEach(
-        (name, values) -> {
-          var present = values.stream().filter(value -> !value.isBlank() || FLAGS.contains(name));
-          var listed = present.toList();
-          if (!listed.isEmpty()) {
-            kept.put(name, listed);
-          }
-        });
+    given.forEach((name, values) -> {
+      var present = values.stream().filter(value -> !value.isBlank() || FLAGS.contains(name));
+      var listed = present.toList();
+      if (!listed.isEmpty()) {
+        kept.put(name, listed);
+      }
+    });
     return new Options(kept);
   }
 

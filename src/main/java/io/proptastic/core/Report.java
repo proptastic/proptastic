@@ -67,10 +67,9 @@ public final class Report {
 
   private static boolean stacked(List<Fact> facts, int key, int width) {
     return facts.stream()
-        .anyMatch(
-            fact ->
-                fact.value().contains("\n")
-                    || (!fact.key().equals(RERUN) && 2 + key + 2 + fact.value().length() > width));
+        .anyMatch(fact ->
+            fact.value().contains("\n")
+                || (!fact.key().equals(RERUN) && 2 + key + 2 + fact.value().length() > width));
   }
 
   /** The header, the facts, then any {@code !} warnings, which take no part in the alignment. */

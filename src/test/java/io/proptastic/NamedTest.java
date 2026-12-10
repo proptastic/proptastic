@@ -45,13 +45,12 @@ class NamedTest {
   @Test
   void aLabelWinsOverTheParameterNameWhereverADrawIsNamed() {
     var failed =
-        failure(
-            () ->
-                forAll(
-                        integers().atLeast(0).atMost(1_000).named("amount in cents"),
-                        strings().named("note"))
-                    .seed(0x5eedL)
-                    .check((cents, note) -> assertThat(cents).isLessThan(100)));
+        failure(() ->
+            forAll(
+                    integers().atLeast(0).atMost(1_000).named("amount in cents"),
+                    strings().named("note"))
+                .seed(0x5eedL)
+                .check((cents, note) -> assertThat(cents).isLessThan(100)));
     assertThat(failed.input()).isEqualTo("amount in cents = 100, note = \"\"");
     assertThat(failed.getMessage()).contains("fails for any: note\n").doesNotContain(": cents =");
     assertThat(failed.pin()).contains(".example(/* amount in cents */ 100, /* note */ \"\")");
@@ -60,39 +59,35 @@ class NamedTest {
   @Test
   void aLabelDrawsAsItsDomainDoes() {
     var named =
-        failure(
-            () ->
-                forAll(integers().atLeast(0).atMost(1_000).named("low"), longs())
-                    .seed(0x5eedL)
-                    .check((amount, other) -> assertThat(amount).isLessThan(100)));
+        failure(() ->
+            forAll(integers().atLeast(0).atMost(1_000).named("low"), longs())
+                .seed(0x5eedL)
+                .check((amount, other) -> assertThat(amount).isLessThan(100)));
     var plain =
-        failure(
-            () ->
-                forAll(integers().atLeast(0).atMost(1_000), longs())
-                    .seed(0x5eedL)
-                    .check((amount, other) -> assertThat(amount).isLessThan(100)));
+        failure(() ->
+            forAll(integers().atLeast(0).atMost(1_000), longs())
+                .seed(0x5eedL)
+                .check((amount, other) -> assertThat(amount).isLessThan(100)));
     assertThat(named.input()).isEqualTo(plain.input().replace("amount = ", "low = "));
   }
 
   @Test
   void aLabelOnOneDrawLeavesTheOthersTheirOwnNames() {
     var failed =
-        failure(
-            () ->
-                forAll(integers().atLeast(0).atMost(9), integers().named("divisor"))
-                    .seed(0x5eedL)
-                    .check((cents, divisor) -> assertThat(cents).isLessThan(5)));
+        failure(() ->
+            forAll(integers().atLeast(0).atMost(9), integers().named("divisor"))
+                .seed(0x5eedL)
+                .check((cents, divisor) -> assertThat(cents).isLessThan(5)));
     assertThat(failed.input()).startsWith("cents = 5, divisor = ");
   }
 
   @Test
   void excludingKeepsTheLabel() {
     var failed =
-        failure(
-            () ->
-                forAll(integers().atLeast(0).atMost(9).named("digit").excluding(0), strings())
-                    .seed(0x5eedL)
-                    .check((digit, text) -> assertThat(digit).isLessThan(5)));
+        failure(() ->
+            forAll(integers().atLeast(0).atMost(9).named("digit").excluding(0), strings())
+                .seed(0x5eedL)
+                .check((digit, text) -> assertThat(digit).isLessThan(5)));
     assertThat(failed.input()).startsWith("digit = 5, ");
   }
 
@@ -115,11 +110,10 @@ class NamedTest {
   @Test
   void aLabelIsShownWithTheCharactersAValueEscapesEscaped() {
     var failed =
-        failure(
-            () ->
-                forAll(integers().named("a\u202eb"), integers())
-                    .seed(0x5eedL)
-                    .check((first, second) -> assertThat(first).isLessThan(0)));
+        failure(() ->
+            forAll(integers().named("a\u202eb"), integers())
+                .seed(0x5eedL)
+                .check((first, second) -> assertThat(first).isLessThan(0)));
     assertThat(failed.input()).startsWith("a\\u202eb = ");
   }
 
@@ -133,11 +127,10 @@ class NamedTest {
   @Test
   void theLastLabelSaidIsTheOne() {
     var failed =
-        failure(
-            () ->
-                forAll(integers().atLeast(0).named("first").named("second"), integers())
-                    .seed(0x5eedL)
-                    .check((first, second) -> assertThat(first).isLessThan(0)));
+        failure(() ->
+            forAll(integers().atLeast(0).named("first").named("second"), integers())
+                .seed(0x5eedL)
+                .check((first, second) -> assertThat(first).isLessThan(0)));
     assertThat(failed.input()).startsWith("second = 0, ");
   }
 }

@@ -57,12 +57,11 @@ class PathsTest {
         () ->
             forAll(domain)
                 .seed(0x5eedL)
-                .check(
-                    path -> {
-                      if (!holds.test(path)) {
-                        throw new AssertionError(path);
-                      }
-                    }));
+                .check(path -> {
+                  if (!holds.test(path)) {
+                    throw new AssertionError(path);
+                  }
+                }));
   }
 
   /** What a name is to a file system, by rules of the test's own. */

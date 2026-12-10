@@ -157,9 +157,8 @@ class SpecTracesTest {
             PropertyFailure.class,
             () ->
                 forAll(
-                        counting(
-                                counter ->
-                                    counter.value = counter.value == 3 ? 10 : counter.value + 1)
+                        counting(counter ->
+                                counter.value = counter.value == 3 ? 10 : counter.value + 1)
                             .invariant("under ten", counter -> counter.value < 10))
                     .seed(1)
                     .follows(spec));
@@ -218,29 +217,27 @@ class SpecTracesTest {
   void valuesPastTlcs32BitIntegersLeaveTheModel() throws IOException {
     var spec = counter();
     var said =
-        printed(
-            () ->
-                forAll(
-                        steps(Counter::new)
-                            .step("inc", counter -> counter.value++)
-                            .step("reset", counter -> counter.value = 0)
-                            .step("jump", counter -> counter.value = 1L << 31))
-                    .seed(1)
-                    .follows(spec));
+        printed(() ->
+            forAll(
+                    steps(Counter::new)
+                        .step("inc", counter -> counter.value++)
+                        .step("reset", counter -> counter.value = 0)
+                        .step("jump", counter -> counter.value = 1L << 31))
+                .seed(1)
+                .follows(spec));
     assertTrue(said.contains("(TLC traces: "), said);
     assertTrue(!said.contains("left the model 0%"), said);
     // each run's own steps only: none run again for nondeterministic is counted
     var alone =
-        printed(
-            () ->
-                forAll(
-                        steps(Counter::new)
-                            .step("inc", counter -> counter.value++)
-                            .step("reset", counter -> counter.value = 0)
-                            .step("jump", counter -> counter.value = 1L << 31))
-                    .seed(1)
-                    .allow(Determinism.CHECK, "runs nothing again")
-                    .follows(spec));
+        printed(() ->
+            forAll(
+                    steps(Counter::new)
+                        .step("inc", counter -> counter.value++)
+                        .step("reset", counter -> counter.value = 0)
+                        .step("jump", counter -> counter.value = 1L << 31))
+                .seed(1)
+                .allow(Determinism.CHECK, "runs nothing again")
+                .follows(spec));
     assertEquals(alone.lines().findFirst(), said.lines().findFirst());
   }
 

@@ -146,13 +146,12 @@ class ThreadsTest {
   @Test
   void aPinnedPassClaimsNoMoreThanItsExample() {
     var claim =
-        printed(
-            () ->
-                forAll(anAccount())
-                    .threads(2)
-                    .example(thread(step("withdraw", 60L)), thread(step("withdraw", 60L)))
-                    .tries(0)
-                    .check());
+        printed(() ->
+            forAll(anAccount())
+                .threads(2)
+                .example(thread(step("withdraw", 60L)), thread(step("withdraw", 60L)))
+                .tries(0)
+                .check());
     assertTrue(
         claim.startsWith("passed on 2 threads, 1 run (every schedule with up to 2 preemptions: "),
         claim);
@@ -184,13 +183,12 @@ class ThreadsTest {
   void aRunPastTheCapClaimsOnlyTheBoundsItFinished() {
     var churn = step("churn");
     var claim =
-        printed(
-            () ->
-                forAll(steps(Busy::new).step("churn", Busy::churn))
-                    .threads(2)
-                    .example(thread(churn, churn, churn), thread(churn, churn, churn))
-                    .tries(0)
-                    .check());
+        printed(() ->
+            forAll(steps(Busy::new).step("churn", Busy::churn))
+                .threads(2)
+                .example(thread(churn, churn, churn), thread(churn, churn, churn))
+                .tries(0)
+                .check());
     assertTrue(claim.startsWith("passed on 2 threads, 1 run (every schedule with up to 1 "), claim);
   }
 
@@ -242,13 +240,12 @@ class ThreadsTest {
   @Test
   void aPinnedExampleTriesEveryScheduleAndPrintsTheInterleaving() {
     var message =
-        failureOf(
-            () ->
-                forAll(aCheckThenAct())
-                    .threads(2)
-                    .example(thread(step("withdraw", 60L)), thread(step("withdraw", 60L)))
-                    .tries(0)
-                    .check());
+        failureOf(() ->
+            forAll(aCheckThenAct())
+                .threads(2)
+                .example(thread(step("withdraw", 60L)), thread(step("withdraw", 60L)))
+                .tries(0)
+                .check());
     assertEquals(
         """
         no order of the threads' steps, one at a time, gives what they saw
@@ -268,7 +265,8 @@ class ThreadsTest {
                                                          locks and unlocks
                                                        → true
                  locks and unlocks
-               → true""",
+               → true\
+        """,
         message.strip());
   }
 
@@ -280,13 +278,12 @@ class ThreadsTest {
   @Test
   void aRaceSaysWhatEachThreadSawEveryOrderTriedAndWhichStepsOverlapped() {
     var message =
-        failureOf(
-            () ->
-                forAll(aCheckThenAct())
-                    .threads(2)
-                    .example(thread(step("withdraw", 1L)), thread(step("withdraw", 100L)))
-                    .tries(0)
-                    .check());
+        failureOf(() ->
+            forAll(aCheckThenAct())
+                .threads(2)
+                .example(thread(step("withdraw", 1L)), thread(step("withdraw", 100L)))
+                .tries(0)
+                .check());
     assertTrue(
         message.startsWith(
             """
@@ -332,13 +329,12 @@ class ThreadsTest {
   void manyOrdersTriedShowTheFurthestAndCountTheRest() {
     var add = step("add");
     var message =
-        failureOf(
-            () ->
-                forAll(steps(Tally::new).step("add", Tally::add))
-                    .threads(3)
-                    .example(thread(add), thread(add), thread(add, add, add, add, add))
-                    .tries(0)
-                    .check());
+        failureOf(() ->
+            forAll(steps(Tally::new).step("add", Tally::add))
+                .threads(3)
+                .example(thread(add), thread(add), thread(add, add, add, add, add))
+                .tries(0)
+                .check());
     assertTrue(
         message.startsWith(
             """
@@ -388,13 +384,12 @@ class ThreadsTest {
   void aDeadlockIsNamedLockByLock() {
     var books = elements("London", "NewYork");
     var message =
-        failureOf(
-            () ->
-                forAll(steps(Books::new).step("move", books, books, Books::move))
-                    .threads(2)
-                    .seed(1)
-                    .tries(50)
-                    .check());
+        failureOf(() ->
+            forAll(steps(Books::new).step("move", books, books, Books::move))
+                .threads(2)
+                .seed(1)
+                .tries(50)
+                .check());
     assertTrue(
         message.startsWith(
             "deadlock: thread 1 holds \"London\", waits for \"NewYork\"; thread 2 holds"
@@ -439,12 +434,11 @@ class ThreadsTest {
   @Test
   void aLostUpdateShowsInTheStateEvenWithNoAnswers() {
     var message =
-        failureOf(
-            () ->
-                forAll(steps(Count::new).step("increment", Count::increment))
-                    .threads(2)
-                    .seed(1)
-                    .check());
+        failureOf(() ->
+            forAll(steps(Count::new).step("increment", Count::increment))
+                .threads(2)
+                .seed(1)
+                .check());
     assertTrue(
         message.startsWith(
             """
@@ -453,23 +447,22 @@ class ThreadsTest {
                                  thread 2: increment()
               one at a time:     increment(), then increment(), and the state ends as count 2
               the threads left:  count 1
-              thread 1's increment() began before thread 2's increment() and ended after it"""),
+              thread 1's increment() began before thread 2's increment() and ended after it\
+            """),
         message);
   }
 
   @Test
   void anInvariantIsCheckedAfterTheThreadsSteps() {
     var message =
-        failureOf(
-            () ->
-                forAll(
-                        aCheckThenAct()
-                            .invariant(
-                                "no overdraft", account -> !account.toString().contains("-")))
-                    .threads(2)
-                    .seed(1)
-                    .tries(30)
-                    .check());
+        failureOf(() ->
+            forAll(
+                    aCheckThenAct()
+                        .invariant("no overdraft", account -> !account.toString().contains("-")))
+                .threads(2)
+                .seed(1)
+                .tries(30)
+                .check());
     assertTrue(
         message.startsWith("invariant \"no overdraft\" broke after the threads' steps\n"), message);
   }
@@ -477,18 +470,17 @@ class ThreadsTest {
   @Test
   void aStepsOwnFailureNamesItsThread() {
     var message =
-        failureOf(
-            () ->
-                forAll(
-                        steps(() -> new Account(100, lock("account")))
-                            .step(
-                                "withdraw",
-                                longs().atLeast(1).atMost(100),
-                                (account, amount) -> assertTrue(amount < 50, "too much")))
-                    .threads(2)
-                    .example(thread(), thread(step("withdraw", 60L)))
-                    .tries(0)
-                    .check());
+        failureOf(() ->
+            forAll(
+                    steps(() -> new Account(100, lock("account")))
+                        .step(
+                            "withdraw",
+                            longs().atLeast(1).atMost(100),
+                            (account, amount) -> assertTrue(amount < 50, "too much")))
+                .threads(2)
+                .example(thread(), thread(step("withdraw", 60L)))
+                .tries(0)
+                .check());
     assertTrue(
         message.startsWith(
             "too much ==> expected: <true> but was: <false>\nstep 1 of thread 2 failed: withdraw(60)"),
@@ -501,13 +493,12 @@ class ThreadsTest {
     // each stuck run leaves its thread waiting for ever: one is enough
     System.setProperty(Settings.SHRINK, "false");
     var message =
-        failureOf(
-            () ->
-                forAll(steps(Count::new).step("wait", count -> Thread.sleep(60_000)))
-                    .threads(2)
-                    .example(thread(step("wait")), thread())
-                    .tries(0)
-                    .check());
+        failureOf(() ->
+            forAll(steps(Count::new).step("wait", count -> Thread.sleep(60_000)))
+                .threads(2)
+                .example(thread(step("wait")), thread())
+                .tries(0)
+                .check());
     assertTrue(
         message.startsWith("thread 1 didn't come back to proptastic in 300 ms: it's waiting"),
         message);
@@ -519,13 +510,12 @@ class ThreadsTest {
     // each stuck run leaves its thread waiting for ever: one is enough
     System.setProperty(Settings.SHRINK, "false");
     var message =
-        failureOf(
-            () ->
-                forAll(steps(Count::new).step("wait", count -> new CountDownLatch(1).await()))
-                    .threads(2)
-                    .example(thread(step("wait")), thread())
-                    .tries(0)
-                    .check());
+        failureOf(() ->
+            forAll(steps(Count::new).step("wait", count -> new CountDownLatch(1).await()))
+                .threads(2)
+                .example(thread(step("wait")), thread())
+                .tries(0)
+                .check());
     assertTrue(
         message.startsWith(
             "thread 1 is blocked in CountDownLatch.await, which proptastic doesn't schedule: it"
@@ -544,15 +534,14 @@ class ThreadsTest {
   void aDeadlockOfGeneratedStepsPinsThemTyped() {
     var books = elements("London", "NewYork");
     var message =
-        failureOf(
-            () ->
-                forAll(
-                        generated(Books::new, "BooksStep", "move")
-                            .step("move", books, books, Books::move))
-                    .threads(2)
-                    .seed(1)
-                    .tries(50)
-                    .check());
+        failureOf(() ->
+            forAll(
+                    generated(Books::new, "BooksStep", "move")
+                        .step("move", books, books, Books::move))
+                .threads(2)
+                .seed(1)
+                .tries(50)
+                .check());
     assertTrue(message.startsWith("deadlock: "), message);
     assertTrue(message.contains("thread(move(\"London\", \"NewYork\"))"), message);
     assertTrue(message.contains("thread(move(\"NewYork\", \"London\"))"), message);
@@ -563,19 +552,17 @@ class ThreadsTest {
   @Test
   void answersThatFitNoOrderPinGeneratedStepsTyped() {
     var message =
-        failureOf(
-            () ->
-                forAll(
-                        generated(
-                                () -> new Account(100, lock("account")), "AccountStep", "withdraw")
-                            .step(
-                                "withdraw",
-                                longs().atLeast(1).atMost(100),
-                                (account, amount) -> record(account.withdrawInTwo(amount))))
-                    .threads(2)
-                    .seed(1)
-                    .tries(30)
-                    .check());
+        failureOf(() ->
+            forAll(
+                    generated(() -> new Account(100, lock("account")), "AccountStep", "withdraw")
+                        .step(
+                            "withdraw",
+                            longs().atLeast(1).atMost(100),
+                            (account, amount) -> record(account.withdrawInTwo(amount))))
+                .threads(2)
+                .seed(1)
+                .tries(30)
+                .check());
     assertTrue(message.startsWith("no order of the threads' steps"), message);
     assertTrue(message.contains("thread(withdraw("), message);
     assertTrue(message.contains("// import static bank.AccountStep.*"), message);
@@ -585,15 +572,14 @@ class ThreadsTest {
   @Test
   void aBrokenInvariantPinsGeneratedStepsTyped() {
     var message =
-        failureOf(
-            () ->
-                forAll(
-                        generated(Count::new, "CountStep", "increment")
-                            .step("increment", Count::increment)
-                            .invariant("counts every increment", count -> count.value != 1))
-                    .threads(2)
-                    .seed(1)
-                    .check());
+        failureOf(() ->
+            forAll(
+                    generated(Count::new, "CountStep", "increment")
+                        .step("increment", Count::increment)
+                        .invariant("counts every increment", count -> count.value != 1))
+                .threads(2)
+                .seed(1)
+                .check());
     assertTrue(message.startsWith("invariant \"counts every increment\" broke"), message);
     assertTrue(message.contains("first(increment())"), message);
     assertTrue(message.contains("// import static bank.CountStep.*"), message);
@@ -609,15 +595,14 @@ class ThreadsTest {
     for (long each = 1; each <= 20; each++) {
       long seed = each;
       var message =
-          failureOf(
-              () ->
-                  forAll(
-                          generated(Count::new, "CountStep", "increment")
-                              .step("increment", Count::increment)
-                              .invariant("counts every increment", count -> count.value != 1))
-                      .threads(2)
-                      .seed(seed)
-                      .check());
+          failureOf(() ->
+              forAll(
+                      generated(Count::new, "CountStep", "increment")
+                          .step("increment", Count::increment)
+                          .invariant("counts every increment", count -> count.value != 1))
+                  .threads(2)
+                  .seed(seed)
+                  .check());
       assertTrue(
           message.startsWith(
               "invariant \"counts every increment\" broke after step 1 of the first steps"),

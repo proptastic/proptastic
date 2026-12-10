@@ -35,17 +35,16 @@ a transfer keeps the bank's total, for any balances and any amount:
 @Test
 void aTransferWithAFeeKeepsTheTotal() {
   forAll(balances(), balances(), amounts())
-      .check(
-          (aliceHas, bobHas, amount) -> {
-            var bank = new BankWithAFee();
-            bank.open("alice", aliceHas);
-            bank.open("bob", bobHas);
-            long totalBefore = bank.total();
+      .check((aliceHas, bobHas, amount) -> {
+        var bank = new BankWithAFee();
+        bank.open("alice", aliceHas);
+        bank.open("bob", bobHas);
+        long totalBefore = bank.total();
 
-            bank.transfer("alice", "bob", amount);
+        bank.transfer("alice", "bob", amount);
 
-            assertEquals(totalBefore, bank.total());
-          });
+        assertEquals(totalBefore, bank.total());
+      });
 }
 ```
 

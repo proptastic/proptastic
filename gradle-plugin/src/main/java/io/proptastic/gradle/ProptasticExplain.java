@@ -47,12 +47,11 @@ public abstract class ProptasticExplain extends DefaultTask {
     project
         .getGradle()
         .getTaskGraph()
-        .whenReady(
-            graph -> {
-              if (graph.hasTask(explain.get())) {
-                explain.get().prepare(project);
-              }
-            });
+        .whenReady(graph -> {
+          if (graph.hasTask(explain.get())) {
+            explain.get().prepare(project);
+          }
+        });
   }
 
   private void prepare(Project project) {

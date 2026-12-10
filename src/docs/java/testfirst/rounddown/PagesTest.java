@@ -15,23 +15,21 @@ class PagesTest {
     forAll(integers().atLeast(0), integers().atLeast(1))
         .example(/* items */ 1, /* perPage */ 1)
         .example(/* items */ 2, /* perPage */ 1)
-        .check(
-            (items, perPage) -> {
-              int pages = Pages.count(items, perPage);
-              long places = (long) pages * perPage;
-              assertThat(places).isGreaterThanOrEqualTo(items);
-            });
+        .check((items, perPage) -> {
+          int pages = Pages.count(items, perPage);
+          long places = (long) pages * perPage;
+          assertThat(places).isGreaterThanOrEqualTo(items);
+        });
   }
 
   @Test
   void theLastPageIsNeverEmpty() {
     forAll(integers().atLeast(0), integers().atLeast(1))
         .example(/* items */ 2, /* perPage */ 2)
-        .check(
-            (items, perPage) -> {
-              int pages = Pages.count(items, perPage);
-              long beforeTheLast = (long) (pages - 1) * perPage;
-              assertThat(beforeTheLast).isLessThan(items);
-            });
+        .check((items, perPage) -> {
+          int pages = Pages.count(items, perPage);
+          long beforeTheLast = (long) (pages - 1) * perPage;
+          assertThat(beforeTheLast).isLessThan(items);
+        });
   }
 }

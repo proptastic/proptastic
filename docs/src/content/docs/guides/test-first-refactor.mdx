@@ -139,12 +139,11 @@ void theLastPageIsNeverEmpty() {
   forAll(integers().atLeast(0), integers().atLeast(1))
       .example(/* items */ 2, /* perPage */ 2)
       .example(/* items */ 0, /* perPage */ 2)
-      .check(
-          (items, perPage) -> {
-            int pages = Pages.count(items, perPage);
-            long beforeTheLast = (long) (pages - 1) * perPage;
-            assertThat(beforeTheLast).isLessThan(items);
-          });
+      .check((items, perPage) -> {
+        int pages = Pages.count(items, perPage);
+        long beforeTheLast = (long) (pages - 1) * perPage;
+        assertThat(beforeTheLast).isLessThan(items);
+      });
 }
 ```
 
@@ -197,11 +196,10 @@ and check that they agree on every input, [compared with a reference](/patterns/
 @Test
 void agreesWithTheCodeItReplaces() {
   forAll(integers().atLeast(0), integers().atLeast(1))
-      .check(
-          (items, perPage) -> {
-            int before = PagesBefore.count(items, perPage);
-            assertThat(Pages.count(items, perPage)).isEqualTo(before);
-          });
+      .check((items, perPage) -> {
+        int before = PagesBefore.count(items, perPage);
+        assertThat(Pages.count(items, perPage)).isEqualTo(before);
+      });
 }
 ```
 

@@ -42,9 +42,8 @@ public final class GradleWorker {
   }
 
   private static void putBack(Map<String, Optional<String>> before) {
-    before.forEach(
-        (property, value) ->
-            value.ifPresentOrElse(
-                was -> System.setProperty(property, was), () -> System.clearProperty(property)));
+    before.forEach((property, value) ->
+        value.ifPresentOrElse(
+            was -> System.setProperty(property, was), () -> System.clearProperty(property)));
   }
 }

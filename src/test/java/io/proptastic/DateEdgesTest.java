@@ -51,12 +51,11 @@ class DateEdgesTest {
             () ->
                 forAll(domain)
                     .seed(0x5eedL)
-                    .check(
-                        time -> {
-                          if (fails.test(time)) {
-                            throw new AssertionError("fails on " + time);
-                          }
-                        }))
+                    .check(time -> {
+                      if (fails.test(time)) {
+                        throw new AssertionError("fails on " + time);
+                      }
+                    }))
         .input();
   }
 
@@ -174,9 +173,8 @@ class DateEdgesTest {
     // a range that holds only rollovers still has the class
     var gps = AllowedDays.every(LocalDate.of(2019, 1, 1), LocalDate.of(2019, 12, 31));
     assertThat(CalendarEdges.of(gps, DateDomain.ANCHOR))
-        .anyMatch(
-            members ->
-                Arrays.asList(members)
-                    .equals(List.of(LocalDate.of(2019, 4, 6), LocalDate.of(2019, 4, 7))));
+        .anyMatch(members ->
+            Arrays.asList(members)
+                .equals(List.of(LocalDate.of(2019, 4, 6), LocalDate.of(2019, 4, 7))));
   }
 }

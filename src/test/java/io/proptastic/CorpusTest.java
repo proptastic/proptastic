@@ -105,11 +105,10 @@ class CorpusTest {
     var checked = new ArrayList<List<Integer>>();
     forAll(lists(integers()))
         .seed(1)
-        .check(
-            xs -> {
-              checked.add(xs);
-              assume(xs.isEmpty());
-            });
+        .check(xs -> {
+          checked.add(xs);
+          assume(xs.isEmpty());
+        });
     assertEquals(1, checked.size(), checked.toString());
   }
 

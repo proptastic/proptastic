@@ -31,10 +31,9 @@ final class Reasons {
     var reason =
         fields
             .text("reason")
-            .orElseThrow(
-                () ->
-                    new IllegalArgumentException(
-                        "isn't an event proptastic can read: it has no reason"));
+            .orElseThrow(() ->
+                new IllegalArgumentException(
+                    "isn't an event proptastic can read: it has no reason"));
     try {
       return switch (reason) {
         case "property-passed" -> passed(fields, line);

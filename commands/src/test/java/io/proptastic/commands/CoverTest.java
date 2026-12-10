@@ -186,19 +186,14 @@ class CoverTest {
           return 0;
         };
     return IntStream.range(0, 1 << names.size())
-        .mapToObj(
-            bits ->
-                IntStream.range(0, names.size())
-                    .filter(at -> (bits & (1 << at)) != 0)
-                    .boxed()
-                    .toList())
+        .mapToObj(bits ->
+            IntStream.range(0, names.size()).filter(at -> (bits & (1 << at)) != 0).boxed().toList())
         .sorted(fewestFirst.thenComparing(inOrder))
-        .filter(
-            subset -> {
-              var caught = new TreeSet<String>();
-              subset.forEach(at -> caught.addAll(measured.get(names.get(at))));
-              return caught.equals(every);
-            })
+        .filter(subset -> {
+          var caught = new TreeSet<String>();
+          subset.forEach(at -> caught.addAll(measured.get(names.get(at))));
+          return caught.equals(every);
+        })
         .findFirst()
         .map(subset -> (Set<String>) new TreeSet<>(subset.stream().map(names::get).toList()))
         .orElse(Set.of());
@@ -209,21 +204,20 @@ class CoverTest {
     forAll(lists(integers().atLeast(0).atMost(63)).ofSize(atMost(8)))
         .id("corpus-cover-brute-force")
         .tries(500)
-        .check(
-            rows -> {
-              var measured = new TreeMap<String, Set<String>>();
-              for (int at = 0; at < rows.size(); at++) {
-                int bits = rows.get(at);
-                var mutants = new TreeSet<String>();
-                IntStream.range(0, 6)
-                    .filter(mutant -> (bits & (1 << mutant)) != 0)
-                    .forEach(mutant -> mutants.add("m" + mutant));
-                measured.put("e" + at, mutants);
-              }
-              var cover = Cover.of(measured);
-              assertThat(cover.kept()).as(measured.toString()).isEqualTo(bruteForce(measured));
-              assertThat(cover.missed()).isEmpty();
-              assertThat(cover.searched()).isTrue();
-            });
+        .check(rows -> {
+          var measured = new TreeMap<String, Set<String>>();
+          for (int at = 0; at < rows.size(); at++) {
+            int bits = rows.get(at);
+            var mutants = new TreeSet<String>();
+            IntStream.range(0, 6)
+                .filter(mutant -> (bits & (1 << mutant)) != 0)
+                .forEach(mutant -> mutants.add("m" + mutant));
+            measured.put("e" + at, mutants);
+          }
+          var cover = Cover.of(measured);
+          assertThat(cover.kept()).as(measured.toString()).isEqualTo(bruteForce(measured));
+          assertThat(cover.missed()).isEmpty();
+          assertThat(cover.searched()).isTrue();
+        });
   }
 }

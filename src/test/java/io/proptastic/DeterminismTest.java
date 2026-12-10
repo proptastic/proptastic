@@ -96,16 +96,15 @@ class DeterminismTest {
     }
     var ran = new ArrayList<Long>();
     var said =
-        stderr(
-            () ->
-                checks.afterTries(
-                    again(
-                        drawn -> {
-                          ran.add(drawn.values()[0]);
-                          return drawn.values()[0] >= 11 ? failing(drawn, "no") : passing(drawn);
-                        },
-                        false,
-                        false)));
+        stderr(() ->
+            checks.afterTries(
+                again(
+                    drawn -> {
+                      ran.add(drawn.values()[0]);
+                      return drawn.values()[0] >= 11 ? failing(drawn, "no") : passing(drawn);
+                    },
+                    false,
+                    false)));
     // the tries kept are 1 to 30, so the 2nd, 5th, 8th and 11th go before one fails
     assertEquals(List.of(2L, 5L, 8L, 11L), ran);
     assertEquals(
@@ -170,15 +169,14 @@ class DeterminismTest {
   void aCandidateThatPassesWhenRunAgainWarns() {
     var checks = new Determinism();
     var said =
-        stderr(
-            () -> {
-              for (int candidate = 1; candidate <= 30; candidate++) {
-                checks.candidate(
-                    untyped(candidate),
-                    failing(untyped(candidate), "x"),
-                    again(drawn -> passing(drawn), false, false));
-              }
-            });
+        stderr(() -> {
+          for (int candidate = 1; candidate <= 30; candidate++) {
+            checks.candidate(
+                untyped(candidate),
+                failing(untyped(candidate), "x"),
+                again(drawn -> passing(drawn), false, false));
+          }
+        });
     assertEquals(
         HEADER
             + "  ! nondeterministic: a candidate while shrinking failed, then passed when run again"
@@ -212,12 +210,11 @@ class DeterminismTest {
   void aPropertyThatCountsItsRunsWarnsAndStillPasses() {
     var calls = new AtomicInteger();
     var said =
-        stderr(
-            () ->
-                forAll(integers())
-                    .seed(0x5eedL)
-                    .tries(100)
-                    .check(number -> assertThat(calls.incrementAndGet()).isLessThanOrEqualTo(100)));
+        stderr(() ->
+            forAll(integers())
+                .seed(0x5eedL)
+                .tries(100)
+                .check(number -> assertThat(calls.incrementAndGet()).isLessThanOrEqualTo(100)));
     assertThat(said)
         .contains("ran differently from the same choices (seed 0x5eed)")
         .contains("  ! nondeterministic: try 6 passed, then failed when run again from the same")
@@ -228,12 +225,8 @@ class DeterminismTest {
   void aDeterministicPropertyRunsAtMostTenMoreChecksAndSaysNothing() {
     var checks = new AtomicInteger();
     var said =
-        stderr(
-            () ->
-                forAll(integers())
-                    .seed(0x5eedL)
-                    .tries(100)
-                    .check(number -> checks.incrementAndGet()));
+        stderr(() ->
+            forAll(integers()).seed(0x5eedL).tries(100).check(number -> checks.incrementAndGet()));
     assertEquals("", said);
     assertEquals(110, checks.get());
     checks.set(0);
@@ -245,13 +238,12 @@ class DeterminismTest {
   void allowedTheTriesArentRunAgain() {
     var calls = new AtomicInteger();
     var said =
-        stderr(
-            () ->
-                forAll(integers())
-                    .seed(0x5eedL)
-                    .tries(100)
-                    .allow("nondeterministic", "it counts on purpose")
-                    .check(number -> assertThat(calls.incrementAndGet()).isLessThanOrEqualTo(100)));
+        stderr(() ->
+            forAll(integers())
+                .seed(0x5eedL)
+                .tries(100)
+                .allow("nondeterministic", "it counts on purpose")
+                .check(number -> assertThat(calls.incrementAndGet()).isLessThanOrEqualTo(100)));
     assertEquals("", said);
     assertEquals(100, calls.get());
   }
@@ -264,13 +256,12 @@ class DeterminismTest {
     }
     // the picks are tries 249, 749, … 2,249, then 2,749, the first to fail
     var said =
-        stderr(
-            () ->
-                checks.afterTries(
-                    again(
-                        drawn -> drawn.values()[0] >= 2_500 ? failing(drawn, "no") : passing(drawn),
-                        false,
-                        false)));
+        stderr(() ->
+            checks.afterTries(
+                again(
+                    drawn -> drawn.values()[0] >= 2_500 ? failing(drawn, "no") : passing(drawn),
+                    false,
+                    false)));
     assertThat(said).contains("  ! nondeterministic: try 2,749 passed, then failed");
   }
 
@@ -281,28 +272,26 @@ class DeterminismTest {
   private static String shrunkWithACandidateThat(String then) {
     var calls = new java.util.HashMap<Integer, Integer>();
     var first = new java.util.concurrent.atomic.AtomicReference<Integer>();
-    return stderr(
-        () ->
-            assertThrows(
-                AssertionError.class,
-                () ->
-                    forAll(integers().atLeast(0).atMost(1_000_000))
-                        .seed(0x5eedL)
-                        .check(
-                            number -> {
-                              int seen = calls.merge(number, 1, Integer::sum);
-                              if (number < 1_000) {
-                                return;
-                              }
-                              first.compareAndSet(null, number);
-                              if (seen > 1 && !number.equals(first.get())) {
-                                if (then.equals("passes")) {
-                                  return;
-                                }
-                                throw new IllegalStateException("not the same failure");
-                              }
-                              throw new AssertionError("too big");
-                            })));
+    return stderr(() ->
+        assertThrows(
+            AssertionError.class,
+            () ->
+                forAll(integers().atLeast(0).atMost(1_000_000))
+                    .seed(0x5eedL)
+                    .check(number -> {
+                      int seen = calls.merge(number, 1, Integer::sum);
+                      if (number < 1_000) {
+                        return;
+                      }
+                      first.compareAndSet(null, number);
+                      if (seen > 1 && !number.equals(first.get())) {
+                        if (then.equals("passes")) {
+                          return;
+                        }
+                        throw new IllegalStateException("not the same failure");
+                      }
+                      throw new AssertionError("too big");
+                    })));
   }
 
   @Test
@@ -324,14 +313,13 @@ class DeterminismTest {
   @Test
   void aFailureThatComesBackTheSameShrinksSayingNothing() {
     var said =
-        stderr(
-            () ->
-                assertThrows(
-                    AssertionError.class,
-                    () ->
-                        forAll(integers().atLeast(0).atMost(1_000_000))
-                            .seed(0x5eedL)
-                            .check(number -> assertThat(number).isLessThan(1_000))));
+        stderr(() ->
+            assertThrows(
+                AssertionError.class,
+                () ->
+                    forAll(integers().atLeast(0).atMost(1_000_000))
+                        .seed(0x5eedL)
+                        .check(number -> assertThat(number).isLessThan(1_000))));
     assertEquals("", said);
   }
 }

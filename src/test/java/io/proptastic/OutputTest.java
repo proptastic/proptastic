@@ -83,11 +83,10 @@ class OutputTest {
   @Test
   void assertJsBlockStaysWholeWithoutItsLeadingBreak() {
     var failed =
-        failure(
-            () ->
-                forAll(lists(integers()), integers())
-                    .seed(9)
-                    .check((xs, value) -> assertThat(xs).contains(value)));
+        failure(() ->
+            forAll(lists(integers()), integers())
+                .seed(9)
+                .check((xs, value) -> assertThat(xs).contains(value)));
     var assertion = failed.getCause().getMessage();
     assertTrue(assertion.startsWith("\nExpecting ArrayList:"), assertion);
     assertEquals(
@@ -99,11 +98,10 @@ class OutputTest {
   @Test
   void assertJsExpectedButWasKeepsItsLayout() {
     var failed =
-        failure(
-            () ->
-                forAll(lists(integers()))
-                    .seed(0x5eed)
-                    .check(xs -> assertThat(new TreeSet<>(xs)).hasSameSizeAs(xs)));
+        failure(() ->
+            forAll(lists(integers()))
+                .seed(0x5eed)
+                .check(xs -> assertThat(new TreeSet<>(xs)).hasSameSizeAs(xs)));
     assertTrue(failed.getCause().getMessage().startsWith("\n"), failed.getCause().getMessage());
     assertTrue(
         failed
@@ -112,11 +110,10 @@ class OutputTest {
         failed.getMessage());
 
     var compared =
-        failure(
-            () ->
-                forAll(lists(integers()))
-                    .seed(0x5eed)
-                    .check(xs -> assertThat(new TreeSet<>(xs).size()).isEqualTo(xs.size())));
+        failure(() ->
+            forAll(lists(integers()))
+                .seed(0x5eed)
+                .check(xs -> assertThat(new TreeSet<>(xs).size()).isEqualTo(xs.size())));
     assertEquals("expected: 2\n but was: 1\n\n" + compared.report(), compared.getMessage());
     assertTrue(compared.isExpectedDefined() && compared.isActualDefined());
   }
@@ -124,14 +121,12 @@ class OutputTest {
   @Test
   void onlyTheBlankLinesBeforeAMessageGo() {
     var failed =
-        failure(
-            () ->
-                forAll(integers())
-                    .seed(1)
-                    .check(
-                        number -> {
-                          throw new AssertionError("\r\n  \n  indented\n\n    and below\n");
-                        }));
+        failure(() ->
+            forAll(integers())
+                .seed(1)
+                .check(number -> {
+                  throw new AssertionError("\r\n  \n  indented\n\n    and below\n");
+                }));
     assertEquals("  indented\n\n    and below\n\n" + failed.report(), failed.getMessage());
   }
 
@@ -155,14 +150,12 @@ class OutputTest {
   @Test
   void aComparisonFailureKeepsItsValues() {
     var failed =
-        failure(
-            () ->
-                forAll(integers())
-                    .seed(1)
-                    .check(
-                        number -> {
-                          throw new ComparisonFailure();
-                        }));
+        failure(() ->
+            forAll(integers())
+                .seed(1)
+                .check(number -> {
+                  throw new ComparisonFailure();
+                }));
     assertEquals("a", failed.getExpected().getValue());
     assertEquals("b", failed.getActual().getValue());
   }
@@ -170,14 +163,12 @@ class OutputTest {
   @Test
   void anErrorThatIsntAnAssertionLeadsWithItsType() {
     var failed =
-        failure(
-            () ->
-                forAll(integers())
-                    .seed(1)
-                    .check(
-                        number -> {
-                          throw new NullPointerException("no trade");
-                        }));
+        failure(() ->
+            forAll(integers())
+                .seed(1)
+                .check(number -> {
+                  throw new NullPointerException("no trade");
+                }));
     assertTrue(
         failed.getMessage().startsWith("NullPointerException: no trade\n\n"), failed.getMessage());
     assertFalse(failed.isExpectedDefined());
@@ -227,11 +218,8 @@ class OutputTest {
   @Test
   void aWideValueStacksEveryFact() {
     var report =
-        failure(
-                () ->
-                    forAll(strings().ofLength(120))
-                        .seed(2)
-                        .check(text -> assertTrue(text.isEmpty())))
+        failure(() ->
+                forAll(strings().ofLength(120)).seed(2).check(text -> assertTrue(text.isEmpty())))
             .report()
             .lines()
             .toList();
@@ -251,11 +239,8 @@ class OutputTest {
   void aFlakyFailureSaysSoAndDoesntShrink() {
     var calls = new AtomicInteger();
     var report =
-        failure(
-                () ->
-                    forAll(integers())
-                        .seed(7)
-                        .check(number -> assertTrue(calls.incrementAndGet() > 1)))
+        failure(() ->
+                forAll(integers()).seed(7).check(number -> assertTrue(calls.incrementAndGet() > 1)))
             .report();
     var lines = report.lines().toList();
     assertEquals(
@@ -270,16 +255,14 @@ class OutputTest {
   @Test
   void statisticsPrintUnderAFailure() {
     var report =
-        failure(
-                () ->
-                    forAll(lists(integers()))
-                        .seed(3)
-                        .check(
-                            xs -> {
-                              classify(xs.isEmpty(), "empty");
-                              classify(xs.size() > 5, "longer than 5");
-                              assertTrue(xs.size() < 3);
-                            }))
+        failure(() ->
+                forAll(lists(integers()))
+                    .seed(3)
+                    .check(xs -> {
+                      classify(xs.isEmpty(), "empty");
+                      classify(xs.size() > 5, "longer than 5");
+                      assertTrue(xs.size() < 3);
+                    }))
             .report();
     var table = report.substring(report.indexOf("\n\n") + 2).lines().toList();
     assertEquals("  classify         tries", table.get(0));
@@ -368,9 +351,8 @@ class OutputTest {
   @Test
   void anInvisibleCharacterInADrawnStringPrintsAsItsEscape() {
     var report =
-        failure(
-                () ->
-                    forAll(elements("a\u202eb")).seed(1).check(text -> assertTrue(text.isEmpty())))
+        failure(() ->
+                forAll(elements("a\u202eb")).seed(1).check(text -> assertTrue(text.isEmpty())))
             .report();
     assertTrue(report.contains("text = \"a\\u202eb\""), report);
   }
@@ -410,7 +392,8 @@ class OutputTest {
         """
         proptastic: integers().atLeast(10).atMost(5) has no values, because 10 is above 5.
         Swap the bounds, or drop one:
-          integers().atLeast(5).atMost(10)""",
+          integers().atLeast(5).atMost(10)\
+        """,
         said);
     var sized =
         assertThrows(
@@ -421,7 +404,8 @@ class OutputTest {
         """
         proptastic: ofSize(atLeast(5), atMost(4)) has no sizes, because 5 is above 4.
         Swap the bounds, or drop one:
-          ofSize(atLeast(4), atMost(5))""",
+          ofSize(atLeast(4), atMost(5))\
+        """,
         sized);
   }
 
@@ -499,11 +483,10 @@ class OutputTest {
   @Test
   void aRecordCounterexampleNamesItsComponents() {
     var failed =
-        failure(
-            () ->
-                forAll(orders())
-                    .seed(0x5eed)
-                    .check(order -> assertTrue(order.held() + order.quantity() <= order.limit())));
+        failure(() ->
+            forAll(orders())
+                .seed(0x5eed)
+                .check(order -> assertTrue(order.held() + order.quantity() <= order.limit())));
     assertEquals(
         "  shrunk counterexample: order = new Order(0, 1, 0)  // Order(held, quantity, limit)",
         failed.report().lines().toList().get(1));
@@ -519,14 +502,13 @@ class OutputTest {
   @Test
   void aNullInARecordPrintsAsNull() {
     var failed =
-        failure(
-            () ->
-                forAll(
-                        domain(
-                            integers().atLeast(0).atMost(9),
-                            number -> new Note("ann", number < 5 ? null : "seen")))
-                    .seed(0x5eed)
-                    .check(note -> assertNotNull(note.text())));
+        failure(() ->
+            forAll(
+                    domain(
+                        integers().atLeast(0).atMost(9),
+                        number -> new Note("ann", number < 5 ? null : "seen")))
+                .seed(0x5eed)
+                .check(note -> assertNotNull(note.text())));
     var lines = failed.report().lines().toList();
     assertEquals(
         "  shrunk counterexample: note = new Note(\"ann\", null)  // Note(owner, text)",
@@ -537,11 +519,10 @@ class OutputTest {
   @Test
   void eachRecordTypeIsNamedOnceInTheOrderItAppears() {
     var failed =
-        failure(
-            () ->
-                forAll(domain(strings().ofLength(1), lists(orders()).ofSize(1), Basket::new))
-                    .seed(0x5eed)
-                    .check(basket -> assertTrue(basket.orders().isEmpty())));
+        failure(() ->
+            forAll(domain(strings().ofLength(1), lists(orders()).ofSize(1), Basket::new))
+                .seed(0x5eed)
+                .check(basket -> assertTrue(basket.orders().isEmpty())));
     var line = failed.report().lines().toList().get(1);
     assertTrue(line.endsWith("  // Basket(owner, orders), Order(held, quantity, limit)"), line);
   }
@@ -558,11 +539,10 @@ class OutputTest {
   @Test
   void theNoteDoesntCountTowardTheWidth() {
     var failed =
-        failure(
-            () ->
-                forAll(domain(longs(), longs(), longs(), Wide::new))
-                    .seed(0x5eed)
-                    .check(wide -> assertTrue(wide.thirdComponentName() == 0)));
+        failure(() ->
+            forAll(domain(longs(), longs(), longs(), Wide::new))
+                .seed(0x5eed)
+                .check(wide -> assertTrue(wide.thirdComponentName() == 0)));
     var line = failed.report().lines().toList().get(1);
     // past 100 with its note, but the value alone fits: the block doesn't stack
     assertTrue(line.length() > 100, line);
@@ -572,11 +552,10 @@ class OutputTest {
   @Test
   void stackedTheNoteIsALineUnderTheValue() {
     var failed =
-        failure(
-            () ->
-                forAll(orders(), strings().ofLength(90))
-                    .seed(0x5eed)
-                    .check((order, text) -> assertTrue(order.quantity() <= order.limit())));
+        failure(() ->
+            forAll(orders(), strings().ofLength(90))
+                .seed(0x5eed)
+                .check((order, text) -> assertTrue(order.quantity() <= order.limit())));
     var lines = failed.report().lines().toList();
     assertEquals("  shrunk counterexample:", lines.get(1));
     assertTrue(lines.get(2).startsWith("    order = new Order("), lines.get(2));

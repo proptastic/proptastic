@@ -136,13 +136,12 @@ class ProposalsTest {
   void aQuoteIsAQuotedScalarsOnlyAtBothEnds() {
     assertThat(Proposals.parse("- id: ''\n  property: \"\"\n  reason: a'\n  pin: a\"\n"))
         .singleElement()
-        .satisfies(
-            proposal -> {
-              assertThat(proposal.id()).isEmpty();
-              assertThat(proposal.property()).isEmpty();
-              assertThat(proposal.reason()).isEqualTo("a'");
-              assertThat(proposal.pin()).isEqualTo("a\"");
-            });
+        .satisfies(proposal -> {
+          assertThat(proposal.id()).isEmpty();
+          assertThat(proposal.property()).isEmpty();
+          assertThat(proposal.reason()).isEqualTo("a'");
+          assertThat(proposal.pin()).isEqualTo("a\"");
+        });
     assertThatThrownBy(() -> Proposals.parse("- id: '\n"))
         .hasMessage("line 1: `'` has no closing quote");
     assertThatThrownBy(() -> Proposals.parse("- id: \"\n"))

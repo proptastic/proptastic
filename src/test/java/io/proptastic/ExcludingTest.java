@@ -45,12 +45,11 @@ class ExcludingTest {
                 forAll(domain)
                     .tries(2_000)
                     .seed(0x5eedL)
-                    .check(
-                        value -> {
-                          if (fails.test(value)) {
-                            throw new AssertionError("fails on " + value);
-                          }
-                        }))
+                    .check(value -> {
+                      if (fails.test(value)) {
+                        throw new AssertionError("fails on " + value);
+                      }
+                    }))
         .getMessage();
   }
 
@@ -103,16 +102,15 @@ class ExcludingTest {
   @Test
   void anyOtherDomainRejectsAsAFilterDoes() {
     assertThat(drawn(strings().excluding(""), 2_000)).doesNotContain("");
-    assertThatThrownBy(
-            () ->
-                forAll(
-                        integers()
-                            .atLeast(0)
-                            .atMost(7)
-                            .map(number -> number)
-                            .excluding(1, 2, 3, 4, 5, 6, 7))
-                    .seed(0x5eedL)
-                    .check(number -> {}))
+    assertThatThrownBy(() ->
+            forAll(
+                    integers()
+                        .atLeast(0)
+                        .atMost(7)
+                        .map(number -> number)
+                        .excluding(1, 2, 3, 4, 5, 6, 7))
+                .seed(0x5eedL)
+                .check(number -> {}))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("filters rejected ");
   }

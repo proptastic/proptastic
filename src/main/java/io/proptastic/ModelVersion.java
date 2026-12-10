@@ -114,10 +114,8 @@ final class ModelVersion {
     try (Stream<Path> paths = Files.walk(project)) {
       return paths
           .filter(path -> !project.relativize(path).toString().startsWith(".lake"))
-          .filter(
-              path ->
-                  path.toString().endsWith(".lean")
-                      || names.contains(path.getFileName().toString()))
+          .filter(path ->
+              path.toString().endsWith(".lean") || names.contains(path.getFileName().toString()))
           .filter(Files::isRegularFile)
           .toList();
     } catch (IOException e) {

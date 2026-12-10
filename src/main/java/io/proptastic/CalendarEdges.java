@@ -99,12 +99,11 @@ final class CalendarEdges {
    */
   private static List<LocalDate> set(AllowedDays days, Consumer<Consumer<LocalDate>> adding) {
     var members = new ArrayList<LocalDate>();
-    adding.accept(
-        day -> {
-          if (days.has(day)) {
-            members.add(day);
-          }
-        });
+    adding.accept(day -> {
+      if (days.has(day)) {
+        members.add(day);
+      }
+    });
     return members;
   }
 
