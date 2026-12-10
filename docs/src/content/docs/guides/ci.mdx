@@ -248,9 +248,9 @@ pipeline {
 
 A pull request's run is quick on purpose. A scheduled job has time: `proptastic fuzz --for=30m`
 [searches longer](/guides/searching-longer/), starting from the corpus the pull requests use, and
-what it finds is saved and replayed as any failure is. Each file below installs the command at the
-commit these docs describe, until it's released, and keeps the corpus in the same cache as the
-pull requests' runs. It also keeps `.proptastic/fuzz/`, the inputs each search kept, so the next
+what it finds is saved and replayed as any failure is. Each file below installs the command at one
+commit, so it changes only when you move it, and keeps the corpus in the same cache as the pull
+requests' runs. It also keeps `.proptastic/fuzz/`, the inputs each search kept, so the next
 night's search starts where the last one stopped; Jenkins keeps both in the workspace. `fuzz`
 searches the properties a run has registered, so each file runs `proptastic run` first.
 
