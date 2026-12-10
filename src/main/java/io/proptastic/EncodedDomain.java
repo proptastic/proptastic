@@ -26,8 +26,9 @@ public final class EncodedDomain extends Domain<String> {
 
   /**
    * Text a strict decoder must refuse, made from drawn bytes: in base64, non-zero pad bits where
-   * the last group has them, else padding that's wrong, short or there when the encoder writes
-   * none; in hex, a digit too many. Many decoders accept some of it, which is the point: a
+   * the last group has them, padding that's wrong, short or there when the encoder writes none, or
+   * a group cut off after its first character, such as {@code A} or {@code A=}, too few bits for a
+   * byte; in hex, a digit too many. Many decoders accept some of it, which is the point: a
    * signature or a hash over the text then differs for the same bytes.
    */
   public Domain<String> nonCanonical() {
@@ -69,11 +70,13 @@ public final class EncodedDomain extends Domain<String> {
     @Override
     public String malformed(byte[] bytes, Source source) {
       var text = encoder.encodeToString(bytes);
-      boolean padBits = bytes.length % 3 != 0;
-      if (padBits && source.even(1) == 0) {
-        return withPadBits(text, bytes.length % 3);
+      int left = bytes.length % 3;
+      // Pad bits first, then padding, then a group cut off: a saved choice keeps its meaning.
+      long wrong = left == 0 ? source.even(1) + 1 : source.even(2);
+      if (wrong == 0) {
+        return withPadBits(text, left);
       }
-      return wrongPadding(text, bytes.length % 3);
+      return wrong == 1 ? wrongPadding(text, left) : cutOff(text, left, source);
     }
 
     /** The last character of the last group with its first unused bit set. */
@@ -91,6 +94,17 @@ public final class EncodedDomain extends Domain<String> {
         return text.substring(0, text.length() - 1);
       }
       return left == 0 ? text + "=" : text + "=".repeat(left == 1 ? 1 : 2);
+    }
+
+    /**
+     * The last group's first character alone, or one more character after whole groups, then no
+     * padding, one {@code =}, or the three that fill the group.
+     */
+    private String cutOff(String text, int left, Source source) {
+      var digits = text.replace("=", "");
+      var cut = left == 0 ? digits + "A" : digits.substring(0, digits.length() - left);
+      long padding = source.even(2);
+      return cut + "=".repeat(padding == 2 ? 3 : (int) padding);
     }
 
     /** The encoder's alphabet, in index order: standard, or URL-safe. */
