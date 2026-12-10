@@ -14,9 +14,9 @@ an end no try reaches.
 
 Say delivery is free for a basket under 150.00, and the code gives it to every basket. The bug is
 real, but only a basket of fifteen or so items near the top price shows it, and a basket is drawn
-about 7 items long, each anywhere from 0 to 1,000 cents. In the Java edition's own tests, random tries
-reached 15,000 cents from 5 of 40 seeds, and 25,000 from none, even in 400 tries each, where
-targeted tries reached it from 15 or more.
+about 7 items long, each anywhere from 0 to 1,000 cents. In proptastic's own tests in Java, random
+tries reached 15,000 cents from 5 of 40 seeds, and 25,000 from none, even in 400 tries each, where
+targeted tries reached 25,000 from 15 or more.
 
 ## Give each try a score
 
@@ -120,8 +120,8 @@ deliveryIsFreeForEveryBasket failed after 69 tries (seed 0xf)
 
 <RustSnippet name="target-totals" title="tests/targeted.rs" />
 
-The Rust edition climbs more slowly: from the seed `0xf` it passes 100 tries, so this run
-has 400, `PROPTASTIC_TRIES=400`.
+A climb can need more than the usual 100 tries: from this seed, 100 pass, so this run has 400,
+`PROPTASTIC_TRIES=400`.
 
 <RustOutput name="targeted/totals" />
 

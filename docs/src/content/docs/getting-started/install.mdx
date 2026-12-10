@@ -1,10 +1,10 @@
 ---
 title: Install
-description: Add proptastic to a Gradle or Maven build from Maven Central, with the build plugins that run its commands. The command line comes with the Rust edition's first release.
+description: Add proptastic to a Gradle or Maven build from Maven Central, or to a Rust crate from crates.io, and install the proptastic command that runs any project's properties.
 ---
 
 import EditionTabs from '../../../components/EditionTabs.astro';
-import { Aside, Code, Tabs, TabItem } from '@astrojs/starlight/components';
+import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
 import { release } from '../../../components/versions';
 
 proptastic is a library your tests call, so adding it is one test dependency. There's no runner of
@@ -121,8 +121,7 @@ To assert with AssertJ, as the Quickstart's AssertJ tabs do, add it beside JUnit
 </div>
 <div slot="rust">
 
-The Rust edition is a dev-dependency, as the tests use it and your code doesn't. Add it from
-crates.io:
+proptastic is a dev-dependency, as the tests use it and your code doesn't. Add it from crates.io:
 
 ```sh
 cargo add --dev proptastic
@@ -197,24 +196,7 @@ command. Your build runs your properties without anything else. The `proptastic`
 that same build and does the jobs around them: making a setting reach the tests, searching for
 longer, and keeping a counterexample once you say so ([proptastic run](/reference/run/)). It
 needs nothing installed beside it: the build fetches the library, at the version your project
-names.
-
-<Aside type="caution" title="With the Rust edition's first release">
-The command comes with the first release of
-[proptastic-rs](https://github.com/proptastic/proptastic-rs), the Rust edition, which hasn't
-happened yet. Until it has, the installers below say so and install nothing. To have the command
-now, build it from a clone. It needs the Rust toolchain that proptastic-rs pins, which
-[rustup](https://rustup.rs) installs on first use, and [just](https://just.systems):
-
-```sh
-git clone https://github.com/proptastic/proptastic-rs.git
-cd proptastic-rs
-just install
-```
-
-That puts `proptastic` in Cargo's `bin` directory. A Java project can skip the command: the
-[build plugins](#the-build-plugins) run the same commands.
-</Aside>
+names. A Java project can skip it: the [build plugins](#the-build-plugins) run the same commands.
 
 <Tabs syncKey="os">
 <TabItem label="macOS and Linux">
