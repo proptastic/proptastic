@@ -13,10 +13,14 @@ import io.proptastic.core.Settings;
 import io.proptastic.core.Shrinker;
 import io.proptastic.core.Spans;
 import io.proptastic.core.TypedChoices;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.function.Predicate;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 /** The shrinker knows nothing of domains; these check what it leaves of their values. */
@@ -146,6 +150,182 @@ class ShrinkerTest {
   }
 
   /**
+   * A sum that takes fifteen full items shrinks to them too, from every seed and within the budget:
+   * items are gathered before the passes that cost runs for each, and the pairs of equal ones wait
+   * until the others are stuck (decision 176).
+   */
+  @Test
+  void aSumOfManyItemsShrinksToTheFewestFullOnes() {
+    var baskets = lists(integers().atLeast(0).atMost(1_000));
+    for (long seed = 1; seed <= 20; seed++) {
+      assertEquals(
+          java.util.Collections.nCopies(15, 1_000),
+          shrunk(
+              baskets,
+              seed,
+              basket -> basket.stream().mapToLong(Integer::longValue).sum() >= 15_000),
+          "seed " + seed);
+    }
+  }
+
+  /**
+   * Twenty different numbers shrink to 0 to 19 in order, from every seed: a list is put in order in
+   * one run, however far each item has to move, where swapping two side by side ran out of budget.
+   */
+  @Test
+  void aListWhoseOrderDoesntMatterShrinksSorted() {
+    var baskets = lists(integers().atLeast(0).atMost(1_000));
+    for (long seed = 1; seed <= 20; seed++) {
+      assertEquals(
+          IntStream.range(0, 20).boxed().toList(),
+          shrunk(baskets, seed, basket -> Set.copyOf(basket).size() >= 20),
+          "seed " + seed);
+    }
+  }
+
+  /** A line of an order, two draws of different kinds. */
+  record Line(int quantity, boolean gift) {}
+
+  /**
+   * Items of several choices are put in order whole, and with a least size too, where the list's
+   * first items have no flag: each line keeps its own gift.
+   */
+  @Test
+  void recordsShrinkSortedWhole() {
+    var lines = lists(domain(integers().atLeast(0).atMost(9), any(boolean.class), Line::new));
+    for (var orders : List.of(lines, lines.ofSize(atLeast(2)))) {
+      for (long seed = 1; seed <= 20; seed++) {
+        assertEquals(
+            List.of(new Line(3, true), new Line(5, false), new Line(8, true)),
+            shrunk(
+                orders,
+                seed,
+                order ->
+                    order.containsAll(
+                        List.of(new Line(8, true), new Line(5, false), new Line(3, true)))),
+            "seed " + seed);
+      }
+    }
+  }
+
+  /** Two texts drawn side by side swap whole, as no swap of two characters puts them in order. */
+  @Test
+  void fieldsShrinkSortedWhole() {
+    var routes = domain(strings(), strings(), List::of);
+    for (long seed = 1; seed <= 20; seed++) {
+      assertEquals(
+          List.of("", "a"),
+          shrunk(routes, seed, route -> !route.get(0).equals(route.get(1))),
+          "seed " + seed);
+    }
+  }
+
+  /**
+   * Where the order is part of what fails, two items side by side are still swapped: the lists with
+   * a number then one 10 or more below it shrink to one such pair.
+   */
+  @Test
+  void aListWhoseOrderMattersKeepsWhatFails() {
+    var numbers = lists(integers().atLeast(0).atMost(1_000));
+    for (long seed = 1; seed <= 20; seed++) {
+      assertEquals(
+          List.of(10, 0),
+          shrunk(
+              numbers,
+              seed,
+              drawn ->
+                  IntStream.range(1, drawn.size())
+                      .anyMatch(at -> drawn.get(at - 1) - drawn.get(at) >= 10)),
+          "seed " + seed);
+    }
+  }
+
+  /**
+   * A sum that takes one item and part of another shrinks to the same two from every seed, the rest
+   * moved into the later one: a list, a map, and two draws of their own.
+   */
+  @Test
+  void theRestOfASumGoesInTheLastItem() {
+    var cents = integers().atLeast(0).atMost(1_000);
+    for (long seed = 1; seed <= 20; seed++) {
+      assertEquals(
+          List.of(500, 1_000),
+          shrunk(lists(cents), seed, basket -> sum(basket) >= 1_500),
+          "seed " + seed);
+      assertEquals(
+          java.util.Map.of("", 500, "a", 1_000),
+          shrunk(maps(strings(), cents), seed, basket -> sum(basket.values()) >= 1_500),
+          "seed " + seed);
+      assertEquals(
+          List.of(0, 901),
+          shrunk(domain(cents, cents, List::of), seed, pair -> sum(pair) > 900),
+          "seed " + seed);
+    }
+  }
+
+  private static long sum(Collection<Integer> cents) {
+    return cents.stream().mapToLong(Integer::longValue).sum();
+  }
+
+  /**
+   * A list whose size a {@code flatMap} picked loses the items that don't matter, though the one
+   * that does is its last: the size goes down by one with an item deleted.
+   */
+  @Test
+  void aPickedSizeShrinksWithItsItems() {
+    Domain<List<Integer>> rows =
+        integers().atLeast(0).atMost(9).flatMap(size -> lists(integers()).ofSize(size));
+    for (long seed = 1; seed <= 20; seed++) {
+      assertEquals(
+          List.of(0, 5),
+          shrunk(rows, seed, row -> row.size() >= 2 && row.stream().anyMatch(item -> item >= 5)),
+          "seed " + seed);
+    }
+  }
+
+  /** A lower size may draw something with no list at all: what's left shrinks on its own. */
+  @Test
+  void aPickedSizeMayPickNoList() {
+    Domain<List<Integer>> rows =
+        integers()
+            .atLeast(0)
+            .atMost(9)
+            .flatMap(size ->
+                size < 4
+                    ? integers().atLeast(7).atMost(7).map(seven -> List.of(seven, seven))
+                    : lists(integers()).ofSize(size));
+    for (long seed = 1; seed <= 20; seed++) {
+      assertEquals(
+          List.of(7, 7),
+          shrunk(rows, seed, row -> row.stream().anyMatch(item -> item >= 5)),
+          "seed " + seed);
+    }
+  }
+
+  /** A long text shrinks to everyday characters within the budget, from every seed. */
+  @Test
+  void aLongTextShrinksToEverydayCharacters() {
+    for (long seed = 1; seed <= 20; seed++) {
+      assertEquals(
+          "a".repeat(31), shrunk(strings(), seed, text -> text.length() > 30), "seed " + seed);
+    }
+  }
+
+  /** A property that fails on everything is asked about each candidate once. */
+  @Test
+  void aCandidateIsRunOnce() {
+    var ran = new ArrayList<TypedChoices>();
+    Shrinker.shrink(
+        untyped(3, 1, 4, 1, 5),
+        candidate -> {
+          ran.add(candidate);
+          return candidate.size() >= 3 ? Optional.of(candidate) : Optional.empty();
+        },
+        Settings.SHRINK_BUDGET);
+    assertEquals(Set.copyOf(ran).size(), ran.size());
+  }
+
+  /**
    * Withdrawals of 1 to 100 that overdraw 100 shrink to two, from every seed: an item drawn from 1
    * is worth one more than its choice, so gathering 2 into 26 beside 73 must carry 2, not 1.
    */
@@ -213,8 +393,8 @@ class ShrinkerTest {
     Domain<List<String>> texts = lists(strings()).ofSize(atMost(10));
     Predicate<List<String>> differ = xs -> xs.stream().distinct().count() > 1;
     var result = shrinking(texts, 2, differ);
-    assertEquals(List.of("a", ""), new Source(Choices.replay(result.choices())).draw(texts));
-    assertEquals(180, result.runs());
+    assertEquals(List.of("", "a"), new Source(Choices.replay(result.choices())).draw(texts));
+    assertEquals(101, result.runs());
   }
 
   @Test
@@ -262,6 +442,25 @@ class ShrinkerTest {
   void theBudgetBoundsTheRuns() {
     var result = Shrinker.shrink(untyped(1, 2, 3, 4, 5, 6, 7, 8, 9), Optional::of, 10);
     assertTrue(result.runs() <= 10);
+  }
+
+  /** No pass runs past a budget, wherever it runs out: each is a pass's between two tries. */
+  @Test
+  void noBudgetIsOverrun() {
+    var start = untyped(1, 5, 1, 3, 1, 5, 0);
+    for (int budget = 0; budget < 300; budget++) {
+      int[] ran = {0};
+      var result =
+          Shrinker.shrink(
+              start,
+              candidate -> {
+                ran[0]++;
+                return candidate.size() == 7 ? Optional.of(candidate) : Optional.empty();
+              },
+              budget);
+      assertTrue(result.runs() <= budget, "budget " + budget);
+      assertEquals(ran[0], result.runs());
+    }
   }
 
   /**
@@ -323,9 +522,9 @@ class ShrinkerTest {
   }
 
   /** A budget the merge pass runs out of between its two tries at an element. */
-  private static final int MERGES_AT = 1_423;
+  private static final int MERGES_AT = 549;
 
-  private static final int RUNS_TO_MERGE = 1_997;
+  private static final int RUNS_TO_MERGE = 971;
 
   /** 555555555555 then 777777777777, shrunk keeping the second: the first has no flag. */
   private static Shrinker.Result merged(int budget) {

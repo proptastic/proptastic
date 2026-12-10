@@ -55,15 +55,15 @@ void byPriorityIsAnOrder() {
 
 {/* output: patterns.LawsTest#byPriorityIsAnOrder */}
 ```text
-antisymmetric: compare(b, c) is -2147483648 and compare(c, b) is -2147483648
+antisymmetric: compare(a, b) is -2147483648 and compare(b, a) is -2147483648
 
 byPriorityIsAnOrder failed after 6 tries (seed 0x5eed)
   shrunk counterexample:
-    a = 0, b = 0, c = -2147483648
+    a = 0, b = -2147483648, c = -2147483648
   fails for any:
-    a, b
+    c
   pin it:
-    .example(/* a */ 0, /* b */ 0, /* c */ Integer.MIN_VALUE)
+    .example(/* a */ 0, /* b */ Integer.MIN_VALUE, /* c */ Integer.MIN_VALUE)
   rerun:
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LawsTest.byPriorityIsAnOrder'
 ```

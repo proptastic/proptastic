@@ -95,11 +95,11 @@ One item at exactly 100: the boundary, and nothing else.
 
 proptastic doesn't shrink values. It shrinks the [choices](/concepts/domains-and-choices/) the
 domains drew them from: it drops choices and lowers them, and, knowing where each draw's choices
-start and end, drops or zeroes a whole element, entry or step at once. It runs the property on each
-smaller sequence, and keeps a change only when the property still fails. Since choice 0 is the simplest
-value in every domain, smaller choices make simpler inputs, and every sequence it tries is one
-the domains could have drawn. It works the same for any domain, including your own `map`,
-`flatMap` and records, with nothing to write.
+start and end, drops or zeroes a whole element, entry or step at once, or puts a list's elements in
+order. It runs the property on each smaller sequence, and keeps a change only when the property
+still fails. Since choice 0 is the simplest value in every domain, smaller choices make simpler
+inputs, and every sequence it tries is one the domains could have drawn. It works the same for any
+domain, including your own `map`, `flatMap` and records, with nothing to write.
 
 It stops when no change it tries still fails. That's as small as those changes can take the input,
 which needn't be the smallest input that fails: a smaller one can sit past inputs that pass, where
@@ -115,7 +115,7 @@ So a counterexample shrinks toward these:
 | a `double` | a whole number, `0.0` if it can: `doubles().atLeast(0.5).atMost(2.5)` toward `1.0` |
 | `elements(…)`, `oneOf(…)`, an enum | the first |
 | `booleans()` | `false` |
-| a list, set or map | as few elements as allowed, each shrunk too |
+| a list, set or map | as few elements as allowed, each shrunk too, the smallest first unless the order matters |
 | a string | as short as allowed, each character toward `a`, or toward an alphabet's first |
 | `optionals(…)` | `Optional.empty()` |
 
