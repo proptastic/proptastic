@@ -68,10 +68,8 @@ public final class Lake {
     try (Stream<Path> walk = Files.walk(project)) {
       return walk.filter(Files::isRegularFile)
           .filter(file -> !project.relativize(file).startsWith(".lake"))
-          .filter(
-              file ->
-                  file.toString().endsWith(".lean")
-                      || FILES.contains(file.getFileName().toString()))
+          .filter(file ->
+              file.toString().endsWith(".lean") || FILES.contains(file.getFileName().toString()))
           .sorted()
           .toList();
     }

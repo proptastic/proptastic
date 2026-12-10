@@ -52,12 +52,11 @@ class NumeralsTest {
             forAll(numerals())
                 .tries(1_000)
                 .seed(0x5eedL)
-                .check(
-                    text -> {
-                      if (!holds.test(text)) {
-                        throw new AssertionError(text);
-                      }
-                    }));
+                .check(text -> {
+                  if (!holds.test(text)) {
+                    throw new AssertionError(text);
+                  }
+                }));
   }
 
   @Test

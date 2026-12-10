@@ -75,16 +75,14 @@ class FollowsTest {
   @Test
   void codeThatFollowsTheModelPassesAndSaysWhatItChecked() {
     var said =
-        printed(
-            () ->
-                forAll(
-                        longs().atLeast(0).atMost(100),
-                        longs().atLeast(1).atMost(20),
-                        longs().atLeast(0).atMost(120))
-                    .seed(0x5eed)
-                    .follows(
-                        ReserveModel.started(),
-                        (held, quantity, limit) -> held + quantity <= limit));
+        printed(() ->
+            forAll(
+                    longs().atLeast(0).atMost(100),
+                    longs().atLeast(1).atMost(20),
+                    longs().atLeast(0).atMost(120))
+                .seed(0x5eed)
+                .follows(
+                    ReserveModel.started(), (held, quantity, limit) -> held + quantity <= limit));
     assertTrue(
         said.matches(
             "(?s)followed model Desk.reserve on 100 tries \\(command; proved reserve_keeps_within\\)"
@@ -197,16 +195,14 @@ class FollowsTest {
                 "model Desk.reserve's outcome rejected (it would breach the limit) never came up in"),
         floor.getMessage());
     var said =
-        printed(
-            () ->
-                forAll(
-                        longs().atLeast(0).atMost(10),
-                        longs().atLeast(1).atMost(5),
-                        longs().atLeast(100).atMost(200))
-                    .unreachable("rejected", "the limit is far above what's held")
-                    .follows(
-                        ReserveModel.started(),
-                        (held, quantity, limit) -> held + quantity <= limit));
+        printed(() ->
+            forAll(
+                    longs().atLeast(0).atMost(10),
+                    longs().atLeast(1).atMost(5),
+                    longs().atLeast(100).atMost(200))
+                .unreachable("rejected", "the limit is far above what's held")
+                .follows(
+                    ReserveModel.started(), (held, quantity, limit) -> held + quantity <= limit));
     assertTrue(said.contains("rejected unreachable (the limit is far above what's held)"), said);
     var unknown =
         assertThrows(
@@ -221,18 +217,16 @@ class FollowsTest {
   @Test
   void aModelAnsweringASetInItsOwnOrderOrABigNumberIsFollowed() {
     var sets =
-        printed(
-            () ->
-                forAll(sets(integers()).ofSize(atLeast(2), atMost(8)))
-                    .seed(0x5eed)
-                    .follows(EchoModel.started(), members -> members));
+        printed(() ->
+            forAll(sets(integers()).ofSize(atLeast(2), atMost(8)))
+                .seed(0x5eed)
+                .follows(EchoModel.started(), members -> members));
     assertTrue(sets.startsWith("followed model Echo on 100 tries (command)"), sets);
     var wide =
-        printed(
-            () ->
-                forAll(longs().map(low -> BigInteger.valueOf(low).shiftLeft(64)))
-                    .seed(0x5eed)
-                    .follows(EchoModel.started(), number -> number));
+        printed(() ->
+            forAll(longs().map(low -> BigInteger.valueOf(low).shiftLeft(64)))
+                .seed(0x5eed)
+                .follows(EchoModel.started(), number -> number));
     assertTrue(wide.startsWith("followed model Echo on 100 tries (command)"), wide);
   }
 }

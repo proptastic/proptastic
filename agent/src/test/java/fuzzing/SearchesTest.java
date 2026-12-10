@@ -266,12 +266,11 @@ class SearchesTest {
     void anyBytesReadAsAHeaderOrNone() {
       forAll(anyBytes())
           .allow("nondeterministic", "this counts the tries it's given")
-          .check(
-              bytes -> {
-                SearchAccess.nextInput();
-                Followed.saw(bytes);
-                HeaderReader.read(bytes);
-              });
+          .check(bytes -> {
+            SearchAccess.nextInput();
+            Followed.saw(bytes);
+            HeaderReader.read(bytes);
+          });
     }
   }
 
@@ -372,14 +371,13 @@ class SearchesTest {
     String counterexample = "";
     try {
       forAll(anyBytes())
-          .check(
-              bytes -> {
-                Followed.saw(bytes);
-                if (Followed.tries == OTHER_TRIES) {
-                  Fuzzing.stop();
-                }
-                reader.accept(bytes);
-              });
+          .check(bytes -> {
+            Followed.saw(bytes);
+            if (Followed.tries == OTHER_TRIES) {
+              Fuzzing.stop();
+            }
+            reader.accept(bytes);
+          });
     } catch (PropertyFailure failure) {
       counterexample = shrunk(failure);
     }

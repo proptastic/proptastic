@@ -50,12 +50,11 @@ class ZonesTest {
             forAll(domain)
                 .tries(2_000)
                 .seed(0x5eedL)
-                .check(
-                    value -> {
-                      if (fails.test(value)) {
-                        throw new AssertionError("fails on " + value);
-                      }
-                    }));
+                .check(value -> {
+                  if (fails.test(value)) {
+                    throw new AssertionError("fails on " + value);
+                  }
+                }));
   }
 
   /** Whether {@code time} is within an hour of one of its zone's transitions. */
@@ -136,12 +135,11 @@ class ZonesTest {
         () ->
             forAll(zoned)
                 .seed(0x5eedL)
-                .check(
-                    time -> {
-                      if (ZoneDomain.region(time.getZone())) {
-                        throw new AssertionError("in " + time.getZone());
-                      }
-                    });
+                .check(time -> {
+                  if (ZoneDomain.region(time.getZone())) {
+                    throw new AssertionError("in " + time.getZone());
+                  }
+                });
     assertThrows(PropertyFailure.class, run::run);
     Path file;
     try (var files = Files.list(dir.resolve("counterexamples"))) {

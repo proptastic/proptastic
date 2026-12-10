@@ -33,9 +33,8 @@ class ShowcaseTest {
   }
 
   static Domain<Trade> tradesByName() {
-    return domain(
-        source ->
-            new Trade(source.draw(symbols()), source.draw(quantities()), source.draw(sides())));
+    return domain(source ->
+        new Trade(source.draw(symbols()), source.draw(quantities()), source.draw(sides())));
   }
 
   static Domain<String> symbols() {
@@ -81,15 +80,14 @@ class ShowcaseTest {
   @Test
   void moneyIsConserved() {
     forAll(lists(operations()).ofSize(atMost(50)))
-        .check(
-            ops -> {
-              var bank = new Bank(100, 100);
-              long expected = 200;
-              for (var op : ops) {
-                if (bank.apply(op)) expected += op.change();
-                assertEquals(expected, bank.total());
-              }
-            });
+        .check(ops -> {
+          var bank = new Bank(100, 100);
+          long expected = 200;
+          for (var op : ops) {
+            if (bank.apply(op)) expected += op.change();
+            assertEquals(expected, bank.total());
+          }
+        });
   }
 
   // ---- the six patterns
@@ -121,24 +119,22 @@ class ShowcaseTest {
   @Test
   void mergeKeepsEveryElement() {
     forAll(lists(integers()), lists(integers()))
-        .check(
-            (left, right) -> {
-              var all = new ArrayList<>(left);
-              all.addAll(right);
-              assertEquals(sort(all), merge(sort(left), sort(right)));
-            });
+        .check((left, right) -> {
+          var all = new ArrayList<>(left);
+          all.addAll(right);
+          assertEquals(sort(all), merge(sort(left), sort(right)));
+        });
   }
 
   /** Equivalence: insertion sort agrees with the JDK's. */
   @Test
   void sortMatchesTheJdk() {
     forAll(lists(integers()))
-        .check(
-            xs -> {
-              var expected = new ArrayList<>(xs);
-              Collections.sort(expected);
-              assertEquals(expected, sort(xs));
-            });
+        .check(xs -> {
+          var expected = new ArrayList<>(xs);
+          Collections.sort(expected);
+          assertEquals(expected, sort(xs));
+        });
   }
 
   /** Metamorphic: adding k to every element adds k to the max. */
@@ -147,11 +143,10 @@ class ShowcaseTest {
     var small = integers().atLeast(-1000).atMost(1000);
     forAll(lists(small).ofSize(atLeast(1), atMost(20)), small)
         .example(List.of(-1), 1)
-        .check(
-            (xs, shift) -> {
-              classify(shift < 0, "shifted down");
-              assertEquals(max(xs) + shift, max(xs.stream().map(value -> value + shift).toList()));
-            });
+        .check((xs, shift) -> {
+          classify(shift < 0, "shifted down");
+          assertEquals(max(xs) + shift, max(xs.stream().map(value -> value + shift).toList()));
+        });
   }
 
   // ---- examples shared with a @ParameterizedTest
@@ -186,11 +181,10 @@ class ShowcaseTest {
   @Test
   void insertKeepsTheValue() {
     forAll(lists(integers()), integers())
-        .check(
-            (xs, value) -> {
-              classify(xs.isEmpty(), "empty");
-              assertThat(insertSorted(xs, value)).contains(value);
-            });
+        .check((xs, value) -> {
+          classify(xs.isEmpty(), "empty");
+          assertThat(insertSorted(xs, value)).contains(value);
+        });
   }
 
   /** Encoding without escaping splits a symbol that holds a |. */

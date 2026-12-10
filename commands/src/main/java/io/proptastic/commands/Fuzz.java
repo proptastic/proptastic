@@ -216,11 +216,10 @@ public record Fuzz(Options asked, List<String> args, Run.Said said) {
     return plan.chosen().stream()
         .filter(each -> !each.property().seeded().equals("chain"))
         .findFirst()
-        .map(
-            each ->
-                "To search the others:\n  "
-                    + said.spelling()
-                        .command("fuzz", "--only=" + Text.quoted(Module.header(each.property()))))
+        .map(each ->
+            "To search the others:\n  "
+                + said.spelling()
+                    .command("fuzz", "--only=" + Text.quoted(Module.header(each.property()))))
         .orElse("Take .seed(…) off its chain, then fuzz it.");
   }
 

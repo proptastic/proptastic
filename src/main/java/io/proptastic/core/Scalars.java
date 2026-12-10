@@ -91,9 +91,8 @@ final class Scalars {
     }
     var items =
         elements(array).stream()
-            .map(
-                item ->
-                    item instanceof Byte || item instanceof Short ? item.toString() : element(item))
+            .map(item ->
+                item instanceof Byte || item instanceof Short ? item.toString() : element(item))
             .collect(Collectors.joining(", "));
     return Optional.of("new " + component.getName() + "[] {" + items + "}");
   }

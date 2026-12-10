@@ -129,9 +129,8 @@ public sealed interface Event {
     public Optional<HowSure> howSure() {
       return fields
           .object("howSure")
-          .map(
-              sure ->
-                  new HowSure(sure.whole("passed"), sure.needed("unit"), sure.decimal("bound")));
+          .map(sure ->
+              new HowSure(sure.whole("passed"), sure.needed("unit"), sure.decimal("bound")));
     }
 
     public Optional<Model> model() {

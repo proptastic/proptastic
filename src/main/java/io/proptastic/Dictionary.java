@@ -146,11 +146,10 @@ final class Dictionary {
     var typed = new ArrayList<Long>();
     pick(random, texts)
         .codePoints()
-        .forEach(
-            point -> {
-              values.addAll(List.of(1L, (long) StringDomain.choiceOf(point)));
-              typed.addAll(List.of(1L, Characters.BOUND));
-            });
+        .forEach(point -> {
+          values.addAll(List.of(1L, (long) StringDomain.choiceOf(point)));
+          typed.addAll(List.of(1L, Characters.BOUND));
+        });
     values.add(0L);
     typed.add(1L);
     return TypedChoices.of(spliced(from.values(), at, values), spliced(bounds, at, typed));

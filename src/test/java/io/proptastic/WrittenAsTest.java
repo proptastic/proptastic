@@ -109,10 +109,9 @@ class WrittenAsTest {
   void aFormThatThrowsLeavesNoSourceForm() {
     var broken =
         cents()
-            .writtenAs(
-                amount -> {
-                  throw new IllegalStateException("can't write " + amount);
-                });
+            .writtenAs(amount -> {
+              throw new IllegalStateException("can't write " + amount);
+            });
     var failed =
         failure(() -> forAll(broken).seed(1).check(amount -> assertTrue(amount.amount < 7)));
     assertEquals(Optional.empty(), failed.pin());
@@ -124,11 +123,10 @@ class WrittenAsTest {
     var written = plain.writtenAs(number -> "Ids.of(" + number + ")");
     assertEquals(plain.shape(), written.shape());
     var failed =
-        failure(
-            () ->
-                forAll(written.excluding(0, 1))
-                    .seed(1)
-                    .check(number -> assertTrue(number < 2 || number > 4)));
+        failure(() ->
+            forAll(written.excluding(0, 1))
+                .seed(1)
+                .check(number -> assertTrue(number < 2 || number > 4)));
     assertEquals(Optional.of(".example(Ids.of(2))"), failed.pin());
   }
 

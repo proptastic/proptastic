@@ -16,12 +16,11 @@ class PagesTest {
     System.setProperty("proptastic.agent", "1");
     try {
       forAll(integers().atLeast(0), integers().atLeast(1))
-          .check(
-              (items, perPage) -> {
-                int pages = Pages.count(items, perPage);
-                long places = (long) pages * perPage;
-                assertThat(places).isGreaterThanOrEqualTo(items);
-              });
+          .check((items, perPage) -> {
+            int pages = Pages.count(items, perPage);
+            long places = (long) pages * perPage;
+            assertThat(places).isGreaterThanOrEqualTo(items);
+          });
     } finally {
       System.clearProperty("proptastic.agent");
     }

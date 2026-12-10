@@ -47,16 +47,15 @@ public record Overridden(
       }
     }
     return found.stream()
-        .map(
-            overridden ->
-                new Overridden(
-                    overridden.setting,
-                    overridden.option,
-                    overridden.asked,
-                    overridden.ran,
-                    overridden.chain,
-                    List.copyOf(overridden.properties),
-                    overridden.properties.size() == ran.size()))
+        .map(overridden ->
+            new Overridden(
+                overridden.setting,
+                overridden.option,
+                overridden.asked,
+                overridden.ran,
+                overridden.chain,
+                List.copyOf(overridden.properties),
+                overridden.properties.size() == ran.size()))
         .toList();
   }
 
@@ -87,23 +86,20 @@ public record Overridden(
     options
         .value("seed")
         .filter(asked -> !hex(asked).equals(hex(property.seed())))
-        .ifPresent(
-            asked ->
-                differ.add(
-                    new Difference(
-                        "seed",
-                        "--seed=" + asked,
-                        asked,
-                        property.seed(),
-                        property.seeded().equals("chain"))));
+        .ifPresent(asked ->
+            differ.add(
+                new Difference(
+                    "seed",
+                    "--seed=" + asked,
+                    asked,
+                    property.seed(),
+                    property.seeded().equals("chain"))));
     options
         .value("profile")
         .filter(asked -> !asked.equals(property.profile()))
-        .ifPresent(
-            asked ->
-                differ.add(
-                    new Difference(
-                        "profile", "--profile=" + asked, asked, property.profile(), false)));
+        .ifPresent(asked ->
+            differ.add(
+                new Difference("profile", "--profile=" + asked, asked, property.profile(), false)));
     tries(options, property).ifPresent(differ::add);
     return differ;
   }

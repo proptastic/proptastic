@@ -60,9 +60,8 @@ final class ExampleCommand extends Command {
   @Override
   String left(boolean cancelled) {
     return pinned
-        .map(
-            each ->
-                example.undone(each, new Example.Check(ran, start, false, List.of())).rendered())
+        .map(each ->
+            example.undone(each, new Example.Check(ran, start, false, List.of())).rendered())
         .orElse("");
   }
 }

@@ -71,15 +71,14 @@ final class Sizes {
     inOrder.sort(
         Comparator.comparingInt((Map.Entry<Key, long[]> entry) -> entry.getKey().draw())
             .thenComparing(entry -> entry.getKey().inside() != null));
-    inOrder.forEach(
-        entry -> {
-          var key = entry.getKey();
-          var row = entry.getValue();
-          var draw = name.apply(key.draw());
-          var inside = key.inside();
-          var label = inside == null ? draw : inside.plural + " in " + draw;
-          rows.put(label, new Percentiles(at(row, 50), at(row, 90), at(row, 99)));
-        });
+    inOrder.forEach(entry -> {
+      var key = entry.getKey();
+      var row = entry.getValue();
+      var draw = name.apply(key.draw());
+      var inside = key.inside();
+      var label = inside == null ? draw : inside.plural + " in " + draw;
+      rows.put(label, new Percentiles(at(row, 50), at(row, 90), at(row, 99)));
+    });
     return rows;
   }
 

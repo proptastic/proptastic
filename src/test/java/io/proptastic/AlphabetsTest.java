@@ -50,12 +50,11 @@ class AlphabetsTest {
                 forAll(domain)
                     .tries(3_000)
                     .seed(0x5eedL)
-                    .check(
-                        text -> {
-                          if (fails.test(text)) {
-                            throw new AssertionError("fails on " + text);
-                          }
-                        }))
+                    .check(text -> {
+                      if (fails.test(text)) {
+                        throw new AssertionError("fails on " + text);
+                      }
+                    }))
         .input();
   }
 

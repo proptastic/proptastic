@@ -118,13 +118,12 @@ final class TracedSteps {
    */
   Map<String, Long> byAction() {
     var out = new LinkedHashMap<String, Long>();
-    taken.forEach(
-        (step, times) -> {
-          var verdict = verdicts.get(step);
-          if (!step.first() && (verdict == null || verdict == Verdict.TAKEN)) {
-            out.merge(String.valueOf(last(step.last()).get(0)), times, Long::sum);
-          }
-        });
+    taken.forEach((step, times) -> {
+      var verdict = verdicts.get(step);
+      if (!step.first() && (verdict == null || verdict == Verdict.TAKEN)) {
+        out.merge(String.valueOf(last(step.last()).get(0)), times, Long::sum);
+      }
+    });
     return out;
   }
 }

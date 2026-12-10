@@ -61,10 +61,9 @@ class FloatsTest {
             PropertyFailure.class,
             () ->
                 forAll(floats())
-                    .check(
-                        number -> {
-                          throw new AssertionError("no");
-                        }));
+                    .check(number -> {
+                      throw new AssertionError("no");
+                    }));
     assertThat(failure.getMessage()).contains("number = 0.0", ".example(0.0f)");
   }
 

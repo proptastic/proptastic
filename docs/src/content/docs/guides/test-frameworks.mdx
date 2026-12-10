@@ -902,12 +902,11 @@ import java.util.TreeSet;
 public class SortCheck {
   public static void main(String[] args) {
     forAll(lists(integers()))
-        .check(
-            xs -> {
-              if (sort(xs).size() != xs.size()) {
-                throw new AssertionError("sorted " + xs + " into " + sort(xs));
-              }
-            });
+        .check(xs -> {
+          if (sort(xs).size() != xs.size()) {
+            throw new AssertionError("sorted " + xs + " into " + sort(xs));
+          }
+        });
   }
 
   /** A sort with a bug: a set drops repeated values. */

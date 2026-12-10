@@ -60,10 +60,9 @@ class InternetTest {
             () ->
                 forAll(domain)
                     .seed(0x5eedL)
-                    .check(
-                        value -> {
-                          throw new AssertionError("fails on " + value);
-                        }))
+                    .check(value -> {
+                      throw new AssertionError("fails on " + value);
+                    }))
         .input();
   }
 

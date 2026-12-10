@@ -106,13 +106,12 @@ record Tests(String phase, boolean run, List<Module.Known> chosen, List<Whole> w
       }
     }
     var filters = new ArrayList<String>();
-    classes.forEach(
-        (name, methods) ->
-            filters.add(
-                methods
-                    .filter(each -> !each.isEmpty())
-                    .map(each -> name + "#" + String.join("+", each))
-                    .orElse(name)));
+    classes.forEach((name, methods) ->
+        filters.add(
+            methods
+                .filter(each -> !each.isEmpty())
+                .map(each -> name + "#" + String.join("+", each))
+                .orElse(name)));
     return String.join(",", filters);
   }
 }

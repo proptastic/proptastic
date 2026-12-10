@@ -63,12 +63,11 @@ public abstract class ProptasticFuzz extends DefaultTask {
     project
         .getGradle()
         .getTaskGraph()
-        .whenReady(
-            graph -> {
-              if (graph.hasTask(fuzz.get())) {
-                fuzz.get().prepare(project);
-              }
-            });
+        .whenReady(graph -> {
+          if (graph.hasTask(fuzz.get())) {
+            fuzz.get().prepare(project);
+          }
+        });
   }
 
   private void configure(Project project) {

@@ -89,12 +89,11 @@ class SpecTest {
   void stepsTheSpecAllowsPassAndPastItsConstantsLeaveTheModel() throws IOException {
     var spec = counter();
     var said =
-        printed(
-            () ->
-                forAll(raising(counter -> counter.value++))
-                    .unreachable("Reset", "no step resets the counter")
-                    .seed(1)
-                    .follows(spec));
+        printed(() ->
+            forAll(raising(counter -> counter.value++))
+                .unreachable("Reset", "no step resets the counter")
+                .seed(1)
+                .follows(spec));
     assertTrue(
         said.matches(
             "(?s)followed spec Counter graph sha256:[0-9a-f]{8} on 100 runs \\(TLC: 4 states, \\d"
@@ -104,13 +103,12 @@ class SpecTest {
         said);
     // each run's own steps only: none run again for nondeterministic is counted
     var alone =
-        printed(
-            () ->
-                forAll(raising(counter -> counter.value++))
-                    .unreachable("Reset", "no step resets the counter")
-                    .seed(1)
-                    .allow(Determinism.CHECK, "runs nothing again")
-                    .follows(spec));
+        printed(() ->
+            forAll(raising(counter -> counter.value++))
+                .unreachable("Reset", "no step resets the counter")
+                .seed(1)
+                .allow(Determinism.CHECK, "runs nothing again")
+                .follows(spec));
     assertEquals(alone.lines().findFirst(), said.lines().findFirst());
     // a share of the steps that changed the state or left the model, so at most all of them
     var share = said.replaceAll("(?s).*left the model (\\d+)%.*", "$1");
@@ -164,11 +162,10 @@ class SpecTest {
             (Counter counter) -> Map.of("x", counter.value),
             counter -> counter.value <= 2);
     var printed =
-        printed(
-            () ->
-                forAll(raising(counter -> counter.value++))
-                    .unreachable("Reset", "no step here resets")
-                    .follows(followed));
+        printed(() ->
+            forAll(raising(counter -> counter.value++))
+                .unreachable("Reset", "no step here resets")
+                .follows(followed));
     assertTrue(printed.contains("actions Inc "), printed);
     var dropped =
         assertThrows(
@@ -192,11 +189,10 @@ class SpecTest {
       Spec<Counter> named =
           spec("Counter", counter -> Map.of("x", counter.value), counter -> counter.value <= 2);
       var printed =
-          printed(
-              () ->
-                  forAll(raising(counter -> counter.value++))
-                      .unreachable("Reset", "no step here resets")
-                      .follows(named));
+          printed(() ->
+              forAll(raising(counter -> counter.value++))
+                  .unreachable("Reset", "no step here resets")
+                  .follows(named));
       assertTrue(printed.startsWith("followed spec Counter graph sha256:"), printed);
     } finally {
       System.clearProperty(Setting.MODELS.property());

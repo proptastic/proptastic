@@ -33,11 +33,8 @@ public record Module(Path dir, Path files, String path) {
     var known = new ArrayList<Known>();
     for (var module : modules) {
       manifest(module)
-          .ifPresent(
-              manifest ->
-                  manifest
-                      .properties()
-                      .forEach(property -> known.add(new Known(module, property))));
+          .ifPresent(manifest ->
+              manifest.properties().forEach(property -> known.add(new Known(module, property))));
     }
     return known;
   }

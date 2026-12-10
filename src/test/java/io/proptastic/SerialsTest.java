@@ -80,10 +80,9 @@ class SerialsTest {
             () ->
                 forAll(domain)
                     .seed(seed)
-                    .check(
-                        value -> {
-                          throw new AssertionError("no");
-                        }))
+                    .check(value -> {
+                      throw new AssertionError("no");
+                    }))
         .getMessage();
   }
 
@@ -100,10 +99,9 @@ class SerialsTest {
   void refinementsCarryOver() {
     var weekdays = dates().atLeast(LocalDate.of(2026, 1, 1)).excluding(SATURDAY, SUNDAY);
     assertThat(drawn(weekdays.inSerials(EXCEL_1900), 2_000))
-        .allMatch(
-            serial ->
-                fromSerial(serial, EXCEL_1900).getDayOfWeek() != SATURDAY
-                    && fromSerial(serial, EXCEL_1900).getDayOfWeek() != SUNDAY);
+        .allMatch(serial ->
+            fromSerial(serial, EXCEL_1900).getDayOfWeek() != SATURDAY
+                && fromSerial(serial, EXCEL_1900).getDayOfWeek() != SUNDAY);
   }
 
   @Test
@@ -137,17 +135,15 @@ class SerialsTest {
   @Test
   void oneMomentsSerialsDifferBy1462AndAgreeWithOleFromMarch1900() {
     forAll(dateTimes().atLeast(LocalDateTime.of(1904, 1, 1, 0, 0)))
-        .check(
-            time ->
-                assertEquals(
-                    1_462.0, Serials.of(time, EXCEL_1900) - Serials.of(time, EXCEL_1904), 1e-6));
+        .check(time ->
+            assertEquals(
+                1_462.0, Serials.of(time, EXCEL_1900) - Serials.of(time, EXCEL_1904), 1e-6));
     forAll(dates())
-        .check(
-            day -> {
-              long excel = Serials.day(day, EXCEL_1900);
-              long ole = Serials.day(day, OLE_AUTOMATION);
-              assertEquals(day.isBefore(LocalDate.of(1900, 3, 1)) ? ole - 1 : ole, excel);
-            });
+        .check(day -> {
+          long excel = Serials.day(day, EXCEL_1900);
+          long ole = Serials.day(day, OLE_AUTOMATION);
+          assertEquals(day.isBefore(LocalDate.of(1900, 3, 1)) ? ole - 1 : ole, excel);
+        });
   }
 
   @Test
@@ -157,10 +153,8 @@ class SerialsTest {
             PropertyFailure.class,
             () ->
                 forAll(dateTimes().atLeast(LocalDateTime.of(1904, 1, 1, 0, 0)))
-                    .check(
-                        time ->
-                            assertEquals(
-                                time, fromSerial(Serials.of(time, EXCEL_1900), EXCEL_1900))));
+                    .check(time ->
+                        assertEquals(time, fromSerial(Serials.of(time, EXCEL_1900), EXCEL_1900))));
     assertThat(failure.getMessage()).contains("time = 2001-01-01T00:00:00.000000001");
     assertThat(ChronoUnit.DAYS.between(LocalDate.of(1904, 1, 1), LocalDate.of(2001, 1, 1)))
         .isEqualTo(35_430);

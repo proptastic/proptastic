@@ -44,12 +44,11 @@ final class CorpusCommand extends Command {
   static Map<String, String> environment(Build build) {
     var environment = new HashMap<String, String>();
     System.getenv()
-        .forEach(
-            (name, value) -> {
-              if (name.startsWith("PROPTASTIC_")) {
-                environment.put(name, value);
-              }
-            });
+        .forEach((name, value) -> {
+          if (name.startsWith("PROPTASTIC_")) {
+            environment.put(name, value);
+          }
+        });
     environment.putAll(build.settings());
     return environment;
   }

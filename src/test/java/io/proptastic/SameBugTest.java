@@ -50,13 +50,12 @@ class SameBugTest {
   private static void twoBugs() {
     forAll(lists(integers()))
         .seed(0x5eed1)
-        .check(
-            xs -> {
-              assertTrue(xs.size() < 3, "too long");
-              if (xs.size() == 1) {
-                throw new IllegalStateException("one alone");
-              }
-            });
+        .check(xs -> {
+          assertTrue(xs.size() < 3, "too long");
+          if (xs.size() == 1) {
+            throw new IllegalStateException("one alone");
+          }
+        });
   }
 
   @Test
@@ -149,20 +148,19 @@ class SameBugTest {
               () ->
                   forAll(integers().atLeast(0).atMost(1_000_000))
                       .seed(seed)
-                      .check(
-                          index -> {
-                            try {
-                              var unused = site.applyAsInt(index);
-                            } catch (ArrayIndexOutOfBoundsException e) {
-                              if (!warmed[0]) {
-                                warm(site);
-                                warmed[0] = true;
-                              } else if (e.getStackTrace().length == 0) {
-                                omitted[0]++;
-                              }
-                              throw e;
-                            }
-                          }));
+                      .check(index -> {
+                        try {
+                          var unused = site.applyAsInt(index);
+                        } catch (ArrayIndexOutOfBoundsException e) {
+                          if (!warmed[0]) {
+                            warm(site);
+                            warmed[0] = true;
+                          } else if (e.getStackTrace().length == 0) {
+                            omitted[0]++;
+                          }
+                          throw e;
+                        }
+                      }));
       assertTrue(omitted[0] > 0, "the JIT never threw without the trace, seed " + seed);
       assertEquals(
           "  shrunk counterexample: index = 10",
@@ -186,18 +184,17 @@ class SameBugTest {
             () ->
                 forAll(integers().atLeast(0).atMost(1_000_000))
                     .seed(1)
-                    .check(
-                        index -> {
-                          try {
-                            var unused = site.applyAsInt(index);
-                          } catch (ArrayIndexOutOfBoundsException e) {
-                            if (!warmed[0]) {
-                              warm(site);
-                              warmed[0] = true;
-                            }
-                            throw e;
-                          }
-                        }));
+                    .check(index -> {
+                      try {
+                        var unused = site.applyAsInt(index);
+                      } catch (ArrayIndexOutOfBoundsException e) {
+                        if (!warmed[0]) {
+                          warm(site);
+                          warmed[0] = true;
+                        }
+                        throw e;
+                      }
+                    }));
     var cause = failed.getCause();
     assertInstanceOf(ArrayIndexOutOfBoundsException.class, cause);
     assertTrue(cause.getStackTrace().length > 0, "the trace was dropped");

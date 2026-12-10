@@ -33,11 +33,10 @@ class RequireTest {
     forAll(integers().atLeast(1).atMost(4))
         .seed(0x5eedL)
         .allow("nondeterministic", "counts its checks")
-        .check(
-            number -> {
-              tries.incrementAndGet();
-              require(10, number == 2, "two");
-            });
+        .check(number -> {
+          tries.incrementAndGet();
+          require(10, number == 2, "two");
+        });
     assertThat(tries).hasValue(400);
   }
 
@@ -86,13 +85,11 @@ class RequireTest {
   void aShareAtTheThresholdDrawsUpToTheCapThenIsIncomplete() {
     var tries = new AtomicInteger();
     var printed =
-        printed(
-            () ->
-                forAll(booleans())
-                    .seed(0x5eedL)
-                    .allow("nondeterministic", "counts its checks")
-                    .check(
-                        flag -> require(10, tries.incrementAndGet() % 11 == 0, "one in eleven")));
+        printed(() ->
+            forAll(booleans())
+                .seed(0x5eedL)
+                .allow("nondeterministic", "counts its checks")
+                .check(flag -> require(10, tries.incrementAndGet() % 11 == 0, "one in eleven")));
     assertThat(tries).hasValue(6_400);
     assertThat(printed)
         .startsWith(
@@ -116,11 +113,10 @@ class RequireTest {
     // a gate can switch events off around the run; this test reads one
     System.setProperty(Events.SETTING, "true");
     try {
-      printed(
-          () ->
-              forAll(booleans())
-                  .seed(0x5eedL)
-                  .check(flag -> require(10, tries.incrementAndGet() % 11 == 0, "one in eleven")));
+      printed(() ->
+          forAll(booleans())
+              .seed(0x5eedL)
+              .check(flag -> require(10, tries.incrementAndGet() % 11 == 0, "one in eleven")));
     } finally {
       System.clearProperty(Events.SETTING);
       if (was == null) {
@@ -200,14 +196,12 @@ class RequireTest {
 
   @Test
   void oneLabelAsksForOneShare() {
-    assertThatThrownBy(
-            () ->
-                forAll(booleans())
-                    .check(
-                        flag -> {
-                          require(10, flag, "set");
-                          require(20, flag, "set");
-                        }))
+    assertThatThrownBy(() ->
+            forAll(booleans())
+                .check(flag -> {
+                  require(10, flag, "set");
+                  require(20, flag, "set");
+                }))
         .hasRootCauseInstanceOf(IllegalArgumentException.class);
   }
 

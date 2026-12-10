@@ -32,13 +32,12 @@ class DomainsTest {
   @Test
   void aQuantitySplitsIntoTwoLots() {
     forAll(quantities())
-        .check(
-            quantity -> {
-              int firstLot = quantity / 2;
-              int secondLot = quantity - firstLot;
+        .check(quantity -> {
+          int firstLot = quantity / 2;
+          int secondLot = quantity - firstLot;
 
-              assertEquals(quantity, firstLot + secondLot);
-            });
+          assertEquals(quantity, firstLot + secondLot);
+        });
   }
 
   // end snippet
@@ -138,11 +137,10 @@ class DomainsTest {
   void dividingThenMultiplyingGivesTheNumberBack() {
     // Integer.MIN_VALUE / -1 overflows: leave it out
     forAll(integers().greaterThan(Integer.MIN_VALUE), divisors())
-        .check(
-            (number, divisor) -> {
-              var back = number / divisor * divisor + number % divisor;
-              assertEquals(number, back);
-            });
+        .check((number, divisor) -> {
+          var back = number / divisor * divisor + number % divisor;
+          assertEquals(number, back);
+        });
   }
 
   // end snippet
@@ -152,16 +150,14 @@ class DomainsTest {
   void everyDomainOnThePageDraws() {
     forAll(pricesInCents(), notes(), baskets(), watchlists(), holdings(), roundLotsByFilter())
         .allow("filter", "the page shows roundLotsByFilter() as the way not to draw them")
-        .check(
-            (priceInCents, note, basket, watchlist, holding, roundLot) -> {
-              assertThat(priceInCents).isBetween(1, 999_999);
-              assertThat(note.codePointCount(0, note.length())).isLessThanOrEqualTo(20);
-              assertThat(basket).hasSizeBetween(1, 5);
-              assertThat(watchlist).isSubsetOf("AAPL", "MSFT", "NVDA");
-              assertThat(holding.values())
-                  .allSatisfy(quantity -> assertThat(quantity).isPositive());
-              assertEquals(0, roundLot % 100);
-            });
+        .check((priceInCents, note, basket, watchlist, holding, roundLot) -> {
+          assertThat(priceInCents).isBetween(1, 999_999);
+          assertThat(note.codePointCount(0, note.length())).isLessThanOrEqualTo(20);
+          assertThat(basket).hasSizeBetween(1, 5);
+          assertThat(watchlist).isSubsetOf("AAPL", "MSFT", "NVDA");
+          assertThat(holding.values()).allSatisfy(quantity -> assertThat(quantity).isPositive());
+          assertEquals(0, roundLot % 100);
+        });
   }
 
   // ---- records
@@ -178,25 +174,23 @@ class DomainsTest {
   @Test
   void aTradesValueIsItsQuantityTimesItsPrice() {
     forAll(trades())
-        .check(
-            trade -> {
-              long expected = (long) trade.quantity() * trade.priceInCents();
+        .check(trade -> {
+          long expected = (long) trade.quantity() * trade.priceInCents();
 
-              assertEquals(expected, trade.valueInCents());
-            });
+          assertEquals(expected, trade.valueInCents());
+        });
   }
 
   // end snippet
 
   // snippet: trades-by-name
   static Domain<Trade> tradesByName() {
-    return domain(
-        source ->
-            new Trade(
-                source.draw(symbols()),
-                source.draw(sides()),
-                source.draw(quantities()),
-                source.draw(pricesInCents())));
+    return domain(source ->
+        new Trade(
+            source.draw(symbols()),
+            source.draw(sides()),
+            source.draw(quantities()),
+            source.draw(pricesInCents())));
   }
 
   // end snippet
@@ -204,11 +198,10 @@ class DomainsTest {
   @Test
   void bothFormsDrawTrades() {
     forAll(tradesByName(), trades())
-        .check(
-            (byName, combined) -> {
-              assertThat(byName.quantity()).isBetween(1, 10_000);
-              assertThat(combined.quantity()).isBetween(1, 10_000);
-            });
+        .check((byName, combined) -> {
+          assertThat(byName.quantity()).isBetween(1, 10_000);
+          assertThat(combined.quantity()).isBetween(1, 10_000);
+        });
   }
 
   // ---- one of several
@@ -226,23 +219,21 @@ class DomainsTest {
   @Test
   void anyTradeKeepsToItsComponentsDomains() {
     forAll(anyTrades())
-        .check(
-            trade -> {
-              assertThat(trade.symbol()).isIn("AAPL", "MSFT", "NVDA");
-              assertThat(trade.quantity()).isBetween(1, 10_000);
-              assertThat(trade.priceInCents()).isBetween(1, 999_999);
-            });
+        .check(trade -> {
+          assertThat(trade.symbol()).isIn("AAPL", "MSFT", "NVDA");
+          assertThat(trade.quantity()).isBetween(1, 10_000);
+          assertThat(trade.priceInCents()).isBetween(1, 999_999);
+        });
   }
 
   // snippet: any-order
   @Test
   void anyOrderNamesItsSymbol() {
     forAll(any(Order.class))
-        .check(
-            order -> {
-              var description = order.describe();
-              assertThat(description).contains(order.symbol());
-            });
+        .check(order -> {
+          var description = order.describe();
+          assertThat(description).contains(order.symbol());
+        });
   }
 
   // end snippet
@@ -266,11 +257,10 @@ class DomainsTest {
   @Test
   void anOrderNamesItsSymbol() {
     forAll(orders())
-        .check(
-            order -> {
-              var description = order.describe();
-              assertThat(description).contains(order.symbol());
-            });
+        .check(order -> {
+          var description = order.describe();
+          assertThat(description).contains(order.symbol());
+        });
   }
 
   // end snippet

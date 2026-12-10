@@ -56,12 +56,11 @@ public abstract class ProptasticRun extends DefaultTask {
     project
         .getGradle()
         .getTaskGraph()
-        .whenReady(
-            graph -> {
-              if (graph.hasTask(run.get())) {
-                run.get().prepare(project);
-              }
-            });
+        .whenReady(graph -> {
+          if (graph.hasTask(run.get())) {
+            run.get().prepare(project);
+          }
+        });
   }
 
   /** The commands a person types for this project, each the build's own. */
@@ -78,15 +77,14 @@ public abstract class ProptasticRun extends DefaultTask {
     var files =
         shared
             .filter(Path::isAbsolute)
-            .orElseGet(
-                () ->
-                    project
-                        .getLayout()
-                        .getBuildDirectory()
-                        .dir("proptastic")
-                        .get()
-                        .getAsFile()
-                        .toPath());
+            .orElseGet(() ->
+                project
+                    .getLayout()
+                    .getBuildDirectory()
+                    .dir("proptastic")
+                    .get()
+                    .getAsFile()
+                    .toPath());
     return new Module(dir, files, project.getPath());
   }
 
@@ -115,12 +113,11 @@ public abstract class ProptasticRun extends DefaultTask {
   /** The options in {@code args}, past the command, each value quoted for a shell. */
   static String[] words(List<String> args) {
     return args.subList(1, args.size()).stream()
-        .map(
-            arg ->
-                arg.contains("=")
-                    ? arg.substring(0, arg.indexOf('=') + 1)
-                        + io.proptastic.commands.Text.quoted(arg.substring(arg.indexOf('=') + 1))
-                    : arg)
+        .map(arg ->
+            arg.contains("=")
+                ? arg.substring(0, arg.indexOf('=') + 1)
+                    + io.proptastic.commands.Text.quoted(arg.substring(arg.indexOf('=') + 1))
+                : arg)
         .toArray(String[]::new);
   }
 

@@ -157,13 +157,11 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
       unreachable.keySet().stream()
           .filter(outcome -> !named.contains(outcome))
           .findFirst()
-          .ifPresent(
-              outcome -> {
-                throw new IllegalArgumentException(
-                    Plain.format(
-                        "the model %s has no outcome \"%s\": it has %s",
-                        running.name, outcome, named));
-              });
+          .ifPresent(outcome -> {
+            throw new IllegalArgumentException(
+                Plain.format(
+                    "the model %s has no outcome \"%s\": it has %s", running.name, outcome, named));
+          });
       var reached = new Following.Reached();
       var counts = reached.counts();
       var pass = passing(check, values -> Following.oneTry(running, answer, values, reached));

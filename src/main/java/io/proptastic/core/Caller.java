@@ -51,12 +51,8 @@ public record Caller(Class<?> type, String name, String signature, Optional<Stri
   public static Caller find() {
     var library = Caller.class.getProtectionDomain().getCodeSource();
     var frames =
-        WALKER.walk(
-            stream ->
-                stream
-                    .filter(frame -> !ours(frame, library) && !runtime(frame))
-                    .limit(256)
-                    .toList());
+        WALKER.walk(stream ->
+            stream.filter(frame -> !ours(frame, library) && !runtime(frame)).limit(256).toList());
     if (frames.isEmpty()) {
       return new Caller(Object.class, "property", "property()", Optional.empty());
     }
@@ -80,11 +76,10 @@ public record Caller(Class<?> type, String name, String signature, Optional<Stri
 
   private static boolean isTest(StackFrame frame) {
     return method(frame)
-        .map(
-            method ->
-                Arrays.stream(method.getAnnotations())
-                    .map(annotation -> annotation.annotationType().getSimpleName())
-                    .anyMatch(name -> TESTS.contains(name) || name.equals(FEATURE)))
+        .map(method ->
+            Arrays.stream(method.getAnnotations())
+                .map(annotation -> annotation.annotationType().getSimpleName())
+                .anyMatch(name -> TESTS.contains(name) || name.equals(FEATURE)))
         .orElse(false);
   }
 

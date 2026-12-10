@@ -62,14 +62,12 @@ record Fields(Map<?, ?> map) {
   Map<String, Long> counts(String name) {
     var counted = new LinkedHashMap<String, Long>();
     object(name)
-        .ifPresent(
-            object ->
-                object.map.forEach(
-                    (label, count) -> {
-                      if (count instanceof Long whole) {
-                        counted.put(String.valueOf(label), whole);
-                      }
-                    }));
+        .ifPresent(object ->
+            object.map.forEach((label, count) -> {
+              if (count instanceof Long whole) {
+                counted.put(String.valueOf(label), whole);
+              }
+            }));
     return counted;
   }
 

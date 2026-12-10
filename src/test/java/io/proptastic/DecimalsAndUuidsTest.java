@@ -43,12 +43,11 @@ class DecimalsAndUuidsTest {
                 forAll(domain)
                     .tries(2_000)
                     .seed(0x5eedL)
-                    .check(
-                        value -> {
-                          if (fails.test(value)) {
-                            throw new AssertionError("fails on " + value);
-                          }
-                        }))
+                    .check(value -> {
+                      if (fails.test(value)) {
+                        throw new AssertionError("fails on " + value);
+                      }
+                    }))
         .getMessage();
   }
 
@@ -81,15 +80,13 @@ class DecimalsAndUuidsTest {
     var amounts = drawn(decimals().places(2), 5_000);
     assertThat(amounts).anyMatch(amount -> amount.signum() == 0 && amount.scale() == 2);
     assertThat(amounts)
-        .anyMatch(
-            amount ->
-                amount.scale() > 0
-                    && amount.unscaledValue().mod(java.math.BigInteger.TEN).intValue() == 5);
+        .anyMatch(amount ->
+            amount.scale() > 0
+                && amount.unscaledValue().mod(java.math.BigInteger.TEN).intValue() == 5);
     assertThat(amounts)
-        .anyMatch(
-            amount ->
-                amount.scale() > 0
-                    && amount.unscaledValue().mod(java.math.BigInteger.TEN).signum() == 0);
+        .anyMatch(amount ->
+            amount.scale() > 0
+                && amount.unscaledValue().mod(java.math.BigInteger.TEN).signum() == 0);
   }
 
   @Test
@@ -105,12 +102,8 @@ class DecimalsAndUuidsTest {
     assertThatThrownBy(() -> decimals().atMost(new BigDecimal("1e30")))
         .hasMessageContaining("past 64 bits");
     assertThatThrownBy(() -> decimals().places(-1)).hasMessageContaining("fewer than 0 places");
-    assertThatThrownBy(
-            () ->
-                decimals()
-                    .atLeast(new BigDecimal("0.001"))
-                    .atMost(new BigDecimal("0.002"))
-                    .places(2))
+    assertThatThrownBy(() ->
+            decimals().atLeast(new BigDecimal("0.001")).atMost(new BigDecimal("0.002")).places(2))
         .hasMessageContaining("has no values");
   }
 
@@ -141,10 +134,9 @@ class DecimalsAndUuidsTest {
                   () ->
                       forAll(uuids())
                           .seed(seed)
-                          .check(
-                              id -> {
-                                throw new AssertionError("no");
-                              }))
+                          .check(id -> {
+                            throw new AssertionError("no");
+                          }))
               .getMessage();
       assertThat(shrunk).as("seed %d", seed).contains("id = 00000000-0000-4000-8000-000000000000");
     }

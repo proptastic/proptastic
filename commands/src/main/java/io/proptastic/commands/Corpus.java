@@ -130,10 +130,9 @@ public record Corpus(
   /** The property whose corpus directory under {@code root} is {@code dir}. */
   private Optional<Module.Known> owner(List<Module.Known> known, Path root, Path dir) {
     return known.stream()
-        .filter(
-            each ->
-                root(each.module()).equals(root)
-                    && CorpusFiles.dir(root, each.property().key()).equals(dir))
+        .filter(each ->
+            root(each.module()).equals(root)
+                && CorpusFiles.dir(root, each.property().key()).equals(dir))
         .findFirst();
   }
 
@@ -213,14 +212,13 @@ public record Corpus(
     }
     int width = rows.keySet().stream().mapToInt(Corpus::length).max().orElse(0);
     var out = new StringBuilder();
-    rows.forEach(
-        (name, kept) ->
-            out.append("  ")
-                .append(Text.paint(said.color(), Text.BOLD, name))
-                .append(" ".repeat(width - length(name)))
-                .append("  ")
-                .append(kept)
-                .append('\n'));
+    rows.forEach((name, kept) ->
+        out.append("  ")
+            .append(Text.paint(said.color(), Text.BOLD, name))
+            .append(" ".repeat(width - length(name)))
+            .append("  ")
+            .append(kept)
+            .append('\n'));
     return out.toString();
   }
 

@@ -39,11 +39,10 @@ class AmbientTest {
         .ambient()
         .seed(0x5eedL)
         .tries(500)
-        .check(
-            number -> {
-              locales.add(Locale.getDefault());
-              zones.add(TimeZone.getDefault().toZoneId());
-            });
+        .check(number -> {
+          locales.add(Locale.getDefault());
+          zones.add(TimeZone.getDefault().toZoneId());
+        });
     assertThat(locales).containsExactlyInAnyOrderElementsOf(Ambient.LOCALES);
     assertThat(zones).containsExactlyInAnyOrderElementsOf(ZoneDomain.ZONES);
     assertThat(Locale.getDefault()).isEqualTo(locale);
@@ -60,13 +59,12 @@ class AmbientTest {
                 forAll(integers())
                     .ambient()
                     .seed(0x5eedL)
-                    .check(
-                        number -> {
-                          var text = String.format("%.1f", 1.5);
-                          if (!text.equals("1.5")) {
-                            throw new AssertionError(text);
-                          }
-                        }));
+                    .check(number -> {
+                      var text = String.format("%.1f", 1.5);
+                      if (!text.equals("1.5")) {
+                        throw new AssertionError(text);
+                      }
+                    }));
     var message = failure.getMessage();
     assertThat(message).contains("locale: tr-TR").contains("zone: UTC").doesNotContain("pin it");
     assertThat(message)
@@ -84,12 +82,11 @@ class AmbientTest {
                 forAll(integers())
                     .ambient()
                     .seed(0x5eedL)
-                    .check(
-                        number -> {
-                          if (number > 10) {
-                            throw new AssertionError("big");
-                          }
-                        }));
+                    .check(number -> {
+                      if (number > 10) {
+                        throw new AssertionError("big");
+                      }
+                    }));
     assertThat(failure.getMessage()).contains("pin it").doesNotContain("locale:");
   }
 
@@ -100,10 +97,8 @@ class AmbientTest {
         .ambient()
         .example(7)
         .tries(0)
-        .check(
-            number ->
-                seen.add(
-                    Locale.getDefault().toLanguageTag() + " " + TimeZone.getDefault().getID()));
+        .check(number ->
+            seen.add(Locale.getDefault().toLanguageTag() + " " + TimeZone.getDefault().getID()));
     assertThat(seen).containsExactly("und UTC");
   }
 
@@ -126,12 +121,11 @@ class AmbientTest {
                 forAll(integers())
                     .ambient()
                     .seed(0x5eedL)
-                    .check(
-                        number -> {
-                          if (!ZoneId.systemDefault().equals(ZoneId.of("UTC"))) {
-                            throw new AssertionError(ZoneId.systemDefault());
-                          }
-                        }));
+                    .check(number -> {
+                      if (!ZoneId.systemDefault().equals(ZoneId.of("UTC"))) {
+                        throw new AssertionError(ZoneId.systemDefault());
+                      }
+                    }));
     assertThat(failure.getMessage())
         .contains("locale: Locale.ROOT")
         .contains("zone: " + ZoneDomain.ZONES.get(1).getId())
@@ -160,11 +154,10 @@ class AmbientTest {
     forAll(integers()).ambient().seed(1).tries(5).check(number -> {});
     var ran = new AtomicBoolean();
     var other =
-        new Thread(
-            () -> {
-              forAll(integers()).ambient().seed(1).tries(5).check(number -> {});
-              ran.set(true);
-            });
+        new Thread(() -> {
+          forAll(integers()).ambient().seed(1).tries(5).check(number -> {});
+          ran.set(true);
+        });
     other.setDaemon(true);
     other.start();
     other.join(30_000);

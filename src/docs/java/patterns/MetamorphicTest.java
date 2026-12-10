@@ -14,14 +14,13 @@ class MetamorphicTest {
   void aHeavierParcelNeverCostsLess() {
     var weights = integers().atLeast(1).atMost(10_000);
     forAll(weights, weights)
-        .check(
-            (weightInGrams, extraGrams) -> {
-              int lighter = Shipping.costInCents(weightInGrams);
-              int heavier = Shipping.costInCents(weightInGrams + extraGrams);
+        .check((weightInGrams, extraGrams) -> {
+          int lighter = Shipping.costInCents(weightInGrams);
+          int heavier = Shipping.costInCents(weightInGrams + extraGrams);
 
-              var message = "the heavier parcel costs " + heavier;
-              assertTrue(heavier >= lighter, message);
-            });
+          var message = "the heavier parcel costs " + heavier;
+          assertTrue(heavier >= lighter, message);
+        });
   }
 
   // end snippet

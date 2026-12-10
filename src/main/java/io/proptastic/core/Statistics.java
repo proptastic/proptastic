@@ -47,13 +47,12 @@ public final class Statistics {
             + 4;
     var out = new StringBuilder();
     out.append("  ").append(pad("classify", label)).append("tries");
-    counts.forEach(
-        (name, count) -> {
-          double share = tries == 0 ? 0 : 100.0 * count / tries;
-          out.append("\n  ")
-              .append(pad(name, label))
-              .append(Plain.format("%,5d %6.1f%%  %s", count, share, bar(share)).stripTrailing());
-        });
+    counts.forEach((name, count) -> {
+      double share = tries == 0 ? 0 : 100.0 * count / tries;
+      out.append("\n  ")
+          .append(pad(name, label))
+          .append(Plain.format("%,5d %6.1f%%  %s", count, share, bar(share)).stripTrailing());
+    });
     return out.toString();
   }
 
@@ -73,11 +72,10 @@ public final class Statistics {
             + 4;
     var out = new StringBuilder();
     out.append("  ").append(pad("sizes", label)).append("  p50   p90   p99");
-    rows.forEach(
-        (name, row) ->
-            out.append("\n  ")
-                .append(pad(name, label))
-                .append(Plain.format("%,5d %,5d %,5d", row[0], row[1], row[2])));
+    rows.forEach((name, row) ->
+        out.append("\n  ")
+            .append(pad(name, label))
+            .append(Plain.format("%,5d %,5d %,5d", row[0], row[1], row[2])));
     return out.toString();
   }
 

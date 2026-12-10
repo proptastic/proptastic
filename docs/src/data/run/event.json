@@ -32,7 +32,7 @@
   "assertion" : "expected: <50> but was: <51>",
   "location" : {
     "path" : "bank/BankAccountTest.java",
-    "line" : 77
+    "line" : 75
   },
   "statistics" : { },
   "durationMs" : 60,

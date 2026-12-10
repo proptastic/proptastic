@@ -64,25 +64,23 @@ public final class Internet {
     var part = integers().atLeast(0).atMost(255);
     var group = integers().atLeast(0).atMost(65_535);
     Domain<InetAddress> v4 =
-        domain(
-            source -> {
-              var address = new byte[4];
-              for (int i = 0; i < address.length; i++) {
-                address[i] = (byte) (int) source.draw(part);
-              }
-              return address(address);
-            });
+        domain(source -> {
+          var address = new byte[4];
+          for (int i = 0; i < address.length; i++) {
+            address[i] = (byte) (int) source.draw(part);
+          }
+          return address(address);
+        });
     Domain<InetAddress> v6 =
-        domain(
-            source -> {
-              var address = new byte[16];
-              for (int i = 0; i < address.length; i += 2) {
-                int drawn = source.draw(group);
-                address[i] = (byte) (drawn >>> 8);
-                address[i + 1] = (byte) drawn;
-              }
-              return address(address);
-            });
+        domain(source -> {
+          var address = new byte[16];
+          for (int i = 0; i < address.length; i += 2) {
+            int drawn = source.draw(group);
+            address[i] = (byte) (drawn >>> 8);
+            address[i + 1] = (byte) drawn;
+          }
+          return address(address);
+        });
     return oneOf(v4, v6).edges(IpEdges.ALL);
   }
 
@@ -105,22 +103,21 @@ public final class Internet {
   public static Domain<String> domains(Domain<String> topLevel) {
     Objects.requireNonNull(topLevel);
     var labels = lists(strings().matching(LABEL)).ofSize(atMost(3));
-    return domain(
-        source -> {
-          var drawn = new ArrayList<String>();
-          for (var label : source.draw(labels)) {
-            // xn-- marks an internationalized name, which a drawn label isn't: a parser checks it
-            drawn.add(label.startsWith("xn--") ? "xa" + label.substring(2) : label);
-          }
-          if (drawn.isEmpty()) {
-            drawn.add("a");
-          }
-          drawn.add(source.draw(topLevel));
-          while (String.join(".", drawn).length() > MOST_HOST && drawn.size() > 2) {
-            drawn.remove(0);
-          }
-          return String.join(".", drawn);
-        });
+    return domain(source -> {
+      var drawn = new ArrayList<String>();
+      for (var label : source.draw(labels)) {
+        // xn-- marks an internationalized name, which a drawn label isn't: a parser checks it
+        drawn.add(label.startsWith("xn--") ? "xa" + label.substring(2) : label);
+      }
+      if (drawn.isEmpty()) {
+        drawn.add("a");
+      }
+      drawn.add(source.draw(topLevel));
+      while (String.join(".", drawn).length() > MOST_HOST && drawn.size() > 2) {
+        drawn.remove(0);
+      }
+      return String.join(".", drawn);
+    });
   }
 
   /**
@@ -143,13 +140,12 @@ public final class Internet {
   public static Domain<String> emails(Domain<String> hosts) {
     Objects.requireNonNull(hosts);
     var local = strings().matching(LOCAL);
-    return domain(
-        source -> {
-          var name = source.draw(local);
-          var host = source.draw(hosts);
-          int room = Math.max(1, MOST_EMAIL - 1 - host.length());
-          return (name.length() > room ? name.substring(0, room) : name) + "@" + host;
-        });
+    return domain(source -> {
+      var name = source.draw(local);
+      var host = source.draw(hosts);
+      int room = Math.max(1, MOST_EMAIL - 1 - host.length());
+      return (name.length() > room ? name.substring(0, room) : name) + "@" + host;
+    });
   }
 
   /**
@@ -170,22 +166,20 @@ public final class Internet {
     var path = lists(strings().matching(SEGMENT)).ofSize(atMost(3));
     var query = optionals(strings().matching(QUERY));
     var fragment = optionals(strings().matching(FRAGMENT));
-    return domain(
-        source -> {
-          var scheme = source.draw(schemes);
-          var url = new StringBuilder(scheme).append("://").append(source.draw(hosts));
-          source
-              .draw(ports)
-              .ifPresent(
-                  port -> {
-                    int own = scheme.equals("https") ? 443 : 80;
-                    url.append(':').append(port >= own ? port + 1 : port);
-                  });
-          url.append('/').append(String.join("/", source.draw(path)));
-          source.draw(query).ifPresent(text -> url.append('?').append(text));
-          source.draw(fragment).ifPresent(text -> url.append('#').append(text));
-          return url.toString();
-        });
+    return domain(source -> {
+      var scheme = source.draw(schemes);
+      var url = new StringBuilder(scheme).append("://").append(source.draw(hosts));
+      source
+          .draw(ports)
+          .ifPresent(port -> {
+            int own = scheme.equals("https") ? 443 : 80;
+            url.append(':').append(port >= own ? port + 1 : port);
+          });
+      url.append('/').append(String.join("/", source.draw(path)));
+      source.draw(query).ifPresent(text -> url.append('?').append(text));
+      source.draw(fragment).ifPresent(text -> url.append('#').append(text));
+      return url.toString();
+    });
   }
 
   /** The address {@code bytes} are: 4 for version 4, 16 for version 6, kept as version 6. */

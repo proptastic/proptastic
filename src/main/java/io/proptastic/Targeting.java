@@ -33,13 +33,12 @@ final class Targeting {
 
   /** Keeps each label's score of a try, if it's that label's best so far. */
   void scored(Map<String, Double> scores, TypedChoices drawn) {
-    scores.forEach(
-        (label, score) -> {
-          var before = best.get(label);
-          if (before == null || score > before.score()) {
-            best.put(label, new Best(score, drawn));
-          }
-        });
+    scores.forEach((label, score) -> {
+      var before = best.get(label);
+      if (before == null || score > before.score()) {
+        best.put(label, new Best(score, drawn));
+      }
+    });
   }
 
   /** The best scores so far, by label, for the run's events. */

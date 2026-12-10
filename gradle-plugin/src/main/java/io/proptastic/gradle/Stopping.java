@@ -45,9 +45,8 @@ public final class Stopping {
               .set(
                   providers
                       .getBuildWorkResult()
-                      .map(
-                          result ->
-                              result.getFailure().isPresent() ? stopping.failed.get().get() : ""));
+                      .map(result ->
+                          result.getFailure().isPresent() ? stopping.failed.get().get() : ""));
         });
     return stopping;
   }

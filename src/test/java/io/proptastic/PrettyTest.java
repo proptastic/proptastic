@@ -61,7 +61,8 @@ class PrettyTest {
                       new Orders.Line("", 0, Orders.Status.OPEN),
                       new Orders.Line("", 0, Orders.Status.OPEN),
                       new Orders.Line("", 0, Orders.Status.OPEN)),
-                  Optional.empty()))""";
+                  Optional.empty()))\
+      """;
 
   @Test
   void aNestedRecordBreaksOverLines() throws Exception {

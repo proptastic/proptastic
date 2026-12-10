@@ -23,15 +23,14 @@ class FileNameTest {
         .example("-rf#removes()")
         .example("../../etc/passwd#x()")
         .example("")
-        .check(
-            id -> {
-              var name = FileName.of(id) + ".txt";
-              assertThat(name)
-                  .matches("[A-Za-z0-9_][A-Za-z0-9._-]*-[0-9a-f]{8}\\.txt")
-                  .hasSizeLessThanOrEqualTo(FileName.LONGEST + 14);
-              var stem = name.substring(0, name.indexOf('.')).toUpperCase(Locale.ROOT);
-              assertThat(DEVICES).doesNotContain(stem);
-            });
+        .check(id -> {
+          var name = FileName.of(id) + ".txt";
+          assertThat(name)
+              .matches("[A-Za-z0-9_][A-Za-z0-9._-]*-[0-9a-f]{8}\\.txt")
+              .hasSizeLessThanOrEqualTo(FileName.LONGEST + 14);
+          var stem = name.substring(0, name.indexOf('.')).toUpperCase(Locale.ROOT);
+          assertThat(DEVICES).doesNotContain(stem);
+        });
   }
 
   @Test
@@ -39,13 +38,12 @@ class FileNameTest {
     forAll(strings(), strings())
         .example("Foo#a b()", "Foo#a_b()")
         .example("com.example.Foo#check()", "com.example.foo#check()")
-        .check(
-            (one, other) -> {
-              if (!one.equals(other)) {
-                assertThat(FileName.of(one).toLowerCase(Locale.ROOT))
-                    .isNotEqualTo(FileName.of(other).toLowerCase(Locale.ROOT));
-              }
-            });
+        .check((one, other) -> {
+          if (!one.equals(other)) {
+            assertThat(FileName.of(one).toLowerCase(Locale.ROOT))
+                .isNotEqualTo(FileName.of(other).toLowerCase(Locale.ROOT));
+          }
+        });
   }
 
   @Test

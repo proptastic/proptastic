@@ -16,7 +16,8 @@ class ManifestTest {
       {"id":"sort::keeps_size","class":"sort","method":"keeps_size","signature":"keeps_size",\
       "key":"id.size","domains":"vecs(u8)","seed":"0x1","seeded":"chain","tries":0,"budget":"2s",\
       "profile":"nightly","at":null,"later":true}
-      ]}""";
+      ]}\
+      """;
 
   @Test
   void aManifestIsReadWithItsProperties() {

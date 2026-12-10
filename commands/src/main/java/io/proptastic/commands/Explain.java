@@ -182,10 +182,9 @@ public record Explain(
     }
 
     private Optional<Map<String, @Nullable Object>> savedJson() {
-      return saved.map(
-          each ->
-              JsonOut.object(
-                  "id", each.idFor(property.id()), "file", Reports.shown(each.file(), project)));
+      return saved.map(each ->
+          JsonOut.object(
+              "id", each.idFor(property.id()), "file", Reports.shown(each.file(), project)));
     }
 
     /** The last event as the library wrote it; none when there's none it can read. */
@@ -511,15 +510,9 @@ public record Explain(
     var cases = new ArrayList<String>();
     passed
         .statistics()
-        .forEach(
-            (label, count) ->
-                cases.add(
-                    label
-                        + " "
-                        + Text.thousands(count)
-                        + " ("
-                        + share(count, passed.tries())
-                        + ")"));
+        .forEach((label, count) ->
+            cases.add(
+                label + " " + Text.thousands(count) + " (" + share(count, passed.tries()) + ")"));
     return String.join(" · ", cases);
   }
 
@@ -553,14 +546,13 @@ public record Explain(
     return outcome
         .unreachable()
         .map(why -> outcome.name() + " unreachable (" + why + ")")
-        .orElseGet(
-            () ->
-                outcome.name()
-                    + " "
-                    + Text.thousands(outcome.count())
-                    + " ("
-                    + share(outcome.count(), total)
-                    + ")");
+        .orElseGet(() ->
+            outcome.name()
+                + " "
+                + Text.thousands(outcome.count())
+                + " ("
+                + share(outcome.count(), total)
+                + ")");
   }
 
   /** {@code count} of {@code total} as a percentage, to one place below 10%: 36%, 0.4%. */
@@ -602,12 +594,11 @@ public record Explain(
   private static String savedSaid(Found found) {
     return found
         .saved()
-        .map(
-            saved ->
-                saved.idFor(found.property().id())
-                    + " saved in "
-                    + Reports.shown(saved.file(), found.project())
-                    + ", replayed first next run")
+        .map(saved ->
+            saved.idFor(found.property().id())
+                + " saved in "
+                + Reports.shown(saved.file(), found.project())
+                + ", replayed first next run")
         .orElse("none saved");
   }
 
@@ -773,14 +764,13 @@ public record Explain(
     return outcome
         .unreachable()
         .map(why -> "unreachable, as .unreachable said: " + why)
-        .orElseGet(
-            () ->
-                Text.thousands(outcome.count())
-                    + " of "
-                    + Text.thousands(total)
-                    + " tries ("
-                    + share(outcome.count(), total)
-                    + ")");
+        .orElseGet(() ->
+            Text.thousands(outcome.count())
+                + " of "
+                + Text.thousands(total)
+                + " tries ("
+                + share(outcome.count(), total)
+                + ")");
   }
 
   /** The smallest input that reached an outcome, or why there's none. */

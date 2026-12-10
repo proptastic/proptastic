@@ -27,10 +27,9 @@ final class Watchdog {
     watcher.start();
     Runtime.getRuntime()
         .addShutdownHook(
-            new Thread(
-                () ->
-                    Fuzzing.running()
-                        .ifPresent(running -> write(dir, "crash", running.drawn().text()))));
+            new Thread(() ->
+                Fuzzing.running()
+                    .ifPresent(running -> write(dir, "crash", running.drawn().text()))));
   }
 
   private static void watch(Path dir, long limitMillis) {

@@ -185,11 +185,10 @@ edge where the letters part. `HH` is the one meant.
 @Test
 void aDateReadsBackAsItWasWritten() {
   forAll(dates())
-      .check(
-          date -> {
-            var text = Stamps.date(date);
-            assertEquals(date, Stamps.readDate(text));
-          });
+      .check(date -> {
+        var text = Stamps.date(date);
+        assertEquals(date, Stamps.readDate(text));
+      });
 }
 ```
 

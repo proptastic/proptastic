@@ -275,9 +275,8 @@ public final class Show {
   /** {@code {k=v, …}}, each value broken over lines as its own node. */
   private Node shownMap(Map<?, ?> map) {
     var entries = new ArrayList<Node>();
-    map.forEach(
-        (key, entryValue) ->
-            entries.add(new Call(value(key) + "=", List.of(shown(entryValue)), "")));
+    map.forEach((key, entryValue) ->
+        entries.add(new Call(value(key) + "=", List.of(shown(entryValue)), "")));
     return new Call("{", entries, "}");
   }
 
@@ -394,11 +393,10 @@ public final class Show {
   /** {@code Map.of(k1, v1, …)}, or {@code Map.ofEntries(…)} past the ten pairs Map.of takes. */
   private Optional<Node> mapSource(Map<?, ?> map) {
     var flat = new ArrayList<@Nullable Object>();
-    map.forEach(
-        (key, entryValue) -> {
-          flat.add(key);
-          flat.add(entryValue);
-        });
+    map.forEach((key, entryValue) -> {
+      flat.add(key);
+      flat.add(entryValue);
+    });
     if (holdsNull(flat)) {
       return Optional.empty(); // as Map.of and Map.entry throw on a null
     }
@@ -502,11 +500,10 @@ public final class Show {
     } else if (value instanceof Collection<?> items) {
       items.forEach(item -> collectRecords(item, types));
     } else if (value instanceof Map<?, ?> map) {
-      map.forEach(
-          (key, entry) -> {
-            collectRecords(key, types);
-            collectRecords(entry, types);
-          });
+      map.forEach((key, entry) -> {
+        collectRecords(key, types);
+        collectRecords(entry, types);
+      });
     } else if (value instanceof Optional<?> optional) {
       optional.ifPresent(inner -> collectRecords(inner, types));
     }
@@ -569,14 +566,13 @@ public final class Show {
   public static String visible(String text) {
     var out = new StringBuilder();
     text.codePoints()
-        .forEach(
-            point -> {
-              if (point == '"' || point == '\\') {
-                out.appendCodePoint(point);
-              } else {
-                append(out, point);
-              }
-            });
+        .forEach(point -> {
+          if (point == '"' || point == '\\') {
+            out.appendCodePoint(point);
+          } else {
+            append(out, point);
+          }
+        });
     return out.toString();
   }
 

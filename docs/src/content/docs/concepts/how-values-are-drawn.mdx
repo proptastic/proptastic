@@ -411,10 +411,9 @@ asking too much:
 @Test
 void halfTheLongerBasketsHoldTwenty() {
   forAll(lists(integers().atLeast(1).atMost(99)).averageSize(20))
-      .check(
-          basket -> {
-            require(50, basket.size() >= 20, "twenty items or more");
-          });
+      .check(basket -> {
+        require(50, basket.size() >= 20, "twenty items or more");
+      });
 }
 ```
 

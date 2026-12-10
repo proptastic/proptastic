@@ -40,16 +40,14 @@ class DeterminismBudgetTest {
       System.setProperty(Settings.BUDGET, "20ms");
       calls.set(0);
       var said =
-          stderr(
-              () ->
-                  forAll(integers())
-                      .seed(0x5eedL)
-                      .tries(1_000)
-                      .check(
-                          number -> {
-                            calls.incrementAndGet();
-                            Thread.sleep(2);
-                          }));
+          stderr(() ->
+              forAll(integers())
+                  .seed(0x5eedL)
+                  .tries(1_000)
+                  .check(number -> {
+                    calls.incrementAndGet();
+                    Thread.sleep(2);
+                  }));
       // only the tries the budget let run: "passed 9 of 1,000 tries before its budget …"
       var passed = Pattern.compile("passed ([\\d,]+) of").matcher(said);
       assertThat(passed.find()).as(said).isTrue();

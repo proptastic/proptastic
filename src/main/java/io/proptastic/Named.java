@@ -49,16 +49,15 @@ final class Named<T> extends Domain<T> {
     var out = new StringBuilder();
     label
         .codePoints()
-        .forEach(
-            point -> {
-              if (Escaped.escaped(point)) {
-                for (char unit : Character.toChars(point)) {
-                  out.append(Plain.format("\\u%04x", (int) unit));
-                }
-              } else {
-                out.appendCodePoint(point);
-              }
-            });
+        .forEach(point -> {
+          if (Escaped.escaped(point)) {
+            for (char unit : Character.toChars(point)) {
+              out.append(Plain.format("\\u%04x", (int) unit));
+            }
+          } else {
+            out.appendCodePoint(point);
+          }
+        });
     return out.toString();
   }
 

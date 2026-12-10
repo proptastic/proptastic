@@ -51,18 +51,17 @@ public final class ProptasticPlugin implements Plugin<Project> {
     project
         .getTasks()
         .withType(Test.class)
-        .configureEach(
-            test -> {
-              test.getInputs().property("proptastic.settings", settings);
-              test.getInputs().property("proptastic.environment", outside);
-              test.getInputs()
-                  .files(corpus)
-                  .withPropertyName("proptastic.corpus")
-                  .withPathSensitivity(PathSensitivity.RELATIVE)
-                  .ignoreEmptyDirectories()
-                  .optional();
-              test.doFirst("proptastic's settings", new Environment(settings));
-            });
+        .configureEach(test -> {
+          test.getInputs().property("proptastic.settings", settings);
+          test.getInputs().property("proptastic.environment", outside);
+          test.getInputs()
+              .files(corpus)
+              .withPropertyName("proptastic.corpus")
+              .withPathSensitivity(PathSensitivity.RELATIVE)
+              .ignoreEmptyDirectories()
+              .optional();
+          test.doFirst("proptastic's settings", new Environment(settings));
+        });
     project.getPlugins().withType(JavaPlugin.class, java -> tasks(project, settings, outside));
   }
 
@@ -89,21 +88,18 @@ public final class ProptasticPlugin implements Plugin<Project> {
     var given = new LinkedHashMap<String, Provider<String>>();
     extension
         .entries()
-        .forEach(
-            (name, entry) ->
-                given.put(
-                    variable(name), providers.gradleProperty("proptastic." + name).orElse(entry)));
-    return project.provider(
-        () -> {
-          var set = new LinkedHashMap<String, String>();
-          given.forEach(
-              (variable, value) -> {
-                if (value.isPresent() && !value.get().isEmpty()) {
-                  set.put(variable, value.get());
-                }
-              });
-          return set;
-        });
+        .forEach((name, entry) ->
+            given.put(
+                variable(name), providers.gradleProperty("proptastic." + name).orElse(entry)));
+    return project.provider(() -> {
+      var set = new LinkedHashMap<String, String>();
+      given.forEach((variable, value) -> {
+        if (value.isPresent() && !value.get().isEmpty()) {
+          set.put(variable, value.get());
+        }
+      });
+      return set;
+    });
   }
 
   /** {@code corpusRecord}'s variable, {@code PROPTASTIC_CORPUS_RECORD}. */

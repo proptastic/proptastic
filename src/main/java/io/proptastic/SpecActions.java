@@ -61,24 +61,19 @@ record SpecActions(String spec, List<String> actions, Map<String, String> unreac
   /** Each action as a pass's event lists its outcomes, with the steps it took. */
   List<Map<String, Object>> outcomes(Map<String, Long> taken) {
     return actions.stream()
-        .map(
-            action ->
-                Following.outcome(
-                    action,
-                    null,
-                    taken.getOrDefault(action, 0L).intValue(),
-                    unreachable.get(action)))
+        .map(action ->
+            Following.outcome(
+                action, null, taken.getOrDefault(action, 0L).intValue(), unreachable.get(action)))
         .toList();
   }
 
   /** {@code Reserve 412 · Expire unreachable (no clock here)}: each action, as a pass says it. */
   String counted(Map<String, Long> taken) {
     return actions.stream()
-        .map(
-            action ->
-                unreachable.containsKey(action)
-                    ? action + " unreachable (" + unreachable.get(action) + ")"
-                    : action + " " + Plain.format("%,d", taken.getOrDefault(action, 0L)))
+        .map(action ->
+            unreachable.containsKey(action)
+                ? action + " unreachable (" + unreachable.get(action) + ")"
+                : action + " " + Plain.format("%,d", taken.getOrDefault(action, 0L)))
         .collect(Collectors.joining(" · "));
   }
 

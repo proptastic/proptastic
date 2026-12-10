@@ -231,9 +231,8 @@ public final class TypedChoices {
   /** As the files write it: {@code 1/1 124/255 0/1}. */
   public String text() {
     return IntStream.range(0, values.length)
-        .mapToObj(
-            index ->
-                Long.toUnsignedString(values[index]) + "/" + Long.toUnsignedString(bounds[index]))
+        .mapToObj(index ->
+            Long.toUnsignedString(values[index]) + "/" + Long.toUnsignedString(bounds[index]))
         .collect(Collectors.joining(" "));
   }
 

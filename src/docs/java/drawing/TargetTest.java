@@ -23,12 +23,11 @@ class TargetTest {
   @Test
   void deliveryIsFreeForEveryBasket() {
     forAll(lists(integers().atLeast(0).atMost(1_000)))
-        .check(
-            basket -> {
-              target(total(basket));
-              classify(total(basket) >= 10_000, "10,000 cents or more");
-              assertTrue(deliveredFree(basket));
-            });
+        .check(basket -> {
+          target(total(basket));
+          classify(total(basket) >= 10_000, "10,000 cents or more");
+          assertTrue(deliveredFree(basket));
+        });
   }
   // end snippet
 }

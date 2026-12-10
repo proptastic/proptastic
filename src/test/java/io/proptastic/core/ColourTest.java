@@ -19,7 +19,8 @@ class ColourTest {
       sortKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
         shrunk counterexample: order = new Order(0, 1, 1)  // Order(held, quantity, limit)
                        pin it: .example(new Order(0L, 1L, 1L))
-                        rerun: PROPTASTIC_SEED=0x1ba2e4772f7cf8cc ./gradlew test --tests 'T.t'""";
+                        rerun: PROPTASTIC_SEED=0x1ba2e4772f7cf8cc ./gradlew test --tests 'T.t'\
+      """;
 
   private static final String STATEFUL =
       """
@@ -38,7 +39,8 @@ class ColourTest {
         pin it:
           .example(step("reserve", "A"), step("reserve", "B"))
         rerun:
-          PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'T.t'""";
+          PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'T.t'\
+      """;
 
   private static final String PASS =
       """
@@ -47,7 +49,8 @@ class ColourTest {
           the bound: if 2.95% of inputs drawn this way failed, all 100 tries would pass
             only 5% of the time
              why: https://example.org/how-sure
-      ! most steps left the model: widen the constants TLC checked""";
+      ! most steps left the model: widen the constants TLC checked\
+      """;
 
   private static final String INVARIANT =
       """
@@ -56,7 +59,8 @@ class ColourTest {
       t failed after 1 try (seed 0x1)
         shrunk counterexample:
           xs = [0, 0]
-          // Order(held, quantity, limit)""";
+          // Order(held, quantity, limit)\
+      """;
 
   private static final String THREADS =
       """
@@ -74,7 +78,8 @@ class ColourTest {
                locks and unlocks
                → true
         pin it:
-          .example(thread(BooksStep.move("NewYork", "London", 1L)), thread())""";
+          .example(thread(BooksStep.move("NewYork", "London", 1L)), thread())\
+      """;
 
   private static final String NO_ORDER =
       """
@@ -84,7 +89,8 @@ class ColourTest {
         one at a time:  withdraw(24) → true, then withdraw(2) → false
         the threads left:  balance 74
       invariant "no overdraft" broke after the threads' steps
-      step 1 of thread 2 failed: withdraw(60)""";
+      step 1 of thread 2 failed: withdraw(60)\
+      """;
 
   private static Map<String, String> env(String... pairs) {
     var env = new java.util.HashMap<String, String>();

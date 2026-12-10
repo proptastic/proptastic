@@ -97,11 +97,10 @@ class SizesTest {
             () ->
                 forAll(lists(integers()))
                     .seed(0x5eedL)
-                    .check(
-                        xs -> {
-                          classify(xs.isEmpty(), "empty");
-                          assertThat(xs).hasSizeLessThan(3);
-                        }));
+                    .check(xs -> {
+                      classify(xs.isEmpty(), "empty");
+                      assertThat(xs).hasSizeLessThan(3);
+                    }));
     var report = failed.report();
     assertThat(report).contains("\n\n  classify ").contains("\n\n  sizes ");
     assertThat(report.substring(report.indexOf("  sizes"))).containsPattern("\n  xs +\\d+");

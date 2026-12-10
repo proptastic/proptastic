@@ -88,11 +88,10 @@ final class Html {
     var seconds = Values.decimal(at(report, "durationMs")).orElse(0.0) / 1000.0;
     rows.add(new Row("Duration", fixed(seconds, 1) + "s"));
     Values.object(at(report, "changes"))
-        .ifPresent(
-            changes -> {
-              rows.add(new Row("Newly failing", ids(changes.get("newlyFailing"))));
-              rows.add(new Row("Fixed", ids(changes.get("fixed"))));
-            });
+        .ifPresent(changes -> {
+          rows.add(new Row("Newly failing", ids(changes.get("newlyFailing"))));
+          rows.add(new Row("Fixed", ids(changes.get("fixed"))));
+        });
     return "<dl class=\"facts\">" + rowsOf(rows) + "</dl>\n";
   }
 
@@ -162,9 +161,8 @@ final class Html {
     var card = new Card(new ArrayList<>(), new StringBuilder());
     card.row("id", code(text(at(property, "id"))));
     Values.object(at(property, "at"))
-        .ifPresent(
-            place ->
-                card.row("forAll", code(text(place.get("path")) + ":" + shown(place.get("line")))));
+        .ifPresent(place ->
+            card.row("forAll", code(text(place.get("path")) + ":" + shown(place.get("line")))));
     card.row("module", code(text(at(property, "module"))));
     Values.string(at(property, "task")).ifPresent(task -> card.row("task", code(task)));
     return card;
@@ -188,14 +186,13 @@ final class Html {
       lines(event, property, card);
       Values.string(at(event, "rendered"))
           .filter(rendered -> !rendered.isEmpty())
-          .ifPresent(
-              rendered ->
-                  card.extra()
-                      .append(
-                          Plain.format(
-                              "<details><summary>proptastic's report, as the test printed it"
-                                  + "</summary><pre>%s</pre></details>",
-                              escaped(rendered))));
+          .ifPresent(rendered ->
+              card.extra()
+                  .append(
+                      Plain.format(
+                          "<details><summary>proptastic's report, as the test printed it"
+                              + "</summary><pre>%s</pre></details>",
+                          escaped(rendered))));
     }
 
     private static void lines(@Nullable Object event, @Nullable Object property, Card card) {
@@ -283,14 +280,13 @@ final class Html {
       return;
     }
     extra.append("<table><tr><th>classify</th><th>tries</th></tr>");
-    counted.forEach(
-        (label, count) ->
-            extra
-                .append("<tr><td>")
-                .append(escaped(String.valueOf(label)))
-                .append("</td><td class=\"n\">")
-                .append(shown(count))
-                .append("</td></tr>"));
+    counted.forEach((label, count) ->
+        extra
+            .append("<tr><td>")
+            .append(escaped(String.valueOf(label)))
+            .append("</td><td class=\"n\">")
+            .append(shown(count))
+            .append("</td></tr>"));
     extra.append("</table>");
   }
 
@@ -338,13 +334,12 @@ final class Html {
 
   private static String rowsOf(List<Row> rows) {
     var out = new StringBuilder();
-    rows.forEach(
-        row ->
-            out.append("<dt>")
-                .append(row.name())
-                .append("</dt><dd>")
-                .append(row.value())
-                .append("</dd>"));
+    rows.forEach(row ->
+        out.append("<dt>")
+            .append(row.name())
+            .append("</dt><dd>")
+            .append(row.value())
+            .append("</dd>"));
     return out.toString();
   }
 

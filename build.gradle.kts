@@ -10,7 +10,7 @@ plugins {
     `java-library`
     // Google style, 2 spaces, 100 columns. Pinned to an exact version: a floating formatter makes
     // the diff depend on who ran it last.
-    id("com.diffplug.spotless") version "8.10.4"
+    id("com.diffplug.spotless") version "8.12.0"
     id("net.ltgt.errorprone") version "4.1.0"
     checkstyle
     jacoco
@@ -143,7 +143,7 @@ spotless {
         )
         // proptastic-rs's fixtures are copied byte for byte: the CLI's goldens quote their lines
         targetExclude("src/docs/**/*.java", "commands/src/test/fixtures/**")
-        googleJavaFormat("1.36.1") // 1.35 turns a wrapped `///` comment into a dangling `//`
+        googleJavaFormat("2.0.0") // 1.35 turns a wrapped `///` comment into a dangling `//`
         removeUnusedImports()
         trimTrailingWhitespace()
         endWithNewline()
@@ -152,7 +152,7 @@ spotless {
     // DocsTest holds the snippets to, and google-java-format would fill a comment out to 100.
     format("docsJava", com.diffplug.gradle.spotless.JavaExtension::class.java) {
         target("src/docs/**/*.java")
-        googleJavaFormat("1.36.1").formatJavadoc(false)
+        googleJavaFormat("2.0.0").formatJavadoc(false)
         removeUnusedImports()
         trimTrailingWhitespace()
         endWithNewline()

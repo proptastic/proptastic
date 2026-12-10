@@ -123,17 +123,15 @@ class LawsTest {
   @Test
   void theLawsTakeTheChainsSettingsAndTheDomainsFilter() {
     var printed =
-        stderr(
-            () ->
-                forAll(integers().filter(number -> number % 2 == 0))
-                    .tries(7)
-                    .example(2, 2, 4)
-                    .checkOrdering(
-                        (one, other) -> {
-                          assertThat(one % 2).isZero();
-                          assertThat(other % 2).isZero();
-                          return Integer.compare(one, other);
-                        }));
+        stderr(() ->
+            forAll(integers().filter(number -> number % 2 == 0))
+                .tries(7)
+                .example(2, 2, 4)
+                .checkOrdering((one, other) -> {
+                  assertThat(one % 2).isZero();
+                  assertThat(other % 2).isZero();
+                  return Integer.compare(one, other);
+                }));
     assertThat(printed).isEmpty();
   }
 
@@ -255,10 +253,9 @@ class LawsTest {
         .allSatisfy(values -> assertThat(values).allMatch(value -> value >= 0 && value <= 1));
     // and some are a hair apart: the next float, or a small power of two away
     assertThat(tries)
-        .anyMatch(
-            values ->
-                !values.get(0).equals(values.get(1))
-                    && Math.abs(values.get(0) - values.get(1)) <= Math.ulp(values.get(0)));
+        .anyMatch(values ->
+            !values.get(0).equals(values.get(1))
+                && Math.abs(values.get(0) - values.get(1)) <= Math.ulp(values.get(0)));
   }
 
   @Test
@@ -535,12 +532,11 @@ class LawsTest {
     var one = new BigDecimal("1.0");
     var two = new BigDecimal("1.00");
     var printed =
-        stderr(
-            () ->
-                forAll(elements(one))
-                    .example(one, two, one)
-                    .tries(0)
-                    .checkOrdering(BigDecimal::compareTo));
+        stderr(() ->
+            forAll(elements(one))
+                .example(one, two, one)
+                .tries(0)
+                .checkOrdering(BigDecimal::compareTo));
     assertThat(printed)
         .isEqualTo(
             "! consistent with equals: compare(a, b) is 0, but a.equals(b) is false, with a = 1.0"
@@ -551,12 +547,8 @@ class LawsTest {
     var ada = new Badly("Ada", 1);
     var older = new Badly("Ada", 2);
     var other =
-        stderr(
-            () ->
-                forAll(elements(ada))
-                    .example(ada, ada, older)
-                    .tries(0)
-                    .checkOrdering(byNameThenAge));
+        stderr(() ->
+            forAll(elements(ada)).example(ada, ada, older).tries(0).checkOrdering(byNameThenAge));
     // the record shows by its class's name, which mutastic's copy of this class changes
     assertThat(other)
         .startsWith(

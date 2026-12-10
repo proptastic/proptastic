@@ -78,11 +78,10 @@ final class Proposals {
       line(text, "property", quoted(proposal.property()));
       proposal
           .at()
-          .ifPresent(
-              at -> {
-                line(text, "at", quoted(at.toString()));
-                line(text, "code", quoted(proposal.code()));
-              });
+          .ifPresent(at -> {
+            line(text, "at", quoted(at.toString()));
+            line(text, "code", quoted(proposal.code()));
+          });
       line(text, "pin", quoted(proposal.pin()));
       line(text, "counterexample", quoted(proposal.counterexample()));
       line(text, "found", proposal.found());
@@ -108,16 +107,15 @@ final class Proposals {
     var out = new StringBuilder("\"");
     value
         .codePoints()
-        .forEach(
-            point -> {
-              switch (point) {
-                case '\n' -> out.append("\\n");
-                case '\r' -> out.append("\\r");
-                case '\t' -> out.append("\\t");
-                case '"', '\\' -> out.append('\\').appendCodePoint(point);
-                default -> out.appendCodePoint(point);
-              }
-            });
+        .forEach(point -> {
+          switch (point) {
+            case '\n' -> out.append("\\n");
+            case '\r' -> out.append("\\r");
+            case '\t' -> out.append("\\t");
+            case '"', '\\' -> out.append('\\').appendCodePoint(point);
+            default -> out.appendCodePoint(point);
+          }
+        });
     return out.append('"').toString();
   }
 

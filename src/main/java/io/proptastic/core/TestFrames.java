@@ -42,10 +42,9 @@ final class TestFrames {
   private static Optional<Predicate<StackTraceElement>> testOf(StackTraceElement body) {
     var method = enclosing(body.getMethodName());
     if (method.isPresent()) {
-      return Optional.of(
-          frame ->
-              frame.getClassName().equals(body.getClassName())
-                  && frame.getMethodName().equals(method.get()));
+      return Optional.of(frame ->
+          frame.getClassName().equals(body.getClassName())
+              && frame.getMethodName().equals(method.get()));
     }
     return closure(body).map(closure -> closure::isWrittenIn);
   }

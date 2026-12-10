@@ -152,10 +152,9 @@ class SelectTest {
 
   @Test
   void beforeAFirstRunANameWaitsForIt() {
-    assertThatThrownBy(
-            () ->
-                select(List.of(), "run shop --only sortKeepsSize --seed=0x1")
-                    .chosen(List.of("sortKeepsSize"), List.of()))
+    assertThatThrownBy(() ->
+            select(List.of(), "run shop --only sortKeepsSize --seed=0x1")
+                .chosen(List.of("sortKeepsSize"), List.of()))
         .hasMessage(
             "there's no property sortKeepsSize yet: proptastic learns which tests are properties on"
                 + " a first run, which runs every test. To run them all, and register them:\n"

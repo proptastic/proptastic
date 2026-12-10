@@ -158,11 +158,10 @@ public record Example(Options asked, Run.Said said, boolean ci) {
         for (var counterexample : Counterexamples.readAll(module.files()).saved()) {
           var owner =
               known.stream()
-                  .filter(
-                      each ->
-                          each.module().equals(module)
-                              && Counterexamples.file(module.files(), each.property().id())
-                                  .equals(counterexample.file()))
+                  .filter(each ->
+                      each.module().equals(module)
+                          && Counterexamples.file(module.files(), each.property().id())
+                              .equals(counterexample.file()))
                   .findFirst();
           if (owner.isPresent()) {
             saved.add(Saved.of(owner.get(), counterexample));
@@ -488,14 +487,13 @@ public record Example(Options asked, Run.Said said, boolean ci) {
   private static void cleared(Pending pending, Plan plan) {
     plan.waiting
         .saved(pending.id())
-        .ifPresent(
-            saved -> {
-              try {
-                Files.deleteIfExists(saved.counterexample().file());
-              } catch (IOException e) {
-                // as the CLI: a counterexample left is replayed and passes, or fails, again
-              }
-            });
+        .ifPresent(saved -> {
+          try {
+            Files.deleteIfExists(saved.counterexample().file());
+          } catch (IOException e) {
+            // as the CLI: a counterexample left is replayed and passes, or fails, again
+          }
+        });
     var kept = without(plan.waiting.proposals(), pending.id());
     if (kept.size() != plan.waiting.proposals().size()) {
       Proposals.write(plan.project, kept);

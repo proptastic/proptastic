@@ -90,22 +90,21 @@ final class Script<S> {
     if (drawsAsItGoes()) {
       return Proptastic.domain(Run::new);
     }
-    return Proptastic.domain(
-        source -> {
-          int steps = source.open(Spans.Label.STEPS);
-          var drawn = new ArrayList<Drawn>();
-          while (drawn.size() < Steps.LONGEST) {
-            int flag = source.mark();
-            if (!source.flag(ANOTHER)) {
-              break;
-            }
-            int step = source.open(Spans.Label.STEP, flag);
-            drawn.add(draw(source));
-            source.close(step);
-          }
-          source.close(steps);
-          return new Run(drawn);
-        });
+    return Proptastic.domain(source -> {
+      int steps = source.open(Spans.Label.STEPS);
+      var drawn = new ArrayList<Drawn>();
+      while (drawn.size() < Steps.LONGEST) {
+        int flag = source.mark();
+        if (!source.flag(ANOTHER)) {
+          break;
+        }
+        int step = source.open(Spans.Label.STEP, flag);
+        drawn.add(draw(source));
+        source.close(step);
+      }
+      source.close(steps);
+      return new Run(drawn);
+    });
   }
 
   /**

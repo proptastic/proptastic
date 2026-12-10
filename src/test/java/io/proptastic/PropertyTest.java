@@ -48,11 +48,10 @@ class PropertyTest {
   @Test
   void aFailureReadsAsTheVocabularySays() {
     var said =
-        lines(
-            () ->
-                forAll(lists(integers()))
-                    .seed(0x5eed)
-                    .check(xs -> assertEquals(xs.size(), new TreeSet<>(xs).size())));
+        lines(() ->
+            forAll(lists(integers()))
+                .seed(0x5eed)
+                .check(xs -> assertEquals(xs.size(), new TreeSet<>(xs).size())));
     assertEquals(3, said.length);
     assertTrue(
         said[0].matches(
@@ -65,9 +64,8 @@ class PropertyTest {
   @Test
   void severalInputsAreNamedAndPinnedInOrder() {
     var said =
-        lines(
-            () ->
-                forAll(integers(), longs()).seed(1).check((low, high) -> assertTrue(low <= high)));
+        lines(() ->
+            forAll(integers(), longs()).seed(1).check((low, high) -> assertTrue(low <= high)));
     assertEquals("  shrunk counterexample: low = 1, high = 0", said[1]);
     assertEquals("                 pin it: .example(/* low */ 1, /* high */ 0L)", said[2]);
   }
@@ -95,13 +93,12 @@ class PropertyTest {
     assertEquals(List.of(9, 9), seen.get(0));
 
     var said =
-        lines(
-            () ->
-                forAll(lists(integers()))
-                    .example(List.of(1, 2))
-                    .example(List.of(5, 3))
-                    .via("issue 7")
-                    .check(xs -> assertEquals(new TreeSet<>(xs).stream().toList(), xs)));
+        lines(() ->
+            forAll(lists(integers()))
+                .example(List.of(1, 2))
+                .example(List.of(5, 3))
+                .via("issue 7")
+                .check(xs -> assertEquals(new TreeSet<>(xs).stream().toList(), xs)));
     assertEquals(
         "examplesRunFirstDontCountAndNeverShrink failed on example 2 of 2 (via \"issue 7\")",
         said[0]);
@@ -120,13 +117,12 @@ class PropertyTest {
     forAll(integers())
         .tries(50)
         .allow("nondeterministic", "counts its checks")
-        .check(
-            number -> {
-              assume(number % 2 == 0);
-              assumeTrue(number != 2); // JUnit's own discard too
-              counted.incrementAndGet();
-              assertEquals(0, number % 2);
-            });
+        .check(number -> {
+          assume(number % 2 == 0);
+          assumeTrue(number != 2); // JUnit's own discard too
+          counted.incrementAndGet();
+          assertEquals(0, number % 2);
+        });
     assertEquals(50, counted.get());
     assertThrows(
         IllegalStateException.class, () -> forAll(integers()).check(number -> assume(false)));
@@ -144,11 +140,8 @@ class PropertyTest {
   @Test
   void aValueWithNoSourceFormPinsTheSeed() {
     var said =
-        lines(
-            () ->
-                forAll(integers().map(number -> new Object()))
-                    .seed(0x5eed)
-                    .check(object -> fail()));
+        lines(() ->
+            forAll(integers().map(number -> new Object())).seed(0x5eed).check(object -> fail()));
     assertEquals("          fails for any: object", said[2]);
     assertEquals(
         "                 pin it: .seed(0x5eed)  // no source form for this input", said[3]);

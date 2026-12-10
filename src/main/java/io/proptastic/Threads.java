@@ -291,10 +291,9 @@ final class Threads<S> {
   /** What makes two schedules' checks the same: when each call started and ended, and how. */
   private static String history(List<Schedule.Call> calls, Linearizer<?> linearizer) {
     return calls.stream()
-            .map(
-                call ->
-                    Plain.format(
-                        "%d:%d-%d=%s", call.thread(), call.start(), call.end(), call.outcome()))
+            .map(call ->
+                Plain.format(
+                    "%d:%d-%d=%s", call.thread(), call.start(), call.end(), call.outcome()))
             .collect(Collectors.joining(" "))
         + " | "
         + linearizer.shared().orElse("");

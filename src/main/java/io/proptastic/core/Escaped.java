@@ -47,12 +47,11 @@ public final class Escaped {
       reader
           .lines()
           .filter(line -> !line.startsWith("#"))
-          .forEach(
-              line -> {
-                int space = line.indexOf(' ');
-                firsts.add(Integer.parseInt(line.substring(0, space), 16));
-                lasts.add(Integer.parseInt(line.substring(space + 1), 16));
-              });
+          .forEach(line -> {
+            int space = line.indexOf(' ');
+            firsts.add(Integer.parseInt(line.substring(0, space), 16));
+            lasts.add(Integer.parseInt(line.substring(space + 1), 16));
+          });
     } catch (IOException e) {
       // the table is in the jar, beside this class
       throw new UncheckedIOException(e);

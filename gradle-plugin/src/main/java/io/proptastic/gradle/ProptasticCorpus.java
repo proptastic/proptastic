@@ -48,12 +48,11 @@ public abstract class ProptasticCorpus extends DefaultTask {
     project
         .getGradle()
         .getTaskGraph()
-        .whenReady(
-            graph -> {
-              if (graph.hasTask(corpus.get())) {
-                corpus.get().prepare(project);
-              }
-            });
+        .whenReady(graph -> {
+          if (graph.hasTask(corpus.get())) {
+            corpus.get().prepare(project);
+          }
+        });
   }
 
   private void prepare(Project project) {
@@ -106,12 +105,11 @@ public abstract class ProptasticCorpus extends DefaultTask {
   static Map<String, String> environment(Project project) {
     var environment = new HashMap<String, String>();
     Asked.environment()
-        .forEach(
-            (name, value) -> {
-              if (name.startsWith("PROPTASTIC_")) {
-                environment.put(name, value);
-              }
-            });
+        .forEach((name, value) -> {
+          if (name.startsWith("PROPTASTIC_")) {
+            environment.put(name, value);
+          }
+        });
     var extension = project.getExtensions().getByType(ProptasticExtension.class);
     environment.putAll(ProptasticPlugin.settings(project, extension).get());
     return environment;
