@@ -102,6 +102,33 @@ class BytesTest {
   }
 
   @Test
+  void nonCanonicalBase64IsWrongInEachWay() {
+    for (var base64 :
+        List.of(bytes().inBase64(), bytes().inBase64(Base64.getUrlEncoder().withoutPadding()))) {
+      var digits = new ArrayList<Integer>();
+      for (var text : drawn(base64.nonCanonical())) {
+        int padding = text.length() - text.replace("=", "").length();
+        if ((text.length() - padding) % 4 == 1) {
+          digits.add(padding);
+        }
+      }
+      // a group cut off after its first character: alone, before one =, or padded to a group
+      assertThat(digits).contains(0, 1, 3).allMatch(padding -> padding != 2);
+    }
+  }
+
+  @Test
+  void aDecoderThatDropsACharacterLeftOverFails() {
+    var failure =
+        assertThrows(
+            PropertyFailure.class,
+            () ->
+                forAll(bytes().inBase64().nonCanonical())
+                    .check(text -> assertThat(text.replace("=", "").length() % 4).isNotEqualTo(1)));
+    assertThat(failure.getMessage()).contains(".example(\"A\")");
+  }
+
+  @Test
   void javasDecoderTakesNonZeroPadBits() {
     // what makes .nonCanonical() worth drawing: the same bytes from two texts
     assertArrayEquals(Base64.getDecoder().decode("AA=="), Base64.getDecoder().decode("AB=="));

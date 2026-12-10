@@ -587,7 +587,7 @@
               "name": "nonCanonical",
               "anchor": "noncanonical",
               "signature": "Domain<String> nonCanonical()",
-              "doc": "Text a strict decoder must refuse, made from drawn bytes: in base64, non-zero pad bits where\n the last group has them, else padding that's wrong, short or there when the encoder writes\n none; in hex, a digit too many. Many decoders accept some of it, which is the point: a\n signature or a hash over the text then differs for the same bytes.",
+              "doc": "Text a strict decoder must refuse, made from drawn bytes: in base64, non-zero pad bits where\n the last group has them, padding that's wrong, short or there when the encoder writes none, or\n a group cut off after its first character, such as `A` or `A=`, too few bits for a\n byte; in hex, a digit too many. Many decoders accept some of it, which is the point: a\n signature or a hash over the text then differs for the same bytes.",
               "params": [],
               "returns": "",
               "throws": []

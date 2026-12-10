@@ -53,8 +53,15 @@ void aBase64TextDecodesAndEncodesBack() {
 `.inBase64()` is the standard alphabet, padded. Pass the encoder your code speaks for another,
 `.inBase64(Base64.getUrlEncoder().withoutPadding())`. `.inHex()` draws lower and upper case.
 
-`.nonCanonical()` draws what a strict decoder must refuse: non-zero pad bits or wrong padding in
-base64, a digit too many in hex. Java's own decoder refuses wrong padding, but not all of it:
+`.nonCanonical()` draws what a strict decoder must refuse. In hex that's a digit too many. In base64
+it's one of three things:
+
+- **Pad bits that aren't zero:** `AI==`, which carries the same byte as `AA==`.
+- **Wrong padding:** `AA=`, or `AAAA=`.
+- **A group cut off after its first character:** `A`, `A=` or `AAAAA`. One character is too few bits
+  for a byte, and a decoder that drops it answers as if it was never sent.
+
+A decoder that lets one through gives the same bytes for two texts:
 
 <EditionTabs>
 <div slot="java">
