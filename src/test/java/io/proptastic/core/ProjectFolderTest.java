@@ -10,7 +10,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * The first time proptastic makes {@code .proptastic/}, it writes a {@code .gitignore} there
- * leaving out {@code fuzz/}, and never touches one already there (decision 97).
+ * leaving out {@code fuzz/} and {@code corpus/}, and never touches one already there (decisions 97,
+ * 175).
  */
 class ProjectFolderTest {
   @TempDir Path project;
@@ -23,8 +24,8 @@ class ProjectFolderTest {
     var ignore = project.resolve(".proptastic/.gitignore");
     assertThat(Files.readString(ignore, StandardCharsets.UTF_8))
         .isEqualTo(ProjectFolder.GITIGNORE)
-        .contains("\nfuzz/\n")
-        .doesNotContain("corpus/\n", "proposals.yaml\n");
+        .contains("\nfuzz/\n", "\ncorpus/\n")
+        .doesNotContain("proposals.yaml\n");
   }
 
   @Test

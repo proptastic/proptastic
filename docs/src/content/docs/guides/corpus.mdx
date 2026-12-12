@@ -7,8 +7,9 @@ import CliOutput from '../../../components/CliOutput.astro';
 
 The [corpus](/concepts/corpus/) is the inputs worth trying first, kept from earlier
 counterexamples, so a pull request checks what a nightly run found. It's a cache, so it isn't
-committed, and machines each grow their own: CI's, yours. `proptastic corpus` shows what's kept,
-merges in another machine's, and prunes what's no longer worth running.
+committed, and machines each grow their own: CI's, yours. The `.gitignore` proptastic writes
+leaves it out; a team that wants it in git removes that line. `proptastic corpus` shows what's
+kept, merges in another machine's, and prunes what's no longer worth running.
 
 Each output here is what the command printed on a calendar sample.
 
