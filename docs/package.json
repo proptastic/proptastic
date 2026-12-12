@@ -5,7 +5,7 @@
   "description": "proptastic's docs: every example is code the Gradle build runs (src/docs/java), and DocsTest holds each page to it.",
   "scripts": {
     "dev": "astro dev",
-    "build": "node scripts/check-editions.mjs && astro build",
+    "build": "node scripts/check-editions.mjs && astro build && node scripts/check-references.mjs",
     "preview": "astro preview"
   },
   "dependencies": {

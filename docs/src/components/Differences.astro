@@ -1,19 +1,19 @@
 ---
 // The differences between editions the contract registers, each with its reason, and for what an
 // edition lacks (an absent difference, decision 86) what to use instead.
-import { contract } from './contract';
+import { contract, whose } from './contract';
 import { inline } from './inline';
 ---
 
 <table>
   <thead>
-    <tr><th>Id</th><th>What differs</th><th>Why</th></tr>
+    <tr><th>Edition</th><th>What differs</th><th>Why</th></tr>
   </thead>
   <tbody>
     {
       contract.differences.map((difference) => (
         <tr>
-          <td><code>{difference.id}</code></td>
+          <td>{whose(difference)}</td>
           <td set:html={inline(difference.summary)} />
           <td>
             <span set:html={inline(difference.reason)} />

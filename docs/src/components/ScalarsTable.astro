@@ -1,7 +1,7 @@
 ---
 // The scalar table, from the contract: each type some language has natively, how it's drawn, and
 // each edition's type, or the absent difference that says it has none and what to use instead.
-import { contract } from './contract';
+import { contract, whose } from './contract';
 import { inline } from './inline';
 
 const editions = Object.entries(contract.editions);
@@ -32,7 +32,7 @@ const absent = new Map(
               </td>
             ) : (
               <td>
-                none (<code>{entry.absent}</code>)
+                none (<a href={`#instead-${entry.absent?.toLowerCase()}`}>use instead</a>)
               </td>
             );
           })}
@@ -48,13 +48,13 @@ const absent = new Map(
 <h3>What an edition lacks, and what to use instead</h3>
 <table>
   <thead>
-    <tr><th>Id</th><th>Lacks</th><th>Use instead</th></tr>
+    <tr><th>Edition</th><th>Lacks</th><th>Use instead</th></tr>
   </thead>
   <tbody>
     {
       [...absent.values()].map((difference) => (
-        <tr>
-          <td><code>{difference.id}</code></td>
+        <tr id={`instead-${difference.id.toLowerCase()}`}>
+          <td>{whose(difference)}</td>
           <td set:html={inline(difference.summary)} />
           <td set:html={inline(difference.substitute ?? '')} />
         </tr>
