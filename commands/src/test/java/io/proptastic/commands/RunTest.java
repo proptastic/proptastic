@@ -1,11 +1,16 @@
 package io.proptastic.commands;
 
+import static io.proptastic.Proptastic.booleans;
+import static io.proptastic.Proptastic.forAll;
+import static io.proptastic.Proptastic.integers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -18,6 +23,28 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class RunTest {
   private static final Run.Said CLI = new Run.Said("full", false, Spelling.CLI);
+
+  /** A report of the last run's, one of its properties failing, as Surefire writes it. */
+  private static final String LAST_RUNS_REPORT =
+      """
+      <?xml version="1.0" encoding="UTF-8"?>
+      <testsuite name="com.example.PrevTest" tests="1" failures="1">
+        <testcase name="sorts" classname="com.example.PrevTest">
+          <failure message="sort broke" type="java.lang.AssertionError"/>
+        </testcase>
+      </testsuite>
+      """;
+
+  /** A report of this run's, one of its properties failing, as Surefire writes it. */
+  private static final String THIS_RUNS_REPORT =
+      """
+      <?xml version="1.0" encoding="UTF-8"?>
+      <testsuite name="com.example.ThisTest" tests="1" failures="1">
+        <testcase name="reverses" classname="com.example.ThisTest">
+          <failure message="reverse broke" type="java.lang.AssertionError"/>
+        </testcase>
+      </testsuite>
+      """;
 
   private static Run run(String line, Map<String, List<String>> options) {
     return new Run(Options.of(options), List.of(line.split(" ")), CLI);
@@ -141,5 +168,56 @@ class RunTest {
                 new Run.Said("full", false, gradle))
             .stopped();
     assertThat(stopped).endsWith("\n  ./gradlew proptasticRun -Pproptastic.only='A#b()'\n");
+  }
+
+  /**
+   * The report the last run left, written before this run began, is never read as this run's, in
+   * whatever second the two runs fall; the report this run's build writes is read, whatever the
+   * last run left beside it. A start rounded down to the second, as the Maven plugin's {@code
+   * Build.built} did, reads a report the last run wrote in this run's own second.
+   */
+  @Test
+  void aPreviousRunsReportIsNeverReadAsThisRuns(@TempDir Path project) throws IOException {
+    var reports = project.resolve("surefire-reports");
+    Files.createDirectories(reports);
+    forAll(
+            integers().atLeast(0).atMost(100_000),
+            integers().atLeast(1).atMost(999),
+            integers().atLeast(0).atMost(999),
+            booleans())
+        .id("stale-report-read-as-this-runs")
+        .example(42, 500, 300, false)
+        .tries(200)
+        .check((second, beganOffset, wroteRaw, thisRunWrote) -> {
+          cleared(reports);
+          var wroteOffset = wroteRaw % beganOffset;
+          var began = second * 1000L + beganOffset;
+          var wrote = second * 1000L + wroteOffset;
+          var stale = reports.resolve("TEST-com.example.PrevTest.xml");
+          Files.writeString(stale, LAST_RUNS_REPORT);
+          Files.setLastModifiedTime(stale, FileTime.from(Instant.ofEpochMilli(wrote)));
+          // the snapshot the command takes before the build runs
+          var before = Run.Before.of(List.of(reports));
+          if (thisRunWrote) {
+            // this run's build wrote a failing report of its own
+            Files.writeString(reports.resolve("TEST-com.example.ThisTest.xml"), THIS_RUNS_REPORT);
+          }
+          var built = Run.Built.of(List.of(reports), before);
+          assertThat(built.passed())
+              .as(
+                  "the last run's report was written at %d, this run began at %d, this run wrote a"
+                      + " report: %b",
+                  wrote, began, thisRunWrote)
+              .isEqualTo(!thisRunWrote);
+        });
+  }
+
+  /** Empties the report dir of its XML reports, so each try begins from the one it plants. */
+  private static void cleared(Path dir) throws IOException {
+    try (var left = Files.newDirectoryStream(dir, "*.xml")) {
+      for (var report : left) {
+        Files.delete(report);
+      }
+    }
   }
 }

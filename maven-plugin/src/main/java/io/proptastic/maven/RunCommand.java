@@ -18,6 +18,7 @@ final class RunCommand extends Command {
   private final Run.Plan plan;
   private final Report report = new Report();
   private final long began = System.currentTimeMillis();
+  private final Run.Before before = build.before();
 
   RunCommand(Build build) {
     super(build);
@@ -43,7 +44,7 @@ final class RunCommand extends Command {
   Run.Answer answer() {
     var start = Instant.ofEpochMilli(began).truncatedTo(ChronoUnit.MILLIS).toString();
     report.setStarted(start, System.currentTimeMillis() - began);
-    return run.after(plan, report, build.built(began), build.where());
+    return run.after(plan, report, build.built(before), build.where());
   }
 
   @Override
