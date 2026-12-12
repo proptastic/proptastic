@@ -66,6 +66,28 @@ public record Run(Options asked, List<String> args, Said said) {
     }
   }
 
+  /**
+   * The reports in {@code dirs} as they were before a build ran, so the reports after it are the
+   * ones it wrote: a build tool that leaves the last run's reports, as Maven's Surefire does, isn't
+   * read as this run's, whatever the file system's time is to.
+   */
+  public record Before(Map<java.nio.file.Path, String> contents) {
+    /** The reports in {@code dirs} as they are now, to compare the build's reports against. */
+    public static Before of(List<java.nio.file.Path> dirs) {
+      var contents = new LinkedHashMap<java.nio.file.Path, String>();
+      for (var dir : dirs) {
+        for (var file : Listing.files(dir, ".xml")) {
+          try {
+            contents.put(file, java.nio.file.Files.readString(file));
+          } catch (java.io.IOException e) {
+            // left out: a report that can't be read now couldn't be read before the build either
+          }
+        }
+      }
+      return new Before(contents);
+    }
+  }
+
   /** What the build did: whether it passed, and how it said it didn't. */
   public record Built(boolean passed, String exited, List<String> tail) {
     /**
@@ -73,23 +95,23 @@ public record Run(Options asked, List<String> args, Said said) {
      * reports of those that didn't, the first ten.
      */
     public static Built of(List<java.nio.file.Path> dirs) {
-      return of(dirs, 0);
+      return of(dirs, new Before(Map.of()));
     }
 
     /**
-     * As {@link #of(List)}, of the reports written at or after {@code since}, in milliseconds: a
-     * build tool that leaves the last run's reports, as Maven's Surefire does, isn't read as this
-     * run's.
+     * As {@link #of(List)}, of the reports the build wrote: those in {@code dirs} that weren't in
+     * {@code before}, or changed since it. A build tool that leaves the last run's reports, as
+     * Maven's Surefire does, isn't read as this run's.
      */
-    public static Built of(List<java.nio.file.Path> dirs, long since) {
+    public static Built of(List<java.nio.file.Path> dirs, Before before) {
       var failing = new ArrayList<String>();
       for (var dir : dirs) {
         for (var file : Listing.files(dir, ".xml")) {
           try {
-            if (java.nio.file.Files.getLastModifiedTime(file).toMillis() < since) {
+            var text = java.nio.file.Files.readString(file);
+            if (text.equals(before.contents().get(file))) {
               continue;
             }
-            var text = java.nio.file.Files.readString(file);
             if (text.contains("<failure") || text.contains("<error")) {
               failing.add(file.getFileName().toString());
             }

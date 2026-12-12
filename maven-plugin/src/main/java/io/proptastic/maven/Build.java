@@ -74,15 +74,20 @@ record Build(
     return new Run.Where(List.of(module), module.files(), root(), version());
   }
 
-  /**
-   * What the tests that ran {@code since} the goal began said, from Surefire's and Failsafe's
-   * reports.
-   */
-  Run.Built built(long since) {
+  /** Surefire's and Failsafe's report directories, where the build's test reports are. */
+  List<Path> reports() {
     var target = Path.of(project.getBuild().getDirectory());
-    var reports = List.of(target.resolve("surefire-reports"), target.resolve("failsafe-reports"));
-    // a file's time is to the second on some file systems
-    return Run.Built.of(reports, since - since % 1000);
+    return List.of(target.resolve("surefire-reports"), target.resolve("failsafe-reports"));
+  }
+
+  /** The reports in {@code reports()} before the build ran, to compare the build's reports with. */
+  Run.Before before() {
+    return Run.Before.of(reports());
+  }
+
+  /** What the tests that ran said, from the Surefire's and Failsafe's reports the build wrote. */
+  Run.Built built(Run.Before before) {
+    return Run.Built.of(reports(), before);
   }
 
   static String version() {

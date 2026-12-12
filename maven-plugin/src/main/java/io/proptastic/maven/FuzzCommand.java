@@ -36,6 +36,7 @@ final class FuzzCommand extends Command {
   private final Optional<String> why;
   private final String ran;
   private final long began = System.currentTimeMillis();
+  private final Run.Before before = build.before();
 
   FuzzCommand(Build build) {
     super(build);
@@ -163,7 +164,7 @@ final class FuzzCommand extends Command {
   /** What the round Surefire ran found. */
   private Searched rounds() {
     var round = new Rounds.Round(why.orElse(""), began, ran);
-    var searched = Rounds.read(plan, round, build.built(began));
+    var searched = Rounds.read(plan, round, build.built(before));
     searched.setElapsed(Duration.ofMillis(System.currentTimeMillis() - began));
     return searched;
   }

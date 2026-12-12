@@ -19,6 +19,7 @@ final class ExampleCommand extends Command {
   private final Optional<Example.Pinned> pinned;
   private final String ran;
   private final long start;
+  private final Run.Before before = build.before();
 
   ExampleCommand(Build build) {
     super(build);
@@ -52,7 +53,7 @@ final class ExampleCommand extends Command {
     if (pinned.isEmpty()) {
       return example.answer(plan);
     }
-    var built = build.built(start);
+    var built = build.built(before);
     return example.checked(
         plan, pinned.get(), new Example.Check(ran, start, built.passed(), built.tail()));
   }
