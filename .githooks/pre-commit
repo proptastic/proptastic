@@ -1,0 +1,28 @@
+#!/bin/sh
+# Formats the staged Java before the commit lands, so CI's spotlessJavaCheck doesn't fail on it:
+# `just ci` runs `gradle build`, and Spotless fails the build on any file google-java-format would
+# change. A commit that stages no Java costs nothing.
+#
+# Git runs it as the pre-commit hook (`git config core.hooksPath .githooks`), and CI runs the
+# commit-msg hooks of its own; this one is local only. POSIX sh, as the family's hooks are.
+
+set -eu
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR -- '*.java')
+[ -n "$staged" ] || exit 0
+
+# Windows runs hooks in Git Bash, where the wrapper is gradlew.bat, as the justfile's gradle is.
+gradlew=./gradlew
+case "$(uname -s 2>/dev/null)" in
+  MINGW* | MSYS* | CYGWIN* | Windows_NT) gradlew=./gradlew.bat ;;
+esac
+
+if ! "$gradlew" spotlessApply -q; then
+  echo "pre-commit: spotlessApply failed; run 'just fmt' and commit again" >&2
+  exit 1
+fi
+
+# Re-stage only what was staged, never the working tree's other edits: spotless may have
+# formatted files the commit doesn't carry, and those stay unstaged.
+git diff --cached --name-only -z --diff-filter=ACMR -- '*.java' |
+  git add --pathspec-from-file=- --pathspec-file-nul --

@@ -15,7 +15,7 @@ where both have them, so a command learned there works here.
 ## Build
 
 ```sh
-just setup     # once per clone: the commit message hook
+just setup     # once per clone: the repo's hooks
 just start-here # what the repository is, how to try it and where things are
 just check     # compile, Error Prone and NullAway, format, Checkstyle, javadoc, tests, and
                # the branch-coverage floor (79%, target 85%)
@@ -137,6 +137,8 @@ applied by google-java-format through Spotless: that is the spec, not taste.
     change. The scope, optional, is the area: `core`, `domains`, `output`, `corpus`, `contract`,
     `sample`, `ci` or `release`. `.githooks/commit-msg` checks each message (`just setup` turns
     it on), and CI checks every new commit. Commits before the hook was added aren't checked.
+    `.githooks/pre-commit` formats the staged Java (`spotlessApply`, re-staged), so a commit
+    can't carry a format violation CI would fail; one that stages no Java skips it.
 
     A pull request's title becomes its squash merge's subject with " (#<number>)" added, so keep
     it to 50 less that suffix; CI checks it. Merge with `just merge <number> [body-file]`
