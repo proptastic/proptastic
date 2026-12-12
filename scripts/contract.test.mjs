@@ -26,10 +26,27 @@ test('a new edition joins with blocks of its own, editing nothing shared', () =>
   assert.ok(owed(joined, 'swift').includes('C1'), 'every scenario is owed');
 });
 
-test('a planned edition has no adoption', () => {
+/** The contract with Swift as it was before it joined: planned, with no bindings and no adoption. */
+function withSwiftPlanned() {
   const planned = contract();
+  planned.editions.swift = { name: 'Swift', status: 'planned' };
+  return planned;
+}
+
+test('a planned edition has no adoption', () => {
+  const planned = withSwiftPlanned();
+  assert.deepEqual(problems(planned), []);
   planned.editions.swift.adoption = {};
   assert.deepEqual(problems(planned), ['swift is planned, so it has no adoption yet']);
+});
+
+test('Swift has joined: every binding and scenario pending for its first release', () => {
+  const swift = contract().editions.swift;
+  assert.equal(swift.status, 'pending');
+  assert.deepEqual(Object.keys(swift.bindings), Object.keys(contract().editions.java.bindings));
+  assert.deepEqual(Object.keys(swift.adoption), owed(contract(), 'swift'));
+  assert.ok(Object.values(swift.adoption).every((entry) => entry.state === 'pending' && entry.target === '1.3.0'));
+  assert.equal(releaseProblems(contract(), 'swift', '1.3.0').length, owed(contract(), 'swift').length);
 });
 
 test('every owed id has an entry, and no other', () => {
@@ -83,6 +100,7 @@ test('a new scenario is owed by every edition with an adoption', () => {
   assert.deepEqual(problems(grown), [
     "java doesn't say how far C99 is: add it to editions.java.adoption",
     "rust doesn't say how far C99 is: add it to editions.rust.adoption",
+    "swift doesn't say how far C99 is: add it to editions.swift.adoption",
   ]);
 });
 
@@ -103,7 +121,7 @@ test('no edition releases with an entry pending for that release or an earlier o
 
 test('Java releases, and an edition without an adoption has nothing to release', () => {
   assert.deepEqual(releaseProblems(contract(), 'java', '1.0.1'), []);
-  assert.deepEqual(releaseProblems(contract(), 'swift', '1.0.1'), ['swift has no adoption, so it has nothing to release']);
+  assert.deepEqual(releaseProblems(withSwiftPlanned(), 'swift', '1.0.1'), ['swift has no adoption, so it has nothing to release']);
   assert.deepEqual(releaseProblems(contract(), 'kotlin', '1.0.1'), ['the contract has no edition kotlin']);
 });
 
