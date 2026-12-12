@@ -64,8 +64,12 @@ export default defineConfig({
           },
         },
       ],
-      // A link to the Privacy page under every page's footer.
-      components: { Footer: './src/components/Footer.astro' },
+      components: {
+        // A link back to proptastic.io beside GitHub's.
+        SocialIcons: './src/components/SocialIcons.astro',
+        // A link to the Privacy page under every page's footer.
+        Footer: './src/components/Footer.astro',
+      },
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/proptastic/proptastic' }],
       editLink: { baseUrl: 'https://github.com/proptastic/proptastic/edit/main/docs/' },
       customCss: [
