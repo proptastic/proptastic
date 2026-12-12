@@ -1,0 +1,28 @@
+# Mutants this project has decided not to test, written by `mutastic ignore`. Commit it:
+# each entry is a decision to review. One whose code has changed no longer holds; remove
+# those with `mutastic ignore --prune`.
+ignores:
+  - id: mf9f45ab0
+    at: 'io.proptastic.Climb#next, line 87'
+    change: '`<` becomes `<=`'
+    code: 'if (random.nextDouble() * (join.odds() + change.odds()) < join.odds()) {'
+    reason: 'Differs only when the random double times the two odds equals the join odds exactly. That can''t happen because nextDouble is one of 2^53 values, so such a tie is about one draw in 2^53, and a tie only swaps a join for a change.'
+    kind: equivalent
+  - id: ma5256748
+    at: 'io.proptastic.Climb#further, line 118'
+    change: '`>` becomes `>=`'
+    code: 'boolean onward = Long.compareUnsigned(to, value) > 0 == moved > 0;'
+    reason: 'Differs only when to equals value, that is when moved is 0. That can''t happen because a change that moved nothing doesn''t score higher, so settle sets at to -1 and further returns before this line.'
+    kind: equivalent
+  - id: mc8512f1c
+    at: 'io.proptastic.Climb#further, line 118'
+    change: '`>` becomes `>=`'
+    code: 'boolean onward = Long.compareUnsigned(to, value) > 0 == moved > 0;'
+    reason: 'Differs only when moved is 0. That can''t happen because a change that moved nothing doesn''t score higher, so settle sets at to -1 and further returns before this line.'
+    kind: equivalent
+  - id: mf1a595d5
+    at: 'io.proptastic.Climb#settle, line 102'
+    change: '`<` becomes `<=`'
+    code: 'moved = running == again && Math.abs(moved) < Long.MAX_VALUE / 2 ? moved * 2 : moved;'
+    reason: 'Differs only when a move that helped is exactly 2^62 - 1: the mutant doubles it to 2^63 - 2, which fits, where the code keeps it. That can''t happen in practice because a move is a random change''s difference, one of 2^64, so landing on that one value is about one climb in 2^64, and either way the climb stays correct.'
+    kind: equivalent

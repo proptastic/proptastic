@@ -43,8 +43,8 @@ class TargetTest {
   }
 
   /**
-   * Over 40 seeds, random tries never reach a basket of 25,000; targeted ones do from 15 or more. A
-   * saved failure would replay for every seed after the first that found one, so neither is kept.
+   * Over 40 seeds, random tries never reach a basket of 25,000; targeted ones do from all. A saved
+   * failure would replay for every seed after the first that found one, so neither is kept.
    */
   @Test
   void targetedTriesFindWhatRandomOnesMiss() {
@@ -52,7 +52,7 @@ class TargetTest {
     System.setProperty(Setting.CORPUS.property(), "off");
     try {
       assertThat(found(false)).isZero();
-      assertThat(found(true)).isGreaterThanOrEqualTo(15);
+      assertThat(found(true)).isEqualTo(40);
     } finally {
       System.clearProperty(Settings.REPLAY);
       System.clearProperty(Setting.CORPUS.property());
