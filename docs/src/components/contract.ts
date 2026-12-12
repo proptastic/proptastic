@@ -25,6 +25,8 @@ export interface Difference {
   /** For an absent difference, what to use instead. */
   substitute?: string;
   kind?: string;
+  /** True for what every edition does its own way. */
+  each?: boolean;
 }
 
 /** An edition: its name, how far along it is, and where it lives. */
@@ -57,6 +59,13 @@ export interface Contract {
 export const contract: Contract = JSON.parse(
   readFileSync(join(process.cwd(), '..', 'contract', 'v1.json'), 'utf8'),
 );
+
+/** Which editions a difference is about, by name: `Each edition`, or `Rust and Swift`. */
+export function whose(difference: Difference): string {
+  if (difference.each) return 'Each edition';
+  const names = (difference.editions ?? []).map((id) => contract.editions[id]?.name ?? id);
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : (names[0] ?? '');
+}
 
 /** A word as an edition writes it: `forAll`, or `for_all` where its casing is snake_case. */
 export function cased(word: string, edition: string): string {
