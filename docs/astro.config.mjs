@@ -71,6 +71,8 @@ export default defineConfig({
         Footer: './src/components/Footer.astro',
         // The edition switch above the sidebar.
         Sidebar: './src/components/Sidebar.astro',
+        // A search that opens the edition tab its result is in.
+        Search: './src/components/Search.astro',
       },
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/proptastic/proptastic' }],
       editLink: { baseUrl: 'https://github.com/proptastic/proptastic/edit/main/docs/' },
