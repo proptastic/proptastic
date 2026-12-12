@@ -12,9 +12,10 @@ import org.jspecify.annotations.Nullable;
 /**
  * The project's {@code .proptastic/} folder, where the corpus, proposals and a search's kept inputs
  * go. The first time proptastic makes it, it writes a {@code .gitignore} there that leaves out
- * {@code fuzz/}, a search's working inputs, so nobody commits them by accident; the corpus and the
- * proposals stay where git sees them. A {@code .gitignore} already there is never touched, and once
- * the folder exists, none is written again: a person who deleted it meant to (decision 97).
+ * {@code fuzz/}, a search's working inputs, and {@code corpus/}, a cache, so nobody commits them by
+ * accident; the proposals stay where git sees them. A {@code .gitignore} already there is never
+ * touched, and once the folder exists, none is written again: a person who deleted it meant to
+ * (decisions 97, 175).
  */
 @Internal
 public final class ProjectFolder {
@@ -28,8 +29,10 @@ public final class ProjectFolder {
       """
       # Written by proptastic when it made this folder. It's yours: edit or delete it.
       # fuzz/ holds the inputs a search kept to start the next one from: a cache.
-      # The corpus and proposals.yaml are meant to be seen by git.
+      # corpus/ is a cache too, so it isn't committed: machines each grow their own.
+      # Remove its line to commit it. proposals.yaml is meant to be seen by git.
       fuzz/
+      corpus/
       """;
 
   /**

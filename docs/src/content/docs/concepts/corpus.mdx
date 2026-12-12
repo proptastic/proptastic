@@ -75,5 +75,6 @@ input is still an input, and one that finds something is stamped again with the 
 
 The corpus holds inputs worth trying first, and nothing in it is needed: delete it and every
 property still runs its own tries, and a longer search finds what was there again. That's why it's
-safe to cache in CI and to prune. The proptastic command's `corpus` shows each property's entries
+safe to cache in CI and to prune, and why the `.gitignore` proptastic writes leaves it out. The
+proptastic command's `corpus` shows each property's entries
 and the stale ones, merges another machine's in, and prunes it.
