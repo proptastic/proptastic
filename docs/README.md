@@ -57,6 +57,11 @@ proptastic.io's samples have the same switch, keeping the choice under the same 
 a link from the site carries the choice, `?edition=rust`, and a script in the head
 (`astro.config.mjs`) keeps it before the tabs are drawn.
 
+The sidebar has the same choice as a switch above it (`src/components/EditionSwitch.astro`), a
+side for each edition in `src/editions.mjs`. The pages are shared, so it opens the page's edition
+tabs, and shows its `<EditionOnly>` parts, in place; a tab chosen on the page moves it. On a page
+with neither it only keeps the choice, and says so. Without JavaScript it isn't shown.
+
 `scripts/check-editions.mjs` runs before every build: each Java block must be in a tab group whose
 every edition has a side, written or `<Coming>`, in an `<EditionOnly>`, or on a page marked as a
 whole with `<Coming … page />`. It fails the build on one that isn't, and lists every `<Coming>`

@@ -69,6 +69,8 @@ export default defineConfig({
         SocialIcons: './src/components/SocialIcons.astro',
         // A link to the Privacy page under every page's footer.
         Footer: './src/components/Footer.astro',
+        // The edition switch above the sidebar.
+        Sidebar: './src/components/Sidebar.astro',
       },
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/proptastic/proptastic' }],
       editLink: { baseUrl: 'https://github.com/proptastic/proptastic/edit/main/docs/' },
