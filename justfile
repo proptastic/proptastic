@@ -16,6 +16,9 @@ gradle := if os_family() == "windows" { "./gradlew.bat" } else { "./gradlew" }
 [group('setup')]
 setup:
     git config core.hooksPath .githooks
+    # git blame reads .git-blame-ignore-revs only when told to, and fails when
+    # the file is named but missing; set it where the file exists.
+    if [ -f .git-blame-ignore-revs ]; then git config blame.ignoreRevsFile .git-blame-ignore-revs; fi
     npm ci --prefix docs
     cd docs && npx playwright install --only-shell chromium
 
