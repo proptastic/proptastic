@@ -7,6 +7,7 @@ import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import EditionOnly from '../../../components/EditionOnly.astro';
 import { Aside } from '@astrojs/starlight/components';
 
 A property checks a rule for every value it draws, so it's only as good as what it draws. Draw
@@ -148,14 +149,19 @@ static Domain<String> notes() {
 
 <Aside title="Strings draw the awkward characters">
 Strings lean to the characters text handling gets wrong: a separator such as `|` or `,`, a tab or
-a line break, an emoji, a combining accent, a character that reverses the text around it. Java's
-lean to more: `ß` and `İ`, whose case changes their length; `$` and `{`, which a regex or a
+a line break, an emoji, a combining accent, a character that reverses the text around it. When a
+property fails, proptastic swaps them for plain letters wherever the failure allows, so what's left
+is the character that matters.
+
+<EditionOnly edition="java" why="these characters are drawn by this edition's strings">
+
+They lean to more: `ß` and `İ`, whose case changes their length; `$` and `{`, which a regex or a
 template reads; `١` and `０`, digits `parseInt` reads and `[0-9]` refuses; `=` first, which a
 spreadsheet runs; a family emoji of five code points; a Cyrillic `а`; and whole strings whose
-`hashCode` breaks code, such as `"polygenelubricants"`. When a property fails, proptastic swaps
-them for plain letters wherever the failure allows, so what's left is the character that matters.
-In Java, `strings().loneSurrogates()` draws half a surrogate pair alone too, which a string never
-holds otherwise.
+`hashCode` breaks code, such as `"polygenelubricants"`. `strings().loneSurrogates()` draws half a
+surrogate pair alone too, which a string never holds otherwise.
+
+</EditionOnly>
 </Aside>
 
 Some text has rules of its own: a ticker is a few capital letters, an order id letters and digits.
@@ -181,7 +187,7 @@ static Domain<String> orderIds() {
 
 <RustSnippet name="alphabets" title="tests/domains.rs" />
 
-Rust's alphabets are `&str` constants in `proptastic::alphabets`, and several are an array.
+The alphabets are `&str` constants in `proptastic::alphabets`, and several are an array.
 
 </div>
 </EditionTabs>
@@ -237,7 +243,7 @@ tabs often, and a failure would shrink less well.
 
 ## Collections
 
-`lists(…)`, `sets(…)` and `maps(…)` draw Java's own collections, of values from the domains you
+`lists(…)`, `sets(…)` and `maps(…)` draw the language's own collections, of values from the domains you
 give them. `.ofSize(…)` bounds how many:
 
 <EditionTabs>
@@ -404,16 +410,29 @@ void dividingThenMultiplyingGivesTheNumberBack() {
 
 <RustSnippet name="excluding-zero" title="tests/domains.rs" />
 
-The Rust edition has no `.excluding(…)` yet, so a filter leaves the zero out: one value in
+There's no `.excluding(…)` yet, so a filter leaves the zero out: one value in
 2,001, which costs nothing.
 
 </div>
 </EditionTabs>
 
 The numbers leave out the smallest one. Divided by -1 it gives one more than the largest, which
-doesn't fit: Java wraps it round to the smallest again, silently, so the check still passes on a
-wrong quotient, and a Rust debug build panics, which is how the Rust edition's run of this
-property found it. Neither says anything about the rule being checked, so both leave it out.
+doesn't fit:
+
+<EditionTabs>
+<div slot="java">
+
+It wraps round to the smallest again, silently, so the check still passes on a wrong quotient.
+
+</div>
+<div slot="rust">
+
+A debug build panics, which is how a run of this property found it.
+
+</div>
+</EditionTabs>
+
+That says nothing about the rule being checked, so the numbers leave it out.
 
 A whole number, one of `elements(…)` or a date steps over the values by its index, so none is ever
 drawn, nothing is thrown away, and a counterexample shrinks past them to the next simplest value,
@@ -522,7 +541,7 @@ void clampingKeepsAValueInItsRangeWithJUnit() {
 </div>
 <div slot="rust">
 
-Rust's test framework has no assumptions of its own: `proptastic::assume` is the one to use.
+The built-in test framework has no assumptions of its own: `proptastic::assume` is the one to use.
 
 </div>
 </EditionTabs>
@@ -618,7 +637,7 @@ aTradesValueIsItsQuantityTimesItsPrice failed after 1 try (seed 0xb6fa8422087bd6
 
 <RustOutput name="domains/trade-value" />
 
-In Rust, a debug build checks the multiplication, so the overflow panics where it happens, and
+A debug build checks the multiplication, so the overflow panics where it happens, and
 `failed at:` names the line in `value_in_cents`.
 
 </div>
@@ -839,7 +858,7 @@ fun orders(): Domain<Order> =
 </div>
 <div slot="rust">
 
-In Rust, `.with` reaches a field at any depth the same way, by the field's token.
+`.with` reaches a field at any depth the same way, by the field's token.
 
 </div>
 </EditionTabs>
@@ -887,7 +906,7 @@ static Domain<org.joda.time.LocalDate> jodaWeekdays() {
 
 <RustSnippet name="foreign-dates" title="tests/another_library.rs" />
 
-In Rust the date is jiff's `civil::Date`, and here the weekdays are built by hand from an
+The date is jiff's `civil::Date`, and here the weekdays are built by hand from an
 integer, five days in each of 52 weeks from Monday 5 January 2026, to show `written_as` at work.
 A function that makes a domain of another crate's type returns `impl Writes<Date>`, not
 `impl Domain<Date>`: `Writes` is how `check` knows the domain says how to write its values, and
@@ -896,7 +915,7 @@ A function that makes a domain of another crate's type returns `impl Writes<Date
 </div>
 </EditionTabs>
 
-`writtenAs` says how to write a value as Java source, which proptastic can't do for a type it
+`writtenAs` says how to write a value as source, which proptastic can't do for a type it
 doesn't know. With it, a failure's pin line is the value itself, ready to paste into
 `.example(…)`; without it, the pin is the seed, which stops drawing the same value the moment the
 domain changes.
@@ -951,16 +970,16 @@ aTradeSettlesOnAWeekday failed after 2 tries (seed 0x5eed)
 
 <RustOutput name="another-library/settles" />
 
-The Rust run shrinks to Friday 9 January, the first Friday its weekdays hold, and its pin line is
+The run shrinks to Friday 9 January, the first Friday its weekdays hold, and its pin line is
 the date as `written_as` wrote it. The counterexample line shows the value by its `Debug`.
 
 </div>
 </EditionTabs>
 
-A Friday's settlement lands on a Sunday. It shrank to Friday 2 January 2026, the first in the
-range, because it was drawn as a `java.time` date: the weekdays-only construction, the calendar
-edges and the shrinking toward the start of the range all carried over, and the pin line writes the
-day as `writtenAs` said. Drawing Joda's
+A Friday's settlement lands on a Sunday. It shrank to the first Friday the weekdays hold, because
+it was drawn as proptastic's own date: the weekdays-only construction, the calendar edges and the
+shrinking toward the start of the range all carried over, and the pin line writes the day as the
+domain said to. Drawing Joda's
 milliseconds since 1970 as a `long` instead would lose all of that: no weekends left out, no month
 ends or leap days aimed at, and a failure shrinking to 1 January 1970, the date most code reads as
 "unset". [Dates](/guides/dates/) says what the date domains draw.
@@ -997,7 +1016,7 @@ static Domain<Money> money() {
 
 <RustSnippet name="foreign-money" title="tests/another_library.rs" />
 
-In Rust the amount is rusty-money's `Money`, with its ISO currencies. `domain(…)` draws the
+The amount is rusty-money's `Money`, with its ISO currencies. `domain(…)` draws the
 currency, then the minor units, then makes the `Money`, and a counterexample pins as
 `Money::from_minor(…, USD)`. `minor_units` returns `impl Writes<i64>` too, though `i64` writes
 itself, as the properties below draw it in a tuple beside an amount, and a tuple writes through
@@ -1011,7 +1030,7 @@ shrinks toward zero in the first currency, `USD 0.00`, and pins as `Money.parse(
 adding then taking away gives the amount back, a split sums back to the whole, and a rounding with
 a `RoundingMode` never leaves a fraction of a minor unit and lands within half of one. The check
 asks for at most the currency's places, not exactly them: a fee of nothing is zero, and a decimal
-type may write zero with fewer places, as Rust's `rust_decimal` does, which is no fault in the
+type may write zero with fewer places, as `rust_decimal` does, which is no fault in the
 money:
 
 <EditionTabs>

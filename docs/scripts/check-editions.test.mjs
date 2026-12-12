@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checkPage, deferredSlices } from './check-editions.mjs';
+import { checkPage, checkWording, deferredSlices } from './check-editions.mjs';
 
 const TWO = [
   { id: 'java', label: 'Java' },
@@ -81,4 +81,36 @@ test('a slice the contract defers past the release is deferred', () => {
   assert.deepEqual([...deferredSlices(contract, '1.1.0')], [['rust LD8', '1.2.0']]);
   assert.deepEqual([...deferredSlices(contract, '1.2.0')], []);
   assert.deepEqual([...deferredSlices(contract, '1.1.9')], [['rust LD8', '1.2.0']]);
+});
+
+const sides = (java, rust) =>
+  `<EditionTabs>\n<div slot="java">\n\n${java}\n\n</div>\n<div slot="rust">\n\n${rust}\n\n</div>\n</EditionTabs>\n`;
+
+test('a side that says what it does passes', () => {
+  assert.deepEqual(checkWording(sides('It wraps round.', 'A debug build panics, as `move` is a word Rust keeps.'), TWO), []);
+});
+
+test('a side that names another edition fails', () => {
+  assert.deepEqual(checkWording(sides('It wraps round.', 'It panics, where Java wraps.'), TWO), [
+    'line 9: the rust side names Java: say what it does, without the other edition',
+  ]);
+});
+
+test('a side that calls itself the Rust edition, or opens In Rust, fails', () => {
+  const problems = checkWording(sides('It wraps round.', 'In Rust, it panics.\n\nThe Rust edition panics.'), TWO);
+  assert.equal(problems.length, 2);
+  assert.match(problems[0], /^line 9: the rust side says "Rust"/);
+});
+
+test('an EditionOnly part reads on its own too', () => {
+  const page = '<EditionOnly edition="java" why="the JVM\'s">\n\nUnlike Rust, it wraps.\n\n</EditionOnly>\n';
+  assert.match(checkWording(page, TWO)[0], /the java side names Rust/);
+});
+
+test('shared prose that says in Java fails, and code and links are not prose', () => {
+  const page = 'It wraps in Java.\n\nThe Rust edition panics.\n\nSee [it](https://x/in Rust) and `in Rust`.\n';
+  assert.deepEqual(checkWording(page, TWO), [
+    'line 1: shared prose names Java: say it for every reader, or put it in the tabs',
+    'line 3: shared prose names Rust: say it for every reader, or put it in the tabs',
+  ]);
 });

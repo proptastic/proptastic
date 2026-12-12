@@ -63,6 +63,12 @@ whole with `<Coming … page />`. It fails the build on one that isn't, and list
 by slice; `node scripts/check-editions.mjs --release` fails while any is left. A new edition is a
 row in `src/editions.mjs`, and then a side, or a `<Coming>`, in every tab group.
 
+A reader who chose Rust never sees the Java tab, so each side reads on its own: the same script
+fails on a side that names another edition, calls itself "the Rust edition" or opens "In Rust", and
+on shared prose that says "in Java" or "the Rust edition". Say what it does; a sentence true of one
+edition goes in the tabs, or an `<EditionOnly>`. Comparisons belong on Editions, the vocabulary
+and Language types, which it leaves alone.
+
 ## Where things are
 
 - `src/content/docs/`: the pages, one `.mdx` file each; the sidebar is in `astro.config.mjs`.

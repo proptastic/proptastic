@@ -38,7 +38,7 @@ record Order(long held, long quantity, long limit) {}
 
 <RustSnippet name="follows-order" title="src/desk.rs" />
 
-In Rust, the order derives `Serialize`, so `.follows` can send it to the model as JSON, and `SourceForm`, so a failure writes it as Rust.
+The order derives `Serialize`, so `.follows` can send it to the model as JSON, and `SourceForm`, so a failure writes it as Rust.
 
 </div>
 </EditionTabs>
@@ -76,15 +76,15 @@ A model is a program, in any language, that proptastic runs as a process of its 
 in lines of JSON. Its first line names it and its *outcomes*, the cases it tells apart. Then, for
 each line in, one try's values, it answers with the outcome and what the code should say.
 
-Here the model is a Java class, so this page's build can run it. `fits` is the rule, written to be
-obviously right. `main` hands it to `Model.serve`, which speaks the protocol: it writes the first
-line from the outcomes, reads each try's values as JSON (the order arrives as a map of its
-components, its numbers as `Long`), and writes the outcome and answer the function gives back.
-`process()` is how a test names the model: `java(DeskModel.class)` runs this same class as its own
-process, with the tests' Java and class path.
-
 <EditionTabs>
 <div slot="java">
+
+Here the model is a class of the tests' own, so this page's build can run it. `fits` is the rule,
+written to be obviously right. `main` hands it to `Model.serve`, which speaks the protocol: it
+writes the first line from the outcomes, reads each try's values as JSON (the order arrives as a
+map of its components, its numbers as `Long`), and writes the outcome and answer the function
+gives back. `process()` is how a test names the model: `java(DeskModel.class)` runs this same
+class as its own process, with the tests' Java and class path.
 
 {/* snippet: follows-model */}
 ```java
@@ -133,7 +133,7 @@ final class DeskModel {
 
 <RustSnippet name="follows-model" title="src/bin/desk-model.rs" />
 
-In Rust the model here is a binary of the docs crate's own, `src/bin/desk-model.rs`, and a test names it with `command([env!("CARGO_BIN_EXE_desk-model")])`, which cargo sets for a package's tests. It speaks the protocol itself, with `serde_json`: the order arrives as an object of its fields.
+The model here is a binary of the docs crate's own, `src/bin/desk-model.rs`, and a test names it with `command([env!("CARGO_BIN_EXE_desk-model")])`, which cargo sets for a package's tests. It speaks the protocol itself, with `serde_json`: the order arrives as an object of its fields.
 
 </div>
 </EditionTabs>
@@ -156,7 +156,7 @@ and `CounterMain.lean`, each under `/lean-model/`). [From design to code](/guide
 ### What a model reads
 
 A model can be written in any language, so the values it reads and the answers it gives have one
-JSON form, the same from every edition of proptastic:
+JSON form, the same whatever language the test is in:
 
 - a whole number is exact at any size, so print every digit; other numbers are 64-bit floating point
 - a record is an object of its components, and an enum constant is its name
@@ -246,7 +246,7 @@ theDeskFollowsTheModel failed after 2 tries (seed 0x5eed)
 The first line is the verdict: the desk does not follow the model, named as the model names
 itself, and run as a command. The second says where: the model said the order fits, and the desk
 said it doesn't. proptastic shrank the order as far as it would go: nothing held, an order of 1, a limit of 1. The comment after it names the
-record's components, so you needn't count; the line is still Java to paste.
+order's fields, so you needn't count; the line is still code to paste.
 
 ## Every outcome, or why not
 
@@ -368,7 +368,7 @@ TLC can also write down every state it reached and every step between them, the 
 graph*. `spec(…)` reads that graph, and a [stateful test](/guides/stateful-testing/) `.follows` it: after
 every step the code takes, the step must be one the spec allows from the state before it.
 
-The desk, in Java. A reservation is a lease, timed by the clock the desk is given:
+The desk itself. A reservation is a lease, timed by the clock the desk is given:
 
 <EditionTabs>
 <div slot="java">
@@ -434,8 +434,8 @@ private boolean ranOut(String order) {
 
 <RustSnippet name="desk" title="src/reservation.rs" />
 
-In Rust the desk is given a `ManualClock` that times the lease. Where Java plants a bug by
-overriding a method, a Rust desk swaps one of two fields, `held` or `within`. The design's
+The desk is given a `ManualClock` that times the lease. To plant a bug, a desk swaps one of
+two fields, `held` or `within`. The design's
 `within` is the calculation:
 
 <RustSnippet name="within" title="src/reservation.rs" />
@@ -480,7 +480,7 @@ interface Reserve {
 
 <RustSnippet name="spec-actions" title="tests/reserve.rs" />
 
-In Rust, `#[step_builder]` writes `ReserveSteps` and `reserve_step` from the trait.
+`#[step_builder]` writes `ReserveSteps` and `reserve_step` from the trait.
 
 </div>
 </EditionTabs>
@@ -632,7 +632,7 @@ followed spec Reserve 1 on 100 runs (TLC: 154 states, 57 of 204 edges reached) �
 
 <RustOutput name="reserve-passes/follows" />
 
-In Rust the state goes to `spec(…)` as anything serde writes as an object, here a struct of the
+The state goes to `spec(…)` as anything serde writes as an object, here a struct of the
 spec's three variables.
 
 </div>
@@ -712,7 +712,7 @@ aCheckThenExecuteDeskDoesnt failed after 3 tries (seed 0x5eed)
 
 <RustOutput name="reserve/race" />
 
-The Rust run finds it on its first try, and its pin is `reserve_step`'s, typed.
+The run finds it on its first try, and its pin is `reserve_step`'s, typed.
 
 </div>
 </EditionTabs>

@@ -11,7 +11,12 @@
 // - or on a page marked as a whole, <Coming edition="…" slice="…" page />, for each other edition.
 //
 // It fails, naming the page and line, on a block that's none of these, and on a tab group missing
-// an edition's slot. It lists every <Coming> marker with its slice, so what's left before a release
+// an edition's slot.
+//
+// Each edition's side reads on its own, as a reader who chose that edition never sees the others:
+// it fails on a side's prose that names another edition, or that calls its own "the Rust edition"
+// or opens "In Rust", and on shared prose that says "in Java" or "the Rust edition", which belongs
+// in the tabs. The pages that compare the editions (COMPARES) are left to do so. It lists every <Coming> marker with its slice, so what's left before a release
 // is one list; `--release` fails while there is any, but for those the contract itself defers: a
 // marker whose slice an edition's binding names as pending for a later version than the one being
 // released, `Pending (1.2.0, LD8)`, is listed as deferred, and passes.
@@ -125,6 +130,72 @@ export function checkPage(text, editions = EDITIONS, home = HOME) {
   return { problems, coming };
 }
 
+/** The pages whose job is to compare the editions, where naming one beside another is the point. */
+export const COMPARES = new Set(['editions.mdx', 'reference/vocabulary.mdx', 'guides/language-types.mdx']);
+
+/** A line's prose: no code spans, no link targets. */
+const prose = (line) => line.replace(/`[^`]*`/g, '').replace(/\]\([^)]*\)/g, ']');
+
+/**
+ * Where a page's prose names an edition where its reader may not have chosen it: each a line
+ * saying what's wrong. On a side of the tabs, or in an <EditionOnly>, it may name its own edition
+ * as the language, but not call itself "the Rust edition", open "In Rust", or name another. Outside
+ * them, it may not say "in Java" or "the Rust edition": a sentence true of one edition goes in the
+ * tabs.
+ */
+export function checkWording(text, editions = EDITIONS) {
+  const labels = new Map(editions.map(({ id, label }) => [id, label]));
+  const any = editions.map(({ label }) => label).join('|');
+  const problems = [];
+  let fence = false;
+  let front = false;
+  let side; // the edition whose side, or <EditionOnly>, the line is in
+  for (const [index, line] of text.split('\n').entries()) {
+    if (index === 0 && line === '---') {
+      front = true;
+      continue;
+    }
+    if (front) {
+      if (line === '---') front = false;
+      continue;
+    }
+    if (/^\s*```/.test(line)) {
+      fence = !fence;
+      continue;
+    }
+    if (fence) continue;
+    const opened = line.match(/^(?:<div slot="|<EditionOnly edition=")(?<id>[^"]+)"/);
+    if (opened) {
+      side = opened.groups.id;
+      continue;
+    }
+    if (/^(?:<\/div>|<\/EditionOnly>)/.test(line)) {
+      side = undefined;
+      continue;
+    }
+    if (/^\s*(?:<|\{\/\*|import )/.test(line)) continue;
+    const words = prose(line);
+    const at = `line ${index + 1}`;
+    if (side !== undefined && labels.has(side)) {
+      const own = labels.get(side);
+      const others = editions.filter(({ id }) => id !== side).map(({ label }) => label);
+      const named = others.find((label) => new RegExp(`\\b${label}\\b`).test(words));
+      if (named) {
+        problems.push(`${at}: the ${side} side names ${named}: say what it does, without the other edition`);
+      } else if (new RegExp(`\\bthe ${own} edition\\b|^\\s*(?:- )?In ${own}\\b`, 'i').test(words)) {
+        problems.push(`${at}: the ${side} side says "${own}" as if beside another: say what it does`);
+      }
+    } else if (side === undefined) {
+      const named = words.match(new RegExp(`\\b(?:[Ii]n (?<a>${any})\\b(?!['’])|[Tt]he (?<b>${any}) edition\\b)`));
+      if (named) {
+        const label = named.groups.a ?? named.groups.b;
+        problems.push(`${at}: shared prose names ${label}: say it for every reader, or put it in the tabs`);
+      }
+    }
+  }
+  return problems;
+}
+
 function pages(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
@@ -140,7 +211,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const markers = [];
   for (const path of pages(docs).sort()) {
     const page = relative(docs, path);
-    const { problems, coming } = checkPage(readFileSync(path, 'utf8'));
+    const text = readFileSync(path, 'utf8');
+    const { problems, coming } = checkPage(text);
+    if (!COMPARES.has(page.split('\\').join('/'))) problems.push(...checkWording(text));
     for (const problem of problems) {
       console.error(`${page}: ${problem}`);
       failed = true;

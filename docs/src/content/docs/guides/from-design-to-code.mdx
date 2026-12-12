@@ -1,6 +1,6 @@
 ---
 title: From design to code
-description: Find a race in a design before writing it, with TLA+; prove the calculation it needs, with Lean; then test the Java against both with proptastic, and the tests with mutastic. One trading desk, six designs, one bug found at every stage.
+description: Find a race in a design before writing it, with TLA+; prove the calculation it needs, with Lean; then test the code against both with proptastic, and the tests with mutastic. One trading desk, six designs, one bug found at every stage.
 ---
 
 import RustOutput from '../../../components/RustOutput.astro';
@@ -36,13 +36,13 @@ This guide builds the desk four times over, one tool per question:
 |---|---|
 | Can any order of events break the design? | TLA+, and its model checker, TLC |
 | Is the calculation right for every number? | Lean |
-| Does the Java do what the design and the calculation say? | proptastic |
-| Would the tests notice if the Java were wrong? | mutastic |
+| Does the code do what the design and the calculation say? | proptastic |
+| Would the tests notice if the code were wrong? | mutastic |
 
 <Aside title="Every block on this page is checked">
-The specs, proofs and Java are in proptastic's repository (`models/tla`, `models/lean`,
-`src/docs/java`), and its build checks this page against them: each block of TLA+, Lean and Java
-below is the file, and each output is what the tool printed. TLA+ tools 1.7.4 (TLC 2.19), Lean 4.36.0 with no libraries,
+The specs and proofs are in proptastic's repository (`models/tla`, `models/lean`), and the code
+in each edition's docs examples, and the builds check this page against them: each block of TLA+,
+Lean and code below is the file, and each output is what the tool printed. TLA+ tools 1.7.4 (TLC 2.19), Lean 4.36.0 with no libraries,
 and proptastic as built from the repository.
 </Aside>
 
@@ -598,11 +598,11 @@ is the step up for proofs about real mathematics; a desk's arithmetic doesn't ne
 
 ## 3. Test the code against both
 
-Here is the desk in Java, the design TLC chose. `canExecute` is the calculation Lean proved,
+Here is the desk itself, the design TLC chose. `canExecute` is the calculation Lean proved,
 written again. The proof doesn't come with it: it's about Lean's `canExecute`, over whole numbers
 with no largest, and this one adds 64-bit numbers, which have one. What carries the proof over is
 the test below, and only as far as the inputs it runs. A
-reservation is a lease, timed by a clock the desk is given (`java.time.InstantSource`): an order
+reservation is a lease, timed by a clock the desk is given: an order
 not executed before its lease runs out stops counting against the limit, and is expired.
 
 <EditionTabs>
@@ -669,8 +669,8 @@ private boolean ranOut(String order) {
 
 <RustSnippet name="desk" title="src/reservation.rs" />
 
-In Rust the desk is given a `ManualClock` that times the lease. Where Java plants a bug by
-overriding a method, a Rust desk swaps one of two fields, `held` or `within`. The design's
+The desk is given a `ManualClock` that times the lease. To plant a bug, a desk swaps one of
+two fields, `held` or `within`. The design's
 `within` is the calculation:
 
 <RustSnippet name="within" title="src/reservation.rs" />
@@ -684,7 +684,7 @@ method. The spec's `Crash` and `Expire` are the world's steps; all the code has 
 lease.
 
 The spec and the proofs don't make this code right: they're about the design and the
-calculation, and the Java was written by hand. Two properties tie it to them.
+calculation, and the code was written by hand. Two properties tie it to them.
 
 ### Follow the spec
 
@@ -727,7 +727,7 @@ interface Reserve {
 
 <RustSnippet name="spec-actions" title="tests/reserve.rs" />
 
-In Rust, `#[step_builder]` writes `ReserveSteps` and `reserve_step` from the trait.
+`#[step_builder]` writes `ReserveSteps` and `reserve_step` from the trait.
 
 </div>
 </EditionTabs>
@@ -872,7 +872,7 @@ void theDeskFollowsTheSpec() {
 
 <RustOutput name="reserve-passes/follows" />
 
-In Rust the state goes to `spec(…)` as anything serde writes as an object, here a struct of the
+The state goes to `spec(…)` as anything serde writes as an object, here a struct of the
 spec's three variables.
 
 </div>
@@ -969,7 +969,7 @@ aCheckThenExecuteDeskDoesnt failed after 3 tries (seed 0x5eed)
 
 <RustOutput name="reserve/race" />
 
-The Rust run finds it on its first try, and its pin is `reserve_step`'s, typed.
+The run finds it on its first try, and its pin is `reserve_step`'s, typed.
 
 </div>
 </EditionTabs>
@@ -1086,7 +1086,7 @@ interface Desks extends java.io.Serializable {
 
 <RustSnippet name="walkthrough-follows-lean" title="tests/walkthrough.rs" />
 
-In Rust, `.follows(model, answer)` takes a value that's a `SourceForm`, for the pin, and
+`.follows(model, answer)` takes a value that's a `SourceForm`, for the pin, and
 `Serialize`, for the model's JSON line.
 
 </div>
@@ -1165,7 +1165,7 @@ anOffByOneDeskDoesnt failed after 4 tries (seed 0x5eed)
 
 <RustOutput name="walkthrough/off-by-one" />
 
-The Rust run shrinks to the same order: nothing held, an order of 1, a limit of 1.
+The run shrinks to the same order: nothing held, an order of 1, a limit of 1.
 
 </div>
 </EditionTabs>
@@ -1202,7 +1202,7 @@ In proptastic's repository:
 ## What this shows, and what it doesn't
 
 TLC checked every order of events for each design, with two orders and these numbers. Lean proved
-the calculation for every number a `Nat` can hold. The properties checked the Java against both,
+the calculation for every number a `Nat` can hold. The properties checked the code against both,
 on the runs they drew, and mutastic checks that the properties would notice a wrong desk. None of
 them makes the code right on its own: the properties are what tie the spec and the proofs to the
 code. Writing down what the desk must do, before any of this, is a step of its own.

@@ -6,6 +6,7 @@ description: What a pass's "how sure" line claims and what it leaves out, worked
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import EditionOnly from '../../../components/EditionOnly.astro';
 import CliOutput from '../../../components/CliOutput.astro';
 import InputSpace from '../../../components/InputSpace.astro';
 
@@ -22,10 +23,24 @@ is, under the line that says what passed:
 This page works out what that line claims, and what it leaves out, on one small rule with a bug in
 it. Each step runs the same test again: with more tries, then with other years, then against a
 model that names the rule's cases, and last on every year. Every output below is a run the docs
-build makes, with the seed `0x5eed`, and each picture shows the years that run drew. The code is
-compiled and run by that build too: the calendar, the model and every test on this page are in
+build makes, and each picture shows the years a run drew. The code is compiled and run by that
+build too, so you can run it yourself:
+
+<EditionTabs>
+<div slot="java">
+
+The calendar, the model and every test on this page are in
 [`src/docs/java/howsure`](https://github.com/proptastic/proptastic/tree/main/src/docs/java/howsure)
-in proptastic's repository, so you can run them yourself.
+in proptastic's repository. Each run takes the seed `0x5eed`.
+
+</div>
+<div slot="rust">
+
+The calendar, the model and every test on this page are in the docs crate of proptastic-rs,
+[`docs/`](https://github.com/proptastic/proptastic-rs/tree/main/docs).
+
+</div>
+</EditionTabs>
 
 ## The rule
 
@@ -99,7 +114,7 @@ static Case decide(int year) {
 
 <RustSnippet name="how-sure-cases" title="src/bin/leap-model.rs" />
 
-In Rust the model is a binary of its own crate's, run as a process with `command([env!("CARGO_BIN_EXE_leap-model")])`: it speaks proptastic's model protocol, a line of JSON for each year. With `cases` it names the four cases as its outcomes.
+The model is a binary of its own crate's, run as a process with `command([env!("CARGO_BIN_EXE_leap-model")])`: it speaks proptastic's model protocol, a line of JSON for each year. With `cases` it names the four cases as its outcomes.
 
 </div>
 </EditionTabs>
@@ -162,8 +177,8 @@ PROPTASTIC_SEED=0x2 PROPTASTIC_TRIES=10 cargo test --test calendar -- \
 
 <RustOutput name="calendar-passes/ten-tries-plain" />
 
-The Rust runs on this page take the seed `0x2`, whose first 1,000 tries miss the 7 years the
-calendar gets wrong, as Java's from `0x5eed` do.
+The runs on this page take the seed `0x2`, whose first 1,000 tries miss the 7 years the calendar
+gets wrong.
 
 </div>
 </EditionTabs>
@@ -172,8 +187,16 @@ The first line says what passed: the calendar gave the model's answer for 10 yea
 year. The second says how sure that is. None of 10 tries failed, so fewer than 26% of the years
 proptastic draws can fail.
 
-Here are the years it drew, a hundred to a row, year 1 at the top left. The charts on this page
-are the Java edition's draws: from the same seed, Rust draws other years. Shaded are the years 951
+Here are the years it drew, a hundred to a row, year 1 at the top left.
+
+<EditionOnly edition="rust" why="the charts are drawn from the runs in the other tab">
+
+The charts on this page are another run's draws, from the seed `0x5eed`, so the years in them
+aren't the ones `0x2` draws.
+
+</EditionOnly>
+
+Shaded are the years 951
 to 3,000, where about 26% of draws land. Were the calendar wrong on every one of them, 10 tries
 would all miss them only 5 times in 100, so a bug that common would almost surely have shown. That's
 the bound: a failure as common as 26% gets past 10 tries only by bad luck.
@@ -350,7 +373,7 @@ PROPTASTIC_SEED=0x2 PROPTASTIC_TRIES=10000 cargo test --test calendar -- \
 
 <RustOutput name="calendar/ten-thousand-tries" />
 
-The Rust run's draws differ from Java's: it drew one of the 7 at try 1,705, which shrank to 1200.
+It drew one of the 7 at try 1,705, which shrank to 1200.
 
 </div>
 </EditionTabs>
@@ -491,7 +514,7 @@ everyCase failed after 4 tries (seed 0x5eed)
 
 <RustOutput name="calendar/every-case-plain" />
 
-In Rust, found in 21 tries.
+It found one in 21 tries.
 
 </div>
 </EditionTabs>

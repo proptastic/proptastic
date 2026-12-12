@@ -38,18 +38,18 @@ that a longer run can't find again. [The corpus](/concepts/corpus/)
 
 ## Your CI
 
-In a Java project, let the build plugin run the job: `./gradlew proptasticRun
--Pproptastic.profile=pr` or `./mvnw proptastic:run -Dproptastic.profile=pr` runs the tests with
-the `pr` profile, says every failure once in a summary, and writes the report CI keeps, with
-nothing to install on the runner ([Build plugins](/guides/build-plugins/)). The examples below
-run the build's own test task, which needs nothing from proptastic but the library.
+<EditionTabs>
+<div slot="java">
+
+Let the build plugin run the job: `./gradlew proptasticRun -Pproptastic.profile=pr` or
+`./mvnw proptastic:run -Dproptastic.profile=pr` runs the tests with the `pr` profile, says every
+failure once in a summary, and writes the report CI keeps, with nothing to install on the runner
+([Build plugins](/guides/build-plugins/)). The examples below run the build's own test task,
+which needs nothing from proptastic but the library.
 
 Each does the same three things: runs the tests with the `pr` profile, restores and keeps the
 corpus, and keeps `build/proptastic/` when the tests fail. They use Gradle; under Maven, run
 `./mvnw test` and keep `target/proptastic/`.
-
-<EditionTabs>
-<div slot="java">
 
 <Tabs syncKey="ci">
 <TabItem label="GitHub Actions">
@@ -147,7 +147,7 @@ pipeline {
 </div>
 <div slot="rust">
 
-In Rust, `cargo test` runs the properties with the rest. Each file below runs it with the `pr`
+`cargo test` runs the properties with the rest. Each file below runs it with the `pr`
 profile, restores and keeps the corpus, and keeps `target/proptastic/`, in the workspace's target
 directory, when the tests fail. The corpus is beside each package, so in a workspace list each
 package's `.proptastic/corpus`. A `pr` run reads the corpus and adds nothing to it.
@@ -254,12 +254,12 @@ requests' runs. It also keeps `.proptastic/fuzz/`, the inputs each search kept, 
 night's search starts where the last one stopped; Jenkins keeps both in the workspace. `fuzz`
 searches the properties a run has registered, so each file runs `proptastic run` first.
 
+<EditionTabs>
+<div slot="java">
+
 The search is coverage-guided where its worker can start: a test JDK of 24 or later, and
 `proptastic-fuzz` and `proptastic-agent` at the project's proptastic version where the build finds
 them. Otherwise it searches in rounds, and its first line says so.
-
-<EditionTabs>
-<div slot="java">
 
 <Tabs syncKey="ci">
 <TabItem label="GitHub Actions">
@@ -399,8 +399,8 @@ pipeline {
 </div>
 <div slot="rust">
 
-In Rust, the search needs no worker and no JDK: cargo builds the properties' test targets with
-coverage counters, on stable, in `target/proptastic/fuzz`. As for the pull requests, the corpus
+The search needs nothing but cargo, which builds the properties' test targets with coverage
+counters, on stable, in `target/proptastic/fuzz`. As for the pull requests, the corpus
 and the kept inputs are beside each package: in a workspace, list each package's
 `.proptastic/corpus` and `.proptastic/fuzz`.
 

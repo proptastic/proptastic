@@ -6,6 +6,7 @@ description: When a bug sits at the far end of something you can measure, give e
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import EditionOnly from '../../../components/EditionOnly.astro';
 
 Some bugs only show at the far end of something you can measure: the costliest basket, the
 longest queue, the deepest tree, the slowest reply. Random tries spread out over what a domain
@@ -14,9 +15,14 @@ an end no try reaches.
 
 Say delivery is free for a basket under 150.00, and the code gives it to every basket. The bug is
 real, but only a basket of fifteen or so items near the top price shows it, and a basket is drawn
-about 7 items long, each anywhere from 0 to 1,000 cents. In proptastic's own tests in Java, random
-tries reached 15,000 cents from 5 of 40 seeds, and 25,000 from none, even in 400 tries each, where
-targeted tries reached 25,000 from all 40.
+about 7 items long, each anywhere from 0 to 1,000 cents.
+
+<EditionOnly edition="java" why="measured in this edition's own tests">
+
+In proptastic's own tests, random tries reached 15,000 cents from 5 of 40 seeds, and 25,000 from
+none, even in 400 tries each, where targeted tries reached 25,000 from all 40.
+
+</EditionOnly>
 
 ## Give each try a score
 

@@ -114,7 +114,7 @@ static final class Counting {
 
 <RustSnippet name="following-counting" title="tests/following.rs" />
 
-In Rust, what a failure prints after the last step is the state's `Debug`, written here by hand, and printed when the steps say `.show()`.
+What a failure prints after the last step is the state's `Debug`, written here by hand, and printed when the steps say `.show()`.
 
 </div>
 </EditionTabs>
@@ -302,7 +302,7 @@ those four increments first.
 ## What just happened
 
 You followed a model: a few lines that say what the code should do, run beside the code after
-every step. The model here lives in the test, in Java. It can also be its own program, in any
+every step. The model here lives in the test, in the test's own language. It can also be its own program, in any
 language, that proptastic runs beside the code, or a design checked by a model checker:
 
 - [The counter in TLA+](/guides/counter-in-tla/): the same counter, its model a TLA+ spec that

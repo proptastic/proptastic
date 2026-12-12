@@ -29,8 +29,8 @@ on one trading desk, after ["From design to code"](/guides/from-design-to-code/)
 | 4. Pin the fix | TLC in the build, and proptastic, the moves on two threads |
 
 <Aside title="Every block on this page is checked">
-The spec and Java are in proptastic's repository (`models/tla` and `src/docs/java`), and its
-build checks this page against them: each block of TLA+ and Java below is the file, and each
+The spec is in proptastic's repository (`models/tla`), and the code in each edition's docs
+examples, and the builds check this page against them: each block of TLA+ and code below is the file, and each
 output is what the tool printed or the test failed with. TLA+ tools 1.7.4 (TLC 2.19).
 </Aside>
 
@@ -80,7 +80,7 @@ public void move(Book from, Book to, long quantity) {
 
 <RustSnippet name="deadlock-desk" title="src/deadlock.rs" />
 
-In Rust a book's lock is a `proptastic::sync::Mutex<()>` and its position an atomic changed under
+A book's lock is a `proptastic::sync::Mutex<()>` and its position an atomic changed under
 it, as the account's in [Concurrency](/guides/concurrency/). `move` is a word Rust keeps for
 itself, so the desk's method is `transfer`.
 
@@ -370,7 +370,7 @@ trying the ways their locks can interleave.
 
 The fixed spec is checked on every build: `./gradlew check` runs TLC on `designs/books-ordered.cfg`
 and fails unless what it finds is the verdict above. A change to the spec that lets the moves get
-stuck again fails the build with TLC's trace. TLC checks the spec, though, not the Java: what ties
+stuck again fails the build with TLC's trace. TLC checks the spec, though, not the code: what ties
 them is the mapping above, and the next test.
 
 ### The moves, on two threads
@@ -403,7 +403,7 @@ interface Booking {
 
 <RustSnippet name="deadlock-booking" title="tests/deadlock.rs" />
 
-In Rust, steps on threads are `shared_steps`, and `#[step_builder]` writes steps for one thread
+Steps on threads are `shared_steps`, and `#[step_builder]` writes steps for one thread
 only, so `Booking` here is the list of steps, and the step is written by hand, by its name, below.
 
 </div>
@@ -443,8 +443,7 @@ private static boolean fits(Book book) {
 <RustSnippet name="deadlock-books" title="tests/deadlock.rs" />
 
 `Books` opens each book with `Book::locked_by(…, lock("London"))`, the seam the test needs.
-`lock(name)` is a `proptastic::sync::Mutex<()>`, and unlike Java's `ReentrantLock` it isn't
-reentrant: a thread that takes a book's lock twice waits for itself. So a move from a book to
+`lock(name)` is a `proptastic::sync::Mutex<()>`, and it isn't reentrant: a thread that takes a book's lock twice waits for itself. So a move from a book to
 itself, which the steps can draw, is no move here. On the inherited desk it would hang on one
 thread, so your own desk should refuse it.
 
@@ -549,7 +548,7 @@ theInheritedDeskNeverDeadlocks failed after 1 try (seed 0x2)
 
 <RustOutput name="deadlock/inherited" />
 
-The Rust run takes 12 tries to find it, and shrinks to the same two moves of 1. Thread 1 moves New
+The run takes 12 tries to find it, and shrinks to the same two moves of 1. Thread 1 moves New
 York to London, so it's TLC's trace with the workers swapped. Its pin names the step,
 `step("transfer", …)`, since the steps were written by hand.
 
@@ -560,7 +559,7 @@ York to London, so it's TLC's trace with the workers swapped. Its pin names the 
 
 - **The first line says what went wrong:** a deadlock, named lock by lock. Thread 1 holds London
   and waits for New York; thread 2 holds New York and waits for London. That's TLC's last state, in
-  Java.
+  the code.
 - **`shrunk steps:` is the interleaving,** a column for each thread, time going down. Shrinking took
   the moves down to one each way, of 1 share. Thread 1, moving London to New York, locks London.
   Then thread 2, moving the other way, locks New York and asks for London, which thread 1 holds.
@@ -569,7 +568,7 @@ York to London, so it's TLC's trace with the workers swapped. Its pin names the 
 - **`pin it:`** is each thread's moves, a `thread(…)` for each, written with `BookingStep`, the
   class generated from `Booking`. Paste it on a test and it replays those moves, on every schedule.
 
-It took one try in Java and 12 in Rust, not a few weeks, and it fails the same way on every run: the
+It took a few tries, not a few weeks, and it fails the same way on every run: the
 schedules come in a fixed order, and the moves come from the seed.
 
 ### The fix, on two threads
@@ -612,8 +611,7 @@ passed on 2 threads, 100 runs (every schedule with up to 2 preemptions: 5,724) �
 
 <RustOutput name="deadlock-passes/fixed" />
 
-The Rust run's moves are its own, so it ran 3,909 schedules where Java's ran 5,724. Its states are
-compared by `PartialEq`, not `toString`.
+It ran 3,909 schedules. The books' states are compared by `PartialEq`.
 
 </div>
 </EditionTabs>
@@ -655,7 +653,7 @@ void theTraceTlcFoundStaysFixed() {
 
 <RustOutput name="deadlock-passes/pinned" />
 
-In Rust the pin is the kind written by hand: it names the step. Rename `transfer` in the steps
+The pin is the kind written by hand: it names the step. Rename `transfer` in the steps
 and the pin still compiles, then fails when it runs: `there's no step called "transfer"`.
 
 </div>

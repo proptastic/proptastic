@@ -54,8 +54,8 @@ aTransferWithAFeeKeepsTheTotal failed after 2 tries (seed 0x4f1c2a9e7b3d5f60)
 - **`fails for any`** names the values that played no part: with the others held, the property
   fails whatever bob has. So the bug is in the fee, not his balance.
   [Which values mattered](/concepts/which-values-mattered/) says how it knows.
-- **`pin it`** is a line to paste after `forAll(…)`. It's Java source, so a `long` is `50L` here,
-  and each value has a comment naming the draw it's for. Pinned, that input runs first every time,
+- **`pin it`** is a line to paste into the property, after its domains. It's source code, so each
+  value is written as the language writes it, and has a comment naming the draw it's for. Pinned, that input runs first every time,
   so the bug can't come back unnoticed.
 - **`rerun`** runs this one test again with the same seed, so it draws the same inputs. It's
   written in your build's own command, or the [CLI's](/concepts/seeds-and-replay/#the-rerun-line).
@@ -110,7 +110,7 @@ pin or rerun. Its header names no seed, since no seed drew it.
 
 ## A value with no source form
 
-proptastic writes a value as Java source when it can: numbers, strings, lists, records, enums.
+proptastic writes a value as source when it can: numbers, strings, lists, records, enums.
 A class of your own that isn't a record has no source form it can write:
 
 <EditionTabs>

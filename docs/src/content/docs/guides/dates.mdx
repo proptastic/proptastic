@@ -6,6 +6,7 @@ description: Draw dates, times and business days, test calendar code where it br
 import EditionTabs from '../../../components/EditionTabs.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
+import EditionOnly from '../../../components/EditionOnly.astro';
 
 import { Aside } from '@astrojs/starlight/components';
 
@@ -20,9 +21,20 @@ date over two centuries reaches a given leap day about once in 73,000 tries.
 
 This page shows the date domains, which aim a fifth of their tries at the calendar's edges; how to
 draw business days and test the code that counts them; how to time code with a clock that goes
-backwards; and how to check code that reads and writes spreadsheet dates. Each property is a method
-in a JUnit test class, with `io.proptastic.Proptastic.*` imported; in Rust, a `#[test]` on jiff's
-`civil` types, with proptastic's `jiff` feature on.
+backwards; and how to check code that reads and writes spreadsheet dates.
+
+<EditionTabs>
+<div slot="java">
+
+Each property is a method in a JUnit test class, with `io.proptastic.Proptastic.*` imported.
+
+</div>
+<div slot="rust">
+
+Each property is a `#[test]` on jiff's `civil` types, with proptastic's `jiff` feature on.
+
+</div>
+</EditionTabs>
 
 ## The leap day, found
 
@@ -77,14 +89,26 @@ jiff's `date(…)` panics on a day that doesn't exist: `invalid date`.
 </div>
 </EditionTabs>
 
-`dates()` draws a date from 1 January 1900 to 31 December 2100: a `LocalDate` in Java, and in Rust
-`dates::<Date>()` a `jiff::civil::Date`. About one try in five it
+`dates()` draws a date from 1 January 1900 to 31 December 2100. About one try in five it
 draws a calendar edge instead, and the days around 29 February are one class of them, so a leap day
 comes up about one try in a hundred, where an even draw would take about one in 1,500. This
 property runs 1,000 tries to be sure of meeting one; here it did within 20. Whichever leap day
-failed first, it shrinks to the one nearest 1 January 2001: 29 February 2000. The fix is a
-year on by the calendar, `issued.plusYears(1)` in Java and `issued + 1.year()` in Rust, which gives
-28 February.
+failed first, it shrinks to the one nearest 1 January 2001: 29 February 2000.
+
+<EditionTabs>
+<div slot="java">
+
+The date is a `LocalDate`. The fix is a year on by the calendar, `issued.plusYears(1)`, which
+gives 28 February.
+
+</div>
+<div slot="rust">
+
+The date is a `jiff::civil::Date`, drawn by `dates::<Date>()`. The fix is a year on by the
+calendar, `issued + 1.year()`, which gives 28 February.
+
+</div>
+</EditionTabs>
 
 ## What `dates()` draws
 
@@ -97,7 +121,13 @@ year on by the calendar, `issued.plusYears(1)` in Java and `issued + 1.year()` i
 | 28 December to 4 January | the ISO week-year's seam, years with a week 53 first |
 | quarter ends | reporting periods |
 | 1969-12-31, 1970-01-01, 2038-01-19, 2038-01-20 | where 32-bit seconds turn |
-| in Java, 1999-08-21 and 22, 2019-04-06 and 07, 2036-02-07, 2038-11-20 and 21 | where GPS's week number and NTP's seconds roll over |
+
+<EditionOnly edition="java" why="these edges are drawn by this edition's dates">
+
+It also draws 1999-08-21 and 22, 2019-04-06 and 07, 2036-02-07, and 2038-11-20 and 21, where GPS's
+week number and NTP's seconds roll over.
+
+</EditionOnly>
 
 A failure shrinks toward Monday 1 January 2001, or the bound nearest it. That day has nothing odd
 about it: a Monday, ISO week 1 of its own year, in a year that's neither leap nor a century, so a
@@ -106,15 +136,27 @@ A failure found at an edge shrinks among its class first, so a leap-day bug stay
 then leaves the class for any day nearer the anchor that fails: one that every day before
 mid-2000 causes shrinks to the last of them, not to the month end it was found on.
 
+<EditionTabs>
+<div slot="java">
+
 Bound a domain as you bound numbers, `dates().atLeast(LocalDate.of(2026, 1, 1))`, with `atMost`,
 `greaterThan` and `lessThan` too. `times()`, `dateTimes()`, `instants()`, `durations()` and
 `offsets()` draw the other `java.time` types, and `.every(Duration.ofMinutes(15))` keeps a time on
-a grid. In Java, `times()` lean a fifth of their tries to the times of day where clocks and
-rounding break: midnight, noon and the hours either side, 23:59:59, and the half millisecond and
-half microsecond that round into the next day; [Round trip](/patterns/round-trip/#dates-and-times)
-shows one catching a format's wrong hour letter. In Rust it's `dates::<Date>().at_least(date(2026, 1, 1))`, with `at_most`, `greater_than`
-and `less_than`; `times`, `date_times` and `offsets` draw jiff's `Time`, `DateTime` and `Offset`,
-and `.every(Duration::from_secs(15 * 60))` keeps a time on a grid.
+a grid. `times()` lean a fifth of their tries to the times of day where clocks and rounding break:
+midnight, noon and the hours either side, 23:59:59, and the half millisecond and half microsecond
+that round into the next day; [Round trip](/patterns/round-trip/#dates-and-times) shows one
+catching a format's wrong hour letter.
+
+</div>
+<div slot="rust">
+
+Bound a domain as you bound numbers, `dates::<Date>().at_least(date(2026, 1, 1))`, with
+`at_most`, `greater_than` and `less_than` too. `times`, `date_times` and `offsets` draw jiff's
+`Time`, `DateTime` and `Offset`, and `.every(Duration::from_secs(15 * 60))` keeps a time on a grid.
+
+</div>
+</EditionTabs>
+
 [Domains](/reference/domains/) measures how often each draws what.
 
 The month end is another edge. Adding a month and taking it away doesn't give the day back when
@@ -220,10 +262,21 @@ static DateDomain businessDays() {
 </div>
 </EditionTabs>
 
-A calendar library you already trust works the same way, through its own question. In Java, with
-Jollyday, `.excluding(day -> holidays.isHoliday(day))`, where `holidays` is its `HolidayManager`;
-with Strata, `.excluding(calendar::isHoliday)` on a `HolidayCalendar`. In Rust, `.excluding(…)`
-takes a closure the same way: `.excluding(move |day: Date| calendar.is_holiday(day))`.
+A calendar library you already trust works the same way, through its own question.
+
+<EditionTabs>
+<div slot="java">
+
+With Jollyday, `.excluding(day -> holidays.isHoliday(day))`, where `holidays` is its
+`HolidayManager`; with Strata, `.excluding(calendar::isHoliday)` on a `HolidayCalendar`.
+
+</div>
+<div slot="rust">
+
+`.excluding(…)` takes a closure: `.excluding(move |day: Date| calendar.is_holiday(day))`.
+
+</div>
+</EditionTabs>
 
 <Aside title="Why not a filter?">
 `dates().filter(day -> calendar.isBusinessDay(day))` would work, but it throws away about two
@@ -461,7 +514,7 @@ void aTradeSettlesOnTheNextBusinessDay() {
 On 1 January 2017 a leap second made a measured time negative at Cloudflare, and the negative
 number crashed a random-number call
 ([Cloudflare](https://blog.cloudflare.com/how-and-why-the-leap-second-affected-cloudflare-dns/)).
-Neither a `java.time` type nor jiff's can hold second 60, so the way to test for it is a fake clock whose readings
+No date and time type here can hold second 60, so the way to test for it is a fake clock whose readings
 are drawn, some of them backwards. Here's a stopwatch that adds up a clock's ticks:
 
 <EditionTabs>
@@ -582,8 +635,8 @@ aReminderComesAnHourAfterTheStart failed after 68 tries (seed 0x5eed)
 
 <RustOutput name="dates/an-hour-later" />
 
-In Rust, `zones()` is in `proptastic::zones`, with the `zones` feature on. The Rust run shrank to
-another change of offset: at midnight on 1 January 1986 Nepal moved from +05:30 to +05:45, so an
+`zones()` is in `proptastic::zones`, with the `zones` feature on. This run shrank to a change
+of offset: at midnight on 1 January 1986 Nepal moved from +05:30 to +05:45, so an
 hour on the wall clock from 23:15 the evening before was 45 minutes by the watch.
 
 </div>
@@ -591,15 +644,33 @@ hour on the wall clock from 23:15 the evening before was 45 minutes by the watch
 
 It shrank to this start: the clocks went back at 02:00 on 29 October 2000 in
 London, so an hour on the wall clock from 01:00 was two by the watch. An hour added to the zoned
-time itself counts real hours: `.plusHours(1)` on the `ZonedDateTime` in Java, `&start + 1.hour()`
-in Rust.
+time itself counts real hours:
+
+<EditionTabs>
+<div slot="java">
+
+`.plusHours(1)` on the `ZonedDateTime`.
 
 `tzdb` is the version of the time zone database the zone's rules came from. Each JDK carries its
-own copy, which an update replaces. Rust's comes from the `jiff-tzdb` crate, which `Cargo.lock`
-pins, so it moves only with a `cargo update`. A counterexample saved under one version and replayed
-under another may not be the same moment; the failure says so on a `!` line when that happens.
+own copy, which an update replaces.
+
+</div>
+<div slot="rust">
+
+`&start + 1.hour()`.
+
+`tzdb` is the version of the time zone database the zone's rules came from. It comes from the
+`jiff-tzdb` crate, which `Cargo.lock` pins, so it moves only with a `cargo update`.
+
+</div>
+</EditionTabs>
+
+A counterexample saved under one version and replayed under another may not be the same moment;
+the failure says so on a `!` line when that happens.
 
 ### The machine's own locale and zone
+
+<EditionOnly edition="java" why="the default locale and zone are the JVM's">
 
 Java formats, parses and upper-cases with the JVM's default locale and time zone unless told
 otherwise. `String.format("%.2f", price)` writes `1,50` on a German machine, `"title".toUpperCase()`
@@ -616,7 +687,15 @@ locale and zone.
 
 The defaults belong to the whole JVM, so `.ambient()` properties take turns, and anything else
 running at the same time sees the drawn locale and zone while a try runs. Run these tests on their
-own, not in parallel with others. It's Java's alone: Rust's formatting reads no default locale.
+own, not in parallel with others.
+
+</EditionOnly>
+
+<EditionOnly edition="rust" why="the default locale is the JVM's">
+
+Formatting reads no default locale.
+
+</EditionOnly>
 
 ## Spreadsheet dates
 
@@ -627,10 +706,22 @@ Mac default, counts from 1 January 1904, 1,462 days later. OLE Automation's, whi
 `DateTime.ToOADate` writes, counts from 30 December 1899, agrees with Excel's from 1 March 1900,
 and goes negative before it.
 
+<EditionTabs>
+<div slot="java">
+
 `.inSerials(…)` draws dates as serials in any of the three, `Serial.EXCEL_1900`,
-`Serial.EXCEL_1904` or `Serial.OLE_AUTOMATION`, from `io.proptastic.serials`; in Rust,
-`.in_serials(Serial::Excel1900)`, `Excel1904` or `OleAutomation`, from `proptastic::serials` with
-the `serials` feature on. It adds the serials
+`Serial.EXCEL_1904` or `Serial.OLE_AUTOMATION`, from `io.proptastic.serials`.
+
+</div>
+<div slot="rust">
+
+`.in_serials(…)` draws dates as serials in any of the three, `Serial::Excel1900`, `Excel1904` or
+`OleAutomation`, from `proptastic::serials` with the `serials` feature on.
+
+</div>
+</EditionTabs>
+
+It adds the serials
 no date gives, 0 and the fictitious 60 first. An importer that forgot the leap day that wasn't:
 
 <EditionTabs>

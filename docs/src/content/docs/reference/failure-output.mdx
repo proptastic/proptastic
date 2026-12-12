@@ -39,7 +39,7 @@ aSmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
 
 <RustOutput name="shrinking/shrunk" />
 
-Rust adds two facts: `failed at`, the line that panicked, and `saved`, the event the failure
+It also has `failed at`, the line that panicked, and `saved`, the event the failure
 left under `target/proptastic/`.
 
 </div>
@@ -87,7 +87,7 @@ aTransferWithAFeeKeepsTheTotal failed after 2 tries (seed 0x4f1c2a9e7b3d5f60)
 </div>
 </EditionTabs>
 
-A value still too wide for its line breaks as Java's formatter breaks a call: each element on a
+A value still too wide for its line breaks as a code formatter breaks a call: each element on a
 line of its own, four spaces further in. The pin breaks the same way, and still compiles where
 it's pasted:
 
@@ -159,7 +159,7 @@ aLongOrderStaysUnderAMillion failed after 1 try (seed 0x5eed)
 ## Values
 
 - **For people, then as source.** The counterexample shows values as you'd say them, `50`,
-  `NaN`; the pin spells them as Java does, `50L`, `Double.NaN`, so it compiles.
+  `NaN`; the pin spells them as source, such as `50L` or `Double.NaN`, so it compiles.
 - **Names.** With two or more draws, each value in the pin follows a comment naming its draw,
   where javac kept the names: `.example(/* aliceHas */ 50L, …)`.
 - **Records** print as the constructor call that makes them, followed by a comment naming each
@@ -184,7 +184,7 @@ aTradesValueIsItsQuantityTimesItsPrice failed after 1 try (seed 0xb6fa8422087bd6
 
 <RustOutput name="domains/trade-value" />
 
-In Rust, the pin spells each value as Rust does, `3416_i32`, and a struct as its literal, so it
+The pin spells each value as Rust does, `3416_i32`, and a struct as its literal, so it
 compiles where it's pasted.
 
 </div>
@@ -225,11 +225,11 @@ aNameHasNoControlCharacters failed after 1 try (seed 0x5eed)
 </div>
 </EditionTabs>
 
-  Which characters are escaped doesn't depend on your JDK: proptastic follows Unicode 16.0.0, so
-  controls, format characters, private-use and unassigned code points, lone surrogates and the line
-  and paragraph separators are escaped the same on Java 17 as on 25, and in every edition.
+  Which characters are escaped doesn't depend on your JDK or toolchain: proptastic follows Unicode
+  16.0.0, so controls, format characters, private-use and unassigned code points, lone surrogates
+  and the line and paragraph separators are escaped the same everywhere.
 
-- **No source form.** A value proptastic can't write as Java, such as a class that isn't a record,
+- **No source form.** A value proptastic can't write as source, such as a class that isn't a record,
   prints its `toString`, and the pin is the seed:
 
 <EditionTabs>
@@ -253,7 +253,7 @@ aBasketCostsUnderAThousand failed after 1 try (seed 0x5eed)
 
 <RustOutput name="reading/a-basket" />
 
-In Rust, a type whose `impl SourceForm` is empty has no source form, so its pin is the seed.
+A type whose `impl SourceForm` is empty has no source form, so its pin is the seed.
 
 </div>
 </EditionTabs>

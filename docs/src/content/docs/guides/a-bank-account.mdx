@@ -70,7 +70,7 @@ void aTransferKeepsTheTotal() {
 
 <RustSnippet name="step-1" title="tests/bank_account.rs" />
 
-In Rust, `for_all` takes a tuple of domains, and the closure takes the tuple apart: `alice_has`, `bob_has` and `amount`. A failure prints the values in that order, and names one by its place, `value 2`, as Rust gives a closure's names to nothing outside it.
+`for_all` takes a tuple of domains, and the closure takes the tuple apart: `alice_has`, `bob_has` and `amount`. A failure prints the values in that order, and names one by its place, `value 2`, as a closure's parameter names are gone once it's compiled.
 
 </div>
 </EditionTabs>
@@ -202,7 +202,7 @@ aTransferWithAFeeKeepsTheTotal failed after 2 tries (seed 0x4f1c2a9e7b3d5f60)
 
 <RustOutput name="bank-account/step-2" />
 
-The Rust edition's failure starts with the assertion's own message, `left` being what the bank held after and `right` before. `fails for any: value 2` is bob's balance, the second value drawn. `failed at:` is the line that failed, and `saved:` the file a later run replays it from.
+The failure starts with the assertion's own message, `left` being what the bank held after and `right` before. `fails for any: value 2` is bob's balance, the second value drawn. `failed at:` is the line that failed, and `saved:` the file a later run replays it from.
 
 </div>
 </EditionTabs>
@@ -217,10 +217,11 @@ Read it:
   input among random ones, then made it smaller until it couldn't. Here alice has 50 cents, bob has
   none, and alice sends 50. One percent of 50 is half a cent. The transfer charges it rounded down,
   which is nothing, and the bank keeps it rounded to the nearest cent, which is one. Values print
-  as you'd say them, `50`; the pin below is Java source, so there a `long` reads `50L`.
+  as you'd say them, `50`; the pin below is source code, so it writes each value as the language
+  does.
 - **`fails for any`** names the values that played no part: with alice's 50 and the 50 she sends
   held, it fails whatever bob has, so the bug is in the fee, not in his balance.
-- **`pin it`** is a line to paste after `forAll(…)`. That input then runs first, every time, so
+- **`pin it`** is a line to paste into the property, after its domains. That input then runs first, every time, so
   the bug can't come back unnoticed.
 - **`rerun`** is the command that runs this one test again with the same seed, so it draws the same
   inputs.
@@ -455,7 +456,7 @@ static Domain<Withdrawal> withdrawals() {
 
 <RustSnippet name="operations" title="tests/bank_account.rs" />
 
-In Rust the three kinds are one enum, and `apply_to` matches on it. `one_of((deposits(), withdrawals(), transfers().map(Operation::Transfer)))` picks one of the domains and draws from it; each draws an `Operation`, so a transfer is wrapped in its variant.
+The three kinds are one enum, and `apply_to` matches on it. `one_of((deposits(), withdrawals(), transfers().map(Operation::Transfer)))` picks one of the domains and draws from it; each draws an `Operation`, so a transfer is wrapped in its variant.
 
 </div>
 </EditionTabs>
