@@ -18,7 +18,7 @@ import threads from '../../../data/colour/deadlock.MovesAtOnceTest.theInheritedD
 import threadsPassed from '../../../data/colour/deadlock.MovesAtOnceTest.theFixNeverDeadlocks.0x5eed.ansi?raw';
 
 You already have a test framework, and you don't want a second one. proptastic isn't one.
-`forAll(…).check(…)`, `for_all(…).check(…)` in Rust, is a call you make inside a test you already
+`forAll(…).check(…)`, or `for_all(…).check(…)`, is a call you make inside a test you already
 write. When the check fails, your framework reports it like any other failed assertion. So the
 setup is one dependency, and the test is the one you'd write anyway.
 
@@ -1004,7 +1004,7 @@ the build checks it.
 
 It never colours with `NO_COLOR` set or `TERM=dumb`, nor for a coding agent (`PROPTASTIC_AGENT`) or
 [mutastic](https://mutastic.io), which read the plain text. `PROPTASTIC_COLOR=always` or `never`
-decides it outright. The colours are [mutastic's](https://mutastic.io), as the Java edition's are.
+decides it outright. The colours are [mutastic's](https://mutastic.io).
 
 </div>
 </EditionTabs>

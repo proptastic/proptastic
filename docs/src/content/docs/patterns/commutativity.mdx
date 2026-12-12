@@ -92,25 +92,26 @@ combiningBasketsInEitherOrderAgrees failed after 1 try (seed 0x73cb82e6abd602f4)
     PROPTASTIC_SEED=0x73cb82e6abd602f4 ./gradlew test --tests 'CommutativityTest.combiningBasketsInEitherOrderAgrees'
 ```
 
+`putAll` doesn't add the counts: the second basket's count replaces the first's. The assertion's
+own message prints the maps as `toString` does, `{apple=2}`. The counterexample prints them as
+source, `{"apple"=1}`, and the `pin it:` line as code that builds them.
+
 </div>
 <div slot="rust">
 
 <RustOutput name="patterns/commutativity" />
 
-In Rust, `extend` does what `putAll` does: the second basket's count replaces the first's. Both the
+`extend` doesn't add the counts: the second basket's count replaces the first's. Both the
 assertion's message and the counterexample print the maps as Rust writes them, and the `pin it:`
 line builds each with `HashMap::from`.
 
 </div>
 </EditionTabs>
 
-My basket has one apple and yours has two. `putAll` doesn't add the counts: the second basket's
-count replaces the first's. So combining mine with yours gives two apples, yours with mine gives
+My basket has one apple and yours has two. Combining them doesn't add the counts: the second
+basket's count replaces the first's. So combining mine with yours gives two apples, yours with mine gives
 one, and it should be three either way. Baskets with different fruit, the case a hand-written test
 would likely try, combine correctly.
-
-The assertion's own message prints the maps as Java does, `{apple=2}`. The counterexample prints
-them as source, `{"apple"=1}`, and the `pin it:` line as code that builds them.
 
 ## Reach for it when…
 

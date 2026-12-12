@@ -10,7 +10,7 @@ import EditionTabs from '../../../components/EditionTabs.astro';
 
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
-A model is only worth following if it's right. A model in Java or TLA+ is right because it's small
+A model is only worth following if it's right. A model in the test's own language or in TLA+ is right because it's small
 enough to read. A model in [Lean](https://lean-lang.org) can also carry proofs: theorems about it,
 for every input, that Lean's compiler checks. proptastic follows the code against the model, and
 the pass names what the model proved.
@@ -83,8 +83,8 @@ def main : IO Unit :=
 ```
 
 Each try is a whole run of operations, a list, so the model sees the run at once and answers the
-count after every step. Java names an enum's constants in capitals and Lean its constructors in
-lower case, so the model reads Java's names, `"INCREMENT"`, and keeps its own.
+count after every step. The code names the operations in capitals and Lean its constructors in
+lower case, so the model reads the code's names, `"INCREMENT"`, and keeps its own.
 
 Start a model of your own from the [template](/lean-model/lakefile.toml): the files of this one,
 served at `/lean-model/`, `lakefile.toml`, `lean-toolchain`, `Proptastic.lean`, `Counter.lean` and
@@ -166,8 +166,8 @@ void theCounterFollowsItsLeanModel() {
 </EditionTabs>
 
 `lean("Counter")` runs the program Lake built for the model, `counter`. The model's answer and the
-code's are compared as JSON, so `[1, 2, 3, 4]` from Lean and `List.of(1L, 2L, 3L, 4L)` from Java
-are the same answer.
+code's are compared as JSON, so `[1, 2, 3, 4]` from Lean and `List.of(1L, 2L, 3L, 4L)` from the
+test are the same answer.
 
 ## Read the failure
 

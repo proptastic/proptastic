@@ -85,10 +85,22 @@ void sortKeepsSize() {
 </div>
 </EditionTabs>
 
+<EditionTabs>
+<div slot="java">
+
 `forAll(lists(integers()))` says which inputs: lists of integers. `.check(…)` is the rule: sorting
 a list keeps its size. `.example(List.of(0, 0))` pins one input, which runs first, every time. It
-all runs inside a plain JUnit `@Test`, or in Rust a plain `#[test]`, with the same words in
-Rust's spelling: `for_all`, `.check`, `.example`.
+all runs inside a plain JUnit `@Test`.
+
+</div>
+<div slot="rust">
+
+`for_all(lists(integers::<i32>()))` says which inputs: lists of integers. `.check(…)` is the rule:
+sorting a list keeps its size. `.example(vec![0, 0])` pins one input, which runs first, every time.
+It all runs inside a plain `#[test]`.
+
+</div>
+</EditionTabs>
 
 ## Examples, properties and proofs
 

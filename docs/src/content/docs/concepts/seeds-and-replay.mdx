@@ -38,7 +38,7 @@ proptastic: the system property proptastic.seed is 12345, which isn't a seed. Se
 </div>
 <div slot="rust">
 
-Rust has only the variable, so the message names it:
+The seed is set by the variable alone, so the message names it:
 
 <RustOutput name="seeds/a-decimal-seed" title="PROPTASTIC_SEED=12345 cargo test" />
 
@@ -59,8 +59,8 @@ Rust has only the variable, so the message names it:
 ## A failure is kept, and replayed
 
 When a property fails, proptastic saves its counterexample's choices in
-`build/proptastic/counterexamples/` (`target/proptastic/` under Maven, and
-`target/proptastic/counterexamples/` in Rust), a file [named for the
+`build/proptastic/counterexamples/` under Gradle, or `target/proptastic/counterexamples/` under
+Maven or cargo, a file [named for the
 test](/concepts/counterexamples/#the-files-name). The next run tries that input before anything else. While it still fails, the header says
 `failed on its saved counterexample`, so a bug you're working on fails at once, every run, with
 no seed to copy. Once it passes, the file is deleted.

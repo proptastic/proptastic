@@ -97,14 +97,14 @@ onlyOneTextDecodesToTheseBytes failed after 2 tries (seed 0x5eed)
 
 <RustSnippet name="base64-non-canonical" title="tests/formats.rs" />
 
-In Rust, the `base64` crate's standard engine refuses every one of these, its pad bits
+The `base64` crate's standard engine refuses every one of these, its pad bits
 included, so the property passes.
 
 </div>
 </EditionTabs>
 
-`AI==` decodes to the one zero byte `AA==` does: its pad bits are set, and Java's decoder ignores
-them. If your code signs, hashes or compares the text rather than the bytes, refuse such text before
+`AI==` decodes to the one zero byte `AA==` does: its pad bits are set, and a decoder that ignores
+them reads it anyway. If your code signs, hashes or compares the text rather than the bytes, refuse such text before
 it does.
 
 ## Paths
@@ -151,7 +151,7 @@ aCheckoutNeverWritesIntoDotGit failed after 18 tries (seed 0x5eed)
 <RustOutput name="formats/paths-checkout" />
 
 `paths()` is in `proptastic::paths`, with the `paths` feature on. This run is from the seed `0x1`:
-from `0x5eed`, Rust's shrink doesn't yet get down to the one name.
+from `0x5eed`, the shrink doesn't yet get down to the one name.
 
 </div>
 </EditionTabs>
@@ -166,9 +166,20 @@ Which system's rules count is contested, so `paths` is provisional: a minor rele
 it draws, without the notice another word gets. It leaves that status once every edition has it.
 </Aside>
 
-`paths()` draws what must be safe on every system. Name a profile for one system's rules,
-`paths(PathProfile.POSIX)` or `paths(PathProfile.WINDOWS)`, from `io.proptastic.paths`; in Rust,
-`paths_under(PathProfile::Posix)` or `paths_under(PathProfile::Windows)`:
+`paths()` draws what must be safe on every system. Name a profile for one system's rules:
+
+<EditionTabs>
+<div slot="java">
+
+`paths(PathProfile.POSIX)` or `paths(PathProfile.WINDOWS)`, from `io.proptastic.paths`.
+
+</div>
+<div slot="rust">
+
+`paths_under(PathProfile::Posix)` or `paths_under(PathProfile::Windows)`.
+
+</div>
+</EditionTabs>
 
 | Hostile name | `POSIX` | `WINDOWS` | `PORTABLE` |
 |---|---|---|---|
@@ -186,8 +197,8 @@ Paths are joined with `/`, or `\` under `WINDOWS`. One try in 8 draws a path tha
 tool, such as `.Git/config`, `git~1/config` or `../../etc/passwd`. A failure shrinks toward `a`,
 and a device with an extension to `CON.a`. A drawn path is a `String`, not a `Path` or a `PathBuf`: `Path.of`
 refuses some of these names on Windows, and the bug is in the code that takes the text. An
-invisible code point prints escaped on the counterexample and pin lines, as `\u200c`, or `\u{200c}`
-in Rust.
+invisible code point prints escaped on the counterexample and pin lines, as the language escapes
+it: `\u200c`, say, or `\u{200c}`.
 
 ## Number-like text
 
@@ -244,7 +255,7 @@ aQuantityReadsAsItWasTyped failed after 50 tries (seed 0x5eed)
 
 <RustOutput name="formats/numerals-quantity" />
 
-Rust's `str::parse` reads `-0` as 0 too, and `00` and `+1`, though not the digits of other
+`str::parse` reads `-0` as 0, and `00` and `+1`, though not the digits of other
 scripts.
 
 </div>
@@ -329,7 +340,7 @@ aTitleLowersTheSameEverywhere failed after 3 tries (seed 0x5eed)
 </div>
 <div slot="rust">
 
-Rust's `str::to_lowercase` takes no locale: it maps by Unicode's default rules, so
+`str::to_lowercase` takes no locale: it maps by Unicode's default rules, so
 `"TITLE".to_lowercase()` is `"title"` wherever it runs. The recipe stands where your code formats
 text by a locale through a crate: draw the locales it takes with `elements(…)`, and run the code
 under each.

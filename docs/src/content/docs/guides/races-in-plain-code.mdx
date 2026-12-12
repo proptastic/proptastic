@@ -45,8 +45,7 @@ schedule each point does nothing.
 </div>
 <div slot="rust">
 
-Rust has no agent to rewrite code as it loads. Instead the code takes `proptastic::sync`'s types
-in place of std's, by a cfg, where it would say `use std::sync::…`:
+The code takes `proptastic::sync`'s types in place of std's, by a cfg, where it would say `use std::sync::…`:
 
 <RustSnippet name="plain-cfg" title="src/races.rs" />
 
@@ -92,7 +91,7 @@ public final class Counter {
 
 <RustSnippet name="plain-counter" title="src/races.rs" />
 
-A Rust count threads share is an atomic, here read and then stored, with no lock between.
+A count threads share is an atomic, here read and then stored, with no lock between.
 
 </div>
 </EditionTabs>

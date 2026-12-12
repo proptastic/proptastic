@@ -8,8 +8,8 @@ import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 Sorting and hash tables trust the code you hand them. A comparator that isn't a total order
-breaks a sort only on some inputs: Java's sort throws `Comparison method violates its general
-contract!` on some lists of 32 or more, and passes on the rest. An `equals` whose `hashCode`
+breaks a sort only on some inputs: the sort throws on some lists, `Comparison method violates its
+general contract!` on some of 32 or more, and passes on the rest. An `equals` whose `hashCode`
 disagrees puts a key in a `HashMap` that can't be found again. Some of these bugs show only on two
 values that are equal but separate objects, others only on two that are nearly equal, such as two
 names that differ only in case. Two independent draws over a wide domain seldom give either.
@@ -34,7 +34,7 @@ static final Comparator<Integer> BY_PRIORITY = (one, other) -> one - other;
 
 <RustSnippet name="by-priority" title="src/patterns.rs" />
 
-`wrapping_sub` subtracts as Java's `int` does, wrapping round past the ends.
+`wrapping_sub` subtracts with wrapping, round past the ends.
 
 </div>
 </EditionTabs>
@@ -75,9 +75,9 @@ byPriorityIsAnOrder failed after 6 tries (seed 0x5eed)
 
 <RustOutput name="patterns/order-laws" />
 
-In Rust, `for_all(domain).check_ord()` checks a type's own `Ord`, and `.check_ord_by(cmp)` a
+`for_all(domain).check_ord()` checks a type's own `Ord`, and `.check_ord_by(cmp)` a
 function's, as std's `sort` and `sort_by` take them. The pin line is `.example_abc(a, b, c)`,
-three values for the three draws, as Rust has no overloads for a second `.example`. Here
+three values for the three draws, as there are no overloads for a second `.example`. Here
 `one.cmp(other)` is the fix.
 
 </div>
@@ -162,8 +162,8 @@ identifiersAreEqualAsTheyHash failed after 2 tries (seed 0x5eed)
 
 <RustOutput name="patterns/equality-laws" />
 
-In Rust, `for_all(domain).check_eq()` checks a type that's `Eq + Hash + Debug`, and its pin line
-is `.example_abc(a, b, c)`. Rust has no null, so it checks the first four laws below.
+`for_all(domain).check_eq()` checks a type that's `Eq + Hash + Debug`, and its pin line
+is `.example_abc(a, b, c)`. With no null, it checks the first four laws below.
 
 </div>
 </EditionTabs>
@@ -171,15 +171,15 @@ is `.example_abc(a, b, c)`. Rust has no null, so it checks the first four laws b
 `forAll(domain).checkEquals()` draws as `checkOrdering` does and checks that `a` equals itself,
 `reflexive`; that `a` equals `b` exactly when `b` equals `a`, `symmetric`; that `a` equal to `b` and
 `b` to `c` makes `a` equal to `c`, `transitive`; that equal values hash the same, `hash`; and that
-`a.equals(null)` is false and doesn't throw, `null`. The fix hashes the text in lower case,
-`text.toLowerCase(Locale.ROOT).hashCode()`, in Rust `self.0.to_ascii_lowercase().hash(state)`: over
-ASCII, that drops exactly the difference `equals` ignores. Past ASCII the editions part ways: Rust's
-`eq_ignore_ascii_case` folds only ASCII letters, and Java's `equalsIgnoreCase` calls `σ` and `ς`
-equal though their lower cases differ. For text beyond ASCII, compare and hash one form, such as the
-lower case, in both.
+`a.equals(null)` is false and doesn't throw, `null`.
 
 <EditionTabs>
 <div slot="java">
+
+The fix hashes the text in lower case, `text.toLowerCase(Locale.ROOT).hashCode()`: over ASCII,
+that drops exactly the difference `equals` ignores. Past ASCII, `equalsIgnoreCase` calls `σ` and
+`ς` equal though their lower cases differ. For text beyond ASCII, compare and hash one form, such
+as the lower case, in both.
 
 The pair it found shrinks to `"a"` and `"A"`, `a` and `b`: one letter's case swapped, which drawing
 `b` near `a` gives.
@@ -187,7 +187,11 @@ The pair it found shrinks to `"a"` and `"A"`, `a` and `b`: one letter's case swa
 </div>
 <div slot="rust">
 
-The Rust run found it after 3 tries, and the pair shrinks to `"a"` and `"A"`, `b` and `c`, with `a`
+The fix hashes the text in lower case, `self.0.to_ascii_lowercase().hash(state)`: over ASCII, that
+drops exactly the difference `eq` ignores. Past ASCII, `eq_ignore_ascii_case` folds only ASCII
+letters. For text beyond ASCII, compare and hash one form, such as the lower case, in both.
+
+The run found it after 3 tries, and the pair shrinks to `"a"` and `"A"`, `b` and `c`, with `a`
 shrunk to `""`: one letter's case swapped, which drawing `c` near `b` gives.
 
 </div>
@@ -206,8 +210,8 @@ choices moved, or, for text and doubles, a letter's case swapped or the next dou
 drawn from `b` the same way. A failure shrinks the three together, as any does, and shrinking can
 draw a value on its own again. The three come from the one domain, so its filters and edges hold
 for each, and the chain's settings, `.tries`, `.seed` and the rest, apply as to any property.
-`.example(a, b, c)`, Rust's `.example_abc(a, b, c)`, pins three values; only `checkOrdering` and
-`checkEquals` take it.
+The pin line's three values, `.example(a, b, c)` or `.example_abc(a, b, c)`, are taken only by the
+checks of order and equality.
 
 The copy catches an `equals` without its own `hashCode`, and a comparator that breaks ties with
 `==` on boxed numbers: two equal values that are separate objects. The near draw catches an

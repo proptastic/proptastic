@@ -106,7 +106,7 @@ tidyingTwiceIsTidyingOnce failed after 19 tries (seed 0xeeb3afada5ff4021)
 
 <RustOutput name="patterns/idempotence" />
 
-In Rust, `assert_eq!` names its two sides `left` and `right`: here the name tidied once, then
+`assert_eq!` names its two sides `left` and `right`: here the name tidied once, then
 twice. A fix joins the words with one space each:
 `name.split_whitespace().collect::<Vec<_>>().join(" ")`.
 

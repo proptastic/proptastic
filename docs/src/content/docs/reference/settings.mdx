@@ -46,7 +46,7 @@ PROPTASTIC_TRIES=1000 cargo test
 <EditionTabs>
 <div slot="java">
 
-In Java, each is also a system property, named from the variable in lower case with dots for
+Each is also a system property, named from the variable in lower case with dots for
 underscores: `PROPTASTIC_TRIES` is `proptastic.tries`. One that's set wins over the variable, so a
 build file can set a setting for its tests with `systemProperty("proptastic.tries", "1000")`.
 
@@ -80,7 +80,7 @@ PROPTASTIC_TRIES=1000 ./mvnw test
 </div>
 <div slot="rust">
 
-In Rust, each is the variable alone. cargo runs every test binary on every `cargo test`, and gives
+Each is the variable alone. cargo runs every test binary on every `cargo test`, and gives
 each the environment it was given, so a setting always reaches the tests; nextest does the same.
 
 </div>

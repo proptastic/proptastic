@@ -175,7 +175,7 @@ aPlaylistNeverHoldsMoreThanFiveSongs failed after 1 try (seed 0x57b677fd5a08f80c
 
 <RustOutput name="patterns/invariant" />
 
-In Rust, `add` checks `len() <= LIMIT`, and it should be `<`. The comment under the counterexample,
+`add` checks `len() <= LIMIT`, and it should be `<`. The comment under the counterexample,
 `// PlaylistChange::Add(String)`, is the variant's shape, as the failure output's comments are.
 
 </div>

@@ -6,6 +6,7 @@ description: Write a property, watch it find the input your example missed, pin 
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import EditionOnly from '../../../components/EditionOnly.astro';
 import CliOutput from '../../../components/CliOutput.astro';
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -270,19 +271,22 @@ different number of tries, with its own seed. This one is the run with `PROPTAST
   which decides what's drawn.
 - **The shrunk counterexample** is a failing input made small. proptastic found a failing
   list among random ones, then made it smaller until it couldn't. `[0, 0]` has a number twice,
-  and the sort goes through a `TreeSet`, which keeps each number once. The example had no repeats,
+  and the sort goes through a set, which keeps each number once. The example had no repeats,
   so it couldn't see that.
 - **`pin it`** is a line to paste into the property, so this input runs every time.
 - **`rerun`** runs this one property again with the same seed, so it draws the same inputs.
 
-In Rust the sort goes through a `BTreeSet`, which keeps each number once too, and a failure has
-two more lines: **`failed at`**, the line of the check that failed, and **`saved`**, the file the
-run left for the `proptastic` command. The counterexample has no name in Rust, as a closure's
-parameter names are gone once it's compiled.
+<EditionOnly edition="rust" why="these lines are in this edition's failures">
+
+The set is a `BTreeSet`, and the failure has two more lines: **`failed at`**, the line of the check
+that failed, and **`saved`**, the file the run left for the `proptastic` command. The
+counterexample has no name, as a closure's parameter names are gone once it's compiled.
+
+</EditionOnly>
 
 ## 4. Pin it
 
-Paste the `pin it` line after `forAll(…)`, or `for_all(…)` in Rust:
+Paste the `pin it` line into the property, after its domains:
 
 <EditionTabs>
 <div slot="java">

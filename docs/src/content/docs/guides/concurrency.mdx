@@ -62,7 +62,7 @@ private void take(long amount) {
 
 <RustSnippet name="concurrency-account" title="src/shared_account.rs" />
 
-In Rust the account's lock is a `proptastic::sync::Mutex<()>` and its balance an atomic read and written under the lock. [Races in plain code](/guides/races-in-plain-code/) says how code of your own takes `proptastic::sync` by a cfg.
+The account's lock is a `proptastic::sync::Mutex<()>` and its balance an atomic read and written under the lock. [Races in plain code](/guides/races-in-plain-code/) says how code of your own takes `proptastic::sync` by a cfg.
 
 </div>
 </EditionTabs>
@@ -146,7 +146,7 @@ static void withdraw(Account account, long amount) {
 
 <RustSnippet name="concurrency-steps" title="tests/concurrency.rs" />
 
-In Rust, `shared_steps(start)` gives the steps the threads share, each taking the state as `&A`, as the threads hold it at once; the state must be `Send` and `Sync`. `lock("account")` makes the lock proptastic schedules.
+`shared_steps(start)` gives the steps the threads share, each taking the state as `&A`, as the threads hold it at once; the state must be `Send` and `Sync`. `lock("account")` makes the lock proptastic schedules.
 
 </div>
 </EditionTabs>
@@ -213,7 +213,7 @@ withdrawalsAtOnceKeepTheBooks failed after 1 try (seed 0x90)
 
 <RustOutput name="concurrency/at-once" />
 
-The Rust run shrinks to two withdrawals of 26 and 75, which come to more than 100 as Java's 1 and 100 do.
+The run shrinks to two withdrawals of 26 and 75, which come to more than 100.
 
 </div>
 </EditionTabs>

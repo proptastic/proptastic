@@ -80,7 +80,7 @@ parsingUndoesFormatting failed after 1 try (seed 0x401df1df36156c13)
 
 <RustOutput name="patterns/round-trip" />
 
-In Rust, `parse` answers `None` for text it can't read, so the check compares `Option`s: `Some(10)`
+`parse` answers `None` for text it can't read, so the check compares `Option`s: `Some(10)`
 came back for `Some(1)`.
 
 </div>
@@ -166,7 +166,7 @@ aTimeReadsBackAsItWasWritten failed after 1 try (seed 0x5eed)
 
 <RustOutput name="patterns/time-round-trip" />
 
-In Rust the hour is written as `time.hour() % 12`, the 12-hour clock's, and read with `%H`, the
+The hour is written as `time.hour() % 12`, the 12-hour clock's, and read with `%H`, the
 24-hour clock's, so noon comes back as midnight here too.
 
 </div>
@@ -209,7 +209,7 @@ aDateReadsBackAsItWasWritten failed after 4 tries (seed 0x5eed)
 
 <RustOutput name="patterns/date-round-trip" />
 
-In Rust the date is written with `%G`, the ISO week's year, where weeks start on a Monday and the
+The date is written with `%G`, the ISO week's year, where weeks start on a Monday and the
 first holds the year's first Thursday: Monday 31 December 2001 was in 2002's first week, so it's
 written as 2002-12-31. `%Y` is the one meant.
 

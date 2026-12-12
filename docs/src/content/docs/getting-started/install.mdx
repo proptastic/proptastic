@@ -4,6 +4,7 @@ description: Add proptastic to a Gradle or Maven build from Maven Central, or to
 ---
 
 import EditionTabs from '../../../components/EditionTabs.astro';
+import EditionOnly from '../../../components/EditionOnly.astro';
 import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
 import { release } from '../../../components/versions';
 
@@ -140,6 +141,8 @@ nothing else to set up.
 </div>
 </EditionTabs>
 
+<EditionOnly edition="java" why="Kotlin and the Gradle and Maven plugins are the JVM's">
+
 ## In Kotlin
 
 The library is Java and needs no Kotlin. Kotlin's own ways in, such as `.with(…)` naming a data
@@ -159,7 +162,7 @@ It brings the library with it, and Kotlin's standard library, which a Kotlin pro
 
 Your build runs your properties without anything else. The jobs around them, making a setting
 reach the tests, searching for longer, keeping a counterexample once you say so, are proptastic's
-commands, and a Java project runs them from its own build, with nothing else to install: the
+commands, and a Gradle or Maven project runs them from its own build, with nothing else to install: the
 Gradle plugin `io.proptastic` and the Maven plugin `io.proptastic:proptastic-maven-plugin`, at the
 library's version, both on Maven Central. [Build plugins](/guides/build-plugins/) shows both, and
 how each command is spelled there.
@@ -189,14 +192,22 @@ Then `./mvnw proptastic:run` runs the properties and summarises them.
 </TabItem>
 </Tabs>
 
+</EditionOnly>
+
 ## The command
 
-For a build that isn't Java's, or to run the commands outside a build, there's the `proptastic`
-command. Your build runs your properties without anything else. The `proptastic` command runs them through
+Your build runs your properties without anything else. The `proptastic` command runs them through
 that same build and does the jobs around them: making a setting reach the tests, searching for
 longer, and keeping a counterexample once you say so ([proptastic run](/reference/run/)). It
 needs nothing installed beside it: the build fetches the library, at the version your project
-names. A Java project can skip it: the [build plugins](#the-build-plugins) run the same commands.
+names.
+
+<EditionOnly edition="java" why="the build plugins are Gradle's and Maven's">
+
+A Gradle or Maven project can skip it: the [build plugins](#the-build-plugins) run the same
+commands. The command is for another build, or for running the commands outside one.
+
+</EditionOnly>
 
 <Tabs syncKey="os">
 <TabItem label="macOS and Linux">
@@ -244,6 +255,8 @@ names its own:
 | `PROPTASTIC_BIN_DIR` | Where the command goes: `~/.local/bin` unless set, or on Windows the `bin` folder in `PROPTASTIC_HOME` |
 | `PROPTASTIC_NATIVE_RELEASES` | Where releases are downloaded from, for a mirror: GitHub's releases of `proptastic/proptastic-rs` unless set |
 
+<EditionOnly edition="java" why="the clone and the local Maven repository are this edition's">
+
 ## Build it from a clone
 
 To try a change before it's released, build proptastic from a clone and install it in your local
@@ -261,6 +274,8 @@ opentest4j, for its failure type, and the [Kotlin](#in-kotlin) jar and the
 which is what the recipe runs. The build downloads the JDKs it needs, so all it asks of your
 machine is a JDK to start Gradle with. Maven looks in your local repository first; under Gradle,
 add `mavenLocal()` above `mavenCentral()` in `repositories`.
+
+</EditionOnly>
 
 ## Next
 

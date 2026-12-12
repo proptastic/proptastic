@@ -141,7 +141,7 @@ message and stack of the latest failure of the bug that had them, so it still sa
 ## Everyday characters first
 
 Between two strings of the same length, the one with fewer characters past printable ASCII is
-simpler. A name longer than five characters shrinks to six plain letters, not to a mix that Java
+simpler. A name longer than five characters shrinks to six plain letters, not to a mix that
 happens to count as six:
 
 <EditionTabs>
@@ -176,9 +176,9 @@ AssertJ counts a string's size by its `length()`, in UTF-16 units: an emoji such
 
 <RustOutput name="shrinking/a-short-name" />
 
-A Rust string's length here is its `char`s, `chars().count()`: what the shrinker counts too. An
-emoji such as 😀 is 1, where Java's `length()` counts 2. Neither is what a reader sees as one
-character: the flag 🇺🇸 is 2 `char`s, and 4 in Java.
+A string's length here is its `char`s, `chars().count()`: what the shrinker counts too. An emoji
+such as 😀 is 1. That still isn't always what a reader sees as one character: the flag 🇺🇸 is 2
+`char`s.
 
 </div>
 </EditionTabs>
@@ -230,7 +230,7 @@ theCacheAnswersTheListPrice failed on try 1, then passed when that input ran aga
 
 <RustOutput name="shrinking/flaky" />
 
-A Rust check can't keep a cache in a field of the test: here it's a `RefCell` the closure borrows,
+A check can't keep a cache in a field of the test: here it's a `RefCell` the closure borrows,
 made once before the tries.
 
 </div>

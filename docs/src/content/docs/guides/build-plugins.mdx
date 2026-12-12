@@ -27,10 +27,10 @@ export const maven = `<plugin>
 
 Your build runs your properties without anything else, but the jobs around them, making a setting
 reach the tests, searching for longer, keeping a counterexample, need the `proptastic` command,
-which is one more thing to install on every machine and CI image. A Java project can skip it: the
+which is one more thing to install on every machine and CI image. A Gradle or Maven project can skip it: the
 Gradle plugin and the Maven plugin run the same five commands from the build itself, `run`,
 `fuzz`, `explain`, `example` and `corpus`, and print what the command prints, with every command
-they offer written as your build takes it. The command stays the way in for the other editions.
+they offer written as your build takes it. The command stays the way in for other builds.
 
 Every output on this page was captured from a real run of the plugin, on a project of two
 properties (Gradle) and on the repository's Maven sample.
