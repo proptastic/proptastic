@@ -482,10 +482,10 @@
       "value" : "1.4%"
     }, {
       "label" : "another within a day of a transition",
-      "value" : "13.4%"
+      "value" : "13.5%"
     }, {
       "label" : "any other",
-      "value" : "85.2%"
+      "value" : "85.1%"
     } ]
   }, {
     "code" : "luhnNumbers()",
