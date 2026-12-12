@@ -32,6 +32,7 @@ class TypedDrawsTest {
    */
   private static final List<String> ENGINE =
       List.of(
+          "Climb.java",
           "Runner.java",
           "Dictionary.java",
           "Exhaustive.java",
