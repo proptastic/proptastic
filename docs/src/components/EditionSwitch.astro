@@ -1,0 +1,206 @@
+---
+// The edition switch at the top of the sidebar, a side for each edition in src/editions.mjs. The
+// pages are shared by every edition, so the switch changes nothing but the page's edition parts:
+// it opens its edition tabs (EditionTabs.astro) at the edition chosen, in place, and shows that
+// edition's <EditionOnly> parts. It and the tabs are one choice, kept under Starlight's key for
+// the synced tabs, which proptastic.io's ?edition= link sets too: choosing either changes both.
+// Without JavaScript the tabs can't follow it, so it isn't shown.
+import { EDITIONS, HOME, STORED } from '../editions.mjs';
+
+const labels = Object.fromEntries(EDITIONS.map(({ id, label }) => [id, label]));
+// Where the thumb sits under each edition but the home one, which it starts at, and the chosen
+// edition's side, lit: the home edition's while no other is chosen.
+const others = EDITIONS.filter(({ id }) => id !== HOME);
+const thumb = others.map(
+  ({ id }) =>
+    `:root[data-edition='${id}'] .edition-switch .thumb { transform: translateX(${EDITIONS.findIndex((e) => e.id === id) * 100}%); }`,
+);
+const lit = [
+  `:root${others.map(({ id }) => `:not([data-edition='${id}'])`).join('')} .edition-switch [data-edition='${HOME}']`,
+  ...others.map(({ id }) => `:root[data-edition='${id}'] .edition-switch [data-edition='${id}']`),
+];
+const css = [...thumb, `${lit.join(',\n')} {\n  color: var(--sl-color-white);\n}`].join('\n');
+---
+
+<div class="edition-switch" role="group" aria-label="Edition" hidden style={`--editions: ${EDITIONS.length}`}>
+  <span class="thumb" aria-hidden="true"></span>
+  {
+    EDITIONS.map(({ id, label }) => (
+      <button type="button" data-edition={id} aria-pressed={id === HOME ? 'true' : 'false'}>
+        {label}
+      </button>
+    ))
+  }
+</div>
+<p class="switch-note" aria-live="polite"></p>
+<style is:inline set:html={css}></style>
+
+{/*
+  Before the sidebar or the page is drawn: the edition chosen, from a ?edition= link or the stored
+  choice, on the root, where the switch and the <EditionOnly> parts read it, and the switch shown.
+  Starlight opens the synced tabs from the same stored choice as it draws them.
+*/}
+<script is:inline define:vars={{ labels, home: HOME, stored: STORED }}>
+  (() => {
+    const ids = Object.keys(labels);
+    const asked = new URLSearchParams(location.search).get('edition');
+    let edition = ids.includes(asked) ? asked : null;
+    if (edition === null) {
+      try {
+        const label = localStorage.getItem(stored);
+        edition = ids.find((id) => labels[id] === label) ?? null;
+      } catch {}
+    }
+    document.documentElement.dataset.edition = edition ?? home;
+    for (const side of document.querySelectorAll('.edition-switch [data-edition]')) {
+      side.setAttribute('aria-pressed', String(side.dataset.edition === (edition ?? home)));
+    }
+    for (const group of document.querySelectorAll('.edition-switch')) group.hidden = false;
+  })();
+</script>
+
+<script>
+  import { STORED } from '../editions.mjs';
+
+  // Each edition's label, as its tab is labelled: read from the switch's own sides.
+  const sides = [...document.querySelectorAll<HTMLButtonElement>('.edition-switch [data-edition]')];
+  const LABELS: Record<string, string> = Object.fromEntries(
+    sides.map((side) => [side.dataset.edition!, side.textContent?.trim() ?? '']),
+  );
+  const TABS = 'starlight-tabs[data-sync-key="edition"]';
+  const note = document.querySelector<HTMLElement>('.switch-note');
+
+  /** Shows `edition` as the one chosen, on the switch and on the root. */
+  function mark(edition: string) {
+    document.documentElement.dataset.edition = edition;
+    for (const side of sides) side.setAttribute('aria-pressed', String(side.dataset.edition === edition));
+  }
+
+  /**
+   * Opens each edition tab group on the page at `edition`, as Starlight does when a synced tab is
+   * chosen, but leaving the focus on the switch. The page keeps its place: a group above the view
+   * that grows or shrinks doesn't move what's being read.
+   */
+  function showTabs(edition: string) {
+    const groups = [...document.querySelectorAll<HTMLElement>(TABS)];
+    const anchor = groups.find((group) => group.getBoundingClientRect().bottom > 0);
+    const before = anchor?.getBoundingClientRect().top ?? 0;
+    for (const group of groups) {
+      const tabs = [...group.querySelectorAll<HTMLElement>(':scope > .tablist-wrapper [role="tab"]')];
+      const panels = [...group.querySelectorAll<HTMLElement>(':scope > [role="tabpanel"]')];
+      const at = tabs.findIndex((tab) => tab.textContent?.trim() === LABELS[edition]);
+      if (at === -1) continue;
+      tabs.forEach((tab, i) => {
+        tab.setAttribute('aria-selected', String(i === at));
+        if (i === at) tab.removeAttribute('tabindex');
+        else tab.setAttribute('tabindex', '-1');
+      });
+      panels.forEach((panel, i) => (panel.hidden = i !== at));
+    }
+    if (anchor) window.scrollBy({ top: anchor.getBoundingClientRect().top - before, behavior: 'instant' });
+  }
+
+  /** Whether anything on the page is written for each edition: its tabs, or a part for one. */
+  const hasParts = () => document.querySelector(`${TABS}, .edition-only`) !== null;
+
+  for (const side of sides) {
+    side.addEventListener('click', () => {
+      const edition = side.dataset.edition!;
+      try {
+        localStorage.setItem(STORED, LABELS[edition]);
+      } catch {}
+      mark(edition);
+      showTabs(edition);
+      if (!note) return;
+      // Said aloud on a page with edition parts, as the page shows the change; said on the page
+      // too where there are none, so no one waits for a change that won't come.
+      const parts = hasParts();
+      note.classList.toggle('sr-only', parts);
+      note.textContent = parts
+        ? `This page shows ${LABELS[edition]} where the editions differ.`
+        : `This page has no edition tabs: ${LABELS[edition]} is kept for the pages that do.`;
+    });
+  }
+
+  // A link's ?edition= is chosen even where this browser keeps nothing, so the tabs Starlight drew
+  // from the stored choice may not be at it yet.
+  const chosen = document.documentElement.dataset.edition;
+  if (chosen !== undefined && chosen in LABELS) showTabs(chosen);
+
+  // A tab chosen on the page changes the switch too. Starlight has already switched the page's
+  // other edition tabs and kept the choice by the time this reads which is selected.
+  const fromTabs = (event: Event) => {
+    const tab = (event.target as Element | null)?.closest('[role="tab"]');
+    const group = tab?.closest<HTMLElement>('starlight-tabs');
+    if (group?.dataset.syncKey !== 'edition') return;
+    setTimeout(() => {
+      const label = group.querySelector(':scope > .tablist-wrapper [aria-selected="true"]')?.textContent?.trim();
+      const edition = Object.keys(LABELS).find((id) => LABELS[id] === label);
+      if (edition === undefined) return;
+      mark(edition);
+      if (note) note.textContent = '';
+    });
+  };
+  document.addEventListener('click', fromTabs);
+  document.addEventListener('keyup', fromTabs);
+</script>
+
+<style>
+  .edition-switch {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--editions, 2), 1fr);
+    padding: 0.25rem;
+    margin-bottom: 1.25rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.75rem;
+    background: var(--sl-color-gray-6);
+  }
+  .edition-switch[hidden] {
+    display: none;
+  }
+  .thumb {
+    position: absolute;
+    inset: 0.25rem auto 0.25rem 0.25rem;
+    width: calc((100% - 0.5rem) / var(--editions, 2));
+    border-radius: 0.5rem;
+    background: var(--sl-color-accent-low);
+    box-shadow: inset 0 0 0 1px var(--sl-color-accent);
+    transition: transform 180ms ease;
+  }
+  button {
+    position: relative;
+    padding: 0.5rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: none;
+    color: var(--sl-color-gray-3);
+    font: inherit;
+    font-weight: 700;
+    font-size: var(--sl-text-base);
+    line-height: 1.15;
+    cursor: pointer;
+  }
+  button:hover {
+    color: var(--sl-color-white);
+  }
+  button:focus-visible {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: 1px;
+  }
+  .switch-note {
+    margin: -0.75rem 0 1.25rem;
+    padding: 0 0.25rem;
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-3);
+  }
+  /* Kept in the page while empty, so a screen reader hears what's put in it. */
+  .switch-note:empty {
+    margin: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .thumb {
+      transition: none;
+    }
+  }
+</style>
