@@ -2,10 +2,15 @@ package io.proptastic.core;
 
 import io.proptastic.Internal;
 import java.math.BigInteger;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.IntPredicate;
 import java.util.function.LongPredicate;
 import org.jspecify.annotations.Nullable;
 
@@ -16,30 +21,42 @@ import org.jspecify.annotations.Nullable;
  * shortlex order, fewer choices, then lower (decision 43). A draw that found an edge is ordered by
  * the choices its domain's plain path draws the same value from, so an edge is no simpler than its
  * value; between two ways to draw the same values, no edge is simpler, then shortlex (decision 80).
- * Passes repeat until none makes progress or the budget is spent:
+ * Passes repeat until none makes progress or the budget is spent, and a candidate tried once isn't
+ * run again, as it can't come out simpler than it did:
  *
  * <ol>
  *   <li>delete a run of choices, of each length from 8 to 1 (a list's element goes as its flag and
  *       its own choices, two for a list of numbers, three for a map's entry), then each draw's span
  *       longer than that, as the draws that read the choices say (decision 108);
+ *   <li>spread a choice's value over the room the others of its bound have, deleting the element,
+ *       entry or step that holds it, whatever sits between its flag and the value: a sum of items
+ *       up to a bound shrinks to the fewest full ones, and a stateful test's steps to the fewest;
  *   <li>set a run to 0, then each draw's span longer than 8;
+ *   <li>put a list's elements, a map's entries or a stateful test's steps in order, the lowest
+ *       first: all at once, or, where that passes, each two side by side; and so a record's fields
+ *       and a property's draws (decision 176);
  *   <li>lower each choice: to 0, by binary search, then by halving it again while that still fails,
  *       as a failure can come and go along the way (1 to 9 cents in every hundred), where a binary
  *       search lands wherever the last pass in its path was; and, once the other passes are stuck,
  *       by stepping down a few at a time, past values a filter rejects;
- *   <li>lower two equal choices of one bound together, as {@code [x, x]} needs both to stay equal;
+ *   <li>move as much of a choice as fits into the next of its bound, {@code [700, 800]} to {@code
+ *       [500, 1000]}: lowering either alone drops their sum (decision 176);
  *   <li>swap two nearby choices of one bound when the later is lower, {@code [1, 0]} to {@code [0,
  *       1]}: no lowering of one choice gets there;
- *   <li>spread a choice's value over the room the others of its bound have, deleting the element,
- *       entry or step that holds it, whatever sits between its flag and the value: a sum of items
- *       up to a bound shrinks to the fewest full ones, and a stateful test's steps to the fewest;
- *   <li>once the others are stuck, delete an element's value together with the flag that starts the
- *       next element, the elements after it moving up by one, as when the element after a long
- *       first one is what fails: deleting either element alone, or lowering the first, gets no
- *       shorter failing list (decision 166);
- *   <li>once the others are stuck, lower a wide value as one number: a choice and the 64-bit
- *       choices after it (decision 87), where lowering one choice alone can't borrow from the one
- *       before, so {@code [1, 0]} reaches {@code [0, 2]};
+ *   <li>swap a character past printable ASCII for as many {@code a}s as its length counts (decision
+ *       43);
+ *   <li>once the others are stuck, lower two equal choices of one bound together, as {@code [x, x]}
+ *       needs both to stay equal: a list of full items has a pair for every two of them, so this
+ *       waits until there are fewest;
+ *   <li>once that is stuck too, lower a wide value as one number: a choice and the 64-bit choices
+ *       after it (decision 87), where lowering one choice alone can't borrow from the one before,
+ *       so {@code [1, 0]} reaches {@code [0, 2]};
+ *   <li>with it, delete an element's value together with the flag that starts the next element, the
+ *       elements after it moving up by one, as when the element after a long first one is what
+ *       fails: deleting either element alone, or lowering the first, gets no shorter failing list
+ *       (decision 166);
+ *   <li>and lower a list's size, picked just before it, with one of its items deleted: a lower size
+ *       alone drops the last item, which may be the one that fails (decision 176);
  *   <li>once even those are stuck, draw each edge by its domain's plain path, the same values: an
  *       edge shrinks among its kind first, then leaves it for any smaller value that fails;
  *   <li>and last, draw each plain value that is an edge as that edge, and shrink again from there,
@@ -48,7 +65,7 @@ import org.jspecify.annotations.Nullable;
  * </ol>
  *
  * Choices under different bounds come from different draws (a list's flag and its element), so the
- * last two passes leave such pairs alone: their values mean different things.
+ * passes that take two choices leave such pairs alone: their values mean different things.
  */
 @Internal
 public final class Shrinker {
@@ -75,6 +92,9 @@ public final class Shrinker {
   /** Whether this shrinks from another's edges, so it doesn't do so again. */
   private boolean nested;
 
+  /** Every candidate run so far: one that passed, or came out no simpler, would again. */
+  private final Set<TypedChoices> tried = new HashSet<>();
+
   private int runs;
   private int steps;
 
@@ -100,29 +120,37 @@ public final class Shrinker {
   private void run() {
     boolean progress = true;
     while (progress && runs < budget) {
-      // Every pass runs each round, whether or not one before it made progress.
-      progress = deleteSpans();
-      progress |= deleteLongSpans();
-      progress |= zeroSpans();
-      progress |= zeroLongSpans();
-      progress |= lowerEach();
-      progress |= lowerTogether();
-      progress |= swapCloser();
-      progress |= gatherEach();
+      progress = round();
       // The dearest passes, and rarely needed: only once the others are stuck.
-      if (!progress) {
-        progress = stepEachDown();
-        progress |= everydayEach();
-        progress |= lowerWideEach();
-        progress |= mergeElements();
-      }
-      if (!progress) {
-        progress = plainer();
-      }
-      if (!progress) {
-        progress = amongEdges();
-      }
+      progress = progress || lowerTogether();
+      progress = progress || rarer();
+      progress = progress || plainer();
+      progress = progress || amongEdges();
     }
+  }
+
+  /** Every pass of a round runs, whether or not one before it made progress. */
+  private boolean round() {
+    boolean progress = deleteSpans();
+    progress |= deleteLongSpans();
+    // Before the passes that cost runs for each item, so there are fewest of them.
+    progress |= gatherEach();
+    progress |= zeroSpans();
+    progress |= zeroLongSpans();
+    progress |= sortItems();
+    progress |= lowerEach();
+    progress |= fillLater();
+    progress |= swapCloser();
+    progress |= everydayEach();
+    return progress;
+  }
+
+  private boolean rarer() {
+    boolean progress = stepEachDown();
+    progress |= lowerWideEach();
+    progress |= mergeElements();
+    progress |= lowerSizes();
+    return progress;
   }
 
   /**
@@ -268,12 +296,97 @@ public final class Shrinker {
     return progress;
   }
 
+  /**
+   * Moves as much of each choice as fits into the next of its bound, the last two first: items that
+   * must reach 1,500 shrink to 500 and 1,000 rather than 700 and 800, as lowering either alone
+   * drops the sum below (decision 176). Each is one run a round.
+   */
+  private boolean fillLater() {
+    boolean progress = false;
+    for (int from = best.length; from-- > 0; ) {
+      int to = nextOfItsBound(from);
+      if (to != -1) {
+        long moved = Math.min(best[from], bounds[to] - best[to]);
+        if (moved > 0) {
+          var candidate = best.clone();
+          candidate[from] -= moved;
+          candidate[to] += moved;
+          progress |= tryIt(candidate);
+        }
+      }
+    }
+    return progress;
+  }
+
+  /** The next choice of the bound {@code at} has, a number's and not a flag's; -1 if none. */
+  private int nextOfItsBound(int at) {
+    for (int next = at + 1; next < best.length; next++) {
+      if (bounds[at] > 1 && bounds[next] == bounds[at]) {
+        return next;
+      }
+    }
+    return -1;
+  }
+
+  /**
+   * Lowers a size picked just before its list by one, with one of the list's items deleted: under
+   * {@code flatMap(n -> lists(…).ofSize(n))} a lower size alone drops the last item, which may be
+   * the one that fails, and deleting an item alone leaves the list short (decision 176).
+   */
+  private boolean lowerSizes() {
+    return eachSpan(this::lowerSize);
+  }
+
+  private boolean lowerSize(int parent) {
+    boolean progress = false;
+    for (int item = 0; sizes(parent, item); ) {
+      var deleted = itemsIn(parent, ITEMS).get(item);
+      var values = best.clone();
+      values[current.spans().from(parent) - 1]--;
+      if (tryIt(
+          without(values, deleted.from(), deleted.length()),
+          without(bounds, deleted.from(), deleted.length()))) {
+        progress = true;
+      } else {
+        item++;
+      }
+    }
+    return progress;
+  }
+
+  /**
+   * Whether {@code parent} has this {@code item} and a choice above 0 just before it, which may be
+   * its size: a lower one may have drawn something else, with no such list.
+   */
+  private boolean sizes(int parent, int item) {
+    var spans = current.spans();
+    return item < itemsIn(parent, ITEMS).size()
+        && spans.from(parent) > 0
+        && best[spans.from(parent) - 1] != 0;
+  }
+
+  /** Whether {@code pass} made progress in any of the best's spans, as it makes them. */
+  private boolean eachSpan(IntPredicate pass) {
+    boolean progress = false;
+    for (int span = 0; span < current.spans().size(); span++) {
+      progress |= pass.test(span);
+    }
+    return progress;
+  }
+
   /** The choices an item is: from its flag, if it has one, to its last; or none. */
   private record Item(int from, int length) {}
 
   /** What a gathered item is: an element, an entry or a step, as the spans say. */
   private static final Set<Spans.Label> ITEMS =
       EnumSet.of(Spans.Label.ELEMENT, Spans.Label.ENTRY, Spans.Label.STEP);
+
+  private static final Set<Spans.Label> FIELDS = EnumSet.of(Spans.Label.FIELD);
+
+  private static final Set<Spans.Label> DRAWS = EnumSet.of(Spans.Label.DRAW);
+
+  /** The parent of a property's draws, which no other span holds. */
+  private static final int TOP = -1;
 
   /**
    * The item the choice at {@code from} is part of: the innermost element, entry or step that holds
@@ -317,6 +430,88 @@ public final class Shrinker {
     }
     return tryIt(
         without(values, item.from(), item.length()), without(bounds, item.from(), item.length()));
+  }
+
+  /**
+   * Puts the items of each list, map or stateful test in order, the one whose choices are lowest
+   * first: {@code [300, 100, 200]} to {@code [100, 200, 300]} in one run, however far each has to
+   * move. Where the order is part of what fails, each two side by side are tried alone instead. So
+   * are a record's fields and a property's draws: two names swap whole (decision 176).
+   */
+  private boolean sortItems() {
+    boolean progress = eachSpan(parent -> sort(parent, ITEMS) || sort(parent, FIELDS));
+    progress |= sort(TOP, DRAWS);
+    return progress;
+  }
+
+  private boolean sort(int parent, Set<Spans.Label> kinds) {
+    var items = itemsIn(parent, kinds);
+    var sorted = new ArrayList<>(items);
+    sorted.sort(this::compare);
+    if (sorted.equals(items)) {
+      return false;
+    }
+    if (arrange(items, sorted)) {
+      return true;
+    }
+    boolean progress = false;
+    for (int at = 0; at + 1 < items.size(); at++) {
+      if (compare(items.get(at), items.get(at + 1)) > 0) {
+        var swapped = new ArrayList<>(items);
+        Collections.swap(swapped, at, at + 1);
+        progress |= arrange(items, swapped);
+        items = itemsIn(parent, kinds);
+      }
+    }
+    return progress;
+  }
+
+  /** Which of two items is simpler, by their choices in turn. */
+  private int compare(Item a, Item b) {
+    return Arrays.compareUnsigned(
+        best, a.from(), a.from() + a.length(), best, b.from(), b.from() + b.length());
+  }
+
+  /**
+   * The spans of these {@code kinds} drawn straight inside the {@code parent} span, each without
+   * the flag that starts it: a list's first items may have none, where it has a least size, so
+   * flags stay where they are.
+   */
+  private List<Item> itemsIn(int parent, Set<Spans.Label> kinds) {
+    var items = new ArrayList<Item>();
+    var spans = current.spans();
+    for (int span = parent + 1; span < spans.size(); span++) {
+      if (spans.parent(span) == parent && kinds.contains(spans.label(span))) {
+        int from = spans.from(span);
+        boolean flagged = ITEMS.contains(spans.label(span)) && spans.length(span) > 1;
+        int flag = flagged && bounds[from] == 1 && best[from] == 1 ? 1 : 0;
+        items.add(new Item(from + flag, spans.length(span) - flag));
+      }
+    }
+    return items;
+  }
+
+  /**
+   * The best with {@code items} in the order {@code arranged}, what's between them left in place.
+   */
+  private boolean arrange(List<Item> items, List<Item> arranged) {
+    var values = best.clone();
+    var typed = bounds.clone();
+    int to = items.get(0).from();
+    for (int at = 0; at < items.size(); at++) {
+      var item = arranged.get(at);
+      System.arraycopy(best, item.from(), values, to, item.length());
+      System.arraycopy(bounds, item.from(), typed, to, item.length());
+      to += item.length();
+      if (at + 1 < items.size()) {
+        int between = items.get(at).from() + items.get(at).length();
+        int length = items.get(at + 1).from() - between;
+        System.arraycopy(best, between, values, to, length);
+        System.arraycopy(bounds, between, typed, to, length);
+        to += length;
+      }
+    }
+    return tryIt(values, typed);
   }
 
   private boolean stepEachDown() {
@@ -368,18 +563,18 @@ public final class Shrinker {
    * first: a value of more than 8 choices made its simplest at once (decision 108).
    */
   private boolean zeroLongSpans() {
-    boolean progress = false;
-    for (int span = 0; span < current.spans().size() && runs < budget; span++) {
-      var spans = current.spans();
-      int from = spans.from(span);
-      int to = Math.min(spans.to(span), best.length);
-      if (to - from > SPANS[0] && !zero(from, to)) {
-        var candidate = best.clone();
-        Arrays.fill(candidate, from, to, 0);
-        progress |= tryIt(candidate);
-      }
+    return eachSpan(this::zeroLongSpan);
+  }
+
+  private boolean zeroLongSpan(int span) {
+    int from = current.spans().from(span);
+    int to = Math.min(current.spans().to(span), best.length);
+    if (to - from <= SPANS[0] || zero(from, to)) {
+      return false;
     }
-    return progress;
+    var candidate = best.clone();
+    Arrays.fill(candidate, from, to, 0);
+    return tryIt(candidate);
   }
 
   /** Whether the choices from {@code from} to {@code to} are all 0. */
@@ -626,11 +821,16 @@ public final class Shrinker {
 
   /**
    * Whether {@code candidate}, typed by {@code typed}, fails, smaller than the best so far: then
-   * what it drew, typed by the draws that read it, is the best.
+   * what it drew, typed by the draws that read it, is the best. One tried before isn't run again,
+   * and none is once the budget is spent, so a pass needn't ask.
    */
   private boolean tryIt(long[] candidate, long[] typed) {
+    var choices = TypedChoices.of(candidate, typed);
+    if (runs >= budget || !tried.add(choices)) {
+      return false;
+    }
     runs++;
-    var drawn = test.failing(TypedChoices.of(candidate, typed));
+    var drawn = test.failing(choices);
     if (drawn.isPresent() && simpler(drawn.get(), current)) {
       current = drawn.get();
       best = current.values();

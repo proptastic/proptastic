@@ -337,17 +337,14 @@ final class Pages {
 {/* output: testfirst.roundup.PagesTest#everyItemHasAPlace */}
 ```text
 Expecting actual:
-  -2107419246L
+  -2147483647L
 to be greater than or equal to:
-  2079502383L
+  2L
 
 everyItemHasAPlace failed after 6 tries (seed 0x5eed)
-  shrunk counterexample:
-    items = 2079502383, perPage = 67981266
-  pin it:
-    .example(/* items */ 2079502383, /* perPage */ 67981266)
-  rerun:
-    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PagesTest.everyItemHasAPlace'
+  shrunk counterexample: items = 2, perPage = 2147483647
+                 pin it: .example(/* items */ 2, /* perPage */ 2147483647)
+                  rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PagesTest.everyItemHasAPlace'
 ```
 
 </div>
@@ -366,8 +363,8 @@ holds, and that's the fourth example to pin.
 
 Every pinned example passes now, and a few tries in, a random one didn't. Many items and big
 pages together pass the largest `int` in `items + perPage - 1`, which wraps round to a negative
-number. Shrunk, 2,079,502,383 items and 67,981,266 to a page add up, less one, to 2^31: one past
-the largest `int`. Make either smaller and the sum fits, so neither shrinks further. Pin it too.
+number. Shrunk, 2 items and 2,147,483,647 to a page add up, less one, to 2^31: one past the
+largest `int`. Make either smaller and the sum fits, so neither shrinks further. Pin it too.
 
 ## Green
 

@@ -81,9 +81,9 @@ the heavier parcel costs 650 ==> expected: <true> but was: <false>
 
 aHeavierParcelNeverCostsLess failed after 31 tries (seed 0x562255fd672f7917)
   shrunk counterexample:
-    weightInGrams = 2103, extraGrams = 2898
+    weightInGrams = 1692, extraGrams = 3309
   pin it:
-    .example(/* weightInGrams */ 2103, /* extraGrams */ 2898)
+    .example(/* weightInGrams */ 1692, /* extraGrams */ 3309)
   rerun:
     PROPTASTIC_SEED=0x562255fd672f7917 ./gradlew test --tests 'MetamorphicTest.aHeavierParcelNeverCostsLess'
 ```
