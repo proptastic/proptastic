@@ -3,6 +3,8 @@ title: FAQ
 description: Short answers to what people ask first about proptastic, each linking the page that explains it.
 ---
 
+import EditionOnly from '../../../components/EditionOnly.astro';
+
 The questions people ask first, each answered in a few lines, with where to read more.
 
 ## Does it replace my example tests?
@@ -14,8 +16,20 @@ for the rules behind them. A property can keep your cases as examples that run f
 ## Does it need a runner, or annotations?
 
 No. A property is a call inside a plain `@Test`, `forAll(…).check(…)`, and your test framework
-runs it as any other test: JUnit 5 or 4, TestNG, Kotest, Spock, or a plain `main`.
+runs it as any other test: JUnit 6, 5 or 4, TestNG, Kotest, Spock, or a plain `main`.
 [With your test framework](/guides/test-frameworks/) has each.
+
+<EditionOnly edition="java" why="JUnit is the JVM's">
+
+## Does proptastic support JUnit 6?
+
+Yes, JUnit 5 and JUnit 6 are both supported. A property is a call inside a plain `@Test`, and
+JUnit Jupiter runs it, whichever major it is. Under Gradle and under Maven, a JUnit 6 test fails
+with the same report, shrunk counterexample and rerun line as a JUnit 5 one, and the build
+plugins' `fuzz` searches JUnit 6 tests too. JUnit 6 needs JDK 17, as proptastic does.
+[With your test framework](/guides/test-frameworks/#junit-5-and-junit-6) has the setup for both.
+
+</EditionOnly>
 
 ## How many inputs does it try?
 

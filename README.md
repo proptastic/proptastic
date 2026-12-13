@@ -36,7 +36,7 @@ Add the library from Maven Central:
 testImplementation("io.proptastic:proptastic:1.2.0")
 ```
 
-It needs JDK 17 or later. A property is a chain inside a plain `@Test`, so JUnit 5, JUnit 4,
+It needs JDK 17 or later. A property is a chain inside a plain `@Test`, so JUnit 5 or 6, JUnit 4,
 TestNG, Kotest and Spock run it as they run any other test. Here is a sort that goes through a set
 on the way, and a set keeps one of each:
 
@@ -138,13 +138,13 @@ Its source is [proptastic-rs](https://github.com/proptastic/proptastic-rs).
 
 ## Status
 
-The Java edition runs under Gradle or Maven, with JUnit 5, JUnit 4, TestNG, Kotest or Spock, on
-JDK 17 or later. It checks properties of values, of steps and of threads, shrinks what fails,
-keeps the inputs worth trying again, and prints a failure for people and one for coding agents.
-[CHANGELOG.md](CHANGELOG.md) says what each release changed, and the changes waiting for the next
-are in [changes/](changes/). [Compatibility](https://docs.proptastic.io/reference/compatibility/)
-says what each release keeps from the one before: your tests, your pins, what a seed draws, the
-files and the command line.
+The Java edition runs under Gradle or Maven, with JUnit 5 or JUnit 6, JUnit 4, TestNG, Kotest or
+Spock, on JDK 17 or later. It checks properties of values, of steps and of threads, shrinks what
+fails, keeps the inputs worth trying again, and prints a failure for people and one for coding
+agents. [CHANGELOG.md](CHANGELOG.md) says what each release changed, and the changes waiting for the
+next are in [changes/](changes/).
+[Compatibility](https://docs.proptastic.io/reference/compatibility/) says what each release keeps
+from the one before: your tests, your pins, what a seed draws, the files and the command line.
 
 ## Contributing
 

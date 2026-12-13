@@ -24,7 +24,7 @@ case $mode in write | check) ;; *)
 esac
 root=$(cd "$(dirname "$0")/.." && pwd)
 seed=0x5eed
-projects="quickstart junit5 junit4 testng kotest spock kotlin main"
+projects="quickstart junit5 junit6 junit4 testng kotest spock kotlin main"
 
 # The jar built from this clone goes into a local repository, ahead of Maven Central's, so the
 # pages show what the code beside them prints, and both build tools resolve it as a reader's would. The repository is the build's own, build/frameworks-maven,
@@ -143,6 +143,16 @@ for project in $projects; do
     fi
     same_report "$project" gradle.txt maven.txt
   )
+done
+
+# JUnit 6 runs the same test as JUnit 5 does, and the test-frameworks page says it prints the
+# same failure: so it must, under each build tool.
+for shown in gradle.txt maven.txt; do
+  if ! cmp -s "junit5/$shown" "junit6/$shown"; then
+    diff "junit5/$shown" "junit6/$shown" >&2 || true
+    echo "frameworks: junit6's $shown differs from junit5's (above), which the docs say it doesn't" >&2
+    exit 1
+  fi
 done
 
 # The quickstart's later steps run in a copy of the project with each step's file put in place,
