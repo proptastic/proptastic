@@ -26,54 +26,74 @@ threads to find races and deadlocks.
 
 ## What it looks like
 
-A bank charges one percent on every transfer. It charges the fee rounded down, but keeps it
-rounded to the nearest cent, so at some amounts a cent appears from nowhere. This property says
-a transfer keeps the bank's total, for any balances and any amount:
+`Sort.sort` should put a list of numbers in order. It goes through a set on the way, and a set
+keeps one of each:
 
-<!-- snippet: step-2 -->
-```java title="BankAccountTest.java"
-@Test
-void aTransferWithAFeeKeepsTheTotal() {
-  forAll(balances(), balances(), amounts())
-      .check((aliceHas, bobHas, amount) -> {
-        var bank = new BankWithAFee();
-        bank.open("alice", aliceHas);
-        bank.open("bob", bobHas);
-        long totalBefore = bank.total();
+<!-- snippet: quickstart-sort -->
+```java title="src/main/java/Sort.java"
+import java.util.ArrayList;
+import java.util.List;
+import java.util.TreeSet;
 
-        bank.transfer("alice", "bob", amount);
-
-        assertEquals(totalBefore, bank.total());
-      });
+class Sort {
+  /** The numbers, smallest first. */
+  static List<Integer> sort(List<Integer> numbers) {
+    return new ArrayList<>(new TreeSet<>(numbers));
+  }
 }
 ```
 
-proptastic finds the amount nobody thought to test:
+Its test checks one example, and the example passes. Beside it is a property: for every list of
+numbers, sorting keeps its size.
 
-<!-- output: bank.BankAccountTest#aTransferWithAFeeKeepsTheTotal -->
-```text
-expected: <50> but was: <51>
+<!-- snippet: quickstart-test -->
+```java title="src/test/java/SortTest.java"
+import static io.proptastic.Proptastic.forAll;
+import static io.proptastic.Proptastic.integers;
+import static io.proptastic.Proptastic.lists;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
-aTransferWithAFeeKeepsTheTotal failed after 2 tries (seed 0x4f1c2a9e7b3d5f60)
-  shrunk counterexample:
-    aliceHas = 50, bobHas = 0, amount = 50
-  fails for any:
-    bobHas
-  pin it:
-    .example(/* aliceHas */ 50L, /* bobHas */ 0L, /* amount */ 50L)
-  rerun:
-    PROPTASTIC_SEED=0x4f1c2a9e7b3d5f60 ./gradlew test --tests 'BankAccountTest.aTransferWithAFeeKeepsTheTotal'
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class SortTest {
+  @Test
+  void sortsThreeNumbers() {
+    assertEquals(List.of(1, 2, 3), Sort.sort(List.of(3, 1, 2)));
+  }
+
+  @Test
+  void sortKeepsSize() {
+    var ints = lists(integers());
+    forAll(ints).check(xs -> assertEquals(xs.size(), Sort.sort(xs).size()));
+  }
+}
 ```
 
-- **The shrunk counterexample** is the smallest input that still fails: at 50 cents the fee
-  rounds down to nothing, and the bank keeps a cent anyway.
-- **`fails for any`** names the values that played no part, so the bug is in the fee, not in
-  bob's balance.
+proptastic tries lists until one fails, then shrinks it to the smallest that still does:
+
+<!-- capture: sample-frameworks/quickstart/gradle.txt -->
+```text title="./gradlew test"
+SortTest > sortKeepsSize() FAILED
+    io.proptastic.core.PropertyFailure: expected: <2> but was: <1>
+
+    sortKeepsSize failed after 1 try (seed 0x5eed)
+      shrunk counterexample: xs = [0, 0]
+                     pin it: .example(List.of(0, 0))
+                      rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortTest.sortKeepsSize'
+
+        Caused by:
+        org.opentest4j.AssertionFailedError: expected: <2> but was: <1>
+```
+
+- **The shrunk counterexample** is the smallest list that still fails: two equal numbers, and the
+  sort gives back one.
 - **`pin it`** is a line to paste after `forAll(…)`, so this input runs first, every time.
 - **`rerun`** runs this one test again with the same seed, so it draws the same inputs.
 
-[A bank account](https://docs.proptastic.io/guides/a-bank-account/) builds this property up step
-by step.
+The [Quickstart](https://docs.proptastic.io/getting-started/quickstart/) takes this example from
+its first run to the fix, and [A bank account](https://docs.proptastic.io/guides/a-bank-account/)
+finds a cent that appears from nowhere in a transfer with a fee.
 
 ## Install
 
