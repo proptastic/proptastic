@@ -48,8 +48,8 @@ coverage floor. `just start-here` says where things are, and `just` lists every 
 
 ## Commit messages
 
-[Conventional Commits](https://www.conventionalcommits.org) and 50/72, as
-[AGENTS.md](AGENTS.md) says: `type(scope): subject` in at most 50 characters, imperative and lower
+[Conventional Commits](https://www.conventionalcommits.org) and 42/72, as
+[AGENTS.md](AGENTS.md) says: `type(scope): subject` in at most 42 characters, imperative and lower
 case, then a blank line and a body wrapped at 72 that says why. `.githooks/commit-msg` checks each
 message as you commit, and CI checks every new commit.
 

@@ -130,7 +130,7 @@ applied by google-java-format through Spotless: that is the spec, not taste.
     varargs would lose), written beside the rule.
 17. Null is a compile error in every package (`@NullMarked`, checked by NullAway). Say
     `@Nullable` where a null is meant.
-18. Commits follow Conventional Commits and 50/72: `type(scope): subject` in at most 50
+18. Commits follow Conventional Commits and 42/72: `type(scope): subject` in at most 42
     characters, imperative and lower case; a blank line; then a body wrapped at 72 that says why.
     The diff already says what. The types are `feat`, `fix`, `docs`, `test`, `refactor`, `perf`,
     `build`, `ci`, `chore` and `revert`, with `!` or a `BREAKING CHANGE:` footer for a breaking
