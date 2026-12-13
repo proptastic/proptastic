@@ -45,8 +45,8 @@ test('Swift has joined: every binding and scenario pending for its first release
   assert.equal(swift.status, 'pending');
   assert.deepEqual(Object.keys(swift.bindings), Object.keys(contract().editions.java.bindings));
   assert.deepEqual(Object.keys(swift.adoption), owed(contract(), 'swift'));
-  assert.ok(Object.values(swift.adoption).every((entry) => entry.state === 'pending' && entry.target === '1.3.0'));
-  assert.equal(releaseProblems(contract(), 'swift', '1.3.0').length, owed(contract(), 'swift').length);
+  assert.ok(Object.values(swift.adoption).every((entry) => entry.state === 'pending' && entry.target === '1.2.0'));
+  assert.equal(releaseProblems(contract(), 'swift', '1.2.0').length, owed(contract(), 'swift').length);
 });
 
 test('every owed id has an entry, and no other', () => {
