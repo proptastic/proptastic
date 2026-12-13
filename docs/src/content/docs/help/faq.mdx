@@ -14,8 +14,16 @@ for the rules behind them. A property can keep your cases as examples that run f
 ## Does it need a runner, or annotations?
 
 No. A property is a call inside a plain `@Test`, `forAll(…).check(…)`, and your test framework
-runs it as any other test: JUnit 5 or 4, TestNG, Kotest, Spock, or a plain `main`.
+runs it as any other test: JUnit 6, 5 or 4, TestNG, Kotest, Spock, or a plain `main`.
 [With your test framework](/guides/test-frameworks/) has each.
+
+## Does proptastic support JUnit 6?
+
+Yes. The Java edition runs in JUnit 6 as it does in JUnit 5: a property is a call inside a plain
+`@Test`, and JUnit Jupiter runs it, whichever major it is. Under Gradle and under Maven, a JUnit 6
+test fails with the same report, shrunk counterexample and rerun line as a JUnit 5 one, and the
+build plugins' `fuzz` searches JUnit 6 tests too. JUnit 6 needs JDK 17, as proptastic does.
+[With your test framework](/guides/test-frameworks/#junit-5-and-junit-6) has the setup for both.
 
 ## How many inputs does it try?
 
