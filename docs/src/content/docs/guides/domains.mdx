@@ -405,13 +405,14 @@ void dividingThenMultiplyingGivesTheNumberBack() {
 }
 ```
 
+Say the bounds first: like `.edges(…)`, `.excluding(…)` ends a chain.
+
 </div>
 <div slot="rust">
 
 <RustSnippet name="excluding-zero" title="tests/domains.rs" />
 
-There's no `.excluding(…)` yet, so a filter leaves the zero out: one value in
-2,001, which costs nothing.
+A bound can come before `.excluding(…)` or after it: either way, the values it left out stay out.
 
 </div>
 </EditionTabs>
@@ -437,8 +438,7 @@ That says nothing about the rule being checked, so the numbers leave it out.
 A whole number, one of `elements(…)` or a date steps over the values by its index, so none is ever
 drawn, nothing is thrown away, and a counterexample shrinks past them to the next simplest value,
 here 1. On any other domain `.excluding(…)` is a filter that names its values, and the health
-check counts what it rejects. A value the domain can't draw is no matter. Say the bounds first:
-like `.edges(…)`, it ends a chain.
+check counts what it rejects. A value the domain can't draw is no matter.
 
 ## Skip a try with assume
 
