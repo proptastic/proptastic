@@ -1,9 +1,11 @@
 ---
 // What a Rust property printed, by its capture's name in proptastic-rs's docs crate
 // (`quickstart/first`), read from the pinned copy (rust.ts): the crate's tests hold each capture
-// to a real run, so a page shows what proptastic printed, never a copy typed in.
+// to a real run, so a page shows what proptastic printed, never a copy typed in. It's shown in a
+// terminal's colours, as the Java blocks are (lib/coloured-output.mjs), where the run printed
+// any: the crate captures each run again with PROPTASTIC_COLOR=always for that.
 import { Code } from '@astrojs/starlight/components';
-import { output } from './rust';
+import { colouredOutput, output } from './rust';
 
 interface Props {
   /** The capture: `quickstart/first`. */
@@ -13,6 +15,8 @@ interface Props {
 }
 
 const { name, title = 'cargo test' } = Astro.props;
+
+const coloured = colouredOutput(name);
 ---
 
-<Code code={output(name)} lang="text" title={title} />
+<Code code={coloured ?? output(name)} lang={coloured === undefined ? 'text' : 'ansi'} title={title} />
