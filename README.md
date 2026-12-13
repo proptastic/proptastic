@@ -81,7 +81,7 @@ proptastic is on Maven Central. Add it to your tests, beside JUnit 5 or any test
 use. It needs JDK 17 or later:
 
 ```kotlin
-testImplementation("io.proptastic:proptastic:1.1.0")
+testImplementation("io.proptastic:proptastic:1.2.0")
 ```
 
 The [Install](https://docs.proptastic.io/getting-started/install/) page has Maven, Kotlin and the

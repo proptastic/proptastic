@@ -8,6 +8,56 @@ The newest come first. A release's notes on GitHub are its section here.
 What's merged since the last release waits in [`changes/`](changes/), one file for each entry,
 until the next release gathers it here.
 
+## 1.2.0 (12 Dec 2026)
+
+### Additions
+
+- **`.nonCanonical()` draws base64 cut off part way through a group.** It set a pad bit or got the
+  padding wrong, but never left one character over, as `A`, `A=` and `AAAAA` do, so a decoder that
+  dropped that character passed. Now it draws that too, and such a failure shrinks to `A`. *Draws
+  change* for `.nonCanonical()` base64: the same seed draws other texts. Counterexamples already
+  saved replay the same text.
+- **`target()` climbs much faster.** It changed one to three choices of the best try and hoped. Now
+  it also joins the best try to another good one, takes whichever of the two has been paying off,
+  and makes a change that helped again, twice as far each time. Over 200 seeds, a basket that must
+  reach 15,000 of prices up to 1,000 is found in 100 tries from 93% of seeds, up from 26%, and a
+  list of 60 in 400 tries from every seed, up from 5%. *Draws change* for a property with a
+  `target`: after its random quarter, the same seed runs other tries.
+
+### Changes
+
+- **The generated `.gitignore` leaves the corpus out.** `.proptastic/.gitignore` now lists
+  `corpus/` beside `fuzz/`: the corpus is a cache, so a new project doesn't commit it by accident,
+  and machines each grow their own. A team that wants git as the corpus's channel removes the
+  line; `proposals.yaml` stays where git sees it.
+- **A long list shrinks to the fewest items, in order.** A failure of many items could run out of
+  its 2,000 runs part way: a basket that must reach 15,000 of prices up to 1,000 ended at about 36
+  items in no order. It now shrinks to fifteen 1,000s, and twenty different numbers to 0 to 19. A
+  size picked by `flatMap` shrinks with the list it sizes, what's left of a sum goes in one item,
+  `[500, 1000]`, and a long text shrinks to plain letters. Most failures take about a third fewer
+  runs. *Counterexamples change:* the same seed draws the same tries, but may shrink to a simpler
+  input than it did.
+
+### Fixes
+
+- **A corpus prune keeps the fewest entries that catch every mutant, as it says.** The Gradle and
+  Maven plugins' prune picked them greedily, so entries catching {1,2,3,4}, {1,2,5} and {3,4,6}
+  kept all three where the last two do. A search now finds the fewest, the first in order on a
+  tie. When no 16 entries catch every mutant it keeps 16 picked greedily and names the mutants
+  they miss, and a search past 1,000,000 steps says its cover may not be the fewest.
+- **The Maven plugin reads only the test reports this run's build wrote.** It compared each
+  report's time against the build's start rounded down to the second, so a report the last run
+  wrote in that same second was read as this run's, and the build could fail when no property did.
+  It now snapshots the reports before the build and reads only those new or changed after it, so a
+  stale report is never this run's, whatever the file system's time is to.
+
+### Internal
+
+- **git blame looks past the google-java-format 2.0.0 reformat.** The reformat touched 181 files,
+  so blame landed on it for most lines. The commit is listed in .git-blame-ignore-revs, and
+  `just setup` now sets blame.ignoreRevsFile: git does not read the file on its own, and fails
+  outright when the config names a missing one.
+
 ## 1.1.0 (8 Dec 2026)
 
 ### Additions
