@@ -548,8 +548,8 @@ theInheritedDeskNeverDeadlocks failed after 1 try (seed 0x2)
 
 <RustOutput name="deadlock/inherited" />
 
-The run takes 12 tries to find it, and shrinks to the same two moves of 1. Thread 1 moves New
-York to London, so it's TLC's trace with the workers swapped. Its pin names the step,
+The run takes 12 tries to find it, and shrinks to two moves of 1, one each way. Thread 1 moves
+London to New York, as in TLC's trace. Its pin names the step,
 `step("transfer", …)`, since the steps were written by hand.
 
 </div>
