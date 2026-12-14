@@ -270,7 +270,7 @@
         "modelBuild": "`Followed` is ported to Swift, as it was to Rust (the Swift plan's Q10), so a Swift project needs Java for TLC alone. Writing `<Name>Followed.tla`, `<Name>Graph.tla` and their configs, running TLC by the `tlc` binding, writing `<Name>.dot` beside each spec in `models/tla` that has a config of its own name, running `lake build` in `models/lean`, and failing while a graph there isn't the one TLC dumps are done as Rust's `build()` and `check()` do them; how a package calls them before its tests is settled when this binding is implemented. Never from a build tool plugin, which runs on every build and mustn't need Java.",
         "paths": "The product `ProptasticPaths`, with no dependency; `paths()` and `paths(.windows)` draw `String`s, never `URL` or `FilePath`, as the bugs are in code that takes text.",
         "nearDraw": "Each choice a `UInt64` beside its bound, as the engine's choice sequence holds them: the nudge moves one in place and the replay reads the moved sequence, as a copy's.",
-        "neighbours": "`strings()`, a `String` by its characters, by a table of `strings.casePairs` generated into the package, never `Character.uppercased()` or `lowercased()`, which are the full mapping and move with the toolchain; `doubles()` and `floats()`, a `Double` and a `Float`."
+        "neighbours": "`strings()`, a `String` by its Unicode scalars, as it is drawn a scalar at a time, by a table of `strings.casePairs` generated into the package, never `Character.uppercased()` or `lowercased()`, which are the full mapping and move with the toolchain; `doubles()` and `floats()`, a `Double` and a `Float`."
       },
       "adoption": {
         "E1": { "state": "implemented", "prs": ["proptastic/proptastic-swift#1", "proptastic/proptastic-swift#5"] },
@@ -305,8 +305,8 @@
         "E30": { "state": "pending", "cards": ["SL18"], "target": "1.2.0" },
         "E31": { "state": "pending", "cards": ["SL18"], "target": "1.2.0" },
         "E32": { "state": "implemented", "prs": ["proptastic/proptastic-swift#37"] },
-        "E33": { "state": "pending", "cards": ["SL11"], "target": "1.2.0" },
-        "E34": { "state": "pending", "cards": ["SL11"], "target": "1.2.0" },
+        "E33": { "state": "implemented", "prs": ["proptastic/proptastic-swift#46"] },
+        "E34": { "state": "implemented", "prs": ["proptastic/proptastic-swift#47"] },
         "R5": { "state": "implemented", "prs": ["proptastic/proptastic-swift#20"] },
         "S1": { "state": "implemented", "prs": ["proptastic/proptastic-swift#8"] },
         "S2": { "state": "implemented", "prs": ["proptastic/proptastic-swift#5"] },
