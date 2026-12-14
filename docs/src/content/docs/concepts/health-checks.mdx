@@ -100,7 +100,7 @@ When drawing the first 100 tries' values takes over a second, not counting the c
 warns, and goes on. It's only a warning: the same draws take longer on a busier machine, and a
 failure that comes and goes would be worse than none.
 
-Slow drawing is seldom the sizes. It's usually costly work in a `map`, `filter` or `flatMap`:
+Slow drawing is seldom down to the sizes. It's usually costly work in a `map`, `filter` or `flatMap`:
 hashing, parsing, a call to a service. Each try pays for it again, and so does each candidate
 while shrinking. Here each value drawn is a password stretched over many rounds of a key
 derivation, as a login stores it:
