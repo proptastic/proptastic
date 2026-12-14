@@ -1577,7 +1577,7 @@ final class Runner {
     /** Judges the health checks once, failing the run on any it fails (decision 46). */
     void healthy(long seed) {
       var failed = health.judge();
-      health.slow(run.caller().name()).ifPresent(System.err::println);
+      health.slow(run.caller().name(), seed, run.rerun(seed)).ifPresent(System.err::println);
       if (!failed.isEmpty()) {
         var header =
             Plain.format(
