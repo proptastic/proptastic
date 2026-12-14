@@ -490,7 +490,8 @@ val docsTest by tasks.registering(Test::class) {
     group = "verification"
     testClassesDirs = docs.output.classesDirs
     classpath = docs.runtimeClasspath
-    useJUnitPlatform { excludeTags("failing") }
+    // A property tagged warns passes, and DocsTest runs it to hold what it warns of to its page.
+    useJUnitPlatform { excludeTags("failing", "warns") }
     inputs.dir("docs/src/content").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir("src/docs/java").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir("docs/src/data/cli").withPathSensitivity(PathSensitivity.RELATIVE)

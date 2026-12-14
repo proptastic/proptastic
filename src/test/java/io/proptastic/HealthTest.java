@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /** The health checks over a run's first 100 random draws (decision 46). */
@@ -63,10 +64,40 @@ class HealthTest {
       health.count(10, false, new long[] {20_000_000L, 0, 0});
     }
     assertThat(health.judge()).isEmpty();
-    assertThat(health.slow("drawsSlowly")).get().asString().contains("drew slowly");
+    assertThat(health.slow("drawsSlowly", 0x5eedL, Optional.of("PROPTASTIC_SEED=0x5eed gradle")))
+        .contains(
+            """
+            proptastic: drawsSlowly drew slowly (seed 0x5eed)
+              rerun: PROPTASTIC_SEED=0x5eed gradle
+              ! slow: drawing the first 100 tries' values took 2.0 s, not counting the checks
+              ! look for costly work in map, filter or flatMap: do it once, outside the domain, \
+            or in the check
+              ! or bound the sizes: .ofSize(atMost(…)), .ofLength(atMost(…)) or averageSize(…)
+              ! or say why it's fine: .allow("slow", "…")\
+            """);
     var allowed = new Health(Map.of("slow", "it's a big model"));
     allowed.count(10, false, new long[] {2_000_000_000L, 0, 0});
-    assertThat(allowed.slow("drawsSlowly")).isEmpty();
+    assertThat(allowed.slow("drawsSlowly", 0x5eedL, Optional.empty())).isEmpty();
+  }
+
+  @Test
+  void aSecondOfDrawingIsntSlow() {
+    var health = new Health(Map.of());
+    for (int draw = 0; draw < Health.WINDOW; draw++) {
+      health.count(10, false, new long[] {10_000_000L, 0, 0});
+    }
+    assertThat(health.slow("drawsInASecond", 0x5eedL, Optional.empty())).isEmpty();
+  }
+
+  @Test
+  void aSlowWarningWithNoRerunLineHasNone() {
+    var health = new Health(Map.of());
+    health.count(10, false, new long[] {1_500_000_000L, 0, 0});
+    assertThat(health.slow("drawsOnce", 0x2aL, Optional.empty()))
+        .get()
+        .asString()
+        .startsWith(
+            "proptastic: drawsOnce drew slowly (seed 0x2a)\n  ! slow: drawing the first 1 ");
   }
 
   @Test

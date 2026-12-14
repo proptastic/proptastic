@@ -3,6 +3,7 @@ package io.proptastic;
 import io.proptastic.core.Plain;
 import io.proptastic.core.Report;
 import io.proptastic.core.Report.Fact;
+import io.proptastic.core.Settings;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -33,6 +34,10 @@ final class Health {
 
   /** Drawing the window's values for longer than this is slow. */
   static final long SLOW_NANOS = 1_000_000_000L;
+
+  /** What to do about a draw that's too large, or too slow. */
+  private static final String BOUND =
+      "bound the sizes: .ofSize(atMost(…)), .ofLength(atMost(…)) or averageSize(…)";
 
   private final Map<String, String> allowed;
   private int draws;
@@ -120,18 +125,29 @@ final class Health {
     return Optional.empty();
   }
 
-  /** The warning for a slow window, unless it's allowed. */
-  Optional<String> slow(String property) {
+  /**
+   * The warning for a slow window, unless it's allowed: the header with the seed, the rerun line,
+   * how long drawing took, then what to do. Slow drawing is most often costly work in a {@code
+   * map}, {@code filter} or {@code flatMap}, which each try and each shrink candidate pays again,
+   * so that comes first; bounding the sizes second.
+   */
+  Optional<String> slow(String property, long seed, Optional<String> rerun) {
     if (drawing <= SLOW_NANOS || allowed.containsKey("slow")) {
       return Optional.empty();
     }
-    return Optional.of(
-        Plain.format(
-            ("proptastic: %s drew slowly: drawing its first %,d tries' values took %.1f s, not counting"
-                + " the checks. Bound the sizes, or say why with .allow(\"slow\", \"…\")"),
-            property,
-            draws,
-            drawing / 1e9));
+    var header = Plain.format("proptastic: %s drew slowly (seed %s)", property, Settings.hex(seed));
+    var facts = new ArrayList<Fact>();
+    rerun.ifPresent(line -> facts.add(new Fact(Report.RERUN, line)));
+    var hints =
+        List.of(
+            Plain.format(
+                "slow: drawing the first %,d tries' values took %.1f s, not counting the checks",
+                draws, drawing / 1e9),
+            "look for costly work in map, filter or flatMap: do it once, outside the domain, or in"
+                + " the check",
+            "or " + BOUND,
+            "or say why it's fine: .allow(\"slow\", \"…\")");
+    return Optional.of(Report.block(header, facts, hints, Report.width()));
   }
 
   /** The failure: a fact for each check failed, the rerun line, then what to do. */
@@ -143,7 +159,7 @@ final class Health {
       hints.add(
           fact.key().equals("filter")
               ? "build values that meet the filter, in place of discarding the rest"
-              : "bound the sizes: .ofSize(atMost(…)), .ofLength(atMost(…)) or averageSize(…)");
+              : BOUND);
     }
     hints.add("or say why it's fine: .allow(\"" + failed.get(0).key() + "\", \"…\")");
     return Report.block(header, facts, hints, Report.width());

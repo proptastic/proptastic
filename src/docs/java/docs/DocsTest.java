@@ -43,8 +43,11 @@ import org.junit.jupiter.api.io.TempDir;
  * with the seed the block's header shows, and must print the block exactly. {@code passes:
  * class#method} is what a property prints when it passes, the line saying what it checked: the
  * method runs with seed {@code 0x5eed} and must pass, printing the block exactly. {@code throws:
- * class#method} is a run that fails without a counterexample, its message. When a change
- * moves any of them, {@code just docs-output} prints them again: read the diff.
+ * class#method} is a run that fails without a counterexample, its message. {@code warns:
+ * class#method} is a health check's warning: the method runs with seed {@code 0x5eed} and must
+ * pass, writing the block to stderr exactly, but for how many seconds drawing took, which no two
+ * runs agree on, so the page keeps the figure from the run that wrote it. When a change moves any
+ * of them, {@code just docs-output} prints them again: read the diff.
  *
  * <p>sample-frameworks holds a build for each test framework, which only its own build tool can
  * run. Its snippets are marked the same way, with {@code <!-- snippet: name -->} in a pom, and the
@@ -56,7 +59,7 @@ import org.junit.jupiter.api.io.TempDir;
 class DocsTest {
   private static final Pattern BLOCK =
       Pattern.compile(
-          "(?<open>\\{/\\*|<!--) (?<kind>snippet|output|passes|throws|capture):"
+          "(?<open>\\{/\\*|<!--) (?<kind>snippet|output|passes|throws|warns|capture):"
               + " (?<names>[^*]+?) (?<close>\\*/}|-->)\\n"
               + "```(?<language>\\w*)[^\\n]*\\n(?<body>.*?)```",
           Pattern.DOTALL);
@@ -78,6 +81,11 @@ class DocsTest {
 
   /** The seed a pass shown on a page runs with, so its counts are the same run after run. */
   private static final String PASSES_WITH = "0x5eed";
+
+  /** How long a {@code slow} warning says drawing took, which differs from run to run. */
+  private static final Pattern SECONDS =
+      Pattern.compile(
+          "(?<took> values took )[0-9][0-9,]*\\.[0-9](?<unit> s, not counting the checks)");
 
   private static final Pattern SEED = Pattern.compile("\\(seed (?<seed>0x[0-9a-f]+)\\)");
 
@@ -173,7 +181,7 @@ class DocsTest {
   @Test
   void outputsWiderThanThePageAreListed() throws IOException {
     var wide = new ArrayList<String>();
-    for (var kind : List.of("output", "passes", "throws", "capture")) {
+    for (var kind : List.of("output", "passes", "throws", "warns", "capture")) {
       for (var block : blocks(kind)) {
         block
             .body()
@@ -236,6 +244,24 @@ class DocsTest {
     }
   }
 
+  /**
+   * A {@code warns} block is a health check's warning, such as {@code slow}: the method runs with
+   * seed {@code 0x5eed} and must pass, and what it wrote to stderr must be the block, but for the
+   * seconds it took.
+   */
+  @Test
+  void everyWarningShownIsWhatTheBuildWrites() throws IOException, ReflectiveOperationException {
+    var blocks = blocks("warns");
+    assertFalse(blocks.isEmpty(), "no page marks a warning");
+    System.setProperty(Settings.SEED, PASSES_WITH);
+    for (var block : blocks) {
+      assertEquals(
+          masked(block.body().stripTrailing()),
+          masked(warned(block.names())),
+          "the page's warning");
+    }
+  }
+
   @Test
   void everyCaptureShownIsWhatARunPrinted() throws IOException {
     var blocks = blocks("capture");
@@ -273,7 +299,10 @@ class DocsTest {
       assertEquals(wanted.keySet(), kept, "the coloured captures in " + colour);
       for (var capture : wanted.entrySet()) {
         var file = colour.resolve(capture.getKey());
-        assertEquals(Files.readString(file), capture.getValue(), "the coloured capture " + file);
+        assertEquals(
+            masked(Files.readString(file)),
+            masked(capture.getValue()),
+            "the coloured capture " + file);
       }
     } finally {
       System.clearProperty(Setting.COLOR.property());
@@ -284,24 +313,41 @@ class DocsTest {
   private static Map<String, String> colouredBlocks()
       throws IOException, ReflectiveOperationException {
     var wanted = new TreeMap<String, String>();
-    for (var kind : List.of("output", "passes")) {
+    for (var kind : List.of("output", "passes", "warns")) {
       for (var block : blocks(kind)) {
         // GitHub shows the README without colour, and an agent's format is never coloured for it
         if (block.page().equals("README.md") || AGENT_TOKEN.matcher(block.body()).find()) {
           continue;
         }
-        var seed = kind.equals("passes") ? PASSES_WITH : shownSeed(block.body(), block.names());
+        var seed = kind.equals("output") ? shownSeed(block.body(), block.names()) : PASSES_WITH;
         seeded(seed);
-        var printed = (kind.equals("passes") ? passed(block.names()) : printed(block.names()));
+        var printed = ranAs(kind, block.names());
         if (!Colour.stripped(printed).equals(printed)) {
           if (!Boolean.getBoolean("docs.write")) {
-            assertEquals(block.body().stripTrailing(), Colour.stripped(printed), block.names());
+            assertEquals(
+                masked(block.body().stripTrailing()),
+                masked(Colour.stripped(printed)),
+                block.names());
           }
           wanted.put(captureName(block.names(), seed), printed + "\n");
         }
       }
     }
     return wanted;
+  }
+
+  /** What a page's {@code output}, {@code passes} or {@code warns} block's property prints. */
+  private static String ranAs(String kind, String property) throws ReflectiveOperationException {
+    return switch (kind) {
+      case "passes" -> passed(property);
+      case "warns" -> warned(property);
+      default -> printed(property);
+    };
+  }
+
+  /** {@code text} with how long a {@code slow} warning says drawing took masked, as runs differ. */
+  private static String masked(String text) {
+    return SECONDS.matcher(text).replaceAll("${took}…${unit}");
   }
 
   /** The coloured captures a page imports to show itself, by name. */
@@ -397,6 +443,21 @@ class DocsTest {
     return asAPageShowsIt(printed.toString(StandardCharsets.UTF_8).stripTrailing());
   }
 
+  /** What the property {@code class#method} writes to stderr, a warning, when it passes. */
+  private static String warned(String property) throws ReflectiveOperationException {
+    var test = instance(property);
+    var warned = new ByteArrayOutputStream();
+    var err = System.err;
+    System.setErr(new PrintStream(warned, true, StandardCharsets.UTF_8));
+    try {
+      test.method().invoke(test.instance());
+    } finally {
+      System.setErr(err);
+    }
+    // a warning's rerun line names the task that ran it, under docsTest as a failure's does
+    return asAPageShowsIt(warned.toString(StandardCharsets.UTF_8).stripTrailing());
+  }
+
   /** A test class's method, and an instance of the class to call it on. */
   private record Instance(Object instance, Method method) {}
 
@@ -423,7 +484,7 @@ class DocsTest {
     int done = 0;
     while (block.find()) {
       var kind = block.group("kind");
-      if (!List.of("output", "passes", "throws").contains(kind)) {
+      if (!List.of("output", "passes", "throws", "warns").contains(kind)) {
         continue;
       }
       out.append(text, done, block.start("body"))
@@ -435,7 +496,7 @@ class DocsTest {
     Files.writeString(page, out.toString());
   }
 
-  /** What a page's {@code output} or {@code passes} block shows, printed again. */
+  /** What a page's {@code output}, {@code passes}, {@code throws} or {@code warns} block shows, printed again. */
   private static String capture(String kind, String property, String shown)
       throws ReflectiveOperationException {
     if (kind.equals("passes")) {
@@ -445,6 +506,12 @@ class DocsTest {
     if (kind.equals("throws")) {
       System.setProperty(Settings.SEED, PASSES_WITH);
       return thrown(property);
+    }
+    if (kind.equals("warns")) {
+      System.setProperty(Settings.SEED, PASSES_WITH);
+      var warned = warned(property);
+      // the seconds differ every run: a page whose warning is otherwise the same keeps its own
+      return masked(warned).equals(masked(shown.stripTrailing())) ? shown.stripTrailing() : warned;
     }
     seedOf(shown, property);
     return printed(property);

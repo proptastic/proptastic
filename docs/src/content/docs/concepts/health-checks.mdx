@@ -97,9 +97,77 @@ seldom needs a large input, and a small one is easier to read when it fails.
 ## slow
 
 When drawing the first 100 tries' values takes over a second, not counting the checks, the run
-prints a warning naming the property and how long drawing took, and goes on. It's only a warning:
-the same draws take longer on a busier machine, and a failure that comes and goes would be worse
-than none. Bound the sizes, as for `large`.
+warns, and goes on. It's only a warning: the same draws take longer on a busier machine, and a
+failure that comes and goes would be worse than none.
+
+Slow drawing is seldom the sizes. It's usually costly work in a `map`, `filter` or `flatMap`:
+hashing, parsing, a call to a service. Each try pays for it again, and so does each candidate
+while shrinking. Here each value drawn is a password stretched over many rounds of a key
+derivation, as a login stores it:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: health-slow */}
+```java title="HealthTest.java"
+@Test
+void aCredentialMatchesItsPassword() {
+  forAll(strings().ofLength(atMost(20)).map(Credential::of))
+      .check(stored -> assertTrue(stored.matches(stored.password())));
+}
+```
+
+{/* warns: drawing.HealthTest#aCredentialMatchesItsPassword */}
+```text
+proptastic: aCredentialMatchesItsPassword drew slowly (seed 0x5eed)
+  rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'HealthTest.aCredentialMatchesItsPassword'
+  ! slow: drawing the first 100 tries' values took 2.2 s, not counting the checks
+  ! look for costly work in map, filter or flatMap: do it once, outside the domain, or in the check
+  ! or bound the sizes: .ofSize(atMost(…)), .ofLength(atMost(…)) or averageSize(…)
+  ! or say why it's fine: .allow("slow", "…")
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="health-slow" title="tests/health_checks.rs" />
+
+<RustOutput name="health-checks/slow" />
+
+</div>
+</EditionTabs>
+
+The warning names the work first. Take it out of the domain, in one of two ways:
+
+- **Do it in the check.** Draw the password, and stretch it in the check. The run still pays for
+  the work, but in the check, which is what's being tested, and a counterexample shows the
+  password, not the hash's bytes.
+- **Do it once, outside the domain.** When every try can share the result, such as a key, a
+  parsed schema or a loaded file, make it once, before `forAll`, and draw only what varies.
+
+The first, in code:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: health-slow-fixed */}
+```java title="HealthTest.java"
+@Test
+void aPasswordMatchesItsCredential() {
+  forAll(strings().ofLength(atMost(20)))
+      .check(password -> assertTrue(Credential.of(password).matches(password)));
+}
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="health-slow-fixed" title="tests/health_checks.rs" />
+
+</div>
+</EditionTabs>
+
+When the time goes on the sizes, long strings or lists of lists, bound them, as for `large`.
 
 ## nondeterministic
 
