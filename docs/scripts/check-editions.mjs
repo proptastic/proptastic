@@ -1,9 +1,9 @@
 // Every edition has a side wherever the home edition's code is shown, or says when it comes.
 //
-// A block a page holds to the Java build (`{/* snippet: … */}`, `output`, `passes`, `throws` and
-// `capture`, see DocsTest) is the Java edition's, unless it's in a language every edition shares:
-// a TLA+ spec, TLC's config or a Lean model, and TLC's output (`capture: models/…`). Each Java
-// block must be:
+// A block a page holds to the Java build (`{/* snippet: … */}`, `output`, `passes`, `throws`,
+// `warns` and `capture`, see DocsTest) is the Java edition's, unless it's in a language every
+// edition shares: a TLA+ spec, TLC's config or a Lean model, and TLC's output (`capture:
+// models/…`). Each Java block must be:
 //
 // - in the home edition's slot of an <EditionTabs>, whose every edition (src/editions.mjs) has a
 //   slot with something in it: its own code, a capture, words, or <Coming edition="…" slice="…" />;
@@ -27,7 +27,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EDITIONS, HOME, NEXT } from '../src/editions.mjs';
 
-const BLOCK = /^\{\/\* (?<kind>snippet|output|passes|throws|capture): (?<names>[^*]+?) \*\/\}$/;
+const BLOCK = /^\{\/\* (?<kind>snippet|output|passes|throws|warns|capture): (?<names>[^*]+?) \*\/\}$/;
 
 /** The languages every edition shares: a block in one is no edition's own. */
 const SHARED = new Set(['tla', 'tlc', 'tlc-cfg', 'lean', 'cfg', 'pluscal']);

@@ -6,6 +6,7 @@ description: The checks a run makes on what its domains draw before its tries ar
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 A property can pass while checking almost nothing: a filter that throws away most of what's
 drawn, inputs so large each try takes ages, drawing slower than the check itself. None of that is
@@ -121,7 +122,7 @@ void aCredentialMatchesItsPassword() {
 ```text
 proptastic: aCredentialMatchesItsPassword drew slowly (seed 0x5eed)
   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'HealthTest.aCredentialMatchesItsPassword'
-  ! slow: drawing the first 100 tries' values took 2.2 s, not counting the checks
+  ! slow: drawing the first 100 tries' values took 8.9 s, not counting the checks
   ! look for costly work in map, filter or flatMap: do it once, outside the domain, or in the check
   ! or bound the sizes: .ofSize(atMost(…)), .ofLength(atMost(…)) or averageSize(…)
   ! or say why it's fine: .allow("slow", "…")
@@ -130,9 +131,7 @@ proptastic: aCredentialMatchesItsPassword drew slowly (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<RustSnippet name="health-slow" title="tests/health_checks.rs" />
-
-<RustOutput name="health-checks/slow" />
+<Coming edition="rust" slice="slow-example" />
 
 </div>
 </EditionTabs>
@@ -162,7 +161,7 @@ void aPasswordMatchesItsCredential() {
 </div>
 <div slot="rust">
 
-<RustSnippet name="health-slow-fixed" title="tests/health_checks.rs" />
+<Coming edition="rust" slice="slow-example" />
 
 </div>
 </EditionTabs>

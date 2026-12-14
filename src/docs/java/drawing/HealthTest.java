@@ -75,8 +75,8 @@ class HealthTest {
    * page's first property can check against it.
    */
   static final class Credential {
-    /** Enough rounds that drawing 100 takes about 2 s on an M2, so over 1 s on fast CI too. */
-    private static final int ROUNDS = 20_000;
+    /** Enough rounds that drawing 100 takes over 2 s even on GitHub's fast Linux runners. */
+    private static final int ROUNDS = 80_000;
 
     private static final SecureRandom SALTS = new SecureRandom();
 
