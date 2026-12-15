@@ -6,7 +6,9 @@
 //   node scripts/contract.mjs check [--contract FILE]
 //       Each edition with bindings has an adoption entry for every difference it binds or that
 //       names it, and for every conformance scenario, and no other; an implemented entry names
-//       its pull requests or the release it shipped in; a pending one its cards and target.
+//       its pull requests or the release it shipped in; a pending one its cards and target. A
+//       retired difference, `retired` saying when and why, is owed by no edition and keeps its
+//       id, which old pull requests, changelogs and cards cite, so it's never deleted or reused.
 //   node scripts/contract.mjs release <edition> <X.Y.Z> [--contract FILE]
 //       The release rule: no edition releases X.Y.Z with an entry pending for X.Y.Z or earlier.
 //
@@ -28,9 +30,10 @@ export function editions(contract) {
   return Object.keys(contract.editions ?? {});
 }
 
-/** The ids `edition`'s adoption must have: the differences it binds or that name it, then the scenarios. */
+/** The ids `edition`'s adoption must have: the differences it binds or that name it, but retired ones, then the scenarios. */
 export function owed(contract, edition) {
   const differences = contract.differences
+    .filter((d) => !Object.hasOwn(d, 'retired'))
     .filter((d) => d.each === true || (d.editions ?? []).includes(edition))
     .map((d) => d.id);
   return [...differences, ...scenarios(contract).map((s) => s.id)];
@@ -70,6 +73,11 @@ export function problems(contract) {
 function scenarioProblems(contract) {
   const found = [];
   const differences = new Set(contract.differences.map((d) => d.id));
+  for (const difference of contract.differences) {
+    if (Object.hasOwn(difference, 'retired') && (typeof difference.retired !== 'string' || !difference.retired.trim())) {
+      found.push(`the difference ${difference.id} is retired: say when and why`);
+    }
+  }
   const seen = new Set();
   for (const scenario of scenarios(contract)) {
     if (seen.has(scenario.id)) found.push(`the scenario id ${scenario.id} is used twice`);
