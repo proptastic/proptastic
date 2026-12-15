@@ -19,6 +19,7 @@ hero:
 import EditionTabs from '../../components/EditionTabs.astro';
 import InputSpace from '../../components/InputSpace.astro';
 import RustSnippet from '../../components/RustSnippet.astro';
+import Coming from '../../components/Coming.astro';
 
 A test you write by hand checks the inputs you thought of. Bugs live in the ones you didn't.
 
@@ -45,6 +46,11 @@ void aTransferOf100KeepsTheTotal() {
 <div slot="rust">
 
 <RustSnippet name="an-example-test" title="tests/overview.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -83,6 +89,11 @@ void sortKeepsSize() {
 <RustSnippet name="sort-keeps-size" title="tests/overview.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 <EditionTabs>
@@ -98,6 +109,11 @@ all runs inside a plain JUnit `@Test`.
 `for_all(lists(integers::<i32>()))` says which inputs: lists of integers. `.check(…)` is the rule:
 sorting a list keeps its size. `.example(vec![0, 0])` pins one input, which runs first, every time.
 It all runs inside a plain `#[test]`.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>

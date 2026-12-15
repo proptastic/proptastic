@@ -7,6 +7,7 @@ import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
+import Coming from '../../../components/Coming.astro';
 
 Some bugs only show at the far end of something you can measure: the costliest basket, the
 longest queue, the deepest tree, the slowest reply. Random tries spread out over what a domain
@@ -104,6 +105,11 @@ deliveryIsFreeForEveryBasket failed after 48 tries (seed 0xf)
 <RustOutput name="targeted/totals" />
 
 It failed after 47 tries: 5 of them, about one in ten, cost 10,000 cents or more.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>

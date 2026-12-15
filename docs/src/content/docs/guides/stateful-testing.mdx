@@ -9,6 +9,7 @@ import EditionOnly from '../../../components/EditionOnly.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import { Aside, Code, TabItem, Tabs } from '@astrojs/starlight/components';
 import { release } from '../../../components/versions';
+import Coming from '../../../components/Coming.astro';
 
 A property draws one input and checks one thing. Much code is a thing you call many times: a bank,
 a cache, a queue. Its bugs are in the order of the calls. A stateful test names the *steps* that can
@@ -58,6 +59,11 @@ final class LeakyBank {
 <div slot="rust">
 
 <RustSnippet name="stateful-leaky-bank" title="src/stateful.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -127,6 +133,11 @@ final class Accounts implements Banking {
 The model is the plain `Bank` of [A bank account](/guides/a-bank-account/). What a failure prints after its last step is the state's `Debug`, here written by hand, and only when the steps say `.show()`: generic code can't ask whether a state is `Debug`.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 The `Ledger` deposits, withdraws and transfers as a correct bank would, and `Accounts` does each
@@ -159,6 +170,11 @@ static Steps<Accounts> theBank() {
 <RustSnippet name="stateful-the-bank" title="tests/stateful.rs" />
 
 A step's domains are a tuple, and its closure takes the state, `&mut Accounts`, and the tuple apart. `.show()` prints the state after the step that broke the rule.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -194,6 +210,11 @@ void theBankKeepsItsBooks() {
 <RustSnippet name="stateful-check" title="tests/stateful.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 `forAll(steps).check()` takes no lambda: the invariants are the check. `.tries`, `.seed`, `.id` and
@@ -210,6 +231,12 @@ shrunk steps won't fail on their own. Start a new one in `start`, or clear it th
 A step whose methods await is `.step_async(…)`, or an `async fn` in a `#[step_builder]` trait,
 and the steps then run with `for_all(steps).check_async().await` in the test's own runtime:
 [Async code](/guides/async/#steps-that-await).
+
+</EditionOnly>
+
+<EditionOnly edition="swift" why="async checks and steps come to this edition in its first release (the Swift plan's SS4)">
+
+<Coming edition="swift" slice="SD5" />
 
 </EditionOnly>
 
@@ -243,6 +270,11 @@ theBankKeepsItsBooks failed after 9 tries (seed 0x1)
 <RustOutput name="stateful/by-hand" />
 
 The run shrinks to the same three steps with the accounts the other way round: alice deposits, transfers out, then withdraws. `failed at:` is the `check()` the invariant broke under.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -285,6 +317,11 @@ void theBankKeepsItsBooksPinned() {
 <RustSnippet name="stateful-pinned" title="tests/stateful.rs" />
 
 `step(name, arguments)` takes the arguments as a tuple, as the step's closure does, and `.example` takes a list of steps.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -363,6 +400,11 @@ static void withdraw(Purse purse, long amount) {
 <RustSnippet name="stateful-from-state" title="tests/stateful.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 The precondition is checked before the arguments are drawn, so the domain can rely on it: here, a
@@ -402,6 +444,11 @@ aWithdrawalThePurseCoversIsPaid failed after 4 tries (seed 0x1)
 <RustSnippet name="stateful-from-state-check" title="tests/stateful.rs" />
 
 <RustOutput name="stateful/from-state" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -491,6 +538,11 @@ void everyOperationKeepsTheBooks() {
 The operations are an enum, and `steps_of(start, domain, apply)` takes them. Its domain here is built with `domain_of` and `one_of`; `#[derive(SourceForm)]` lets a failure write each step as Rust.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 A failure prints each step as its record, and the pin replays the records, so it compiles and
@@ -522,6 +574,11 @@ everyOperationKeepsTheBooks failed after 12 tries (seed 0x5eed)
 <div slot="rust">
 
 <RustOutput name="stateful/as-values" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -561,6 +618,11 @@ interface Banking {
 `#[step_builder]` on a trait writes `BankingSteps` and `banking_step` beside the trait, as the test compiles, with no build setup. A step's arguments are owned, as they're drawn: a `String`, not a `&str`.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 proptastic's annotation processor writes two classes beside it as the test code compiles.
@@ -587,6 +649,11 @@ static BankingSteps<Accounts> theBank() {
 <div slot="rust">
 
 <RustSnippet name="stateful-built" title="tests/stateful.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -642,6 +709,11 @@ void theBankKeepsItsBooksPinned() {
 <RustOutput name="stateful/built-pinned" />
 
 With `use docs::stateful::banking_step::*`, as the note says, the pin pastes as it printed.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -774,6 +846,11 @@ final class NumberedBank {
 <RustSnippet name="stateful-numbered-bank" title="src/stateful.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 The state is the bank and what it should hold, money paid in less money paid out:
@@ -827,6 +904,11 @@ final class Branch implements Branching {
 `Branch` implements `Branching`, the trait of its steps from [Handles from a trait](#handles-from-an-interface) below, and the steps written by hand call it.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 `handles("account")` names the values steps keep. The open step keeps the number the bank gave
@@ -861,6 +943,11 @@ static Steps<Branch> theBank() {
 <RustSnippet name="stateful-handles" title="tests/stateful.rs" />
 
 `handles::<u64>("account")` is a handle on the values that can be cloned into each step that keeps, drops or draws one, and `.drop(&value)` takes it by reference. A step that draws nothing takes `()`.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -912,6 +999,11 @@ accountsOpenedAsNeededKeepTheBooks failed after 10 tries (seed 0x1)
 <RustOutput name="stateful/handles" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 The step that made a value says so, `var account1 = open()`, and the steps after it name it. The
@@ -943,6 +1035,11 @@ void accountsOpenedAsNeededKeepTheBooksPinned() {
 <RustSnippet name="stateful-handles-pinned" title="tests/stateful.rs" />
 
 <RustOutput name="stateful/handles-pinned" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -984,6 +1081,11 @@ interface Branching {
 <RustSnippet name="stateful-branching" title="src/stateful.rs" />
 
 `#[handle("account")]` marks handles, on a method or an argument.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -1040,6 +1142,11 @@ accountsOpenedAsNeededKeepTheBooks failed after 10 tries (seed 0x1)
 <RustOutput name="stateful/handles-built" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 `BranchingStep` has a reference for each name, `account(1)`, the first account the run kept, and
@@ -1070,6 +1177,11 @@ void accountsOpenedAsNeededKeepTheBooksPinned() {
 <RustSnippet name="stateful-handles-built-pinned" title="tests/stateful.rs" />
 
 <RustOutput name="stateful/handles-built-pinned" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -1103,6 +1215,11 @@ void aStepByNameTakesTheSameReference() {
 <RustSnippet name="stateful-handles-by-name" title="tests/stateful.rs" />
 
 <RustOutput name="stateful/handles-by-name" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>

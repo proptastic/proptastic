@@ -19,7 +19,9 @@
 // in the tabs. The pages that compare the editions (COMPARES) are left to do so. It lists every <Coming> marker with its slice, so what's left before a release
 // is one list; `--release` fails while there is any, but for those the contract itself defers: a
 // marker whose slice an edition's binding names as pending for a later version than the one being
-// released, `Pending (1.2.0, LD8)`, is listed as deferred, and passes.
+// released, `Pending (1.2.0, LD8)`, is listed as deferred, and passes; so is every marker of an
+// edition the contract doesn't yet keep (`status` not `kept`), as Swift's are until its first
+// release, whose own check requires none.
 //
 //   node scripts/check-editions.mjs [--release]
 import { readdirSync, readFileSync } from 'node:fs';
@@ -58,6 +60,15 @@ export function deferredSlices(contract, release) {
     }
   }
   return deferred;
+}
+
+/** The editions `contract` doesn't keep yet, by id: those whose `status` isn't `kept`. */
+export function unreleasedEditions(contract) {
+  return new Set(
+    Object.entries(contract.editions ?? {})
+      .filter(([, { status }]) => status !== 'kept')
+      .map(([edition]) => edition),
+  );
 }
 
 /** Whether the block at `at`, its marker matched as `marker`, is the home edition's own. */
@@ -230,9 +241,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (release) {
     const contract = JSON.parse(readFileSync(new URL('../../contract/v1.json', import.meta.url), 'utf8'));
     const deferred = deferredSlices(contract, NEXT);
+    const unreleased = unreleasedEditions(contract);
     const due = [];
     for (const [key, all] of bySlice) {
-      if (deferred.has(key)) console.log(`check-editions: deferred ${key}: ${all.length}, pending for ${deferred.get(key)} in the contract`);
+      const [edition] = key.split(' ');
+      if (unreleased.has(edition)) console.log(`check-editions: not released yet ${key}: ${all.length}, ${edition} isn't kept in the contract`);
+      else if (deferred.has(key)) console.log(`check-editions: deferred ${key}: ${all.length}, pending for ${deferred.get(key)} in the contract`);
       else due.push(...all);
     }
     if (due.length > 0) {

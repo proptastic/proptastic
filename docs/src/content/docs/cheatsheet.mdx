@@ -9,6 +9,7 @@ import RustOutput from '../../components/RustOutput.astro';
 import RustSnippet from '../../components/RustSnippet.astro';
 import CheatsheetDownloads from '../../components/CheatsheetDownloads.astro';
 import CheatsheetSettings from '../../components/CheatsheetSettings.astro';
+import Coming from '../../components/Coming.astro';
 import '../../styles/cheatsheet-print.css';
 
 What you reach for most while writing properties, on one page to keep open beside your editor, or
@@ -71,6 +72,11 @@ forAll(integers(), integers()) // two draws, or more
 [corpus](/concepts/corpus/) through a rename.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 ## Domains
@@ -119,6 +125,11 @@ var sized = lengths.flatMap(size -> lists(sides).ofSize(size));
 - Every domain, and what it draws: [the catalogue](/reference/domains/).
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 ## More domains
@@ -146,6 +157,11 @@ Dates aim a share of their tries at the calendar's edges, such as 29 February an
 <RustSnippet name="cheatsheet-dates" />
 
 Features `jiff`, `zones` and `serials`; `in_zones` is provisional. [Dates and times](/guides/dates/)
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -179,6 +195,11 @@ for a regular expression; `uuids()` needs proptastic's `uuid` feature.
 [Formats](/guides/formats/)
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 ## Inside the check
@@ -201,6 +222,11 @@ forAll(integers(), integers())
 <div slot="rust">
 
 <RustSnippet name="cheatsheet-inside" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -249,6 +275,11 @@ any` names values that played no part), **`pin it`** to paste after `for_all(…
 failed, and **`rerun`** from the same seed. [Reading a failure](/concepts/reading-a-failure/)
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 ## Pins, seeds and replay
@@ -270,6 +301,11 @@ failed, and **`rerun`** from the same seed. [Reading a failure](/concepts/readin
 - **A seed** draws the same inputs anywhere. `.seed(0x…)` wins over `PROPTASTIC_SEED`.
 - **A failure is saved** and tried first next run, until it passes.
 - **The order**: examples, the saved counterexample, the corpus, then random tries.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -354,6 +390,11 @@ Paste the pin; a handle pins as `account(1)`:
 <RustSnippet name="cheatsheet-built-pinned" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 ## Threads
@@ -429,6 +470,11 @@ Pin with `.example([first(…), thread(…), thread(…)])`; to switch at your o
 `proptastic::sync` under `cfg(proptastic)`. [Concurrency](/guides/concurrency/)
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 <EditionOnly edition="rust" why="checks and steps that await are this edition's">
@@ -480,6 +526,12 @@ RUSTFLAGS="--cfg proptastic" cargo test
 
 </EditionOnly>
 
+<EditionOnly edition="swift" why="async checks and steps come to this edition in its first release (the Swift plan's SS4)">
+
+<Coming edition="swift" slice="SD5" />
+
+</EditionOnly>
+
 ## The command line
 
 ```sh
@@ -517,6 +569,11 @@ Environment variables, or system properties: `PROPTASTIC_TRIES` is `proptastic.t
 <div slot="rust">
 
 Environment variables, each the variable alone.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>

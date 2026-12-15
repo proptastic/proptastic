@@ -1,0 +1,13 @@
+{
+  "coloured" : {
+    "quickstart/first" : "✘ Test sortKeepsSize() recorded an issue at SortTests.swift:20:1: Issue recorded\n↳ Expectation failed: (sort(xs).count → 1) == (xs.count → 2)\n  \n  \u001b[1msortKeepsSize()\u001b[0m \u001b[1;31mfailed\u001b[0m after 4 tries (seed \u001b[36m0x5eed\u001b[0m)\n    \u001b[2mshrunk counterexample:\u001b[0m \u001b[1m[0, 0]\u001b[0m\n                   \u001b[2mpin it:\u001b[0m \u001b[36m.example([0, 0])\u001b[0m\n                    \u001b[2mrerun:\u001b[0m \u001b[36mPROPTASTIC_SEED=0x5eed swift test --filter 'SortTests.SortTests/sortKeepsSize\\('\u001b[0m\n"
+  },
+  "outputs" : {
+    "quickstart/first" : "✘ Test sortKeepsSize() recorded an issue at SortTests.swift:20:1: Issue recorded\n↳ Expectation failed: (sort(xs).count → 1) == (xs.count → 2)\n  \n  sortKeepsSize() failed after 4 tries (seed 0x5eed)\n    shrunk counterexample: [0, 0]\n                   pin it: .example([0, 0])\n                    rerun: PROPTASTIC_SEED=0x5eed swift test --filter 'SortTests.SortTests/sortKeepsSize\\('\n"
+  },
+  "snippets" : {
+    "quickstart-property" : "struct SortTests {\n  @Test func sortsThreeNumbers() {\n    #expect(sort([3, 1, 2]) == [1, 2, 3])\n  }\n\n  @Test func sortKeepsSize() async {\n    let ints = lists(integers(Int.self))\n    await forAll(ints).check { xs in #expect(sort(xs).count == xs.count) }\n  }\n}\n",
+    "quickstart-sort" : "/// The numbers, smallest first.\npublic func sort(_ numbers: [Int]) -> [Int] {\n  Array(Set(numbers)).sorted()\n}\n",
+    "quickstart-test" : "import Proptastic\nimport Sort\nimport Testing\n"
+  }
+}

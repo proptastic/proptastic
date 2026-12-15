@@ -9,6 +9,7 @@ import EditionTabs from '../../../components/EditionTabs.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import CliOutput from '../../../components/CliOutput.astro';
 import InputSpace from '../../../components/InputSpace.astro';
+import Coming from '../../../components/Coming.astro';
 
 A property ran 100 tries and every one passed. How sure are you that the code is right?
 
@@ -40,6 +41,11 @@ The calendar, the model and every test on this page are in the docs crate of pro
 [`docs/`](https://github.com/proptastic/proptastic-rs/tree/main/docs).
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 ## The rule
@@ -65,6 +71,11 @@ final class Calendar {
 <div slot="rust">
 
 <RustSnippet name="calendar" title="src/calendar.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -117,6 +128,11 @@ static Case decide(int year) {
 The model is a binary of its own crate's, run as a process with `command([env!("CARGO_BIN_EXE_leap-model")])`: it speaks proptastic's model protocol, a line of JSON for each year. With `cases` it names the four cases as its outcomes.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 For now it tells proptastic only whether a year is a leap year, as the outcomes `leap` and
@@ -144,6 +160,11 @@ void calendarFollowsTheModel() {
 <RustSnippet name="how-sure-years" title="tests/calendar.rs" />
 
 <RustSnippet name="how-sure-follows" title="tests/calendar.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -179,6 +200,11 @@ PROPTASTIC_SEED=0x2 PROPTASTIC_TRIES=10 cargo test --test calendar -- \
 
 The runs on this page take the seed `0x2`, whose first 1,000 tries miss the 7 years the calendar
 gets wrong.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -231,6 +257,11 @@ PROPTASTIC_SEED=0x2 PROPTASTIC_TRIES=100 cargo test --test calendar -- \
 <RustOutput name="calendar-passes/a-hundred-tries-plain" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 The same test with the same seed draws the same years, so the first 10 of these 100 are the 10
@@ -269,6 +300,11 @@ PROPTASTIC_SEED=0x2 PROPTASTIC_TRIES=1000 cargo test --test calendar -- \
 ```
 
 <RustOutput name="calendar-passes/a-thousand-tries" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -327,6 +363,11 @@ followed model Calendar.isLeap on 1,000 tries (Java) · outcomes leap 233 · com
 <RustOutput name="calendar-passes/a-thousand-tries-explained" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 Without it, the first `how sure:` line in a run is followed by `why:` and the address of this page.
@@ -376,6 +417,11 @@ PROPTASTIC_SEED=0x2 PROPTASTIC_TRIES=10000 cargo test --test calendar -- \
 It drew one of the 7 at try 1,705, which shrank to 1200.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 The same years again, carried on, until a try drew one of the 7, and shrinking took it down to a
@@ -422,6 +468,11 @@ followed model Calendar.isLeap on 1,000 tries (Java) · outcomes leap 228 · com
 <RustOutput name="calendar-passes/this-century" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 The same line, just as sure, and just as true: of the years 2001 to 2099, none fail. But they all
@@ -465,6 +516,11 @@ model Calendar.isLeap's outcome century (a multiple of 100, not of 400) never ca
 <RustSnippet name="how-sure-by-rule" title="tests/calendar.rs" />
 
 <RustOutput name="calendar/this-century-by-rule" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -517,6 +573,11 @@ everyCase failed after 4 tries (seed 0x5eed)
 It found one in 21 tries.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 Found within a few dozen tries, where the plain years took thousands. With the rule written whole:
@@ -545,6 +606,11 @@ followed model Calendar.isLeap on 1,000 tries (Java) · outcomes common 607 · l
 <RustSnippet name="how-sure-fixed" title="src/calendar.rs" />
 
 <RustOutput name="calendar-passes/every-case-fixed" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -585,6 +651,11 @@ followed model Calendar.isLeap on 3,000 tries (Java) · outcomes leap 727 · com
 <RustOutput name="calendar-passes/every-year" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 There's no `how sure:` line. Nothing was drawn, so nothing was left to chance and there's no bound
@@ -619,6 +690,11 @@ passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 3,906) �
 <div slot="rust">
 
 <RustOutput name="concurrency-passes/fixed" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>

@@ -7,6 +7,7 @@ import EditionTabs from '../../../components/EditionTabs.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
+import Coming from '../../../components/Coming.astro';
 
 import { Aside } from '@astrojs/starlight/components';
 
@@ -32,6 +33,11 @@ Each property is a method in a JUnit test class, with `io.proptastic.Proptastic.
 <div slot="rust">
 
 Each property is a `#[test]` on jiff's `civil` types, with proptastic's `jiff` feature on.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -87,6 +93,11 @@ aCertificateIsValidForAYear failed after 18 tries (seed 0x5eed)
 jiff's `date(…)` panics on a day that doesn't exist: `invalid date`.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 `dates()` draws a date from 1 January 1900 to 31 December 2100. About one try in five it
@@ -106,6 +117,11 @@ gives 28 February.
 
 The date is a `jiff::civil::Date`, drawn by `dates::<Date>()`. The fix is a year on by the
 calendar, `issued + 1.year()`, which gives 28 February.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -155,6 +171,11 @@ Bound a domain as you bound numbers, `dates::<Date>().at_least(date(2026, 1, 1))
 `Time`, `DateTime` and `Offset`, and `.every(Duration::from_secs(15 * 60))` keeps a time on a grid.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 [Domains](/reference/domains/) measures how often each draws what.
@@ -195,6 +216,11 @@ aMonthOnAndBackIsTheSameDay failed after 1 try (seed 0x5eed)
 <RustOutput name="dates/plus-months" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 ## Business days, by construction
@@ -233,6 +259,11 @@ static final BusinessCalendar DESK =
 <RustSnippet name="holidays" title="tests/dates.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 `.excluding(…)` leaves days out: days of the week, a set of dates, or a predicate. `.on(…)` keeps only
@@ -260,6 +291,11 @@ static DateDomain businessDays() {
 <RustSnippet name="days-in-2025" title="tests/dates.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 A calendar library you already trust works the same way, through its own question.
@@ -274,6 +310,11 @@ With Jollyday, `.excluding(day -> holidays.isHoliday(day))`, where `holidays` is
 <div slot="rust">
 
 `.excluding(…)` takes a closure: `.excluding(move |day: Date| calendar.is_holiday(day))`.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -358,6 +399,11 @@ record BusinessCalendar(Set<DayOfWeek> weekend, Set<LocalDate> holidays) {
 <RustSnippet name="business-calendar" title="src/business_calendar.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 ### The properties a calendar keeps
@@ -386,6 +432,11 @@ void anAdjustedDayIsABusinessDayInItsMonth() {
 <div slot="rust">
 
 <RustSnippet name="adjusting" title="tests/dates.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -425,6 +476,11 @@ void steppingFurtherNeverLandsSooner() {
 <div slot="rust">
 
 <RustSnippet name="counting" title="tests/dates.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -472,6 +528,11 @@ steppingThereAndBackReturns failed after 1 try (seed 0x5eed)
 <RustOutput name="dates/there-and-back" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 ### Settling a trade
@@ -505,6 +566,11 @@ void aTradeSettlesOnTheNextBusinessDay() {
 <div slot="rust">
 
 <RustSnippet name="settlement" title="tests/dates.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -570,6 +636,11 @@ aRunNeverTakesLessThanNothing failed after 1 try (seed 0x5eed)
 
 jiff's `SignedDuration` is a length either way, which `durations::<SignedDuration>()` draws; std's
 `Duration` can't be negative.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -640,6 +711,11 @@ of offset: at midnight on 1 January 1986 Nepal moved from +05:30 to +05:45, so a
 hour on the wall clock from 23:15 the evening before was 45 minutes by the watch.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 It shrank to this start: the clocks went back at 02:00 on 29 October 2000 in
@@ -661,6 +737,11 @@ own copy, which an update replaces.
 
 `tzdb` is the version of the time zone database the zone's rules came from. It comes from the
 `jiff-tzdb` crate, which `Cargo.lock` pins, so it moves only with a `cargo update`.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -717,6 +798,11 @@ and goes negative before it.
 
 `.in_serials(…)` draws dates as serials in any of the three, `Serial::Excel1900`, `Excel1904` or
 `OleAutomation`, from `proptastic::serials` with the `serials` feature on.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -782,6 +868,11 @@ anImportedCellExportsAsItWas failed after 75 tries (seed 0x5eed)
 <RustOutput name="dates/importing-cells" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 Serial 60 imports as 1 March 1900, which exports as 61. The importer has to refuse 60, or say what
@@ -817,6 +908,11 @@ void aCellsDateRoundTrips() {
 <div slot="rust">
 
 <RustSnippet name="serial-round-trip" title="tests/dates.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -855,6 +951,11 @@ aCellsDateRoundTripsToTheNanosecond failed after 50 tries (seed 0x5eed)
 <RustSnippet name="serial-nanoseconds" title="tests/dates.rs" />
 
 <RustOutput name="dates/serial-nanoseconds" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>

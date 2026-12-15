@@ -2,16 +2,23 @@
 // The cheatsheet as a PDF, in A4 and in US Letter, one for each edition: the chosen edition's
 // buttons show. The build prints them from the page itself (src/lib/cheatsheet-pdf.mjs), so the PDF
 // is always the page as it's served. Umami counts each download as a cheatsheet-pdf event, with
-// the paper and the edition.
+// the paper and the edition. An edition whose every side on the page is still coming has no PDF,
+// so no buttons (lib/cheatsheet-files.mjs).
+import { readFileSync } from 'node:fs';
 import { LinkButton } from '@astrojs/starlight/components';
 import { EDITIONS } from '../editions.mjs';
-import { pdfs } from '../lib/cheatsheet-files.mjs';
+import { pdfs, sheetEditions } from '../lib/cheatsheet-files.mjs';
 import EditionOnly from './EditionOnly.astro';
+
+// The page's own text, read from the project's root, where Astro builds. Not an import of the MDX
+// with `?raw`, and EDITIONS still imported here: either change reshaped the build's chunks on
+// Linux so that a page's <Coming> was undefined when llms-full.txt rendered it.
+const sheet = readFileSync('src/content/docs/cheatsheet.mdx', 'utf8');
 ---
 
 <div class="cheatsheet-downloads-all" data-cheatsheet>
   {
-    EDITIONS.map(({ id }) => (
+    sheetEditions(sheet, EDITIONS).map((id) => (
       <EditionOnly edition={id} why="each edition's sheet prints on its own">
         <div class="cheatsheet-downloads">
           <LinkButton

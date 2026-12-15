@@ -7,6 +7,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import SettingsGroup from '../../../components/SettingsGroup.astro';
 import SettingsLimits from '../../../components/SettingsLimits.astro';
+import Coming from '../../../components/Coming.astro';
 
 A property says in its code how it runs. Some runs need something else, and you don't want to
 edit the code for them: more tries on a nightly build, the seed from a failure so you can
@@ -33,6 +34,11 @@ PROPTASTIC_TRIES=1000 ./gradlew test --rerun
 ```sh
 PROPTASTIC_TRIES=1000 cargo test
 ```
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD2" />
 
 </div>
 </EditionTabs>
@@ -82,6 +88,11 @@ PROPTASTIC_TRIES=1000 ./mvnw test
 
 Each is the variable alone. cargo runs every test binary on every `cargo test`, and gives
 each the environment it was given, so a setting always reaches the tests; nextest does the same.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD2" />
 
 </div>
 </EditionTabs>

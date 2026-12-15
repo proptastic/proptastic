@@ -7,6 +7,7 @@ import EditionTabs from '../../../components/EditionTabs.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
 import { release } from '../../../components/versions';
+import Coming from '../../../components/Coming.astro';
 
 proptastic is a library your tests call, so adding it is one test dependency. There's no runner of
 its own to set up: your test framework runs the properties, and your build tool reports their
@@ -31,6 +32,11 @@ failures as it reports any other.
 - **Cargo**, whose `cargo test` runs the properties, or cargo-nextest.
   [With your test framework](/guides/test-frameworks/) shows both, and how a failure looks in
   each.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD2" />
 
 </div>
 </EditionTabs>
@@ -138,6 +144,11 @@ proptastic = "1.2"
 
 A property is a plain `#[test]`, so `cargo test` runs it, and cargo-nextest too; there's
 nothing else to set up.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD2" />
 
 </div>
 </EditionTabs>

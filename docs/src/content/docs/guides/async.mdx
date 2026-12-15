@@ -3,6 +3,7 @@ title: Async code
 description: Check code that awaits, in properties and steps that await on your test's own runtime, then run the steps on two tasks, every schedule played, so a race across an .await is found, shrunk and pinned.
 ---
 
+import Coming from '../../../components/Coming.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
@@ -186,5 +187,11 @@ one. It says when it may be a held-back wake, and refuses the check when it sees
 It also checks only that sharing the shelf changes nothing. The steps taken one at a time are the
 model, so a take that's wrong on one task is wrong the same way one at a time, and this test
 passes on it. Keep the property and the steps on one task for what the shelf should do.
+
+</EditionOnly>
+
+<EditionOnly edition="swift" why="async checks and steps come to this edition in its first release (the Swift plan's SS4)">
+
+<Coming edition="swift" slice="SD5" />
 
 </EditionOnly>

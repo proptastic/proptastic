@@ -6,6 +6,7 @@ description: The checks a run makes on what its domains draw before its tries ar
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 A property can pass while checking almost nothing: a filter that throws away most of what's
 drawn, inputs so large each try takes ages, drawing slower than the check itself. None of that is
@@ -49,6 +50,11 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
 <RustOutput name="domains/health-round-lots" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 Build the values you want instead of throwing the rest away. Here, a number of hundreds made with
@@ -87,6 +93,11 @@ aDocumentSurvivesARoundTrip failed a health check (seed 0x5eed)
 <RustSnippet name="health-large" title="tests/domains.rs" />
 
 <RustOutput name="domains/health-large" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -135,6 +146,11 @@ proptastic: aCredentialMatchesItsPassword drew slowly (seed 0x5eed)
 <RustOutput name="health-checks/slow" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 The warning names the work first. Take it out of the domain, in one of two ways:
@@ -163,6 +179,11 @@ void aPasswordMatchesItsCredential() {
 <div slot="rust">
 
 <RustSnippet name="health-slow-fixed" title="tests/health_checks.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -203,6 +224,11 @@ order in full, and fails. The warning names a `HashMap`'s or `HashSet`'s order a
 for: each map hashes with keys of its own, drawn at random.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 It's only a warning, as for `slow`, and the run passes or fails as it would have. Look for what
@@ -234,6 +260,11 @@ void aRoundLotByFilterIsAWholeNumberOfHundreds() {
 <div slot="rust">
 
 <RustSnippet name="health-allowed" title="tests/domains.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>

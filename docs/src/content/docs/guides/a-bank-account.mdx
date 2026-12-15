@@ -6,6 +6,7 @@ description: One property built up in four steps, from a single transfer to an i
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import { Aside } from '@astrojs/starlight/components';
 
 A bank's tests send 100 cents from alice to bob and check that the total didn't move. They pass.
@@ -32,6 +33,11 @@ void transfer(String from, String to, long amount) {
 <div slot="rust">
 
 <RustSnippet name="transfer" title="src/bank.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -73,6 +79,11 @@ void aTransferKeepsTheTotal() {
 `for_all` takes a tuple of domains, and the closure takes the tuple apart: `alice_has`, `bob_has` and `amount`. A failure prints the values in that order, and names one by its place, `value 2`, as a closure's parameter names are gone once it's compiled.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 Read it top to bottom:
@@ -107,6 +118,11 @@ static Domain<Long> amounts() {
 <RustSnippet name="balances-and-amounts" title="tests/bank_account.rs" />
 
 `integers::<i64>()` draws any `i64`. `.at_least(…)` and `.at_most(…)` bound it, and both ends are included.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -144,6 +160,11 @@ void transfer(String from, String to, long amount) {
 <RustSnippet name="transfer-with-a-fee" title="src/bank.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 Run step 1's property against the new bank:
@@ -175,6 +196,11 @@ void aTransferWithAFeeKeepsTheTotal() {
 <RustSnippet name="step-2" title="tests/bank_account.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 It fails with this message:
@@ -203,6 +229,11 @@ aTransferWithAFeeKeepsTheTotal failed after 2 tries (seed 0x4f1c2a9e7b3d5f60)
 <RustOutput name="bank-account/step-2" />
 
 The failure starts with the assertion's own message, `left` being what the bank held after and `right` before. `fails for any: value 2` is bob's balance, the second value drawn. `failed at:` is the line that failed, and `saved:` the file a later run replays it from.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -255,6 +286,11 @@ void aTransferOf100KeepsTheTotal() {
 <RustSnippet name="an-example-test" title="tests/overview.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 ## 3. A list of transfers
@@ -290,6 +326,11 @@ void transfersKeepTheTotal() {
 <RustSnippet name="step-3" title="tests/bank_account.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 A transfer is a record:
@@ -313,6 +354,11 @@ record Transfer(String from, String to, long amount) implements Operation {
 <RustSnippet name="transfer-record" title="src/bank.rs" />
 
 `#[derive(SourceForm)]` lets a failure write a transfer as Rust, so its pin line pastes as it is.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -343,6 +389,11 @@ static Domain<Long> smallAmounts() {
 <RustSnippet name="transfers" title="tests/bank_account.rs" />
 
 `domain_of((people(), people(), small_amounts()), …)` draws a value from each domain in the tuple and makes a `Transfer` of them. `elements(["alice", "bob"])` draws one of the values given, and `.map(str::to_string)` makes it a `String`. `lists(transfers()).of_size(at_most(20))` draws lists of up to 20.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -396,6 +447,11 @@ void noBalanceGoesBelowZero() {
 <div slot="rust">
 
 <RustSnippet name="step-4" title="tests/bank_account.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -457,6 +513,11 @@ static Domain<Withdrawal> withdrawals() {
 <RustSnippet name="operations" title="tests/bank_account.rs" />
 
 The three kinds are one enum, and `apply_to` matches on it. `one_of((deposits(), withdrawals(), transfers().map(Operation::Transfer)))` picks one of the domains and draws from it; each draws an `Operation`, so a transfer is wrapped in its variant.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>

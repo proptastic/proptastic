@@ -7,6 +7,7 @@ import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import { Aside } from '@astrojs/starlight/components';
 
 A class that several threads share can be right one call at a time and wrong when two calls
@@ -66,6 +67,11 @@ private void take(long amount) {
 The account's lock is a `proptastic::sync::Mutex<()>` and its balance an atomic read and written under the lock. [Races in plain code](/guides/races-in-plain-code/) says how code of your own takes `proptastic::sync` by a cfg.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD5" />
+
+</div>
 </EditionTabs>
 
 Its tests pass:
@@ -95,6 +101,11 @@ void aWithdrawalPastTheBalanceIsRefused() {
 <div slot="rust">
 
 <RustSnippet name="concurrency-tests" title="tests/concurrency.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD5" />
 
 </div>
 </EditionTabs>
@@ -150,6 +161,11 @@ static void withdraw(Account account, long amount) {
 `shared_steps(start)` gives the steps the threads share, each taking the state as `&A`, as the threads hold it at once; the state must be `Send` and `Sync`. `lock("account")` makes the lock proptastic schedules.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD5" />
+
+</div>
 </EditionTabs>
 
 `amounts()` is `longs().atLeast(1).atMost(100)`, and every account opens with 100 in it.
@@ -170,6 +186,11 @@ void withdrawalsAtOnceKeepTheBooks() {
 <div slot="rust">
 
 <RustSnippet name="concurrency-check" title="tests/concurrency.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD5" />
 
 </div>
 </EditionTabs>
@@ -215,6 +236,11 @@ withdrawalsAtOnceKeepTheBooks failed after 1 try (seed 0x90)
 <RustOutput name="concurrency/at-once" />
 
 The run shrinks to two withdrawals of 1 and 100, which come to more than 100.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD5" />
 
 </div>
 </EditionTabs>
@@ -303,6 +329,11 @@ withdrawalsFromAnEmptyAccountKeepTheBooks failed after 2 tries (seed 0x1)
 <RustOutput name="concurrency/first" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD5" />
+
+</div>
 </EditionTabs>
 
 The deposit is under `first`, numbered, above the threads' columns. A step's place, first or
@@ -374,6 +405,11 @@ void withdrawalsAtOnceKeepTheBooksPinned() {
 <RustOutput name="concurrency/pinned" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD5" />
+
+</div>
 </EditionTabs>
 
 It fails as the shrunk run did, the header saying `failed on example 1 of 1`: both withdrawals of
@@ -409,6 +445,11 @@ public boolean withdraw(long amount) {
 <RustSnippet name="concurrency-fix" title="src/shared_account.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD5" />
+
+</div>
 </EditionTabs>
 
 The same steps pass on the fix, with the pin kept as an example:
@@ -433,6 +474,11 @@ void theFixKeepsTheBooks() {
 <RustSnippet name="concurrency-fixed" title="tests/concurrency.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD5" />
+
+</div>
 </EditionTabs>
 
 A pass says what it searched:
@@ -451,6 +497,11 @@ passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 3,906) Â
 <div slot="rust">
 
 <RustOutput name="concurrency-passes/fixed" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD5" />
 
 </div>
 </EditionTabs>
@@ -498,6 +549,12 @@ code's own reads, writes and locks into points: [Races in plain code](/guides/ra
 Steps that await race on tasks rather than threads: `.tasks(2)` in place of `.threads(2)` plays
 every schedule of them, switching where a task waits, and reads its failure the same way:
 [Async code](/guides/async/#two-tasks-at-once).
+
+</EditionOnly>
+
+<EditionOnly edition="swift" why="async checks and steps come to this edition in its first release (the Swift plan's SS4)">
+
+<Coming edition="swift" slice="SD5" />
 
 </EditionOnly>
 

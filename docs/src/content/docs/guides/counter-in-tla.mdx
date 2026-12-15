@@ -147,6 +147,11 @@ void theCounterFollowsItsSpec() {
 <RustSnippet name="counter-spec-follows" title="tests/counter_spec.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 There's no model in the test now: after each step, the counter's `i` must be one the matching
@@ -188,6 +193,11 @@ theCounterFollowsItsSpec failed after 7 tries (seed 0x5eed)
 <RustOutput name="counter-spec/follows" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 The same bug, named at the step: after the fourth increment the spec's `Increment` allows only
@@ -212,6 +222,11 @@ followed spec Counter sha256:989bea44 on 100 runs (TLC: 10 states, 15 of 19 edge
 <div slot="rust">
 
 <RustOutput name="counter-spec-passes/fixed" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -285,6 +300,11 @@ void theCounterFollowsItsSpecPastTheGraph() {
 <Coming edition="rust" slice="RL18b" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 The batching bug fails as it did, with the same message, at the same step:
@@ -323,6 +343,11 @@ theCounterFollowsItsSpecPastTheGraph failed after 1 try (seed 0x5eed)
 <Coming edition="rust" slice="RL18b" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 When TLC finds a step it doesn't allow, the runs are run again, each step judged as it's taken, so
@@ -344,6 +369,11 @@ followed spec BigCounter sha256:685ac333 on 100 runs (TLC traces: 673 steps, 16 
 <div slot="rust">
 
 <Coming edition="rust" slice="RL18b" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>

@@ -6,6 +6,7 @@ description: When you can't say what the right answer is, change the input in a 
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 Often you can't say what the right answer is. What should a parcel of 3,217 grams cost? Only the
 price list knows, and the code is the price list. But you can still say how two answers relate: a
@@ -39,6 +40,11 @@ static int costInCents(int weightInGrams) {
 <RustSnippet name="shipping" title="src/patterns.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 You don't need the price of any one parcel. Add weight to a parcel, and it shouldn't get cheaper:
@@ -66,6 +72,11 @@ void aHeavierParcelNeverCostsLess() {
 <div slot="rust">
 
 <RustSnippet name="metamorphic" title="tests/patterns.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -98,6 +109,11 @@ either smaller and the heavier parcel is back under 5 kg, where it costs 900.
 
 The run, from the seed `0x1`, stops at 1,001 and 4,000 grams, which also weigh 5,001
 together. The bug it shows is the same.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>

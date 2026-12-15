@@ -6,6 +6,7 @@ description: See how often each kind of input came up with classify, and fail a 
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 A pass says nothing about inputs that were never drawn. If the case you care about, a full
 basket, a leap year, an order at the limit, comes up once in a thousand tries, a pass hardly
@@ -36,6 +37,11 @@ void quantitiesReachBothEnds() {
 <div slot="rust">
 
 <RustSnippet name="see-the-draws" title="tests/classify.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -87,6 +93,11 @@ fullBasketsComeUp covered too little in 800 tries (seed 0x5eed)
 <RustOutput name="classify/full-baskets" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 A basket is about 7 items long, so twenty or more comes up in about 7 tries in 100, far short of
@@ -111,6 +122,11 @@ void fullBasketsComeUpWhenBasketsAreLonger() {
 <div slot="rust">
 
 <RustSnippet name="require-longer-baskets" title="tests/classify.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -173,6 +189,11 @@ basketsOfEighteenComeUp passed, but its coverage is incomplete after 6,400 tries
 <RustOutput name="classify-passes/eighteen" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 After 64 times the tries it still can't say, so the share is *incomplete*. That's never a silent
@@ -208,6 +229,11 @@ void aFullBasketIsCheckedEveryRun() {
 <div slot="rust">
 
 <RustSnippet name="require-an-example" title="tests/classify.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>

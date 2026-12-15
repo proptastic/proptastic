@@ -7,6 +7,7 @@ import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import { Aside } from '@astrojs/starlight/components';
 import CliOutput from '../../../components/CliOutput.astro';
+import Coming from '../../../components/Coming.astro';
 
 A failure you can't run again is a failure you can't fix. proptastic's runs are random, so each
 run checks inputs the last one didn't, but every random choice comes from a seed, and the seed
@@ -41,6 +42,11 @@ proptastic: the system property proptastic.seed is 12345, which isn't a seed. Se
 The seed is set by the variable alone, so the message names it:
 
 <RustOutput name="seeds/a-decimal-seed" title="PROPTASTIC_SEED=12345 cargo test" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -98,6 +104,11 @@ PROPTASTIC_SEED=0x5eed cargo test --test seeds -- \
 ```
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 When the [proptastic command](/reference/settings/) runs your build,
@@ -124,6 +135,11 @@ aBasketCostsUnderAThousand failed after 1 try (seed 0x5eed)
 <div slot="rust">
 
 <RustOutput name="seeds/rerun-with-the-cli" title="proptastic run" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>

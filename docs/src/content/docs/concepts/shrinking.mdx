@@ -6,6 +6,7 @@ description: How proptastic turns a failing input into a smaller one that fails 
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import { Aside } from '@astrojs/starlight/components';
 
 A random input that fails is rarely a good bug report. It's a list of five prices in the
@@ -32,6 +33,11 @@ void aSmallBasketCostsUnderAHundred() {
 <div slot="rust">
 
 <RustSnippet name="a-small-basket" title="tests/shrinking.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -61,6 +67,11 @@ aSmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
 <RustOutput name="shrinking/as-found" title="PROPTASTIC_SHRINK=false cargo test" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 With shrinking on, as it is unless you turn it off, the same run reports this:
@@ -85,6 +96,11 @@ aSmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
 <div slot="rust">
 
 <RustOutput name="shrinking/shrunk" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -181,6 +197,11 @@ such as 😀 is 1. That still isn't always what a reader sees as one character: 
 `char`s.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 <Aside>
@@ -232,6 +253,11 @@ theCacheAnswersTheListPrice failed on try 1, then passed when that input ran aga
 
 A check can't keep a cache in a field of the test: here it's a `RefCell` the closure borrows,
 made once before the tries.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
