@@ -21,8 +21,9 @@ import { pdfs } from './cheatsheet-files.mjs';
 /** The page printed. */
 const PAGE = '/cheatsheet/';
 
-/** The most pages the sheet may print on, on either paper: past it the build fails. */
-const MOST_PAGES = 2;
+/** The most pages the sheet may print on, on either paper: past it the build fails (Brian, 15 Dec
+ * 2026: three, so long as no page is left mostly blank). */
+const MOST_PAGES = 3;
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
