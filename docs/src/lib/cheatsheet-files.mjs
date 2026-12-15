@@ -2,7 +2,7 @@
 // names they always had, and each other edition's carry its id. An edition gets a sheet only once
 // the page has something of its own: while every one of its sides is still a <Coming> marker, its
 // sheet would be a page of nothing but markers, so there's no PDF and no button for it.
-import { EDITIONS, HOME } from '../editions.mjs';
+import { HOME } from '../editions.mjs';
 
 /** The files `edition`'s sheet prints into, by Chromium's paper format. */
 export function pdfs(edition) {
@@ -17,10 +17,12 @@ export function pdfs(edition) {
 const AWAITING = /^\s*(?:<Coming\s[^>]*\/>\s*)?$/;
 
 /**
- * The editions whose sheet `text`, the cheatsheet page, prints: the home edition always, and each
- * other edition with at least one side, `<div slot="…">`, holding more than a <Coming> marker.
+ * The editions of `editions` whose sheet `text`, the cheatsheet page, prints: `home` always, and
+ * each other edition with at least one side, `<div slot="…">`, holding more than a <Coming> marker.
+ * The caller passes src/editions.mjs's EDITIONS and HOME, so this file imports no more of it than
+ * it did: the build's chunks keep the shape they had.
  */
-export function sheetEditions(text, editions = EDITIONS, home = HOME) {
+export function sheetEditions(text, editions, home = HOME) {
   const real = new Set([home]);
   let side;
   for (const line of text.split('\n')) {

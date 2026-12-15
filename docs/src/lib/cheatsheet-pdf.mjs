@@ -129,7 +129,7 @@ export async function printCheatsheet(dist, site, logger) {
     // Only the editions the page has something of its own for: one whose every side is still
     // coming has no sheet (cheatsheet-files.mjs).
     const page = readFileSync(new URL('../content/docs/cheatsheet.mdx', import.meta.url), 'utf8');
-    for (const id of sheetEditions(page)) {
+    for (const id of sheetEditions(page, EDITIONS)) {
       await print(browser, local, site, id, root, logger);
     }
   } finally {
