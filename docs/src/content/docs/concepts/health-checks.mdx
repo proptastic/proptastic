@@ -6,7 +6,6 @@ description: The checks a run makes on what its domains draw before its tries ar
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
 
 A property can pass while checking almost nothing: a filter that throws away most of what's
 drawn, inputs so large each try takes ages, drawing slower than the check itself. None of that is
@@ -141,7 +140,9 @@ proptastic: aCredentialMatchesItsPassword drew slowly (seed 0x5eed)
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="slow-example" />
+<RustSnippet name="health-slow" title="tests/health_checks.rs" />
+
+<RustOutput name="health-checks/slow" />
 
 </div>
 <div slot="swift">
@@ -176,7 +177,7 @@ void aPasswordMatchesItsCredential() {
 </div>
 <div slot="rust">
 
-<Coming edition="rust" slice="slow-example" />
+<RustSnippet name="health-slow-fixed" title="tests/health_checks.rs" />
 
 </div>
 <div slot="swift">
