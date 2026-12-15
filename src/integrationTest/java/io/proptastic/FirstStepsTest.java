@@ -216,4 +216,23 @@ class FirstStepsTest {
         .tries(50)
         .check();
   }
+
+  /**
+   * On threads, a step's precondition is checked on the state the first steps left before its
+   * arguments: an empty account's withdraw draws nothing, so its domain needn't allow for one.
+   */
+  @Test
+  void aDomainOnThreadsCanRelyOnItsPrecondition() {
+    forAll(
+            steps(Account::new)
+                .step("deposit", longs().atLeast(1).atMost(100), Account::deposit)
+                .step(
+                    "withdraw",
+                    fromState(account -> longs().atLeast(1).atMost(account.balance)),
+                    (account, amount) -> assertTrue(amount >= 1))
+                .when(account -> account.balance > 0))
+        .threads(2)
+        .tries(50)
+        .check();
+  }
 }
