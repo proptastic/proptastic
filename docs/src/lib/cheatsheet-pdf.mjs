@@ -6,6 +6,9 @@
 // (src/lib/cheatsheet-files.mjs names the files). Links in it point at the site's own address, not the local one, and nothing
 // is fetched from elsewhere while it prints.
 //
+// Each PDF must also end on a page at least half full (lastPageUnderHalf): three pages, the last
+// nearly blank, is a sheet to shorten or fill, not to print.
+//
 // It needs Chromium where the site is built: `npx playwright install --only-shell chromium` in
 // docs/ (`just setup` runs it). Without it the build fails and says so, rather than serve a page
 // whose Download PDF button goes nowhere.
@@ -24,6 +27,33 @@ const PAGE = '/cheatsheet/';
 /** The most pages the sheet may print on, on either paper: past it the build fails (Brian, 15 Dec
  * 2026: three, so long as no page is left mostly blank). */
 const MOST_PAGES = 3;
+
+/** Each paper's size in millimetres, as Chromium prints `format`. */
+const PAPERS = {
+  A4: { width: 210, height: 297 },
+  Letter: { width: 215.9, height: 279.4 },
+};
+
+/** The margins every PDF is printed with. */
+const MARGIN = { top: '9mm', bottom: '9mm', left: '9mm', right: '9mm' };
+
+/**
+ * Whether the last of `count` pages that `page` prints on `format` is under half full. It prints
+ * again at the same width on pages taller by half a page shared among the other `count - 1`: if
+ * the sheet then fits on `count - 1` pages, the last page held less than half a page.
+ */
+export async function lastPageUnderHalf(page, format, count) {
+  if (count < 2) return false;
+  const { width, height } = PAPERS[format];
+  const taller = (height * (count - 1 + 0.5)) / (count - 1);
+  const pdf = await page.pdf({
+    width: `${width}mm`,
+    height: `${taller}mm`,
+    printBackground: true,
+    margin: MARGIN,
+  });
+  return pages(pdf) <= count - 1;
+}
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -60,7 +90,7 @@ function serve(root) {
 }
 
 /** The number of pages in `pdf`, a PDF's bytes: its page objects, which Chromium writes plainly. */
-function pages(pdf) {
+export function pages(pdf) {
   return pdf.toString('latin1').match(/\/Type\s*\/Page(?![s\w])/g)?.length ?? 0;
 }
 
@@ -95,7 +125,7 @@ async function print(browser, local, site, edition, root, logger) {
     const pdf = await page.pdf({
       format,
       printBackground: true,
-      margin: { top: '9mm', bottom: '9mm', left: '9mm', right: '9mm' },
+      margin: MARGIN,
       outline: true,
       tagged: true,
     });
@@ -107,7 +137,13 @@ async function print(browser, local, site, edition, root, logger) {
           `make it shorter, or its print stylesheet tighter (${file})`,
       );
     }
-    logger.info(`${file}: ${count} pages of ${format}`);
+    if (await lastPageUnderHalf(page, format, count)) {
+      throw new Error(
+        `the ${edition} cheatsheet's last page of ${format} is under half full, of ${count}: ` +
+          `make it shorter or fill the page (${file})`,
+      );
+    }
+    logger.info(`${file}: ${count} pages of ${format}, the last at least half full`);
   }
   await page.close();
 }

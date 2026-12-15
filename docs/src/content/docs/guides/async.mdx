@@ -1,0 +1,190 @@
+---
+title: Async code
+description: Check code that awaits, in properties and steps that await on your test's own runtime, then run the steps on two tasks, every schedule played, so a race across an .await is found, shrunk and pinned.
+---
+
+import EditionOnly from '../../../components/EditionOnly.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+
+Code that awaits can be right on one task and wrong on two. Two tasks that share a value each
+read it, wait, then write it back, and the second write loses the first. The runtime runs the
+tasks in its own order, nearly the same order every time, so a test that spawns two passes for
+months. This page checks async code with properties and steps that await, then runs the steps on
+two tasks, every schedule played, so a race across an `.await` is found, shrunk to the fewest
+steps, and pinned.
+
+<EditionOnly edition="rust" why="checks and steps that await, and steps on tasks, are this edition's">
+
+## The shelf
+
+A shelf holds stock that orders take from. Every read and write of what it holds takes tokio's
+lock, and a take checks the shelf holds enough before it takes:
+
+<RustSnippet name="async-take" title="src/stock.rs" />
+
+It reads under the lock, lets go, then locks again to write. On one task that's fine.
+
+## A property that awaits
+
+A check that awaits can't run inside `.check(…)`: it needs a runtime to wait on. Give the check
+to `.check_async(…)` as an async closure, and await the property in the test's own runtime:
+
+<RustSnippet name="async-property" title="tests/async_code.rs" />
+
+- **Any runtime.** proptastic depends on none and starts none. The runtime that awaits the
+  property polls each try, so the check's timers, IO and spawned tasks are its own:
+  `#[tokio::test]`, or any other runtime's test attribute.
+- **The same run.** Tries, shrinking, pins, seeds and the rerun line work as they do for
+  `.check(…)`. The same seed gives the same counterexample, awaited or not.
+- **Stuck tries.** A try still waiting after 10 seconds is dropped, which stops it at its
+  `.await`, and the property fails saying it was stuck. The clock is the wall clock, so tokio's
+  paused clock can't hide one.
+- **Forgetting.** An async closure given to `.check(…)` doesn't compile, and the error points to
+  `.check_async`.
+
+It passes: a take on one task never takes more than the shelf holds.
+
+## Steps that await
+
+A shelf is used in sequences of puts and takes, so a [stateful test](/guides/stateful-testing/)
+fits it better than one call. Its steps call methods that await, so the steps await too. In a
+`#[step_builder]` trait, a step that awaits is an `async fn`:
+
+<RustSnippet name="async-step-builder" title="tests/async_code.rs" />
+
+The state is the shelf beside a count of what it should hold, each step checking the shelf
+against the count:
+
+<RustSnippet name="async-steps-state" title="tests/async_code.rs" />
+
+<RustSnippet name="async-steps-check" title="tests/async_code.rs" />
+
+- **By hand,** without a trait: `steps(…).step_async("take", 1..=50_u32, async |state, n| …)`.
+- **Awaited:** steps with one that awaits run with `for_all(steps).check_async().await`;
+  `.check()` on them doesn't compile, saying so.
+- **Nothing `Send`:** the run stays on the task that awaits it, so neither the state nor a step's
+  future needs `Send`.
+- **The pins are the same:** `take(5_u32)` pins a step whether it awaits or not.
+
+It passes too: one order at a time, the shelf keeps count.
+
+## Two tasks at once
+
+The steps that pass one at a time can be run on two tasks sharing one shelf. Each take records
+what it returned, with `record(…)`, and `.tasks(2)` plays the steps on two tasks:
+
+<RustSnippet name="async-tasks, async-tasks-check" title="tests/async_code.rs" />
+
+<RustOutput name="async-code/at-once" />
+
+Both takes were filled from a shelf of 100, which can't fill a take of 1 and a take of 100.
+The failure reads as a failure on [threads](/guides/concurrency/#read-the-failure) does:
+
+- **What they saw,** and every order of the steps one at a time, none of which gives it.
+- **The shrunk steps,** a column for each task: task 1 read that the shelf held 100, then paused
+  before it locked again to write. Task 2 took all 100 in between, and task 1 then wrote back 99.
+- **The point,** `paused before it locks at stock.rs:56`, named by the file and line of the lock.
+- **The pin,** a `task(…)` for each task.
+
+`.tasks(n)` plays the tasks itself, one at a time on one thread, so the steps' state needs
+neither `Send` nor `Sync`. It switches only where a task waits: at an `.await` that isn't ready,
+between two steps, and before each of tokio's locks, below. It plays every schedule with no
+preemption, then one, then two, up to 1,000 a try, as `.threads(n)` does, so the same seed gives
+the same report on every run.
+
+## Tokio's locks as points
+
+A `lock().await` that no other task holds is ready at once, so it never waits, and `.tasks(n)`
+can't switch there. The shelf's race sits between two such locks. The shelf's code takes
+`proptastic::tokio`'s lock in place of tokio's, by a cfg, where it would say
+`use tokio::sync::Mutex;`:
+
+<RustSnippet name="async-cfg" title="src/stock.rs" />
+
+`proptastic::tokio` has shims of `tokio::sync`'s `Mutex`, `RwLock`, `Notify`, `Semaphore`,
+`mpsc`, `oneshot` and `watch`, and of `tokio::spawn`. Each is tokio's own inside, read as tokio's
+and behaving as tokio's. Under `.tasks(n)` each operation on them that may wait is a point first;
+anywhere else they're tokio's, at tokio's cost. The shims are behind the `tokio` feature, never
+on by default, and the cfg is on only for a build that asks for it:
+
+```sh
+RUSTFLAGS="--cfg proptastic" cargo test
+```
+
+So the package takes proptastic with the feature only then, and says the cfg is known:
+
+```toml title="Cargo.toml"
+[target.'cfg(proptastic)'.dependencies]
+proptastic = { version = "1.2", features = ["tokio"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(proptastic)"] }
+```
+
+The docs' own crate is only ever tested, so its build script turns the cfg on for every build.
+
+The same shelf over tokio's own lock, with the same steps on two tasks, passes:
+
+<RustOutput name="async-code-passes/plain" />
+
+Every schedule was played, and none switched inside a take, as neither of its locks waited. The
+pass is true of the schedules it played; it says nothing of the race between the locks.
+
+## Pin it
+
+The pin replays each task's steps on every schedule, so it keeps finding the race after the code
+changes how it locks. It can be made plainer by hand, to two takes of 60 from a shelf of 100:
+
+<RustSnippet name="async-tasks-pinned" title="tests/async_code.rs" />
+
+<RustOutput name="async-code/pinned" />
+
+## Fix it
+
+Hold the lock from the check to the take:
+
+<RustSnippet name="async-take-fixed" title="src/stock.rs" />
+
+The same steps pass on the fix, with the pin kept as an example:
+
+<RustSnippet name="async-tasks-fixed" title="tests/async_code.rs" />
+
+<RustOutput name="async-code-passes/fixed" />
+
+Each of the 101 runs, the pinned one and 100 drawn, ran every schedule with up to two
+preemptions, and each schedule ended with every take fitting some order of the takes one at a
+time. The second line is over the runs, whose steps are drawn: with no failure in 100, fewer than
+3% of runs drawn this way would fail.
+
+## What it sees, and what it doesn't
+
+`.tasks(n)` finds a bug that needs another task to run between two points. What isn't a point,
+it can't switch at:
+
+- **An operation that never waits,** such as `try_lock`, `notify_one` or a oneshot's `send`,
+  isn't a point, shim or not; nor is a method that takes an `Arc<Self>`, such as `lock_owned`.
+- **A task the code spawns** with `tokio::spawn` runs in the runtime's own order. Spawned with
+  the shim, `proptastic::tokio::spawn`, it's played beside the steps' tasks on every schedule, in
+  a column of its own, `spawned 1`, and cut off where it is once the steps' tasks are done.
+- **Timers, IO and other runtimes' waits** need a runtime: with `.check_async().await` the tasks
+  are played within the runtime that awaits the property, and a play still waiting after 10
+  seconds fails as stuck.
+
+Two ways to run the steps on tasks, by where the test runs:
+
+| | `.tasks(2).check()` | `.tasks(2).check_async().await` |
+|---|---|---|
+| Runs in | a plain `#[test]`, with no runtime | the test's own runtime, `#[tokio::test]` or another |
+| A step may await | what needs no runtime: tokio's locks, channels and `Notify` | anything, the runtime's timers and IO too |
+| None can go on | a deadlock, found at once and named, task by task | a wait, until the stuck limit |
+
+Inside `#[tokio::test]`, use `.check_async().await`. tokio holds back some wakes inside a
+runtime, where `.check()` can't see them, so `.check()` there can report a deadlock that isn't
+one. It says when it may be a held-back wake, and refuses the check when it sees one.
+
+It also checks only that sharing the shelf changes nothing. The steps taken one at a time are the
+model, so a take that's wrong on one task is wrong the same way one at a time, and this test
+passes on it. Keep the property and the steps on one task for what the shelf should do.
+
+</EditionOnly>
