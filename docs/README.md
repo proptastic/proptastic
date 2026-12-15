@@ -87,9 +87,9 @@ and Language types, which it leaves alone.
   locally and prints `/cheatsheet/` with Playwright's headless Chromium, pinned in
   `package.json`, through `src/styles/cheatsheet-print.css`, for each edition, on A4 and US
   Letter, into `dist/cheatsheet/` (`src/lib/cheatsheet-files.mjs` names them). So each PDF is
-  always the page as served. The build fails if any takes more than two pages, or if Chromium
-  isn't installed: `npx playwright install
-  --only-shell chromium` here, which `just setup` runs.
+  always the page as served. The build fails if any takes more than three pages, or ends on a
+  page under half full, or if Chromium isn't installed: `npx playwright install --only-shell
+  chromium` here, which `just setup` runs.
 
 ## Serving docs.proptastic.io
 

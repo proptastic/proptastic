@@ -123,6 +123,11 @@
     & starlight-tabs [role='tabpanel'][hidden] {
       display: none;
     }
+    /* A part only one edition has flows the same way; another edition's stays hidden, as its
+       own rule (EditionOnly.astro) is the more specific. */
+    & .edition-only {
+      display: contents;
+    }
 
     /* An edition's note that its side is still coming is for the screen, not the paper. */
     & [data-coming] {
