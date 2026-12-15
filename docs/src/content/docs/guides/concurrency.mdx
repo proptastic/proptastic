@@ -5,6 +5,7 @@ description: Test a class many threads share by running its steps on two threads
 
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
+import EditionOnly from '../../../components/EditionOnly.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import Coming from '../../../components/Coming.astro';
 import { Aside } from '@astrojs/starlight/components';
@@ -542,6 +543,14 @@ A deadlock is found and named, lock by lock, as two threads that each hold one l
 the other's: [Finding a deadlock](/guides/finding-a-deadlock/) finds one in a real desk's moves. For races that only
 bytecode-level scheduling can reach, between plain reads and writes, proptastic's agent makes the
 code's own reads, writes and locks into points: [Races in plain code](/guides/races-in-plain-code/).
+
+<EditionOnly edition="rust" why="steps on tasks are this edition's">
+
+Steps that await race on tasks rather than threads: `.tasks(2)` in place of `.threads(2)` plays
+every schedule of them, switching where a task waits, and reads its failure the same way:
+[Async code](/guides/async/#two-tasks-at-once).
+
+</EditionOnly>
 
 ### When you need jcstress instead
 

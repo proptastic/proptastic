@@ -5,6 +5,7 @@ description: Test something you call many times, a bank or a cache, by its steps
 
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
+import EditionOnly from '../../../components/EditionOnly.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import { Aside, Code, TabItem, Tabs } from '@astrojs/starlight/components';
 import { release } from '../../../components/versions';
@@ -224,6 +225,14 @@ Every try starts from `start`, and so does every step of shrinking, so whatever 
 belongs in the state `start` makes. A server, a database or a static made once outside `start`
 still holds what earlier tries did to it: a try can then fail on another try's leftovers, and its
 shrunk steps won't fail on their own. Start a new one in `start`, or clear it there.
+
+<EditionOnly edition="rust" why="steps that await are this edition's">
+
+A step whose methods await is `.step_async(…)`, or an `async fn` in a `#[step_builder]` trait,
+and the steps then run with `for_all(steps).check_async().await` in the test's own runtime:
+[Async code](/guides/async/#steps-that-await).
+
+</EditionOnly>
 
 ## What a failure says
 

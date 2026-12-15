@@ -202,5 +202,8 @@ jobs:
       # The references' tests: a decision's number or a rule's id comes out of the generated pages'
       # text, and the check finds one left. The build itself runs the check.
       - run: node --test docs/src/lib/references.test.mjs
+      # The cheatsheet's last-page check's tests: a last page under half full is found, printed
+      # by the Chromium installed above. The build itself runs the check.
+      - run: node --test docs/src/lib/cheatsheet-pdf.test.mjs
       # Every hand-written snippet fits 80 columns, so no reader scrolls right.
       - run: node docs/scripts/check-widths.mjs

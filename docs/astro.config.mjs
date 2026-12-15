@@ -180,6 +180,7 @@ export default defineConfig({
                 'guides/stateful-testing',
                 'guides/concurrency',
                 'guides/races-in-plain-code',
+                'guides/async',
               ],
             },
             {
