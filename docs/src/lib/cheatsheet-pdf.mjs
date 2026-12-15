@@ -9,14 +9,14 @@
 // It needs Chromium where the site is built: `npx playwright install --only-shell chromium` in
 // docs/ (`just setup` runs it). Without it the build fails and says so, rather than serve a page
 // whose Download PDF button goes nowhere.
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { EDITIONS } from '../editions.mjs';
-import { pdfs } from './cheatsheet-files.mjs';
+import { pdfs, sheetEditions } from './cheatsheet-files.mjs';
 
 /** The page printed. */
 const PAGE = '/cheatsheet/';
@@ -126,7 +126,10 @@ export async function printCheatsheet(dist, site, logger) {
           `docs/, or \`just setup\`\n${error.message}`,
       );
     }
-    for (const { id } of EDITIONS) {
+    // Only the editions the page has something of its own for: one whose every side is still
+    // coming has no sheet (cheatsheet-files.mjs).
+    const page = readFileSync(new URL('../content/docs/cheatsheet.mdx', import.meta.url), 'utf8');
+    for (const id of sheetEditions(page)) {
       await print(browser, local, site, id, root, logger);
     }
   } finally {

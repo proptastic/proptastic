@@ -178,6 +178,9 @@ jobs:
       # The coloured blocks' tests: a page's failure shows its coloured capture, and one that isn't
       # the block fails the build.
       - run: node --test docs/src/lib/coloured-output.test.mjs
+      # The cheatsheet's sheets: an edition whose every side is still coming has no PDF, and gets
+      # one with its first real side.
+      - run: node --test docs/src/lib/cheatsheet-files.test.mjs
       # The references' tests: a decision's number or a rule's id comes out of the generated pages'
       # text, and the check finds one left. The build itself runs the check.
       - run: node --test docs/src/lib/references.test.mjs
