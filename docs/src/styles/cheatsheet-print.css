@@ -18,6 +18,9 @@
     --sl-color-bg: #fff;
     --sl-color-black: #fff;
     --ec-codeLineHt: 1.26;
+    /* Glyphs placed at their exact widths, as macOS places them, not rounded to whole pixels, as
+       Chromium on Linux does with hinting on: rounded, CI's text ran wider and its sheet longer. */
+    text-rendering: geometricPrecision;
 
     /* The page alone: no site header, edit link or pagination, and no buttons. */
     & header.header,

@@ -435,9 +435,6 @@ Pin with `.example([first(…), thread(…), thread(…)])`; to switch at your o
 
 ## Async
 
-`.check_async(…)` is awaited in the test's own runtime, any runtime; steps that await are
-`.step_async(…)`, or an `async fn` in a `#[step_builder]` trait.
-
 <RustSnippet name="cheatsheet-async-property" />
 
 <RustSnippet name="cheatsheet-async-steps" />
@@ -450,9 +447,11 @@ Pin with `.example([first(…), thread(…), thread(…)])`; to switch at your o
 
 </div>
 
-`.tasks(2)` plays the steps on two tasks, every schedule with a few preemptions, switching where
-a task waits; in a `#[tokio::test]`, run it with `.check_async().await`, never `.check()`. Pin
-with `.example([first(…), task(…), task(…)])`. [Async code](/guides/async/)
+`.check_async(…)` is awaited in the test's own runtime, any runtime; steps that await are
+`.step_async(…)`, or an `async fn` in a `#[step_builder]` trait. `.tasks(2)` plays the steps on
+two tasks, every schedule with a few preemptions, switching where a task waits; in a
+`#[tokio::test]`, run it with `.check_async().await`, never `.check()`. Pin with
+`.example([first(…), task(…), task(…)])`. [Async code](/guides/async/)
 
 ## Points in your own code
 
