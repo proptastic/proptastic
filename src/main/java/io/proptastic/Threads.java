@@ -76,7 +76,10 @@ final class Threads<S> {
    * drawn before it, 0 for the first steps, else its thread's number. So a shrink that lowers it to
    * 0 moves the step from its thread to before the threads, and a run shrinks to the fewest steps
    * on threads. Steps that draw from the state or from handles draw on a state the first steps are
-   * taken on as they're drawn; a thread's are drawn on it too, and not taken.
+   * taken on as they're drawn; a thread's are drawn on it too, and not taken. On it, each step's
+   * precondition is checked before its arguments, so a domain can rely on it: a step whose
+   * precondition doesn't hold draws none, and a thread's isn't placed. A thread's step that is
+   * placed has its precondition checked again on each schedule, on the state it's taken on.
    */
   Domain<Run> runs() {
     return Proptastic.domain(this::drawn);
@@ -97,9 +100,14 @@ final class Threads<S> {
       // a step's span is its flag, its part, its pick and its arguments, deleted as one
       int span = source.open(Spans.Label.STEP, flag);
       var part = (int) source.choice(count);
-      var step = drawing == null ? script.draw(source) : drawing.draw(source, part == 0);
+      var step = drawing == null ? script.draw(source) : drawing.draw(source);
       source.close(span);
-      placed(parts.get(part), step, part == 0 ? drawing : null);
+      if (part == 0) {
+        placed(parts.get(part), step, drawing);
+      } else if (step.taken()) {
+        // a thread's step whose precondition doesn't hold on the drawing state drew nothing
+        placed(parts.get(part), step, null);
+      }
     }
     source.close(steps);
     return new Run(parts.get(0), parts.subList(1, parts.size()));
@@ -133,8 +141,8 @@ final class Threads<S> {
       this.drawing = drawing;
     }
 
-    Script.Drawn draw(Source source, boolean first) {
-      return script.draw(source, drawing, first);
+    Script.Drawn draw(Source source) {
+      return script.draw(source, drawing.state(), drawing.pool());
     }
 
     void take(Script.Drawn drawn) {
