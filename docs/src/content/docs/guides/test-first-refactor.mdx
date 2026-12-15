@@ -6,6 +6,7 @@ description: "A refactor keeps what the code does and changes its shape. Propert
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 A refactor should change how the code is written and nothing it does. Example tests check that for
 the inputs they name, and a refactor can go wrong just past them: a case the old shape handled by
@@ -38,6 +39,11 @@ final class Pages {
 <div slot="rust">
 
 <RustSnippet name="test-first-green" title="src/paging.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -83,6 +89,11 @@ final class Pages {
 <RustSnippet name="test-first-refactor" title="src/paging.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 The properties run against the new shape:
@@ -108,6 +119,11 @@ theLastPageIsNeverEmpty failed after 1 try (seed 0x5eed)
 <div slot="rust">
 
 <RustOutput name="test-first/refactor" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -155,6 +171,11 @@ void theLastPageIsNeverEmpty() {
 <RustSnippet name="test-first-refactored-last-page" title="tests/test_first.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 Both properties pass, with all six examples.
@@ -184,6 +205,11 @@ final class PagesBefore {
 <RustSnippet name="test-first-pages-before" title="src/paging.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 and check that they agree on every input, [compared with a reference](/patterns/compare-with-a-reference/):
@@ -209,6 +235,11 @@ void agreesWithTheCodeItReplaces() {
 <RustSnippet name="test-first-agrees" title="tests/test_first.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 It needs no expected values and no rule, and it catches any change at all. On the broken refactor:
@@ -232,6 +263,11 @@ agreesWithTheCodeItReplaces failed after 15 tries (seed 0x5eed)
 <div slot="rust">
 
 <RustOutput name="test-first/agrees" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>

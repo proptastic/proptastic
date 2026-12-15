@@ -5,9 +5,12 @@ description: Write a property, watch it find the input your example missed, pin 
 
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import CliOutput from '../../../components/CliOutput.astro';
+import Coming from '../../../components/Coming.astro';
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
@@ -35,6 +38,11 @@ proptastic-rs:
 ```sh
 cd docs/quickstart
 ```
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD2" />
 
 </div>
 </EditionTabs>
@@ -66,6 +74,13 @@ class Sort {
 `src/lib.rs` sorts a slice of numbers:
 
 <RustSnippet name="quickstart-sort" title="src/lib.rs" />
+
+</div>
+<div slot="swift">
+
+`Sources/Sort/Sort.swift` sorts an array of numbers:
+
+<SwiftSnippet name="quickstart-sort" title="Sources/Sort/Sort.swift" />
 
 </div>
 </EditionTabs>
@@ -149,6 +164,17 @@ Its test checks one example, and the example passes. Beside it is a property:
 `lists(integers::<i32>())` says which inputs to try: vectors of `i32`, named `ints`. `.check(…)`
 says what must hold for every one of them: sorting keeps the length. The property is a plain
 `#[test]`, and it asserts as your tests already do, with `assert_eq!` here.
+
+</div>
+<div slot="swift">
+
+Its test checks one example, and the example passes. Beside it is a property:
+
+<SwiftSnippet name="quickstart-test, quickstart-property" title="Tests/SortTests/SortTests.swift" />
+
+`lists(integers(Int.self))` says which inputs to try: arrays of `Int`, named `ints`. `.check { … }`
+says what must hold for every one of them: sorting keeps the count. The property is a plain Swift
+Testing `@Test`, and it checks as your tests already do, with `#expect` here.
 
 </div>
 </EditionTabs>
@@ -259,6 +285,17 @@ Under the test's name, `cargo test` prints what the property panicked with:
 <RustOutput name="quickstart/first" />
 
 </div>
+<div slot="swift">
+
+```sh
+swift test
+```
+
+Under the test's name, `swift test` prints the issue the property recorded:
+
+<SwiftOutput name="quickstart/first" />
+
+</div>
 </EditionTabs>
 
 The example passes and the property fails. Each run draws new inputs, so yours may fail after a
@@ -326,6 +363,11 @@ void sortKeepsSize() {
 <div slot="rust">
 
 <RustSnippet name="quickstart-pinned" title="tests/sort.rs" ins={[5]} />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD2" />
 
 </div>
 </EditionTabs>
@@ -414,6 +456,11 @@ sortKeepsSize failed on example 1 of 1
 <RustOutput name="quickstart/pinned" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD2" />
+
+</div>
 </EditionTabs>
 
 It fails on the example, before any random input is drawn. An example runs first, every time,
@@ -443,6 +490,11 @@ class Sort {
 <div slot="rust">
 
 <RustSnippet name="quickstart-sort-fixed" title="src/lib.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD2" />
 
 </div>
 </EditionTabs>

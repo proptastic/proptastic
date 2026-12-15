@@ -9,6 +9,7 @@ import EditionTabs from '../../../components/EditionTabs.astro';
 
 import { Aside } from '@astrojs/starlight/components';
 import Timeline from '../../../components/Timeline.astro';
+import Coming from '../../../components/Coming.astro';
 
 Every few weeks, the desk's transfer service stops answering. Nothing is logged, the CPU is idle,
 and a restart fixes it. By the time anyone takes a thread dump, it's been restarted. Its tests
@@ -85,6 +86,11 @@ it, as the account's in [Concurrency](/guides/concurrency/). `move` is a word Ru
 itself, so the desk's method is `transfer`.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD5" />
+
+</div>
 </EditionTabs>
 
 Its tests move shares one way, the other way, and past the limit:
@@ -128,6 +134,11 @@ void movesGoBothWays() {
 <div slot="rust">
 
 <RustSnippet name="deadlock-tests" title="tests/deadlock.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD5" />
 
 </div>
 </EditionTabs>
@@ -355,6 +366,11 @@ public void move(Book from, Book to, long quantity) {
 `from.name() < to.name()` is the spec's `Rank`: London before New York.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD5" />
+
+</div>
 </EditionTabs>
 
 `compareTo` is the spec's `Rank`: London before New York. The docs keep both desks, so both can be
@@ -407,6 +423,11 @@ Steps on threads are `shared_steps`, and `#[step_builder]` writes steps for one 
 only, so `Booking` here is the list of steps, and the step is written by hand, by its name, below.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD5" />
+
+</div>
 </EditionTabs>
 
 **Books on locks proptastic schedules.** `Books` is the state the threads share: London and New
@@ -446,6 +467,11 @@ private static boolean fits(Book book) {
 `lock(name)` is a `proptastic::sync::Mutex<()>`, and it isn't reentrant: a thread that takes a book's lock twice waits for itself. So a move from a book to
 itself, which the steps can draw, is no move here. On the inherited desk it would hang on one
 thread, so your own desk should refuse it.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD5" />
 
 </div>
 </EditionTabs>
@@ -488,6 +514,11 @@ argument, as a tuple. `.compared()` checks the books the threads leave against s
 moves, one at a time, by `Books`'s `PartialEq`, which compares the positions.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD5" />
+
+</div>
 </EditionTabs>
 
 `.threads(2)` runs each try's moves on two threads sharing one `Books`:
@@ -508,6 +539,11 @@ void theInheritedDeskNeverDeadlocks() {
 <div slot="rust">
 
 <RustSnippet name="deadlock-threads" title="tests/deadlock.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD5" />
 
 </div>
 </EditionTabs>
@@ -553,6 +589,11 @@ London to New York, as in TLC's trace. Its pin names the step,
 `step("transfer", â€¦)`, since the steps were written by hand.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD5" />
+
+</div>
 </EditionTabs>
 
 ### Read the failure
@@ -592,6 +633,11 @@ void theFixNeverDeadlocks() {
 <RustSnippet name="deadlock-fixed" title="tests/deadlock.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD5" />
+
+</div>
 </EditionTabs>
 
 It passes, and says what it searched:
@@ -612,6 +658,11 @@ passed on 2 threads, 100 runs (every schedule with up to 2 preemptions: 5,724) Â
 <RustOutput name="deadlock-passes/fixed" />
 
 It ran 3,909 schedules. The books' states are compared by `PartialEq`.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD5" />
 
 </div>
 </EditionTabs>
@@ -657,6 +708,11 @@ The pin is the kind written by hand: it names the step. Rename `transfer` in the
 and the pin still compiles, then fails when it runs: `there's no step called "transfer"`.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD5" />
+
+</div>
 </EditionTabs>
 
 A pin holds each thread's moves, not a schedule: every schedule is tried for it too. And it's code
@@ -698,6 +754,11 @@ it should:
 ```sh
 cargo test -p docs --test deadlock -- --include-ignored
 ```
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD5" />
 
 </div>
 </EditionTabs>

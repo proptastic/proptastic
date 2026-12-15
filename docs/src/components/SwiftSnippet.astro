@@ -1,0 +1,20 @@
+---
+// Swift code a page shows, by its name in proptastic-swift's docs package (`// snippet: name`
+// there), read from the pinned copy (swift.ts), so the page shows code that compiles and runs on
+// Linux and on a Mac, never a copy typed in. Several names, `a, b`, are joined by a blank line.
+import { Code } from '@astrojs/starlight/components';
+import { snippet } from './swift';
+
+interface Props {
+  /** The snippet, or snippets joined: `quickstart-test, quickstart-property`. */
+  name: string;
+  /** The file it's in, as the reader's package has it: `Tests/SortTests/SortTests.swift`. */
+  title?: string;
+  /** Lines to mark as added, counted from 1: `[5]`. */
+  ins?: number[];
+}
+
+const { name, title, ins } = Astro.props;
+---
+
+<Code code={snippet(name)} lang="swift" title={title} ins={ins} />

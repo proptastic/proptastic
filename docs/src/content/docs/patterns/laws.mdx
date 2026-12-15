@@ -6,6 +6,7 @@ description: When a comparator or an equals must keep its contract, check the la
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 Sorting and hash tables trust the code you hand them, and when that code breaks its contract,
 it fails only on some inputs:
@@ -40,6 +41,11 @@ static final Comparator<Integer> BY_PRIORITY = (one, other) -> one - other;
 <RustSnippet name="by-priority" title="src/patterns.rs" />
 
 `wrapping_sub` subtracts with wrapping, round past the ends.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -84,6 +90,11 @@ byPriorityIsAnOrder failed after 6 tries (seed 0x5eed)
 function's, as std's `sort` and `sort_by` take them. The pin line is `.example_abc(a, b, c)`,
 three values for the three draws, as there are no overloads for a second `.example`. Here
 `one.cmp(other)` is the fix.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -180,6 +191,11 @@ identifiersAreEqualAsTheyHash failed after 2 tries (seed 0x5eed)
 is `.example_abc(a, b, c)`. With no null, it checks laws 1 to 4 below.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 `forAll(domain).checkEquals()` draws as `checkOrdering` does, and checks equality's laws:
@@ -212,6 +228,11 @@ letters. For text beyond ASCII, compare and hash one form, such as the lower cas
 
 The run found it after 3 tries, and the pair shrinks to `"a"` and `"A"`, `b` and `c`, with `a`
 shrunk to `""`: one letter's case swapped, which drawing `c` near `b` gives.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>

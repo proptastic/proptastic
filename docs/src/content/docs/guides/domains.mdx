@@ -51,6 +51,11 @@ takes a range as well:
 <RustSnippet name="ranges-as-bounds, ranges-as-sizes" title="tests/ranges.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 | Bound | Means | So |
@@ -87,6 +92,11 @@ void aQuantitySplitsIntoTwoLots() {
 <RustSnippet name="two-lots" title="tests/domains.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 proptastic doesn't draw evenly. It leans to small values and to the far end of a range, because
@@ -119,6 +129,11 @@ static Domain<Side> sides() {
 `any::<Side>()` draws the enum's variants, from its `#[derive(Arbitrary)]`.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 The first value is the simplest. When a property fails, proptastic shrinks toward `"AAPL"` and
@@ -143,6 +158,11 @@ static Domain<String> notes() {
 <div slot="rust">
 
 <RustSnippet name="notes" title="tests/domains.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -190,6 +210,11 @@ static Domain<String> orderIds() {
 The alphabets are `&str` constants in `proptastic::alphabets`, and several are an array.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 The named alphabets are `DIGITS`, `HEX_DIGITS`, `LOWERCASE`, `UPPERCASE`, `LETTERS`,
@@ -234,6 +259,11 @@ void anAccountNameStripsToSomething() {
 <RustSnippet name="names-are-never-blank" title="tests/domains.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 Neither throws a value away: a string drawn all spaces and tabs gets one of its characters drawn
@@ -270,6 +300,11 @@ static Domain<Map<String, Integer>> holdings() {
 <RustSnippet name="collections" title="tests/domains.rs" />
 
 `sets` draws a `HashSet` and `maps` a `HashMap`; a `BTreeSet` or `BTreeMap` is `any::<BTreeSet<T>>()`.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -310,6 +345,11 @@ void aRoundLotIsAWholeNumberOfHundreds() {
 <RustSnippet name="round-lots" title="tests/domains.rs" />
 
 <RustSnippet name="round-lot-property" title="tests/domains.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -353,6 +393,11 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
 <RustOutput name="domains/health-round-lots" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 So does a run that discards more than 3 in 4 tries with [`assume(…)`](#skip-a-try-with-assume), and one where more than 1 in 4
@@ -377,6 +422,11 @@ void aRoundLotByFilterIsAWholeNumberOfHundreds() {
 <div slot="rust">
 
 <RustSnippet name="health-allowed" title="tests/domains.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -415,6 +465,11 @@ Say the bounds first: like `.edges(…)`, `.excluding(…)` ends a chain.
 A bound can come before `.excluding(…)` or after it: either way, the values it left out stay out.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 The numbers leave out the smallest one. Divided by -1 it gives one more than the largest, which
@@ -429,6 +484,11 @@ It wraps round to the smallest again, silently, so the check still passes on a w
 <div slot="rust">
 
 A debug build panics, which is how a run of this property found it.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -468,6 +528,11 @@ void clampingKeepsAValueInItsRange() {
 <div slot="rust">
 
 <RustSnippet name="assume-a-range" title="tests/domains.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -514,6 +579,11 @@ clampingIntoOneValueGivesThatValue failed a health check (seed 0x5eed)
 <RustOutput name="domains/assume-too-much" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 Draw what the check needs instead: here, one bound, passed as both ends.
@@ -544,6 +614,11 @@ void clampingKeepsAValueInItsRangeWithJUnit() {
 The built-in test framework has no assumptions of its own: `proptastic::assume` is the one to use.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 ## Records
@@ -568,6 +643,11 @@ record Trade(String symbol, Side side, int quantity, int priceInCents) {
 <RustSnippet name="trade-record" title="src/trading.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 `domain(…)` builds a record from the domains you already have. It draws a value from each, and
@@ -587,6 +667,11 @@ static Domain<Trade> trades() {
 <div slot="rust">
 
 <RustSnippet name="trades" title="tests/domains.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -615,6 +700,11 @@ void aTradesValueIsItsQuantityTimesItsPrice() {
 <RustSnippet name="trade-value" title="tests/domains.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 It fails:
@@ -639,6 +729,11 @@ aTradesValueIsItsQuantityTimesItsPrice failed after 1 try (seed 0xb6fa8422087bd6
 
 A debug build checks the multiplication, so the overflow panics where it happens, and
 `failed at:` names the line in `value_in_cents`.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -676,6 +771,11 @@ static Domain<Trade> tradesByName() {
 <div slot="rust">
 
 <RustSnippet name="trades-by-name" title="tests/domains.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -731,6 +831,11 @@ record LimitOrder(
 <RustSnippet name="order" title="src/trading.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 Build a domain for each kind, then `oneOf(…)` picks one of them and draws from it:
@@ -773,6 +878,11 @@ void anOrderNamesItsSymbol() {
 <RustSnippet name="order-property" title="tests/domains.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 Like `elements(…)`, `oneOf(…)` counts its first choice as the simplest. Put the plainest kind
@@ -806,6 +916,11 @@ void anyOrderNamesItsSymbol() {
 `#[derive(Arbitrary)]` on the enum draws each variant, and each field by its type.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 It draws each component as `any(…)` of its type would: any `String`, any `int`, negative ones and
@@ -834,6 +949,11 @@ The derive makes a token for each field, `Trade::QUANTITY`, which `.with` takes,
 field is a compile error.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 This draws what `trades()` draws, the side from its enum. `.with(…)` reaches its record wherever
@@ -859,6 +979,11 @@ fun orders(): Domain<Order> =
 <div slot="rust">
 
 `.with` reaches a field at any depth the same way, by the field's token.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -911,6 +1036,11 @@ integer, five days in each of 52 weeks from Monday 5 January 2026, to show `writ
 A function that makes a domain of another crate's type returns `impl Writes<Date>`, not
 `impl Domain<Date>`: `Writes` is how `check` knows the domain says how to write its values, and
 `impl Domain` hides it.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -974,6 +1104,11 @@ The run shrinks to Friday 9 January, the first Friday its weekdays hold, and its
 the date as `written_as` wrote it. The counterexample line shows the value by its `Debug`.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 A Friday's settlement lands on a Sunday. It shrank to the first Friday the weekdays hold, because
@@ -1021,6 +1156,11 @@ currency, then the minor units, then makes the `Money`, and a counterexample pin
 `Money::from_minor(…, USD)`. `minor_units` returns `impl Writes<i64>` too, though `i64` writes
 itself, as the properties below draw it in a tuple beside an amount, and a tuple writes through
 each of its parts.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -1090,6 +1230,11 @@ how to write it too. proptastic found the zero fee's missing places when this ch
 places exactly: `rust_decimal` writes a fee on nothing as `0`, not `0.00`.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 A fee of one percent, rounded half-even, is zero whenever one percent of the amount is at most half
@@ -1131,6 +1276,11 @@ aFeeIsNeverZero failed after 4 tries (seed 0x5eed)
 
 The counterexample line is `Money`'s `Debug`, which names the whole currency. The pin line is the
 form `written_as` gave it.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>

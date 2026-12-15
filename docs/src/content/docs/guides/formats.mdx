@@ -6,6 +6,7 @@ description: Draw base64 and hex that stay canonical as they shrink, test that a
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 import { Aside } from '@astrojs/starlight/components';
 
@@ -45,6 +46,11 @@ void aBase64TextDecodesAndEncodesBack() {
 <div slot="rust">
 
 <RustSnippet name="base64-round-trip" title="tests/formats.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -101,6 +107,11 @@ The `base64` crate's standard engine refuses every one of these, its pad bits
 included, so the property passes.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 `AI==` decodes to the one zero byte `AA==` does: its pad bits are set, and a decoder that ignores
@@ -154,6 +165,11 @@ aCheckoutNeverWritesIntoDotGit failed after 18 tries (seed 0x5eed)
 from `0x5eed`, the shrink doesn't yet get down to the one name.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 Windows and macOS's file systems ignore case by default, so `.Git` is `.git` there. Lowering the
@@ -177,6 +193,11 @@ it draws, without the notice another word gets. It leaves that status once every
 <div slot="rust">
 
 `paths_under(PathProfile::Posix)` or `paths_under(PathProfile::Windows)`.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -259,6 +280,11 @@ aQuantityReadsAsItWasTyped failed after 50 tries (seed 0x5eed)
 scripts.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 `Integer.parseInt` reads `-0` as 0, so the form shows `0` where `-0` was typed. It reads `00`, `+1`
@@ -299,6 +325,11 @@ void aColourParsesToItsRgb() {
 <div slot="rust">
 
 <RustSnippet name="hex-colour" title="tests/formats.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -344,6 +375,11 @@ aTitleLowersTheSameEverywhere failed after 3 tries (seed 0x5eed)
 `"TITLE".to_lowercase()` is `"title"` wherever it runs. The recipe stands where your code formats
 text by a locale through a crate: draw the locales it takes with `elements(…)`, and run the code
 under each.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>

@@ -6,6 +6,7 @@ description: Turn the cases in a parameterized test into a property, keep them a
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 You don't have to throw your example tests away to use properties. The cases you picked are good
 cases: each is something someone thought worth checking. A property keeps them and adds every
@@ -33,6 +34,11 @@ static String format(long cents) {
 <RustSnippet name="money-format" title="src/money.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 And its tests: three hand-picked amounts, each with what it should show, through JUnit's
@@ -56,6 +62,11 @@ void formatsAPrice(long cents, String shown) {
 There's no parameterized test built in, so a table of cases is a loop in one test:
 
 <RustSnippet name="money-examples" title="tests/from_example_tests.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -96,6 +107,11 @@ void aPriceReadsBackAsItsCents() {
 <RustSnippet name="money-property" title="tests/from_example_tests.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 The property finds the amounts the cases missed, and shrinks what it finds:
@@ -117,6 +133,11 @@ aPriceReadsBackAsItsCents failed after 3 tries (seed 0x5eed)
 <div slot="rust">
 
 <RustOutput name="from-example-tests/money" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -158,6 +179,11 @@ One array holds the cases, and both tests read it. Here they run against the fix
 which pads the cents:
 
 <RustSnippet name="money-shared" title="tests/from_example_tests.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>

@@ -43,6 +43,11 @@ The reader, its properties and the searches that measure them are in proptastic-
 which fails if a number here moves.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD6" />
+
+</div>
 </EditionTabs>
 
 A search from the same seed does the same thing every time, on every machine, so they don't.
@@ -89,6 +94,11 @@ public final class HeaderReader {
 The division by zero panics: `attempt to divide by zero`.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD6" />
+
+</div>
 </EditionTabs>
 
 A file that says it has no blocks divides by zero. Only an input that starts `CA FE BA BE 00`
@@ -109,6 +119,11 @@ public void anyBytesReadAsAHeaderOrNone() {
 <div slot="rust">
 
 <RustSnippet name="fuzzing-property" title="tests/fuzzing.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD6" />
 
 </div>
 </EditionTabs>
@@ -133,6 +148,11 @@ Every random search found an input starting `CA` within the first 1,276 tries, a
 Every random search found an input starting `CA` within the first 1,516
 tries, and nine of the ten found one starting `CA FE`, the last at try 569,453. None got further
 in a million tries. Each guided search found the bug, between try 1,109 and try 7,584.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD6" />
 
 </div>
 </EditionTabs>
@@ -171,6 +191,11 @@ shrunk counterexample: b"\xca\xfe\xba\xbe\x00\x00".to_vec()
 ```
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD6" />
+
+</div>
 </EditionTabs>
 
 The tries are what's held to, not the time, as they're the same on every machine.
@@ -199,6 +224,11 @@ That search took 3,112 tries, from a seed none of the ten above had.
 That search took 9,017 tries, from seed `0x5eed`.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD6" />
+
+</div>
 </EditionTabs>
 
 ## What it keeps
@@ -217,6 +247,11 @@ each `if`, and each case of a `switch`.
 
 The build `proptastic fuzz` makes of your crate has them. A probe goes at each side of each `if`,
 and each arm of a `match`.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD6" />
 
 </div>
 </EditionTabs>
@@ -245,6 +280,11 @@ doesn't start `CA` either: it ran something the first hadn't, or ran it more tim
 third starts `CA`, so it takes the other side of the `if` for the first time, and goes round the
 loop again. The fourth, `CA FE`, reaches no branch the third didn't: the same loop, the same `if`,
 only one more time round. The sixth reaches the division.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD6" />
 
 </div>
 </EditionTabs>
@@ -307,6 +347,11 @@ byte after it in a few thousand more at most, where random tries mostly took ten
 more for `FE`, and never found `BA`.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD6" />
+
+</div>
 </EditionTabs>
 
 While a search runs, proptastic notes what each comparison the code makes compared with.
@@ -323,6 +368,11 @@ wait for nothing and aren't noted.
 <div slot="rust">
 
 The build `proptastic fuzz` makes traces each comparison of two integers to do it.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD6" />
 
 </div>
 </EditionTabs>
@@ -369,6 +419,11 @@ A `u8` is unsigned, so this one reads each byte as an `i8`, where `0xCA` is -54:
 <RustSnippet name="fuzzing-signed" title="src/header.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD6" />
+
+</div>
 </EditionTabs>
 
 A byte's choice runs from 0 to 255, so -54 goes in as `CA`, the byte read as -54.
@@ -388,6 +443,11 @@ Five guided searches of 50,000 tries each, from the seeds `0x1` to `0x5`, found 
 one, in 2,172 to 7,199 tries.
 
 Read as one `u32`, the magic is a single comparison with `0xCAFEBABE`:
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD6" />
 
 </div>
 </EditionTabs>
@@ -410,6 +470,11 @@ public static int blockSizeWhole(byte[] bytes) {
 <div slot="rust">
 
 <RustSnippet name="fuzzing-whole" title="src/header.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD6" />
 
 </div>
 </EditionTabs>
@@ -435,6 +500,11 @@ it searched, and never that the property passed:
 <div slot="rust">
 
 <RustOutput name="fuzzing-searches/nothing" title="proptastic fuzz --seed=0x5eed --workers=1 --tries=20000 --only=any_bytes_size_a_block_whole_or_none" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD6" />
 
 </div>
 </EditionTabs>
@@ -465,6 +535,11 @@ same code, by the same rules: one search took sixteen times what another did.
 
 The ten guided searches above needed anywhere from 1,109 to 7,584 tries for the same bug, from the
 same code, by the same rules: one search took nearly seven times what another did.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD6" />
 
 </div>
 </EditionTabs>
@@ -507,6 +582,11 @@ public void anyHeaderReadsOrNone() {
 From the seed `0x1`, a plain run finds the bug:
 
 <RustOutput name="fuzzing/headers" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD6" />
 
 </div>
 </EditionTabs>

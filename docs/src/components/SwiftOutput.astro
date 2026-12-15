@@ -1,0 +1,23 @@
+---
+// What a Swift property printed, by its capture's name in proptastic-swift's docs package
+// (`quickstart/first`), read from the pinned copy (swift.ts): the package's tests hold each capture
+// to a real run, the same on Linux and on a Mac, so a page shows what proptastic printed, never a
+// copy typed in. It's shown in a terminal's colours, as the Java blocks are
+// (lib/coloured-output.mjs), where the run printed any: the package captures each run again with
+// PROPTASTIC_COLOR=always for that.
+import { Code } from '@astrojs/starlight/components';
+import { colouredOutput, output } from './swift';
+
+interface Props {
+  /** The capture: `quickstart/first`. */
+  name: string;
+  /** What to call the block: the command that printed it, `swift test`. */
+  title?: string;
+}
+
+const { name, title = 'swift test' } = Astro.props;
+
+const coloured = colouredOutput(name);
+---
+
+<Code code={coloured ?? output(name)} lang={coloured === undefined ? 'text' : 'ansi'} title={title} />

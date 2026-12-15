@@ -5,6 +5,7 @@ description: What proptastic writes, where, which files to commit, which to igno
 
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 A run leaves files behind: some to read, some for the next run, one to commit. Knowing which is
 which tells you what to put in `.gitignore`, what to keep between CI runs, and what's safe to
@@ -85,6 +86,11 @@ the proptastic command and mutastic to read. The bank's property, as one run wro
 <RustOutput name="bank-account-files/manifest" title="properties.json" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 [Schemas](/reference/schemas/#the-manifest) says what each field means.
@@ -148,6 +154,11 @@ prints. The bank's failure, laid out over lines:
 <RustOutput name="bank-account-files/event" title="events/docs__bank_account_a_transfer_with_a_fee_keeps_the_total-504b6540.json" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 `run`, `started` and `durationMs` differ every run; the rest is the same for this seed.
@@ -171,6 +182,11 @@ choices=50/1000000 0/1000000 49/999999
 <div slot="rust">
 
 <RustOutput name="bank-account-files/counterexample" title="counterexamples/docs__bank_account_a_transfer_with_a_fee_keeps_the_total-504b6540.txt" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -208,6 +224,11 @@ input=aliceHas = 50, bobHas = 0, amount = 50
 <div slot="rust">
 
 <RustOutput name="bank-account-files/corpus-entry" title="" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>

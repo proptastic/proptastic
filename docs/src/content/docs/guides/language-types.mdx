@@ -8,6 +8,7 @@ import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 import ScalarsTable from '../../../components/ScalarsTable.astro';
+import Coming from '../../../components/Coming.astro';
 
 A record with a `short`, a `char` or a `byte[]` in it is ordinary Java, and until recently `any(…)`
 refused it. Code that keeps an unsigned 64-bit counter in a `long`, as many wire formats send it,
@@ -48,6 +49,11 @@ static Domain<BigInteger> unsigned64() {
 Rust has `u64`, so the value is drawn as itself:
 
 <RustSnippet name="unsigned-64" title="tests/language_types.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -107,6 +113,11 @@ column sends it:
 <RustOutput name="language-types/unsigned-past" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 The counterexample is a number past 2^63, printed as itself. `Long.compareUnsigned(a, b) > 0` is
@@ -138,6 +149,11 @@ Rust draws `i8` and `u8` by type:
 <RustSnippet name="byte-recipe" title="tests/language_types.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 Java has no result type. A sealed interface of two records is one, and `oneOf` draws it, the
@@ -165,6 +181,11 @@ static Domain<Parsed> results() {
 Rust's `Result` is drawn by type:
 
 <RustSnippet name="result" title="tests/language_types.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>

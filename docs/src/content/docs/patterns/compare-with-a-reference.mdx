@@ -6,6 +6,7 @@ description: When a simple, slow way to get the answer exists, check that the fa
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 Fast code is often clever code: a binary search, a cache, a hand-tuned parser. Clever code is
 where the off-by-ones live, and it's hard to say what the right answer is for an input you didn't
@@ -50,6 +51,11 @@ static boolean contains(List<Integer> sorted, int target) {
 <RustSnippet name="binary-search" title="src/patterns.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 `List.contains` looks at every element in turn. It's slow on a long list, and it's obviously right.
@@ -85,6 +91,11 @@ static Domain<Integer> digits() {
 <RustSnippet name="reference" title="tests/patterns.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 The lists hold digits, 0 to 9, and so does the target. With so few values, the target is often in
@@ -109,6 +120,11 @@ binarySearchAgreesWithAScan failed after 7 tries (seed 0xae5f9e93dfe082a7)
 <div slot="rust">
 
 <RustOutput name="patterns/reference" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>

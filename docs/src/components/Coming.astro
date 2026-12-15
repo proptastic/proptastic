@@ -11,15 +11,17 @@ interface Props {
   edition: string;
   /** The slice that brings it, from the board: `RD3`. */
   slice: string;
-  /** The release it comes in, when not the next. */
+  /** The release it comes in, when not the next, or the edition's first (src/editions.mjs). */
   release?: string;
   /** Marks a whole page, every part of it, rather than one tab. */
   page?: boolean;
 }
 
-const { edition, slice, release = NEXT, page = false } = Astro.props;
-const label = EDITIONS.find(({ id }) => id === edition)?.label;
-if (label === undefined) throw new Error(`<Coming> names '${edition}', which isn't in src/editions.mjs`);
+const { edition, slice, release: asked, page = false } = Astro.props;
+const found = EDITIONS.find(({ id }) => id === edition);
+if (found === undefined) throw new Error(`<Coming> names '${edition}', which isn't in src/editions.mjs`);
+const { label } = found;
+const release = asked ?? found.first ?? NEXT;
 const said = page
   ? `This page's ${label} side comes in proptastic ${release}: until then it shows the Java edition.`
   : `This comes to ${label} in proptastic ${release}.`;

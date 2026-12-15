@@ -6,6 +6,7 @@ description: Check code against a simpler version of it that you trust, a model,
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import { Aside } from '@astrojs/starlight/components';
 
 A trading desk decides whether an order fits: what it holds, plus the order, must stay within its
@@ -41,6 +42,11 @@ record Order(long held, long quantity, long limit) {}
 The order derives `Serialize`, so `.follows` can send it to the model as JSON, and `SourceForm`, so a failure writes it as Rust.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 The desk has a bug at the edge. An order that exactly fills the limit should fit; this desk refuses
@@ -66,6 +72,11 @@ final class Desk {
 <div slot="rust">
 
 <RustSnippet name="follows-desk" title="src/desk.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -136,6 +147,11 @@ final class DeskModel {
 The model here is a binary of the docs crate's own, `src/bin/desk-model.rs`, and a test names it with `command([env!("CARGO_BIN_EXE_desk-model")])`, which cargo sets for a package's tests. It speaks the protocol itself, with `serde_json`: the order arrives as an object of its fields.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 The model can be any executable that speaks those lines: `command(…)` runs one with its arguments,
@@ -199,6 +215,11 @@ static Domain<Order> orders() {
 <RustSnippet name="follows-orders" title="tests/follows.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 `.follows(model, answer)` takes the place of `.check`. For each try it asks the model, asks the code
@@ -241,6 +262,11 @@ theDeskFollowsTheModel failed after 2 tries (seed 0x5eed)
 <RustOutput name="follows/the-desk" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 The first line is the verdict: the desk does not follow the model, named as the model names
@@ -281,6 +307,11 @@ void smallOrdersAllFit() {
 <RustSnippet name="follows-unreachable" title="tests/follows.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 A pass prints what it followed, how many tries each outcome got, why one was left out, and how sure
@@ -300,6 +331,11 @@ followed model Desk.canExecute on 100 tries (Java) · outcomes fits 100 · breac
 <div slot="rust">
 
 <RustOutput name="follows-passes/small-orders" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -441,6 +477,11 @@ two fields, `held` or `within`. The design's
 <RustSnippet name="within" title="src/reservation.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 The spec has two steps the desk has no code for: `Crash`, a worker dying while it holds a
@@ -481,6 +522,11 @@ interface Reserve {
 <RustSnippet name="spec-actions" title="tests/reserve.rs" />
 
 `#[step_builder]` writes `ReserveSteps` and `reserve_step` from the trait.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -540,6 +586,11 @@ boolean noLiveLease() {
 <div slot="rust">
 
 <RustSnippet name="trading-floor" title="tests/reserve.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -636,6 +687,11 @@ The state goes to `spec(…)` as anything serde writes as an object, here a stru
 spec's three variables.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 The spec is named with its version, `sha256:` and the start of a hash of `Reserve.tla`, the
@@ -713,6 +769,11 @@ aCheckThenExecuteDeskDoesnt failed after 3 tries (seed 0x5eed)
 <RustOutput name="reserve/race" />
 
 The run finds it on its first try, and its pin is `reserve_step`'s, typed.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checkPage, checkWording, deferredSlices } from './check-editions.mjs';
+import { checkPage, checkWording, deferredSlices, unreleasedEditions } from './check-editions.mjs';
 
 const TWO = [
   { id: 'java', label: 'Java' },
@@ -113,4 +113,21 @@ test('shared prose that says in Java fails, and code and links are not prose', (
     'line 1: shared prose names Java: say it for every reader, or put it in the tabs',
     'line 3: shared prose names Rust: say it for every reader, or put it in the tabs',
   ]);
+});
+
+test('an edition the contract does not keep yet is not released', () => {
+  const contract = { editions: { java: { status: 'kept' }, rust: { status: 'kept' }, swift: { status: 'pending' } } };
+  assert.deepEqual([...unreleasedEditions(contract)], ['swift']);
+});
+
+test('a page with no swift marker fails once swift is an edition', () => {
+  const page = tabs('<Coming edition="rust" slice="RD3" />').replace('</EditionTabs>', '<div slot="swift">\n\n</div>\n</EditionTabs>');
+  assert.match(checkPage(page, THREE).problems[0], /swift side is empty/);
+});
+
+test('a swift side awaiting its slice passes and is listed', () => {
+  const page = tabs('<RustSnippet name="sort" />').replace('</EditionTabs>', '<div slot="swift">\n\n<Coming edition="swift" slice="SD3" />\n\n</div>\n</EditionTabs>');
+  const { problems, coming } = checkPage(page, THREE);
+  assert.deepEqual(problems, []);
+  assert.deepEqual(coming.map(({ edition, slice }) => `${edition} ${slice}`), ['swift SD3']);
 });

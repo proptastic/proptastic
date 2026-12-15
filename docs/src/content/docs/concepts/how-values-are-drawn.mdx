@@ -8,6 +8,7 @@ import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import InputSpace from '../../../components/InputSpace.astro';
+import Coming from '../../../components/Coming.astro';
 
 A passing property has checked the values it drew, and no others. If you know how proptastic
 picks them, you know what a pass is worth: which values were checked often, which hardly ever,
@@ -56,6 +57,11 @@ static Domain<Integer> quantities() {
 
 The range `1..=10_000_u32` draws exactly what `quantities()` draws, value for value from the
 same seed: a range is its bounds, so everything below holds for it too.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -110,6 +116,11 @@ static double largest(List<Double> numbers) {
 <div slot="rust">
 
 <RustSnippet name="a-nan-bug" title="tests/drawing.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -212,6 +223,11 @@ static Domain<String> sidesMostlyBuying() {
 <RustSnippet name="mostly-buying" title="tests/drawing.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 This draws `"BUY"` three times in four.
@@ -232,6 +248,11 @@ static Domain<String> sidesWeighted() {
 <div slot="rust">
 
 <RustSnippet name="weighted-sides" title="tests/drawing.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -260,6 +281,11 @@ static Domain<Integer> years() {
 <RustSnippet name="century-edges" title="tests/drawing.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 A counterexample found at an edge value shrinks among the edges, toward the first, then leaves them
@@ -284,6 +310,11 @@ static Domain<Integer> quantitiesNearTheBreak() {
 <RustSnippet name="near-the-break" title="tests/drawing.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 About half the tries draw from the list. Put the domain that covers everything first: a failure
@@ -305,6 +336,11 @@ static Domain<String> sequences() {
 <div slot="rust">
 
 <RustSnippet name="sequences" title="tests/drawing.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -334,6 +370,11 @@ It reads the syntax of `java.util.regex`.
 <RustSnippet name="skus" title="tests/drawing.rs" />
 
 It reads the `regex` crate's syntax, and checks every draw with that crate.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -372,6 +413,11 @@ aSkuReadsBackAsWritten failed after 7 tries (seed 0x5eed)
 <RustOutput name="drawing/sku" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 The code it first failed on had a number with a leading zero; it shrinks to the plainest such code,
@@ -398,6 +444,11 @@ static Domain<List<Integer>> longerBaskets() {
 <div slot="rust">
 
 <RustSnippet name="longer-baskets" title="tests/drawing.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -449,6 +500,11 @@ halfTheLongerBasketsHoldTwenty covered too little in 1,600 tries (seed 0x5eed)
 <RustSnippet name="half-the-baskets" title="tests/drawing.rs" />
 
 <RustOutput name="drawing/half-the-baskets" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>

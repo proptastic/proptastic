@@ -6,6 +6,7 @@ description: A domain draws whole-number choices and turns them into values; cho
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 Every input proptastic tries comes from a domain, and every domain works the same way underneath.
 That one rule is why a counterexample shrinks to something readable, why a seed draws the same
@@ -59,6 +60,11 @@ digitsAddUpToUnderTen failed after 1 try (seed 0x5eed)
 <RustOutput name="choices/digits" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 The run saves the counterexample as the [choices](/concepts/counterexamples/#the-file) that drew
@@ -78,6 +84,11 @@ choices=1/1 1/9 1/1 9/9 0/1
 <div slot="rust">
 
 <RustOutput name="choices-files/choices" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>

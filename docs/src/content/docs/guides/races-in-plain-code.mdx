@@ -9,6 +9,7 @@ import EditionTabs from '../../../components/EditionTabs.astro';
 
 import { Aside, Code } from '@astrojs/starlight/components';
 import { release } from '../../../components/versions';
+import Coming from '../../../components/Coming.astro';
 
 [Steps on threads](/guides/concurrency/) switch threads between steps and at the `lock(…)`s a test hands
 the code. Code written the plain way has neither: its races sit between a field's read and its
@@ -67,6 +68,11 @@ unexpected_cfgs = { level = "warn", check-cfg = ["cfg(proptastic)"] }
 The docs' own crate is only ever tested, so its build script turns the cfg on for every build.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD5" />
+
+</div>
 </EditionTabs>
 
 ## A lost update
@@ -92,6 +98,11 @@ public final class Counter {
 <RustSnippet name="plain-counter" title="src/races.rs" />
 
 A count threads share is an atomic, here read and then stored, with no lock between.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD5" />
 
 </div>
 </EditionTabs>
@@ -136,6 +147,11 @@ aLostUpdateIsFound failed after 2 tries (seed 0x1)
 
 `.compared()` asks for the check the first line makes, by the counter's `PartialEq`. A point in
 the code is named by its place, the file and line of the store.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD5" />
 
 </div>
 </EditionTabs>
@@ -198,6 +214,11 @@ aDeadlockThroughSynchronizedNamesTheFieldsMonitors failed after 1 try (seed 0x1)
 <RustOutput name="races/deadlock" />
 
 A `Mutex` is named by the line that made it: here `new`'s two lines, London's first.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD5" />
 
 </div>
 </EditionTabs>
@@ -281,6 +302,11 @@ books read and written under their `RwLock`s as they should be.
 - **One thread at a time.** Like every schedule proptastic runs, it explores interleavings, not
   the reorderings a weak memory model allows.
 </Aside>
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD5" />
 
 </div>
 </EditionTabs>

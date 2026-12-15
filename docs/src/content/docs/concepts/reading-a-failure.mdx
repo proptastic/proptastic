@@ -6,6 +6,7 @@ description: Each line proptastic prints when a property fails, what it means an
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 A failure is the most useful thing proptastic prints: it's a bug, with an input that shows it,
 shrunk small, and a line that keeps it from coming back. Each line has one job, and this page says what
@@ -38,6 +39,11 @@ aTransferWithAFeeKeepsTheTotal failed after 2 tries (seed 0x4f1c2a9e7b3d5f60)
 <div slot="rust">
 
 <RustOutput name="bank-account/step-2" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -103,6 +109,11 @@ sortBySetKeepsSize failed on example 1 of 1
 <RustOutput name="reading/a-pin-that-fails" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 It isn't shrunk: it's the input you chose, so it's shown as you wrote it, and there's nothing to
@@ -162,6 +173,11 @@ aBasketCostsUnderAThousand failed after 1 try (seed 0x5eed)
 <RustSnippet name="a-basket-class" title="tests/reading.rs" />
 
 <RustOutput name="reading/a-basket" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>

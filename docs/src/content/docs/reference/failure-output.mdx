@@ -43,6 +43,11 @@ It also has `failed at`, the line that panicked, and `saved`, the event the fail
 left under `target/proptastic/`.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 - **The header** is `<test> failed after N tries (seed 0x…)`, or `failed on example N of M` for a
@@ -83,6 +88,11 @@ aTransferWithAFeeKeepsTheTotal failed after 2 tries (seed 0x4f1c2a9e7b3d5f60)
 <div slot="rust">
 
 <RustOutput name="targeted/totals" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -154,6 +164,11 @@ aLongOrderStaysUnderAMillion failed after 1 try (seed 0x5eed)
 <RustOutput name="layout/a-long-order" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 ## Values
@@ -186,6 +201,11 @@ aTradesValueIsItsQuantityTimesItsPrice failed after 1 try (seed 0xb6fa8422087bd6
 
 The pin spells each value as Rust does, `3416_i32`, and a struct as its literal, so it
 compiles where it's pasted.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -223,6 +243,11 @@ aNameHasNoControlCharacters failed after 1 try (seed 0x5eed)
 <RustOutput name="layout/a-name" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
   Which characters are escaped doesn't depend on your JDK or toolchain: proptastic follows Unicode
@@ -256,6 +281,11 @@ aBasketCostsUnderAThousand failed after 1 try (seed 0x5eed)
 A type whose `impl SourceForm` is empty has no source form, so its pin is the seed.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 ## Not shrunk
@@ -282,6 +312,11 @@ aSmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
 <div slot="rust">
 
 <RustOutput name="shrinking/as-found" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -312,6 +347,11 @@ sortBySetKeepsSize failed on example 1 of 1
 <RustOutput name="reading/a-pin-that-fails" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 A failure that passed when its input ran again, with a `!` line saying so:
@@ -335,6 +375,11 @@ theCacheAnswersTheListPrice failed on try 1, then passed when that input ran aga
 <div slot="rust">
 
 <RustOutput name="shrinking/flaky" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -376,6 +421,11 @@ theBankKeepsItsBooks failed after 9 tries (seed 0x1)
 <RustOutput name="stateful/by-hand" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 A step that keeps a value says so, `var account1 = open()`, and the steps after it name it by its
@@ -409,6 +459,11 @@ accountsOpenedAsNeededKeepTheBooks failed after 10 tries (seed 0x1)
 <div slot="rust">
 
 <RustOutput name="stateful/handles-built" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -461,6 +516,11 @@ withdrawalsAtOnceKeepTheBooks failed after 1 try (seed 0x90)
 <RustOutput name="concurrency/at-once" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 [Steps taken first](/guides/concurrency/#steps-before-the-threads), before the threads start, show
@@ -509,6 +569,11 @@ withdrawalsFromAnEmptyAccountKeepTheBooks failed after 2 tries (seed 0x1)
 <RustOutput name="concurrency/first" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 A deadlock names what each thread holds and waits for:
@@ -545,6 +610,11 @@ theInheritedDeskNeverDeadlocks failed after 1 try (seed 0x2)
 <RustOutput name="deadlock/inherited" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 A pass on threads says what it searched, and claims no more:
@@ -563,6 +633,11 @@ passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 3,906) �
 <div slot="rust">
 
 <RustOutput name="concurrency-passes/fixed" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -590,6 +665,11 @@ theDeskFollowsTheModel failed after 2 tries (seed 0x5eed)
 <div slot="rust">
 
 <RustOutput name="follows/the-desk" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -625,6 +705,11 @@ aCheckThenExecuteDeskDoesnt failed after 3 tries (seed 0x5eed)
 <RustOutput name="reserve/race" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 An outcome of the model, or an action of the spec, that never came up fails the run, as the tries
@@ -644,6 +729,11 @@ model Calendar.isLeap's outcome century (a multiple of 100, not of 400) never ca
 <div slot="rust">
 
 <RustOutput name="calendar/this-century-by-rule" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -667,6 +757,11 @@ followed model Desk.canExecute on 100 tries (Java) · outcomes fits 100 · breac
 <RustOutput name="follows-passes/small-orders" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 A spec followed by [TLC traces](/guides/counter-in-tla/#follow-it-past-the-graph), with no graph
@@ -686,6 +781,11 @@ followed spec BigCounter sha256:685ac333 on 100 runs (TLC traces: 673 steps, 16 
 <div slot="rust">
 
 <Coming edition="rust" slice="RL18b" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>

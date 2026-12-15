@@ -9,6 +9,7 @@ import EditionTabs from '../../../components/EditionTabs.astro';
 
 import { Aside } from '@astrojs/starlight/components';
 import Timeline from '../../../components/Timeline.astro';
+import Coming from '../../../components/Coming.astro';
 
 A trading desk holds 80 shares of a stock and may never hold more than 100. Its check looks
 obviously right:
@@ -676,6 +677,11 @@ two fields, `held` or `within`. The design's
 <RustSnippet name="within" title="src/reservation.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 There's no `crash` method, and no `expire`. A worker that dies doesn't tell anyone: it just never
@@ -728,6 +734,11 @@ interface Reserve {
 <RustSnippet name="spec-actions" title="tests/reserve.rs" />
 
 `#[step_builder]` writes `ReserveSteps` and `reserve_step` from the trait.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -787,6 +798,11 @@ boolean noLiveLease() {
 <div slot="rust">
 
 <RustSnippet name="trading-floor" title="tests/reserve.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -876,6 +892,11 @@ The state goes to `spec(â€¦)` as anything serde writes as an object, here a stru
 spec's three variables.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 It passes, and says what it covered:
@@ -894,6 +915,11 @@ followed spec Reserve 1 on 100 runs (TLC: 154 states, 57 of 204 edges reached) Â
 <div slot="rust">
 
 <RustOutput name="reserve-passes/follows" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -970,6 +996,11 @@ aCheckThenExecuteDeskDoesnt failed after 3 tries (seed 0x5eed)
 <RustOutput name="reserve/race" />
 
 The run finds it on its first try, and its pin is `reserve_step`'s, typed.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -1090,6 +1121,11 @@ interface Desks extends java.io.Serializable {
 `Serialize`, for the model's JSON line.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 It passes, naming the theorems the model proved and how often each outcome came up:
@@ -1108,6 +1144,11 @@ followed model Trading.reserve 0.1.0 on 100 tries (Lean; proved reserve_keeps_wi
 <div slot="rust">
 
 <RustOutput name="walkthrough-passes/follows" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -1166,6 +1207,11 @@ anOffByOneDeskDoesnt failed after 4 tries (seed 0x5eed)
 <RustOutput name="walkthrough/off-by-one" />
 
 The run shrinks to the same order: nothing held, an order of 1, a limit of 1.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>

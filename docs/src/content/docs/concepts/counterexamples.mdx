@@ -5,6 +5,7 @@ description: What a counterexample is, the file a run saves it in, and its id, c
 
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 A failure is only useful if you can come back to it: replay it tomorrow, name it in a pull
 request, pin it once it's fixed. So every counterexample proptastic saves is a file, and has an
@@ -36,6 +37,11 @@ choices=50/1000000 0/1000000 49/999999
 <div slot="rust">
 
 <RustOutput name="bank-account-files/counterexample" title="counterexamples/docs__bank_account_a_transfer_with_a_fee_keeps_the_total-504b6540.txt" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>

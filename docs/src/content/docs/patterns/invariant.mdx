@@ -6,6 +6,7 @@ description: When a rule must hold whatever has happened so far, run a list of o
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import { Aside } from '@astrojs/starlight/components';
 
 Some rules hold for an object's whole life, not just after one call: a balance never goes below
@@ -50,6 +51,11 @@ int size() {
 <RustSnippet name="playlist" title="src/patterns.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 A listener adds songs and removes them, in any order. Each change is a record that applies itself:
@@ -89,6 +95,11 @@ record RemoveSong(String song) implements PlaylistChange {
 <div slot="rust">
 
 <RustSnippet name="playlist-change" title="src/patterns.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -134,6 +145,11 @@ static Domain<String> songs() {
 <RustSnippet name="invariant, changes" title="tests/patterns.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 Two songs are enough. What matters is how many adds and removes there are, and in what order.
@@ -177,6 +193,11 @@ aPlaylistNeverHoldsMoreThanFiveSongs failed after 1 try (seed 0x57b677fd5a08f80c
 
 `add` checks `len() <= LIMIT`, and it should be `<`. The comment under the counterexample,
 `// PlaylistChange::Add(String)`, is the variant's shape, as the failure output's comments are.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>

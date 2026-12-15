@@ -6,6 +6,7 @@ description: Write the one line your code should do, and watch proptastic find t
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 Some code is hard to check with examples because it's fast, not simple: it caches, batches or
 skips work, and the answer is only wrong after the right run of calls. A *model* is the same
@@ -56,6 +57,11 @@ final class BatchedCounter {
 <RustSnippet name="following-batched-counter" title="src/counter.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 Its example test counts to three, and passes:
@@ -79,6 +85,11 @@ void countsUpToThree() {
 <div slot="rust">
 
 <RustSnippet name="following-examples" title="tests/following.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -117,6 +128,11 @@ static final class Counting {
 What a failure prints after the last step is the state's `Debug`, written here by hand, and printed when the steps say `.show()`.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 Then the two steps a test can take, each done on the counter and on the model alike, and what
@@ -153,6 +169,11 @@ static Steps<Counting> counting() {
 A step that draws nothing takes `()` for its domain, and its closure takes `()` too.
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 The model is the line `counting.i = counting.i + 1`: much smaller than the code, and obviously
@@ -176,6 +197,11 @@ void theCounterFollowsItsModel() {
 <div slot="rust">
 
 <RustSnippet name="following-check" title="tests/following.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -213,6 +239,11 @@ theCounterFollowsItsModel failed after 4 tries (seed 0x5eed)
 <div slot="rust">
 
 <RustOutput name="following/first" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -253,6 +284,11 @@ void theCounterFollowsItsModelPinned() {
 <RustOutput name="following/pinned" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
+
+</div>
 </EditionTabs>
 
 Now read `increment()` again. The batch is cleared before it's added, so the total gains
@@ -291,6 +327,11 @@ final class BatchedCounter {
 <div slot="rust">
 
 <RustSnippet name="following-batched-counter-fixed" title="src/counter.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>

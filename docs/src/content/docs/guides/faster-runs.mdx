@@ -5,6 +5,7 @@ description: Which build and test settings make proptastic's runs faster in Rust
 
 import EditionOnly from '../../../components/EditionOnly.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 Properties run many tries, so a slow build or a slow test runner shows up on every run. Most of
 that time is the build and the runner, not proptastic. This page says which settings saved time,
@@ -30,6 +31,11 @@ In short:
 - Build with LLVM, not Cranelift.
 
 The sections below give the figures.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>

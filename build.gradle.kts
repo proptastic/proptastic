@@ -502,6 +502,10 @@ val docsTest by tasks.registering(Test::class) {
     // RustEditionTest holds the pages' names to.
     inputs.dir("docs/src/data/rust").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("docs.rust", file("docs/src/data/rust").path)
+    // The Swift edition's, pinned from proptastic-swift's docs package, which SwiftEditionTest
+    // holds the pages' names to.
+    inputs.dir("docs/src/data/swift").withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("docs.swift", file("docs/src/data/swift").path)
     // The CLI's installers, pinned from proptastic-rs too, as the site serves them (InstallersTest).
     inputs.dir("docs/public").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("docs.public", file("docs/public").path)

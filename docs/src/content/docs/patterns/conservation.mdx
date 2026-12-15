@@ -6,6 +6,7 @@ description: When something should be neither made nor lost, total it before and
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 Money moved between accounts, items moved between warehouses, a bill split between friends: the
 amount shouldn't change, only where it is. A rounding or an off-by-one loses a cent or makes one,
@@ -31,6 +32,11 @@ static List<Long> split(long totalInCents, int people) {
 <div slot="rust">
 
 <RustSnippet name="split" title="src/patterns.rs" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
@@ -60,6 +66,11 @@ void splittingABillKeepsEveryCent() {
 <RustSnippet name="conservation" title="tests/patterns.rs" />
 
 </div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
+
+</div>
 </EditionTabs>
 
 ## When it fails
@@ -81,6 +92,11 @@ splittingABillKeepsEveryCent failed after 2 tries (seed 0x3a9b3a170143cbac)
 <div slot="rust">
 
 <RustOutput name="patterns/conservation" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SD3" />
 
 </div>
 </EditionTabs>
