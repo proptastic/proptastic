@@ -73,12 +73,18 @@ jobs:
       # `just ci`: a test that reads what an earlier run left (scripts/test-twice.sh).
       - run: sh scripts/test-twice.sh --again :test :integrationTest
       # The reports, kept when the build fails too. Named for the attempt: a rerun can't replace an
-      # artifact, and a rerun's reports are the ones wanted when it fails.
+      # artifact, and a rerun's reports are the ones wanted when it fails. The Gradle plugin's are
+      # its own project's, with the builds its tests write (build/plugin-tests): a nested build
+      # that fails says why only in its test's report and its own.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: reports-${{ github.run_attempt }}
-          path: build/reports/
+          path: |
+            build/reports/
+            gradle-plugin/build/reports/
+            gradle-plugin/build/test-results/
+            gradle-plugin/build/plugin-tests/*/build/reports/
 
   # The properties a Maven project runs: Surefire on the JUnit Platform, against the library's jar,
   # on 17, the oldest JDK proptastic supports. Maven comes from the sample's wrapper, pinned there.
