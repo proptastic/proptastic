@@ -26,6 +26,18 @@ test('a new edition joins with blocks of its own, editing nothing shared', () =>
   assert.ok(owed(joined, 'swift').includes('C1'), 'every scenario is owed');
 });
 
+test('a retired difference is owed by no edition, and says when and why', () => {
+  const joined = withSwift();
+  const s1 = joined.differences.find((d) => d.id === 'S1');
+  s1.retired = '14 Dec 2026: the editions came to agree';
+  assert.ok(!owed(joined, 'swift').includes('S1'), "a retired difference isn't owed");
+  assert.deepEqual(problems(joined), ["editions.swift.adoption has S1, which isn't a difference it binds or a scenario"]);
+  delete joined.editions.swift.adoption.S1;
+  assert.deepEqual(problems(joined), []);
+  s1.retired = ' ';
+  assert.deepEqual(problems(joined), ['the difference S1 is retired: say when and why']);
+});
+
 /** The contract with Swift as it was before it joined: planned, with no bindings and no adoption. */
 function withSwiftPlanned() {
   const planned = contract();
