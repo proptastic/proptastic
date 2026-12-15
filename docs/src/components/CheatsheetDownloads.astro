@@ -4,10 +4,14 @@
 // is always the page as it's served. Umami counts each download as a cheatsheet-pdf event, with
 // the paper and the edition. An edition whose every side on the page is still coming has no PDF,
 // so no buttons (lib/cheatsheet-files.mjs).
+import { readFileSync } from 'node:fs';
 import { LinkButton } from '@astrojs/starlight/components';
 import { pdfs, sheetEditions } from '../lib/cheatsheet-files.mjs';
-import sheet from '../content/docs/cheatsheet.mdx?raw';
 import EditionOnly from './EditionOnly.astro';
+
+// The page's own text, read from the project's root, where Astro builds: an import of the MDX
+// with `?raw` breaks the pages' components in the build's llms-full.txt.
+const sheet = readFileSync('src/content/docs/cheatsheet.mdx', 'utf8');
 ---
 
 <div class="cheatsheet-downloads-all" data-cheatsheet>
