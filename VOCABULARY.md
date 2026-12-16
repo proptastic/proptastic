@@ -113,6 +113,11 @@ path is looked for there, in every edition (decision 36).
   `lake new` names a program.
 - **The directory** is the one the tests run in: the project's, or the module's in a build of
   several. `PROPTASTIC_MODELS` moves it.
+- **A Lean model that can't start** (decision 179), as Lean isn't installed or `lake build` hasn't
+  run, skips the property, visibly, naming the model and `lake build`, rather than failing it;
+  `PROPTASTIC_MODEL_UNAVAILABLE_SKIP=off` fails it, and is the default under `CI`. A model that
+  starts and then goes wrong still fails, and TLC's notes that invariants or steps weren't checked
+  are as they were.
 - **A path still works:** `spec(name, graph, …)` and `lean(project, executable)`.
 - **A build that checks models** finds them there with no list of its own: a spec with a config of
   its own name beside it is followed, so TLC checks it and dumps `<Name>.dot`, unless it has more
@@ -245,7 +250,7 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
   - `fails for any`, when a draw didn't matter (decision 60);
   - `pin it`;
   - `failed at` (Rust only);
-  - `rerun`, printed only when proptastic knows the host's command, using the environment variable, and the task or command that ran the test, as the edition's `rerun` binding gives it (Java: Gradle's `docsTest`; Maven's Failsafe, `verify -Dit.test=…`). With `PROPTASTIC_COMMANDS=proptastic`, which the CLI sets on every build it starts, it's the CLI's line on any host, `proptastic run --only='com.example.SortTest#sortKeepsSize()' --seed=0x…` (decision 63);
+  - `rerun`, printed only when proptastic knows the host's command, using the environment variable, and the task or command that ran the test, as the edition's `rerun` binding gives it (Java: Gradle's `docsTest`; Maven's Failsafe, `verify -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=…`, so no unit test runs first). With `PROPTASTIC_COMMANDS=proptastic`, which the CLI sets on every build it starts, it's the CLI's line on any host, `proptastic run --only='com.example.SortTest#sortKeepsSize()' --seed=0x…` (decision 63);
   - `saved` (Rust only: a JSON file under `target/proptastic/`).
 - **Stacked layout:** when any value spans lines, or the counterexample or pin line passes the width (`COLUMNS`, else 100), every fact goes key-on-one-line, value indented four spaces below (Truth's rule). `rerun`, `saved` and `failed at` don't count toward the width: they're for copying, and a rerun line alone usually passes 100.
 - **Breaking a wide value:** stacked, a value still too wide for its line breaks as the language's formatter breaks a call (Java: google-java-format): each argument or element on a line of its own, four spaces further in, the closing bracket after the last; with several draws, each has a line of its own. The pin line breaks the same way and still compiles where it's pasted (golden tests hold both).
