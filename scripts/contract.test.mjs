@@ -52,16 +52,20 @@ test('a planned edition has no adoption', () => {
   assert.deepEqual(problems(planned), ['swift is planned, so it has no adoption yet']);
 });
 
-test('Swift is on its way: each binding and scenario done, or pending for its first release', () => {
+test('Swift is on its way: each binding and scenario done, or pending for its first release or the next', () => {
   const swift = contract().editions.swift;
   assert.equal(swift.status, 'pending');
   assert.deepEqual(Object.keys(swift.bindings), Object.keys(contract().editions.java.bindings));
   assert.deepEqual(Object.keys(swift.adoption), owed(contract(), 'swift'));
   const entries = Object.values(swift.adoption);
   const pending = entries.filter((entry) => entry.state === 'pending');
-  assert.ok(pending.every((entry) => entry.target === '1.2.0'));
+  // 1.3.0: SW7's words, which Brian left out of 1.2.0 (16 Dec).
+  assert.ok(pending.every((entry) => ['1.2.0', '1.3.0'].includes(entry.target)));
   assert.ok(entries.filter((entry) => entry.state === 'implemented').every((entry) => entry.prs.length > 0));
-  assert.equal(releaseProblems(contract(), 'swift', '1.2.0').length, pending.length);
+  const first = pending.filter((entry) => entry.target === '1.2.0');
+  assert.ok(first.length < pending.length);
+  assert.equal(releaseProblems(contract(), 'swift', '1.2.0').length, first.length);
+  assert.equal(releaseProblems(contract(), 'swift', '1.3.0').length, pending.length);
 });
 
 test('every owed id has an entry, and no other', () => {

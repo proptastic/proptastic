@@ -76,7 +76,7 @@ class ContractTest {
 
   private static final Set<String> WORD_STATUSES = Set.of("planned", "provisional");
   private static final Pattern ITEM =
-      Pattern.compile("(?<kind>word|type|package|scalar):(?<name>.+)");
+      Pattern.compile("(?<kind>word|type|package|scalar|setting):(?<name>.+)");
   private static final List<String> PACKAGES =
       List.of(
           "io.proptastic", "io.proptastic.bounds", "io.proptastic.serials", "io.proptastic.paths");
@@ -122,7 +122,7 @@ class ContractTest {
       assertThat(editions).as("%s's editions", id).containsAll(strings(difference.get("editions")));
       for (var item : items(difference)) {
         assertThat(ITEM.matcher(item).matches())
-            .as("%s's item %s is word:, type:, package: or scalar:", id, item)
+            .as("%s's item %s is word:, type:, package:, scalar: or setting:", id, item)
             .isTrue();
       }
     }
@@ -209,6 +209,28 @@ class ContractTest {
         .values()
         .forEach(field -> fields.add(text(field.get("field"))));
     assertThat(io.proptastic.core.Manifest.FIELDS).isEqualTo(fields);
+  }
+
+  /** A difference's {@code setting:} item names one of the contract's settings, by its variable. */
+  @Test
+  void everySettingItemIsTheContractsVariable() {
+    var variables = new TreeSet<String>();
+    CONTRACT
+        .get("settings")
+        .get("variables")
+        .values()
+        .forEach(setting -> variables.add(text(setting.get("variable"))));
+    var named = new TreeSet<String>();
+    for (var difference : CONTRACT.get("differences").values()) {
+      for (var item : items(difference)) {
+        var parts = ITEM.matcher(item);
+        if (parts.matches() && parts.group("kind").equals("setting")) {
+          named.add(parts.group("name"));
+        }
+      }
+    }
+    assertThat(named).as("the differences' setting: items").isNotEmpty();
+    assertThat(variables).as("the settings the differences name").containsAll(named);
   }
 
   @Test
@@ -623,6 +645,9 @@ class ContractTest {
   void noOtherEditionsWordIsHere() {
     var elsewhere = new TreeSet<>(registered("word", false));
     elsewhere.removeAll(registered("word", true));
+    // A shared word another edition's pending difference says it lacks is still every edition's:
+    // everyPublicNameIsAWordOrARegisteredDifference holds Java to having it.
+    elsewhere.removeAll(words(CONTRACT.get("words"), "word"));
     elsewhere.addAll(strings(CONTRACT.get("notInV1")));
     var here = new TreeSet<>(publicNames());
     here.retainAll(elsewhere);
