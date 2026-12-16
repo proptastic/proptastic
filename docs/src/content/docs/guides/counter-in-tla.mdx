@@ -3,10 +3,13 @@ title: The counter in TLA+
 description: Follow the same batching counter against a TLA+ spec, checked by TLC, so a failure names the step the spec doesn't allow and what it did.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import EditionOnly from '../../../components/EditionOnly.astro';
 
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
@@ -93,6 +96,23 @@ dumps from the spec. See [Build plugins](/guides/build-plugins/#models).
 </TabItem>
 </Tabs>
 
+<EditionOnly edition="swift" why="SwiftPM has no build plugin that runs TLC">
+
+A Swift package dumps its graphs from an executable target of its own, `Models`, which depends on
+`.product(name: "ProptasticModels", package: "proptastic-swift")` alone, and runs
+`Models.build()`:
+
+<SwiftSnippet name="models-main" title="Sources/Models/main.swift" />
+
+```sh
+PROPTASTIC_TLC=path/to/tla2tools.jar swift run Models
+```
+
+It writes `models/tla/Counter.dot`, and for a spec past 10,000 states, writes none and says why.
+Run it again after each change to a spec, and commit the graph.
+
+</EditionOnly>
+
 ## Follow it
 
 The test takes the counter's two steps, and `spec("Counter", …)` hooks them to that graph: it reads
@@ -149,7 +169,9 @@ void theCounterFollowsItsSpec() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="counter-spec-steps, counter-spec-follows" title="Tests/StepsTests/CounterSpecTests.swift" />
+
+`spec("Counter", variables:, within:)` takes the spec's variables as an `Encodable` value, here a struct with the one field `i`, and whether the counter is still inside what TLC checked.
 
 </div>
 </EditionTabs>
@@ -195,7 +217,7 @@ theCounterFollowsItsSpec failed after 7 tries (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftOutput name="counter-spec/follows" />
 
 </div>
 </EditionTabs>
@@ -226,7 +248,7 @@ followed spec Counter sha256:989bea44 on 100 runs (TLC: 10 states, 15 of 19 edge
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftOutput name="counter-spec-passes/fixed" />
 
 </div>
 </EditionTabs>
@@ -302,7 +324,7 @@ void theCounterFollowsItsSpecPastTheGraph() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="big-counter-follows, big-counter-check" title="Tests/StepsTests/CounterSpecTests.swift" />
 
 </div>
 </EditionTabs>
@@ -345,7 +367,7 @@ theCounterFollowsItsSpecPastTheGraph failed after 1 try (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftOutput name="counter-spec/past-the-graph" />
 
 </div>
 </EditionTabs>
@@ -373,7 +395,9 @@ followed spec BigCounter sha256:685ac333 on 100 runs (TLC traces: 673 steps, 16 
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftOutput name="counter-spec-passes/past-the-graph" />
+
+The page's runs take TLC from `PROPTASTIC_TLC`, the path to its `tla2tools.jar`, run with `java` from `JAVA_HOME`, else the `PATH`.
 
 </div>
 </EditionTabs>
