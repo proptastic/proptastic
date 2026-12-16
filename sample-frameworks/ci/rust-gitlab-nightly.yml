@@ -7,7 +7,7 @@ fuzz:
     - rustup toolchain install 1.100.0 --profile minimal
     - cargo +1.100.0 install --locked proptastic-cli
         --git https://github.com/proptastic/proptastic-rs
-        --rev 204cfaa49a6fda79c0a69178ae74a572eec55f59
+        --rev 18ce24d192dbf66001831253619c520247e246aa
   script:
     # Runs every test once, which registers the properties fuzz searches.
     - proptastic run
