@@ -7,7 +7,6 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import SettingsGroup from '../../../components/SettingsGroup.astro';
 import SettingsLimits from '../../../components/SettingsLimits.astro';
-import Coming from '../../../components/Coming.astro';
 
 A property says in its code how it runs. Some runs need something else, and you don't want to
 edit the code for them: more tries on a nightly build, the seed from a failure so you can
@@ -38,7 +37,16 @@ PROPTASTIC_TRIES=1000 cargo test
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD2" />
+```sh
+PROPTASTIC_TRIES=1000 swift test
+```
+
+Under `xcodebuild`, each is written with `TEST_RUNNER_` before it:
+
+```sh
+TEST_RUNNER_PROPTASTIC_TRIES=1000 \
+  xcodebuild test -scheme Sort -destination 'platform=macOS'
+```
 
 </div>
 </EditionTabs>
@@ -92,7 +100,15 @@ each the environment it was given, so a setting always reaches the tests; nextes
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD2" />
+Each is the variable alone.
+
+- **`swift test`** builds what changed, then runs the tests every time, and gives them its
+  environment, so a setting always reaches them.
+- **`xcodebuild test`** gives a test only the variables whose names start with `TEST_RUNNER_`,
+  with that taken off. So `TEST_RUNNER_PROPTASTIC_TRIES` reaches the test as
+  `PROPTASTIC_TRIES`, and a plain `PROPTASTIC_TRIES` doesn't reach it at all. The `rerun:` line a
+  failure prints under `xcodebuild` writes its settings this way too.
+- **In Xcode**, set one in the scheme's Test action, under Arguments, as `PROPTASTIC_TRIES`.
 
 </div>
 </EditionTabs>

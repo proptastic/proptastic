@@ -1,13 +1,13 @@
 ---
 title: Install
-description: Add proptastic to a Gradle or Maven build from Maven Central, or to a Rust crate from crates.io, and install the proptastic command that runs any project's properties.
+description: Add proptastic to a Gradle or Maven build from Maven Central, or to a Rust crate from crates.io, or to a Swift package with SwiftPM, and install the proptastic command that runs any project's properties.
 ---
 
 import EditionTabs from '../../../components/EditionTabs.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
 import { release } from '../../../components/versions';
-import Coming from '../../../components/Coming.astro';
 
 proptastic is a library your tests call, so adding it is one test dependency. There's no runner of
 its own to set up: your test framework runs the properties, and your build tool reports their
@@ -36,7 +36,11 @@ failures as it reports any other.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD2" />
+- **Swift 6.2** or later: Xcode 26 on a Mac, or a Swift toolchain on Linux.
+- **macOS 15, iOS 18 or Linux** to run the tests on.
+- **Swift Testing or XCTest**, run by `swift test`, `xcodebuild test` or Xcode.
+  [With your test framework](/guides/test-frameworks/) shows each, and how a failure looks in
+  it.
 
 </div>
 </EditionTabs>
@@ -148,7 +152,20 @@ nothing else to set up.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD2" />
+proptastic is a dependency of your test target alone, as the tests use it and your code doesn't.
+In `Package.swift`, after its first line, `// swift-tools-version: 6.2` or later, add the package,
+give the test target its `Proptastic` product, and set the oldest systems to proptastic's:
+
+<SwiftSnippet name="install-manifest" title="Package.swift" ins={[5, 8, 9, 17]} />
+
+Without the `platforms` line, SwiftPM refuses the package, as proptastic needs macOS 15 and
+iOS 18. Linux needs nothing there.
+
+In an Xcode project, add the package with **File › Add Package Dependencies…** and the same URL,
+and add `Proptastic` to your test target, not to the app.
+
+A property is a plain `@Test`, or a method of an XCTest class, so `swift test`, `xcodebuild test`
+and Xcode run it. There's nothing else to set up.
 
 </div>
 </EditionTabs>
