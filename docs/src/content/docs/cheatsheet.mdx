@@ -590,9 +590,16 @@ RUSTFLAGS="--cfg proptastic" cargo test
 
 </EditionOnly>
 
-<EditionOnly edition="swift" why="async checks and steps come to this edition in its first release (the Swift plan's SS4)">
+<EditionOnly edition="swift" why="steps that await are this edition's">
 
-<Coming edition="swift" slice="SD5" />
+## Steps that await
+
+A step that awaits is a `.step(…)` whose closure awaits. On `.threads(2)`, each thread's steps
+run in a task of their own, and every suspension is a point. [Async code](/guides/async/)
+
+Your own code gets points where it imports `ProptasticSync` in place of `Synchronization`,
+under `#if PROPTASTIC`, in a build that asks for it: `swift test -Xswiftc -DPROPTASTIC`.
+[Races in plain code](/guides/races-in-plain-code/)
 
 </EditionOnly>
 

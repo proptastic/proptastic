@@ -3,6 +3,8 @@ title: Async code
 description: Check code that awaits, in properties and steps that await on your test's own runtime, then run the steps on two tasks, every schedule played, so a race across an .await is found, shrunk and pinned.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import RustOutput from '../../../components/RustOutput.astro';
@@ -190,8 +192,84 @@ passes on it. Keep the property and the steps on one task for what the shelf sho
 
 </EditionOnly>
 
-<EditionOnly edition="swift" why="async checks and steps come to this edition in its first release (the Swift plan's SS4)">
+<EditionOnly edition="swift" why="steps that await are this edition's">
 
-<Coming edition="swift" slice="SD5" />
+## An actor's shelf
+
+A shelf holds stock that orders take from. It's an actor, so one call runs on it at a time, and a
+take checks the shelf holds enough, tells the shelf's supplier, another actor, then takes:
+
+<SwiftSnippet name="async-take" title="Sources/Stock/Stock.swift" />
+
+While a take awaits the supplier, the shelf is free, and another call may run on it. On one task
+that's fine.
+
+## Steps that await, one at a time
+
+A shelf is used in sequences of puts and takes, so a [stateful test](/guides/stateful-testing/)
+fits it. Its steps call methods that await, so the steps await too. The state is the shelf beside
+a count of what it should hold, each step checking the shelf against the count:
+
+<SwiftSnippet name="async-steps-state" title="Tests/StepsTests/AsyncTests.swift" />
+
+<SwiftSnippet name="async-steps, async-steps-check" title="Tests/StepsTests/AsyncTests.swift" />
+
+- **A step that awaits** is a `.step(…)` whose closure awaits; nothing else marks it.
+- **The same run.** `await forAll(steps).check()` takes the steps as it takes any: the tries,
+  shrinking, pins, seeds and the rerun line are the same.
+- **The pins are the same:** `step("take", 5)` pins a step whether it awaits or not.
+
+It passes: one call at a time, the shelf keeps count.
+
+## Two threads' tasks at once
+
+The takes that pass one at a time can be run on two threads sharing one shelf. Each take records
+whether it was filled, with `record(…)`, and `.threads(2)` runs the steps on two threads:
+
+<SwiftSnippet name="async-tasks, async-tasks-check" title="Tests/StepsTests/AsyncTests.swift" />
+
+<SwiftOutput name="async-code/at-once" />
+
+Both takes were filled from a shelf of 100, which can't fill a take of 1 and a take of 100. The
+failure reads as a failure on [threads](/guides/concurrency/#read-the-failure) does: what the
+threads saw, every order of the steps one at a time, none of which gives it, and the shrunk steps,
+a column for each thread. Thread 1's take checked the shelf held enough and awaited the supplier;
+thread 2's take ran whole while it waited, and took all 100; then thread 1 took its 1.
+
+Where a step awaits, each thread's steps run in a task of their own, and proptastic runs one task's
+work at a time. Every suspension of a step, here the take's call to the supplier, is a point where
+it may run another task. It plays every schedule with no preemption, then one, then two, up to
+1,000 a try, so the same seed gives the same report on every run.
+
+## Pin the race
+
+The pin replays each thread's steps on every schedule, so it keeps finding the race after the code
+changes where it awaits. It can be made plainer by hand, to two takes of 60 from a shelf of 100:
+
+<SwiftSnippet name="async-tasks-pinned" title="Tests/StepsTests/AsyncTests.swift" />
+
+<SwiftOutput name="async-code/pinned" />
+
+## Fix the take
+
+Take before awaiting the supplier, so no suspension falls between the check and the take:
+
+<SwiftSnippet name="async-take-fixed" title="Sources/Stock/Stock.swift" />
+
+The same steps pass on the fix, with the pin kept as an example:
+
+<SwiftSnippet name="async-tasks-fixed" title="Tests/StepsTests/AsyncTests.swift" />
+
+<Coming edition="swift" slice="SW14" />
+
+## What it sees on tasks
+
+It finds a bug that needs another thread's task to run between two points: here, between a take's
+check and its take, where it awaits another actor. A step with no suspension between two such
+places runs whole, and the race isn't there to find.
+
+It also checks only that sharing the shelf changes nothing. The steps taken one at a time are the
+model, so a take that's wrong on one task is wrong the same way one at a time, and this test passes
+on it. Keep the steps on one thread for what the shelf should do.
 
 </EditionOnly>
