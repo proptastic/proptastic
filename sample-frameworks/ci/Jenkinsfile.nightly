@@ -10,7 +10,7 @@ pipeline {
             steps {
                 sh '''cargo install --locked proptastic-cli \\
                     --git https://github.com/proptastic/proptastic-rs \\
-                    --rev 8abf2a9ed4149c8b414f468e0984f44a82392d03'''
+                    --rev 204cfaa49a6fda79c0a69178ae74a572eec55f59'''
             }
         }
         // Runs every test once, which registers the properties fuzz searches.

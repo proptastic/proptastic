@@ -1,14 +1,14 @@
 {
   "repository": "https://github.com/proptastic/proptastic-rs",
   "path": "docs/commands.json",
-  "commit": "8abf2a9ed4149c8b414f468e0984f44a82392d03",
-  "date": "2026-12-09T03:53:34Z",
-  "sha256": "b025cebd963cc62118f6347c767168f6fad86a047bbcd757c3bd8c72acca307e",
+  "commit": "204cfaa49a6fda79c0a69178ae74a572eec55f59",
+  "date": "2026-12-16T06:14:05Z",
+  "sha256": "e25bf7d37e4c57456c9c9e79732d7b78da1148ee758194dadfa559c668242914",
   "files": [
-    { "path": "docs/run.md", "sha256": "f8d24ccfa5c290ed4551b7697c481bcb69d49625ac2597ee6b90abf27c14c781" },
+    { "path": "docs/run.md", "sha256": "4d4defc1eba1235d4165735a5095539d200e68e5d13bfae5aaf3b43051e62fff" },
     { "path": "docs/example.md", "sha256": "63cb32ea27e18f0d0480c76b81079923f06871dcc25dbbde15a9d1f44babdd97" },
     { "path": "docs/explain.md", "sha256": "0fc6eb59c39f57cd4c0483a4133ffa3d46211d78840238fa58f1c7ac690392af" },
-    { "path": "docs/corpus.md", "sha256": "4ba0bfa83c90a3985c81b8fda7dfd4525d4c57075830361ab42c4c50339153aa" },
+    { "path": "docs/corpus.md", "sha256": "e4ea86bab76c5c444d83a3ff632e6111f00ccfc07b824bc8a2aa97980d8aa710" },
     { "path": "docs/fuzz.md", "sha256": "25db2340b96142693ddb2aed07d702b4d194151ecb5261a97c6979bfb123a9b5" }
   ],
   "served": [
@@ -22,6 +22,7 @@
     "run/maven-first",
     "run/maven-rerun",
     "run/maven-only",
+    "run/swift-first",
     "run/maven-override",
     "run/maven-agent",
     "run/gradle-added",
