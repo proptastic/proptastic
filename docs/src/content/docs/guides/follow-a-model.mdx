@@ -8,7 +8,6 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
 import { Aside } from '@astrojs/starlight/components';
 
 A trading desk decides whether an order fits: what it holds, plus the order, must stay within its
@@ -489,7 +488,13 @@ two fields, `held` or `within`. The design's
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="desk" title="Sources/Reservation/Reservation.swift" />
+
+The desk is given a `ManualClock` that times the lease, a class, so the desk and the test share
+one time. To plant a bug, a desk swaps one of two closures, `held` or `within`. The design's
+`within` is the calculation:
+
+<SwiftSnippet name="within" title="Sources/Reservation/Reservation.swift" />
 
 </div>
 </EditionTabs>
@@ -536,7 +541,9 @@ interface Reserve {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="spec-actions" title="Tests/StepsTests/ReserveTests.swift" />
+
+`@StepBuilder` writes `ReserveSteps` and `ReserveStep` from the protocol.
 
 </div>
 </EditionTabs>
@@ -600,7 +607,7 @@ boolean noLiveLease() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="trading-floor" title="Tests/StepsTests/ReserveTests.swift" />
 
 </div>
 </EditionTabs>
@@ -699,7 +706,12 @@ spec's three variables.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="spec-trading, spec-follows" title="Tests/StepsTests/ReserveTests.swift" />
+
+<SwiftOutput name="reserve-passes/follows" />
+
+The state goes to `spec(…)` as any `Encodable` value that encodes as an object, here a struct of
+the spec's three variables.
 
 </div>
 </EditionTabs>
@@ -783,7 +795,13 @@ The run finds it on its first try, and its pin is `reserve_step`'s, typed.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="race-desk" title="Sources/Reservation/Reservation.swift" />
+
+<SwiftSnippet name="spec-race" title="Tests/StepsTests/ReserveTests.swift" />
+
+<SwiftOutput name="reserve/race" />
+
+The run finds it on its first try, and its pin is `ReserveStep`'s, typed.
 
 </div>
 </EditionTabs>
