@@ -1,5 +1,6 @@
 package io.proptastic.commands;
 
+import io.proptastic.core.Show;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,10 +49,34 @@ public record Module(Path dir, Path files, String path) {
     }
   }
 
-  /** The name a failure's header gives {@code property}: {@code SortTest#sortKeepsSize}. */
+  /**
+   * The name events give {@code property}: its class from the outermost, without the package, and
+   * its method, {@code SortTest#sortKeepsSize}, or {@code NestedTest$Inner#keepsSize} for a class
+   * nested in another (decision 180).
+   */
   public static String header(Manifest.Property property) {
+    var className = property.className();
+    int nested = className.indexOf('$');
+    int last = (nested < 0 ? className : className.substring(0, nested)).lastIndexOf('.');
+    return className.substring(last + 1) + "#" + property.method();
+  }
+
+  /**
+   * The name of the class {@code property} is in alone, and its method, {@code Inner#keepsSize}: as
+   * proptastic named it before decision 180, which {@code --only} still takes.
+   */
+  public static String innermost(Manifest.Property property) {
     var className = property.className();
     int last = Math.max(className.lastIndexOf('.'), className.lastIndexOf('$'));
     return className.substring(last + 1) + "#" + property.method();
+  }
+
+  /**
+   * {@code property} as people read it: its {@link #header}, then the name its framework shows,
+   * quoted, when the code gives one: {@code SortTest#keepsSize ("sorting keeps every element")}.
+   */
+  public static String shown(Manifest.Property property) {
+    return header(property)
+        + property.displayName().map(shown -> " (" + Show.quoted(shown) + ")").orElse("");
   }
 }

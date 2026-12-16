@@ -28,6 +28,17 @@ final class Values {
     return plain(value) instanceof String text ? text : "";
   }
 
+  /**
+   * A report's property as people read it: its {@code name}, then its {@code displayName}, quoted,
+   * when it has one (decision 180).
+   */
+  static String named(@Nullable Object property) {
+    return text(at(property, "name"))
+        + string(at(property, "displayName"))
+            .map(shown -> " (" + io.proptastic.core.Show.quoted(shown) + ")")
+            .orElse("");
+  }
+
   static Optional<String> string(@Nullable Object value) {
     return plain(value) instanceof String text ? Optional.of(text) : Optional.empty();
   }

@@ -207,7 +207,7 @@ public record Corpus(
       int stale = stale(entries, owned.known().property().domains());
       var kept = entries.isEmpty() ? "none" : inputs(entries.size());
       rows.put(
-          Module.header(owned.known().property()),
+          Module.shown(owned.known().property()),
           stale > 0 ? kept + " · " + Text.thousands(stale) + " stale" : kept);
     }
     int width = rows.keySet().stream().mapToInt(Corpus::length).max().orElse(0);

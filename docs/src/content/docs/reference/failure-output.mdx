@@ -65,6 +65,64 @@ expectation, values and all. proptastic's follow, after the blank line.
 - **`rerun`** is printed when proptastic knows the command that ran the test, and selects exactly
   that one test.
 
+### Nested and named tests
+
+A test JUnit shows by a `@DisplayName`, or TestNG by its `@Test`'s `description`, keeps its own
+name first in the header, and has the name it's shown by after it, quoted, so you can find it in
+the IDE's tree and in the code:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: a-test-shown-by-name */}
+```java title="LayoutTest.java"
+@Nested
+class WhenSorting {
+  @Test
+  @DisplayName("sorting keeps every element")
+  void keepsSizeNamed() {
+    var numbers = lists(integers());
+    forAll(numbers).check(xs -> assertThat(Set.copyOf(xs)).hasSameSizeAs(xs));
+  }
+}
+```
+
+{/* output: output.LayoutTest$WhenSorting#keepsSizeNamed */}
+```text
+Actual and expected should have same size but actual size is:
+  1
+while expected size is:
+  2
+Actual was:
+  [0]
+Expected was:
+  [0, 0]
+
+keepsSizeNamed ("sorting keeps every element") failed after 3 tries (seed 0x5eed)
+  shrunk counterexample: xs = [0, 0]
+                 pin it: .example(List.of(0, 0))
+                  rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LayoutTest$WhenSorting.keepsSizeNamed'
+```
+
+</div>
+<div slot="rust">
+
+A Rust test has no name but its own, so its header has none.
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="SW15" />
+
+</div>
+</EditionTabs>
+
+The seed draws what it drew without the display name, and the rerun line and the saved files are
+the test's own name's. Where proptastic names a test after its class, as in its events, `explain`
+and the reports, it names it from the outermost class: `LayoutTest$WhenSorting#keepsSizeNamed`, so
+two classes of one name nested in different classes stay apart. `--only` and `explain` take that
+name, the nested class's alone, `WhenSorting#keepsSizeNamed`, the method's, or the display name.
+
 ## Stacked
 
 When a value spans lines, or the counterexample or pin line would pass the width, every fact goes

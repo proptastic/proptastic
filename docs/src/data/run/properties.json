@@ -17,6 +17,7 @@
       "path" : "bank/BankAccountTest.java",
       "line" : 66
     },
-    "task" : "test"
+    "task" : "test",
+    "displayName" : null
   } ]
 }

@@ -218,16 +218,18 @@ public final class Reports {
     var module = known.module();
     var property = known.property();
     var corpus = CorpusFiles.dir(module.dir().resolve(CorpusFiles.DIR), property.key());
-    return JsonOut.object(
-        "id", property.id(),
-        "name", Module.header(property),
-        "module", shown(module.dir(), project),
-        "task", property.task(),
-        "at", property.at().map(at -> JsonOut.object("path", at.path(), "line", at.line())),
-        "verdict", verdict,
-        "event", event,
-        "counterexample", saved(module, property.id(), project),
-        "corpus", Files.isDirectory(corpus) ? CorpusFiles.kept(corpus).entries().size() : 0);
+    var named = JsonOut.object("id", property.id(), "name", Module.header(property));
+    property.displayName().ifPresent(shown -> named.put("displayName", shown));
+    named.putAll(
+        JsonOut.object(
+            "module", shown(module.dir(), project),
+            "task", property.task(),
+            "at", property.at().map(at -> JsonOut.object("path", at.path(), "line", at.line())),
+            "verdict", verdict,
+            "event", event,
+            "counterexample", saved(module, property.id(), project),
+            "corpus", Files.isDirectory(corpus) ? CorpusFiles.kept(corpus).entries().size() : 0));
+    return named;
   }
 
   private static Optional<Map<String, @Nullable Object>> saved(
