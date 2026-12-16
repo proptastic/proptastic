@@ -155,7 +155,7 @@ The model here is a binary of the docs crate's own, `src/bin/desk-model.rs`, and
 
 <SwiftSnippet name="follows-model" title="Sources/desk-model/main.swift" />
 
-The model here is an executable target of the docs package, `desk-model`, and a test names it with `command(".build/debug/desk-model")`, a path from the package's root; `swift test` builds it with the tests. It speaks the protocol itself, with Foundation's `JSONSerialization`: the order arrives as an object of its fields. It flushes after each line, as a pipe would otherwise hold the answer back.
+The model here is an executable target of the docs package, `desk-model`, and a test names it with `command(".build/debug/desk-model")`, a path from the package's root; `swift test` builds it with the tests. It speaks the protocol itself, with Foundation's `JSONSerialization`: the order arrives as an object of its fields. It writes each line through `FileHandle.standardOutput`, which isn't buffered, so no answer waits in a pipe.
 
 </div>
 </EditionTabs>
