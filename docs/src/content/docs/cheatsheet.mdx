@@ -432,7 +432,19 @@ Paste the pin; a handle pins as `account(1)`:
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD5" />
+Steps from a protocol marked `@StepBuilder`, from `ProptasticMacros`; a `@Handle` is a value one
+step makes and others draw. By hand, `steps { … }.step("name", domains…) { state, … in … }`:
+[Stateful testing](/guides/stateful-testing/)
+
+<SwiftSnippet name="cheatsheet-step-builder" />
+
+<SwiftSnippet name="cheatsheet-built-steps, cheatsheet-built-check" />
+
+<SwiftOutput name="cheatsheet/steps" />
+
+Paste the pin; a handle pins as `BankingStep.account(1)`:
+
+<SwiftSnippet name="cheatsheet-built-pinned" />
 
 </div>
 </EditionTabs>
@@ -512,7 +524,19 @@ Pin with `.example([first(…), thread(…), thread(…)])`; to switch at your o
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD5" />
+<SwiftSnippet name="cheatsheet-threads, cheatsheet-threads-check" />
+
+`.threads(2)` runs the steps on two threads, every schedule with a few preemptions. What each
+`record(…)`s must fit some order of the steps; `lock(…)` is a lock it switches at.
+
+<div class="cheatsheet-wide">
+
+<SwiftOutput name="cheatsheet/threads" />
+
+</div>
+
+Pin with `.example(first([…]), thread([…]), thread([…]))`; your own locks switch as
+`ProptasticSync`'s `Mutex`. [Concurrency](/guides/concurrency/)
 
 </div>
 </EditionTabs>
