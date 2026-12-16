@@ -81,9 +81,13 @@ public record Caller(
    * different outer classes don't share one.
    */
   public String property() {
-    var pkg = type.getPackageName();
-    var binary = type.getName();
-    return (pkg.isEmpty() ? binary : binary.substring(pkg.length() + 1)) + "#" + name;
+    Class<?> outermost = type;
+    while (outermost.getEnclosingClass() != null) {
+      outermost = outermost.getEnclosingClass();
+    }
+    // the outermost class's package is what its name has before its simple name
+    int pkg = outermost.getName().length() - outermost.getSimpleName().length();
+    return type.getName().substring(pkg) + "#" + name;
   }
 
   public static Caller find() {
@@ -174,11 +178,13 @@ public record Caller(
     return Optional.empty();
   }
 
-  /** The text of {@code annotation}'s element {@code named}, when it has one. */
+  /**
+   * The text of {@code annotation}'s element {@code named}, when it has one: a name's, a string.
+   */
   private static Optional<String> element(Annotation annotation, String named) {
     try {
-      var value = annotation.annotationType().getMethod(named).invoke(annotation);
-      return value instanceof String text ? Optional.of(text) : Optional.empty();
+      return Optional.of(
+          String.valueOf(annotation.annotationType().getMethod(named).invoke(annotation)));
     } catch (NoSuchMethodException | IllegalAccessException | InvocationTargetException e) {
       return Optional.empty();
     }
