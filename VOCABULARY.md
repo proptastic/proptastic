@@ -113,6 +113,11 @@ path is looked for there, in every edition (decision 36).
   `lake new` names a program.
 - **The directory** is the one the tests run in: the project's, or the module's in a build of
   several. `PROPTASTIC_MODELS` moves it.
+- **A Lean model that can't start** (decision 179), as Lean isn't installed or `lake build` hasn't
+  run, skips the property, visibly, naming the model and `lake build`, rather than failing it;
+  `PROPTASTIC_UNBUILT_MODELS=fail` fails it, and is the default under `CI`. A model that starts and
+  then goes wrong still fails, and TLC's notes that invariants or steps weren't checked are as they
+  were.
 - **A path still works:** `spec(name, graph, …)` and `lean(project, executable)`.
 - **A build that checks models** finds them there with no list of its own: a spec with a config of
   its own name beside it is followed, so TLC checks it and dumps `<Name>.dot`, unless it has more
