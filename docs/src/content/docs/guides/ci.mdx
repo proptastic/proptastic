@@ -293,7 +293,7 @@ jobs:
           rustup toolchain install 1.100.0 --profile minimal
           cargo +1.100.0 install --locked proptastic-cli \
             --git https://github.com/proptastic/proptastic-rs \
-            --rev 8abf2a9ed4149c8b414f468e0984f44a82392d03
+            --rev 18ce24d192dbf66001831253619c520247e246aa
       # The corpus pull requests start from, kept between runs. v6.1.0
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
@@ -334,7 +334,7 @@ fuzz:
     - . "$HOME/.cargo/env"
     - cargo install --locked proptastic-cli
         --git https://github.com/proptastic/proptastic-rs
-        --rev 8abf2a9ed4149c8b414f468e0984f44a82392d03
+        --rev 18ce24d192dbf66001831253619c520247e246aa
   script:
     # Runs every test once, which registers the properties fuzz searches.
     - proptastic run
@@ -374,7 +374,7 @@ pipeline {
             steps {
                 sh '''cargo install --locked proptastic-cli \\
                     --git https://github.com/proptastic/proptastic-rs \\
-                    --rev 8abf2a9ed4149c8b414f468e0984f44a82392d03'''
+                    --rev 18ce24d192dbf66001831253619c520247e246aa'''
             }
         }
         // Runs every test once, which registers the properties fuzz searches.
@@ -432,7 +432,7 @@ jobs:
           rustup toolchain install 1.100.0 --profile minimal
           cargo +1.100.0 install --locked proptastic-cli \
             --git https://github.com/proptastic/proptastic-rs \
-            --rev 8abf2a9ed4149c8b414f468e0984f44a82392d03
+            --rev 18ce24d192dbf66001831253619c520247e246aa
       # The corpus pull requests start from, kept between runs. v6.1.0
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
@@ -471,7 +471,7 @@ fuzz:
     - rustup toolchain install 1.100.0 --profile minimal
     - cargo +1.100.0 install --locked proptastic-cli
         --git https://github.com/proptastic/proptastic-rs
-        --rev 8abf2a9ed4149c8b414f468e0984f44a82392d03
+        --rev 18ce24d192dbf66001831253619c520247e246aa
   script:
     # Runs every test once, which registers the properties fuzz searches.
     - proptastic run
@@ -511,7 +511,7 @@ pipeline {
             steps {
                 sh '''cargo install --locked proptastic-cli \\
                     --git https://github.com/proptastic/proptastic-rs \\
-                    --rev 8abf2a9ed4149c8b414f468e0984f44a82392d03'''
+                    --rev 18ce24d192dbf66001831253619c520247e246aa'''
             }
         }
         // Runs every test once, which registers the properties fuzz searches.
@@ -542,7 +542,150 @@ pipeline {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD6" />
+On Linux the search is coverage-guided: `fuzz` builds the package's tests with coverage counters,
+in `.build/proptastic-coverage`, and needs nothing else. On macOS it runs rounds of `swift test`
+instead, random tries with no guidance, and its first line says so, so each file below runs on
+Linux, in swift.org's image, where it can. What a find leaves is in `.build/proptastic/`.
+
+<Tabs syncKey="ci">
+<TabItem label="GitHub Actions">
+
+{/* capture: sample-frameworks/ci/swift-github-nightly.yml */}
+```yaml title=".github/workflows/search-longer.yml"
+name: Search longer
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    # Linux, where fuzz searches a Swift package coverage-guided.
+    container: swift:6.2-noble
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The proptastic command, at the commit these docs describe.
+      - run: |
+          apt-get update && apt-get install -y --no-install-recommends curl
+          ln -s /usr/bin/clang /usr/local/bin/cc
+          curl -sSf https://sh.rustup.rs \
+            | sh -s -- -y --profile minimal --default-toolchain 1.100.0
+          . "$HOME/.cargo/env"
+          cargo install --locked proptastic-cli \
+            --git https://github.com/proptastic/proptastic-rs \
+            --rev 18ce24d192dbf66001831253619c520247e246aa
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      # The corpus pull requests start from, kept between runs. v6.1.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .proptastic/corpus
+          key: proptastic-corpus-${{ github.run_id }}
+          restore-keys: proptastic-corpus-
+      # The inputs the last search kept, which this one starts from. v6.1.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .proptastic/fuzz
+          key: proptastic-fuzz-${{ github.run_id }}
+          restore-keys: proptastic-fuzz-
+      # Runs every test once, which registers the properties fuzz searches.
+      - run: proptastic run
+      - run: proptastic fuzz --for=30m
+      # What a find left: its counterexample, its event, the report.
+      # v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: failure()
+        with:
+          name: proptastic
+          path: .build/proptastic/
+```
+
+</TabItem>
+<TabItem label="GitLab CI">
+
+{/* capture: sample-frameworks/ci/swift-gitlab-nightly.yml */}
+```yaml title=".gitlab-ci.yml"
+fuzz:
+  # Linux, where fuzz searches a Swift package coverage-guided.
+  image: swift:6.2-noble
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+  # The proptastic command, at the commit these docs describe.
+  before_script:
+    - apt-get update && apt-get install -y --no-install-recommends curl
+    - ln -s /usr/bin/clang /usr/local/bin/cc
+    - curl -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain 1.100.0
+    - . "$HOME/.cargo/env"
+    - cargo install --locked proptastic-cli
+        --git https://github.com/proptastic/proptastic-rs
+        --rev 18ce24d192dbf66001831253619c520247e246aa
+  script:
+    # Runs every test once, which registers the properties fuzz searches.
+    - proptastic run
+    - proptastic fuzz --for=30m
+  # The corpus pull requests start from, and the inputs the last search
+  # kept, which this one starts from, both kept between runs.
+  cache:
+    - key: proptastic-corpus
+      paths:
+        - .proptastic/corpus/
+    - key: proptastic-fuzz
+      paths:
+        - .proptastic/fuzz/
+  # What a find left: its counterexample, its event, the report.
+  artifacts:
+    when: on_failure
+    paths:
+      - .build/proptastic/
+```
+
+Run it from a pipeline schedule.
+
+</TabItem>
+<TabItem label="Jenkins">
+
+{/* capture: sample-frameworks/ci/swift-Jenkinsfile.nightly */}
+```groovy title="Jenkinsfile"
+pipeline {
+    agent any
+    // Every night, on a Linux agent, where fuzz searches a Swift package
+    // coverage-guided, with Swift 6.2 and Rust 1.100 or later.
+    triggers {
+        cron('H 3 * * *')
+    }
+    stages {
+        // The proptastic command, at the commit these docs describe.
+        stage('Install') {
+            steps {
+                sh '''cargo install --locked proptastic-cli \\
+                    --git https://github.com/proptastic/proptastic-rs \\
+                    --rev 18ce24d192dbf66001831253619c520247e246aa'''
+            }
+        }
+        // Runs every test once, which registers the properties fuzz searches.
+        stage('Register') {
+            steps {
+                sh 'proptastic run'
+            }
+        }
+        stage('Search') {
+            steps {
+                sh 'proptastic fuzz --for=30m'
+            }
+        }
+    }
+    post {
+        // What a find left: its counterexample, its event, the report.
+        failure {
+            archiveArtifacts artifacts: '.build/proptastic/**',
+                allowEmptyArchive: true
+        }
+    }
+}
+```
+
+</TabItem>
+</Tabs>
 
 </div>
 </EditionTabs>
