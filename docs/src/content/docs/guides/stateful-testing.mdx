@@ -555,7 +555,11 @@ The operations are an enum, and `steps_of(start, domain, apply)` takes them. Its
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SL13" />
+<SwiftSnippet name="stateful-operation" title="Tests/StepsTests/Stateful.swift" />
+
+<SwiftSnippet name="stateful-operations, stateful-operations-check" title="Tests/StepsTests/StatefulTests.swift" />
+
+The operations are an enum, and `steps(start, domain, apply)` takes them. Its domain here is built with `domain` and `oneOf`.
 
 </div>
 </EditionTabs>
@@ -593,7 +597,7 @@ everyOperationKeepsTheBooks failed after 12 tries (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SL13" />
+<SwiftOutput name="stateful/as-values" />
 
 </div>
 </EditionTabs>
@@ -1182,8 +1186,6 @@ accountsOpenedAsNeededKeepTheBooks failed after 10 tries (seed 0x1)
 <SwiftSnippet name="stateful-handles-built" title="Tests/StepsTests/StatefulTests.swift" />
 
 <SwiftOutput name="stateful/handles-built" />
-
-The typed methods have no `.step`, so `.steps` gives the steps they made, and the hand-written `close` follows on those.
 
 </div>
 </EditionTabs>

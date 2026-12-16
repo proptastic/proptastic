@@ -996,8 +996,8 @@ aCellsDateRoundTripsToTheNanosecond failed after 50 tries (seed 0x5eed)
 
 <SwiftOutput name="dates/serial-nanoseconds" />
 
-A `Date` prints to the second, so the counterexample line reads as the anchor; the `pin it` line
-has the stray nanosecond.
+Swift Testing's expectation prints each `Date` to the second, so its two sides read alike; the
+counterexample line prints it to the nanosecond, and shows the stray one.
 
 </div>
 </EditionTabs>
