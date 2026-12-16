@@ -275,7 +275,7 @@
       "adoption": {
         "E1": { "state": "implemented", "prs": ["proptastic/proptastic-swift#1", "proptastic/proptastic-swift#5"] },
         "E2": { "state": "implemented", "prs": ["proptastic/proptastic-swift#2", "proptastic/proptastic-swift#5", "proptastic/proptastic-swift#16", "proptastic/proptastic-swift#36"] },
-        "E3": { "state": "implemented", "prs": ["proptastic/proptastic-swift#25", "proptastic/proptastic-swift#36", "proptastic/proptastic-swift#83", "proptastic/proptastic-swift#85"] },
+        "E3": { "state": "implemented", "prs": ["proptastic/proptastic-swift#25", "proptastic/proptastic-swift#36", "proptastic/proptastic-swift#83", "proptastic/proptastic-swift#85", "proptastic/proptastic-swift#99"] },
         "E4": { "state": "implemented", "prs": ["proptastic/proptastic-swift#14", "proptastic/proptastic-swift#16"] },
         "E5": { "state": "implemented", "prs": ["proptastic/proptastic-swift#25"] },
         "E6": { "state": "implemented", "prs": ["proptastic/proptastic-swift#29"] },
