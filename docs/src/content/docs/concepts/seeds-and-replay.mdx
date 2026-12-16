@@ -8,7 +8,6 @@ import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import { Aside } from '@astrojs/starlight/components';
 import CliOutput from '../../../components/CliOutput.astro';
-import Coming from '../../../components/Coming.astro';
 
 A failure you can't run again is a failure you can't fix. proptastic's runs are random, so each
 run checks inputs the last one didn't, but every random choice comes from a seed, and the seed
@@ -148,7 +147,7 @@ aBasketCostsUnderAThousand failed after 1 try (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD6" />
+<CliOutput name="run/swift-first" />
 
 </div>
 </EditionTabs>
