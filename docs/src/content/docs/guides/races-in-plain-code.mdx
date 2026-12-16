@@ -3,13 +3,14 @@ title: Races in plain code
 description: Code written the plain way, with no proptastic in it, raced on two threads. An optional agent gives .threads(n) switch points inside the code itself, so a lost update, a class guarded only by synchronized, a forgotten lock, a deadlock through monitors and a wait without its loop are found, named and pinned.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 import { Aside, Code } from '@astrojs/starlight/components';
 import { release } from '../../../components/versions';
-import Coming from '../../../components/Coming.astro';
 
 [Steps on threads](/guides/concurrency/) switch threads between steps and at the `lock(…)`s a test hands
 the code. Code written the plain way has neither: its races sit between a field's read and its
@@ -70,7 +71,24 @@ The docs' own crate is only ever tested, so its build script turns the cfg on fo
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD5" />
+The code imports `ProptasticSync` in place of `Synchronization`, under a compilation condition,
+where it would say `import Synchronization`:
+
+<SwiftSnippet name="plain-import" title="Sources/Races/Races.swift" />
+
+`ProptasticSync` has `Mutex`, `Atomic` and a lock shaped as `OSAllocatedUnfairLock`, read as the
+standard library's and behaving as theirs. Under `.threads(n)` each operation on them is a point
+where proptastic can switch threads; anywhere else they're the standard library's. It re-exports
+`Synchronization`, so the orderings and the rest are the standard library's own. The condition is
+on only for a build that asks for it:
+
+```sh
+swift test -Xswiftc -DPROPTASTIC
+```
+
+and the target depends on the `ProptasticSync` product, which has no test framework in it. The
+docs' own target is only ever tested, so its settings turn the condition on for every build,
+`.define("PROPTASTIC")`.
 
 </div>
 </EditionTabs>
@@ -102,7 +120,9 @@ A count threads share is an atomic, here read and then stored, with no lock betw
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD5" />
+<SwiftSnippet name="plain-counter" title="Sources/Races/Races.swift" />
+
+A count threads share is an `Atomic`, here loaded and then stored, with no lock between.
 
 </div>
 </EditionTabs>
@@ -151,7 +171,13 @@ the code is named by its place, the file and line of the store.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD5" />
+<SwiftSnippet name="plain-counter-property" title="Tests/StepsTests/RacesTests.swift" />
+
+<SwiftOutput name="races/lost-update" />
+
+`Counter` is `Equatable`, so the counter the threads leave is checked against the steps taken one
+at a time, as the first line says. A point in the code is named by its place, the file and line
+of the store.
 
 </div>
 </EditionTabs>
@@ -218,7 +244,13 @@ A `Mutex` is named by the line that made it: here `new`'s two lines, London's fi
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD5" />
+<SwiftSnippet name="plain-transfers" title="Sources/Races/Races.swift" />
+
+<SwiftSnippet name="plain-transfers-property" title="Tests/StepsTests/RacesTests.swift" />
+
+<SwiftOutput name="races/deadlock" />
+
+A `Mutex` is named by where it was made, the file and line of the book's field.
 
 </div>
 </EditionTabs>
@@ -306,7 +338,23 @@ books read and written under their `RwLock`s as they should be.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD5" />
+`ProptasticSync` has three types, each read as the one it stands in for: `Mutex` and `Atomic`, for
+`Synchronization`'s, and `OSAllocatedUnfairLock`, for `os`'s. On this page it finds, the same
+way every run:
+
+- a count loaded, then stored, with no lock between, the thread paused before the store, named by
+  its file and line;
+- two books, each a `Mutex`, taken in the order a move is given, each lock named by where it was
+  made.
+
+<Aside type="note" title="What it doesn't do">
+- **Only the code that imports `ProptasticSync`.** Code that imports `Synchronization` itself runs
+  between proptastic's points, not at them: the account in [Concurrency](/guides/concurrency/)
+  keeps its balance in `Synchronization`'s `Atomic`, and its failure shows no point there, only its
+  locks.
+- **One thread at a time.** Like every schedule proptastic runs, it explores interleavings, not
+  the reorderings a weak memory model allows.
+</Aside>
 
 </div>
 </EditionTabs>
