@@ -69,7 +69,7 @@ public record Explain(
   /** What's said on stderr as {@code known}, which has no last run, runs once: {@code ran}. */
   public static String runsOnce(Module.Known known, String ran) {
     return "proptastic: there's no last run of "
-        + Module.header(known.property())
+        + Module.shown(known.property())
         + ", so it runs once: "
         + ran
         + "\n";
@@ -165,6 +165,8 @@ public record Explain(
           property.id(),
           "name",
           Module.header(property),
+          "displayName",
+          property.displayName(),
           "at",
           property.at().map(at -> JsonOut.object("path", at.path(), "line", at.line())),
           "source",
@@ -282,7 +284,7 @@ public record Explain(
 
   /** A line a property: how its last run went, its name, padded, and its summary. */
   private String table(List<Found> found) {
-    var names = found.stream().map(each -> Module.header(each.property())).toList();
+    var names = found.stream().map(each -> Module.shown(each.property())).toList();
     int width = names.stream().mapToInt(Explain::length).max().orElse(0);
     var lines = new StringBuilder();
     for (int index = 0; index < found.size(); index++) {
@@ -373,7 +375,7 @@ public record Explain(
     return "  "
         + Text.paint(said.color(), code, label)
         + "  "
-        + Text.paint(said.color(), Text.BOLD, Module.header(found.property()))
+        + Text.paint(said.color(), Text.BOLD, Module.shown(found.property()))
         + "\n";
   }
 

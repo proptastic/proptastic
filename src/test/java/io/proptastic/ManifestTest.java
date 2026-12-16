@@ -21,6 +21,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.JsonNode;
@@ -94,6 +96,37 @@ class ManifestTest {
         "test",
         () -> forAll(integers()).seed(0x1).tries(1).check(number -> assertEquals(number, number)));
     assertEquals("test", manifest().get("properties").get(0).get("task").asString());
+  }
+
+  /** The name the test's framework shows, beside its method's, for a tool to show and select by. */
+  @Test
+  @DisplayName("the manifest keeps a test's display name")
+  void displayNameIsTheNameItsFrameworkShows() throws Exception {
+    sortsKeepSize();
+    var first = manifest().get("properties").get(0);
+    assertEquals("displayNameIsTheNameItsFrameworkShows", first.get("method").asString());
+    assertEquals("the manifest keeps a test's display name", first.get("displayName").asString());
+  }
+
+  @Test
+  void aTestItsFrameworkNamesNoOtherWayHasNoDisplayName() throws Exception {
+    sortsKeepSize();
+    assertTrue(manifest().get("properties").get(0).get("displayName").isNull());
+  }
+
+  /** A nested class's property keeps the id it had: its class's binary name and its signature. */
+  @Nested
+  class WhenNested {
+    @Test
+    void itsIdIsItsClasssBinaryNameAndSignature() throws Exception {
+      sortsKeepSize();
+      var first = manifest().get("properties").get(0);
+      assertEquals(
+          "io.proptastic.ManifestTest$WhenNested#itsIdIsItsClasssBinaryNameAndSignature()",
+          first.get("id").asString());
+      assertEquals("io.proptastic.ManifestTest$WhenNested", first.get("class").asString());
+      assertEquals("itsIdIsItsClasssBinaryNameAndSignature()", first.get("signature").asString());
+    }
   }
 
   @Test

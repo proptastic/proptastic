@@ -12,6 +12,7 @@ import java.util.Collection;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -47,12 +48,14 @@ public final class Events {
    * An event's fields in order, stamped with the run and when the property {@code started}; values
    * are strings, numbers, booleans, lists, maps or null.
    */
-  public static Map<String, Object> event(String reason, String property, Instant started) {
+  public static Map<String, Object> event(
+      String reason, String property, Optional<String> display, Instant started) {
     var event = new LinkedHashMap<String, Object>();
     event.put("schema", SCHEMA);
     event.put("edition", "java");
     event.put("reason", reason);
     event.put("property", property);
+    display.ifPresent(shown -> event.put("displayName", shown));
     event.put("run", RUN);
     event.put("started", started.truncatedTo(ChronoUnit.MILLIS).toString());
     return event;

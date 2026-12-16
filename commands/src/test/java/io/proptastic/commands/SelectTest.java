@@ -16,6 +16,11 @@ class SelectTest {
       new Module(Path.of("/work"), Path.of("/work/build/proptastic"));
 
   private static Module.Known property(String className, String method, Manifest.At at) {
+    return property(className, method, at, null);
+  }
+
+  private static Module.Known property(
+      String className, String method, Manifest.At at, String displayName) {
     var id = className + "#" + method + "()";
     return new Module.Known(
         MODULE,
@@ -30,7 +35,8 @@ class SelectTest {
             100,
             "local",
             Optional.ofNullable(at),
-            Optional.empty()));
+            Optional.empty(),
+            Optional.ofNullable(displayName)));
   }
 
   private static List<Module.Known> known() {
@@ -72,6 +78,43 @@ class SelectTest {
         .containsExactly("com.example.Outer$Inner#balances()");
     assertThat(select.chosen(List.of("sortIsOrdered", "SortTest#sortIsOrdered"), List.of()))
         .hasSize(1);
+  }
+
+  /** Two classes {@code WhenDup}, each nested in its own, and a test its framework names. */
+  private static List<Module.Known> nested() {
+    return List.of(
+        property("com.example.NestedTest$Inner$Deeper", "keepsSizeDeep", null),
+        property("com.example.CartTest$WhenDup", "keeps", null),
+        property("com.example.BasketTest$WhenDup", "keeps", null),
+        property("com.example.SortTest", "keepsSizeNamed", null, "sorting keeps every element"));
+  }
+
+  @Test
+  void aNestedPropertyIsNamedFromItsOutermostClass() {
+    var select = select(nested(), "run");
+    assertThat(ids(select.chosen(List.of("NestedTest$Inner$Deeper#keepsSizeDeep"), List.of())))
+        .containsExactly("com.example.NestedTest$Inner$Deeper#keepsSizeDeep()");
+    assertThat(ids(select.chosen(List.of("Deeper#keepsSizeDeep"), List.of())))
+        .containsExactly("com.example.NestedTest$Inner$Deeper#keepsSizeDeep()");
+    assertThat(ids(select.chosen(List.of("BasketTest$WhenDup#keeps"), List.of())))
+        .containsExactly("com.example.BasketTest$WhenDup#keeps()");
+    assertThatThrownBy(() -> select.chosen(List.of("WhenDup#keeps"), List.of()))
+        .hasMessageStartingWith("WhenDup#keeps is the name of 2 properties:");
+    assertThat(Module.header(nested().get(0).property()))
+        .isEqualTo("NestedTest$Inner$Deeper#keepsSizeDeep");
+  }
+
+  @Test
+  void aPropertyIsNamedByTheNameItsFrameworkShows() {
+    var select = select(nested(), "run");
+    assertThat(ids(select.chosen(List.of("sorting keeps every element"), List.of())))
+        .containsExactly("com.example.SortTest#keepsSizeNamed()");
+    assertThat(ids(select.chosen(List.of("keepsSizeNamed"), List.of())))
+        .containsExactly("com.example.SortTest#keepsSizeNamed()");
+    assertThat(Module.shown(nested().get(3).property()))
+        .isEqualTo("SortTest#keepsSizeNamed (\"sorting keeps every element\")");
+    assertThat(Module.shown(nested().get(0).property()))
+        .isEqualTo("NestedTest$Inner$Deeper#keepsSizeDeep");
   }
 
   @Test

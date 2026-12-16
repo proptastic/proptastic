@@ -7,6 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import io.proptastic.Domain;
 import java.util.List;
+import java.util.Set;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -38,6 +41,19 @@ class LayoutTest {
   void aNameHasNoControlCharacters() {
     forAll(strings().from("ab" + RIGHT_TO_LEFT))
         .check(name -> assertFalse(name.contains(RIGHT_TO_LEFT)));
+  }
+
+  // end snippet
+
+  // snippet: a-test-shown-by-name
+  @Nested
+  class WhenSorting {
+    @Test
+    @DisplayName("sorting keeps every element")
+    void keepsSizeNamed() {
+      var numbers = lists(integers());
+      forAll(numbers).check(xs -> assertThat(Set.copyOf(xs)).hasSameSizeAs(xs));
+    }
   }
   // end snippet
 }
