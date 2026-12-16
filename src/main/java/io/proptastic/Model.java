@@ -2,6 +2,9 @@ package io.proptastic;
 
 import io.proptastic.core.Events;
 import io.proptastic.core.Json;
+import io.proptastic.core.Plain;
+import io.proptastic.core.Setting;
+import io.proptastic.core.Settings;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -35,25 +38,34 @@ public final class Model {
   private final Optional<String> howToBuild;
   private final Supplier<Optional<String>> version;
 
+  /** A Lean model's name, whose program a property is skipped without when it can't start. */
+  private final Optional<String> lean;
+
   private Model(
       String kind,
       List<String> command,
       Optional<String> howToBuild,
-      Supplier<Optional<String>> version) {
+      Supplier<Optional<String>> version,
+      Optional<String> lean) {
     this.kind = kind;
     this.command = List.copyOf(command);
     this.howToBuild = howToBuild;
     this.version = version;
+    this.lean = lean;
   }
 
-  /** A Lake project's executable: {@code lean(Path.of("lean"), "trading-oracle")}. */
-  static Model lean(Path project, String executable) {
+  /**
+   * A Lake project's executable, {@code lean(Path.of("lean"), "trading-oracle", "TradingOracle")}:
+   * {@code name} is what a skip calls it when the program can't start.
+   */
+  static Model lean(Path project, String executable, String name) {
     var built = project.resolve(".lake/build/bin").resolve(executable);
     return new Model(
         "Lean",
         List.of(built.toString()),
         Optional.of("run `lake build` in " + project),
-        () -> ModelVersion.lake(project));
+        () -> ModelVersion.lake(project),
+        Optional.of(name));
   }
 
   /**
@@ -69,7 +81,8 @@ public final class Model {
     if (command.length == 0) {
       throw new IllegalArgumentException("command(…) needs the executable to run");
     }
-    return new Model("command", Arrays.asList(command), Optional.empty(), Optional::empty);
+    return new Model(
+        "command", Arrays.asList(command), Optional.empty(), Optional::empty, Optional.empty());
   }
 
   /**
@@ -81,7 +94,7 @@ public final class Model {
     command.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
     command.addAll(List.of("-cp", System.getProperty("java.class.path"), main.getName()));
     command.addAll(Arrays.asList(arguments));
-    return new Model("Java", command, Optional.empty(), Optional::empty);
+    return new Model("Java", command, Optional.empty(), Optional::empty, Optional.empty());
   }
 
   /**
@@ -132,12 +145,18 @@ public final class Model {
         .serve(in, new PrintStream(System.out, true, StandardCharsets.UTF_8));
   }
 
-  /** The model, started: once for a property's every try. */
+  /**
+   * The model, started: once for a property's every try. A Lean model whose program can't start is
+   * {@link Unavailable} where {@code PROPTASTIC_MODEL_UNAVAILABLE_SKIP} skips it (decision 179).
+   */
   Running start() {
     Process process;
     try {
       process = new ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.INHERIT).start();
     } catch (IOException e) {
+      if (lean.isPresent() && Settings.modelUnavailableSkips()) {
+        throw new Unavailable(lean.get(), command.get(0), howToBuild.orElse(""), e);
+      }
       throw new IllegalStateException(
           "couldn't start the model "
               + String.join(" ", command)
@@ -145,6 +164,33 @@ public final class Model {
           e);
     }
     return new Running(kind, process, version);
+  }
+
+  /**
+   * A Lean model whose program can't start, as Lean isn't installed or {@code lake build} hasn't
+   * run: the property is skipped, saying so (decision 179).
+   */
+  static final class Unavailable extends RuntimeException {
+    private static final long serialVersionUID = 1L;
+
+    private final String name;
+    private final String program;
+    private final String howToBuild;
+
+    Unavailable(String name, String program, String howToBuild, IOException cause) {
+      super("couldn't start the Lean model " + name + ", " + program, cause);
+      this.name = name;
+      this.program = program;
+      this.howToBuild = howToBuild;
+    }
+
+    /** The line a skip says for {@code test}, naming the model and how to build it. */
+    String line(String test) {
+      return Plain.format(
+          "proptastic: %s skipped: couldn't start the Lean model %s, %s: %s, or set %s=off to fail"
+              + " instead",
+          test, name, program, howToBuild, Setting.MODEL_UNAVAILABLE_SKIP.env());
+    }
   }
 
   /** A running model: its name and version, its outcomes, what it proved, and its answers. */
