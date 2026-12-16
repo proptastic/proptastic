@@ -14,6 +14,12 @@ final class TestNgLikeSuite {
     String description() default "";
   }
 
+  /** Another framework's mark with a description, which says nothing of a test's name. */
+  @Retention(RetentionPolicy.RUNTIME)
+  @interface Note {
+    String description();
+  }
+
   @Test(description = "sorting keeps every element")
   static Caller described() {
     return Caller.find();
@@ -21,6 +27,12 @@ final class TestNgLikeSuite {
 
   @Test
   static Caller undescribed() {
+    return Caller.find();
+  }
+
+  @Test
+  @Note(description = "flaky on Windows")
+  static Caller noted() {
     return Caller.find();
   }
 }

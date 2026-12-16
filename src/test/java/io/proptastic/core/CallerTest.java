@@ -75,6 +75,8 @@ class CallerTest {
     assertEquals(Optional.of("sorting keeps every element"), described.display());
     assertEquals("described", described.name());
     assertEquals(Optional.empty(), alone(TestNgLikeSuite::undescribed).display());
+    // only a test's own mark's description is its name, not another's
+    assertEquals(Optional.empty(), alone(TestNgLikeSuite::noted).display());
   }
 
   /** A nested class's property is named from its outermost class; its id is as before. */
