@@ -38,6 +38,19 @@ class HostTest {
     assertFalse(Host.failsafe(""));
   }
 
+  /**
+   * Failsafe's rerun runs none of Surefire's tests, which {@code verify} runs first: a failing one
+   * would stop the build before the property ran.
+   */
+  @Test
+  void failsafesRerunRunsNoUnitTests() {
+    assertEquals(
+        "./mvnw verify -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false"
+            + " -Dit.test='SortIT#sorts'",
+        Host.maven("./mvnw", "SortIT#sorts", true));
+    assertEquals("mvn test -Dtest='SortTest#sorts'", Host.maven("mvn", "SortTest#sorts", false));
+  }
+
   /** A worker of this build's {@code test} task reruns a test with that task. */
   @Test
   void thisWorkersRerunNamesItsTask() {

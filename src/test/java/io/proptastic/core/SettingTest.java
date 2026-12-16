@@ -221,6 +221,27 @@ class SettingTest {
   }
 
   @Test
+  void aLeanModelThatCantStartIsSkippedUnlessItsOffOrUnderCi() {
+    var skip = "PROPTASTIC_MODEL_UNAVAILABLE_SKIP";
+    assertThat(Settings.modelUnavailableSkips(Map.of())).isTrue();
+    assertThat(Settings.modelUnavailableSkips(Map.of("CI", ""))).isTrue();
+    assertThat(Settings.modelUnavailableSkips(Map.of(skip, "off"))).isFalse();
+    assertThat(Settings.modelUnavailableSkips(Map.of("CI", "true"))).isFalse();
+    assertThat(Settings.modelUnavailableSkips(Map.of("CI", "1", skip, "on"))).isTrue();
+    assertThat(Settings.modelUnavailableSkips(Map.of("CI", "1", skip, "off"))).isFalse();
+    assertThatThrownBy(() -> Settings.modelUnavailableSkips(Map.of(skip, "false")))
+        .hasMessage(
+            "proptastic: PROPTASTIC_MODEL_UNAVAILABLE_SKIP is false, and takes on or off: whether a"
+                + " property whose Lean model can't start is skipped");
+  }
+
+  @Test
+  void aSystemPropertyOnUnderCiSkipsALeanModelThatCantStart() {
+    System.setProperty(Setting.MODEL_UNAVAILABLE_SKIP.property(), "on");
+    assertThat(Settings.modelUnavailableSkips(Map.of("CI", "true"))).isTrue();
+  }
+
+  @Test
   void agent() {
     assertThat(Agent.on(Map.of("PROPTASTIC_AGENT", "1"))).isTrue();
   }

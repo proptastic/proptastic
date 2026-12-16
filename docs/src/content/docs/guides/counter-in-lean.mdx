@@ -133,7 +133,16 @@ change to the Lean sources, before the tests.
 </EditionOnly>
 
 Without Lean installed, the build says how to install it and goes on, and a property that follows
-the model fails, naming how to build it: it never passes or skips on a model that isn't there.
+the model is skipped, never passed, with a line naming the model and how to build it:
+
+```text
+proptastic: theCounterFollowsItsLeanModel skipped: couldn't start the Lean model Counter, models/lean/.lake/build/bin/counter: run `lake build` in models/lean, or set PROPTASTIC_MODEL_UNAVAILABLE_SKIP=off to fail instead
+```
+
+Under `CI` it fails instead, naming how to build it, so a pipeline can't go green with the model
+unchecked; `PROPTASTIC_MODEL_UNAVAILABLE_SKIP` chooses either way (see
+[Settings](/reference/settings/#whats-read-and-saved)). A model that starts and then goes wrong
+always fails.
 
 ## Follow it
 
