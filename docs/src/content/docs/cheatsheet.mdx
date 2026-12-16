@@ -3,6 +3,8 @@ title: Cheatsheet
 description: proptastic on one page, to keep open or to print and pin up. A property, the domains, pins, seeds, a failure, steps, threads and tasks, the command line, coding agents and the settings.
 ---
 
+import SwiftOutput from '../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../components/SwiftSnippet.astro';
 import EditionOnly from '../../components/EditionOnly.astro';
 import EditionTabs from '../../components/EditionTabs.astro';
 import RustOutput from '../../components/RustOutput.astro';
@@ -74,7 +76,16 @@ forAll(integers(), integers()) // two draws, or more
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="cheatsheet-property" title="Tests/CheatsheetTests/CheatsheetTests.swift" />
+
+`forAll(…)` says which inputs, `.check { … }` what must hold for each, awaited in an `async`
+`@Test`. [Properties](/concepts/properties/)
+
+<SwiftSnippet name="cheatsheet-chain" />
+
+<SwiftSnippet name="cheatsheet-two-draws" />
+
+`.exhaustively()` checks every value when there are few enough.
 
 </div>
 </EditionTabs>
@@ -127,7 +138,15 @@ var sized = lengths.flatMap(size -> lists(sides).ofSize(size));
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="cheatsheet-bounds" />
+
+<SwiftSnippet name="cheatsheet-domains" />
+
+- **Between 1 and 10**: `1...10` or `.atLeast(1).atMost(10)`, the same draws; sizes take ranges
+  too. Then `.excluding(…)` or `.edges(…)`; prefer a bound to `.filter`, which throws draws away.
+- **Combine** with `domain(…, into: Trade.init)`; `any(Order.self)` draws a type marked
+  `@Arbitrary`, from `ProptasticMacros`. `.flatMap` only when one value decides another's domain.
+- Every domain, and what it draws: [the catalogue](/reference/domains/).
 
 </div>
 </EditionTabs>
@@ -161,7 +180,11 @@ Features `jiff`, `zones` and `serials`; `in_zones` is provisional. [Dates and ti
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="cheatsheet-dates" />
+
+Each is a `Date` read in UTC, but `durations()`, a `Duration`. Dates aim a share of their tries at
+the calendar's edges; `inSerials` is in `ProptasticSerials`, and `inZones` is provisional.
+[Dates and times](/guides/dates/)
 
 </div>
 </EditionTabs>
@@ -197,7 +220,10 @@ for a regular expression; `uuids()` needs proptastic's `uuid` feature.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="cheatsheet-formats" />
+
+Identifiers, from `ProptasticIdentifiers`, have valid check digits; `.mistyped()` has one digit
+wrong. `matching` draws text for a regular expression. [Formats](/guides/formats/)
 
 </div>
 </EditionTabs>
@@ -226,7 +252,11 @@ forAll(integers(), integers())
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="cheatsheet-inside" />
+
+`classify` and `require`:
+
+<Coming edition="swift" slice="SL10" />
 
 </div>
 </EditionTabs>
@@ -277,7 +307,13 @@ failed, and **`rerun`** from the same seed. [Reading a failure](/concepts/readin
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="cheatsheet-failing" />
+
+<SwiftOutput name="cheatsheet/by-set" />
+
+The expectation that failed, the header, then the **shrunk input** that still fails (`fails for
+any` names values that played no part), **`pin it`** to paste after `forAll(…)`, and **`rerun`**
+from the same seed. [Reading a failure](/concepts/reading-a-failure/)
 
 </div>
 </EditionTabs>
@@ -305,7 +341,11 @@ failed, and **`rerun`** from the same seed. [Reading a failure](/concepts/readin
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+- **Pin** with the `pin it` line. A value with no source form pins its seed; `.writtenAs(…)` on
+  its domain fixes that.
+- **A seed** draws the same inputs anywhere. `.seed(0x…)` wins over `PROPTASTIC_SEED`.
+- **A failure is saved** and tried first next run, until it passes.
+- **The order**: examples, the saved counterexample, the corpus, then random tries.
 
 </div>
 </EditionTabs>
@@ -392,7 +432,7 @@ Paste the pin; a handle pins as `account(1)`:
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -472,7 +512,7 @@ Pin with `.example([first(…), thread(…), thread(…)])`; to switch at your o
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<Coming edition="swift" slice="SD5" />
 
 </div>
 </EditionTabs>
@@ -573,7 +613,8 @@ Environment variables, each the variable alone.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+Environment variables, each the variable alone; under `xcodebuild`, with `TEST_RUNNER_` before
+it: `TEST_RUNNER_PROPTASTIC_TRIES`.
 
 </div>
 </EditionTabs>

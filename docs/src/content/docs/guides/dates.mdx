@@ -3,6 +3,8 @@ title: Dates
 description: Draw dates, times and business days, test calendar code where it breaks, and check spreadsheet dates, with domains that put a fifth of their tries on the calendar's edges.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
@@ -37,7 +39,10 @@ Each property is a `#[test]` on jiff's `civil` types, with proptastic's `jiff` f
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+Each property is a Swift Testing `@Test` on Foundation's `Date`, read in UTC as proptastic's
+dates are, with these helpers beside it:
+
+<SwiftSnippet name="utc" title="Sources/Desk/UTC.swift" />
 
 </div>
 </EditionTabs>
@@ -95,7 +100,13 @@ jiff's `date(…)` panics on a day that doesn't exist: `invalid date`.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="valid-to" title="Sources/Desk/Certificates.swift" />
+
+<SwiftSnippet name="a-year-on" title="Tests/DatesTests/DatesTests.swift" />
+
+<SwiftOutput name="dates/a-year-on" />
+
+Foundation's calendar doesn't refuse 29 February 2001: it rolls on to 1 March.
 
 </div>
 </EditionTabs>
@@ -121,7 +132,8 @@ calendar, `issued + 1.year()`, which gives 28 February.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+The date is a `Date` at midnight UTC. The fix is a year on by the calendar,
+`issued.plus(1, .year)`, which gives 28 February.
 
 </div>
 </EditionTabs>
@@ -173,7 +185,12 @@ Bound a domain as you bound numbers, `dates::<Date>().at_least(date(2026, 1, 1))
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+Bound a domain as you bound numbers, `dates().atLeast(day(2026, 1, 1))`, with `atMost`,
+`greaterThan` and `lessThan` too. Foundation has no civil date, time of day or offset of its own,
+so `dates()`, `times()`, `dateTimes()` and `instants()` each draw a `Date`, read in UTC, and
+`offsets()` a fixed-offset `TimeZone`; `durations()` draws Swift's `Duration`. A time of day is a
+`Date` on 1 January 2001, so its `timeIntervalSinceReferenceDate` is its seconds since midnight,
+and `.every(.seconds(15 * 60))` keeps it on a grid.
 
 </div>
 </EditionTabs>
@@ -261,7 +278,7 @@ static final BusinessCalendar DESK =
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="holidays" title="Tests/DatesTests/DatesTests.swift" />
 
 </div>
 </EditionTabs>
@@ -293,7 +310,7 @@ static DateDomain businessDays() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="days-in-2025" title="Tests/DatesTests/DatesTests.swift" />
 
 </div>
 </EditionTabs>
@@ -314,7 +331,7 @@ With Jollyday, `.excluding(day -> holidays.isHoliday(day))`, where `holidays` is
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+`.excluding(…)` takes a closure too: `.excluding { day in calendar.isHoliday(day) }`.
 
 </div>
 </EditionTabs>
@@ -401,7 +418,7 @@ record BusinessCalendar(Set<DayOfWeek> weekend, Set<LocalDate> holidays) {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="business-calendar" title="Sources/Desk/BusinessCalendar.swift" />
 
 </div>
 </EditionTabs>
@@ -436,7 +453,7 @@ void anAdjustedDayIsABusinessDayInItsMonth() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="adjusting" title="Tests/DatesTests/DatesTests.swift" />
 
 </div>
 </EditionTabs>
@@ -480,7 +497,7 @@ void steppingFurtherNeverLandsSooner() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="counting" title="Tests/DatesTests/DatesTests.swift" />
 
 </div>
 </EditionTabs>
@@ -530,7 +547,9 @@ steppingThereAndBackReturns failed after 1 try (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="there-and-back" title="Tests/DatesTests/DatesTests.swift" />
+
+<SwiftOutput name="dates/there-and-back" />
 
 </div>
 </EditionTabs>
@@ -570,7 +589,7 @@ void aTradeSettlesOnTheNextBusinessDay() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="settlement" title="Tests/DatesTests/DatesTests.swift" />
 
 </div>
 </EditionTabs>
@@ -640,7 +659,13 @@ jiff's `SignedDuration` is a length either way, which `durations::<SignedDuratio
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="stopwatch" title="Tests/DatesTests/DatesTests.swift" />
+
+<SwiftSnippet name="clock-backwards" title="Tests/DatesTests/DatesTests.swift" />
+
+<SwiftOutput name="dates/clock-backwards" />
+
+Swift's `Duration` is a length either way, which `durations()` draws.
 
 </div>
 </EditionTabs>
@@ -713,7 +738,7 @@ hour on the wall clock from 23:15 the evening before was 45 minutes by the watch
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<Coming edition="swift" slice="SL8" />
 
 </div>
 </EditionTabs>
@@ -741,7 +766,7 @@ own copy, which an update replaces.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<Coming edition="swift" slice="SL8" />
 
 </div>
 </EditionTabs>
@@ -802,7 +827,8 @@ and goes negative before it.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+`.inSerials(…)` draws dates as serials in any of the three, `.excel1900`, `.excel1904` or
+`.oleAutomation`, from the `ProptasticSerials` product.
 
 </div>
 </EditionTabs>
@@ -870,7 +896,11 @@ anImportedCellExportsAsItWas failed after 75 tries (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="import-export" title="Sources/Desk/Cells.swift" />
+
+<SwiftSnippet name="importing-cells" title="Tests/DatesTests/DatesTests.swift" />
+
+<SwiftOutput name="dates/importing-cells" />
 
 </div>
 </EditionTabs>
@@ -912,7 +942,10 @@ void aCellsDateRoundTrips() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="serial-round-trip" title="Tests/DatesTests/DatesTests.swift" />
+
+A `Date` is a `Double` of seconds itself, so `fromSerial` rounds to the millisecond counted from
+Foundation's reference date, 1 January 2001, and builds the `Date` from that count.
 
 </div>
 </EditionTabs>
@@ -955,7 +988,12 @@ aCellsDateRoundTripsToTheNanosecond failed after 50 tries (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="serial-nanoseconds" title="Tests/DatesTests/DatesTests.swift" />
+
+<SwiftOutput name="dates/serial-nanoseconds" />
+
+A `Date` prints to the second, so the counterexample line reads as the anchor; the `pin it` line
+has the stray nanosecond.
 
 </div>
 </EditionTabs>

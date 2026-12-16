@@ -3,10 +3,11 @@ title: "Test first: a worked example"
 description: "Paging a list, built property first: each red's shrunk counterexample says what to build next, each is pinned, and two properties hold the code to the spec. Every failure as it prints."
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
 
 Paging a list looks like one line of code, and it's easy to get wrong in three different ways.
 Written test first with examples, you'd find each when you thought of the case, or when a user
@@ -49,7 +50,7 @@ void everyItemHasAPlace() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="test-first-every-item, test-first-domains" title="Tests/PagingTests/TestFirstTests.swift" />
 
 </div>
 </EditionTabs>
@@ -77,7 +78,10 @@ final class Pages {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="test-first-stub" title="Sources/Paging/Paging.swift" />
+
+Each step's `pages` is in an enum of its own, `Stub` here, and the suite that checks it holds it as
+`let pages = Stub.pages`.
 
 </div>
 </EditionTabs>
@@ -111,7 +115,7 @@ everyItemHasAPlace failed after 1 try (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="test-first/stub" />
 
 </div>
 </EditionTabs>
@@ -150,7 +154,7 @@ void everyItemHasAPlace() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="test-first-pinned" title="Tests/PagingTests/TestFirstTests.swift" />
 
 </div>
 </EditionTabs>
@@ -180,7 +184,7 @@ everyItemHasAPlace failed on example 1 of 1
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="test-first/pinned" />
 
 </div>
 </EditionTabs>
@@ -215,7 +219,7 @@ everyItemHasAPlace failed after 3 tries (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="test-first/constant" />
 
 </div>
 </EditionTabs>
@@ -244,7 +248,7 @@ final class Pages {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="test-first-one-each" title="Sources/Paging/Paging.swift" />
 
 </div>
 </EditionTabs>
@@ -297,7 +301,9 @@ theLastPageIsNeverEmpty failed after 2 tries (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="test-first-last-page" title="Tests/PagingTests/TestFirstTests.swift" />
+
+<SwiftOutput name="test-first/last-page" />
 
 </div>
 </EditionTabs>
@@ -330,7 +336,7 @@ final class Pages {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="test-first-round-down" title="Sources/Paging/Paging.swift" />
 
 </div>
 </EditionTabs>
@@ -362,7 +368,7 @@ everyItemHasAPlace failed after 1 try (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="test-first/round-down" />
 
 </div>
 </EditionTabs>
@@ -411,7 +417,14 @@ holds, and that's the fourth example to pin.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="test-first-round-up" title="Sources/Paging/Paging.swift" />
+
+<SwiftOutput name="test-first/round-up" />
+
+Swift traps on the overflow, which ends the test process. That run says
+`everyItemHasAPlace() crashed (seed 0x5eed)`, and that its next run replays the crashing try in
+child processes and shrinks it; the next run printed the report above. The shrunk counterexample
+is 1 item, as many to a page as an `Int32` holds, and that's the fourth example to pin.
 
 </div>
 </EditionTabs>
@@ -446,7 +459,7 @@ final class Pages {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="test-first-green" title="Sources/Paging/Paging.swift" />
 
 </div>
 </EditionTabs>
@@ -482,7 +495,7 @@ void everyItemHasAPlace() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="test-first-green-every-item" title="Tests/PagingTests/TestFirstTests.swift" />
 
 </div>
 </EditionTabs>

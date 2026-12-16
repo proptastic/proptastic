@@ -3,10 +3,11 @@ title: Shrinking
 description: How proptastic turns a failing input into a smaller one that fails the same way, what each domain shrinks toward, and when it doesn't shrink.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
 import { Aside } from '@astrojs/starlight/components';
 
 A random input that fails is rarely a good bug report. It's a list of five prices in the
@@ -37,7 +38,7 @@ void aSmallBasketCostsUnderAHundred() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="a-small-basket" title="Tests/ConceptsTests/ShrinkingTests.swift" />
 
 </div>
 </EditionTabs>
@@ -69,7 +70,7 @@ aSmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="shrinking/as-found" title="PROPTASTIC_SHRINK=false swift test" />
 
 </div>
 </EditionTabs>
@@ -100,7 +101,7 @@ aSmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="shrinking/shrunk" />
 
 </div>
 </EditionTabs>
@@ -199,7 +200,14 @@ such as 😀 is 1. That still isn't always what a reader sees as one character: 
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="a-short-name" title="Tests/ConceptsTests/ShrinkingTests.swift" />
+
+<SwiftOutput name="shrinking/a-short-name" />
+
+The check counts `name.count`, Swift's characters, each an extended grapheme cluster: an emoji
+such as 😀 is 1, and so is the flag 🇺🇸. The domain draws and counts Unicode scalars, as
+`unicodeScalars` does, so the flag is 2 there, and `strings().ofLength(6)` can draw a string whose
+`count` is less than 6.
 
 </div>
 </EditionTabs>
@@ -257,7 +265,11 @@ made once before the tries.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="a-cache-property" title="Tests/ConceptsTests/ShrinkingTests.swift" />
+
+<SwiftOutput name="shrinking/flaky" />
+
+The cache is a class made once, before the tries, so every try asks the same one.
 
 </div>
 </EditionTabs>

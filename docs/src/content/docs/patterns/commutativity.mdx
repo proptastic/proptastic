@@ -3,10 +3,11 @@ title: Commutativity
 description: When the order of two things shouldn't matter, do them both ways round and check the results agree.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
 
 Many operations shouldn't care which way round they're given their inputs: adding two totals,
 merging two sets of changes, combining the counts from two servers. When one quietly does care,
@@ -42,7 +43,7 @@ static Map<String, Integer> combine(Map<String, Integer>... baskets) {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="combine" title="Sources/Patterns/Shop.swift" />
 
 </div>
 </EditionTabs>
@@ -77,7 +78,7 @@ static Domain<Map<String, Integer>> baskets() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="commutativity, baskets" title="Tests/PatternsTests/PatternsTests.swift" />
 
 </div>
 </EditionTabs>
@@ -119,7 +120,11 @@ line builds each with `HashMap::from`.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="patterns/commutativity" />
+
+`merging` keeps the second basket's count where both have a fruit, rather than adding the two:
+`mine.merging(yours, uniquingKeysWith: +)` is the fix. The `pin it:` line writes each basket as a
+dictionary literal.
 
 </div>
 </EditionTabs>

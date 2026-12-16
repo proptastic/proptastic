@@ -3,10 +3,11 @@ title: Round trip
 description: When one function undoes another, check that going there and back gives you what you started with.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
 
 You write data out and read it back: to text, to JSON, to a database row, over the wire. The
 writer and the reader are two pieces of code that have to agree, and a test that writes one value
@@ -39,7 +40,7 @@ static int parse(String text) {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="money" title="Sources/Patterns/Money.swift" />
 
 </div>
 </EditionTabs>
@@ -66,7 +67,7 @@ void parsingUndoesFormatting() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="round-trip" title="Tests/PatternsTests/PatternsTests.swift" />
 
 </div>
 </EditionTabs>
@@ -97,7 +98,10 @@ came back for `Some(1)`.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="patterns/round-trip" />
+
+`parse` answers `nil` for text it can't read, so the check compares optionals: `10` came back for
+`1`.
 
 </div>
 </EditionTabs>
@@ -149,7 +153,10 @@ static LocalDate readDate(String text) {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="stamps" title="Sources/Patterns/Stamps.swift" />
+
+Foundation has no time of day or calendar date of its own, so `times()` draws a `Date` on
+1 January 2001 in UTC, and `dates()` a `Date` at midnight UTC.
 
 </div>
 </EditionTabs>
@@ -193,7 +200,12 @@ The hour is written as `time.hour() % 12`, the 12-hour clock's, and read with `%
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="time-round-trip" title="Tests/PatternsTests/PatternsTests.swift" />
+
+<SwiftOutput name="patterns/time-round-trip" />
+
+The hour is written as `hour % 12`, the 12-hour clock's, and read as the 24-hour clock's, so noon
+comes back as midnight here too. `.every(.seconds(60))` draws whole minutes only.
 
 </div>
 </EditionTabs>
@@ -242,7 +254,13 @@ written as 2002-12-31. `%Y` is the one meant.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="date-round-trip" title="Tests/PatternsTests/PatternsTests.swift" />
+
+<SwiftOutput name="patterns/date-round-trip" />
+
+The date is written with `YYYY`, the week's year, on the ISO calendar, where weeks start on a
+Monday and the first holds the year's first Thursday: Tuesday 31 December 1996 was in 1997's
+first week, so it's written as 1997-12-31. `yyyy` is the one meant.
 
 </div>
 </EditionTabs>

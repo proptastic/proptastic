@@ -3,9 +3,9 @@ title: Files a run leaves
 description: What proptastic writes, where, which files to commit, which to ignore and which to cache in CI.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
 
 A run leaves files behind: some to read, some for the next run, one to commit. Knowing which is
 which tells you what to put in `.gitignore`, what to keep between CI runs, and what's safe to
@@ -88,7 +88,7 @@ the proptastic command and mutastic to read. The bank's property, as one run wro
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="bank-account-files/manifest" title="properties.json" />
 
 </div>
 </EditionTabs>
@@ -156,7 +156,7 @@ prints. The bank's failure, laid out over lines:
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="bank-account-files/event" title="events/BankTests.BankWithAFeeTests_aTransferWithAFeeKeepsTheTotal__-2bf35cab.json" />
 
 </div>
 </EditionTabs>
@@ -186,7 +186,7 @@ choices=50/1000000 0/1000000 49/999999
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="bank-account-files/counterexample" title="counterexamples/BankTests.BankWithAFeeTests_aTransferWithAFeeKeepsTheTotal__-2bf35cab.txt" />
 
 </div>
 </EditionTabs>
@@ -228,7 +228,7 @@ input=aliceHas = 50, bobHas = 0, amount = 50
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="bank-account-files/corpus-entry" title="" />
 
 </div>
 </EditionTabs>

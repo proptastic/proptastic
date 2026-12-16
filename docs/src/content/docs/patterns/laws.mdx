@@ -3,10 +3,11 @@ title: Equals and compare contracts
 description: When a comparator or an equals must keep its contract, check the laws sorting and hash tables rely on.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
 
 Sorting and hash tables trust the code you hand them, and when that code breaks its contract,
 it fails only on some inputs:
@@ -45,7 +46,11 @@ static final Comparator<Integer> BY_PRIORITY = (one, other) -> one - other;
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="by-priority" title="Sources/Patterns/Tasks.swift" />
+
+A comparator is a `SortComparator`, whose `compare` gives `.orderedAscending`, `.orderedSame` or
+`.orderedDescending` where the table below says a sign or 0. `&-` subtracts with wrapping, round
+past the ends.
 
 </div>
 </EditionTabs>
@@ -94,7 +99,13 @@ three values for the three draws, as there are no overloads for a second `.examp
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="order-laws" title="Tests/PatternsTests/PatternsTests.swift" />
+
+<SwiftOutput name="patterns/order-laws" />
+
+`forAll(domain).checkOrdering(comparator)` checks a `SortComparator`'s laws, and
+`.checkOrdering()` a type's own `<` and `==`. The pin line is `.example(a, b, c)`, three values
+for the three draws. Comparing `one < other`, not the difference, is the fix.
 
 </div>
 </EditionTabs>
@@ -193,7 +204,16 @@ is `.example_abc(a, b, c)`. With no null, it checks laws 1 to 4 below.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="identifier" title="Sources/Patterns/Tasks.swift" />
+
+<SwiftSnippet name="equality-laws" title="Tests/PatternsTests/PatternsTests.swift" />
+
+<SwiftOutput name="patterns/equality-laws" />
+
+`forAll(domain).checkEquals()` checks a `Hashable` type, and its pin line is
+`.example(a, b, c)`. With no null, it checks laws 1 to 4 below. The two hashes differ from run to
+run, as Swift seeds its hashing afresh in each process: this run fixed the seed with
+`SWIFT_DETERMINISTIC_HASHING=1`, so the page stays the same.
 
 </div>
 </EditionTabs>
@@ -232,7 +252,11 @@ shrunk to `""`: one letter's case swapped, which drawing `c` near `b` gives.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+The fix hashes what `==` compares, the text in lower case: `hasher.combine(text.lowercased())`.
+Compare and hash one form, in both.
+
+The run found it after 3 tries, and the pair shrinks to `"a"` and `"A"`, `b` and `c`, with `a`
+shrunk to `""`: one letter's case swapped, which drawing `c` near `b` gives.
 
 </div>
 </EditionTabs>

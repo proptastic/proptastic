@@ -16,10 +16,10 @@ hero:
       variant: minimal
 ---
 
+import SwiftSnippet from '../../components/SwiftSnippet.astro';
 import EditionTabs from '../../components/EditionTabs.astro';
 import InputSpace from '../../components/InputSpace.astro';
 import RustSnippet from '../../components/RustSnippet.astro';
-import Coming from '../../components/Coming.astro';
 
 A test you write by hand checks the inputs you thought of. Bugs live in the ones you didn't.
 
@@ -50,7 +50,7 @@ void aTransferOf100KeepsTheTotal() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="an-example-test" title="Tests/ConceptsTests/OverviewTests.swift" />
 
 </div>
 </EditionTabs>
@@ -91,7 +91,7 @@ void sortKeepsSize() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="sort-keeps-size" title="Tests/ConceptsTests/OverviewTests.swift" />
 
 </div>
 </EditionTabs>
@@ -113,7 +113,9 @@ It all runs inside a plain `#[test]`.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+`forAll(lists(integers()))` says which inputs: arrays of `Int`. `.check { … }` is the rule:
+sorting an array keeps its count. `.example([0, 0])` pins one input, which runs first, every time.
+It all runs inside a plain Swift Testing `@Test`, and as `check` is `async`, the test is too.
 
 </div>
 </EditionTabs>

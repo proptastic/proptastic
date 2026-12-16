@@ -3,10 +3,11 @@ title: Reading a failure
 description: Each line proptastic prints when a property fails, what it means and what to do with it, and the shapes it takes for a pinned example and a value with no source form.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
 
 A failure is the most useful thing proptastic prints: it's a bug, with an input that shows it,
 shrunk small, and a line that keeps it from coming back. Each line has one job, and this page says what
@@ -43,7 +44,11 @@ aTransferWithAFeeKeepsTheTotal failed after 2 tries (seed 0x4f1c2a9e7b3d5f60)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="bank-account/step-2" />
+
+A closure's parameter names are gone once it's compiled, so the counterexample gives the values
+in the order they're drawn, alice's balance, bob's, then the amount, and `fails for any` names
+bob's by its place: `value 2`. The pin line is `.example(50, 0, 50)`, a value for each draw.
 
 </div>
 </EditionTabs>
@@ -111,7 +116,9 @@ sortBySetKeepsSize failed on example 1 of 1
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="a-pin-that-fails" title="Tests/ConceptsTests/ReadingTests.swift" />
+
+<SwiftOutput name="reading/a-pin-that-fails" />
 
 </div>
 </EditionTabs>
@@ -177,7 +184,14 @@ aBasketCostsUnderAThousand failed after 1 try (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="a-basket-class, a-basket-property" title="Tests/ConceptsTests/ReadingTests.swift" />
+
+<SwiftOutput name="reading/a-basket" />
+
+The counterexample is the class's `description`, shrunk as any other. A struct or an enum has a
+source form, built from its fields or its case; a class doesn't. To pin this input itself, say
+how to write it on its domain, `.map(Basket.init).writtenAs { basket in … }`, or draw a struct, or
+draw the prices and build the basket in `check`.
 
 </div>
 </EditionTabs>

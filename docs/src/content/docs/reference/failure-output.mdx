@@ -3,6 +3,8 @@ title: Failure output
 description: Every fact a failure prints and every rule for how it's laid out, each shown as proptastic prints it, for people and for the tools that read it.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
@@ -45,7 +47,10 @@ left under `target/proptastic/`.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="shrinking/shrunk" />
+
+Swift Testing's own lines come first: the issue, with the file and line that failed, then the
+expectation, values and all. proptastic's follow, after the blank line.
 
 </div>
 </EditionTabs>
@@ -92,7 +97,7 @@ aTransferWithAFeeKeepsTheTotal failed after 2 tries (seed 0x4f1c2a9e7b3d5f60)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="domains/trade-value" />
 
 </div>
 </EditionTabs>
@@ -166,7 +171,9 @@ aLongOrderStaysUnderAMillion failed after 1 try (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="a-long-order" title="Tests/ConceptsTests/LayoutTests.swift" />
+
+<SwiftOutput name="layout/a-long-order" />
 
 </div>
 </EditionTabs>
@@ -205,7 +212,10 @@ compiles where it's pasted.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="domains/trade-value" />
+
+A struct prints as the call to its memberwise initializer, an enum's case as `.buy`, and a number
+that isn't an `Int` with `as`, `2148 as Int32`, so the pin compiles where it's pasted.
 
 </div>
 </EditionTabs>
@@ -245,7 +255,11 @@ aNameHasNoControlCharacters failed after 1 try (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="a-name-shown-safely" title="Tests/ConceptsTests/LayoutTests.swift" />
+
+<SwiftOutput name="layout/a-name" />
+
+Swift Testing's expectation line prints the character as itself; proptastic's lines escape it.
 
 </div>
 </EditionTabs>
@@ -283,7 +297,9 @@ A type whose `impl SourceForm` is empty has no source form, so its pin is the se
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="reading/a-basket" />
+
+A class has no source form, so its pin is the seed, and the counterexample is its `description`.
 
 </div>
 </EditionTabs>
@@ -316,7 +332,7 @@ aSmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="shrinking/as-found" />
 
 </div>
 </EditionTabs>
@@ -349,7 +365,7 @@ sortBySetKeepsSize failed on example 1 of 1
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="reading/a-pin-that-fails" />
 
 </div>
 </EditionTabs>
@@ -379,7 +395,7 @@ theCacheAnswersTheListPrice failed on try 1, then passed when that input ran aga
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="shrinking/flaky" />
 
 </div>
 </EditionTabs>
@@ -423,7 +439,7 @@ theBankKeepsItsBooks failed after 9 tries (seed 0x1)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -463,7 +479,7 @@ accountsOpenedAsNeededKeepTheBooks failed after 10 tries (seed 0x1)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -518,7 +534,7 @@ withdrawalsAtOnceKeepTheBooks failed after 1 try (seed 0x90)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<Coming edition="swift" slice="SD5" />
 
 </div>
 </EditionTabs>
@@ -571,7 +587,7 @@ withdrawalsFromAnEmptyAccountKeepTheBooks failed after 2 tries (seed 0x1)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<Coming edition="swift" slice="SD5" />
 
 </div>
 </EditionTabs>
@@ -612,7 +628,7 @@ theInheritedDeskNeverDeadlocks failed after 1 try (seed 0x2)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<Coming edition="swift" slice="SD5" />
 
 </div>
 </EditionTabs>
@@ -637,7 +653,7 @@ passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 3,906) �
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<Coming edition="swift" slice="SD5" />
 
 </div>
 </EditionTabs>
@@ -669,7 +685,7 @@ theDeskFollowsTheModel failed after 2 tries (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -707,7 +723,7 @@ aCheckThenExecuteDeskDoesnt failed after 3 tries (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -733,7 +749,7 @@ model Calendar.isLeap's outcome century (a multiple of 100, not of 400) never ca
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -759,7 +775,7 @@ followed model Desk.canExecute on 100 tries (Java) · outcomes fits 100 · breac
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -785,7 +801,7 @@ followed spec BigCounter sha256:685ac333 on 100 runs (TLC traces: 673 steps, 16 
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>

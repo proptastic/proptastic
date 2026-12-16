@@ -3,10 +3,11 @@ title: Domains and choices
 description: A domain draws whole-number choices and turns them into values; choice 0 is always the simplest, and that one rule is what shrinking, replay and ids rest on.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
 
 Every input proptastic tries comes from a domain, and every domain works the same way underneath.
 That one rule is why a counterexample shrinks to something readable, why a seed draws the same
@@ -62,7 +63,9 @@ digitsAddUpToUnderTen failed after 1 try (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="choices-digits" title="Tests/ConceptsTests/ChoicesTests.swift" />
+
+<SwiftOutput name="choices/digits" />
 
 </div>
 </EditionTabs>
@@ -88,7 +91,7 @@ choices=1/1 1/9 1/1 9/9 0/1
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="choices-files/choices" title="counterexamples/ConceptsTests.ChoicesTests_digitsAddUpToUnderTen__-2a1091ab.txt" />
 
 </div>
 </EditionTabs>
