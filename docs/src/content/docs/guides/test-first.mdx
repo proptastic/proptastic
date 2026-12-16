@@ -425,6 +425,7 @@ Swift traps on the overflow, which ends the test process. That run says
 `everyItemHasAPlace() crashed (seed 0x5eed)`, and that its next run replays the crashing try in
 child processes and shrinks it; the next run printed the report above. The shrunk counterexample
 is 1 item, as many to a page as an `Int32` holds, and that's the fourth example to pin.
+The report above is a Mac's; on Linux's x86_64 the trap's signal reads `SIGILL`, not `SIGTRAP`.
 
 </div>
 </EditionTabs>
