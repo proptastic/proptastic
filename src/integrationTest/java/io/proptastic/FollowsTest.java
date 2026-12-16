@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.proptastic.core.GradleWorker;
+import io.proptastic.core.Guides;
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Setting;
 import io.proptastic.core.Settings;
@@ -74,6 +75,9 @@ class FollowsTest {
 
   @Test
   void codeThatFollowsTheModelPassesAndSaysWhatItChecked() {
+    // The guide's line is printed once a run, after whichever pass comes first; HowSureTest holds
+    // it. Pointed to already here, so this claim reads the same alone or among other tests.
+    Guides.once(Guides.HOW_SURE);
     var said =
         printed(() ->
             forAll(
