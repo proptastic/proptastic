@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Properties run by Maven: Surefire on the JUnit Platform, as a Maven project runs them. CI runs
-     it with `just maven`, which builds the library and installs its jar into the local repository
-     first, so this tests the jar a Maven project would get. -->
+<!-- Properties run by Maven: Surefire and Failsafe on the JUnit Platform, as a Maven project runs
+     them. CI runs it with `just maven`, which builds the library and installs its jar into the
+     local repository first, so this tests the jar a Maven project would get. -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
@@ -16,7 +16,28 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <!-- The library's version, as build.gradle.kts says it: `just maven` passes it. -->
     <proptastic.version>1.2.0</proptastic.version>
+    <!-- Failsafe's sample, FailsafeIT, runs only under the profile `failsafe` below. -->
+    <sample.skipITs>true</sample.skipITs>
+    <sample.failIfNoTests>true</sample.failIfNoTests>
   </properties>
+
+  <profiles>
+    <!-- Failsafe's sample, which `just maven` runs with SAMPLE_FAILSAFE set, so the printed rerun
+         line runs it too. Its line runs none of Surefire's tests, which would fail on
+         failIfNoTests, so that's off here; plain `test` keeps it. -->
+    <profile>
+      <id>failsafe</id>
+      <activation>
+        <property>
+          <name>env.SAMPLE_FAILSAFE</name>
+        </property>
+      </activation>
+      <properties>
+        <sample.skipITs>false</sample.skipITs>
+        <sample.failIfNoTests>false</sample.failIfNoTests>
+      </properties>
+    </profile>
+  </profiles>
 
   <dependencyManagement>
     <dependencies>
@@ -71,8 +92,26 @@
           <includes>
             <include>**/*Properties.java</include>
           </includes>
-          <failIfNoTests>true</failIfNoTests>
+          <failIfNoTests>${sample.failIfNoTests}</failIfNoTests>
         </configuration>
+      </plugin>
+      <plugin>
+        <!-- Failsafe runs *IT classes against the project's jar, in `verify`, after Surefire's:
+             FailsafeIT, whose rerun line `just maven` runs with a unit test failing. -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <version>3.5.4</version>
+        <configuration>
+          <skipITs>${sample.skipITs}</skipITs>
+        </configuration>
+        <executions>
+          <execution>
+            <goals>
+              <goal>integration-test</goal>
+              <goal>verify</goal>
+            </goals>
+          </execution>
+        </executions>
       </plugin>
     </plugins>
   </build>

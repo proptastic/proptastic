@@ -84,8 +84,9 @@ contract *args:
 ci:
     {{ gradle }} build
 
-# Runs the Maven sample's properties through Surefire, against the library's jar, then the one
-# test a printed rerun line selects
+# Runs the Maven sample's properties through Surefire and Failsafe, against the library's jar,
+# then the one test a printed rerun line selects, and Failsafe's printed line with a unit test
+# failing
 [group('check')]
 [script('bash')]
 maven:
@@ -101,6 +102,17 @@ maven:
     ran=$(grep -ho 'tests="[0-9]*"' target/surefire-reports/TEST-*.xml | tr -dc '0-9\n' | awk '{ n += $1 } END { print n }')
     if [ "$ran" != 1 ]; then
       echo "-Dtest='ListsProperties#reversesTwice' ran $ran tests, not the one it names" >&2
+      exit 1
+    fi
+    # Failsafe's rerun line, with a unit test failing: it runs the property, and no unit test.
+    export SAMPLE_FAILSAFE=1
+    ./mvnw -B -q verify -Dproptastic.version="$version"
+    rerun=$(sed 's/^rerun: //' target/failsafe-rerun.txt)
+    rm -rf target/surefire-reports target/failsafe-reports
+    SAMPLE_UNIT_FAILS=1 sh -c "$rerun -B -q -Dproptastic.version=$version"
+    ran=$(grep -ho 'tests="[0-9]*"' target/failsafe-reports/TEST-*.xml | tr -dc '0-9\n' | awk '{ n += $1 } END { print n }')
+    if [ "$ran" != 1 ] || ls target/surefire-reports/TEST-*.xml >/dev/null 2>&1; then
+      echo "$rerun ran $ran of Failsafe's tests, or a unit test, not only the one it names" >&2
       exit 1
     fi
 
