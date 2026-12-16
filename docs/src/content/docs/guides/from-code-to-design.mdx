@@ -3,13 +3,14 @@ title: From code to design
 description: You inherit code whose tests pass and nobody can vouch for. Back a TLA+ spec out of it, check the spec describes the code, let TLC find the race, fix the code, and keep the fix with a stateful test that follows the design. One trading desk, run backwards from "From design to code".
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 import { Aside } from '@astrojs/starlight/components';
 import Timeline from '../../../components/Timeline.astro';
-import Coming from '../../../components/Coming.astro';
 
 You've inherited a trading desk. Its tests pass, it's been in production for a year, and the
 person who wrote it has moved on. Nobody can say whether it's right, only that nothing has gone
@@ -75,7 +76,7 @@ public synchronized void execute(String order) {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="inherited-desk" title="Sources/Inherited/Inherited.swift" />
 
 </div>
 </EditionTabs>
@@ -121,7 +122,7 @@ void theSecondOrderSeesTheFirst() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="inherited-tests" title="Tests/StepsTests/InheritedTests.swift" />
 
 </div>
 </EditionTabs>
@@ -306,7 +307,7 @@ void theDeskFollowsTheSpecBackedOutOfIt() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="inherited-follows, inherited-follows-test" title="Tests/StepsTests/InheritedTests.swift" />
 
 </div>
 </EditionTabs>
@@ -336,7 +337,7 @@ followed spec CheckThenExecute 1 on 100 runs (TLC: 67 states, 71 of 87 edges rea
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftOutput name="inherited-passes/follows" />
 
 </div>
 </EditionTabs>
@@ -547,7 +548,11 @@ Its steps were written by hand, by name, so the pin names them: `step("reserve",
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="inherited-reserve, inherited-reserve-test" title="Tests/StepsTests/InheritedTests.swift" />
+
+<SwiftOutput name="inherited/design" />
+
+Its steps were written by hand, by name, so the pin names them: `step("reserve", â€¦)`.
 
 </div>
 </EditionTabs>
@@ -637,7 +642,13 @@ two fields, `held` or `within`. The design's
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="desk" title="Sources/Reservation/Reservation.swift" />
+
+The desk is given a `ManualClock` that times the lease, a class, so the desk and the test share
+one time. To plant a bug, a desk swaps one of two closures, `held` or `within`. The design's
+`within` is the calculation:
+
+<SwiftSnippet name="within" title="Sources/Reservation/Reservation.swift" />
 
 </div>
 </EditionTabs>
@@ -679,7 +690,9 @@ followed spec Reserve 1 on 100 runs (TLC: 154 states, 57 of 204 edges reached) Â
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="spec-follows" title="Tests/StepsTests/ReserveTests.swift" />
+
+<SwiftOutput name="reserve-passes/follows" />
 
 </div>
 </EditionTabs>
@@ -729,7 +742,9 @@ followed spec Reserve 1 on 101 runs (TLC: 154 states, 36 of 204 edges reached) Â
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="keep-the-fix" title="Tests/StepsTests/ReserveTests.swift" />
+
+<SwiftOutput name="reserve-passes/keep-the-fix" />
 
 </div>
 </EditionTabs>

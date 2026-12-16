@@ -3,6 +3,8 @@ title: Finding a deadlock
 description: A desk that hangs now and then, tests that pass, and nobody who can reproduce it. Back a TLA+ spec out of the code, let TLC find the deadlock and draw its trace, fix the lock order, and pin the fix with TLC on every build and proptastic, which runs the real moves on two threads and finds the deadlock itself.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
@@ -88,7 +90,12 @@ itself, so the desk's method is `transfer`.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD5" />
+<SwiftSnippet name="deadlock-book" title="Sources/Deadlock/Deadlock.swift" />
+
+<SwiftSnippet name="deadlock-desk" title="Sources/Deadlock/Deadlock.swift" />
+
+A book's lock is a `ProptasticSync.Mutex<Void>` and its position an `Atomic<Int>` changed under
+it, as the account's in [Concurrency](/guides/concurrency/).
 
 </div>
 </EditionTabs>
@@ -138,7 +145,7 @@ void movesGoBothWays() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD5" />
+<SwiftSnippet name="deadlock-tests" title="Tests/StepsTests/DeadlockTests.swift" />
 
 </div>
 </EditionTabs>
@@ -368,7 +375,9 @@ public void move(Book from, Book to, long quantity) {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD5" />
+<SwiftSnippet name="deadlock-fix" title="Sources/Deadlock/Deadlock.swift" />
+
+`from.name < to.name` is the spec's `Rank`: London before New York.
 
 </div>
 </EditionTabs>
@@ -425,7 +434,9 @@ only, so `Booking` here is the list of steps, and the step is written by hand, b
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD5" />
+<SwiftSnippet name="deadlock-booking" title="Tests/StepsTests/DeadlockTests.swift" />
+
+`@StepBuilder`, from `ProptasticMacros`, writes `BookingSteps` and `BookingStep` from the protocol.
 
 </div>
 </EditionTabs>
@@ -471,7 +482,13 @@ thread, so your own desk should refuse it.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD5" />
+<SwiftSnippet name="deadlock-books" title="Tests/StepsTests/DeadlockTests.swift" />
+
+`Books` is a class, `Sendable`, as the threads share it. It opens each book with
+`Book(…, lock: lock("London"))`, the seam the test needs. `lock(name)` is a
+`ProptasticSync.Mutex<Void>`, and it isn't reentrant: a thread that takes a book's lock twice waits
+for itself. So a move from a book to itself, which the steps can draw, is no move here. On the
+inherited desk it would hang on one thread, so your own desk should refuse it.
 
 </div>
 </EditionTabs>
@@ -516,7 +533,10 @@ moves, one at a time, by `Books`'s `PartialEq`, which compares the positions.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD5" />
+<SwiftSnippet name="deadlock-steps" title="Tests/StepsTests/DeadlockTests.swift" />
+
+`Books` is `Equatable` by the books' positions, so the books the threads leave are checked against
+some order of the moves, one at a time.
 
 </div>
 </EditionTabs>
@@ -543,7 +563,7 @@ void theInheritedDeskNeverDeadlocks() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD5" />
+<SwiftSnippet name="deadlock-threads" title="Tests/StepsTests/DeadlockTests.swift" />
 
 </div>
 </EditionTabs>
@@ -591,7 +611,10 @@ London to New York, as in TLC's trace. Its pin names the step,
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD5" />
+<SwiftOutput name="deadlock/inherited" />
+
+The run takes 5 tries to find it, and shrinks to two moves of 1, one each way. Thread 1 moves
+London to New York, as in TLC's trace. Its pin is `BookingStep`'s, typed.
 
 </div>
 </EditionTabs>
@@ -635,7 +658,7 @@ void theFixNeverDeadlocks() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD5" />
+<SwiftSnippet name="deadlock-fixed" title="Tests/StepsTests/DeadlockTests.swift" />
 
 </div>
 </EditionTabs>
@@ -662,7 +685,7 @@ It ran 3,909 schedules. The books' states are compared by `PartialEq`.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD5" />
+<Coming edition="swift" slice="SW14" />
 
 </div>
 </EditionTabs>
@@ -710,7 +733,7 @@ and the pin still compiles, then fails when it runs: `there's no step called "tr
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD5" />
+<Coming edition="swift" slice="SW14" />
 
 </div>
 </EditionTabs>
@@ -758,7 +781,14 @@ cargo test -p docs --test deadlock -- --include-ignored
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD5" />
+TLC runs on the spec in proptastic's repository, `./gradlew tlcDesigns`. The desk's tests and
+the moves on two threads are in proptastic-swift's docs package. The page's own test runs the
+inherited desk's moves and checks they fail as this page shows, so it passes:
+
+```sh
+cd docs
+swift test --filter 'TransferDeskTests|DeadlockPagesTests'
+```
 
 </div>
 </EditionTabs>

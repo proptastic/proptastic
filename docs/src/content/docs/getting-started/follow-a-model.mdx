@@ -3,10 +3,11 @@ title: Follow a model
 description: Write the one line your code should do, and watch proptastic find the shortest run of calls where the code and that line disagree.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
 
 Some code is hard to check with examples because it's fast, not simple: it caches, batches or
 skips work, and the answer is only wrong after the right run of calls. A *model* is the same
@@ -59,7 +60,7 @@ final class BatchedCounter {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="following-batched-counter" title="Sources/Counter/BatchedCounter.swift" />
 
 </div>
 </EditionTabs>
@@ -89,7 +90,7 @@ void countsUpToThree() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="following-examples" title="Tests/StepsTests/FollowingTests.swift" />
 
 </div>
 </EditionTabs>
@@ -130,7 +131,9 @@ What a failure prints after the last step is the state's `Debug`, written here b
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="following-counting" title="Tests/StepsTests/FollowingTests.swift" />
+
+What a failure prints after the last step is the state's `description`, here by hand: a state that isn't `CustomStringConvertible` isn't shown.
 
 </div>
 </EditionTabs>
@@ -171,7 +174,9 @@ A step that draws nothing takes `()` for its domain, and its closure takes `()` 
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="following-steps" title="Tests/StepsTests/FollowingTests.swift" />
+
+A step that draws nothing takes only the state, `inout`, so its closure changes it in place.
 
 </div>
 </EditionTabs>
@@ -201,7 +206,7 @@ void theCounterFollowsItsModel() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="following-check" title="Tests/StepsTests/FollowingTests.swift" />
 
 </div>
 </EditionTabs>
@@ -243,7 +248,7 @@ theCounterFollowsItsModel failed after 4 tries (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftOutput name="following/first" />
 
 </div>
 </EditionTabs>
@@ -286,7 +291,9 @@ void theCounterFollowsItsModelPinned() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="following-pinned" title="Tests/StepsTests/FollowingTests.swift" />
+
+<SwiftOutput name="following/pinned" />
 
 </div>
 </EditionTabs>
@@ -331,7 +338,7 @@ final class BatchedCounter {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="following-batched-counter-fixed" title="Sources/CounterFixed/BatchedCounter.swift" />
 
 </div>
 </EditionTabs>

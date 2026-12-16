@@ -1,0 +1,36 @@
+pipeline {
+    agent any
+    // Every night, on a Linux agent, where fuzz searches a Swift package
+    // coverage-guided, with Swift 6.2 and Rust 1.100 or later.
+    triggers {
+        cron('H 3 * * *')
+    }
+    stages {
+        // The proptastic command, at the commit these docs describe.
+        stage('Install') {
+            steps {
+                sh '''cargo install --locked proptastic-cli \\
+                    --git https://github.com/proptastic/proptastic-rs \\
+                    --rev 18ce24d192dbf66001831253619c520247e246aa'''
+            }
+        }
+        // Runs every test once, which registers the properties fuzz searches.
+        stage('Register') {
+            steps {
+                sh 'proptastic run'
+            }
+        }
+        stage('Search') {
+            steps {
+                sh 'proptastic fuzz --for=30m'
+            }
+        }
+    }
+    post {
+        // What a find left: its counterexample, its event, the report.
+        failure {
+            archiveArtifacts artifacts: '.build/proptastic/**',
+                allowEmptyArchive: true
+        }
+    }
+}

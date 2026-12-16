@@ -3,13 +3,14 @@ title: From design to code
 description: Find a race in a design before writing it, with TLA+; prove the calculation it needs, with Lean; then test the code against both with proptastic, and the tests with mutastic. One trading desk, six designs, one bug found at every stage.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 import { Aside } from '@astrojs/starlight/components';
 import Timeline from '../../../components/Timeline.astro';
-import Coming from '../../../components/Coming.astro';
 
 A trading desk holds 80 shares of a stock and may never hold more than 100. Its check looks
 obviously right:
@@ -679,7 +680,13 @@ two fields, `held` or `within`. The design's
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="desk" title="Sources/Reservation/Reservation.swift" />
+
+The desk is given a `ManualClock` that times the lease, a class, so the desk and the test share
+one time. To plant a bug, a desk swaps one of two closures, `held` or `within`. The design's
+`within` is the calculation:
+
+<SwiftSnippet name="within" title="Sources/Reservation/Reservation.swift" />
 
 </div>
 </EditionTabs>
@@ -738,7 +745,9 @@ interface Reserve {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="spec-actions" title="Tests/StepsTests/ReserveTests.swift" />
+
+`@StepBuilder` writes `ReserveSteps` and `ReserveStep` from the protocol.
 
 </div>
 </EditionTabs>
@@ -802,7 +811,7 @@ boolean noLiveLease() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="trading-floor" title="Tests/StepsTests/ReserveTests.swift" />
 
 </div>
 </EditionTabs>
@@ -894,7 +903,10 @@ spec's three variables.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="spec-trading, spec-follows" title="Tests/StepsTests/ReserveTests.swift" />
+
+The state goes to `spec(â€¦)` as any `Encodable` value that encodes as an object, here a struct of
+the spec's three variables.
 
 </div>
 </EditionTabs>
@@ -919,7 +931,7 @@ followed spec Reserve 1 on 100 runs (TLC: 154 states, 57 of 204 edges reached) Â
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftOutput name="reserve-passes/follows" />
 
 </div>
 </EditionTabs>
@@ -1000,7 +1012,13 @@ The run finds it on its first try, and its pin is `reserve_step`'s, typed.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="race-desk" title="Sources/Reservation/Reservation.swift" />
+
+<SwiftSnippet name="spec-race" title="Tests/StepsTests/ReserveTests.swift" />
+
+<SwiftOutput name="reserve/race" />
+
+The run finds it on its first try, and its pin is `ReserveStep`'s, typed.
 
 </div>
 </EditionTabs>
@@ -1123,7 +1141,11 @@ interface Desks extends java.io.Serializable {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="walkthrough-reservation" title="Tests/StepsTests/WalkthroughTests.swift" />
+
+<SwiftSnippet name="walkthrough-follows-lean, walkthrough-follows-test, walkthrough-approved-by" title="Tests/StepsTests/WalkthroughTests.swift" />
+
+`.follows(model, answer)` takes values that are `Encodable`, for the model's JSON line.
 
 </div>
 </EditionTabs>
@@ -1148,7 +1170,7 @@ followed model Trading.reserve 0.1.0 on 100 tries (Lean; proved reserve_keeps_wi
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftOutput name="walkthrough-passes/follows" />
 
 </div>
 </EditionTabs>
@@ -1211,7 +1233,11 @@ The run shrinks to the same order: nothing held, an order of 1, a limit of 1.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="walkthrough-off-by-one" title="Sources/Reservation/Reservation.swift" />
+
+<SwiftSnippet name="walkthrough-off-by-one-check, walkthrough-off-by-one-test" title="Tests/StepsTests/WalkthroughTests.swift" />
+
+<SwiftOutput name="walkthrough/off-by-one" />
 
 </div>
 </EditionTabs>

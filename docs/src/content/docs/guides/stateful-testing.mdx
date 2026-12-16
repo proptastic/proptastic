@@ -3,6 +3,8 @@ title: Stateful testing
 description: Test something you call many times, a bank or a cache, by its steps in any order, with what holds after every one, and get the fewest steps that break it.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
@@ -63,7 +65,7 @@ final class LeakyBank {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="stateful-leaky-bank" title="Sources/Stateful/LeakyBank.swift" />
 
 </div>
 </EditionTabs>
@@ -135,7 +137,9 @@ The model is the plain `Bank` of [A bank account](/guides/a-bank-account/). What
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="stateful-accounts" title="Tests/StepsTests/Stateful.swift" />
+
+The model is the plain `Bank` of [A bank account](/guides/a-bank-account/). What a failure prints after its last step is the state's `description`, here written by hand: a state that isn't `CustomStringConvertible` isn't shown.
 
 </div>
 </EditionTabs>
@@ -174,7 +178,9 @@ A step's domains are a tuple, and its closure takes the state, `&mut Accounts`, 
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="stateful-the-bank" title="Tests/StepsTests/StatefulTests.swift" />
+
+A step's closure takes the state, `inout`, then a value from each of its domains, in order. `people()` and `amounts()` here draw `String` and `Int`.
 
 </div>
 </EditionTabs>
@@ -212,7 +218,7 @@ void theBankKeepsItsBooks() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="stateful-check" title="Tests/StepsTests/StatefulTests.swift" />
 
 </div>
 </EditionTabs>
@@ -234,9 +240,10 @@ and the steps then run with `for_all(steps).check_async().await` in the test's o
 
 </EditionOnly>
 
-<EditionOnly edition="swift" why="async checks and steps come to this edition in its first release (the Swift plan's SS4)">
+<EditionOnly edition="swift" why="steps that await are this edition's">
 
-<Coming edition="swift" slice="SD5" />
+A step that awaits is a `.step(…)` whose closure awaits, and the steps run with
+`await forAll(steps).check()` as any do: [Async code](/guides/async/#steps-that-await-one-at-a-time).
 
 </EditionOnly>
 
@@ -274,7 +281,7 @@ The run shrinks to the same three steps with the accounts the other way round: a
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftOutput name="stateful/by-hand" />
 
 </div>
 </EditionTabs>
@@ -321,7 +328,9 @@ void theBankKeepsItsBooksPinned() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="stateful-pinned" title="Tests/StepsTests/StatefulTests.swift" />
+
+`step(name, arguments…)` takes the arguments one by one, as the step's closure does.
 
 </div>
 </EditionTabs>
@@ -402,7 +411,11 @@ static void withdraw(Purse purse, long amount) {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="stateful-purse" title="Sources/Stateful/Purse.swift" />
+
+<SwiftSnippet name="stateful-from-state" title="Tests/StepsTests/StatefulTests.swift" />
+
+`fromState { (purse: Purse) in … }` spells the state's type, as Swift can't infer it from the step it goes to. A step taken by a function of its own passes it as `take:`.
 
 </div>
 </EditionTabs>
@@ -448,7 +461,9 @@ aWithdrawalThePurseCoversIsPaid failed after 4 tries (seed 0x1)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="stateful-from-state-check" title="Tests/StepsTests/StatefulTests.swift" />
+
+<SwiftOutput name="stateful/from-state" />
 
 </div>
 </EditionTabs>
@@ -540,7 +555,7 @@ The operations are an enum, and `steps_of(start, domain, apply)` takes them. Its
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<Coming edition="swift" slice="SL13" />
 
 </div>
 </EditionTabs>
@@ -578,7 +593,7 @@ everyOperationKeepsTheBooks failed after 12 tries (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<Coming edition="swift" slice="SL13" />
 
 </div>
 </EditionTabs>
@@ -620,7 +635,9 @@ interface Banking {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="stateful-banking" title="Tests/StepsTests/Stateful.swift" />
+
+`@StepBuilder` on a protocol, a macro of `ProptasticMacros`, writes `BankingSteps` and `BankingStep` beside it as the test compiles: the test target depends on `.product(name: "ProptasticMacros", package: "proptastic-swift")` as well as `Proptastic`.
 
 </div>
 </EditionTabs>
@@ -653,7 +670,9 @@ static BankingSteps<Accounts> theBank() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="stateful-built" title="Tests/StepsTests/StatefulTests.swift" />
+
+Each typed method takes a domain per argument, with the argument's label.
 
 </div>
 </EditionTabs>
@@ -713,7 +732,13 @@ With `use docs::stateful::banking_step::*`, as the note says, the pin pastes as 
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftOutput name="stateful/built" />
+
+<SwiftSnippet name="stateful-built-pinned" title="Tests/StepsTests/StatefulTests.swift" />
+
+<SwiftOutput name="stateful/built-pinned" />
+
+`BankingStep.deposit(to:amount:)` and the others are static functions on `BankingStep`, so the pin pastes as it printed, with no import.
 
 </div>
 </EditionTabs>
@@ -848,7 +873,7 @@ final class NumberedBank {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="stateful-numbered-bank" title="Sources/Stateful/NumberedBank.swift" />
 
 </div>
 </EditionTabs>
@@ -906,7 +931,9 @@ final class Branch implements Branching {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="stateful-branch" title="Tests/StepsTests/Stateful.swift" />
+
+`Branch` conforms to `Branching`, the protocol of its steps from [Handles from an interface](#handles-from-an-interface) below, and the steps written by hand call it.
 
 </div>
 </EditionTabs>
@@ -947,7 +974,9 @@ static Steps<Branch> theBank() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="stateful-handles" title="Tests/StepsTests/StatefulTests.swift" />
+
+`handles("account", of: Int.self)` is a value each step that keeps, drops or draws one captures. A step that draws nothing takes only the state.
 
 </div>
 </EditionTabs>
@@ -1001,7 +1030,9 @@ accountsOpenedAsNeededKeepTheBooks failed after 10 tries (seed 0x1)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="stateful-handles-check" title="Tests/StepsTests/StatefulTests.swift" />
+
+<SwiftOutput name="stateful/handles" />
 
 </div>
 </EditionTabs>
@@ -1039,7 +1070,9 @@ void accountsOpenedAsNeededKeepTheBooksPinned() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="stateful-handles-pinned" title="Tests/StepsTests/StatefulTests.swift" />
+
+<SwiftOutput name="stateful/handles-pinned" />
 
 </div>
 </EditionTabs>
@@ -1085,7 +1118,9 @@ interface Branching {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="stateful-branching" title="Tests/StepsTests/Stateful.swift" />
+
+`@Handle("account")` on a method keeps what it returns, and `@Handle("account", on: "from", "to")` names the parameters drawn from the handles.
 
 </div>
 </EditionTabs>
@@ -1144,7 +1179,11 @@ accountsOpenedAsNeededKeepTheBooks failed after 10 tries (seed 0x1)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="stateful-handles-built" title="Tests/StepsTests/StatefulTests.swift" />
+
+<SwiftOutput name="stateful/handles-built" />
+
+The typed methods have no `.step`, so `.steps` gives the steps they made, and the hand-written `close` follows on those.
 
 </div>
 </EditionTabs>
@@ -1181,7 +1220,9 @@ void accountsOpenedAsNeededKeepTheBooksPinned() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="stateful-handles-built-pinned" title="Tests/StepsTests/StatefulTests.swift" />
+
+<SwiftOutput name="stateful/handles-built-pinned" />
 
 </div>
 </EditionTabs>
@@ -1219,7 +1260,9 @@ void aStepByNameTakesTheSameReference() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="stateful-handles-by-name" title="Tests/StepsTests/StatefulTests.swift" />
+
+<SwiftOutput name="stateful/handles-by-name" />
 
 </div>
 </EditionTabs>

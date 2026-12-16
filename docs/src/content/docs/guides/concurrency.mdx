@@ -3,6 +3,8 @@ title: Concurrency
 description: Test a class many threads share by running its steps on two threads at once, every interleaving of its locks tried, and get the fewest steps and the one interleaving that break it.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
@@ -69,7 +71,11 @@ The account's lock is a `proptastic::sync::Mutex<()>` and its balance an atomic 
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD5" />
+<SwiftSnippet name="concurrency-account" title="Sources/SharedAccount/SharedAccount.swift" />
+
+The account's lock is a `ProptasticSync.Mutex<Void>`, taken from the test, and its balance an
+`Atomic<Int>` read and written under the lock. [Races in plain code](/guides/races-in-plain-code/)
+says how code of your own imports `ProptasticSync` under a flag.
 
 </div>
 </EditionTabs>
@@ -105,7 +111,7 @@ void aWithdrawalPastTheBalanceIsRefused() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD5" />
+<SwiftSnippet name="concurrency-tests" title="Tests/StepsTests/ConcurrencyTests.swift" />
 
 </div>
 </EditionTabs>
@@ -163,7 +169,10 @@ static void withdraw(Account account, long amount) {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD5" />
+<SwiftSnippet name="concurrency-steps" title="Tests/StepsTests/ConcurrencyTests.swift" />
+
+The state the threads share is a class, `Sendable`, so every step takes the same account.
+`lock("account")` makes the lock proptastic schedules.
 
 </div>
 </EditionTabs>
@@ -190,7 +199,7 @@ void withdrawalsAtOnceKeepTheBooks() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD5" />
+<SwiftSnippet name="concurrency-check" title="Tests/StepsTests/ConcurrencyTests.swift" />
 
 </div>
 </EditionTabs>
@@ -240,7 +249,9 @@ The run shrinks to two withdrawals of 1 and 100, which come to more than 100.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD5" />
+<SwiftOutput name="concurrency/at-once" />
+
+The run shrinks to two withdrawals of 1 and 100, which come to more than 100.
 
 </div>
 </EditionTabs>
@@ -331,7 +342,9 @@ withdrawalsFromAnEmptyAccountKeepTheBooks failed after 2 tries (seed 0x1)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD5" />
+<SwiftSnippet name="concurrency-first" title="Tests/StepsTests/ConcurrencyTests.swift" />
+
+<SwiftOutput name="concurrency/first" />
 
 </div>
 </EditionTabs>
@@ -407,7 +420,9 @@ void withdrawalsAtOnceKeepTheBooksPinned() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD5" />
+<SwiftSnippet name="concurrency-pinned" title="Tests/StepsTests/ConcurrencyTests.swift" />
+
+<SwiftOutput name="concurrency/pinned" />
 
 </div>
 </EditionTabs>
@@ -447,7 +462,7 @@ public boolean withdraw(long amount) {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD5" />
+<SwiftSnippet name="concurrency-fix" title="Sources/SharedAccount/SharedAccount.swift" />
 
 </div>
 </EditionTabs>
@@ -476,7 +491,7 @@ void theFixKeepsTheBooks() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD5" />
+<SwiftSnippet name="concurrency-fixed" title="Tests/StepsTests/ConcurrencyTests.swift" />
 
 </div>
 </EditionTabs>
@@ -501,7 +516,7 @@ passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 3,906) Â
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD5" />
+<Coming edition="swift" slice="SW14" />
 
 </div>
 </EditionTabs>
@@ -552,9 +567,10 @@ every schedule of them, switching where a task waits, and reads its failure the 
 
 </EditionOnly>
 
-<EditionOnly edition="swift" why="async checks and steps come to this edition in its first release (the Swift plan's SS4)">
+<EditionOnly edition="swift" why="steps that await are this edition's">
 
-<Coming edition="swift" slice="SD5" />
+Steps that await race too: on `.threads(2)` each thread's steps run in a task of their own,
+and every suspension is a point: [Async code](/guides/async/#two-threads-tasks-at-once).
 
 </EditionOnly>
 
