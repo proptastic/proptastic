@@ -3,10 +3,11 @@ title: Idempotence
 description: When doing something twice should be the same as doing it once, check that the second time changes nothing.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
 
 Some operations should finish the job in one go: tidy a name, normalize a path, deduplicate a
 list, apply a migration, retry a payment. If the second run still changes something, the first
@@ -36,7 +37,7 @@ static String tidy(String name) {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="tidy" title="Sources/Patterns/Tidy.swift" />
 
 </div>
 </EditionTabs>
@@ -68,7 +69,7 @@ void tidyingTwiceIsTidyingOnce() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="idempotence" title="Tests/PatternsTests/PatternsTests.swift" />
 
 </div>
 </EditionTabs>
@@ -97,7 +98,7 @@ static Domain<String> names() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="names" title="Tests/PatternsTests/PatternsTests.swift" />
 
 </div>
 </EditionTabs>
@@ -129,7 +130,10 @@ twice. A fix joins the words with one space each:
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="patterns/idempotence" />
+
+`#expect` shows each side's value: here the name tidied once, then twice. A fix joins the words
+with one space each: `name.split(separator: " ").joined(separator: " ")`.
 
 </div>
 </EditionTabs>

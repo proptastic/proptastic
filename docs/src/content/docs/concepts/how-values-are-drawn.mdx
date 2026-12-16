@@ -3,6 +3,8 @@ title: How values are drawn
 description: How often each domain draws each kind of value, and how to change it.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
@@ -61,7 +63,14 @@ same seed: a range is its bounds, so everything below holds for it too.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="quantities" title="Tests/ConceptsTests/DrawingTests.swift" />
+
+The range `1...10_000` draws exactly what `quantities()` draws, value for value from the same
+seed: a range is its bounds, so everything below holds for it too.
+
+A whole number also draws, one try in 16, a width in its range where narrowing and overflow
+break: 127 and 128, −128 and −129, 255 and 256, and so on up. `quantities()` draws 127, 128, 255
+and 256 that way. Each is the plain value it always is, so it shrinks as any does.
 
 </div>
 </EditionTabs>
@@ -120,7 +129,11 @@ static double largest(List<Double> numbers) {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="a-nan-bug" title="Tests/ConceptsTests/DrawingTests.swift" />
+
+Checked against `max()` over `lists(doubles()).nonEmpty()`, it fails with `[NaN]`, pinned as
+`.example([Double.nan])`. `doubles()` draws `-0.0` and the smallest subnormal among its specials
+too.
 
 </div>
 </EditionTabs>
@@ -225,7 +238,7 @@ static Domain<String> sidesMostlyBuying() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="mostly-buying" title="Tests/ConceptsTests/DrawingTests.swift" />
 
 </div>
 </EditionTabs>
@@ -252,7 +265,7 @@ static Domain<String> sidesWeighted() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="weighted-sides" title="Tests/ConceptsTests/DrawingTests.swift" />
 
 </div>
 </EditionTabs>
@@ -283,7 +296,7 @@ static Domain<Integer> years() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="century-edges" title="Tests/ConceptsTests/DrawingTests.swift" />
 
 </div>
 </EditionTabs>
@@ -312,7 +325,7 @@ static Domain<Integer> quantitiesNearTheBreak() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="near-the-break" title="Tests/ConceptsTests/DrawingTests.swift" />
 
 </div>
 </EditionTabs>
@@ -340,7 +353,9 @@ static Domain<String> sequences() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="sequences" title="Tests/ConceptsTests/DrawingTests.swift" />
+
+A string's length counts Unicode scalars.
 
 </div>
 </EditionTabs>
@@ -374,7 +389,10 @@ It reads the `regex` crate's syntax, and checks every draw with that crate.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="skus" title="Tests/ConceptsTests/DrawingTests.swift" />
+
+It reads the syntax of Swift's `Regex`, and checks every draw with `wholeMatch`, a Unicode scalar
+at a time.
 
 </div>
 </EditionTabs>
@@ -415,7 +433,9 @@ aSkuReadsBackAsWritten failed after 7 tries (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="sku-round-trip" title="Tests/ConceptsTests/DrawingTests.swift" />
+
+<SwiftOutput name="drawing/sku" />
 
 </div>
 </EditionTabs>
@@ -448,7 +468,7 @@ static Domain<List<Integer>> longerBaskets() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="longer-baskets" title="Tests/ConceptsTests/DrawingTests.swift" />
 
 </div>
 </EditionTabs>
@@ -504,7 +524,7 @@ halfTheLongerBasketsHoldTwenty covered too little in 1,600 tries (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<Coming edition="swift" slice="SL10" />
 
 </div>
 </EditionTabs>

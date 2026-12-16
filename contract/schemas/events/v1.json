@@ -46,7 +46,7 @@
     },
     "property": {
       "type": "string",
-      "description": "The property named after its test's class, suite or module, from the outermost (decision 180): `SortTest#sortKeepsSize`, `NestedTest$Inner$Deeper#keepsSizeDeep` for a class nested in others, as the edition's `testNames` binding (E35) gives it. Its exact id is the manifest's `id`."
+      "description": "The property named after its test's class, suite or module, from the outermost (decision 180): `SortTest#sortKeepsSize`, `NestedTest$Inner$Deeper#keepsSizeDeep` for a class nested in others, as the edition's `testNames` binding (E36) gives it. Its exact id is the manifest's `id`."
     },
     "displayName": {
       "type": "string",

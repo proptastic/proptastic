@@ -3,6 +3,8 @@ title: Migrating from example tests
 description: Turn the cases in a parameterized test into a property, keep them as examples that run first, and share one list between both kinds of test.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
@@ -36,7 +38,7 @@ static String format(long cents) {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="money" title="Sources/Patterns/Money.swift" />
 
 </div>
 </EditionTabs>
@@ -66,7 +68,9 @@ There's no parameterized test built in, so a table of cases is a loop in one tes
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+Swift Testing's `@Test(arguments:)` runs the test once for each case:
+
+<SwiftSnippet name="money-examples" title="Tests/PatternsTests/FromExampleTests.swift" />
 
 </div>
 </EditionTabs>
@@ -109,7 +113,7 @@ void aPriceReadsBackAsItsCents() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="money-property" title="Tests/PatternsTests/FromExampleTests.swift" />
 
 </div>
 </EditionTabs>
@@ -137,7 +141,7 @@ aPriceReadsBackAsItsCents failed after 3 tries (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="from-example-tests/money" />
 
 </div>
 </EditionTabs>
@@ -183,7 +187,7 @@ which pads the cents:
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<Coming edition="swift" slice="SL1" />
 
 </div>
 </EditionTabs>

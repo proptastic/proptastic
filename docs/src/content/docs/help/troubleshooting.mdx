@@ -3,6 +3,7 @@ title: Troubleshooting
 description: What to do when a property doesn't run, doesn't show its counterexample, won't reproduce, or stops before it checks anything, by what you see.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
@@ -78,7 +79,7 @@ theCacheAnswersTheListPrice failed on try 1, then passed when that input ran aga
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="shrinking/flaky" />
 
 </div>
 </EditionTabs>
@@ -112,7 +113,7 @@ proptastic: the system property proptastic.seed is 12345, which isn't a seed. Se
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="seeds/a-decimal-seed" />
 
 </div>
 </EditionTabs>
@@ -143,7 +144,7 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<Coming edition="swift" slice="SL10" />
 
 </div>
 </EditionTabs>

@@ -3,6 +3,8 @@ title: Domains
 description: Say which values a property draws, from bounded numbers to records and a choice of several kinds, and see why the bounds matter.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import Coming from '../../../components/Coming.astro';
@@ -53,7 +55,16 @@ takes a range as well:
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="quantities-and-prices" title="Tests/DomainsTests/DomainsTests.swift" />
+
+`integers()` draws `Int`; `integers(Int32.self)` any of the standard integer types. A number range
+is a domain too, with the bounds it spells: `1...10_000` is `.atLeast(1).atMost(10_000)`, and
+`1..<1_000_000` is `.atLeast(1).lessThan(1_000_000)`. Each draws the same values as its named
+bounds, in the same order from the same seed. A range reads better when both ends are known;
+`.atLeast(…)` and the others read better for one end, or before `.map` and the rest. A size
+takes a range as well:
+
+<SwiftSnippet name="ranges-as-bounds, ranges-as-sizes" title="Tests/DomainsTests/RangesTests.swift" />
 
 </div>
 </EditionTabs>
@@ -94,7 +105,7 @@ void aQuantitySplitsIntoTwoLots() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="two-lots" title="Tests/DomainsTests/DomainsTests.swift" />
 
 </div>
 </EditionTabs>
@@ -131,7 +142,10 @@ static Domain<Side> sides() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="symbols-and-sides" title="Tests/DomainsTests/DomainsTests.swift" />
+
+`any(Side.self)` draws the enum's cases, from its `@Arbitrary`, a macro of `ProptasticMacros`,
+which the test target takes as a product beside `Proptastic`.
 
 </div>
 </EditionTabs>
@@ -162,7 +176,7 @@ static Domain<String> notes() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="notes" title="Tests/DomainsTests/DomainsTests.swift" />
 
 </div>
 </EditionTabs>
@@ -212,7 +226,10 @@ The alphabets are `&str` constants in `proptastic::alphabets`, and several are a
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="alphabets" title="Tests/DomainsTests/DomainsTests.swift" />
+
+The alphabets are `String`'s static members, so they read after a dot, and several follow one
+another.
 
 </div>
 </EditionTabs>
@@ -261,7 +278,7 @@ void anAccountNameStripsToSomething() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="non-blank, names-are-never-blank" title="Tests/DomainsTests/DomainsTests.swift" />
 
 </div>
 </EditionTabs>
@@ -304,7 +321,9 @@ static Domain<Map<String, Integer>> holdings() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="collections" title="Tests/DomainsTests/DomainsTests.swift" />
+
+`sets` draws a `Set` and `maps` a `Dictionary`.
 
 </div>
 </EditionTabs>
@@ -349,7 +368,7 @@ void aRoundLotIsAWholeNumberOfHundreds() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="round-lots, round-lot-property" title="Tests/DomainsTests/DomainsTests.swift" />
 
 </div>
 </EditionTabs>
@@ -395,7 +414,7 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<Coming edition="swift" slice="SL10" />
 
 </div>
 </EditionTabs>
@@ -426,7 +445,7 @@ void aRoundLotByFilterIsAWholeNumberOfHundreds() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<Coming edition="swift" slice="SL10" />
 
 </div>
 </EditionTabs>
@@ -467,7 +486,9 @@ A bound can come before `.excluding(…)` or after it: either way, the values it
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="excluding-zero" title="Tests/DomainsTests/DomainsTests.swift" />
+
+A bound can come before `.excluding(…)` or after it: either way, the values it left out stay out.
 
 </div>
 </EditionTabs>
@@ -488,7 +509,7 @@ A debug build panics, which is how a run of this property found it.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+The division traps, which ends the test process.
 
 </div>
 </EditionTabs>
@@ -532,7 +553,7 @@ void clampingKeepsAValueInItsRange() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="assume-a-range" title="Tests/DomainsTests/DomainsTests.swift" />
 
 </div>
 </EditionTabs>
@@ -581,7 +602,12 @@ clampingIntoOneValueGivesThatValue failed a health check (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="assume-too-much" title="Tests/DomainsTests/DomainsTests.swift" />
+
+<SwiftOutput name="domains/assume-too-much" />
+
+The run gives up once `assume` has thrown most of its tries away, and says how to draw values that
+meet it.
 
 </div>
 </EditionTabs>
@@ -616,7 +642,8 @@ The built-in test framework has no assumptions of its own: `proptastic::assume` 
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+Swift Testing has no assumptions of its own, so `assume(…)` is proptastic's. A closure is left
+only by throwing, so it's `try assume(…)`, and the check's closure may throw.
 
 </div>
 </EditionTabs>
@@ -645,7 +672,10 @@ record Trade(String symbol, Side side, int quantity, int priceInCents) {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="trade-record" title="Tests/DomainsTests/Trading.swift" />
+
+`&*` multiplies with wrapping, past the ends of `Int32`. A plain `*` traps on the overflow
+instead, which ends the test process.
 
 </div>
 </EditionTabs>
@@ -671,7 +701,10 @@ static Domain<Trade> trades() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="trades" title="Tests/DomainsTests/DomainsTests.swift" />
+
+`into:` comes after the domains, as Swift needs a label after a list of them; it takes the
+struct's memberwise initializer.
 
 </div>
 </EditionTabs>
@@ -702,7 +735,7 @@ void aTradesValueIsItsQuantityTimesItsPrice() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="trade-value" title="Tests/DomainsTests/DomainsTests.swift" />
 
 </div>
 </EditionTabs>
@@ -733,7 +766,10 @@ A debug build checks the multiplication, so the overflow panics where it happens
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="domains/trade-value" />
+
+A struct prints as the initializer call that makes it, its numbers typed where they aren't `Int`,
+so the `pin it:` line pastes straight into your test.
 
 </div>
 </EditionTabs>
@@ -775,7 +811,7 @@ static Domain<Trade> tradesByName() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="trades-by-name" title="Tests/DomainsTests/DomainsTests.swift" />
 
 </div>
 </EditionTabs>
@@ -833,7 +869,7 @@ record LimitOrder(
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="order" title="Tests/DomainsTests/Trading.swift" />
 
 </div>
 </EditionTabs>
@@ -880,7 +916,10 @@ void anOrderNamesItsSymbol() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="orders, order-property" title="Tests/DomainsTests/DomainsTests.swift" />
+
+An enum case with associated values is a function of them, so `into: Order.market` builds that
+case.
 
 </div>
 </EditionTabs>
@@ -918,7 +957,7 @@ void anyOrderNamesItsSymbol() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<Coming edition="swift" slice="SL7" />
 
 </div>
 </EditionTabs>
@@ -951,7 +990,7 @@ field is a compile error.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<Coming edition="swift" slice="SL7" />
 
 </div>
 </EditionTabs>
@@ -983,7 +1022,7 @@ fun orders(): Domain<Order> =
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<Coming edition="swift" slice="SL7" />
 
 </div>
 </EditionTabs>

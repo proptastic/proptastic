@@ -6,8 +6,9 @@ description: The setup, the smallest property and what a failure looks like, for
 import EditionOnly from '../../../components/EditionOnly.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
 
 import { Aside, Code, Tabs, TabItem } from '@astrojs/starlight/components';
 import bank from '../../../data/colour/bank.BankAccountTest.aTransferWithAFeeKeepsTheTotal.0x4f1c2a9e7b3d5f60.ansi?raw';
@@ -28,6 +29,15 @@ setup is one dependency, and the test is the one you'd write anyway.
 What changes from one runner to the next is the rerun line, and whether the test has a name
 proptastic can see. The failures here are the quickstart's sort's, which puts the numbers through
 a set, so repeated values are lost: the property shrinks the input to `[0, 0]`, with
+`PROPTASTIC_SEED=0x5eed`.
+
+</EditionOnly>
+
+<EditionOnly edition="swift" why="the Swift edition's frameworks">
+
+What changes from one framework to the next is how a try fails, and what's printed around the
+report. The failures here are the quickstart's sort's, which puts the numbers through a set, so
+repeated values are lost: the property shrinks the input to `[0, 0]`, with
 `PROPTASTIC_SEED=0x5eed`.
 
 </EditionOnly>
@@ -93,6 +103,71 @@ with `.id(…)`, which its corpus and the `proptastic` command go by:
 
 Without the `.id(…)`, the property stops at once and says how to give one. Its failure has no
 rerun line, as there's no test to name: rerun it with the seed from the header.
+
+</EditionOnly>
+
+<EditionOnly edition="swift" why="Swift Testing, XCTest and xcodebuild are Swift's">
+
+## Swift Testing
+
+A property is a plain `@Test`, and as its check is `async`, so is the test:
+[Quickstart](/getting-started/quickstart/) has its code. `swift test` prints the property's
+failure as one issue of the test's, at the line of its `forAll`, starting with your expectation's
+own message, then the report:
+
+<SwiftOutput name="quickstart/first" />
+
+- **A try fails** when it records an issue, with a failing `#expect` or `#require` or
+  `Issue.record(…)`, or when it throws.
+- **One issue is left.** The tries before the one reported, and the steps of shrinking, record
+  issues too, and proptastic drops them.
+- **The `rerun:` line** runs that one test again, by its module, its suite and its name, from the
+  seed it failed on.
+
+## XCTest
+
+An XCTest class that runs properties inherits `PropertyTestCase`, from proptastic, in place of
+`XCTestCase`. That's what lets an `XCTAssert…` inside `check` fail the try it's in:
+
+<SwiftSnippet name="xctest-head, xctest-property" title="Tests/SortTests/SortXCTests.swift" />
+
+`swift test` prints the report in XCTest's line for the failure. XCTest writes that line its own
+way on each system:
+
+<Tabs syncKey="os">
+<TabItem label="macOS">
+
+<SwiftOutput name="frameworks/xctest-macos" />
+
+</TabItem>
+<TabItem label="Linux">
+
+<SwiftOutput name="frameworks/xctest-linux" />
+
+</TabItem>
+</Tabs>
+
+The `rerun:` line picks the method with a `$` at the end of its name, so it runs
+`testSortKeepsSize` alone, and not a `testSortKeepsSizeTwice` beside it.
+
+- **In a class that inherits plain `XCTestCase`**, an `XCTAssert…` inside `check` doesn't fail the
+  try. XCTest records each failing try, and each step of shrinking, as a failure of its own, and
+  proptastic reports nothing. A try there fails only by throwing, as `XCTUnwrap` does.
+- **`#expect` and `#require` inside `check`** would be lost under XCTest, and the test would pass.
+  So proptastic fails the property, and says to use an `XCTAssert…` or a throw there.
+
+## xcodebuild and Xcode
+
+`xcodebuild test` and Xcode run the same tests, in either framework, and print the same report.
+What changes is the `rerun:` line, which is xcodebuild's own:
+
+- **The seed** is written `TEST_RUNNER_PROPTASTIC_SEED=0x…`, as xcodebuild gives a test only the
+  variables named `TEST_RUNNER_…` ([Settings](/reference/settings/#setting-one)).
+- **`-scheme` and `-destination 'id=…'`** are the scheme and the device the test ran with, and
+  `-testPlan` is there when the plan isn't the scheme's own.
+- **`-only-testing:'…'`** names the one test, by its target, its suite or class, and its name.
+
+Run it where you ran `xcodebuild`, as you'd run SwiftPM's line in the package.
 
 </EditionOnly>
 
@@ -1062,7 +1137,16 @@ decides it outright. The colours are [mutastic's](https://mutastic.io).
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD2" />
+- **On a terminal**, where `swift test` runs on one. SwiftPM pipes a test's output, so proptastic
+  goes by the environment, not by the terminal: it colours where `TERM` is set and `NO_COLOR`
+  isn't. SwiftPM sets `NO_COLOR` itself when its own output goes to a pipe or a file, so a piped
+  run is plain.
+- **Anywhere `FORCE_COLOR` is set**, unless it's `0` or `false`.
+
+It never colours with `NO_COLOR` set or `TERM=dumb`, which is what `xcodebuild` gives a test, nor
+for a coding agent (`PROPTASTIC_AGENT`) or [mutastic](https://mutastic.io), which read the plain
+text. `PROPTASTIC_COLOR=always` or `never` decides it outright. The colours are
+[mutastic's](https://mutastic.io).
 
 </div>
 </EditionTabs>

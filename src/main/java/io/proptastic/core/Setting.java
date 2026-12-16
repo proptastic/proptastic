@@ -143,6 +143,16 @@ public enum Setting {
           + " TLC judges every step the runs took, and without it the pass says the steps weren't"
           + " checked. A failure to follow a spec runs it on the state the code reached, so it says"
           + " which of the spec's invariants hold there; without it, that they weren't checked."),
+  MODEL_UNAVAILABLE_SKIP(
+      "PROPTASTIC_MODEL_UNAVAILABLE_SKIP",
+      Group.FILES,
+      "`on` or `off`",
+      "`on`, or `off` where `CI` is set",
+      "Whether a property following a Lean model whose program can't start, as Lean isn't"
+          + " installed or `lake build` hasn't run, is skipped, saying so and how to build it,"
+          + " rather than failed. `off` fails it. Under `CI` it fails unless this says `on`, so a"
+          + " pipeline can't go green with a model unchecked. A model that starts and then goes"
+          + " wrong always fails."),
   STATISTICS(
       "PROPTASTIC_STATISTICS",
       Group.OUTPUT,

@@ -3,12 +3,13 @@ title: Types only some languages have
 description: How proptastic draws unsigned, 128-bit and arbitrary-precision integers, bytes, floats, characters and results in each language, and what to use where a language has none.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 import ScalarsTable from '../../../components/ScalarsTable.astro';
-import Coming from '../../../components/Coming.astro';
 
 A record with a `short`, a `char` or a `byte[]` in it is ordinary Java, and until recently `any(…)`
 refused it. Code that keeps an unsigned 64-bit counter in a `long`, as many wire formats send it,
@@ -53,7 +54,9 @@ Rust has `u64`, so the value is drawn as itself:
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+Swift has `UInt64`, so the value is drawn as itself:
+
+<SwiftSnippet name="unsigned-64" title="Tests/DomainsTests/LanguageTypesTests.swift" />
 
 </div>
 </EditionTabs>
@@ -115,7 +118,14 @@ column sends it:
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+Swift's bug is the same where the counter is kept in an `Int64`, as a wire format or a database
+column sends it:
+
+<SwiftSnippet name="signed-compare" title="Tests/DomainsTests/LanguageTypesTests.swift" />
+
+<SwiftSnippet name="unsigned-past" title="Tests/DomainsTests/LanguageTypesTests.swift" />
+
+<SwiftOutput name="language-types/unsigned-past" />
 
 </div>
 </EditionTabs>
@@ -151,7 +161,9 @@ Rust draws `i8` and `u8` by type:
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+`integers(Int8.self)` draws every `Int8`, and `integers(UInt8.self)` every `UInt8`:
+
+<SwiftSnippet name="byte-recipe" title="Tests/DomainsTests/LanguageTypesTests.swift" />
 
 </div>
 </EditionTabs>
@@ -185,7 +197,10 @@ Rust's `Result` is drawn by type:
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+A `Result`'s failure is an `Error`, so `oneOf` draws one from its two sides, the success first, and
+a counterexample shrinks to a success where it can, `.success(0)`:
+
+<SwiftSnippet name="result" title="Tests/DomainsTests/LanguageTypesTests.swift" />
 
 </div>
 </EditionTabs>

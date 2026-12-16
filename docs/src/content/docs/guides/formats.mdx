@@ -3,6 +3,8 @@ title: Formats
 description: Draw base64 and hex that stay canonical as they shrink, test that a decoder refuses what it must, draw the path names that broke real tools, and build colours, locales and other formats from the general words.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
@@ -50,7 +52,7 @@ void aBase64TextDecodesAndEncodesBack() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<Coming edition="swift" slice="SL2" />
 
 </div>
 </EditionTabs>
@@ -109,7 +111,7 @@ included, so the property passes.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<Coming edition="swift" slice="SL2" />
 
 </div>
 </EditionTabs>
@@ -167,7 +169,13 @@ from `0x5eed`, the shrink doesn't yet get down to the one name.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="checkout-accepts" title="Tests/FormatsTests/FormatsTests.swift" />
+
+<SwiftSnippet name="paths-checkout" title="Tests/FormatsTests/FormatsTests.swift" />
+
+<SwiftOutput name="formats/paths-checkout" />
+
+`paths()` is in the `ProptasticPaths` product.
 
 </div>
 </EditionTabs>
@@ -197,7 +205,7 @@ it draws, without the notice another word gets. It leaves that status once every
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+`paths(.posix)` or `paths(.windows)`.
 
 </div>
 </EditionTabs>
@@ -282,7 +290,13 @@ scripts.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="quantity-parse" title="Tests/FormatsTests/FormatsTests.swift" />
+
+<SwiftSnippet name="numerals-quantity" title="Tests/FormatsTests/FormatsTests.swift" />
+
+<SwiftOutput name="formats/numerals-quantity" />
+
+`Int(_:)` reads `-0` as 0, and `00` and `+1`, though not the digits of other scripts.
 
 </div>
 </EditionTabs>
@@ -329,7 +343,7 @@ void aColourParsesToItsRgb() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="hex-colour" title="Tests/FormatsTests/FormatsTests.swift" />
 
 </div>
 </EditionTabs>
@@ -379,7 +393,10 @@ under each.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="locales" title="Tests/FormatsTests/FormatsTests.swift" />
+
+It fails with `tr`: `"TITLE".lowercased(with:)` gives `"tıtle"` there. `lowercased()` with no
+locale maps by Unicode's default rules, so it gives `"title"` wherever it runs.
 
 </div>
 </EditionTabs>

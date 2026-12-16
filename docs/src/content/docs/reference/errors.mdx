@@ -3,6 +3,8 @@ title: Errors
 description: What proptastic refuses or stops for, other than a counterexample, what each says, why, and what to do.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
@@ -41,7 +43,7 @@ proptastic: the system property proptastic.seed is 12345, which isn't a seed. Se
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="seeds/a-decimal-seed" title="PROPTASTIC_SEED=12345 swift test" />
 
 </div>
 </EditionTabs>
@@ -79,7 +81,9 @@ Swap the bounds, or drop one:
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="error-bounds" title="Tests/ConceptsTests/ErrorsTests.swift" />
+
+<SwiftOutput name="errors/bounds" />
 
 </div>
 </EditionTabs>
@@ -116,7 +120,9 @@ matching() can't draw a lookaround or a flag, (?!w, at 2 in (?!word)[a-z]{4}
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="error-regex" title="Tests/ConceptsTests/ErrorsTests.swift" />
+
+<SwiftOutput name="errors/regex" />
 
 </div>
 </EditionTabs>
@@ -151,7 +157,8 @@ failure at run time.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+`any(T.self)` needs `T: Arbitrary`, which `@Arbitrary` gives a struct or an enum, so a type it
+can't draw is a compile error, not a failure at run time.
 
 </div>
 </EditionTabs>
@@ -186,7 +193,7 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<Coming edition="swift" slice="SL10" />
 
 </div>
 </EditionTabs>
@@ -221,7 +228,7 @@ fullBasketsComeUp covered too little in 800 tries (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<Coming edition="swift" slice="SL10" />
 
 </div>
 </EditionTabs>
@@ -253,7 +260,7 @@ model Calendar.isLeap's outcome century (a multiple of 100, not of 400) never ca
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<Coming edition="swift" slice="SD4" />
 
 </div>
 </EditionTabs>
@@ -280,7 +287,7 @@ aFeeIsNeverMoreThanALotForAnyCount: .exhaustively() runs every value, but its dr
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="every-value/too-many" />
 
 </div>
 </EditionTabs>
@@ -317,7 +324,7 @@ allow() names a health check, one of [filter, large, slow, nondeterministic], no
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<Coming edition="swift" slice="SL10" />
 
 </div>
 </EditionTabs>
@@ -351,7 +358,9 @@ void manyHandsOnOneList() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="error-threads" title="Tests/ConceptsTests/ErrorsTests.swift" />
+
+<SwiftOutput name="errors/threads" />
 
 </div>
 </EditionTabs>
