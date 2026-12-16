@@ -234,6 +234,34 @@ public record Settings(
   /** Where a model named without a path is found, {@code models} unless {@link Setting#MODELS}. */
   public static final Path MODELS_BY_DEFAULT = Path.of("models");
 
+  /**
+   * Whether a property whose Lean model can't start is skipped rather than failed (decision 179):
+   * as {@code PROPTASTIC_MODEL_UNAVAILABLE_SKIP} says, {@code on} or {@code off}, else on, but off
+   * where {@code CI} is set, so a pipeline can't go green with a model unchecked.
+   */
+  public static boolean modelUnavailableSkips() {
+    return modelUnavailableSkips(System.getenv());
+  }
+
+  /** {@link #modelUnavailableSkips()}, with {@code environment} in place of the process's. */
+  static boolean modelUnavailableSkips(Map<String, String> environment) {
+    var said = Setting.MODEL_UNAVAILABLE_SKIP.value(environment);
+    if (said == null) {
+      var ci = environment.get("CI");
+      return ci == null || ci.isEmpty();
+    }
+    return switch (said) {
+      case "on" -> true;
+      case "off" -> false;
+      default ->
+          throw new IllegalArgumentException(
+              Plain.format(
+                  "proptastic: %s is %s, and takes on or off: whether a property whose Lean model"
+                      + " can't start is skipped",
+                  Setting.MODEL_UNAVAILABLE_SKIP.where(), said));
+    };
+  }
+
   /** The directory models named without a path are in: {@code models/tla}, {@code models/lean}. */
   public static Path models() {
     return Optional.ofNullable(Setting.MODELS.value()).map(Path::of).orElse(MODELS_BY_DEFAULT);
