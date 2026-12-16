@@ -317,7 +317,7 @@ final class Runner {
                   Plain.format(
                       ("%s: .exhaustively() runs every value, but its draws have more than %,d:"
                           + " bound them, or draw them at random"),
-                      caller.name(),
+                      caller.shown(),
                       Exhaustive.MOST)));
     }
 
@@ -328,9 +328,12 @@ final class Runner {
           : command.map(known -> Host.rerun(known, Settings.hex(seed)));
     }
 
-    /** The property as events name it: {@code ShowcaseTest#sortKeepsSize}. */
-    String property() {
-      return caller.type().getSimpleName() + "#" + caller.name();
+    /**
+     * The property's event, as it starts: named as events name it, {@code
+     * ShowcaseTest#sortKeepsSize}, and by the name its framework shows, when the code gives one.
+     */
+    Map<String, Object> event(String reason) {
+      return Events.event(reason, caller.property(), caller.display(), began());
     }
 
     /** When the property started, as its events say. */
@@ -383,7 +386,7 @@ final class Runner {
      */
     private Determinism.Again again(long seed, boolean ranOut) {
       return new Determinism.Again(
-          caller.name(),
+          caller.shown(),
           spec.allowed().containsKey(Determinism.CHECK),
           drawn -> attempt(Choices.replay(drawn)),
           (one, other) -> Bug.of(one, caller.type()).same(Bug.of(other, caller.type())),
@@ -465,6 +468,7 @@ final class Runner {
       line.put("profile", settings.profile().name().toLowerCase(Locale.ROOT));
       line.put("at", spec.at().map(Run::place).orElse(null));
       line.put("task", Host.task().orElse(null));
+      line.put("displayName", caller.display().orElse(null));
       return line;
     }
 
@@ -558,7 +562,7 @@ final class Runner {
       var header =
           Plain.format(
               "%s %s incomplete after %,d tries (seed %s)",
-              caller.name(),
+              caller.shown(),
               fails ? "failed: its coverage is" : "passed, but its coverage is",
               ran,
               Settings.hex(seed));
@@ -585,7 +589,7 @@ final class Runner {
       var header =
           Plain.format(
               "%s covered too little in %,d tries (seed %s)",
-              caller.name(), ran, Settings.hex(seed));
+              caller.shown(), ran, Settings.hex(seed));
       return Report.block(header, facts, List.of(Coverage.HINT), Report.width())
           + "\n\n"
           + Statistics.table(tries.counts, Math.max(1, ran))
@@ -597,13 +601,13 @@ final class Runner {
       Exhaustive.every(this::draw, ran)
           .ifPresent(every ->
               System.out.println(
-                  Colour.painted(Exhaustive.hint(caller.name(), ran, every.size()))));
+                  Colour.painted(Exhaustive.hint(caller.shown(), ran, every.size()))));
     }
 
     private Passed passed(Tries tries, long seed, List<Coverage.Unsure> incomplete) {
       int ran = tries.tried - 1;
       if (tries.every != null && !tries.ranOut) {
-        System.out.println(Colour.painted(Exhaustive.passed(caller.name(), ran, tries.discarded)));
+        System.out.println(Colour.painted(Exhaustive.passed(caller.shown(), ran, tries.discarded)));
       } else if (!tries.ranOut && ran > 0 && spec.hintsExhaustively()) {
         hintExhaustively(ran);
       }
@@ -612,7 +616,7 @@ final class Runner {
         System.err.print(
             Plain.format(
                 "proptastic: %s passed %,d of %,d %s before its budget of %s ran out%n",
-                caller.name(),
+                caller.shown(),
                 ran,
                 tries.limit,
                 tries.limit == 1 ? "try" : "tries",
@@ -634,7 +638,7 @@ final class Runner {
       if ((tries.counts.isEmpty() && tries.sizes.isEmpty()) || !Statistics.onRequest()) {
         return;
       }
-      System.out.println(Statistics.passed(caller.name(), ran, tries.discarded));
+      System.out.println(Statistics.passed(caller.shown(), ran, tries.discarded));
       if (!tries.counts.isEmpty()) {
         System.out.println(Statistics.table(tries.counts, Math.max(1, ran)));
       }
@@ -644,7 +648,7 @@ final class Runner {
     }
 
     private Map<String, Object> passedEvent(Tries tries, long seed, int ran) {
-      var event = Events.event("property-passed", property(), began());
+      var event = event("property-passed");
       event.put("tries", ran);
       event.put("discarded", tries.discarded);
       event.put("seed", Settings.hex(seed));
@@ -772,7 +776,7 @@ final class Runner {
               + "Build values that meet it, in place of discarding the rest: combine domains so every"
               + " value qualifies, as in\n"
               + "  forAll(domain(integers(), integers(), (a, b) -> new Pair(Math.min(a, b), Math.max(a, b))))"),
-          caller.name(),
+          caller.shown(),
           total,
           by.getKey(),
           Math.round(100.0 * by.getValue() / total),
@@ -811,10 +815,10 @@ final class Runner {
       var input = traced ? ((Traced) failure).trace().steps(show()) : input(example.values());
       var via = example.via() == null ? "" : Plain.format(" (via %s)", Show.quoted(example.via()));
       var header =
-          Plain.format("%s failed on example %,d of %,d%s", caller.name(), number, examples, via);
+          Plain.format("%s failed on example %,d of %,d%s", caller.shown(), number, examples, via);
       var fact = fact(key(traced, false), input, example.values());
       var report = Report.block(header, List.of(fact), List.of(), Report.width());
-      var event = Events.event("property-failed", property(), began());
+      var event = event("property-failed");
       event.put("example", number);
       event.put("shrunk", false);
       event.put("flaky", false);
@@ -1001,13 +1005,13 @@ final class Runner {
       var hex = Settings.hex(found.seed());
       if (outcome.flaky() && found.how().equals(SAVED)) {
         return Plain.format(
-            "%s %s, then passed when it ran again (seed %s)", caller.name(), SAVED, hex);
+            "%s %s, then passed when it ran again (seed %s)", caller.shown(), SAVED, hex);
       }
       return outcome.flaky()
           ? Plain.format(
               "%s failed on try %,d, then passed when that input ran again (seed %s)",
-              caller.name(), found.tried(), hex)
-          : Plain.format("%s %s (seed %s)", caller.name(), found.how(), hex);
+              caller.shown(), found.tried(), hex)
+          : Plain.format("%s %s (seed %s)", caller.shown(), found.how(), hex);
     }
 
     private String report(Found found, Shrunk outcome, Shown shown, @Nullable String tzdb) {
@@ -1112,7 +1116,7 @@ final class Runner {
     private Map<String, Object> failedEvent(
         Found found, Shrunk outcome, Shown shown, String report) {
       var failure = Objects.requireNonNull(outcome.last().failure());
-      var event = Events.event("property-failed", property(), began());
+      var event = event("property-failed");
       // the saved file's id, kept from the first save (decision 67)
       event.put("id", new Store(settings.dir()).id(caller.id(), outcome.last().drawn()));
       event.put("tries", found.tried());
@@ -1513,7 +1517,7 @@ final class Runner {
           Plain.format(
               "%s: a step its runs took failed once they all ran, but no run fails when run"
                   + " again: %s",
-              run.caller().name(), FLAKY));
+              run.caller().shown(), FLAKY));
     }
 
     /** A try that ran: its labels counted, its scores kept if they're the best so far. */
@@ -1577,11 +1581,11 @@ final class Runner {
     /** Judges the health checks once, failing the run on any it fails (decision 46). */
     void healthy(long seed) {
       var failed = health.judge();
-      health.slow(run.caller().name(), seed, run.rerun(seed)).ifPresent(System.err::println);
+      health.slow(run.caller().shown(), seed, run.rerun(seed)).ifPresent(System.err::println);
       if (!failed.isEmpty()) {
         var header =
             Plain.format(
-                "%s failed a health check (seed %s)", run.caller().name(), Settings.hex(seed));
+                "%s failed a health check (seed %s)", run.caller().shown(), Settings.hex(seed));
         throw new IllegalStateException(Health.failure(header, failed, run.rerun(seed)));
       }
     }

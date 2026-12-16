@@ -202,7 +202,7 @@ public record Fuzz(Options asked, List<String> args, Run.Said said) {
     var place = property.at().map(at -> ", at " + at.path() + ":" + at.line()).orElse("");
     var hex = property.seed().replaceFirst("^0x", "");
     throw Failure.Code.FIXED_SEED.with(
-        Module.header(property)
+        Module.shown(property)
             + " fixes its seed in its chain, .seed(0x"
             + hex.substring(0, Math.min(4, hex.length()))
             + "…)"

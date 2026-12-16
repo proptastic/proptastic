@@ -48,6 +48,7 @@ public record Manifest(String edition, List<Manifest.Property> properties) {
    * @param profile the profile it ran under
    * @param at where its {@code forAll} is, when the edition can tell
    * @param task the build's task that ran it, {@code test}, when the library said (decision 75)
+   * @param displayName the name the test's framework shows, when the code gives one (decision 180)
    */
   public record Property(
       String id,
@@ -60,7 +61,8 @@ public record Manifest(String edition, List<Manifest.Property> properties) {
       long tries,
       String profile,
       Optional<At> at,
-      Optional<String> task) {}
+      Optional<String> task,
+      Optional<String> displayName) {}
 
   /** The property whose exact id is {@code id}. */
   public Optional<Property> property(String id) {
@@ -119,6 +121,7 @@ public record Manifest(String edition, List<Manifest.Property> properties) {
         fields.whole("tries"),
         fields.oneOf("profile", PROFILES),
         at,
-        fields.text("task"));
+        fields.text("task"),
+        fields.text("displayName"));
   }
 }

@@ -1,0 +1,13 @@
+Actual and expected should have same size but actual size is:
+  1
+while expected size is:
+  2
+Actual was:
+  [0]
+Expected was:
+  [0, 0]
+
+[1mkeepsSizeNamed ("sorting keeps every element")[0m [1;31mfailed[0m after 3 tries (seed [36m0x5eed[0m)
+  [2mshrunk counterexample:[0m [1mxs = [0, 0][0m
+                 [2mpin it:[0m [36m.example(List.of(0, 0))[0m
+                  [2mrerun:[0m [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LayoutTest$WhenSorting.keepsSizeNamed'[0m

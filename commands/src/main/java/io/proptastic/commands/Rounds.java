@@ -91,7 +91,7 @@ public final class Rounds {
   private static void failed(Searched searched, Event.Failed failed, Module.Known each) {
     if (failed.example().isPresent() || failed.tries().filter(tries -> tries == 0).isPresent()) {
       var said = failed.assertion().orElse("");
-      searched.before = Optional.of(new Searched.Before(Module.header(each.property()), said));
+      searched.before = Optional.of(new Searched.Before(Module.shown(each.property()), said));
     } else {
       searched.tries += failed.tries().orElse(0L);
       searched.found = Optional.of(new Searched.Found(each.property().id(), failed.id()));

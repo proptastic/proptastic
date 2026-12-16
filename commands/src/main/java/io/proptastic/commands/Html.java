@@ -151,7 +151,7 @@ final class Html {
         verdict.equals("failed") ? "card failing" : "card",
         verdict,
         verdict.equals("didntRun") ? "didn't run" : verdict,
-        escaped(text(at(property, "name"))),
+        escaped(Values.named(property)),
         rowsOf(card.rows()),
         card.extra());
   }

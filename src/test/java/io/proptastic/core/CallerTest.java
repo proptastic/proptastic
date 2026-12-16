@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -34,6 +36,60 @@ class CallerTest {
     assertEquals("aMarkedTestIsNamedByItsMethodAndRunByIt", caller.name());
     assertEquals("aMarkedTestIsNamedByItsMethodAndRunByIt()", caller.signature());
     assertEquals(Optional.of("aMarkedTestIsNamedByItsMethodAndRunByIt"), caller.selector());
+  }
+
+  /** JUnit's display name, shown beside the method's, which still keys the stream and the id. */
+  @Test
+  @DisplayName("sorting keeps every element")
+  void keepsSizeNamed() {
+    var caller = Caller.find();
+    assertEquals("keepsSizeNamed", caller.name());
+    assertEquals("keepsSizeNamed()", caller.signature());
+    assertEquals("io.proptastic.core.CallerTest#keepsSizeNamed()", caller.id());
+    assertEquals(Optional.of("sorting keeps every element"), caller.display());
+    assertEquals("keepsSizeNamed (\"sorting keeps every element\")", caller.shown());
+    assertEquals("CallerTest#keepsSizeNamed", caller.property());
+  }
+
+  /** A test with no display name of its own is shown by its method's name alone. */
+  @Test
+  void aTestWithoutADisplayNameIsShownByItsName() {
+    var caller = Caller.find();
+    assertEquals(Optional.empty(), caller.display());
+    assertEquals("aTestWithoutADisplayNameIsShownByItsName", caller.shown());
+  }
+
+  /** What can't be seen in a display name is escaped, as in a drawn string. */
+  @Test
+  @DisplayName("sorting \u202e keeps \"it\"")
+  void aDisplayNameIsQuotedAndEscaped() {
+    assertEquals(
+        "aDisplayNameIsQuotedAndEscaped (\"sorting \\u202e keeps \\\"it\\\"\")",
+        Caller.find().shown());
+  }
+
+  /** TestNG: its {@code @Test}'s description, and none when it gives none. */
+  @Test
+  void aTestNgTestIsShownByItsDescription() {
+    var described = alone(TestNgLikeSuite::described);
+    assertEquals(Optional.of("sorting keeps every element"), described.display());
+    assertEquals("described", described.name());
+    assertEquals(Optional.empty(), alone(TestNgLikeSuite::undescribed).display());
+  }
+
+  /** A nested class's property is named from its outermost class; its id is as before. */
+  @Nested
+  class Inner {
+    @Nested
+    class Deeper {
+      @Test
+      void keepsSizeDeep() {
+        var caller = Caller.find();
+        assertEquals("CallerTest$Inner$Deeper#keepsSizeDeep", caller.property());
+        assertEquals("io.proptastic.core.CallerTest$Inner$Deeper#keepsSizeDeep()", caller.id());
+        assertEquals("keepsSizeDeep()", caller.signature());
+      }
+    }
   }
 
   /** Spock: the feature's own name, through the Groovy runtime, and an id of each feature's. */
