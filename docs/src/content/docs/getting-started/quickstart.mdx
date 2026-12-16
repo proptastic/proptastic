@@ -10,14 +10,13 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import CliOutput from '../../../components/CliOutput.astro';
-import Coming from '../../../components/Coming.astro';
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 A test that checks one example passes whenever the code is right for that example. This page has
 you add a property beside one, watch it find an input the example missed, and keep that input as
-a test that runs every time. It takes about five minutes, on a small project in proptastic's
-repository ([Install](/getting-started/install/) adds proptastic to your own).
+a test that runs every time. It takes about five minutes, on a small project
+([Install](/getting-started/install/) adds proptastic to your own).
 
 <EditionTabs>
 <div slot="java">
@@ -42,7 +41,15 @@ cd docs/quickstart
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD2" />
+The project is a package of your own, `Sort`, made with SwiftPM:
+
+```sh
+mkdir Sort && cd Sort
+swift package init --type library --name Sort
+```
+
+Give its test target proptastic, as [Install](/getting-started/install/#add-the-dependency) shows
+for this package. The two files below take the place of the ones `swift package init` wrote.
 
 </div>
 </EditionTabs>
@@ -321,6 +328,15 @@ counterexample has no name, as a closure's parameter names are gone once it's co
 
 </EditionOnly>
 
+<EditionOnly edition="swift" why="these lines are in this edition's failures">
+
+Swift Testing shows the failure as one issue, at the line of the property's `forAll`. The tries
+before it and the steps of shrinking recorded issues too, and proptastic dropped them, so only
+this one is left. The counterexample has no name, as a closure's parameter names are gone once
+it's compiled.
+
+</EditionOnly>
+
 ## 4. Pin it
 
 Paste the `pin it` line into the property, after its domains:
@@ -367,7 +383,7 @@ void sortKeepsSize() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD2" />
+<SwiftSnippet name="quickstart-pinned" title="Tests/SortTests/SortTests.swift" ins={[4]} />
 
 </div>
 </EditionTabs>
@@ -458,7 +474,7 @@ sortKeepsSize failed on example 1 of 1
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD2" />
+<SwiftOutput name="quickstart/pinned" />
 
 </div>
 </EditionTabs>
@@ -494,7 +510,7 @@ class Sort {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD2" />
+<SwiftSnippet name="quickstart-sort-fixed" title="Sources/Sort/Sort.swift" />
 
 </div>
 </EditionTabs>
