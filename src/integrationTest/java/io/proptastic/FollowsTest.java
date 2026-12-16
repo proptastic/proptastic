@@ -94,6 +94,7 @@ class FollowsTest {
   @Test
   void aLeanModelNamedWithoutAPathIsTheProgramLakeBuiltWhereModelsGo() {
     System.setProperty(Setting.MODELS.property(), dir.resolve("models").toString());
+    System.setProperty(Setting.MODEL_UNAVAILABLE_SKIP.property(), "off");
     try {
       var unbuilt =
           assertThrows(
@@ -106,6 +107,7 @@ class FollowsTest {
           unbuilt.getMessage());
     } finally {
       System.clearProperty(Setting.MODELS.property());
+      System.clearProperty(Setting.MODEL_UNAVAILABLE_SKIP.property());
     }
   }
 
