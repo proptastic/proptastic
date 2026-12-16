@@ -68,10 +68,32 @@ jobs:
           tar --zstd -xf "$archive" -C "$RUNNER_TEMP/lean" --strip-components=1
           rm "$archive"
           echo "$RUNNER_TEMP/lean/bin" >> "$GITHUB_PATH"
+      # The Gradle plugin's test builds' dependencies, in TestKit's Gradle home (the plugin build's
+      # testkit.dir): fetched from Maven Central by every run, they failed one run in five on its
+      # 429s. Keyed on what decides them, the test builds' files and the versions they're given.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: testkit
+        with:
+          path: |
+            ~/.gradle/proptastic-testkit/caches/modules-2
+            !~/.gradle/proptastic-testkit/caches/modules-2/*.lock
+            !~/.gradle/proptastic-testkit/caches/modules-2/gc.properties
+          key: testkit-${{ runner.os }}-${{ hashFiles('gradle-plugin/src/integrationTest/**', 'gradle-plugin/build.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: testkit-${{ runner.os }}-
       - run: just ci
       # The tests once more in the same tree, both tiers, failing if any ends otherwise than in
       # `just ci`: a test that reads what an earlier run left (scripts/test-twice.sh).
       - run: sh scripts/test-twice.sh --again :test :integrationTest
+      # Saved when the build fails too, so a rerun after a 429 starts from what was fetched; but
+      # under a key of its own, so a run that failed part way never stands for the whole.
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: always() && steps.testkit.outcome == 'success' && steps.testkit.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.gradle/proptastic-testkit/caches/modules-2
+            !~/.gradle/proptastic-testkit/caches/modules-2/*.lock
+            !~/.gradle/proptastic-testkit/caches/modules-2/gc.properties
+          key: ${{ steps.testkit.outputs.cache-primary-key }}${{ job.status != 'success' && format('-partial-{0}-{1}', github.run_id, github.run_attempt) || '' }}
       # The reports, kept when the build fails too. Named for the attempt: a rerun can't replace an
       # artifact, and a rerun's reports are the ones wanted when it fails. The Gradle plugin's are
       # its own project's, with the builds its tests write (build/plugin-tests): a nested build
