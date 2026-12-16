@@ -178,7 +178,7 @@
         "E33": { "state": "implemented", "prs": ["proptastic/proptastic-rs#201"] },
         "E34": { "state": "implemented", "prs": ["proptastic/proptastic-rs#201"] },
         "E35": { "state": "implemented", "prs": ["proptastic/proptastic-rs#242"] },
-        "E36": { "state": "pending", "cards": ["NT3/NT4 Rust"], "target": "1.3.0" },
+        "E36": { "state": "implemented", "prs": ["proptastic/proptastic-rs#245"] },
         "R1": { "state": "implemented", "prs": ["proptastic/proptastic-rs#37", "proptastic/proptastic-rs#40"] },
         "R2": { "state": "implemented", "prs": ["proptastic/proptastic-rs#40"] },
         "R3": { "state": "implemented", "prs": ["proptastic/proptastic-rs#40", "proptastic/proptastic-rs#42"] },
