@@ -120,6 +120,16 @@ tasks.withType<Test>().matching { it.name in setOf("test", "integrationTest") }.
             .get()
             .metadata.installationPath.asFile.path,
     )
+    // TestKit's Gradle home, kept between builds and runs, so a test build's dependencies come
+    // from Maven Central once, not once a run: CI caches it, where Maven Central's 429s failed one
+    // run in five. It holds only what Gradle caches; what proptastic writes stays in each test's
+    // build, under plugin.dir.
+    systemProperty(
+        "testkit.dir",
+        gradle.gradleUserHomeDir
+            .resolve("proptastic-testkit")
+            .path,
+    )
     systemProperty(
         "plugin.dir",
         layout.buildDirectory

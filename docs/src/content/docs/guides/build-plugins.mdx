@@ -211,7 +211,8 @@ plugin, as a build extension, runs `lake-build` and fetches TLC before the tests
 
 - **`proptasticLakeBuild`** runs `lake build` in `models/lean` before the tests, once for each
   change to the Lean sources. Without Lean installed it says how to install it and the build goes
-  on; a property that follows a Lean model that isn't built still fails, naming how to build it.
+  on; a property that follows a Lean model that isn't built is skipped, naming how to build it,
+  and fails under `CI` (`PROPTASTIC_MODEL_UNAVAILABLE_SKIP` chooses).
 
 TLC is fetched into the build, at the version the plugin pins and checked against its checksum,
 only when there's a spec to check. The plugin then sets `PROPTASTIC_TLC` on every test task, so a

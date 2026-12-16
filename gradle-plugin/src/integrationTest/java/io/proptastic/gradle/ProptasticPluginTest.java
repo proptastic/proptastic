@@ -95,9 +95,27 @@ class ProptasticPluginTest {
     // a deprecated API the plugin calls fails here, not in a reader's next Gradle
     all.add("--warning-mode=fail");
     return GradleRunner.create()
+        .withTestKitDir(testKit().toFile())
         .withProjectDir(project.toFile())
         .withPluginClasspath()
         .withArguments(all);
+  }
+
+  /**
+   * TestKit's Gradle home, the build's {@code testkit.dir}: kept between runs, so a test build's
+   * dependencies are downloaded once. It may hold only Gradle's caches: a {@code gradle.properties}
+   * or an init script there would reach every test build, and its settings with it.
+   */
+  private static Path testKit() {
+    var home = Path.of(System.getProperty("testkit.dir"));
+    for (var configuring :
+        List.of("gradle.properties", "init.gradle", "init.gradle.kts", "init.d")) {
+      if (Files.exists(home.resolve(configuring))) {
+        throw new IllegalStateException(
+            home.resolve(configuring) + " would configure every test build: take it out");
+      }
+    }
+    return home;
   }
 
   @Test
