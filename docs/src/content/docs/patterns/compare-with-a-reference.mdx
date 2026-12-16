@@ -3,10 +3,11 @@ title: Compare with a reference
 description: When a simple, slow way to get the answer exists, check that the fast, clever way agrees with it.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
 
 Fast code is often clever code: a binary search, a cache, a hand-tuned parser. Clever code is
 where the off-by-ones live, and it's hard to say what the right answer is for an input you didn't
@@ -53,7 +54,7 @@ static boolean contains(List<Integer> sorted, int target) {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="binary-search" title="Sources/Patterns/Shop.swift" />
 
 </div>
 </EditionTabs>
@@ -93,7 +94,7 @@ static Domain<Integer> digits() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="reference, sorted-lists" title="Tests/PatternsTests/PatternsTests.swift" />
 
 </div>
 </EditionTabs>
@@ -124,7 +125,7 @@ binarySearchAgreesWithAScan failed after 7 tries (seed 0xae5f9e93dfe082a7)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="patterns/reference" />
 
 </div>
 </EditionTabs>

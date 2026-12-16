@@ -3,10 +3,11 @@ title: Conservation
 description: When something should be neither made nor lost, total it before and after and check the totals agree.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
 
 Money moved between accounts, items moved between warehouses, a bill split between friends: the
 amount shouldn't change, only where it is. A rounding or an off-by-one loses a cent or makes one,
@@ -36,7 +37,7 @@ static List<Long> split(long totalInCents, int people) {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="split" title="Sources/Patterns/Shop.swift" />
 
 </div>
 </EditionTabs>
@@ -68,7 +69,7 @@ void splittingABillKeepsEveryCent() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="conservation" title="Tests/PatternsTests/PatternsTests.swift" />
 
 </div>
 </EditionTabs>
@@ -96,7 +97,7 @@ splittingABillKeepsEveryCent failed after 2 tries (seed 0x3a9b3a170143cbac)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="patterns/conservation" />
 
 </div>
 </EditionTabs>

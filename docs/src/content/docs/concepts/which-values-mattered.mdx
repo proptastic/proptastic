@@ -3,9 +3,9 @@ title: Which values mattered
 description: After shrinking, proptastic checks which of a counterexample's values the failure depends on, and names the ones it doesn't under fails for any.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
 
 A shrunk counterexample is small, but small isn't the same as relevant. When a property draws
 three values, the bug often depends on one or two of them, and the third is only there because it
@@ -42,7 +42,10 @@ aTransferWithAFeeKeepsTheTotal failed after 2 tries (seed 0x4f1c2a9e7b3d5f60)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="bank-account/step-2" />
+
+A closure's parameter names are gone once it's compiled, so each draw is named by its place:
+`value 2` is bob's balance, the second of the three.
 
 </div>
 </EditionTabs>

@@ -3,10 +3,11 @@ title: Refactoring under properties
 description: "A refactor keeps what the code does and changes its shape. Properties check the new shape on inputs you didn't pick, the old code or a model is the reference, and mutastic says whether the properties are strong enough."
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
 
 A refactor should change how the code is written and nothing it does. Example tests check that for
 the inputs they name, and a refactor can go wrong just past them: a case the old shape handled by
@@ -43,7 +44,7 @@ final class Pages {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="test-first-green" title="Sources/Paging/Paging.swift" />
 
 </div>
 </EditionTabs>
@@ -91,7 +92,7 @@ final class Pages {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="test-first-refactor" title="Sources/Paging/Paging.swift" />
 
 </div>
 </EditionTabs>
@@ -123,7 +124,7 @@ theLastPageIsNeverEmpty failed after 1 try (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="test-first/refactor" />
 
 </div>
 </EditionTabs>
@@ -173,7 +174,9 @@ void theLastPageIsNeverEmpty() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="test-first-refactored" title="Sources/Paging/Paging.swift" />
+
+<SwiftSnippet name="test-first-refactored-last-page" title="Tests/PagingTests/TestFirstTests.swift" />
 
 </div>
 </EditionTabs>
@@ -207,7 +210,7 @@ final class PagesBefore {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="test-first-pages-before" title="Sources/Paging/Paging.swift" />
 
 </div>
 </EditionTabs>
@@ -237,7 +240,7 @@ void agreesWithTheCodeItReplaces() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="test-first-agrees" title="Tests/PagingTests/TestFirstTests.swift" />
 
 </div>
 </EditionTabs>
@@ -267,7 +270,7 @@ agreesWithTheCodeItReplaces failed after 15 tries (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="test-first/agrees" />
 
 </div>
 </EditionTabs>

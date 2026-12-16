@@ -3,6 +3,7 @@ title: Seeds and replay
 description: How a seed decides every value a run draws, the order a run checks its inputs in, how a failure is kept and replayed, and the rerun line in each form.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import { Aside } from '@astrojs/starlight/components';
@@ -46,7 +47,9 @@ The seed is set by the variable alone, so the message names it:
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+The seed is set by the variable alone, so the message names it:
+
+<SwiftOutput name="seeds/a-decimal-seed" title="PROPTASTIC_SEED=12345 swift test" />
 
 </div>
 </EditionTabs>
@@ -106,7 +109,13 @@ PROPTASTIC_SEED=0x5eed cargo test --test seeds -- \
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+```sh
+PROPTASTIC_SEED=0x5eed swift test --filter \
+  'ConceptsTests.ReadingTests/aBasketCostsUnderAThousand\('
+```
+
+Under `xcodebuild`, the line is `TEST_RUNNER_PROPTASTIC_SEED=0x5eed xcodebuild test`, with the
+scheme, the destination and `-only-testing:` naming the test.
 
 </div>
 </EditionTabs>
@@ -139,7 +148,7 @@ aBasketCostsUnderAThousand failed after 1 try (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<Coming edition="swift" slice="SD6" />
 
 </div>
 </EditionTabs>

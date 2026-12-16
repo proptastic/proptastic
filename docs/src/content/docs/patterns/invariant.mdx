@@ -3,10 +3,11 @@ title: Invariant
 description: When a rule must hold whatever has happened so far, run a list of operations and check it after every one.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
 import { Aside } from '@astrojs/starlight/components';
 
 Some rules hold for an object's whole life, not just after one call: a balance never goes below
@@ -53,7 +54,7 @@ int size() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="playlist" title="Sources/Patterns/Playlist.swift" />
 
 </div>
 </EditionTabs>
@@ -99,7 +100,7 @@ record RemoveSong(String song) implements PlaylistChange {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="playlist-change" title="Sources/Patterns/Playlist.swift" />
 
 </div>
 </EditionTabs>
@@ -147,7 +148,7 @@ static Domain<String> songs() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="invariant, changes" title="Tests/PatternsTests/PatternsTests.swift" />
 
 </div>
 </EditionTabs>
@@ -197,7 +198,10 @@ aPlaylistNeverHoldsMoreThanFiveSongs failed after 1 try (seed 0x57b677fd5a08f80c
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftOutput name="patterns/invariant" />
+
+`add` checks `count <= Playlist.limit`, and it should be `<`. The counterexample lists the changes
+as Swift prints them, and the `pin it:` line writes each as you'd type it, `.add("Blackbird")`.
 
 </div>
 </EditionTabs>
