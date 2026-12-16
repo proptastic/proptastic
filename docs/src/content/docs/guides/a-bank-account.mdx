@@ -3,10 +3,11 @@ title: A bank account
 description: One property built up in four steps, from a single transfer to an invariant checked after every operation, with the failure proptastic prints when it finds a bug.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
 import { Aside } from '@astrojs/starlight/components';
 
 A bank's tests send 100 cents from alice to bob and check that the total didn't move. They pass.
@@ -37,7 +38,7 @@ void transfer(String from, String to, long amount) {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="transfer" title="Sources/Bank/Bank.swift" />
 
 </div>
 </EditionTabs>
@@ -81,7 +82,9 @@ void aTransferKeepsTheTotal() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="step-1" title="Tests/BankTests/BankAccountTests.swift" />
+
+`forAll` takes the domains one by one, and the closure takes a value from each: `aliceHas`, `bobHas` and `amount`. A failure prints the values in that order, and names one by its place, `value 2`, as a closure's parameter names can't be read once it's compiled. `.named("bobHas")` on a domain gives its value a name.
 
 </div>
 </EditionTabs>
@@ -122,7 +125,9 @@ static Domain<Long> amounts() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="balances-and-amounts" title="Tests/BankTests/BankAccountTests.swift" />
+
+`integers()` draws any `Int`. `.atLeast(…)` and `.atMost(…)` bound it, and both ends are included.
 
 </div>
 </EditionTabs>
@@ -162,7 +167,7 @@ void transfer(String from, String to, long amount) {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="transfer-with-a-fee" title="Sources/Bank/Bank.swift" />
 
 </div>
 </EditionTabs>
@@ -198,7 +203,7 @@ void aTransferWithAFeeKeepsTheTotal() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="step-2" title="Tests/BankTests/BankAccountTests.swift" />
 
 </div>
 </EditionTabs>
@@ -233,7 +238,9 @@ The failure starts with the assertion's own message, `left` being what the bank 
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftOutput name="bank-account/step-2" />
+
+The failure starts with `#expect`'s own message: the bank held 51 after, `totalBefore` was 50. `fails for any: value 2` is bob's balance, the second value drawn.
 
 </div>
 </EditionTabs>
@@ -288,7 +295,7 @@ void aTransferOf100KeepsTheTotal() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="an-example-test" title="Tests/ConceptsTests/OverviewTests.swift" />
 
 </div>
 </EditionTabs>
@@ -328,7 +335,7 @@ void transfersKeepTheTotal() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="step-3" title="Tests/BankTests/BankAccountTests.swift" />
 
 </div>
 </EditionTabs>
@@ -358,7 +365,9 @@ record Transfer(String from, String to, long amount) implements Operation {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="transfer-record" title="Sources/Bank/Bank.swift" />
+
+A failure writes a transfer as `Transfer(from: "alice", to: "bob", amount: 50)`, its fields by their labels, so its pin line pastes as it is.
 
 </div>
 </EditionTabs>
@@ -393,7 +402,9 @@ static Domain<Long> smallAmounts() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="transfers" title="Tests/BankTests/BankAccountTests.swift" />
+
+`domain(people(), people(), smallAmounts(), into: Transfer.init)` draws a value from each domain and makes a `Transfer` of them. `elements("alice", "bob")` draws one of the values given. `lists(transfers()).ofSize(atMost: 20)` draws lists of up to 20.
 
 </div>
 </EditionTabs>
@@ -451,7 +462,7 @@ void noBalanceGoesBelowZero() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="step-4" title="Tests/BankTests/BankAccountTests.swift" />
 
 </div>
 </EditionTabs>
@@ -517,7 +528,11 @@ The three kinds are one enum, and `apply_to` matches on it. `one_of((deposits(),
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="operation" title="Sources/Bank/Bank.swift" />
+
+<SwiftSnippet name="operations" title="Tests/BankTests/BankAccountTests.swift" />
+
+The three kinds are one enum, and `apply(to:)` switches on it. `oneOf(deposits(), withdrawals(), transfers().map(Request.transfer))` picks one of the domains and draws from it; each draws a `Request`, so a transfer is wrapped in its case.
 
 </div>
 </EditionTabs>

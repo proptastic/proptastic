@@ -3,6 +3,8 @@ title: Follow a model
 description: Check code against a simpler version of it that you trust, a model, and against a TLA+ spec of the steps it may take, and fail any run that never tried each case.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
@@ -44,7 +46,9 @@ The order derives `Serialize`, so `.follows` can send it to the model as JSON, a
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="follows-order" title="Sources/Trading/Desk.swift" />
+
+`Order` is `Codable`: a model is sent it as an object of its fields.
 
 </div>
 </EditionTabs>
@@ -76,7 +80,7 @@ final class Desk {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="follows-desk" title="Sources/Trading/Desk.swift" />
 
 </div>
 </EditionTabs>
@@ -149,7 +153,9 @@ The model here is a binary of the docs crate's own, `src/bin/desk-model.rs`, and
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="follows-model" title="Sources/desk-model/main.swift" />
+
+The model here is an executable target of the docs package, `desk-model`, and a test names it with `command(".build/debug/desk-model")`, a path from the package's root; `swift test` builds it with the tests. It speaks the protocol itself, with Foundation's `JSONSerialization`: the order arrives as an object of its fields. It flushes after each line, as a pipe would otherwise hold the answer back.
 
 </div>
 </EditionTabs>
@@ -217,7 +223,7 @@ static Domain<Order> orders() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="follows-orders" title="Tests/ModelsTests/FollowsTests.swift" />
 
 </div>
 </EditionTabs>
@@ -264,7 +270,11 @@ theDeskFollowsTheModel failed after 2 tries (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="follows-check, follows-approves" title="Tests/ModelsTests/FollowsTests.swift" />
+
+<SwiftOutput name="follows/the-desk" />
+
+The order prints with its labels, `Order(held: 0, quantity: 1, limit: 1)`, so the pin is code to paste as it is.
 
 </div>
 </EditionTabs>
@@ -309,7 +319,7 @@ void smallOrdersAllFit() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="follows-unreachable" title="Tests/ModelsTests/FollowsTests.swift" />
 
 </div>
 </EditionTabs>
@@ -335,7 +345,7 @@ followed model Desk.canExecute on 100 tries (Java) · outcomes fits 100 · breac
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftOutput name="follows-passes/small-orders" />
 
 </div>
 </EditionTabs>

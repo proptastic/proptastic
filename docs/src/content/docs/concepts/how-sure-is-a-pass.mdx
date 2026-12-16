@@ -3,6 +3,8 @@ title: How sure is a pass?
 description: What a pass's "how sure" line claims and what it leaves out, worked through one leap-year rule with more tries, other years, a model that names its cases, and every year.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
@@ -43,7 +45,8 @@ The calendar, the model and every test on this page are in the docs crate of pro
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+The calendar, the model and every test on this page are in the docs package of
+proptastic-swift, [`docs/`](https://github.com/proptastic/proptastic-swift/tree/main/docs).
 
 </div>
 </EditionTabs>
@@ -75,7 +78,7 @@ final class Calendar {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="calendar" title="Sources/Calendar/Calendar.swift" />
 
 </div>
 </EditionTabs>
@@ -130,7 +133,9 @@ The model is a binary of its own crate's, run as a process with `command([env!("
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="how-sure-cases" title="Sources/leap-model/main.swift" />
+
+The model is an executable target of the docs package, run as a process with `command(".build/debug/leap-model")`, a path from the package's root; `swift test` builds it with the tests. It speaks proptastic's model protocol, a line of JSON for each year. With `cases` it names the four cases as its outcomes.
 
 </div>
 </EditionTabs>
@@ -164,7 +169,9 @@ void calendarFollowsTheModel() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="how-sure-years" title="Tests/ModelsTests/CalendarTests.swift" />
+
+<SwiftSnippet name="how-sure-follows" title="Tests/ModelsTests/CalendarTests.swift" />
 
 </div>
 </EditionTabs>
@@ -204,7 +211,15 @@ gets wrong.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+```sh
+PROPTASTIC_SEED=0x4 PROPTASTIC_TRIES=10 swift test \
+  --filter 'ModelsTests.CalendarTests/calendarFollowsTheModel\('
+```
+
+<SwiftOutput name="calendar-passes/ten-tries" />
+
+The runs on this page take the seed `0x4`, whose first 1,000 tries miss the 7 years the calendar
+gets wrong.
 
 </div>
 </EditionTabs>
@@ -219,6 +234,13 @@ Here are the years it drew, a hundred to a row, year 1 at the top left.
 
 The charts on this page are another run's draws, from the seed `0x5eed`, so the years in them
 aren't the ones `0x2` draws.
+
+</EditionOnly>
+
+<EditionOnly edition="swift" why="the charts are drawn from the runs in the other tab">
+
+The charts on this page are another run's draws, so the years in them aren't the ones `0x4`
+draws.
 
 </EditionOnly>
 
@@ -259,7 +281,12 @@ PROPTASTIC_SEED=0x2 PROPTASTIC_TRIES=100 cargo test --test calendar -- \
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+```sh
+PROPTASTIC_SEED=0x4 PROPTASTIC_TRIES=100 swift test \
+  --filter 'ModelsTests.CalendarTests/calendarFollowsTheModel\('
+```
+
+<SwiftOutput name="calendar-passes/a-hundred-tries" />
 
 </div>
 </EditionTabs>
@@ -304,7 +331,12 @@ PROPTASTIC_SEED=0x2 PROPTASTIC_TRIES=1000 cargo test --test calendar -- \
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+```sh
+PROPTASTIC_SEED=0x4 PROPTASTIC_TRIES=1000 swift test \
+  --filter 'ModelsTests.CalendarTests/calendarFollowsTheModel\('
+```
+
+<SwiftOutput name="calendar-passes/a-thousand-tries" />
 
 </div>
 </EditionTabs>
@@ -365,7 +397,7 @@ followed model Calendar.isLeap on 1,000 tries (Java) · outcomes leap 233 · com
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<Coming edition="swift" slice="SL12" />
 
 </div>
 </EditionTabs>
@@ -419,7 +451,14 @@ It drew one of the 7 at try 1,705, which shrank to 1200.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+```sh
+PROPTASTIC_SEED=0x4 PROPTASTIC_TRIES=10000 swift test \
+  --filter 'ModelsTests.CalendarTests/calendarFollowsTheModel\('
+```
+
+<SwiftOutput name="calendar/ten-thousand-tries" />
+
+It drew 2800 at try 2,103, and shrinking found no smaller year that fails.
 
 </div>
 </EditionTabs>
@@ -470,7 +509,11 @@ followed model Calendar.isLeap on 1,000 tries (Java) · outcomes leap 228 · com
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="how-sure-this-century" title="Tests/ModelsTests/CalendarTests.swift" />
+
+<SwiftOutput name="calendar-passes/this-century" />
+
+The last line says this domain draws few enough values to try them all, with `.exhaustively()`.
 
 </div>
 </EditionTabs>
@@ -575,7 +618,11 @@ It found one in 21 tries.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="how-sure-edges" title="Tests/ModelsTests/CalendarTests.swift" />
+
+<SwiftSnippet name="every-case" title="Tests/ModelsTests/CalendarTests.swift" />
+
+<SwiftOutput name="calendar/every-case" />
 
 </div>
 </EditionTabs>
@@ -610,7 +657,9 @@ followed model Calendar.isLeap on 1,000 tries (Java) · outcomes common 607 · l
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="how-sure-fixed" title="Sources/CalendarFixed/Calendar.swift" />
+
+<SwiftOutput name="calendar-passes/every-case-fixed" />
 
 </div>
 </EditionTabs>
@@ -653,7 +702,11 @@ followed model Calendar.isLeap on 3,000 tries (Java) · outcomes leap 727 · com
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="how-sure-every-year" title="Tests/ModelsTests/CalendarFixedTests.swift" />
+
+<SwiftOutput name="calendar-passes/every-year" />
+
+`.exhaustively()` tries every year the domain draws, all 3,000, in place of random tries, and the pass line says so.
 
 </div>
 </EditionTabs>
@@ -694,7 +747,7 @@ passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 3,906) �
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<Coming edition="swift" slice="SD5" />
 
 </div>
 </EditionTabs>
