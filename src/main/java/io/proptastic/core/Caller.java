@@ -192,10 +192,17 @@ public record Caller(
 
   /** Spock's name for a feature method, {@code sort keeps the size}, when it's one. */
   private static Optional<String> featureName(Method method) {
-    return Arrays.stream(method.getAnnotations())
-        .filter(annotation -> annotation.annotationType().getSimpleName().equals(FEATURE))
-        .findFirst()
-        .flatMap(annotation -> element(annotation, "name"));
+    for (Annotation annotation : method.getAnnotations()) {
+      if (annotation.annotationType().getSimpleName().equals(FEATURE)) {
+        try {
+          return Optional.of(
+              String.valueOf(annotation.annotationType().getMethod("name").invoke(annotation)));
+        } catch (NoSuchMethodException | IllegalAccessException | InvocationTargetException e) {
+          return Optional.empty();
+        }
+      }
+    }
+    return Optional.empty();
   }
 
   /**
