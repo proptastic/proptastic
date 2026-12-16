@@ -58,6 +58,9 @@ public abstract class ProptasticExtension {
   /** {@code PROPTASTIC_TLC}. */
   public abstract Property<String> getTlc();
 
+  /** {@code PROPTASTIC_MODEL_UNAVAILABLE_SKIP}. */
+  public abstract Property<String> getModelUnavailableSkip();
+
   /** {@code PROPTASTIC_STATISTICS}. */
   public abstract Property<String> getStatistics();
 
@@ -116,6 +119,7 @@ public abstract class ProptasticExtension {
         Map.entry("fuzzKeep", getFuzzKeep()),
         Map.entry("models", getModels()),
         Map.entry("tlc", getTlc()),
+        Map.entry("modelUnavailableSkip", getModelUnavailableSkip()),
         Map.entry("statistics", getStatistics()),
         Map.entry("color", getColor()),
         Map.entry("explain", getExplain()),

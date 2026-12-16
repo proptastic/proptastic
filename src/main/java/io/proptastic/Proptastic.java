@@ -100,7 +100,7 @@ public final class Proptastic {
    * Build it with {@code lake build} before the tests run.
    */
   public static Model lean(String name) {
-    return Model.lean(Settings.models().resolve("lean"), Model.executableFor(name));
+    return Model.lean(Settings.models().resolve("lean"), Model.executableFor(name), name);
   }
 
   /**
@@ -108,7 +108,7 @@ public final class Proptastic {
    * "trading-oracle")}. Build it with {@code lake build} before the tests run.
    */
   public static Model lean(java.nio.file.Path project, String executable) {
-    return Model.lean(project, executable);
+    return Model.lean(project, executable, executable);
   }
 
   /** A model in any language: an executable that speaks the model protocol, with its arguments. */

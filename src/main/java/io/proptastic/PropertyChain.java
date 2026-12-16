@@ -149,30 +149,43 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
   /**
    * Runs the property against {@code model}: each try's values to the model, and to {@code answer},
    * the code's answer, which must be the one the model allows. Then the floor: every outcome the
-   * model names came up, or is {@link #unreachable}.
+   * model names came up, or is {@link #unreachable}. A Lean model that can't start skips it, where
+   * that's on (decision 179): no tries, no event, and a line saying why.
    */
   final void follow(Model model, Serializable check, Answering answer) {
-    try (var running = model.start()) {
-      var named = running.outcomes.stream().map(Model.Outcome::name).toList();
-      unreachable.keySet().stream()
-          .filter(outcome -> !named.contains(outcome))
-          .findFirst()
-          .ifPresent(outcome -> {
-            throw new IllegalArgumentException(
-                Plain.format(
-                    "the model %s has no outcome \"%s\": it has %s", running.name, outcome, named));
-          });
-      var reached = new Following.Reached();
-      var counts = reached.counts();
-      var pass = passing(check, values -> Following.oneTry(running, answer, values, reached));
-      Following.floor(running, counts, unreachable, pass.again());
-      int passed =
-          pass.counted(HowSure.Unit.TRIES)
-              .with("model", Following.model(running))
-              .with("outcomes", Following.outcomes(running, reached, unreachable))
-              .write();
-      System.out.println(Colour.painted(Following.claim(running, counts, unreachable, passed)));
+    Model.Running started;
+    try {
+      started = model.start();
+    } catch (Model.Unavailable unavailable) {
+      ModelSkip.skip(unavailable.line(io.proptastic.core.Caller.find().name()));
+      return;
     }
+    try (var running = started) {
+      followStarted(running, check, answer);
+    }
+  }
+
+  /** {@link #follow(Model, Serializable, Answering)}, the model started. */
+  private void followStarted(Model.Running running, Serializable check, Answering answer) {
+    var named = running.outcomes.stream().map(Model.Outcome::name).toList();
+    unreachable.keySet().stream()
+        .filter(outcome -> !named.contains(outcome))
+        .findFirst()
+        .ifPresent(outcome -> {
+          throw new IllegalArgumentException(
+              Plain.format(
+                  "the model %s has no outcome \"%s\": it has %s", running.name, outcome, named));
+        });
+    var reached = new Following.Reached();
+    var counts = reached.counts();
+    var pass = passing(check, values -> Following.oneTry(running, answer, values, reached));
+    Following.floor(running, counts, unreachable, pass.again());
+    int passed =
+        pass.counted(HowSure.Unit.TRIES)
+            .with("model", Following.model(running))
+            .with("outcomes", Following.outcomes(running, reached, unreachable))
+            .write();
+    System.out.println(Colour.painted(Following.claim(running, counts, unreachable, passed)));
   }
 
   /** The code's answer to a try's values, for {@link #follow}. */
