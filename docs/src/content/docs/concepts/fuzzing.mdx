@@ -3,6 +3,8 @@ title: Coverage-guided fuzzing
 description: Why random tries miss code behind a narrow check, and how proptastic fuzz reaches it, worked through one header reader, searched ten times at random and ten times guided, with what a search keeps, what it claims, and when to reach for it.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
@@ -96,7 +98,9 @@ The division by zero panics: `attempt to divide by zero`.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD6" />
+<SwiftSnippet name="fuzzing-reader" title="Sources/Fuzzing/Header.swift" />
+
+The division by zero traps: `Fatal error: Division by zero`.
 
 </div>
 </EditionTabs>
@@ -123,7 +127,7 @@ public void anyBytesReadAsAHeaderOrNone() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD6" />
+<SwiftSnippet name="fuzzing-property" title="Tests/FuzzingTests/FuzzingTests.swift" />
 
 </div>
 </EditionTabs>
@@ -152,7 +156,7 @@ in a million tries. Each guided search found the bug, between try 1,109 and try 
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD6" />
+<Coming edition="swift" slice="SW22" />
 
 </div>
 </EditionTabs>
@@ -193,7 +197,7 @@ shrunk counterexample: b"\xca\xfe\xba\xbe\x00\x00".to_vec()
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD6" />
+<Coming edition="swift" slice="SW22" />
 
 </div>
 </EditionTabs>
@@ -226,7 +230,7 @@ That search took 9,017 tries, from seed `0x5eed`.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD6" />
+<Coming edition="swift" slice="SW22" />
 
 </div>
 </EditionTabs>
@@ -284,7 +288,7 @@ only one more time round. The sixth reaches the division.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD6" />
+<Coming edition="swift" slice="SW22" />
 
 </div>
 </EditionTabs>
@@ -349,7 +353,7 @@ more for `FE`, and never found `BA`.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD6" />
+<Coming edition="swift" slice="SW22" />
 
 </div>
 </EditionTabs>
@@ -421,7 +425,9 @@ A `u8` is unsigned, so this one reads each byte as an `i8`, where `0xCA` is -54:
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD6" />
+A `UInt8` is unsigned, so this one reads each byte as an `Int8`, where `0xCA` is -54:
+
+<SwiftSnippet name="fuzzing-signed" title="Sources/Fuzzing/Header.swift" />
 
 </div>
 </EditionTabs>
@@ -447,7 +453,7 @@ Read as one `u32`, the magic is a single comparison with `0xCAFEBABE`:
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD6" />
+<Coming edition="swift" slice="SW22" />
 
 </div>
 </EditionTabs>
@@ -474,7 +480,7 @@ public static int blockSizeWhole(byte[] bytes) {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD6" />
+<SwiftSnippet name="fuzzing-whole" title="Sources/Fuzzing/Header.swift" />
 
 </div>
 </EditionTabs>
@@ -539,7 +545,7 @@ same code, by the same rules: one search took nearly seven times what another di
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD6" />
+<Coming edition="swift" slice="SW22" />
 
 </div>
 </EditionTabs>
@@ -586,7 +592,12 @@ From the seed `0x1`, a plain run finds the bug:
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD6" />
+<SwiftSnippet name="fuzzing-headers" title="Tests/FuzzingTests/FuzzingTests.swift" />
+
+From the seed `0x1`, a plain run finds the bug. The division traps, which ends the test process, so
+the run replays the crashing try in child processes to shrink it:
+
+<SwiftOutput name="fuzzing/headers" />
 
 </div>
 </EditionTabs>
