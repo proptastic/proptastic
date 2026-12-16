@@ -54,8 +54,15 @@ final class ModelSkip {
 
   /** Says {@code line}, then throws the running framework's skip with it; with none, returns. */
   static void skip(String line) {
+    skip(line, WALKER.walk(frames -> frames.map(StackFrame::getDeclaringClass).toList()));
+  }
+
+  /**
+   * {@link #skip(String)} where {@code stack} is the classes on the stack, innermost first: the
+   * skip is loaded by the framework's own class's loader.
+   */
+  static void skip(String line, List<Class<?>> stack) {
     System.out.println(line);
-    var stack = WALKER.walk(frames -> frames.map(StackFrame::getDeclaringClass).toList());
     var classes = stack.stream().map(Class::getName).toList();
     var thrown =
         running(classes)

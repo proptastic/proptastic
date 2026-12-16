@@ -103,4 +103,33 @@ class ModelSkipTest {
     }
     assertThat(bytes.toString(StandardCharsets.UTF_8)).isEqualTo(LINE + System.lineSeparator());
   }
+
+  /** What {@code skipping} printed while it ran. */
+  private static String printed(Runnable skipping) {
+    var was = System.out;
+    var bytes = new ByteArrayOutputStream();
+    System.setOut(new PrintStream(bytes, true, StandardCharsets.UTF_8));
+    try {
+      skipping.run();
+    } finally {
+      System.setOut(was);
+    }
+    return bytes.toString(StandardCharsets.UTF_8);
+  }
+
+  @Test
+  void inAPlainMainTheLineIsAllAndThePropertyReturns() {
+    assertThat(printed(() -> ModelSkip.skip(LINE, List.of(ModelSkipTest.class, Thread.class))))
+        .isEqualTo(LINE + System.lineSeparator());
+  }
+
+  @Test
+  void theSkipIsLoadedByTheFrameworksOwnClassLoader() {
+    var stack =
+        List.<Class<?>>of(String.class, org.junit.platform.commons.annotation.Testable.class);
+    printed(() ->
+        assertThatThrownBy(() -> ModelSkip.skip(LINE, stack))
+            .isInstanceOf(TestAbortedException.class)
+            .hasMessage(LINE));
+  }
 }
