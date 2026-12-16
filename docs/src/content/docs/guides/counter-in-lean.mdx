@@ -3,10 +3,13 @@ title: The counter in Lean
 description: Follow the same batching counter against a model written in Lean, with a theorem about it that the compiler checks.
 ---
 
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import EditionOnly from '../../../components/EditionOnly.astro';
 
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
@@ -111,6 +114,24 @@ Lean comes with [elan](https://lean-lang.org/install), which installs the Lean t
 </TabItem>
 </Tabs>
 
+<EditionOnly edition="swift" why="SwiftPM has no build plugin that runs Lake">
+
+A Swift package builds them from an executable target of its own, `Models`, which depends on
+`.product(name: "ProptasticModels", package: "proptastic-swift")` alone, and runs
+`Models.build()`:
+
+<SwiftSnippet name="models-main" title="Sources/Models/main.swift" />
+
+```sh
+swift run Models
+```
+
+It runs `lake build` in `models/lean`, after checking any TLA+ specs in `models/tla`, which need
+`PROPTASTIC_TLC` set (see [The counter in TLA+](/guides/counter-in-tla/)). Run it again after each
+change to the Lean sources, before the tests.
+
+</EditionOnly>
+
 Without Lean installed, the build says how to install it and goes on, and a property that follows
 the model fails, naming how to build it: it never passes or skips on a model that isn't there.
 
@@ -165,7 +186,7 @@ void theCounterFollowsItsLeanModel() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftSnippet name="counter-lean-ops, counter-lean-follows" title="Tests/StepsTests/CounterLeanTests.swift" />
 
 </div>
 </EditionTabs>
@@ -201,7 +222,7 @@ theCounterFollowsItsLeanModel failed after 3 tries (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<Coming edition="swift" slice="SW12" />
 
 </div>
 </EditionTabs>
@@ -230,7 +251,7 @@ followed model Counter 0.1.0 on 100 tries (Lean; proved reset_clears) · outcome
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+<SwiftOutput name="counter-lean-passes/fixed" />
 
 </div>
 </EditionTabs>
