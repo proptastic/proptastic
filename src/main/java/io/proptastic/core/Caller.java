@@ -26,12 +26,25 @@ import java.util.stream.Collectors;
  *     includes the class, as a runner such as mutastic runs renamed copies of test classes, and the
  *     same seed must draw the same inputs there.
  * @param selector what a rerun line names in the class to run this test alone; none runs the class
+ * @param display the name the test's framework shows for it, given in the code: JUnit's
+ *     {@code @DisplayName}, TestNG's {@code @Test(description = …)}; none when the code gives none
  */
 @Internal
-public record Caller(Class<?> type, String name, String signature, Optional<String> selector) {
+public record Caller(
+    Class<?> type,
+    String name,
+    String signature,
+    Optional<String> selector,
+    Optional<String> display) {
   private static final Set<String> TESTS =
       Set.of(
           "Test", "ParameterizedTest", "RepeatedTest", "TestFactory", "TestTemplate", "Property");
+
+  /** JUnit's mark for the name a test is shown by, its {@code value}. */
+  private static final String DISPLAY_NAME = "DisplayName";
+
+  /** What a TestNG test is shown by: its {@code @Test}'s {@code description}. */
+  private static final String DESCRIPTION = "description";
 
   /** Spock's mark on a feature method, whose {@code name} is the feature's. */
   private static final String FEATURE = "FeatureMetadata";
@@ -43,9 +56,38 @@ public record Caller(Class<?> type, String name, String signature, Optional<Stri
   private static final StackWalker WALKER =
       StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
 
+  /** A test the code gives no other name: shown by its own. */
+  public Caller(Class<?> type, String name, String signature, Optional<String> selector) {
+    this(type, name, signature, selector, Optional.empty());
+  }
+
   /** The id a saved counterexample goes under: class and signature. */
   public String id() {
     return type.getName() + "#" + signature;
+  }
+
+  /**
+   * The test as a failure's header names it: its name, then the name its framework shows, quoted
+   * and escaped as a Java string, when the code gives one: {@code keepsSize ("sorting keeps every
+   * element")}.
+   */
+  public String shown() {
+    return name + display.map(shown -> " (" + Show.quoted(shown) + ")").orElse("");
+  }
+
+  /**
+   * The property as events and commands name it: its class from the outermost, without the package,
+   * then its name: {@code NestedTest$Inner$Deeper#keepsSizeDeep}, so two classes {@code Inner} in
+   * different outer classes don't share one.
+   */
+  public String property() {
+    Class<?> outermost = type;
+    while (outermost.getEnclosingClass() != null) {
+      outermost = outermost.getEnclosingClass();
+    }
+    // the outermost class's package is what its name has before its simple name
+    int pkg = outermost.getName().length() - outermost.getSimpleName().length();
+    return type.getName().substring(pkg) + "#" + name;
   }
 
   public static Caller find() {
@@ -108,7 +150,44 @@ public record Caller(Class<?> type, String name, String signature, Optional<Stri
       return new Caller(frame.getDeclaringClass(), name, name + "()", Optional.of(name));
     }
     var name = frame.getMethodName();
-    return new Caller(frame.getDeclaringClass(), name, signature(frame), Optional.of(name));
+    return new Caller(
+        frame.getDeclaringClass(),
+        name,
+        signature(frame),
+        Optional.of(name),
+        method(frame).flatMap(Caller::display));
+  }
+
+  /**
+   * The name a test's framework shows for {@code method}, where the code gives one: JUnit's
+   * {@code @DisplayName}'s value, or a TestNG {@code @Test}'s description; none when it's blank. By
+   * their simple names, as tests are found, so no framework is needed here. A name JUnit's {@code
+   * DisplayNameGenerator} makes isn't given in the code, and isn't shown.
+   */
+  static Optional<String> display(Method method) {
+    for (Annotation annotation : method.getAnnotations()) {
+      var simple = annotation.annotationType().getSimpleName();
+      var said =
+          simple.equals(DISPLAY_NAME)
+              ? element(annotation, "value")
+              : simple.equals("Test") ? element(annotation, DESCRIPTION) : Optional.<String>empty();
+      if (said.filter(text -> !text.isBlank()).isPresent()) {
+        return said;
+      }
+    }
+    return Optional.empty();
+  }
+
+  /**
+   * The text of {@code annotation}'s element {@code named}, when it has one: a name's, a string.
+   */
+  private static Optional<String> element(Annotation annotation, String named) {
+    try {
+      return Optional.of(
+          String.valueOf(annotation.annotationType().getMethod(named).invoke(annotation)));
+    } catch (NoSuchMethodException | IllegalAccessException | InvocationTargetException e) {
+      return Optional.empty();
+    }
   }
 
   /** Spock's name for a feature method, {@code sort keeps the size}, when it's one. */

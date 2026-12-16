@@ -29,6 +29,8 @@ import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
@@ -330,6 +332,49 @@ class OutputTest {
     // and a pass replaces it, one file per test
     forAll(integers()).seed(1).tries(3).check(number -> {});
     assertTrue(Files.readString(file).contains("\"reason\":\"property-passed\""));
+  }
+
+  /** The header names the test, then the name its framework shows (decision 180). */
+  @Test
+  @DisplayName("sorting keeps every element")
+  void keepsSizeNamed() {
+    var report = failure(() -> sortBySetKeepsSize(0x5eed)).report();
+    assertEquals(
+        "keepsSizeNamed (\"sorting keeps every element\") failed after 3 tries (seed 0x5eed)",
+        report.lines().findFirst().orElseThrow());
+    assertEquals("xs = [0, 0]", mutasticReads(failure(() -> sortBySetKeepsSize(0x5eed))));
+  }
+
+  @Test
+  @DisplayName("events keep a test's display name")
+  void anEventCarriesTheDisplayName() throws Exception {
+    System.setProperty(Events.SETTING, "true");
+    failure(() -> sortBySetKeepsSize(0x5eed));
+    var event =
+        Files.readString(
+            Events.file(dir, OutputTest.class.getName() + "#anEventCarriesTheDisplayName()"));
+    assertTrue(
+        event.contains(
+            "\"property\":\"OutputTest#anEventCarriesTheDisplayName\","
+                + "\"displayName\":\"events keep a test's display name\",\"run\":"),
+        event);
+  }
+
+  /** Two classes of one name, nested in others, name their properties apart (decision 180). */
+  @Nested
+  class WhenDup {
+    @Test
+    void anEventNamesTheOutermostClass() throws Exception {
+      System.setProperty(Events.SETTING, "true");
+      failure(() -> sortBySetKeepsSize(0x5eed));
+      var event =
+          Files.readString(
+              Events.file(dir, WhenDup.class.getName() + "#anEventNamesTheOutermostClass()"));
+      assertTrue(
+          event.contains("\"property\":\"OutputTest$WhenDup#anEventNamesTheOutermostClass\","),
+          event);
+      assertFalse(event.contains("displayName"), event);
+    }
   }
 
   @Test

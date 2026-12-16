@@ -7,9 +7,11 @@ import java.util.TreeSet;
 
 /**
  * The properties {@code --only} and {@code --at} choose among those the manifests have, in the
- * order they're named, each once: by exact id, by the header's name or the method's when one
- * property has it, or by the line its {@code forAll} is on. A name that's no property's offers the
- * close one with the line again, as the CLI does, written as {@code spelling} writes commands.
+ * order they're named, each once: by exact id; by its name from the outermost class, {@code
+ * NestedTest$Inner#keepsSize}, the innermost class's alone, {@code Inner#keepsSize}, the method's,
+ * or the name its framework shows (decision 180), when one property has it; or by the line its
+ * {@code forAll} is on. A name that's no property's offers the close one with the line again, as
+ * the CLI does, written as {@code spelling} writes commands.
  *
  * @param known the properties the manifests have
  * @param args the line as typed, the CLI's words: the command, then its words and options
@@ -34,18 +36,13 @@ public record Select(List<Module.Known> known, List<String> args, Spelling spell
     return chosen;
   }
 
-  /** The properties {@code name} names: by exact id, else by its header's name or its method's. */
+  /** The properties {@code name} names: by exact id, else by one of its {@link #names}. */
   private List<Module.Known> named(String name) {
     var exact = known.stream().filter(each -> each.property().id().equals(name)).toList();
     if (!exact.isEmpty()) {
       return exact;
     }
-    var called =
-        known.stream()
-            .filter(each ->
-                Module.header(each.property()).equals(name)
-                    || each.property().method().equals(name))
-            .toList();
+    var called = known.stream().filter(each -> names(each.property()).contains(name)).toList();
     if (called.isEmpty()) {
       throw unknown(name);
     }
@@ -58,8 +55,8 @@ public record Select(List<Module.Known> known, List<String> args, Spelling spell
   private Failure unknown(String name) {
     var names = new ArrayList<String>();
     for (var each : known) {
-      names.addAll(
-          List.of(each.property().id(), Module.header(each.property()), each.property().method()));
+      names.add(each.property().id());
+      names.addAll(names(each.property()));
     }
     var said = "there's no property " + name + ".";
     var close = Similar.closest(name, names);
@@ -246,6 +243,19 @@ public record Select(List<Module.Known> known, List<String> args, Spelling spell
       return arg.substring(0, equals) + "=" + Text.quoted(arg.substring(equals + 1));
     }
     return Text.quoted(arg);
+  }
+
+  /**
+   * The names {@code --only} and {@code explain} take for {@code property} besides its id: from its
+   * outermost class, its innermost class's alone, its method's, and the name its framework shows.
+   */
+  private static List<String> names(Manifest.Property property) {
+    var names = new ArrayList<String>();
+    names.add(Module.header(property));
+    names.add(Module.innermost(property));
+    names.add(property.method());
+    property.displayName().ifPresent(names::add);
+    return names;
   }
 
   private static List<String> ids(List<Module.Known> known) {

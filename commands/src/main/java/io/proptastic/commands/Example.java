@@ -219,7 +219,7 @@ public record Example(Options asked, Run.Said said, boolean ci) {
         "  "
             + Text.paint(color, Text.CYAN, saved.id())
             + "  "
-            + Text.paint(color, Text.BOLD, Module.header(saved.known().property()))
+            + Text.paint(color, Text.BOLD, Module.shown(saved.known().property()))
             + "  "
             + oneLine(input)
             + "\n";
@@ -391,7 +391,7 @@ public record Example(Options asked, Run.Said said, boolean ci) {
             + " in "
             + Text.paint(said.color(), Text.CYAN, place)
             + ", "
-            + Module.header(property)
+            + Module.shown(property)
             + ":\n  "
             + pinned.inserted().stripLeading()
             + "\n"
@@ -452,7 +452,7 @@ public record Example(Options asked, Run.Said said, boolean ci) {
             + " wasn't pinned, as "
             + why
             + ": proptastic changed nothing. Paste this line into the chain of "
-            + Module.header(pending.known().property())
+            + Module.shown(pending.known().property())
             + " yourself:\n  "
             + pending.lineToPaste());
   }
@@ -516,7 +516,7 @@ public record Example(Options asked, Run.Said said, boolean ci) {
     return "proposed "
         + id
         + " for "
-        + Module.header(saved.known().property())
+        + Module.shown(saved.known().property())
         + ", in "
         + Proposals.FILE
         + ":\n  "

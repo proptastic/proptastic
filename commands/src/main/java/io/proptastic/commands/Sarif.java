@@ -102,7 +102,7 @@ final class Sarif {
   }
 
   private static String said(@Nullable Object property, @Nullable Object event) {
-    var name = text(at(property, "name"));
+    var name = Values.named(property);
     var example = Values.whole(at(event, "example"));
     var said =
         new StringBuilder(

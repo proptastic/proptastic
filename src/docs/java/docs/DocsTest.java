@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.io.PrintStream;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -467,10 +468,21 @@ class DocsTest {
     var parts = property.split("#", 2);
     var type = Class.forName(parts[0]);
     var method = type.getDeclaredMethod(parts[1]);
-    var constructor = type.getDeclaredConstructor();
-    constructor.setAccessible(true);
     method.setAccessible(true);
-    return new Instance(constructor.newInstance(), method);
+    return new Instance(made(type), method);
+  }
+
+  /** An instance of {@code type}; of a {@code @Nested} class, inside one of the class around it. */
+  private static Object made(Class<?> type) throws ReflectiveOperationException {
+    var outer = type.getEnclosingClass();
+    if (outer == null || Modifier.isStatic(type.getModifiers())) {
+      var constructor = type.getDeclaredConstructor();
+      constructor.setAccessible(true);
+      return constructor.newInstance();
+    }
+    var constructor = type.getDeclaredConstructor(outer);
+    constructor.setAccessible(true);
+    return constructor.newInstance(made(outer));
   }
 
   /**
