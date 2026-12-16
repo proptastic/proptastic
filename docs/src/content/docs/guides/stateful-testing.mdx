@@ -240,9 +240,10 @@ and the steps then run with `for_all(steps).check_async().await` in the test's o
 
 </EditionOnly>
 
-<EditionOnly edition="swift" why="async checks and steps come to this edition in its first release (the Swift plan's SS4)">
+<EditionOnly edition="swift" why="steps that await are this edition's">
 
-<Coming edition="swift" slice="SD5" />
+A step that awaits is a `.step(…)` whose closure awaits, and the steps run with
+`await forAll(steps).check()` as any do: [Async code](/guides/async/#steps-that-await-one-at-a-time).
 
 </EditionOnly>
 

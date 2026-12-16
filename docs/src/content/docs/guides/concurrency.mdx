@@ -567,9 +567,10 @@ every schedule of them, switching where a task waits, and reads its failure the 
 
 </EditionOnly>
 
-<EditionOnly edition="swift" why="async checks and steps come to this edition in its first release (the Swift plan's SS4)">
+<EditionOnly edition="swift" why="steps that await are this edition's">
 
-<Coming edition="swift" slice="SD5" />
+Steps that await race too: on `.threads(2)` each thread's steps run in a task of their own,
+and every suspension is a point: [Async code](/guides/async/#two-threads-tasks-at-once).
 
 </EditionOnly>
 
