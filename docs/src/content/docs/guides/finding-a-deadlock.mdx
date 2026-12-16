@@ -782,12 +782,12 @@ cargo test -p docs --test deadlock -- --include-ignored
 <div slot="swift">
 
 TLC runs on the spec in proptastic's repository, `./gradlew tlcDesigns`. The desk's tests and
-the moves on two threads are in proptastic-swift's docs package. The inherited desk's test fails,
-as it should:
+the moves on two threads are in proptastic-swift's docs package. The page's own test runs the
+inherited desk's moves and checks they fail as this page shows, so it passes:
 
 ```sh
 cd docs
-PROPTASTIC_DOCS_FAILING=1 swift test --filter 'TransferDeskTests|DeadlockTests'
+swift test --filter 'TransferDeskTests|DeadlockPagesTests'
 ```
 
 </div>
