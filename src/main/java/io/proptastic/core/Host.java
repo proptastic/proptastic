@@ -166,11 +166,22 @@ public final class Host {
       var maven = Files.exists(Path.of("mvnw")) ? "./mvnw" : "mvn";
       var test = caller.selector().map(selector -> simple + "#" + selector).orElse(simple);
       return Optional.of(
-          failsafe(System.getProperty("surefire.test.class.path", ""))
-              ? Plain.format("%s verify -Dit.test='%s'", maven, test)
-              : Plain.format("%s test -Dtest='%s'", maven, test));
+          maven(maven, test, failsafe(System.getProperty("surefire.test.class.path", ""))));
     }
     return Optional.empty();
+  }
+
+  /**
+   * Maven running {@code test} again: under Surefire, {@code test} with {@code -Dtest}; under
+   * Failsafe, {@code verify} with {@code -Dit.test}, and {@code -Dtest=none} so that none of
+   * Surefire's unit tests runs first, as a failing one would stop the build before Failsafe's.
+   */
+  static String maven(String maven, String test, boolean failsafe) {
+    return failsafe
+        ? Plain.format(
+            "%s verify -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false -Dit.test='%s'",
+            maven, test)
+        : Plain.format("%s test -Dtest='%s'", maven, test);
   }
 
   /**

@@ -53,6 +53,8 @@ abstract class ProptasticMojo extends AbstractMojo {
 
   @Parameter @Nullable String tlc;
 
+  @Parameter @Nullable String modelUnavailableSkip;
+
   @Parameter @Nullable String statistics;
 
   @Parameter @Nullable String color;
