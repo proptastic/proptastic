@@ -1001,7 +1001,7 @@
     { "name": "--profile", "kind": "value", "value": "PROFILE", "choices": ["local", "pr", "nightly"], "default": "pr when CI is set, local otherwise", "sets": "PROPTASTIC_PROFILE", "concept": "how hard to search" },
     { "name": "--seed", "kind": "value", "value": "SEED", "sets": "PROPTASTIC_SEED", "concept": "start from this seed, 0x and hex digits, as a failure prints it; for fuzz, the seed every search's seed is drawn from" },
     { "name": "--tries", "kind": "value", "value": "N", "sets": "PROPTASTIC_TRIES", "concept": "tries per property, in place of the profile's; fuzz stops searching a property after that many" },
-    { "name": "--for", "kind": "value", "value": "DURATION", "default": "until Ctrl-C", "concept": "how long fuzz searches, such as 30m or 2h, split into each property's PROPTASTIC_BUDGET round by round" },
+    { "name": "--for", "kind": "value", "value": "DURATION", "default": "until Ctrl-C", "concept": "how long fuzz searches, a duration such as 30m, 2h or ISO-8601's PT30M, split into each property's PROPTASTIC_BUDGET round by round" },
     { "name": "--only", "kind": "repeated", "value": "PROPERTY", "concept": "only this property, by its id as the manifest has it, or by its name from the outermost class, its innermost class's, its method's alone or the display name its framework shows, when exactly one property has it (decision 180)" },
     { "name": "--at", "kind": "repeated", "value": "PATH:LINE", "concept": "only the property whose forAll is on this line" },
     { "name": "--replay", "kind": "flag", "sets": "PROPTASTIC_TRIES=0", "concept": "no new tries: the pinned examples, the saved counterexample and the corpus only" },
@@ -1025,7 +1025,7 @@
   "environment": [
     { "variable": "PROPTASTIC_FORMAT", "takes": "`full`, `concise`, `agent` or `jsonl`", "concept": "stands in for --format when it isn't given" },
     { "variable": "PROPTASTIC_PROGRESS", "takes": "`auto`, `bar`, `counter` or `none`", "concept": "stands in for --progress when it isn't given" },
-    { "variable": "PROPTASTIC_HEARTBEAT", "takes": "a duration, or `0` for none", "default": "`30s`", "concept": "how often fuzz says it's still searching where there's no terminal" },
+    { "variable": "PROPTASTIC_HEARTBEAT", "takes": "a duration: `500ms`, `2s`, `1m`, `1h`, or ISO-8601's `PT2S`; or `0` for none", "default": "`30s`", "concept": "how often fuzz says it's still searching where there's no terminal" },
     { "variable": "NO_COLOR", "takes": "anything not empty", "concept": "no colour, unless --color says otherwise" },
     { "variable": "FORCE_COLOR", "takes": "anything not empty", "concept": "colour where `auto` wouldn't" },
     { "variable": "TERM", "takes": "`dumb` means no colour and no live block", "concept": "the terminal" },
