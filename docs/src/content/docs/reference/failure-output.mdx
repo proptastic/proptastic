@@ -120,10 +120,33 @@ A Rust test has no name but its own, so its header has none.
 </EditionTabs>
 
 The seed draws what it drew without the display name, and the rerun line and the saved files are
-the test's own name's. Where proptastic names a test after its class, as in its events, `explain`
-and the reports, it names it from the outermost class: `LayoutTest$WhenSorting#keepsSizeNamed`, so
-two classes of one name nested in different classes stay apart. `--only` and `explain` take that
-name, the nested class's alone, `WhenSorting#keepsSizeNamed`, the method's, or the display name.
+the test's own name's. Where proptastic names a test in full, as in its events, `explain` and the
+reports, it names it from the outermost class, module or suite, so two of one name nested in
+different places stay apart:
+
+<EditionTabs>
+<div slot="java">
+
+`LayoutTest$WhenSorting#keepsSizeNamed`. `--only` and `explain` take that name, the nested
+class's alone, `WhenSorting#keepsSizeNamed`, the method's, or the display name.
+
+</div>
+<div slot="rust">
+
+The test's path in its test binary, from the outermost module: `tests::inner::keeps_size_deep`,
+or the function's name alone at the binary's top. `--only` and `explain` take that name, the
+innermost module's, or the function's alone.
+
+</div>
+<div slot="swift">
+
+Its suites, outermost first, joined by `.`, then `/` and the test's name:
+`Outer.Inner/keepsSizeDeep()`, and an XCTest test by its classes,
+`XCOuter.XCInner/testKeepsSizeXC`. `--only` and `explain` take that name, the innermost suite's,
+the test's alone, or the display name.
+
+</div>
+</EditionTabs>
 
 ## Stacked
 
@@ -243,7 +266,8 @@ aLongOrderStaysUnderAMillion failed after 1 try (seed 0x5eed)
 - **For people, then as source.** The counterexample shows values as you'd say them, `50`,
   `NaN`; the pin spells them as source, such as `50L` or `Double.NaN`, so it compiles.
 - **Names.** With two or more draws, each value in the pin follows a comment naming its draw,
-  where javac kept the names: `.example(/* aliceHas */ 50L, …)`.
+  where the draws' names are known, from javac's, Rust's `#[proptastic::property]` or a
+  `.named(…)`: `.example(/* aliceHas */ 50L, …)`.
 - **Records** print as the constructor call that makes them, followed by a comment naming each
   record type's components. A nested type is named from its top-level class, or by the name the
   test uses:

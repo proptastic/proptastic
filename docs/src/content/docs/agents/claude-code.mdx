@@ -16,7 +16,15 @@ Set `PROPTASTIC_AGENT` for every command Claude runs, in the project's `.claude/
 ```
 
 A failure then leads with its verdict and the rules, its data fenced
-([Coding agents](/agents/)), whether Claude runs `./gradlew test` or `proptastic run`.
+([Coding agents](/agents/)), whether Claude runs your build's own test command or
+`proptastic run`.
+
+`xcodebuild test` hands a test only the variables whose names start with `TEST_RUNNER_`, so for an
+Xcode project set that form too:
+
+```json
+{ "env": { "PROPTASTIC_AGENT": "1", "TEST_RUNNER_PROPTASTIC_AGENT": "1" } }
+```
 
 ## Letting Claude run proptastic
 

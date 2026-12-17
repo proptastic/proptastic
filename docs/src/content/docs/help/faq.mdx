@@ -4,6 +4,7 @@ description: Short answers to what people ask first about proptastic, each linki
 ---
 
 import EditionOnly from '../../../components/EditionOnly.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
 
 The questions people ask first, each answered in a few lines, with where to read more.
 
@@ -15,9 +16,30 @@ for the rules behind them. A property can keep your cases as examples that run f
 
 ## Does it need a runner, or annotations?
 
-No. A property is a call inside a plain `@Test`, `forAll(…).check(…)`, and your test framework
-runs it as any other test: JUnit 6, 5 or 4, TestNG, Kotest, Spock, or a plain `main`.
+No. A property is a call inside a plain test, `forAll(…).check(…)`, and your test framework runs
+it as any other test.
+
+<EditionTabs>
+<div slot="java">
+
+A plain `@Test` under JUnit 6, 5 or 4, TestNG, Kotest or Spock, or a plain `main`.
 [With your test framework](/guides/test-frameworks/) has each.
+
+</div>
+<div slot="rust">
+
+A plain `#[test]`, run by `cargo test` or nextest. The attribute `#[proptastic::property]` on the
+test is optional: it reads the check closure's parameter names, so a failure names each draw, as
+`xs = [0, 0]`.
+
+</div>
+<div slot="swift">
+
+A plain Swift Testing `@Test`, or an XCTest method in a class that inherits `PropertyTestCase`.
+[With your test framework](/guides/test-frameworks/) has both.
+
+</div>
+</EditionTabs>
 
 <EditionOnly edition="java" why="JUnit is the JVM's">
 
@@ -60,19 +82,60 @@ exception: there a pass has checked them all.
 ## Does it measure coverage?
 
 A run doesn't: it draws inputs and checks a rule, and doesn't watch which lines run. A search with
-the proptastic command's `fuzz` does, with the agent jar, to steer toward inputs that reach new
-branches, but what it keeps for later runs is inputs, and it claims no coverage. To see how often
+the proptastic command's `fuzz` does, to steer toward inputs that reach new branches, but what it
+keeps for later runs is inputs, and it claims no coverage.
+
+<EditionTabs>
+<div slot="java">
+
+The search watches the branches through the agent jar, which rewrites the code under test as it
+loads.
+
+</div>
+<div slot="rust">
+
+The search builds the tests with the compiler's sanitizer coverage and watches its counters.
+
+</div>
+<div slot="swift">
+
+On Linux the search builds the tests with the compiler's sanitizer coverage and watches its
+counters. On macOS it can't, so it runs rounds of `swift test` instead, and says why.
+
+</div>
+</EditionTabs>
+
+ To see how often
 each kind of input came up, use [`classify`](/concepts/classify-and-require/); to know whether your
 tests would catch a bug, run [mutastic](https://mutastic.io).
 
 ## Can it test concurrent code?
 
-Yes: steps on threads, every interleaving within a bound, with `.threads(n)`, and an optional agent
-for code written without proptastic in it. [Concurrency](/guides/concurrency/) and
+Yes: steps on threads, every interleaving within a bound, with `.threads(n)`, and a way to reach
+code written without proptastic in it. [Concurrency](/guides/concurrency/) and
 [Races in plain code](/guides/races-in-plain-code/)
+
+<EditionTabs>
+<div slot="java">
+
+For that code, an optional agent jar rewrites its locks and waits as it loads.
+
+</div>
+<div slot="rust">
+
+For that code, `proptastic::sync` stands in for `std::sync` under `cfg(proptastic)`.
+
+</div>
+<div slot="swift">
+
+For that code, `ProptasticSync` stands in for `Synchronization` under `#if PROPTASTIC`.
+
+</div>
+</EditionTabs>
 
 ## Is there a Rust or Swift version?
 
 Rust, yes: `cargo add --dev proptastic` ([Install](/getting-started/install/)). Swift is being
-built to the same contract, and isn't released yet. Each has the same words and failures.
+built to the same contract, and isn't released yet: its first release, 1.2.0, is being prepared.
+Each has the same words and failures.
 [Editions](/editions/)

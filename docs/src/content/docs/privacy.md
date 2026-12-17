@@ -26,7 +26,7 @@ another, and doesn't keep it. It knows no name, email or account, and what it ke
 visit here to you or to anything you do elsewhere.
 
 Downloading the cheatsheet's PDF counts as an event, with the paper you picked, A4 or US Letter,
-and the edition, Java or Rust.
+and the edition, Java, Rust or Swift.
 
 ## Replays and heatmaps
 
@@ -43,8 +43,10 @@ show where a page is clicked across many visits, not what any one visitor did.
 The counts are totals. Since nothing kept can identify you, there's nothing about you to look up
 or delete.
 
-Your browser keeps one thing for this site: your choice of light or dark theme, if you pick one.
-It stays in your browser and is never sent.
+Your browser keeps a few choices for this site, each only once you make it: light or dark theme;
+the edition you read the pages in, Java, Rust or Swift; and the tab you last picked where a page
+offers a choice, such as Gradle or Maven, or your operating system. They stay in your browser and
+are never sent.
 
 ## Turning it off
 
