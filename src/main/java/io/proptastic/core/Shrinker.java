@@ -932,9 +932,6 @@ public final class Shrinker {
   private static final Set<Spans.Label> ATTEMPTS = EnumSet.of(Spans.Label.ATTEMPT);
 
   private boolean tryAhead(int at, long value) {
-    if (at >= best.length) {
-      return false;
-    }
     var ahead = FilterAttempts.ahead(current, at, value);
     if (ahead == null) {
       return tryAt(at, value);

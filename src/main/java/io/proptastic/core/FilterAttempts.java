@@ -39,12 +39,15 @@ final class FilterAttempts {
     int kept(TypedChoices drawn) {
       var spans = drawn.spans();
       int attempt = spans.innermost(at, ATTEMPTS);
-      int last = attempt == -1 ? -1 : last(spans, attempt);
+      if (attempt == -1) {
+        return -1;
+      }
+      int last = last(spans, attempt);
       if (last == attempt) {
         return 0;
       }
       int length = end - from;
-      int place = last == -1 ? -1 : spans.from(last) - end;
+      int place = spans.from(last) - end;
       return place >= 0 && place % length == 0 && place / length < copies ? place / length + 1 : -1;
     }
 
