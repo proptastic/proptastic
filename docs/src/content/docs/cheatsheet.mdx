@@ -84,7 +84,8 @@ forAll(integers(), integers()) // two draws, or more
 
 <SwiftSnippet name="cheatsheet-two-draws" />
 
-`.exhaustively()` checks every value when there are few enough.
+`.exhaustively()` checks every value when there are few enough; `.id("…")` keeps the
+[corpus](/concepts/corpus/) through a rename.
 
 </div>
 </EditionTabs>
@@ -183,7 +184,8 @@ Features `jiff`, `zones` and `serials`; `in_zones` is provisional. [Dates and ti
 
 Each is a `Date` read in UTC, but `durations()`, a `Duration`. Dates aim a share of their tries at
 the calendar's edges; `inSerials` is in `ProptasticSerials`, and `inZones` is provisional.
-[Dates and times](/guides/dates/)
+`zones()`, the tz database's region zones, comes in 1.3.0; until then `inZones` takes fixed
+offsets. [Dates and times](/guides/dates/)
 
 </div>
 </EditionTabs>
@@ -222,7 +224,10 @@ for a regular expression; `uuids()` needs proptastic's `uuid` feature.
 <SwiftSnippet name="cheatsheet-formats" />
 
 Identifiers, from `ProptasticIdentifiers`, have valid check digits; `.mistyped()` has one digit
-wrong. `matching` draws text for a regular expression. [Formats](/guides/formats/)
+wrong. `matching` draws text for a regular expression. There's no `bigIntegers()`, as the standard
+library has no big integer type: `integers(Int128.self)` draws that range. `bytes().inBase64()`
+and `.inHex()` come in 1.3.0.
+[Formats](/guides/formats/)
 
 </div>
 </EditionTabs>

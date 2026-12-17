@@ -1,28 +1,86 @@
 ---
-// The editions, from the contract: each one's name, how far along it is, and where it lives.
+// The editions, from the contract: each one's name, how far along it is, and where it lives; or,
+// as `part="left"`, what each still has to come, from its pending adoption entries and the release
+// each is planned for, so the page answers "how far along" without being edited when one lands.
+import { EDITIONS } from '../editions.mjs';
 import { contract } from './contract';
+import { inline } from './inline';
 
 /** What each status means, in a reader's words. */
 const SAID: Record<string, string> = {
-  kept: 'built, and kept to the contract by its tests',
+  kept: 'released, and kept to the contract by its tests',
   pending: 'being built to the contract, not yet released',
   planned: 'planned: nothing to install yet',
 };
+
+/** The release an edition not yet released first comes in, from src/editions.mjs. */
+const first = (key: string) => EDITIONS.find(({ id }) => id === key)?.first;
+
+/** An edition's pending entries: what each is, from its difference, and the release it's planned for. */
+function pending(key: string) {
+  return Object.entries(contract.editions[key].adoption ?? {})
+    .filter(([, adoption]) => adoption.state === 'pending')
+    .map(([id, adoption]) => ({
+      id,
+      what: contract.differences.find((difference) => difference.id === id)?.summary ?? id,
+      target: adoption.target,
+    }));
+}
+const editions = Object.entries(contract.editions);
+const left = editions.filter(([key]) => pending(key).length > 0);
+
+interface Props {
+  /** `left`: what each edition still has to come, under the page's own heading, not the table. */
+  part?: 'table' | 'left';
+}
+const { part = 'table' } = Astro.props;
 ---
 
-<table>
-  <thead>
-    <tr><th>Edition</th><th>Where it is</th><th>Repository</th></tr>
-  </thead>
-  <tbody>
-    {
-      Object.values(contract.editions).map((edition) => (
-        <tr>
-          <td>{edition.name}</td>
-          <td>{SAID[edition.status] ?? edition.status}</td>
-          <td>{edition.repository ? <a href={edition.repository}>{edition.repository.replace('https://github.com/', '')}</a> : '—'}</td>
-        </tr>
-      ))
-    }
-  </tbody>
-</table>
+{
+  part === 'table' && (
+    <table>
+      <thead>
+        <tr><th>Edition</th><th>Where it is</th><th>Repository</th></tr>
+      </thead>
+      <tbody>
+        {editions.map(([key, edition]) => (
+          <tr>
+            <td>{edition.name}</td>
+            <td>
+              {SAID[edition.status] ?? edition.status}
+              {edition.status !== 'kept' && first(key) ? `: its first release will be ${first(key)}` : ''}
+            </td>
+            <td>
+              {edition.repository ? (
+                <a href={edition.repository}>{edition.repository.replace('https://github.com/', '')}</a>
+              ) : (
+                '—'
+              )}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+{
+  part === 'left' && (
+    <>
+      {left.length === 0 && <p>Nothing: every edition has everything the contract asks of it.</p>}
+      {left.map(([key, edition]) => (
+        <>
+          <h3>{edition.name}</h3>
+          <ul>
+            {pending(key).map(({ what, target }) => (
+              <li>
+                <span set:html={inline(what)} />
+                {target ? <em>: planned for {target}</em> : ''}
+              </li>
+            ))}
+          </ul>
+        </>
+      ))}
+    </>
+  )
+}

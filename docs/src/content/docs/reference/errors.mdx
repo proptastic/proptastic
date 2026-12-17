@@ -266,6 +266,17 @@ model Calendar.isLeap's outcome century (a multiple of 100, not of 400) never ca
 
 [Follow a model](/guides/follow-a-model/) has `.unreachable(…)`, for an outcome that can't.
 
+### A model that can't start
+
+A property that follows a Lean model runs the model's program, which `lake build` makes. Where it
+can't start, as Lean isn't installed or the model isn't built, the property says so, naming the
+program and how to build it. Under `CI` that fails the property, so a pipeline can't go green with
+the model unchecked; off CI the property is skipped instead, as each test framework skips one.
+`PROPTASTIC_MODEL_UNAVAILABLE_SKIP` chooses either way
+([Settings](/reference/settings/#whats-read-and-saved)), and
+[A model property passed without running](/help/troubleshooting/#a-model-property-passed-without-running)
+says what a skip looks like in each edition. A model that starts and then goes wrong always fails.
+
 ## Settings on a property
 
 ### Every value of too many

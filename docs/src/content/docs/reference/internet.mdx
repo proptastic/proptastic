@@ -5,6 +5,7 @@ description: The internet module's words, ipAddresses, domains, emails and urls,
 
 import { Aside, Code } from '@astrojs/starlight/components';
 import { release } from '../../../components/versions';
+import EditionTabs from '../../../components/EditionTabs.astro';
 
 Code that takes an email, a URL or an IP address checks it, stores it and sends it on, and each
 step has its own idea of what's valid. `strings().matching(…)` can draw one, but writing the
@@ -18,7 +19,10 @@ may change a profile, a name or an argument, without the notice another word get
 that status once every edition has them.
 </Aside>
 
-## The jar
+## Where they are
+
+<EditionTabs>
+<div slot="java">
 
 The words are in a jar of their own, on Maven Central, which needs only the library:
 
@@ -32,11 +36,30 @@ The words are in a jar of their own, on Maven Central, which needs only the libr
 
 They're static methods of `io.proptastic.internet.Internet`.
 
+</div>
+<div slot="rust">
+
+The words are in the module `proptastic::internet`, with no feature to turn on:
+`use proptastic::internet::*;`. `ip_addresses()` draws a `std::net::IpAddr`. The forms that take
+your own top-level domains or hosts have names of their own: `domains_under(top_level)`,
+`emails_at(hosts)` and `urls_at(hosts)`.
+
+</div>
+<div slot="swift">
+
+The words are in the product `ProptasticInternet`: add it to your test target beside
+`Proptastic`, and `import ProptasticInternet`. `ipAddresses()` draws an address as its text, a
+`String`. The forms that take your own top-level domains or hosts are `domains(_:)`,
+`emails(_:)` and `urls(_:)`.
+
+</div>
+</EditionTabs>
+
 ## The words
 
 | Word | Draws | Shrinks toward |
 |---|---|---|
-| `ipAddresses()` | an `InetAddress`, version 4 first, then version 6, each part a number | `0.0.0.0` |
+| `ipAddresses()` | an IP address, version 4 first, then version 6, each part a number | `0.0.0.0` |
 | `domains()` | an RFC 1123 host name: one to three labels, then `com`, `org`, `net`, `io`, `dev` or the reserved `example` | `a.com` |
 | `domains(topLevel)` | as `domains()`, under the top-level domains `topLevel` draws | `a.` and the first |
 | `emails()` | an address RFC 5322's dot-atom and HTML both accept, at a host as `domains()` draws it | `a@a.com` |
