@@ -403,6 +403,28 @@ class ShrinkerTest {
         () -> "ran " + ran);
   }
 
+  /**
+   * A choice scanned is progress, so the passes run again: 1000 falls to 50 only by the scan up
+   * from 1, and only then does the second choice fail at 0, which only a round tries.
+   */
+  @Test
+  void aChoiceScannedIsProgress() {
+    var shrunk =
+        Shrinker.shrink(
+            TypedChoices.parse("1000/5000 1000/5000"),
+            candidate -> failsAt50(candidate) ? Optional.of(candidate) : Optional.empty(),
+            Settings.SHRINK_BUDGET);
+    assertEquals("50/5000 0/5000", shrunk.choices().text());
+  }
+
+  /** A first choice of 1000 or 50, and a second of 1000, or of 0 where the first is 50. */
+  private static boolean failsAt50(TypedChoices candidate) {
+    var values = candidate.values();
+    return values.length == 2
+        && (values[0] == 1000 || values[0] == 50)
+        && (values[1] == 1000 || (values[0] == 50 && values[1] == 0));
+  }
+
   /** A first choice a multiple of 400, and a second of 1000, or of 0 where the first is 400. */
   private static boolean failsAtA400th(TypedChoices candidate) {
     var values = candidate.values();
