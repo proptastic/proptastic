@@ -379,6 +379,39 @@ class ShrinkerTest {
     assertFalse(ran.contains(start), () -> "ran " + ran);
   }
 
+  /**
+   * A choice divided is progress, so the passes run again: 2800 divided by 7 is 400, and only then
+   * does the second choice fail at 0, which only a round tries. Divided, a choice tries no value
+   * above the one that failed.
+   */
+  @Test
+  void aChoiceDividedIsProgress() {
+    var ran = new ArrayList<TypedChoices>();
+    var shrunk =
+        Shrinker.shrink(
+            TypedChoices.parse("2800/5000 1000/5000"),
+            candidate -> {
+              ran.add(candidate);
+              return failsAtA400th(candidate) ? Optional.of(candidate) : Optional.empty();
+            },
+            Settings.SHRINK_BUDGET);
+    assertEquals("400/5000 0/5000", shrunk.choices().text());
+    var divided = ran.indexOf(TypedChoices.parse("400/5000 1000/5000"));
+    assertTrue(divided >= 0, () -> "ran " + ran);
+    assertTrue(
+        ran.subList(divided, ran.size()).stream().allMatch(each -> each.values()[0] <= 400),
+        () -> "ran " + ran);
+  }
+
+  /** A first choice a multiple of 400, and a second of 1000, or of 0 where the first is 400. */
+  private static boolean failsAtA400th(TypedChoices candidate) {
+    var values = candidate.values();
+    return values.length == 2
+        && values[0] > 0
+        && values[0] % 400 == 0
+        && (values[1] == 1000 || (values[0] == 400 && values[1] == 0));
+  }
+
   /** A property that fails on everything is asked about each candidate once. */
   @Test
   void aCandidateIsRunOnce() {
