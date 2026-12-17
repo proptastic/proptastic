@@ -1,6 +1,9 @@
 pipeline {
     agent any
     environment {
+        // Jenkins doesn't set CI, as GitHub Actions and GitLab do: proptastic
+        // reads it, so a model that can't start fails the run.
+        CI = 'true'
         PROPTASTIC_PROFILE = 'pr'
     }
     stages {

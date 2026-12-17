@@ -820,10 +820,11 @@ broke one would say so, `breaks  invariant Within: position <= Limit, with posit
 100`, with the values the invariant reads. proptastic doesn't evaluate TLA+ itself: it runs TLC on
 a module that extends the spec, with the desk's state as its only initial state and the constants
 from the config, so any invariant TLC can check is checked as TLC means it. That needs TLC, the
-`tla2tools.jar` your build already fetches to dump the graph: set `PROPTASTIC_TLC` to its path
-where the tests run, as Gradle's `environment("PROPTASTIC_TLC", …)` on the test task does. Without
-it, the failure says the invariants weren't checked, and why. It runs once, for the failure that's
-shown, never while shrinking, and not at all while mutastic runs your tests against a mutant.
+`tla2tools.jar` that dumps the graph, where the tests run: `PROPTASTIC_TLC` set to its path, as
+Gradle's `environment("PROPTASTIC_TLC", …)` on the test task sets it, or as you set it for `cargo
+test` or `swift test`. Without it, the failure says the invariants weren't checked, and why. It
+runs once, for the failure that's shown, never while shrinking, and not at all while mutastic runs
+your tests against a mutant.
 
 ### Why the spec needs `last`
 
@@ -879,7 +880,9 @@ A model named without a path is looked for there:
   traces](/guides/counter-in-tla/#follow-it-past-the-graph), at `Reserve.cfg`'s constants.
 - `lean("Trading")` runs the program Lake built in `models/lean`: `trading`, the model's name in
   lower case with a hyphen between words, as `lake new` names a program (`TradingDesk` is
-  `trading-desk`). Build it with `lake build` there before the tests run.
+  `trading-desk`). Build it with `lake build` there before the tests run. A model that isn't built
+  can't start: off CI the property is skipped, saying how to build it, and under `CI` it fails
+  ([The counter in Lean](/guides/counter-in-lean/#build-it) has each edition's build step).
 
 `models` is in the directory the tests run in, which under Gradle and Maven is the project's, or
 the module's in a build of several. To keep models elsewhere, set `PROPTASTIC_MODELS` to the
