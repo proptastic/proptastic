@@ -336,7 +336,7 @@
         "S14": { "state": "implemented", "prs": ["proptastic/proptastic-swift#67"] },
         "S16": { "state": "implemented", "prs": ["proptastic/proptastic-rs#231"] },
         "S17": { "state": "implemented", "prs": ["proptastic/proptastic-rs#232"] },
-        "S18": { "state": "pending", "cards": ["SW22"], "target": "1.2.0" },
+        "S18": { "state": "implemented", "prs": ["proptastic/proptastic-swift#103", "proptastic/proptastic-rs#244"] },
         "S19": { "state": "implemented", "prs": ["proptastic/proptastic#433"] },
         "S20": { "state": "implemented", "prs": ["proptastic/proptastic#433"] },
         "S21": { "state": "pending", "cards": ["SW7"], "target": "1.3.0" },
