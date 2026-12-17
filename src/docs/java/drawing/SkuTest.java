@@ -22,7 +22,7 @@ class SkuTest {
 
   // snippet: skus
   static Domain<String> skus() {
-    return strings().matching("[A-Z]{3}-\\d{4}");
+    return strings().matching("[A-Z]{3}-[0-9]{4}");
   }
 
   // end snippet
