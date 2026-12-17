@@ -11,7 +11,6 @@ import EditionTabs from '../../../components/EditionTabs.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import CliOutput from '../../../components/CliOutput.astro';
 import InputSpace from '../../../components/InputSpace.astro';
-import Coming from '../../../components/Coming.astro';
 
 A property ran 100 tries and every one passed. How sure are you that the code is right?
 
@@ -749,12 +748,12 @@ passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 3,906) Â
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SW14" />
+<SwiftOutput name="concurrency-passes/fixed" />
 
 </div>
 </EditionTabs>
 
-The first line is exact: every schedule within the bound was run, nearly 4,000 of them, and none
+The first line is exact: every schedule within the bound was run, thousands of them, and none
 was sampled. The second is the rule of three again, over the runs, whose steps were drawn: under 3% of
 runs drawn this way fail. Schedules with more preemptions, like years outside a domain, are in
 neither. A spec checked by TLC is exact the same way, over every state its constants allow, as
