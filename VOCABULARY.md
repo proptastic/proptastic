@@ -440,3 +440,4 @@ Some rules every edition keeps in its own form: how a test is named, the rerun l
 - Swift has no `loneSurrogates` (S20): a `String` or `Character` can't hold a lone surrogate; EC9's invalid UTF-8 from `bytes()` reaches the code that decodes it (decision 163).
 - Swift's `zones()` (S21, pending) and `bytes()`' `inBase64`, `inHex` and `nonCanonical` (S22, pending): not in Swift's 1.2.0, built later under the shared words.
 - Swift's settings `PROPTASTIC_LOG`, `PROPTASTIC_CORPUS_MATRIX` and `PROPTASTIC_CORPUS_REKEY` (S23, pending): read once mutastic-swift reads proptastic-swift.
+- Swift's `Bound`, `Probes` and `Compares` (S24, pending): internal in Swift's 1.2.0, where `.ofSize(atLeast: 1, atMost: 50)` takes labelled numbers (S3) and a search's coverage is the library's own; public under the contract's names, or registered otherwise, in a later release.
