@@ -3,6 +3,7 @@ package io.proptastic;
 import static io.proptastic.Proptastic.*;
 import static io.proptastic.bounds.Bounds.*;
 import static io.proptastic.core.TypedChoices.untyped;
+import static java.util.Objects.requireNonNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -13,6 +14,7 @@ import io.proptastic.core.Settings;
 import io.proptastic.core.Shrinker;
 import io.proptastic.core.Spans;
 import io.proptastic.core.TypedChoices;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -44,6 +46,20 @@ class ShrinkerTest {
         break;
       }
     }
+    return shrinking(domain, start, fails);
+  }
+
+  /** How {@code domain}'s {@code value}, drawn by its plain path, shrinks where {@code fails}. */
+  private static <T> T shrunkFrom(Domain<T> domain, T value, Predicate<T> fails) {
+    var spanned = Choices.spanned(untyped(requireNonNull(domain.plainChoices(value))));
+    assertEquals(value, new Source(spanned).draw(domain));
+    var result = shrinking(domain, spanned.drawn(), fails);
+    return new Source(Choices.replay(result.choices())).draw(domain);
+  }
+
+  /** How {@code start} shrinks, drawn by {@code domain}, where {@code fails}. */
+  private static <T> Shrinker.Result shrinking(
+      Domain<T> domain, TypedChoices start, Predicate<T> fails) {
     var result =
         Shrinker.shrink(
             start,
@@ -104,6 +120,40 @@ class ShrinkerTest {
     var evens = integers().filter(number -> number % 2 == 0);
     for (long seed = 1; seed <= 50; seed++) {
       assertEquals(102, shrunk(evens, seed, number -> number > 100), "seed " + seed);
+    }
+  }
+
+  /**
+   * A day a month on and back isn't the same only where {@code plusMonths(1)} clamps it to a
+   * month's end, about one day in a hundred, so the least failing day lies past passing ones: from
+   * every seed, and from 1997-05-31 and 1999-05-31, where a binary search stopped, it shrinks to
+   * the nearest such day to 2001-01-01, the 29th of January (decision 182).
+   */
+  @Test
+  void aDayAMonthOnAndBackShrinksToTheNearestThatFails() {
+    Predicate<LocalDate> notTheSameDay = day -> !day.plusMonths(1).minusMonths(1).equals(day);
+    var nearest = LocalDate.of(2001, 1, 29);
+    assertEquals(nearest, shrunkFrom(dates(), LocalDate.of(1997, 5, 31), notTheSameDay));
+    assertEquals(nearest, shrunkFrom(dates(), LocalDate.of(1999, 5, 31), notTheSameDay));
+    for (long seed = 1; seed <= 100; seed++) {
+      assertEquals(nearest, shrunk(dates(), seed, notTheSameDay), "seed " + seed);
+    }
+  }
+
+  /**
+   * A leap year test that forgets the 400-year rule fails on every 400th year alone: from every
+   * seed, and from 1200, 2000 and 2800, which halving can't lower to 400 and a binary search
+   * reaches only by passing every year between, it shrinks to 400 (decision 182).
+   */
+  @Test
+  void aYearFailingEvery400thShrinksTo400() {
+    Predicate<Integer> forgetsThe400thYear = year -> year % 400 == 0;
+    var years = integers().atLeast(1).atMost(3_000);
+    for (int stopped : List.of(1_200, 2_000, 2_800)) {
+      assertEquals(400, shrunkFrom(years, stopped, forgetsThe400thYear), "from " + stopped);
+    }
+    for (long seed = 1; seed <= 100; seed++) {
+      assertEquals(400, shrunk(years, seed, forgetsThe400thYear), "seed " + seed);
     }
   }
 
@@ -309,6 +359,24 @@ class ShrinkerTest {
       assertEquals(
           "a".repeat(31), shrunk(strings(), seed, text -> text.length() > 30), "seed " + seed);
     }
+  }
+
+  /**
+   * A choice no lower value of fails is never run at its own value again: each pass that lowers it
+   * tries only values below it, the scan up from 1 too.
+   */
+  @Test
+  void aShrinkNeverRunsWhatItStartedFrom() {
+    var ran = new ArrayList<TypedChoices>();
+    var start = untyped(5);
+    Shrinker.shrink(
+        start,
+        candidate -> {
+          ran.add(candidate);
+          return candidate.equals(start) ? Optional.of(candidate) : Optional.empty();
+        },
+        Settings.SHRINK_BUDGET);
+    assertFalse(ran.contains(start), () -> "ran " + ran);
   }
 
   /** A property that fails on everything is asked about each candidate once. */

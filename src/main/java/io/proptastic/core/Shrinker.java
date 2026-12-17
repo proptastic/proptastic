@@ -48,9 +48,14 @@ import org.jspecify.annotations.Nullable;
  *   <li>once the others are stuck, lower two equal choices of one bound together, as {@code [x, x]}
  *       needs both to stay equal: a list of full items has a pair for every two of them, so this
  *       waits until there are fewest;
- *   <li>once that is stuck too, lower a wide value as one number: a choice and the 64-bit choices
- *       after it (decision 87), where lowering one choice alone can't borrow from the one before,
- *       so {@code [1, 0]} reaches {@code [0, 2]};
+ *   <li>once that is stuck too, try each choice divided by 8 down to 3, the lowest first, then at 1
+ *       up to 63, keeping the first that fails, before stepping it down: a binary search finds a
+ *       choice's least failing value only where every value above it fails too, so where only a few
+ *       fail, a year every 400th, it stops at a failing value whose neighbour below passes
+ *       (decision 182);
+ *   <li>then lower a wide value as one number: a choice and the 64-bit choices after it (decision
+ *       87), where lowering one choice alone can't borrow from the one before, so {@code [1, 0]}
+ *       reaches {@code [0, 2]};
  *   <li>with it, delete an element's value together with the flag that starts the next element, the
  *       elements after it moving up by one, as when the element after a long first one is what
  *       fails: deleting either element alone, or lowering the first, gets no shorter failing list
@@ -80,6 +85,15 @@ public final class Shrinker {
 
   /** How far below a choice {@link #stepDown} looks for a value that fails. */
   private static final long STEPS = 8;
+
+  /** The most {@link #divideEach} divides a choice by, tried first, as it gives the lowest. */
+  private static final long MOST_DIVIDED = 8;
+
+  /** The least {@link #divideEach} divides a choice by: 2 is halving, which a round does. */
+  private static final long LEAST_DIVIDED = 3;
+
+  /** One past the highest value {@link #scanEachUp} tries a choice at. */
+  private static final long SCANNED = 64;
 
   private final Test test;
   private final int budget;
@@ -146,7 +160,10 @@ public final class Shrinker {
   }
 
   private boolean rarer() {
-    boolean progress = stepEachDown();
+    // Before stepping down, which can't cross a gap wider than its few steps.
+    boolean progress = divideEach();
+    progress |= scanEachUp();
+    progress |= stepEachDown();
     progress |= lowerWideEach();
     progress |= mergeElements();
     progress |= lowerSizes();
@@ -512,6 +529,54 @@ public final class Shrinker {
       }
     }
     return tryIt(values, typed);
+  }
+
+  /**
+   * Tries each choice divided by 8, then 7, down to 3, the lowest first, keeping the first that
+   * fails: a year failing every 400th shrinks from 2800 to 400, which halving can't reach from an
+   * odd multiple, and a binary search only by passing every value between (decision 182).
+   */
+  private boolean divideEach() {
+    boolean progress = false;
+    for (int at = 0; at < best.length; at++) {
+      progress |= divide(at);
+    }
+    return progress;
+  }
+
+  private boolean divide(int at) {
+    long value = best[at];
+    for (long divisor = MOST_DIVIDED; divisor >= LEAST_DIVIDED; divisor--) {
+      long lower = Long.divideUnsigned(value, divisor);
+      if (lower != 0 && tryAt(at, lower)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Tries each choice at 1, then 2, up to 63, below its own, keeping the first that fails: a
+   * failure only a few values cause, as a date's month ends {@code plusMonths} clamps, lies past
+   * the passing values around it, where a binary search lands on the first failing value whose
+   * neighbour below passes (decision 182).
+   */
+  private boolean scanEachUp() {
+    boolean progress = false;
+    for (int at = 0; at < best.length; at++) {
+      progress |= scanUp(at);
+    }
+    return progress;
+  }
+
+  private boolean scanUp(int at) {
+    long value = best[at];
+    for (long lower = 1; lower < SCANNED && Long.compareUnsigned(lower, value) < 0; lower++) {
+      if (tryAt(at, lower)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private boolean stepEachDown() {
