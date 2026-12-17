@@ -3,10 +3,8 @@ package io.proptastic.core;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.Objects;
 import java.util.function.LongPredicate;
 import java.util.stream.LongStream;
 import org.junit.jupiter.api.Test;
@@ -56,7 +54,7 @@ class FilterAttemptsTest {
 
   @Test
   void theAttemptIsDrawnAgainAfterItOneHigherEachTimeUpTo99Times() {
-    var ahead = Objects.requireNonNull(FilterAttempts.ahead(BEST, 2, 100));
+    var ahead = FilterAttempts.ahead(BEST, 2, 100);
     var values =
         LongStream.concat(
                 LongStream.of(1),
@@ -77,22 +75,25 @@ class FilterAttemptsTest {
 
   @Test
   void theAttemptsAheadStopBelowTheBestsValue() {
-    var ahead = Objects.requireNonNull(FilterAttempts.ahead(BEST, 2, 495));
+    var ahead = FilterAttempts.ahead(BEST, 2, 495);
     assertEquals(4, ahead.copies());
     assertArrayEquals(new long[] {1, 1, 495, 1, 496, 1, 497, 1, 498, 1, 499, 7}, ahead.values());
   }
 
+  /** Where no value fits below the best's, the candidate is the lowered choice alone. */
   @Test
-  void noneAheadWhereNoValueFitsBelowTheBestsOrNoFilterDrewTheChoice() {
-    assertNull(FilterAttempts.ahead(BEST, 2, 499));
-    assertNull(FilterAttempts.ahead(BEST, 2, 500));
-    assertNull(FilterAttempts.ahead(BEST, 0, 0));
-    assertNull(FilterAttempts.ahead(BEST, 4, 3));
+  void noneAheadWhereNoValueFitsBelowTheBests() {
+    var ahead = FilterAttempts.ahead(BEST, 2, 499);
+    assertEquals(0, ahead.copies());
+    assertArrayEquals(new long[] {1, 1, 499, 7}, ahead.values());
+    var kept = drawn(number -> number == 499, ahead.values());
+    assertEquals(0, ahead.kept(kept));
+    assertEquals(-1, ahead.kept(drawn(FilterAttemptsTest::tens, ahead.values())));
   }
 
   @Test
   void theFilterKeepsTheLeastValueAheadItKeeps() {
-    var ahead = Objects.requireNonNull(FilterAttempts.ahead(BEST, 2, 101));
+    var ahead = FilterAttempts.ahead(BEST, 2, 101);
     var ran = drawn(FilterAttemptsTest::tens, ahead.values());
     assertEquals(9, ahead.kept(ran));
     // the number after the filter read the 10th ahead
@@ -102,7 +103,7 @@ class FilterAttemptsTest {
 
   @Test
   void theFilterKeepsTheLoweredValueItself() {
-    var ahead = Objects.requireNonNull(FilterAttempts.ahead(BEST, 2, 100));
+    var ahead = FilterAttempts.ahead(BEST, 2, 100);
     var ran = drawn(FilterAttemptsTest::tens, ahead.values());
     assertEquals(0, ahead.kept(ran));
     assertTrue(ahead.readPast(ran, 0));
@@ -110,14 +111,14 @@ class FilterAttemptsTest {
 
   @Test
   void aFilterThatKeepsNoneAheadReadsWhatComesAfterThem() {
-    var ahead = Objects.requireNonNull(FilterAttempts.ahead(BEST, 2, 495));
+    var ahead = FilterAttempts.ahead(BEST, 2, 495);
     var ran = drawn(number -> number == 0, ahead.values());
     assertEquals(-1, ahead.kept(ran));
   }
 
   @Test
   void theFilterKeepsOneOfFewAhead() {
-    var ahead = Objects.requireNonNull(FilterAttempts.ahead(BEST, 2, 495));
+    var ahead = FilterAttempts.ahead(BEST, 2, 495);
     assertEquals(3, ahead.kept(drawn(number -> number == 498, ahead.values())));
   }
 
@@ -127,7 +128,7 @@ class FilterAttemptsTest {
    */
   @Test
   void aValueKeptOutOfStepWithTheAttemptsAheadIsNoneOfThem() {
-    var ahead = Objects.requireNonNull(FilterAttempts.ahead(BEST, 2, 101));
+    var ahead = FilterAttempts.ahead(BEST, 2, 101);
     assertEquals(-1, ahead.kept(drawn(number -> number == 1, true, ahead.values())));
   }
 
@@ -160,7 +161,7 @@ class FilterAttemptsTest {
 
   @Test
   void choicesWithNoSpansSayNothingWasKept() {
-    var ahead = Objects.requireNonNull(FilterAttempts.ahead(BEST, 2, 495));
+    var ahead = FilterAttempts.ahead(BEST, 2, 495);
     assertEquals(-1, ahead.kept(TypedChoices.of(ahead.values(), ahead.bounds())));
   }
 }

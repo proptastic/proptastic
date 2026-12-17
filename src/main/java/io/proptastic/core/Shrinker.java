@@ -933,12 +933,10 @@ public final class Shrinker {
 
   private static final Set<Spans.Label> ATTEMPTS = EnumSet.of(Spans.Label.ATTEMPT);
 
+  /** The choice at {@code at}, which a filter's attempt holds, lowered with the attempts ahead. */
   private boolean tryAhead(int at, long value) {
-    var ahead = FilterAttempts.ahead(current, at, value);
-    if (ahead == null) {
-      return tryAt(at, value);
-    }
-    return tryAhead(ahead);
+    // the choices up to it are the same, so the attempt that held it still does
+    return tryAhead(FilterAttempts.ahead(current, at, value));
   }
 
   /**

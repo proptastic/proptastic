@@ -2,7 +2,6 @@ package io.proptastic.core;
 
 import java.util.EnumSet;
 import java.util.Set;
-import org.jspecify.annotations.Nullable;
 
 /**
  * A filter's attempts, as a shrinker sees them in the draws' spans: each value a filter drew, kept
@@ -42,13 +41,9 @@ final class FilterAttempts {
       if (attempt == -1) {
         return -1;
       }
-      int last = last(spans, attempt);
-      if (last == attempt) {
-        return 0;
-      }
       int length = end - from;
-      // after the lowered attempt, as the filter drew the last later
-      int place = spans.from(last) - end;
+      // the lowered attempt's own place is -length, so it's the 0th
+      int place = spans.from(last(spans, attempt)) - end;
       return place % length == 0 && place / length < copies ? place / length + 1 : -1;
     }
 
@@ -61,18 +56,15 @@ final class FilterAttempts {
   }
 
   /**
-   * The best's choices with the one at {@code at} lowered to {@code value}, and the filter's
-   * attempt that holds it drawn again after it, the choice one higher each time, up to {@link
-   * #AHEAD} times and below the best's; null where no filter's attempt holds it, or no value fits
-   * between.
+   * The best's choices with the one at {@code at}, which a filter's attempt holds, lowered to
+   * {@code value}, and that attempt drawn again after it, the choice one higher each time, up to
+   * {@link #AHEAD} times and below the best's: none where no value fits between, which is the
+   * lowered choice alone.
    */
-  static @Nullable Ahead ahead(TypedChoices best, int at, long value) {
+  static Ahead ahead(TypedChoices best, int at, long value) {
     var spans = best.spans();
     int attempt = spans.innermost(at, ATTEMPTS);
-    int copies = attempt == -1 ? 0 : copies(value, best.values()[at]);
-    if (copies == 0) {
-      return null;
-    }
+    int copies = copies(value, best.values()[at]);
     int from = spans.from(attempt);
     int end = Math.min(spans.to(attempt), best.size());
     int length = end - from;

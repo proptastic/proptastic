@@ -242,6 +242,9 @@ class ShrinkerTest {
     assertEquals(
         "355 runs, 51 steps, 1/1 219/4294967295 0/1, 3f525b7e",
         traced(lists(tens), inAList, over100InAList, true, Settings.SHRINK_BUDGET).summary());
+    assertEquals(
+        "359 runs, 51 steps, 1/1 219/4294967295 0/1, 36b88262",
+        traced(lists(tens), inAList, over100InAList, false, Settings.SHRINK_BUDGET).summary());
   }
 
   /**
