@@ -7,6 +7,7 @@ import EditionTabs from '../../../components/EditionTabs.astro';
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 import CliOutput from '../../../components/CliOutput.astro';
+import NewIn from '../../../components/NewIn.astro';
 
 Properties need nothing special to run in CI: your build runs them as it runs every other test.
 Three things make them better there. A pull request wants a quick, repeatable answer, and the
@@ -383,7 +384,7 @@ Run `swift run Models` before `swift test`: the package's own `Models` target bu
 
 With `CI` set, a property whose Lean model can't start fails, saying how to build it, so a pipeline
 can't go green with a model unchecked. Off CI, it's skipped instead, with a line saying why.
-`PROPTASTIC_MODEL_UNAVAILABLE_SKIP` chooses either way: `on` skips, `off` fails.
+`PROPTASTIC_MODEL_UNAVAILABLE_SKIP` <NewIn item="setting:PROPTASTIC_MODEL_UNAVAILABLE_SKIP" /> chooses either way: `on` skips, `off` fails.
 Set it to `on` in CI only as a choice made in the open, and know what a skip looks like there:
 
 <EditionTabs>
@@ -451,7 +452,7 @@ jobs:
           rustup toolchain install 1.100.0 --profile minimal
           cargo +1.100.0 install --locked proptastic-cli \
             --git https://github.com/proptastic/proptastic-rs \
-            --rev 72eb4155d20831197dcc77f38d4f443a5effd489
+            --rev cef4f84fc00155359b82e9b745fba2e08882694a
       # The corpus pull requests start from, kept between runs. v6.1.0
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
@@ -492,7 +493,7 @@ fuzz:
     - . "$HOME/.cargo/env"
     - cargo install --locked proptastic-cli
         --git https://github.com/proptastic/proptastic-rs
-        --rev 72eb4155d20831197dcc77f38d4f443a5effd489
+        --rev cef4f84fc00155359b82e9b745fba2e08882694a
   script:
     # Runs every test once, which registers the properties fuzz searches.
     - proptastic run
@@ -537,7 +538,7 @@ pipeline {
             steps {
                 sh '''cargo install --locked proptastic-cli \\
                     --git https://github.com/proptastic/proptastic-rs \\
-                    --rev 72eb4155d20831197dcc77f38d4f443a5effd489'''
+                    --rev cef4f84fc00155359b82e9b745fba2e08882694a'''
             }
         }
         // Runs every test once, which registers the properties fuzz searches.
@@ -595,7 +596,7 @@ jobs:
           rustup toolchain install 1.100.0 --profile minimal
           cargo +1.100.0 install --locked proptastic-cli \
             --git https://github.com/proptastic/proptastic-rs \
-            --rev 72eb4155d20831197dcc77f38d4f443a5effd489
+            --rev cef4f84fc00155359b82e9b745fba2e08882694a
       # The corpus pull requests start from, kept between runs. v6.1.0
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
@@ -634,7 +635,7 @@ fuzz:
     - rustup toolchain install 1.100.0 --profile minimal
     - cargo +1.100.0 install --locked proptastic-cli
         --git https://github.com/proptastic/proptastic-rs
-        --rev 72eb4155d20831197dcc77f38d4f443a5effd489
+        --rev cef4f84fc00155359b82e9b745fba2e08882694a
   script:
     # Runs every test once, which registers the properties fuzz searches.
     - proptastic run
@@ -679,7 +680,7 @@ pipeline {
             steps {
                 sh '''cargo install --locked proptastic-cli \\
                     --git https://github.com/proptastic/proptastic-rs \\
-                    --rev 72eb4155d20831197dcc77f38d4f443a5effd489'''
+                    --rev cef4f84fc00155359b82e9b745fba2e08882694a'''
             }
         }
         // Runs every test once, which registers the properties fuzz searches.
@@ -745,7 +746,7 @@ jobs:
           . "$HOME/.cargo/env"
           cargo install --locked proptastic-cli \
             --git https://github.com/proptastic/proptastic-rs \
-            --rev 72eb4155d20831197dcc77f38d4f443a5effd489
+            --rev cef4f84fc00155359b82e9b745fba2e08882694a
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       # The corpus pull requests start from, kept between runs. v6.1.0
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -789,7 +790,7 @@ fuzz:
     - . "$HOME/.cargo/env"
     - cargo install --locked proptastic-cli
         --git https://github.com/proptastic/proptastic-rs
-        --rev 72eb4155d20831197dcc77f38d4f443a5effd489
+        --rev cef4f84fc00155359b82e9b745fba2e08882694a
   script:
     # Runs every test once, which registers the properties fuzz searches.
     - proptastic run
@@ -835,7 +836,7 @@ pipeline {
             steps {
                 sh '''cargo install --locked proptastic-cli \\
                     --git https://github.com/proptastic/proptastic-rs \\
-                    --rev 72eb4155d20831197dcc77f38d4f443a5effd489'''
+                    --rev cef4f84fc00155359b82e9b745fba2e08882694a'''
             }
         }
         // Runs every test once, which registers the properties fuzz searches.

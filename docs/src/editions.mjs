@@ -6,7 +6,7 @@
 export const EDITIONS = [
   { id: 'java', label: 'Java' },
   { id: 'rust', label: 'Rust' },
-  { id: 'swift', label: 'Swift', first: '1.2.0' },
+  { id: 'swift', label: 'Swift' },
 ];
 
 /** The home edition's id. */

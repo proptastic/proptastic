@@ -20,8 +20,8 @@
 // is one list; `--release` fails while there is any, but for those the contract itself defers: a
 // marker whose slice an edition's binding names as pending for a later version than the one being
 // released, `Pending (1.2.0, LD8)`, is listed as deferred, and passes; so is every marker of an
-// edition the contract doesn't yet keep (`status` not `kept`), as Swift's are until its first
-// release, whose own check requires none.
+// edition the contract doesn't yet keep (`status` not `kept`), as a new edition's are until its
+// first release, whose own check requires none.
 //
 //   node scripts/check-editions.mjs [--release]
 import { readdirSync, readFileSync } from 'node:fs';

@@ -71,14 +71,19 @@ EOF
 fi
 sh scripts/changelog.sh release "$version"
 
-git add -A build.gradle.kts CHANGELOG.md changes $files
+# The docs' record of Java's latest release, now this one, at the tree's contract: their
+# <NewIn> badges for what it brings show nothing once it merges (scripts/released.mjs).
+node scripts/released.mjs java
+
+git add -A build.gradle.kts CHANGELOG.md changes docs/src/data/released.json $files
 git commit -q -F - << EOF
 chore(release): version $version
 
 The version, $old before, set in the build and in each of proptastic's
 coordinates the README, the samples and the docs' pages type; and
 changes/ gathered into CHANGELOG.md's $version section by
-scripts/changelog.sh release $version (scripts/release-prepare.sh).
+scripts/changelog.sh release $version, and the docs' record of the
+latest release moved to it (scripts/release-prepare.sh).
 EOF
 echo "release-prepare: $branch has the release commit for $version:"
 git log -1 --stat --format='  %h %s' | sed 's/^/  /'

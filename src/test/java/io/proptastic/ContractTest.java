@@ -85,6 +85,23 @@ class ContractTest {
   private static final Set<String> WHO_ELSE = Set.of("library", "mutastic");
   private static final Pattern PROVENANCE = Pattern.compile("^sha256:[0-9a-f]{64}$");
 
+  /**
+   * Each edition that has begun names its repository, under the organisation's GitHub, which the
+   * site's editions table links. Only a planned edition may have none yet.
+   */
+  @Test
+  void eachEditionBegunNamesItsRepository() {
+    for (var edition : editions()) {
+      var entry = CONTRACT.get("editions").get(edition);
+      if (!text(entry.get("status")).equals("planned")) {
+        assertThat(entry.has("repository")).as("%s names its repository", edition).isTrue();
+        assertThat(text(entry.get("repository")))
+            .as("%s's repository", edition)
+            .startsWith("https://github.com/proptastic/proptastic");
+      }
+    }
+  }
+
   @Test
   void theContractIsWellFormed() {
     assertThat(text(CONTRACT.get("schema"))).isEqualTo("proptastic.contract/v1");

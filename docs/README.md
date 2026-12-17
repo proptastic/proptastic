@@ -49,6 +49,7 @@ choice in the browser, so a reader who picks Rust sees Rust on every page.
 | `<SwiftOutput name="page/name" />` | What that package's property printed, held there to a real run, the same on both | The same |
 | `<Coming edition="rust" slice="RD3" />` | A side not written yet: it says when it comes | `scripts/check-editions.mjs`, which lists every one |
 | `<EditionOnly edition="java" why="…">` | A part only one edition has, such as Kotlin | The same |
+| `<NewIn item="setting:PROPTASTIC_LOG" />` | A badge, `New in 1.3.0`, beside what an edition's latest release hasn't got | `scripts/check-new-in.mjs` |
 
 Rust's come from `src/data/rust/rust.json`, the crate's export at the commit `src/data/rust/pin.json`
 names: `scripts/pin-rust.sh [commit]` moves it, and refuses a pin that drops a name a page uses.
@@ -71,6 +72,27 @@ whole with `<Coming … page />`. It fails the build on one that isn't, and list
 by slice; `node scripts/check-editions.mjs --release` fails while any is left, but for an
 edition the contract doesn't keep yet, such as Swift before its first release. A new edition is a
 row in `src/editions.mjs`, and then a side, or a `<Coming>`, in every tab group.
+
+### New in a release
+
+The pages document main, and a reader installs an edition's latest release, so what main has
+beyond it carries a badge, `New in 1.3.0`, shown to a reader who chose that edition. Where
+`<Coming>` marks a side that isn't written, `<NewIn>` marks what's written but not released:
+put `<NewIn item="…" />` beside the word, type, setting or decision, named as the contract's
+`items` name them (`word:zones`, `setting:PROPTASTIC_MODEL_UNAVAILABLE_SKIP`, `decision:179`).
+No page types the version. The badge works it out from the contract and
+`src/data/released.json`, each edition's latest release and what the contract it was released
+to has in that edition (`src/lib/released.mjs`): an item main has there and the release lacks
+comes in `NEXT` (`src/editions.mjs`), and one an edition has pending comes in the release the
+contract plans it for. `scripts/released.mjs` writes `released.json`: `scripts/release-prepare.sh`
+runs it for Java, and `scripts/pin-rust.sh` and `scripts/pin-swift.sh` for their editions, so a
+release empties its badges by itself. The Settings page and the vocabulary badge their own rows.
+
+`scripts/check-new-in.mjs` runs before every build. It fails on a page that names such an item,
+a setting by its variable, a word called (`zones(`) or alone in code, a type in code or a decision
+by its number, without a `<NewIn>` for it; on a `<NewIn>` naming no item of the contract's; and
+while `released.json`'s Java release isn't the build's version. It lists every item some latest
+release lacks, and each `<NewIn>` that shows nothing now, which can come out.
 
 A reader who chose Rust never sees the Java tab, so each side reads on its own: the same script
 fails on a side that names another edition, calls itself "the Rust edition" or opens "In Rust", and

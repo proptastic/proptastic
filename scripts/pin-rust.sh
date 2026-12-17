@@ -70,3 +70,6 @@ cp "$fetched" "$out/rust.json"
     "$commit" "$date" "$(sum "$out/rust.json")"
 } > "$out/pin.json"
 echo "pin-rust: $path at ${commit%"${commit#???????}"} ($date)"
+# The Rust edition's latest release, as the docs' <NewIn> badges read it: once it has what
+# a page names, its badge shows nothing (scripts/released.mjs).
+node scripts/released.mjs rust
