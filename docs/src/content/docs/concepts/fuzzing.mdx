@@ -5,7 +5,6 @@ description: Why random tries miss code behind a narrow check, and how proptasti
 
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
-import Coming from '../../../components/Coming.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
@@ -149,7 +148,8 @@ Run at random, ten times, from the seeds `0x1` to `0xa`, a million tries each:
 <FuzzSearches view="climb" />
 
 Every random search found an input starting `CA` within the first 1,276 tries, and one starting
-`CA FE` by try 373,385. Each guided search found the bug, between try 579 and try 9,456.
+`CA FE` by try 373,385. None found `CA FE BA` in a million tries. Each guided search found the
+bug, between try 579 and try 9,456.
 
 </div>
 <div slot="rust">
@@ -163,15 +163,19 @@ in a million tries. Each guided search found the bug, between try 1,109 and try 
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SW22" />
+<FuzzSearches view="climb" edition="swift" />
+
+Every random search found an input starting `CA` within the first 1,433 tries, and one starting
+`CA FE` by try 324,521. One of the ten found one starting `CA FE BA`, at try 792,499, and none got
+further in a million tries. Each guided search found the bug, between try 1,619 and try 18,295.
 
 </div>
 </EditionTabs>
 
 The grey lines are the random searches. Each line steps up when a try first gets one byte further
 into the header. Each soon found an input starting `CA`, and most one starting `CA FE`.
-None found `CA FE BA` in a million tries, and so none found the bug: ten million random tries,
-and the property passed every one.
+None found all four magic bytes in a million tries, and so none found the bug: ten million random
+tries, and the property passed every one.
 
 That's what random tries should do. Each byte is one of 256, so an input that starts with four
 given bytes comes up about once in 4 billion tries, and it must have a count of 0 after them too.
@@ -204,7 +208,12 @@ shrunk counterexample: b"\xca\xfe\xba\xbe\x00\x00".to_vec()
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SW22" />
+Each search's try that reached the bug trapped, ending the test process, on an input starting
+`CA FE BA BE 00`. Replayed and shrunk, as `proptastic fuzz` does below, it's:
+
+```text
+shrunk counterexample: [0xCA, 0xFE, 0xBA, 0xBE, 0x00, 0x00] as [UInt8]
+```
 
 </div>
 </EditionTabs>
@@ -237,7 +246,11 @@ That search took 9,017 tries, from seed `0x5eed`.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SW22" />
+<RustOutput name="fuzzing-searches-swift/found" title="proptastic fuzz --seed=0x5eed --workers=1 --tries=100000 --only='anyBytesReadAsAHeaderOrNone()'" />
+
+That search took 3,854 tries, from seed `0x5eed`. Its last try trapped, which ended the test
+binary, so `fuzz` ran the binary once more for that test, and the library replayed the try in
+child processes and shrank it. The `!` line says so.
 
 </div>
 </EditionTabs>
@@ -297,7 +310,13 @@ only one more time round. The sixth reaches the division.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SW22" />
+<FuzzSearches view="kept" edition="swift" />
+
+The first input was kept because anything is new to a search that has seen nothing. The second
+starts `CA`, so it takes the other side of the `if` for the first time, and goes round the loop
+again. The third, `CA FE`, reaches no branch the second didn't: the same loop, the same `if`, only
+one more time round, and so does the fourth, `CA FE BA`. The fifth reaches the division. The
+search's try 2,399 reached it with a count of 0, and trapped.
 
 </div>
 </EditionTabs>
@@ -318,7 +337,7 @@ searches that found the bug.
 
 </EditionOnly>
 
-What random tries never did was match a third byte of the magic.
+What random tries never did was match all four bytes of the magic.
 
 ## How a kept input is changed
 
@@ -362,7 +381,9 @@ more for `FE`, and never found `BA`.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SW22" />
+The first search had an input starting `CA` by try 215, sooner than most random searches did. Each
+byte after it took at most 1,211 tries more. Random tries took tens of thousands more for `FE`,
+often hundreds of thousands, and one search in ten found `BA`.
 
 </div>
 </EditionTabs>
@@ -463,7 +484,10 @@ Read as one `u32`, the magic is a single comparison with `0xCAFEBABE`:
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SW22" />
+Five guided searches of 50,000 tries each, from the seeds `0x1` to `0x5`, found the bug in every
+one, in 563 to 1,531 tries.
+
+Read as one `UInt32`, the magic is a single comparison with `0xCAFEBABE`:
 
 </div>
 </EditionTabs>
@@ -555,7 +579,8 @@ same code, by the same rules: one search took nearly seven times what another di
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SW22" />
+The ten guided searches above needed anywhere from 1,619 to 18,295 tries for the same bug, from the
+same code, by the same rules: one search took over eleven times what another did.
 
 </div>
 </EditionTabs>
