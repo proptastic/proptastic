@@ -158,12 +158,6 @@ give the test target its `Proptastic` product, and set the oldest systems to pro
 
 <SwiftSnippet name="install-manifest" title="Package.swift" ins={[5, 8, 9, 17]} />
 
-<Aside type="caution" title="Not released yet">
-proptastic's first release for Swift, 1.2.0, is being prepared and isn't tagged yet, so SwiftPM
-can't resolve `from: "1.2.0"` today. Until it's tagged, depend on the main branch instead:
-`.package(url: "https://github.com/proptastic/proptastic-swift.git", branch: "main")`.
-</Aside>
-
 Without the `platforms` line, SwiftPM refuses the package, as proptastic needs macOS 15 and
 iOS 18. Linux needs nothing there.
 
