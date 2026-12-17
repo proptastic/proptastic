@@ -8,7 +8,6 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import EditionOnly from '../../../components/EditionOnly.astro';
 import { Aside } from '@astrojs/starlight/components';
 
 A random input that fails is rarely a good bug report. It's a list of five prices in the
@@ -131,13 +130,6 @@ up to 63, and the first that fails is kept. So a year that fails every 400th, fo
 reaches 400, and the property above, if it failed on 50 in place of 100, would reach 50. They
 reach some sparse failures, not every one: 100 is past 63, and 1,000 divided by anything from 3 to
 8 isn't 100, so the property above stops at 1,000.
-
-<EditionOnly edition="swift" why="the other editions try these already">
-
-The shrinker doesn't try these here yet: a sparse failure stops where it did before them, so a
-year that fails every 400th can stop at 2800.
-
-</EditionOnly>
 
 So a counterexample shrinks toward these:
 
