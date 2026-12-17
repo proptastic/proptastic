@@ -148,7 +148,8 @@ Run at random, ten times, from the seeds `0x1` to `0xa`, a million tries each:
 <FuzzSearches view="climb" />
 
 Every random search found an input starting `CA` within the first 1,276 tries, and one starting
-`CA FE` by try 373,385. Each guided search found the bug, between try 579 and try 9,456.
+`CA FE` by try 373,385. None found `CA FE BA` in a million tries. Each guided search found the
+bug, between try 579 and try 9,456.
 
 </div>
 <div slot="rust">
