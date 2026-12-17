@@ -11,20 +11,25 @@
 //
 // `edition="rust"` draws the Rust edition's searches of the same reader instead, from the capture
 // fuzzing-searches/searches in the pinned Rust docs, which proptastic-rs's tests/searches.rs writes
-// from searches of docs/src/header.rs in a crate of its own, and holds to them.
+// from searches of docs/src/header.rs in a crate of its own, and holds to them. `edition="swift"`
+// draws the Swift edition's, from the capture fuzzing-searches-swift/searches in the same pinned
+// docs, which proptastic-rs's tests/e2e/swift_searches.rs writes from searches of the reader in a
+// Swift package. A Swift search that reaches the bug traps there, and a trap is its find (S18).
 import java from '../data/fuzzing.json';
 import { output } from './rust';
 
 interface Props {
   view: 'climb' | 'kept' | 'searches';
   /** Whose searches: the Java edition's, unless said. */
-  edition?: 'java' | 'rust';
+  edition?: 'java' | 'rust' | 'swift';
 }
 
 const { view, edition = 'java' } = Astro.props;
-const data = edition === 'rust' ? JSON.parse(output('fuzzing-searches/searches')) : java;
+/** The pinned Rust docs' capture of each edition's searches, but Java's own. */
+const captured = { rust: 'fuzzing-searches/searches', swift: 'fuzzing-searches-swift/searches' };
+const data = edition === 'java' ? java : JSON.parse(output(captured[edition]));
 /** What the reader says when it divides by zero, in the edition's words. */
-const byZero = edition === 'rust' ? 'attempt to divide by zero' : '/ by zero';
+const byZero = { java: '/ by zero', rust: 'attempt to divide by zero', swift: 'Division by zero' }[edition];
 
 interface Search {
   seed: number;
@@ -94,6 +99,9 @@ const secondBy = second === random.length ? 'each' : `${second} of them`;
 const furthestRandom = Math.max(
   ...random.map((search) => search.first.filter((first) => first > 0).length),
 );
+/** The random searches that got past the second step, said before the chart says none got further. */
+const third = random.filter((search) => search.first[2] > 0).length;
+const beyond = third === 0 ? 'and ' : `${third} of them ${steps[3]}, and `;
 ---
 
 {
@@ -107,7 +115,7 @@ const furthestRandom = Math.max(
           ${random.length} searches of random tries, in grey, each reach ${steps[1]} within
           ${count(Math.max(...random.map((s) => s.first[0])))} tries, and ${secondBy}
           ${steps[2]} within ${count(Math.max(...random.map((s) => s.first[1])))},
-          and none gets further in ${count(most)} tries. ${guided.length} guided searches, in the
+          ${beyond}none gets further in ${count(most)} tries. ${guided.length} guided searches, in the
           accent colour, each climb every step and reach ${steps[steps.length - 1]}, the bug, between
           try ${count(fewest)} and try ${count(mostGuided)}.`}
         </desc>
