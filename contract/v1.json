@@ -233,7 +233,7 @@
         "R52": { "state": "implemented", "prs": ["proptastic/proptastic-rs#165"] },
         "R53": { "state": "implemented", "prs": ["proptastic/proptastic-rs#191"] },
         "R54": { "state": "implemented", "prs": ["proptastic/proptastic-rs#202"] },
-        "R55": { "state": "pending", "cards": ["SW25"], "target": "1.3.0" },
+        "R55": { "state": "implemented", "prs": ["proptastic/proptastic-rs#249"] },
         "C1": { "state": "implemented", "prs": ["proptastic/proptastic-rs#63"] },
         "C2": { "state": "implemented", "prs": ["proptastic/proptastic-rs#63"] },
         "C3": { "state": "implemented", "prs": ["proptastic/proptastic-rs#63"] },
