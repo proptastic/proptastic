@@ -948,13 +948,10 @@ public final class Shrinker {
    */
   private boolean tryAhead(FilterAttempts.Ahead ahead) {
     var ran = runIt(ahead.values(), ahead.bounds());
-    if (ran == null || ran.taken()) {
-      return ran != null;
-    }
-    var drawn = ran.drawn();
-    if (drawn == null) {
-      // a pass that says nothing of what it drew: the lowered value alone, as it would have been
-      return tryAt(ahead.at(), ahead.lowered());
+    var drawn = ran == null ? null : ran.drawn();
+    if (ran == null || ran.taken() || drawn == null) {
+      // taken, or not run, or a pass by a test that doesn't say what it drew
+      return ran != null && ran.taken();
     }
     int kept = ahead.kept(drawn);
     // what the filter kept, alone in the lowered value's place, unless that passed as it is

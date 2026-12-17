@@ -193,8 +193,8 @@ class ShrinkerTest {
 
   /**
    * A test that says only whether a candidate failed, not what it drew when it passed, still
-   * shrinks a strictly filtered number to the least it keeps: a candidate whose attempts ahead pass
-   * is run again plainly, as it would have been.
+   * shrinks a strictly filtered number to the least it keeps: a candidate whose attempts ahead fail
+   * says which the filter kept, and one that passes is taken as passing.
    */
   @Test
   void aStrictlyFilteredNumberShrinksWhereOnlyFailuresAreSeen() {
@@ -237,13 +237,13 @@ class ShrinkerTest {
         "251 runs, 27 steps, 219/4294967295, 3f0700bb",
         traced(tens, alone, over100, true, Settings.SHRINK_BUDGET).summary());
     assertEquals(
-        "253 runs, 27 steps, 219/4294967295, a6ca9305",
+        "251 runs, 27 steps, 219/4294967295, 3f0700bb",
         traced(tens, alone, over100, false, Settings.SHRINK_BUDGET).summary());
     assertEquals(
         "355 runs, 51 steps, 1/1 219/4294967295 0/1, 3f525b7e",
         traced(lists(tens), inAList, over100InAList, true, Settings.SHRINK_BUDGET).summary());
     assertEquals(
-        "359 runs, 51 steps, 1/1 219/4294967295 0/1, 36b88262",
+        "354 runs, 51 steps, 1/1 219/4294967295 0/1, d3c1043c",
         traced(lists(tens), inAList, over100InAList, false, Settings.SHRINK_BUDGET).summary());
   }
 
