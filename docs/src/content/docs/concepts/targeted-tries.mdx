@@ -156,10 +156,27 @@ the `rerun` line reproduces it.
 A property can climb more than one thing. Give each score a label, and the climb takes each
 label's best try in turn:
 
+<EditionTabs>
+<div slot="java">
+
 ```java
 target(total(basket), "total");
 target(basket.size(), "items");
 ```
+
+</div>
+<div slot="rust">
+
+A labelled score is a tuple, as Rust has no overloads: `target((total(&basket), "total"))` and
+`target((basket.len(), "items"))`.
+
+</div>
+<div slot="swift">
+
+The label follows the score: `target(total(basket), "total")` and `target(basket.count, "items")`.
+
+</div>
+</EditionTabs>
 
 ## When it helps
 

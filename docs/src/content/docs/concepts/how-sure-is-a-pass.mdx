@@ -430,7 +430,7 @@ model Calendar.isLeap said true, code said false (outcome leap)
 calendarFollowsTheModel failed after 2,839 tries (seed 0x5eed)
   shrunk counterexample: year = 400
                  pin it: .example(400)
-                  rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LeapYearTest.calendarFollowsTheModel'
+                  rerun: PROPTASTIC_SEED=0x5eed PROPTASTIC_TRIES=10000 ./gradlew test --tests 'LeapYearTest.calendarFollowsTheModel'
 ```
 
 It drew one of the 7 at try 2,839, which shrank to 400.
@@ -457,14 +457,15 @@ PROPTASTIC_SEED=0x4 PROPTASTIC_TRIES=10000 swift test \
 
 <SwiftOutput name="calendar/ten-thousand-tries" />
 
-It drew 2800 at try 2,103, and shrinking found no smaller year that fails.
+It drew 2800 at try 2,103, and stopped there, though 400 fails too: the shrinker doesn't yet
+try a choice divided by 3 to 8 (see [Shrinking](/concepts/shrinking/#how-it-works)).
 
 </div>
 </EditionTabs>
 
-The same years again, carried on, until a try drew one of the 7, and shrinking took it down to a
-smaller one. More tries make the bound smaller, but never zero: no number of tries says the code is
-right.
+The same years again, carried on, until a try drew one of the 7, and shrinking took it as far down
+as it would go. More tries make the bound smaller, but never zero: no number of tries says the code
+is right.
 
 ## Drawn this way
 
@@ -670,8 +671,9 @@ dozens of times, and of the years drawn this way, fewer than 0.3% can fail.
 
 ## Every year
 
-There are only 3,000 years, so there's no need to draw them: try every one, as examples, and
-`.tries(0)` for no random tries after them.
+There are only 3,000 years, so there's no need to draw them: try every one, as examples with
+`.tries(0)` for no random tries after them, or with [`.exhaustively()`](/concepts/every-value/),
+which runs every value of a small domain once in place of random tries.
 
 <EditionTabs>
 <div slot="java">
@@ -785,7 +787,7 @@ Whatever else a run does says something of its own:
 |---|---|
 | Random tries, edges and all | the bound, over what the domains draw, leaning to their edges |
 | An `.example(…)` or a corpus entry | that input still passes; it was chosen, not drawn, so it isn't counted |
-| Every value, as examples with `.tries(0)` | each value passed; nothing was drawn, so there's no bound |
+| Every value, as examples with `.tries(0)`, or `.exhaustively()` | each value passed; nothing was drawn, so there's no bound |
 | A [guided search](/concepts/fuzzing/) | how many tries and which branches it reached; each try is a change of one it kept, so no bound |
 | Runs on threads | every schedule up to two preemptions, exactly; the bound, over the runs drawn |
 

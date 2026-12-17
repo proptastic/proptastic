@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.within;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.proptastic.Domain;
 import io.proptastic.core.PropertyFailure;
@@ -15,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
+import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,6 +33,9 @@ class DrawingTest {
   private static final int TRIES = 40_000;
 
   private static final double POINT = 0.01;
+
+  private static final Pattern SHRUNK_ORDER =
+      Pattern.compile("shrunk counterexample: order = (?<order>\\d+)\n");
 
   @BeforeEach
   void quietly() {
@@ -388,6 +393,59 @@ class DrawingTest {
     assertThat(shrunk(strings().nonEmpty())).contains("value = \"a\"\n");
     assertThat(shrunk(lists(integers()).nonEmpty())).contains("value = [0]\n");
     assertThat(shrunk(optionals(integers()))).contains("value = Optional.empty()\n");
+  }
+
+  /**
+   * shrinking.mdx: a sparse failure past 63, that no choice divided by 3 to 8 reaches, stops short
+   * of a smaller one; one at 63 or under is reached.
+   */
+  @Test
+  void aSparseFailureCanStopShort() {
+    var orders = integers().atLeast(0).atMost(100_000);
+    for (long seed = 1; seed <= 20; seed++) {
+      assertThat(shrunk(orders, order -> order != 100 && order < 1_000, seed))
+          .contains("order = 1000\n");
+      assertThat(shrunk(orders, order -> order != 50 && order < 1_000, seed))
+          .contains("order = 50\n");
+    }
+  }
+
+  /**
+   * how-values-are-drawn.mdx: a filter that keeps one in ten stops short, at 150 from some seeds
+   * and in the millions from others, where a map, or a filter that keeps one in two, doesn't.
+   */
+  @Test
+  void aStrictFilterCanStopShort() {
+    var tens = integers().filter(order -> order % 10 == 0);
+    var evens = integers().filter(order -> order % 2 == 0);
+    var timesTen = integers().map(order -> order * 10);
+    var stoppedAt = new ArrayList<Integer>();
+    for (long seed = 1; seed <= 20; seed++) {
+      stoppedAt.add(counterexample(shrunk(tens, order -> order <= 100, seed)));
+      assertThat(shrunk(evens, order -> order <= 100, seed)).contains("order = 102\n");
+      assertThat(shrunk(timesTen, order -> order <= 100, seed)).contains("order = 110\n");
+    }
+    assertThat(stoppedAt).contains(150).anyMatch(order -> order > 1_000_000);
+  }
+
+  /** The shrunk {@code order} a failure's report names. */
+  private static int counterexample(String report) {
+    var named = SHRUNK_ORDER.matcher(report);
+    assertTrue(named.find(), report);
+    return Integer.parseInt(named.group("order"));
+  }
+
+  /** What a property that holds only where {@code holds} does prints with {@code seed}. */
+  private static String shrunk(Domain<Integer> domain, Predicate<Integer> holds, long seed) {
+    var failure =
+        assertThrows(
+            PropertyFailure.class,
+            () ->
+                forAll(domain)
+                    .seed(seed)
+                    .allow("filter", "a strict filter is what this shrinks")
+                    .check(order -> assertTrue(holds.test(order), "fails for " + order)));
+    return failure.getMessage() + "\n";
   }
 
   /** What a property that fails for every value prints. */
