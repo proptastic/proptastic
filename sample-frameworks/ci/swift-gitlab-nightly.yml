@@ -11,7 +11,7 @@ fuzz:
     - . "$HOME/.cargo/env"
     - cargo install --locked proptastic-cli
         --git https://github.com/proptastic/proptastic-rs
-        --rev 72eb4155d20831197dcc77f38d4f443a5effd489
+        --rev cef4f84fc00155359b82e9b745fba2e08882694a
   script:
     # Runs every test once, which registers the properties fuzz searches.
     - proptastic run
