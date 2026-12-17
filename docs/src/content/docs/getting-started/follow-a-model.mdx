@@ -121,6 +121,8 @@ static final class Counting {
 }
 ```
 
+A `toString` of the state's own is optional; a failure prints it after the step that broke.
+
 </div>
 <div slot="rust">
 
@@ -182,7 +184,7 @@ A step that draws nothing takes only the state, `inout`, so its closure changes 
 </EditionTabs>
 
 The model is the line `counting.i = counting.i + 1`: much smaller than the code, and obviously
-right. A `toString` of the state's own is optional; a failure prints it after the step that broke.
+right.
 
 ## 3. Run it
 

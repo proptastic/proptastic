@@ -7,7 +7,9 @@ description: proptastic-agent, which rewrites the code under test so .threads(n)
 A race inside the code under test, between a read of a field and a write to it, is out of its
 reach, unless the code is rewritten to let it switch there. `proptastic-agent` does that, as a
 Java agent, to the packages you name. [Races in plain code](/guides/races-in-plain-code/) is the
-guide; this page is the reference.
+guide; this page is the reference. The agent is for code on the JVM. Rust and Swift code under
+test reaches the same switch points by importing `proptastic::sync` under `cfg(proptastic)`, or
+`ProptasticSync` under `#if PROPTASTIC`, which the same guide shows.
 
 ## Attaching it
 

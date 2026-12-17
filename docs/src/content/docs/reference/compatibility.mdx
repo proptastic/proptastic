@@ -51,6 +51,10 @@ and says so in its notes. **Not promised** means any release may change it.
 | **Wording for people:** a failure's sentences, `how sure:`, `fails for any:`, the stateful and thread messages (what the threads saw, the orders tried, the interleaving's lines), help text and `Next:` hints | Minor | Wording gets better with use. |
 | **What's marked [`@Internal`](/reference/api/internal/)**, colour, widths, the order of fields in JSON, and the caches under `.proptastic/fuzz/` and the build directory | Not promised | They're proptastic's own. Losing a cache loses nothing. |
 
+The API row names Java's packages. Rust's API is the `proptastic` crate's public items, and
+Swift's the public declarations of its products, such as `Proptastic`, which keep the contract's
+types `Bound`, `Probes` and `Compares` internal for now, as [Where the editions differ](/reference/vocabulary/#where-the-editions-differ) says.
+
 What's `@Internal` is public only for proptastic's own code: what the agent's rewritten code and
 fuzz's worker call, what generated step builders are built on, and what the commands share. The
 agent, fuzz and commands jars are run, not written against: what's kept of them is how you run
@@ -84,7 +88,9 @@ mutastic. They change only together with mutastic, and may in a minor.
 - **Bugs.** A patch may fail a build that passed, when its fix finds a real bug in your code: a
   race the agent missed, say. Its notes say so under *Fixes that can fail a build*.
 - **Security.** A security fix may break what it has to, and its notes say why.
-- **JDK 17.** proptastic 1.x runs on JDK 17 or later. Raising that is a major release.
+- **JDK 17.** proptastic 1.x runs on JDK 17 or later. Raising that is a major release. The other
+  editions have floors of their own: Rust's needs Rust 1.85 or later, and Swift's needs Swift 6.2
+  or later, with macOS 15 and iOS 18 the oldest systems.
 - **What's provisional or experimental.** A word the docs mark provisional, such as
   `.inZones`, and anything the docs call experimental may change in a minor.
 
@@ -92,7 +98,9 @@ mutastic. They change only together with mutastic, and may in a minor.
 
 The Java and Rust editions release each minor version together, at the same version, and keep the
 same promises; either may ship a patch alone. The `proptastic` command carries the same version: one
-version across the family. A Rust edition's differences from Java's, which
+version across the family. Swift's edition isn't released yet: its first release, 1.2.0, is
+being prepared, and comes on its own, after Java's and Rust's 1.2.0. An edition's
+differences from Java's, which
 [Where the editions differ](/reference/vocabulary/#where-the-editions-differ) lists, keep its own
 edition's promise.
 
@@ -109,6 +117,6 @@ Something kept until a major isn't removed or renamed before one. In between:
 
 ## What holds this
 
-The contract tests hold the editions to each other, and to the failure format mutastic reads. Checks
-that hold each release to the one before it, its API, schemas, command line and formats, come with
-1.0.1, now that 1.0.0 is out to compare with.
+The contract tests hold the editions to each other, and to the failure format mutastic reads.
+No check yet compares a release's API, schemas, command line or formats with the release before
+it.
