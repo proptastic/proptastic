@@ -4,9 +4,11 @@ description: See what each property's corpus holds, merge another machine's in, 
 ---
 
 import CliOutput from '../../../components/CliOutput.astro';
+import EditionOnly from '../../../components/EditionOnly.astro';
 
 The [corpus](/concepts/corpus/) is the inputs worth trying first, kept from earlier
-counterexamples, so a pull request checks what a nightly run found. It's a cache, so it isn't
+counterexamples, so a pull request checks what a nightly run found. A run adds its failing inputs
+to it where `PROPTASTIC_CORPUS_RECORD` is `true`, as it is in the `nightly` profile. It's a cache, so it isn't
 committed, and machines each grow their own: CI's, yours. The `.gitignore` proptastic writes
 leaves it out; a team that wants it in git removes that line. `proptastic corpus` shows what's
 kept, merges in another machine's, and prunes what's no longer worth running.
@@ -31,13 +33,24 @@ input found on two machines is one file:
 ## Pruning
 
 `--prune` drops the orphans, re-keys stale entries whose choices still mean the same input and
-drops the rest, keeps the fewest entries that still catch every mutant any entry caught, from
-mutastic's record, and holds each property to 16 entries, the cover's first. It searches for the
-fewest rather than picking greedily, and of the covers that size keeps the one whose entries' names
-come first, so the same corpus always keeps the same entries. If no 16 entries catch every mutant,
-it keeps 16 picked greedily and names the mutants they miss; if the search runs past a million
-steps, it says the cover may not be the fewest:
+drops the rest, keeps the fewest entries that still catch every mutant any entry caught, from the
+record `PROPTASTIC_CORPUS_MATRIX` names, and holds each property to 16 entries, the cover's first.
+It searches for the fewest rather than picking greedily, and of the covers that size keeps the one
+whose entries' names come first, so the same corpus always keeps the same entries. If no 16 entries
+catch every mutant, it keeps 16 picked greedily and names the mutants they miss; if the search runs
+past a million steps, it says the cover may not be the fewest:
 
 <CliOutput name="corpus/prune" />
+
+It re-keys by running the properties with stale entries once, with `PROPTASTIC_CORPUS_REKEY=true`.
+The record is written by a run against each mutant with `PROPTASTIC_MUTANT` set, which no mutastic
+edition does yet ([With mutastic](/guides/with-mutastic/#a-corpus-that-catches)).
+
+<EditionOnly edition="swift" why="the Swift edition reads these settings from its first release">
+
+`PROPTASTIC_CORPUS_REKEY` and `PROPTASTIC_CORPUS_MATRIX` are read from this edition's first
+release, 1.2.0, which isn't out yet.
+
+</EditionOnly>
 
 [`proptastic corpus`](/reference/corpus/) has every option.

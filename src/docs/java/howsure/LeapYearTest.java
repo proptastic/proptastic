@@ -71,18 +71,14 @@ class LeapYearTest {
 
   /**
    * {@link #calendarFollowsTheModel()} run with {@code PROPTASTIC_TRIES} set, as the page runs it:
-   * the same property, so the same draws, stopped after {@code tries}.
+   * the same property, so the same draws, stopped after {@code tries}. The variable, not the
+   * property, so a failure's rerun line keeps the tries, as the reader's does.
    */
   // The page runs the one test with more tries each time, so this calls it, not a copy: the
   // random stream is keyed on the test's name, and a copy under another name would draw others.
   @SuppressWarnings("JUnitMethodInvoked")
   private void triesOf(int tries) {
-    System.setProperty(Setting.TRIES.property(), Integer.toString(tries));
-    try {
-      calendarFollowsTheModel();
-    } finally {
-      System.clearProperty(Setting.TRIES.property());
-    }
+    Environment.with(Setting.TRIES.env(), Integer.toString(tries), this::calendarFollowsTheModel);
   }
 
   // snippet: how-sure-this-century

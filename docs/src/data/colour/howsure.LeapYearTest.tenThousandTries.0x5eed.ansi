@@ -4,4 +4,4 @@ model Calendar.isLeap said true, code said false (outcome leap)
 [1mcalendarFollowsTheModel[0m [1;31mfailed[0m after 2,839 tries (seed [36m0x5eed[0m)
   [2mshrunk counterexample:[0m [1myear = 400[0m
                  [2mpin it:[0m [36m.example(400)[0m
-                  [2mrerun:[0m [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LeapYearTest.calendarFollowsTheModel'[0m
+                  [2mrerun:[0m [36mPROPTASTIC_SEED=0x5eed PROPTASTIC_TRIES=10000 ./gradlew test --tests 'LeapYearTest.calendarFollowsTheModel'[0m

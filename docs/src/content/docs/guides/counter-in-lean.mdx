@@ -132,17 +132,58 @@ change to the Lean sources, before the tests.
 
 </EditionOnly>
 
-Without Lean installed, the build says how to install it and goes on, and a property that follows
-the model is skipped, never passed, with a line naming the model and how to build it:
+<EditionOnly edition="rust" why="Cargo has no task graph, and a build script mustn't need Lake">
+
+A Rust project builds them from an example of its own, `examples/models.rs`, whose `main` runs
+`proptastic::models::build()`, and nothing else:
+
+```sh
+cargo run --example models
+```
+
+It runs `lake build` in `models/lean`, after checking any TLA+ specs in `models/tla`, which need
+`PROPTASTIC_TLC` set (see [The counter in TLA+](/guides/counter-in-tla/)). Run it again after each
+change to the Lean sources, before the tests.
+
+</EditionOnly>
+
+Without Lean installed, the build says how to install it and goes on. A property that follows the
+model then makes no tries, and says one line naming the model and how to build it:
 
 ```text
 proptastic: theCounterFollowsItsLeanModel skipped: couldn't start the Lean model Counter, models/lean/.lake/build/bin/counter: run `lake build` in models/lean, or set PROPTASTIC_MODEL_UNAVAILABLE_SKIP=off to fail instead
 ```
 
+Each test framework shows that skip its own way:
+
+<EditionTabs>
+<div slot="java">
+
+The test is skipped, never passed: it throws the framework's own skip, which JUnit, TestNG, Kotest
+and Spock report, and Gradle and Maven count the test skipped and print the line.
+
+</div>
+<div slot="rust">
+
+The test shows as passed, as libtest can't skip a test once it has started. The line goes to
+stderr, so `cargo test` shows it beside the test's `ok`, and nextest with `--success-output`.
+`proptastic run` names the property among those that didn't run.
+
+</div>
+<div slot="swift">
+
+Under Swift Testing on Swift 6.3 and later, the test is cancelled, and reported skipped. On Swift
+6.2, which can't skip a test once it has started, the line is recorded as a known issue, and the
+test passes. Under XCTest the test passes and prints the line.
+
+</div>
+</EditionTabs>
+
 Under `CI` it fails instead, naming how to build it, so a pipeline can't go green with the model
 unchecked; `PROPTASTIC_MODEL_UNAVAILABLE_SKIP` chooses either way (see
-[Settings](/reference/settings/#whats-read-and-saved)). A model that starts and then goes wrong
-always fails.
+[Settings](/reference/settings/#whats-read-and-saved)). Jenkins doesn't set `CI`: [Running in
+CI](/guides/ci/#models-in-ci) says how to set it, and how to build the models there. A model that
+starts and then goes wrong always fails.
 
 ## Follow it
 

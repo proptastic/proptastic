@@ -122,6 +122,9 @@ test:
 pipeline {
     agent any
     environment {
+        // Jenkins doesn't set CI, as GitHub Actions and GitLab do: proptastic
+        // reads it, so a model that can't start fails the run.
+        CI = 'true'
         PROPTASTIC_PROFILE = 'pr'
     }
     stages {
@@ -219,6 +222,9 @@ test:
 pipeline {
     agent any
     environment {
+        // Jenkins doesn't set CI, as GitHub Actions and GitLab do: proptastic
+        // reads it, so a model that can't start fails the run.
+        CI = 'true'
         PROPTASTIC_PROFILE = 'pr'
     }
     stages {
@@ -316,6 +322,9 @@ test:
 pipeline {
     agent any
     environment {
+        // Jenkins doesn't set CI, as GitHub Actions and GitLab do: proptastic
+        // reads it, so a model that can't start fails the run.
+        CI = 'true'
         PROPTASTIC_PROFILE = 'pr'
     }
     stages {
@@ -337,6 +346,64 @@ pipeline {
 
 </TabItem>
 </Tabs>
+
+</div>
+</EditionTabs>
+
+GitHub Actions and GitLab set `CI` themselves. Jenkins doesn't, so each Jenkinsfile sets it:
+proptastic reads it, for the models below and for [what `proptastic example`
+does](#ci-doesnt-edit-your-tests).
+
+## Models in CI
+
+A property that follows a [Lean model](/guides/counter-in-lean/) runs the program `lake build`
+makes in `models/lean`, so the runner needs [elan](https://lean-lang.org/install), and the models
+built before the tests:
+
+<EditionTabs>
+<div slot="java">
+
+With the [build plugin](/guides/build-plugins/#models) applied, `./gradlew test` and `./mvnw test`
+run `lake build` first, once for each change to the Lean sources.
+
+</div>
+<div slot="rust">
+
+Run `cargo run --example models` before `cargo test`: the project's own `examples/models.rs` builds
+them ([Build it](/guides/counter-in-lean/#build-it)).
+
+</div>
+<div slot="swift">
+
+Run `swift run Models` before `swift test`: the package's own `Models` target builds them
+([Build it](/guides/counter-in-lean/#build-it)).
+
+</div>
+</EditionTabs>
+
+With `CI` set, a property whose Lean model can't start fails, saying how to build it, so a pipeline
+can't go green with a model unchecked. Off CI, it's skipped instead, with a line saying why.
+`PROPTASTIC_MODEL_UNAVAILABLE_SKIP` chooses either way: `on` skips, `off` fails.
+Set it to `on` in CI only as a choice made in the open, and know what a skip looks like there:
+
+<EditionTabs>
+<div slot="java">
+
+The test framework counts the test skipped, and Gradle and Maven print the line.
+
+</div>
+<div slot="rust">
+
+The test shows as passed, as libtest can't skip a test once it has started. The line goes to
+stderr, so `cargo test` shows it beside the test's `ok`, and nextest with `--success-output`.
+`proptastic run` names the property among those that didn't run.
+
+</div>
+<div slot="swift">
+
+Under Swift Testing on Swift 6.3 and later, the test is cancelled, and reported skipped. On Swift
+6.2, the image the files above use, the line is recorded as a known issue, and the test passes.
+Under XCTest the test passes and prints the line.
 
 </div>
 </EditionTabs>
@@ -384,7 +451,7 @@ jobs:
           rustup toolchain install 1.100.0 --profile minimal
           cargo +1.100.0 install --locked proptastic-cli \
             --git https://github.com/proptastic/proptastic-rs \
-            --rev 18ce24d192dbf66001831253619c520247e246aa
+            --rev 72eb4155d20831197dcc77f38d4f443a5effd489
       # The corpus pull requests start from, kept between runs. v6.1.0
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
@@ -425,7 +492,7 @@ fuzz:
     - . "$HOME/.cargo/env"
     - cargo install --locked proptastic-cli
         --git https://github.com/proptastic/proptastic-rs
-        --rev 18ce24d192dbf66001831253619c520247e246aa
+        --rev 72eb4155d20831197dcc77f38d4f443a5effd489
   script:
     # Runs every test once, which registers the properties fuzz searches.
     - proptastic run
@@ -459,13 +526,18 @@ pipeline {
     triggers {
         cron('H 3 * * *')
     }
+    // Jenkins doesn't set CI, as GitHub Actions and GitLab do: proptastic
+    // reads it, so a model that can't start fails the run.
+    environment {
+        CI = 'true'
+    }
     stages {
         // The proptastic command, at the commit these docs describe.
         stage('Install') {
             steps {
                 sh '''cargo install --locked proptastic-cli \\
                     --git https://github.com/proptastic/proptastic-rs \\
-                    --rev 18ce24d192dbf66001831253619c520247e246aa'''
+                    --rev 72eb4155d20831197dcc77f38d4f443a5effd489'''
             }
         }
         // Runs every test once, which registers the properties fuzz searches.
@@ -523,7 +595,7 @@ jobs:
           rustup toolchain install 1.100.0 --profile minimal
           cargo +1.100.0 install --locked proptastic-cli \
             --git https://github.com/proptastic/proptastic-rs \
-            --rev 18ce24d192dbf66001831253619c520247e246aa
+            --rev 72eb4155d20831197dcc77f38d4f443a5effd489
       # The corpus pull requests start from, kept between runs. v6.1.0
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
@@ -562,7 +634,7 @@ fuzz:
     - rustup toolchain install 1.100.0 --profile minimal
     - cargo +1.100.0 install --locked proptastic-cli
         --git https://github.com/proptastic/proptastic-rs
-        --rev 18ce24d192dbf66001831253619c520247e246aa
+        --rev 72eb4155d20831197dcc77f38d4f443a5effd489
   script:
     # Runs every test once, which registers the properties fuzz searches.
     - proptastic run
@@ -596,13 +668,18 @@ pipeline {
     triggers {
         cron('H 3 * * *')
     }
+    // Jenkins doesn't set CI, as GitHub Actions and GitLab do: proptastic
+    // reads it, so a model that can't start fails the run.
+    environment {
+        CI = 'true'
+    }
     stages {
         // The proptastic command, at the commit these docs describe.
         stage('Install') {
             steps {
                 sh '''cargo install --locked proptastic-cli \\
                     --git https://github.com/proptastic/proptastic-rs \\
-                    --rev 18ce24d192dbf66001831253619c520247e246aa'''
+                    --rev 72eb4155d20831197dcc77f38d4f443a5effd489'''
             }
         }
         // Runs every test once, which registers the properties fuzz searches.
@@ -636,7 +713,10 @@ pipeline {
 On Linux the search is coverage-guided: `fuzz` builds the package's tests with coverage counters,
 in `.build/proptastic-coverage`, and needs nothing else. On macOS it runs rounds of `swift test`
 instead, random tries with no guidance, and its first line says so, so each file below runs on
-Linux, in swift.org's image, where it can. What a find leaves is in `.build/proptastic/`.
+Linux, in swift.org's image, where it can. What a find leaves is in `.build/proptastic/`. A try
+that crashes the test binary is a find too: `fuzz` runs that test again alone, which replays the
+try, shrinks and saves it, and reports it as `crashed on try <n> of a search`
+([Fuzzing](/concepts/fuzzing/)).
 
 <Tabs syncKey="ci">
 <TabItem label="GitHub Actions">
@@ -665,7 +745,7 @@ jobs:
           . "$HOME/.cargo/env"
           cargo install --locked proptastic-cli \
             --git https://github.com/proptastic/proptastic-rs \
-            --rev 18ce24d192dbf66001831253619c520247e246aa
+            --rev 72eb4155d20831197dcc77f38d4f443a5effd489
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       # The corpus pull requests start from, kept between runs. v6.1.0
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -709,7 +789,7 @@ fuzz:
     - . "$HOME/.cargo/env"
     - cargo install --locked proptastic-cli
         --git https://github.com/proptastic/proptastic-rs
-        --rev 18ce24d192dbf66001831253619c520247e246aa
+        --rev 72eb4155d20831197dcc77f38d4f443a5effd489
   script:
     # Runs every test once, which registers the properties fuzz searches.
     - proptastic run
@@ -744,13 +824,18 @@ pipeline {
     triggers {
         cron('H 3 * * *')
     }
+    // Jenkins doesn't set CI, as GitHub Actions and GitLab do: proptastic
+    // reads it, so a model that can't start fails the run.
+    environment {
+        CI = 'true'
+    }
     stages {
         // The proptastic command, at the commit these docs describe.
         stage('Install') {
             steps {
                 sh '''cargo install --locked proptastic-cli \\
                     --git https://github.com/proptastic/proptastic-rs \\
-                    --rev 18ce24d192dbf66001831253619c520247e246aa'''
+                    --rev 72eb4155d20831197dcc77f38d4f443a5effd489'''
             }
         }
         // Runs every test once, which registers the properties fuzz searches.

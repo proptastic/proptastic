@@ -113,6 +113,21 @@ Run it again after each change to a spec, and commit the graph.
 
 </EditionOnly>
 
+<EditionOnly edition="rust" why="Cargo has no task graph, and a build script mustn't need Java">
+
+A Rust project dumps its graphs from an example of its own, `examples/models.rs`, whose `main`
+runs `proptastic::models::build()`, and nothing else:
+
+```sh
+PROPTASTIC_TLC=path/to/tla2tools.jar cargo run --example models
+```
+
+It writes `models/tla/Counter.dot`, and for a spec past 10,000 states, writes none and says why.
+Run it again after each change to a spec, and commit the graph. `proptastic::models::check()`,
+called from a test, fails while a committed graph isn't the one TLC dumps from its spec.
+
+</EditionOnly>
+
 ## Follow it
 
 The test takes the counter's two steps, and `spec("Counter", …)` hooks them to that graph: it reads
@@ -397,8 +412,6 @@ followed spec BigCounter sha256:685ac333 on 100 runs (TLC traces: 673 steps, 16 
 
 <SwiftOutput name="counter-spec-passes/past-the-graph" />
 
-The page's runs take TLC from `PROPTASTIC_TLC`, the path to its `tla2tools.jar`, run with `java` from `JAVA_HOME`, else the `PATH`.
-
 </div>
 </EditionTabs>
 
@@ -417,8 +430,9 @@ neither covers sequences no run took, or liveness.
 TLC judges a step from the whole state, so `spec(…)`'s state must give every variable the spec
 declares, and a spec with one the code doesn't show is refused. TLC's integers are 32 bits: a state
 with a value past them has left the model, as a state outside the constants has. TLC traces need
-TLC where the tests run, which the build plugins set as `PROPTASTIC_TLC`; without it the pass says
-the steps weren't checked.
+TLC where the tests run: `PROPTASTIC_TLC`, the path to its `tla2tools.jar`, which the build
+plugins set. Java runs it on the test's own JVM, Rust and Swift with `java` from `JAVA_HOME`, else
+the `PATH`. Without it the pass says the steps weren't checked.
 
 ## Next
 
