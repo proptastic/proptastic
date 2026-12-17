@@ -349,6 +349,27 @@ class ShrinkTracesTest {
   }
 
   @Test
+  void spikeWritesEachTrace() throws Exception {
+    var lines = new ArrayList<String>();
+    for (var trace : TRACES) {
+      var name = trace.get("scenario").asString();
+      var start = TypedChoices.parse(trace.get("start").asString());
+      var got = SCENARIOS.get(name).shrink(start, Settings.SHRINK_BUDGET);
+      lines.add(
+          name
+              + "\t"
+              + trace.get("runs").asInt()
+              + "\t"
+              + got.summary()
+              + "\t"
+              + trace.get("found").asString());
+    }
+    java.nio.file.Files.write(
+        java.nio.file.Path.of(System.getenv().getOrDefault("SPIKE_TRACES", "/tmp/traces.tsv")),
+        lines);
+  }
+
+  @Test
   void eachShrinkFollowsItsTrace() {
     var ran = new ArrayList<String>();
     var expected = new ArrayList<String>();

@@ -98,6 +98,20 @@ public final class Shrinker {
   private int runs;
   private int steps;
 
+  static final boolean TRACE = System.getenv("SPIKE_TRACE") != null;
+
+  private static String caller() {
+    return StackWalker.getInstance()
+        .walk(frames -> frames.skip(2).limit(2).map(StackWalker.StackFrame::getMethodName).toList())
+        .toString();
+  }
+
+  /** Spike only: what the last shrink cost. */
+  public static volatile int lastRuns;
+
+  /** Spike only. */
+  public static volatile int lastSteps;
+
   private Shrinker(Test test, TypedChoices start, int budget) {
     this.test = test;
     this.best = start.values();
@@ -113,6 +127,8 @@ public final class Shrinker {
   public static Result shrink(TypedChoices start, Test test, int budget) {
     var shrinker = new Shrinker(test, start, budget);
     shrinker.run();
+    lastRuns = shrinker.runs;
+    lastSteps = shrinker.steps;
     return new Result(
         TypedChoices.of(shrinker.best, shrinker.bounds), shrinker.steps, shrinker.runs);
   }
@@ -126,6 +142,7 @@ public final class Shrinker {
       progress = progress || rarer();
       progress = progress || plainer();
       progress = progress || amongEdges();
+      progress = progress || (SCAN_WHERE.equals("last") && lastResort());
     }
   }
 
@@ -145,8 +162,64 @@ public final class Shrinker {
     return progress;
   }
 
+  /** Spike: how many values from the bottom {@link #scanEachUp} tries for each choice. */
+  static final long SCAN = Long.parseLong(System.getenv().getOrDefault("SPIKE_SCAN", "0"));
+
+  /** Spike: where the scan runs: rarer, or round. */
+  static final String SCAN_WHERE = System.getenv().getOrDefault("SPIKE_SCAN_WHERE", "rarer");
+
+  /**
+   * Spike: tries each choice's lowest values in turn, 1 up, and keeps the first that fails: the
+   * least failing value below {@link #SCAN}, wherever failures are sparse, as a binary search finds
+   * it only where every value above the least fails too.
+   */
+  private boolean scanEachUp() {
+    boolean progress = false;
+    for (int at = 0; at < best.length && runs < budget; at++) {
+      long value = best[at];
+      for (long lower = 1; lower < Math.min(value, SCAN) && runs < budget; lower++) {
+        if (tryAt(at, lower)) {
+          progress = true;
+          break;
+        }
+      }
+    }
+    return progress;
+  }
+
+  /** Spike: the most {@link #divideEach} divides a choice by. */
+  static final long DIVIDE = Long.parseLong(System.getenv().getOrDefault("SPIKE_DIVIDE", "0"));
+
+  /**
+   * Spike: tries each choice divided by K down to 3, the smallest first, keeping the first that
+   * fails: a failure at every 400th value shrinks 2800 to 400, which halving can't reach from an
+   * odd multiple.
+   */
+  private boolean divideEach() {
+    boolean progress = false;
+    for (int at = 0; at < best.length && runs < budget; at++) {
+      long value = best[at];
+      for (long by = DIVIDE; by >= 3 && runs < budget; by--) {
+        long lower = Long.divideUnsigned(value, by);
+        if (lower > 0 && tryAt(at, lower)) {
+          progress = true;
+          break;
+        }
+      }
+    }
+    return progress;
+  }
+
+  private boolean lastResort() {
+    boolean progress = DIVIDE > 0 && divideEach();
+    progress |= SCAN > 0 && scanEachUp();
+    return progress;
+  }
+
   private boolean rarer() {
-    boolean progress = stepEachDown();
+    boolean progress = SCAN_WHERE.equals("rarer") && SCAN > 0 && scanEachUp();
+    progress |= SCAN_WHERE.equals("rarer") && DIVIDE > 0 && divideEach();
+    progress |= stepEachDown();
     progress |= lowerWideEach();
     progress |= mergeElements();
     progress |= lowerSizes();
@@ -210,6 +283,10 @@ public final class Shrinker {
     }
     runs++;
     var start = test.failing(asEdges);
+    if (TRACE) {
+      System.err.println(
+          "amongEdges from " + Arrays.toString(asEdges.values()) + " fails " + start.isPresent());
+    }
     if (start.isEmpty()) {
       return false;
     }
@@ -836,6 +913,16 @@ public final class Shrinker {
       best = current.values();
       bounds = current.bounds();
       steps++;
+      if (TRACE) {
+        System.err.println(
+            (nested ? "  inner " : "")
+                + "step "
+                + caller()
+                + " "
+                + Arrays.toString(best)
+                + " plain "
+                + Arrays.toString(current.plain().values()));
+      }
       return true;
     }
     return false;
