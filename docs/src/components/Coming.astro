@@ -1,17 +1,21 @@
 ---
-// An edition's side of a part, or of a whole page (`page`), that isn't written yet: it says the
-// side comes in the next release, and names the slice that brings it, which
+// An edition's side of a part, or of a whole page (`page`), that isn't written yet: it says when
+// the side comes, where anything says, and names the slice that brings it, which
 // scripts/check-editions.mjs lists on every build so none is forgotten; a release requires none.
-// The slice is for the people building it, so the reader sees only when.
+// The release is the marker's own, else the one the contract plans the slice's card for in that
+// edition, else the edition's first release; with none of them it says only that it isn't there
+// yet, never a release nobody planned. The slice is for the people building it, so the reader
+// sees only when.
 import { Aside } from '@astrojs/starlight/components';
-import { EDITIONS, NEXT } from '../editions.mjs';
+import { EDITIONS } from '../editions.mjs';
+import { cardTarget } from './contract';
 
 interface Props {
   /** The edition's id, from src/editions.mjs. */
   edition: string;
   /** The slice that brings it, from the board: `RD3`. */
   slice: string;
-  /** The release it comes in, when not the next, or the edition's first (src/editions.mjs). */
+  /** The release it comes in, when neither the contract nor the edition's first says. */
   release?: string;
   /** Marks a whole page, every part of it, rather than one tab. */
   page?: boolean;
@@ -21,10 +25,14 @@ const { edition, slice, release: asked, page = false } = Astro.props;
 const found = EDITIONS.find(({ id }) => id === edition);
 if (found === undefined) throw new Error(`<Coming> names '${edition}', which isn't in src/editions.mjs`);
 const { label } = found;
-const release = asked ?? found.first ?? NEXT;
+const release = asked ?? cardTarget(edition, slice) ?? found.first;
 const said = page
-  ? `This page's ${label} side comes in proptastic ${release}: until then it shows the Java edition.`
-  : `This comes to ${label} in proptastic ${release}.`;
+  ? release
+    ? `This page's ${label} side comes in proptastic ${release}: until then it shows the Java edition.`
+    : `This page's ${label} side isn't written yet: until it is, it shows the Java edition.`
+  : release
+    ? `This comes to ${label} in proptastic ${release}.`
+    : `This hasn't come to ${label} yet.`;
 ---
 
 <div data-coming={edition} data-slice={slice}>

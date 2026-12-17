@@ -3,6 +3,7 @@
 // SettingsPageTest writes from the library's own Setting table and holds to it. So the page shows
 // what the library reads, and can't keep a setting the library has dropped.
 import settings from '../data/settings.json';
+import EditionOnly from './EditionOnly.astro';
 import { inline } from './inline';
 
 interface Props {
@@ -16,6 +17,38 @@ if (shown.length === 0) {
   throw new Error(`settings.json has no settings in the group ${group}`);
 }
 
+/**
+ * What differs by edition for a setting, which the library's table, the Java edition's, can't say:
+ * a default of an edition's own, and a note under the meaning. Each follows the contract's
+ * bindings (`files`, `rerun`, `modelSkip`, `tlc`) for that edition.
+ */
+const EDITIONS_OWN: Record<string, { defaults?: Record<string, string>; notes?: Record<string, string> }> = {
+  PROPTASTIC_DIR: {
+    defaults: {
+      rust: '`target/proptastic`, in the workspace\'s target directory (`CARGO_TARGET_DIR` where it\'s set)',
+      swift: '`.build/proptastic`, in the root of the package the test is in; the temporary folder\'s `proptastic` where there\'s no `Package.swift`',
+    },
+  },
+  PROPTASTIC_COMMANDS: {
+    notes: {
+      rust: 'There are no build plugins: a value other than `proptastic` leaves the host\'s own command, `cargo test …`, or nextest\'s `cargo nextest run …`.',
+      swift: 'There are no build plugins: a value other than `proptastic` leaves the host\'s own command, `swift test --filter …`, or under `xcodebuild` its `xcodebuild test … -only-testing:…` line.',
+    },
+  },
+  PROPTASTIC_MODEL_UNAVAILABLE_SKIP: {
+    notes: {
+      rust: 'libtest can\'t skip a test once it has started, so a skipped property shows as passed, its line on standard error.',
+      swift: 'Swift Testing on Swift 6.3 and later cancels the test; on Swift 6.2 the line is recorded as a known issue and the test passes; under XCTest the test passes and prints the line.',
+    },
+  },
+  PROPTASTIC_TLC: {
+    notes: {
+      rust: 'A spec with no graph isn\'t followed by TLC traces yet: it fails, saying how to dump its graph.',
+    },
+  },
+};
+const own = (env: string) => EDITIONS_OWN[env] ?? {};
+
 /** The anchor a page links to: #corpus-record for PROPTASTIC_CORPUS_RECORD. */
 const anchor = (env: string) => env.replace(/^PROPTASTIC_/, '').toLowerCase().replaceAll('_', '-');
 ---
@@ -27,16 +60,40 @@ const anchor = (env: string) => env.replace(/^PROPTASTIC_/, '').toLowerCase().re
         <code>{setting.env}</code>
       </h3>
       <dl>
-        <dt>Java system property</dt>
-        <dd>
-          <code>{setting.property}</code>
-        </dd>
         <dt>Takes</dt>
         <dd set:html={inline(setting.takes)} />
         <dt>Default</dt>
-        <dd set:html={inline(setting.default)} />
+        <dd>
+          {own(setting.env).defaults ? (
+            <>
+              <EditionOnly edition="java" why="the library's table is this edition's">
+                <span set:html={inline(setting.default)} />
+              </EditionOnly>
+              {Object.entries(own(setting.env).defaults ?? {}).map(([edition, text]) => (
+                <EditionOnly edition={edition} why="its default is its own">
+                  <span set:html={inline(text)} />
+                </EditionOnly>
+              ))}
+            </>
+          ) : (
+            <span set:html={inline(setting.default)} />
+          )}
+        </dd>
       </dl>
+      <EditionOnly edition="java" why="system properties are the JVM's">
+        <dl>
+          <dt>System property</dt>
+          <dd>
+            <code>{setting.property}</code>
+          </dd>
+        </dl>
+      </EditionOnly>
       <p set:html={inline(setting.meaning)} />
+      {Object.entries(own(setting.env).notes ?? {}).map(([edition, text]) => (
+        <EditionOnly edition={edition} why="it differs by edition">
+          <p set:html={inline(text)} />
+        </EditionOnly>
+      ))}
     </section>
   ))
 }

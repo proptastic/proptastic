@@ -5,7 +5,9 @@ description: Any coding agent that runs shell commands can read proptastic's fai
 
 Any agent that runs your tests reads what they print. Set `PROPTASTIC_AGENT=1` in the environment
 it runs commands in, and a failure leads with its verdict and the rules, its data fenced
-([Coding agents](/agents/)). Or run the command with `--format=agent`.
+([Coding agents](/agents/)). Or run the command with `--format=agent`. `xcodebuild test` hands a
+test only the variables whose names start with `TEST_RUNNER_`, so for an Xcode project set
+`TEST_RUNNER_PROPTASTIC_AGENT=1` as well.
 
 Where the agent reads a file of instructions, such as `AGENTS.md`, it helps to say there what the
 failure says too: run the properties with `proptastic run`; fix the code, or the property if the

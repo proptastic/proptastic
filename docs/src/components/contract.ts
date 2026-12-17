@@ -27,6 +27,19 @@ export interface Difference {
   kind?: string;
   /** True for what every edition does its own way. */
   each?: boolean;
+  /** What the difference names: `word:zones`, `setting:PROPTASTIC_LOG`. */
+  items?: string[];
+  /** Why and when it stopped being one; kept so the id is never reused. */
+  retired?: string;
+}
+
+/** How far an edition has come on one entry, a difference or a scenario, by its id. */
+export interface Adoption {
+  state: string;
+  /** The release a pending entry is planned for. */
+  target?: string;
+  /** The board's cards that will make a pending entry true. */
+  cards?: string[];
 }
 
 /** An edition: its name, how far along it is, and where it lives. */
@@ -34,6 +47,7 @@ export interface Edition {
   name: string;
   status: string;
   repository?: string;
+  adoption?: Record<string, Adoption>;
 }
 
 /** One row of the scalar table: a type some language has, and each edition's binding. */
@@ -72,4 +86,29 @@ export function cased(word: string, edition: string): string {
   return contract.casing[edition] === 'snake_case'
     ? word.replace(/(?<lower>[a-z0-9])(?<upper>[A-Z])/g, '$<lower>_$<upper>').toLowerCase()
     : word;
+}
+
+/**
+ * Whether a difference still holds: not retired, and, for a pending one, not yet implemented by
+ * every edition it names, as the contract may mark the adoption before it retires the difference.
+ */
+export function holds(difference: Difference): boolean {
+  if (difference.retired) return false;
+  if (difference.kind !== 'pending') return true;
+  return (difference.editions ?? []).some(
+    (edition) => contract.editions[edition]?.adoption?.[difference.id]?.state !== 'implemented',
+  );
+}
+
+/** The release an edition's pending entry is planned for, if the contract names one. */
+export function target(edition: string, id: string): string | undefined {
+  const adoption = contract.editions[edition]?.adoption?.[id];
+  return adoption?.state === 'pending' ? adoption.target : undefined;
+}
+
+/** The release the contract plans a board card for in an edition, if a pending entry names it. */
+export function cardTarget(edition: string, card: string): string | undefined {
+  return Object.values(contract.editions[edition]?.adoption ?? {}).find(
+    (adoption) => adoption.state === 'pending' && adoption.cards?.includes(card),
+  )?.target;
 }
