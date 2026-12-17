@@ -241,11 +241,6 @@ aMonthOnAndBackIsTheSameDay failed after 1 try (seed 0x5eed)
 </div>
 </EditionTabs>
 
-The shrink moves among the month ends, then leaves them for plain days and searches toward the
-anchor. The days this fails on are scattered, so it can stop at a month end where none of its
-tries nearer the anchor fail, short of the nearest failing day: Swift's run stops on 1997-05-31,
-Java's and Rust's reach 2001-01-29.
-
 ## Business days, by construction
 
 A desk's calendar is weekends and holidays. proptastic never ships holiday data, as rules change at

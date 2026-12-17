@@ -428,12 +428,12 @@ does not follow model Calendar.isLeap (Java)
 model Calendar.isLeap said true, code said false (outcome leap)
 
 calendarFollowsTheModel failed after 2,839 tries (seed 0x5eed)
-  shrunk counterexample: year = 1200
-                 pin it: .example(1200)
+  shrunk counterexample: year = 400
+                 pin it: .example(400)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LeapYearTest.calendarFollowsTheModel'
 ```
 
-It drew one of the 7 at try 2,839, which shrank to 1200.
+It drew one of the 7 at try 2,839, which shrank to 400.
 
 </div>
 <div slot="rust">
