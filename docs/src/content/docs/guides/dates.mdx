@@ -9,7 +9,6 @@ import EditionTabs from '../../../components/EditionTabs.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
-import Coming from '../../../components/Coming.astro';
 
 import { Aside } from '@astrojs/starlight/components';
 
@@ -161,7 +160,7 @@ A failure shrinks toward Monday 1 January 2001, or the bound nearest it. That da
 about it: a Monday, ISO week 1 of its own year, in a year that's neither leap nor a century, so a
 counterexample that lands there says the date didn't matter. One that doesn't says which day did.
 A failure found at an edge shrinks among its class first, so a leap-day bug stays on 29 February,
-then leaves the class for any day nearer the anchor that fails: one that every day before
+then leaves the class for plain days and searches toward the anchor: one that every day before
 mid-2000 causes shrinks to the last of them, not to the month end it was found on.
 
 <EditionTabs>
@@ -235,10 +234,17 @@ aMonthOnAndBackIsTheSameDay failed after 1 try (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="plus-months" title="Tests/DatesTests/DatesTests.swift" />
+
+<SwiftOutput name="dates/plus-months" />
 
 </div>
 </EditionTabs>
+
+The shrink moves among the month ends, then leaves them for plain days and searches toward the
+anchor. The days this fails on are scattered, so it can stop at a month end where none of its
+tries nearer the anchor fail, short of the nearest failing day: Swift's run stops on 1997-05-31,
+Java's and Rust's reach 2001-01-29.
 
 ## Business days, by construction
 
