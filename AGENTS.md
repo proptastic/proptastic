@@ -69,7 +69,10 @@ code block or failure output drifts from that code. The Settings page is generat
 `Setting` table the library reads its settings through: a change to a setting runs
 `just docs-output`, and `SettingsPageTest` fails until it has. A new setting goes in that table,
 never as a `System.getProperty` of its own, so it gets its environment variable and its line on
-the page.
+the page. The pages document main while readers install a release, so a word, setting or decision
+an edition's latest release lacks carries `<NewIn item="…" />`, a badge saying the release it
+comes in; the build fails on a page that names one without it, and a release empties the badge
+(docs/README.md, "New in a release").
 
 Models go where proptastic looks for them: TLA+ specs in `models/tla`, a Lake project in
 `models/lean` (VOCABULARY.md's "Where models go"). The guides show them, and `check` runs both,

@@ -215,6 +215,9 @@ jobs:
       # The editions' check's tests: a Java block with no Rust side fails, a coming one is listed,
       # and a third edition needs its own side. The build itself runs the check.
       - run: node --test docs/scripts/check-editions.test.mjs
+      # The new-in badges' tests: what main has beyond an edition's latest release comes in the
+      # next, a page naming it without <NewIn> fails, and a release leaves its badge empty.
+      - run: node --test docs/scripts/check-new-in.test.mjs
       # The coloured blocks' tests: a page's failure shows its coloured capture, and one that isn't
       # the block fails the build.
       - run: node --test docs/src/lib/coloured-output.test.mjs

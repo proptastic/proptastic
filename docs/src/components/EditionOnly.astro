@@ -10,8 +10,10 @@ interface Props {
   edition: string;
   /** Why the other editions have no side of their own. */
   why: string;
+  /** Inside a line of text, as <NewIn>'s badges are: a span, not a block. */
+  inline?: boolean;
 }
-const { edition } = Astro.props;
+const { edition, inline = false } = Astro.props;
 if (!EDITIONS.some(({ id }) => id === edition)) {
   throw new Error(`<EditionOnly> names '${edition}', which isn't in src/editions.mjs`);
 }
@@ -22,7 +24,13 @@ const css = EDITIONS.map(({ id }) =>
 ).join('\n');
 ---
 
-<div class="edition-only" data-edition-only={edition}><slot /></div>
+{
+  inline ? (
+    <span class="edition-only" data-edition-only={edition}><slot /></span>
+  ) : (
+    <div class="edition-only" data-edition-only={edition}><slot /></div>
+  )
+}
 
 <script is:inline define:vars={{ labels, home: HOME, stored: STORED }}>
   // The chosen edition, as Starlight stores the synced tabs' label, on the root: parts of other

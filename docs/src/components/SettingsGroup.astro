@@ -4,6 +4,7 @@
 // what the library reads, and can't keep a setting the library has dropped.
 import settings from '../data/settings.json';
 import EditionOnly from './EditionOnly.astro';
+import NewIn from './NewIn.astro';
 import { inline } from './inline';
 
 interface Props {
@@ -58,6 +59,7 @@ const anchor = (env: string) => env.replace(/^PROPTASTIC_/, '').toLowerCase().re
     <section class="setting">
       <h3 id={anchor(setting.env)}>
         <code>{setting.env}</code>
+        <NewIn item={`setting:${setting.env}`} />
       </h3>
       <dl>
         <dt>Takes</dt>
