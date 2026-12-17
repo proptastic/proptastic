@@ -70,3 +70,6 @@ cp "$fetched" "$out/swift.json"
     "$commit" "$date" "$(sum "$out/swift.json")"
 } > "$out/pin.json"
 echo "pin-swift: $path at ${commit%"${commit#???????}"} ($date)"
+# The Swift edition's latest release, as the docs' <NewIn> badges read it: once it has what
+# a page names, its badge shows nothing (scripts/released.mjs).
+node scripts/released.mjs swift

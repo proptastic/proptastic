@@ -11,6 +11,7 @@ import RustOutput from '../../components/RustOutput.astro';
 import RustSnippet from '../../components/RustSnippet.astro';
 import CheatsheetDownloads from '../../components/CheatsheetDownloads.astro';
 import CheatsheetSettings from '../../components/CheatsheetSettings.astro';
+import NewIn from '../../components/NewIn.astro';
 import '../../styles/cheatsheet-print.css';
 
 What you reach for most while writing properties, on one page to keep open beside your editor, or
@@ -184,8 +185,8 @@ Features `jiff`, `zones` and `serials`; `in_zones` is provisional. [Dates and ti
 
 Each is a `Date` read in UTC, but `durations()`, a `Duration`. Dates aim a share of their tries at
 the calendar's edges; `inSerials` is in `ProptasticSerials`, and `inZones` is provisional.
-`zones()`, the tz database's region zones, comes in 1.3.0; until then `inZones` takes fixed
-offsets. [Dates and times](/guides/dates/)
+`zones()` <NewIn item="word:zones" />, the tz database's region zones, is still to come; until
+then `inZones` takes fixed offsets. [Dates and times](/guides/dates/)
 
 </div>
 </EditionTabs>
@@ -225,8 +226,9 @@ for a regular expression; `uuids()` needs proptastic's `uuid` feature.
 
 Identifiers, from `ProptasticIdentifiers`, have valid check digits; `.mistyped()` has one digit
 wrong. `matching` draws text for a regular expression. There's no `bigIntegers()`, as the standard
-library has no big integer type: `integers(Int128.self)` draws that range. `bytes().inBase64()`
-and `.inHex()` come in 1.3.0.
+library has no big integer type: `integers(Int128.self)` draws that range.
+`bytes().inBase64()` <NewIn item="word:inBase64" /> and `.inHex()` <NewIn item="word:inHex" />
+are still to come.
 [Formats](/guides/formats/)
 
 </div>

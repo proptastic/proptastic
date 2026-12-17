@@ -7,6 +7,7 @@ import EditionTabs from '../../../components/EditionTabs.astro';
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 import CliOutput from '../../../components/CliOutput.astro';
+import NewIn from '../../../components/NewIn.astro';
 
 Properties need nothing special to run in CI: your build runs them as it runs every other test.
 Three things make them better there. A pull request wants a quick, repeatable answer, and the
@@ -383,7 +384,7 @@ Run `swift run Models` before `swift test`: the package's own `Models` target bu
 
 With `CI` set, a property whose Lean model can't start fails, saying how to build it, so a pipeline
 can't go green with a model unchecked. Off CI, it's skipped instead, with a line saying why.
-`PROPTASTIC_MODEL_UNAVAILABLE_SKIP` chooses either way: `on` skips, `off` fails.
+`PROPTASTIC_MODEL_UNAVAILABLE_SKIP` <NewIn item="setting:PROPTASTIC_MODEL_UNAVAILABLE_SKIP" /> chooses either way: `on` skips, `off` fails.
 Set it to `on` in CI only as a choice made in the open, and know what a skip looks like there:
 
 <EditionTabs>

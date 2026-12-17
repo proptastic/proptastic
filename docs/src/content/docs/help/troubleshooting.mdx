@@ -9,6 +9,7 @@ import EditionTabs from '../../../components/EditionTabs.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 
 import CliOutput from '../../../components/CliOutput.astro';
+import NewIn from '../../../components/NewIn.astro';
 
 Most of what goes wrong with a property isn't a bug in your code: the build didn't run it, didn't
 show what it printed, or ran it with a setting it never saw. This page is arranged by what you
@@ -101,7 +102,7 @@ reports it as any failure. Tests that were running beside it didn't finish: run 
 A property that follows a Lean model needs the model's program, built by `lake build`. Where it
 can't start, as Lean isn't installed or the model isn't built, the property doesn't fail off CI:
 it says it was skipped, and how to build the model. Under `CI` it fails instead, so a pipeline
-can't go green with the model unchecked. `PROPTASTIC_MODEL_UNAVAILABLE_SKIP` chooses either way
+can't go green with the model unchecked. `PROPTASTIC_MODEL_UNAVAILABLE_SKIP` <NewIn item="setting:PROPTASTIC_MODEL_UNAVAILABLE_SKIP" /> chooses either way
 ([Settings](/reference/settings/#whats-read-and-saved)), and
 [A counter in Lean](/guides/counter-in-lean/#build-it) builds one. What a skip looks like:
 
