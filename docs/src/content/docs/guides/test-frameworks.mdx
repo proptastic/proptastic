@@ -123,6 +123,12 @@ own message, then the report:
   issues too, and proptastic drops them.
 - **The `rerun:` line** runs that one test again, by its module, its suite and its name, from the
   seed it failed on.
+- **Every case of `@Test(arguments:)` draws the same tries.** The random stream is keyed on the
+  test's name alone, never a case's arguments, so a seed and a name are all a rerun needs. A
+  failure one case saved is replayed first by every case. A case that needs other draws asks for
+  more tries, or gives the property an `.id(…)`.
+- **A property in a `Task.detached`, or on a thread the test started,** needs `.id(…)`. The test's
+  name is a task-local, `Test.current`, which doesn't reach there.
 
 ## XCTest
 
@@ -148,7 +154,10 @@ way on each system:
 </Tabs>
 
 The `rerun:` line picks the method with a `$` at the end of its name, so it runs
-`testSortKeepsSize` alone, and not a `testSortKeepsSizeTwice` beside it.
+`testSortKeepsSize` alone, and not a `testSortKeepsSizeTwice` beside it. On macOS, a class XCTest
+names other than `<Module>.<Class>`, one nested in another type or named with `@objc(…)`, can't be
+picked by `swift test --filter`, so its line runs XCTest directly, by the class's runtime name:
+`PROPTASTIC_SEED=0x… xcrun xctest -XCTest '<class>/<method>' <bundle>`.
 
 - **In a class that inherits plain `XCTestCase`**, an `XCTAssert…` inside `check` doesn't fail the
   try. XCTest records each failing try, and each step of shrinking, as a failure of its own, and
@@ -168,6 +177,13 @@ What changes is the `rerun:` line, which is xcodebuild's own:
 - **`-only-testing:'…'`** names the one test, by its target, its suite or class, and its name.
 
 Run it where you ran `xcodebuild`, as you'd run SwiftPM's line in the package.
+
+## A Lean model that isn't built
+
+A property whose [Lean model](/guides/counter-in-lean/#build-it) can't start, off CI, is skipped
+with a line saying how to build it. Under Swift Testing on Swift 6.3 and later the test is
+cancelled, and reported skipped. On Swift 6.2 the line is recorded as a known issue, and the test
+passes. Under XCTest the test passes and prints the line.
 
 </EditionOnly>
 

@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import EditionOnly from '../../../components/EditionOnly.astro';
 
 A refactor should change how the code is written and nothing it does. Example tests check that for
 the inputs they name, and a refactor can go wrong just past them: a case the old shape handled by
@@ -65,6 +66,13 @@ Each change it lists that no test caught is a card, with the test it suggests. W
 or the example, before the refactor, not after. With proptastic, mutastic gives every property the
 same seed for every change, so a property's verdict on one doesn't come and go between runs
 ([With mutastic](/guides/with-mutastic/#the-same-inputs-for-every-mutant)).
+
+<EditionOnly edition="swift" why="mutastic for Swift doesn't set proptastic's settings yet">
+
+mutastic for Swift doesn't set the seed yet, so set `PROPTASTIC_SEED=0x0` where you run it
+([With mutastic](/guides/with-mutastic/#the-same-inputs-for-every-mutant)).
+
+</EditionOnly>
 
 ## Refactor
 
@@ -130,7 +138,7 @@ theLastPageIsNeverEmpty failed after 1 try (seed 0x5eed)
 </EditionTabs>
 
 No items, 2 to a page, now needs a page, where it needed none. None of the five pinned examples has
-no items, so they couldn't see it; the property drew a case that could, on its first try. With 1 to a
+no items, so they couldn't see it; the property drew a case that could, within a few tries. With 1 to a
 page the refactor gets it right by accident, `-1 / 1 + 1` is `0`, and that's why the shrunk
 counterexample has 2.
 
