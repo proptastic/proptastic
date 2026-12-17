@@ -1,20 +1,43 @@
 ---
-// The differences between editions the contract registers, each with its reason, and for what an
-// edition lacks (an absent difference, decision 86) what to use instead.
-import { contract, whose } from './contract';
+// The differences between editions the contract registers and that still hold, each with its
+// reason, and for what an edition lacks (an absent difference, decision 86) what to use instead.
+// A retired one is left out, and so is a pending one every edition it names has implemented, as
+// the contract marks the adoption before it retires the difference. Each row's anchor is its id,
+// which the vocabulary's cells link to; no page shows the id itself (scripts/check-references.mjs).
+import { contract, holds, target, whose, type Difference } from './contract';
 import { inline } from './inline';
+
+/** What a kind of difference is, in a reader's words. */
+const KINDS: Record<string, string> = {
+  language: 'the language’s own form',
+  output: 'what it prints',
+  absent: 'not in the edition',
+  pending: 'not yet',
+};
+
+/** The kind, and for a pending difference the release each edition plans it for. */
+function kind(difference: Difference): string {
+  if (difference.each) return 'each edition its own way';
+  const said = KINDS[difference.kind ?? ''] ?? difference.kind ?? '';
+  if (difference.kind !== 'pending') return said;
+  const releases = (difference.editions ?? [])
+    .map((edition) => target(edition, difference.id))
+    .filter((release) => release !== undefined);
+  return releases.length > 0 ? `${said}: planned for ${[...new Set(releases)].join(' and ')}` : said;
+}
 ---
 
 <table>
   <thead>
-    <tr><th>Edition</th><th>What differs</th><th>Why</th></tr>
+    <tr><th>Edition</th><th>What differs</th><th>Kind</th><th>Why</th></tr>
   </thead>
   <tbody>
     {
-      contract.differences.map((difference) => (
-        <tr>
+      contract.differences.filter(holds).map((difference) => (
+        <tr id={difference.id}>
           <td>{whose(difference)}</td>
           <td set:html={inline(difference.summary)} />
+          <td>{kind(difference)}</td>
           <td>
             <span set:html={inline(difference.reason)} />
             {difference.substitute && (
