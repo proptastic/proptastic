@@ -1204,7 +1204,11 @@ each of its parts.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="foreign-money" title="Tests/AnotherLibraryTests/AnotherLibraryTests.swift" />
+
+The amount is swift-money's `Money`, which carries its ISO currency as a value. `domain(…)` draws
+the currency, then the minor units, then makes the `Money`, and a counterexample pins as
+`Money(minorUnits: 1, currency: .usd)`.
 
 </div>
 </EditionTabs>
@@ -1276,7 +1280,13 @@ places exactly: `rust_decimal` writes a fee on nothing as `0`, not `0.00`.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="foreign-money-properties" title="Tests/AnotherLibraryTests/AnotherLibraryTests.swift" />
+
+swift-money's `split(into:)` is the split, and the check asks that its shares sum back and differ by
+at most a minor unit. A `Money` is a whole number of minor units by its type, so a rounded fee can't
+hold a fraction of one, and the check is what's left: that it lands within half of one. The rate is
+drawn in basis points, so the exact fee and the rounded one are both counted in ten-thousandths of
+a minor unit.
 
 </div>
 </EditionTabs>
@@ -1324,7 +1334,12 @@ form `written_as` gave it.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="foreign-money-fee" title="Tests/AnotherLibraryTests/AnotherLibraryTests.swift" />
+
+<SwiftOutput name="another-library/fee" />
+
+The counterexample line is `Money`'s description, its code and amount, as Joda-Money writes them.
+The pin line is the form `writtenAs` gave it.
 
 </div>
 </EditionTabs>
