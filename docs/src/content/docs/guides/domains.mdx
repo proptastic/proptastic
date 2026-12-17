@@ -7,7 +7,6 @@ import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
-import Coming from '../../../components/Coming.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import { Aside } from '@astrojs/starlight/components';
@@ -1084,7 +1083,12 @@ A function that makes a domain of another crate's type returns `impl Writes<Date
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="foreign-dates" title="Tests/AnotherLibraryTests/AnotherLibraryTests.swift" />
+
+The date is Time's `Fixed<Day>`, a day on a calendar in a region: `.posix` is the Gregorian
+calendar in UTC. proptastic's `dates()` draws a `Date` at midnight UTC, and `map` makes it the
+`Fixed<Day>` that holds it. Making a `Fixed<Day>` from its parts throws when they name no day, so
+the pin line is a `try`, as is the domain.
 
 </div>
 </EditionTabs>
@@ -1150,7 +1154,15 @@ the date as `written_as` wrote it. The counterexample line shows the value by it
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD3" />
+<SwiftSnippet name="foreign-settle" title="Sources/Settlement/Settlement.swift" />
+
+<SwiftSnippet name="foreign-settles-on-a-weekday" title="Tests/AnotherLibraryTests/AnotherLibraryTests.swift" />
+
+<SwiftOutput name="another-library/settles" />
+
+Time leaves `Fixed<Day>`'s `weekday` out on Linux, so the settlement reads its `dayOfWeek`, 7 for
+Saturday, and the property asks `isWeekend`. The counterexample line is the day as `Fixed`
+describes it, and the pin line is the form `writtenAs` gave it.
 
 </div>
 </EditionTabs>
