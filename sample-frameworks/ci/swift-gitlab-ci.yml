@@ -1,0 +1,16 @@
+test:
+  image: swift:6.2-noble
+  variables:
+    PROPTASTIC_PROFILE: pr
+  script:
+    - swift test
+  # The inputs earlier runs found, so this one tries them first.
+  cache:
+    key: proptastic-corpus
+    paths:
+      - .proptastic/corpus/
+  # What a failure left: its counterexample, its event, the manifest.
+  artifacts:
+    when: on_failure
+    paths:
+      - .build/proptastic/

@@ -9,7 +9,6 @@ import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
 import { Aside } from '@astrojs/starlight/components';
 
 A class that several threads share can be right one call at a time and wrong when two calls
@@ -516,13 +515,13 @@ passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 3,906) Â
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SW14" />
+<SwiftOutput name="concurrency-passes/fixed" />
 
 </div>
 </EditionTabs>
 
 The first line is exact. Each of the 101 runs, the pinned one and 100 drawn, ran every schedule
-with up to two preemptions, nearly 4,000 in all, and each schedule finished with every withdrawal fitting
+with up to two preemptions, thousands in all, and each schedule finished with every withdrawal fitting
 some order of them one at a time. The schedules come in a fixed order, not at random, so there's no
 estimate over them: a schedule within the bound was run, or the line doesn't say it was. A run with
 more than 1,000 schedules within the bound stops there, and the line then claims only the bounds it

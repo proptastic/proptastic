@@ -7,7 +7,6 @@ import EditionTabs from '../../../components/EditionTabs.astro';
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 import CliOutput from '../../../components/CliOutput.astro';
-import Coming from '../../../components/Coming.astro';
 
 Properties need nothing special to run in CI: your build runs them as it runs every other test.
 Three things make them better there. A pull request wants a quick, repeatable answer, and the
@@ -245,7 +244,99 @@ pipeline {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SW21" />
+`swift test` runs the properties with the rest. Each file below runs it with the `pr` profile,
+restores and keeps the corpus, and keeps `.build/proptastic/`, beside the package's
+`Package.swift`, when the tests fail. It runs in swift.org's image, as the nightly search below
+does. A `pr` run reads the corpus and adds nothing to it.
+
+<Tabs syncKey="ci">
+<TabItem label="GitHub Actions">
+
+{/* capture: sample-frameworks/ci/swift-github-actions.yml */}
+```yaml title=".github/workflows/tests.yml"
+name: Tests
+
+on:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The inputs earlier runs found, so this one tries them first. v6.1.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .proptastic/corpus
+          key: proptastic-corpus-${{ github.run_id }}
+          restore-keys: proptastic-corpus-
+      - run: swift test
+        env:
+          PROPTASTIC_PROFILE: pr
+      # What a failure left: its counterexample, its event, the manifest.
+      # v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: failure()
+        with:
+          name: proptastic
+          path: .build/proptastic/
+```
+
+Each action is pinned to a commit, its version beside it.
+
+</TabItem>
+<TabItem label="GitLab CI">
+
+{/* capture: sample-frameworks/ci/swift-gitlab-ci.yml */}
+```yaml title=".gitlab-ci.yml"
+test:
+  image: swift:6.2-noble
+  variables:
+    PROPTASTIC_PROFILE: pr
+  script:
+    - swift test
+  # The inputs earlier runs found, so this one tries them first.
+  cache:
+    key: proptastic-corpus
+    paths:
+      - .proptastic/corpus/
+  # What a failure left: its counterexample, its event, the manifest.
+  artifacts:
+    when: on_failure
+    paths:
+      - .build/proptastic/
+```
+
+</TabItem>
+<TabItem label="Jenkins">
+
+{/* capture: sample-frameworks/ci/swift-Jenkinsfile */}
+```groovy title="Jenkinsfile"
+pipeline {
+    agent any
+    environment {
+        PROPTASTIC_PROFILE = 'pr'
+    }
+    stages {
+        stage('Test') {
+            steps {
+                sh 'swift test'
+            }
+        }
+    }
+    post {
+        // What a failure left: its counterexample, its event, the manifest.
+        failure {
+            archiveArtifacts artifacts: '.build/proptastic/**',
+                allowEmptyArchive: true
+        }
+    }
+}
+```
+
+</TabItem>
+</Tabs>
 
 </div>
 </EditionTabs>

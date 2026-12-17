@@ -11,7 +11,6 @@ import EditionTabs from '../../../components/EditionTabs.astro';
 
 import { Aside } from '@astrojs/starlight/components';
 import Timeline from '../../../components/Timeline.astro';
-import Coming from '../../../components/Coming.astro';
 
 Every few weeks, the desk's transfer service stops answering. Nothing is logged, the CPU is idle,
 and a restart fixes it. By the time anyone takes a thread dump, it's been restarted. Its tests
@@ -685,7 +684,9 @@ It ran 3,909 schedules. The books' states are compared by `PartialEq`.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SW14" />
+<SwiftOutput name="deadlock-passes/fixed" />
+
+It ran 2,799 schedules. The books' states are compared by `Books`'s `==`, from `Equatable`.
 
 </div>
 </EditionTabs>
@@ -733,7 +734,9 @@ and the pin still compiles, then fails when it runs: `there's no step called "tr
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SW14" />
+<SwiftSnippet name="deadlock-pinned" title="Tests/StepsTests/DeadlockTests.swift" />
+
+<SwiftOutput name="deadlock-passes/pinned" />
 
 </div>
 </EditionTabs>

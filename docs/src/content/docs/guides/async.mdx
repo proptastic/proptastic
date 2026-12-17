@@ -5,7 +5,6 @@ description: Check code that awaits, in properties and steps that await on your 
 
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
-import Coming from '../../../components/Coming.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
@@ -260,7 +259,7 @@ The same steps pass on the fix, with the pin kept as an example:
 
 <SwiftSnippet name="async-tasks-fixed" title="Tests/StepsTests/AsyncTests.swift" />
 
-<Coming edition="swift" slice="SW14" />
+<SwiftOutput name="async-code-passes/fixed" />
 
 ## What it sees on tasks
 

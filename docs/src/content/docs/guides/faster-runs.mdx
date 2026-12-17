@@ -5,7 +5,6 @@ description: Which build and test settings make proptastic's runs faster in Rust
 
 import EditionOnly from '../../../components/EditionOnly.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
 
 Properties run many tries, so a slow build or a slow test runner shows up on every run. Most of
 that time is the build and the runner, not proptastic. This page says which settings saved time,
@@ -35,7 +34,8 @@ The sections below give the figures.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SD4" />
+A run's time goes to SwiftPM's build and the test runner, which proptastic leaves as they are:
+whatever speeds up your other tests speeds up properties too.
 
 </div>
 </EditionTabs>

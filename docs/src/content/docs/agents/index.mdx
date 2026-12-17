@@ -7,7 +7,7 @@ import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 import CliOutput from '../../../components/CliOutput.astro';
-import Coming from '../../../components/Coming.astro';
+import SwiftOutput from '../../../components/SwiftOutput.astro';
 
 A coding agent that writes code and runs its tests will meet a failing property. It needs to know
 what failed, what the rules are, which part of what it read is data, and which decisions aren't
@@ -44,7 +44,7 @@ sortKeepsSize failed after 1 try (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SW19" />
+<SwiftOutput name="quickstart/agent" />
 
 </div>
 </EditionTabs>
