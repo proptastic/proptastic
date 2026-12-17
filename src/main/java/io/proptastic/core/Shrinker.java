@@ -920,8 +920,9 @@ public final class Shrinker {
    */
   private boolean lowerFilteredEach() {
     boolean progress = false;
-    for (int at = 0; at < best.length && runs < budget; at++) {
-      if (best[at] != 0 && current.spans().innermost(at, ATTEMPTS) != -1) {
+    for (int at = 0; at < best.length; at++) {
+      // a 0, or a spent budget, halves nothing
+      if (current.spans().innermost(at, ATTEMPTS) != -1) {
         int index = at;
         progress |= halve(best[at], mid -> tryAhead(index, mid));
       }
