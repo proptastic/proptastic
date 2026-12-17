@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import EditionOnly from '../../../components/EditionOnly.astro';
 import { Aside } from '@astrojs/starlight/components';
 
 A random input that fails is rarely a good bug report. It's a list of five prices in the
@@ -120,9 +121,23 @@ domain, including your own `map`, `flatMap` and records, with nothing to write.
 
 It stops when no change it tries still fails. That's as small as those changes can take the input,
 which needn't be the smallest input that fails: a smaller one can sit past inputs that pass, where
-no change reaches it. A property that fails on 50, and on everything from 1,000 up, shrinks to
-1,000, as every step down from there passes. So a shrunk counterexample is small, not a proof that
-nothing smaller fails.
+no change reaches it. A property on `integers().atLeast(0).atMost(100_000)` that fails on 100, and
+on everything from 1,000 up, shrinks to 1,000, as every step down from there passes. So a shrunk
+counterexample is small, not a proof that nothing smaller fails.
+
+A failure only a few inputs cause gets two more tries before shrinking stops. Once no change it
+tries still fails, each choice is tried divided by 8, then by 7, down to 3, and then at each of 1
+up to 63, and the first that fails is kept. So a year that fails every 400th, found at 2800,
+reaches 400, and the property above, if it failed on 50 in place of 100, would reach 50. They
+reach some sparse failures, not every one: 100 is past 63, and 1,000 divided by anything from 3 to
+8 isn't 100, so the property above stops at 1,000.
+
+<EditionOnly edition="swift" why="the other editions try these already">
+
+The shrinker doesn't try these here yet: a sparse failure stops where it did before them, so a
+year that fails every 400th can stop at 2800.
+
+</EditionOnly>
 
 So a counterexample shrinks toward these:
 
@@ -193,9 +208,10 @@ AssertJ counts a string's size by its `length()`, in UTF-16 units: an emoji such
 
 <RustOutput name="shrinking/a-short-name" />
 
-A string's length here is its `char`s, `chars().count()`: what the shrinker counts too. An emoji
+The check counts the string's `char`s, `chars().count()`, as `strings()` draws them: an emoji
 such as 😀 is 1. That still isn't always what a reader sees as one character: the flag 🇺🇸 is 2
-`char`s.
+`char`s. The shrinker swaps a character for one `a` per UTF-8 byte, as `str::len()` counts, so a
+check on `len()` shrinks to `"aaaaaa"` too.
 
 </div>
 <div slot="swift">

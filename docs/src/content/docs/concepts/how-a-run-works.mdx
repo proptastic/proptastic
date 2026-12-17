@@ -37,6 +37,13 @@ If any input fails, from step 1 to 5, proptastic:
 5. **Reports it,** in the shape [Reading a failure](/concepts/reading-a-failure/) explains, as
    the message of an assertion failure your test framework reports as it does any other.
 
+A property that follows a [Lean model](/guides/counter-in-lean/#build-it) that can't start, as
+Lean isn't installed or `lake build` hasn't run, neither passes nor fails: it's skipped, with a
+line naming the model and how to build it, and runs no tries. Under `CI` it fails instead, and
+`PROPTASTIC_MODEL_UNAVAILABLE_SKIP` chooses either way. Each test framework skips a test its own
+way, and one that can't skip a test once it has started shows it passed, with the line printed
+beside it.
+
 Whether it passes or fails, the run writes an event for the property, a JSON
 file under `build/proptastic/events/` that a tool can read. A pass prints nothing, unless the
 property follows a model or a spec, or runs on threads, which say what they checked and
