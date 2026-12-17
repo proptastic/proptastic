@@ -224,7 +224,21 @@ class FuzzReportTest {
     assertThatThrownBy(() -> fuzz("--workers=0").plan(List.of(module)))
         .hasMessageContaining("--workers takes how many workers search at once");
     assertThatThrownBy(() -> fuzz("--for=soon").plan(List.of(module)))
-        .hasMessage("--for takes a duration, such as 90s, 30m or 2h, not soon");
+        .hasMessage("--for takes a duration, such as 90s, 30m, 2h or PT30M, not soon");
+  }
+
+  @Test
+  void theSearchsTimeIsAShortOrAnIso8601Duration() throws IOException {
+    var modules = List.of(project("refused"));
+    assertThat(fuzz("--for=PT30M").plan(modules).budget())
+        .contains(java.time.Duration.ofMinutes(30));
+    assertThat(fuzz("--for=pt1m30s").plan(modules).budget())
+        .contains(java.time.Duration.ofSeconds(90));
+    assertThat(fuzz("--for=90s").plan(modules).budget()).contains(java.time.Duration.ofSeconds(90));
+    for (var none : List.of("0m", "PT0S", "-PT30M", "PT-1S", "P", "30", "30d")) {
+      assertThatThrownBy(() -> fuzz("--for=" + none).plan(modules))
+          .hasMessage("--for takes a duration, such as 90s, 30m, 2h or PT30M, not " + none);
+    }
   }
 
   @Test
@@ -268,6 +282,10 @@ class FuzzReportTest {
     assertThat(Live.count(2_100_000)).isEqualTo("2.1M");
     assertThat(Fuzz.duration("500ms")).isEqualTo(java.time.Duration.ofMillis(500));
     assertThat(Fuzz.duration("2h")).isEqualTo(java.time.Duration.ofHours(2));
+    assertThat(Fuzz.duration("PT30S")).isEqualTo(java.time.Duration.ofSeconds(30));
+    assertThat(Fuzz.duration("P1DT2H")).isEqualTo(java.time.Duration.ofHours(26));
+    assertThat(Fuzz.duration("-PT30S")).isEqualTo(java.time.Duration.ZERO);
+    assertThat(Fuzz.duration("soon")).isEqualTo(java.time.Duration.ZERO);
     assertThat(Fuzz.covered("com.example, org/x/,")).isEqualTo("com/example/,org/x/");
     assertThat(Fuzz.covered("")).isEmpty();
   }
