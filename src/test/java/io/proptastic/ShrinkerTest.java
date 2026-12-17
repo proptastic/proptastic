@@ -417,6 +417,29 @@ class ShrinkerTest {
     assertEquals("50/5000 0/5000", shrunk.choices().text());
   }
 
+  /**
+   * A choice stepped down is progress, so the passes run again: 1000 falls to 995 only by stepping
+   * down, as neither a division nor the scan nor a binary search lands there, and only then does
+   * the second choice fail at 0, which only a round tries.
+   */
+  @Test
+  void aChoiceSteppedDownIsProgress() {
+    var shrunk =
+        Shrinker.shrink(
+            TypedChoices.parse("1000/5000 1000/5000"),
+            candidate -> failsAt995(candidate) ? Optional.of(candidate) : Optional.empty(),
+            Settings.SHRINK_BUDGET);
+    assertEquals("995/5000 0/5000", shrunk.choices().text());
+  }
+
+  /** A first choice of 1000 or 995, and a second of 1000, or of 0 where the first is 995. */
+  private static boolean failsAt995(TypedChoices candidate) {
+    var values = candidate.values();
+    return values.length == 2
+        && (values[0] == 1000 || values[0] == 995)
+        && (values[1] == 1000 || (values[0] == 995 && values[1] == 0));
+  }
+
   /** A first choice of 1000 or 50, and a second of 1000, or of 0 where the first is 50. */
   private static boolean failsAt50(TypedChoices candidate) {
     var values = candidate.values();
