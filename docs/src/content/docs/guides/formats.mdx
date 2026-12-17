@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import EditionOnly from '../../../components/EditionOnly.astro';
 import Coming from '../../../components/Coming.astro';
 
 import { Aside } from '@astrojs/starlight/components';
@@ -52,15 +53,21 @@ void aBase64TextDecodesAndEncodesBack() {
 </div>
 <div slot="swift">
 
-<Aside title="Not in Swift yet">
-This property needs `inBase64`, text drawn as a byte string's base64, which Swift doesn't have yet.
-</Aside>
+<Coming edition="swift" slice="SW7" release="1.3.0" />
+
+This property needs `inBase64`, text drawn as a byte string's base64, which Swift's first release
+leaves out.
 
 </div>
 </EditionTabs>
 
-`.inBase64()` is the standard alphabet, padded. Pass the encoder your code speaks for another,
-`.inBase64(Base64.getUrlEncoder().withoutPadding())`. `.inHex()` draws lower and upper case.
+`.inBase64()` is the standard alphabet, padded. `.inHex()` draws lower and upper case.
+
+<EditionOnly edition="java" why="the encoder passed is a java.util.Base64 one">
+
+Pass the encoder your code speaks for another, `.inBase64(Base64.getUrlEncoder().withoutPadding())`.
+
+</EditionOnly>
 
 `.nonCanonical()` draws what a strict decoder must refuse. In hex that's a digit too many. In base64
 it's one of three things:
@@ -113,9 +120,9 @@ included, so the property passes.
 </div>
 <div slot="swift">
 
-<Aside title="Not in Swift yet">
-This property needs `inBase64` and `nonCanonical`, which Swift doesn't have yet.
-</Aside>
+<Coming edition="swift" slice="SW7" release="1.3.0" />
+
+This property needs `inBase64` and `nonCanonical`, which Swift's first release leaves out.
 
 </div>
 </EditionTabs>

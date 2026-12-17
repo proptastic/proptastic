@@ -9,6 +9,7 @@ import EditionTabs from '../../../components/EditionTabs.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
+import Coming from '../../../components/Coming.astro';
 
 import { Aside } from '@astrojs/starlight/components';
 
@@ -189,7 +190,8 @@ Bound a domain as you bound numbers, `dates().atLeast(day(2026, 1, 1))`, with `a
 so `dates()`, `times()`, `dateTimes()` and `instants()` each draw a `Date`, read in UTC, and
 `offsets()` a fixed-offset `TimeZone`; `durations()` draws Swift's `Duration`. A time of day is a
 `Date` on 1 January 2001, so its `timeIntervalSinceReferenceDate` is its seconds since midnight,
-and `.every(.seconds(15 * 60))` keeps it on a grid.
+and `.every(.seconds(15 * 60))` keeps it on a grid. Region zones, `zones()`, aren't in Swift yet
+([Time zones](#time-zones)).
 
 </div>
 </EditionTabs>
@@ -237,6 +239,9 @@ aMonthOnAndBackIsTheSameDay failed after 1 try (seed 0x5eed)
 <SwiftSnippet name="plus-months" title="Tests/DatesTests/DatesTests.swift" />
 
 <SwiftOutput name="dates/plus-months" />
+
+This edition's shrinker doesn't yet try far smaller values before stepping down, as the others'
+does, so it stops at an earlier month end, 1997-05-31.
 
 </div>
 </EditionTabs>
@@ -739,9 +744,10 @@ hour on the wall clock from 23:15 the evening before was 45 minutes by the watch
 </div>
 <div slot="swift">
 
-<Aside title="Not in Swift yet">
-This property needs `zones()`, the time zones and their offsets, which Swift doesn't have yet.
-</Aside>
+<Coming edition="swift" slice="SW7" release="1.3.0" />
+
+This property needs `zones()`, the time zones and their offsets, which Swift's first release
+leaves out.
 
 </div>
 </EditionTabs>
@@ -769,9 +775,9 @@ own copy, which an update replaces.
 </div>
 <div slot="swift">
 
-<Aside title="Not in Swift yet">
-The `tzdb` line comes with `zones()`, which Swift doesn't have yet.
-</Aside>
+<Coming edition="swift" slice="SW7" release="1.3.0" />
+
+The `tzdb` line comes with `zones()`.
 
 </div>
 </EditionTabs>
@@ -802,9 +808,19 @@ own, not in parallel with others.
 
 </EditionOnly>
 
-<EditionOnly edition="rust" why="the default locale is the JVM's">
+<EditionOnly edition="rust" why="Rust's std has no locale, and its time zone can't be set for one try">
 
-Formatting reads no default locale.
+Formatting reads no default locale, and the process's time zone can't be set safely for one try,
+so there's no `.ambient()`. Write code that takes a `TimeZone` rather than reading the system's,
+and test it over `zones()`, as `.in_zones(zones())` draws a zoned value in each.
+
+</EditionOnly>
+
+<EditionOnly edition="swift" why="Swift has no default locale that formatting reads">
+
+Formatting reads no default locale, so there's no `.ambient()`. Write code that takes a `Locale`
+and a `TimeZone` rather than reading the process's own, and test it over the ones a property
+draws.
 
 </EditionOnly>
 

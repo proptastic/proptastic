@@ -4,6 +4,7 @@ description: Search a property for as long as you give it with proptastic fuzz, 
 ---
 
 import CliOutput from '../../../components/CliOutput.astro';
+import EditionOnly from '../../../components/EditionOnly.astro';
 
 A run tries each property a hundred times or so, at random. Some bugs need an input random tries
 almost never draw: a header whose first four bytes are a magic number, an option three levels
@@ -18,11 +19,35 @@ follows through ten searches, at random and guided.
 
 <CliOutput name="fuzz/found" />
 
+The search keeps and changes the inputs that reach a branch none before them did, so it climbs
+into the code rather than sampling around its entrance. How it counts the branches depends on the
+edition:
+
+<EditionOnly edition="java" why="the worker, the agent and the JDK are Java's">
+
 Where it can start its worker, the search is coverage-guided: proptastic's agent counts the
 branches the code under test reaches, in the properties' own packages unless `--cover` says
-others, and the search keeps and changes the inputs that reach a branch none before them did. So it
-climbs into the code rather than sampling around its entrance. It needs a test JDK of 24 or later,
-and `proptastic-fuzz` and `proptastic-agent` at the project's proptastic version.
+others. It needs a test JDK of 24 or later, and `proptastic-fuzz` and `proptastic-agent` at the
+project's proptastic version.
+
+</EditionOnly>
+
+<EditionOnly edition="rust" why="cargo's coverage counters are Rust's">
+
+The search is coverage-guided, inside the test binary: `fuzz` builds the properties' test targets
+with coverage counters, on stable, in `target/proptastic/fuzz`, and needs nothing else.
+
+</EditionOnly>
+
+<EditionOnly edition="swift" why="SwiftPM's builds differ on Linux and macOS">
+
+On Linux the search is coverage-guided, inside the test binary: `fuzz` builds the package's tests
+with coverage counters, in `.build/proptastic-coverage`, and needs nothing else. On macOS it runs
+rounds of `swift test` instead, as below, and its first line says why. A try that crashes the test
+binary is a find too: `fuzz` runs that test again alone, which replays the try, shrinks and saves
+it, and reports it as `crashed on try <n> of a search`.
+
+</EditionOnly>
 
 What it found is saved and shrunk as any failure is, so the next run replays it, and
 [`proptastic example`](/guides/keeping-an-example/) can pin it.
@@ -41,10 +66,10 @@ Without `--for`, it searches until you stop it. The first Ctrl-C tells the worke
 
 <CliOutput name="fuzz/ctrl-c" />
 
-## On an older JDK: rounds
+## Where it can't be guided: rounds
 
-Where the agent can't run, below JDK 24, `fuzz` runs your build in rounds instead, a fresh seed
-each, and its first line says it isn't coverage-guided, and why:
+Where the search can't be guided, `fuzz` runs your build in rounds instead, a fresh seed each, and its first line says it isn't coverage-guided, and
+why:
 
 <CliOutput name="fuzz/rounds" />
 

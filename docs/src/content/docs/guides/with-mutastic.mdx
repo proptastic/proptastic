@@ -3,6 +3,8 @@ title: With mutastic
 description: How proptastic and mutastic work together, the same seed for every mutant, the input that caught one named on its card, and a corpus pruned to the inputs that catch.
 ---
 
+import EditionOnly from '../../../components/EditionOnly.astro';
+
 A property passing says the rule held for the inputs drawn. Whether those properties would catch a
 bug is another question, and [mutastic](https://mutastic.io) answers it: it makes small changes to
 your code, mutants, and runs your tests against each. proptastic is made to work with it, so a
@@ -13,20 +15,41 @@ property's verdict on a mutant is the same every run, and says which input caugh
 A property that catches a mutant on only some inputs would catch it one run and miss it the next.
 So mutastic gives every property the same seed for every mutant, `0x0` unless you give one, and
 turns off what would carry from one mutant's run to the next: saved counterexamples, events, the
-corpus and colour. Two runs of the same code draw the same inputs, and you set nothing.
+corpus and colour. It pins what a run spends too: the `local` profile, no tries, time budget or
+certainty of your own, and no redraws, so a `PROPTASTIC_PROFILE=nightly` left in your shell or CI
+doesn't change what a run catches, or how long it takes. Two runs of the same code draw the same
+inputs, and you set nothing.
+
+<EditionOnly edition="swift" why="mutastic for Swift doesn't set proptastic's settings yet">
+
+mutastic for Swift sets none of proptastic's settings yet. The random stream is keyed on the test's
+name, so a copy of a test draws what the original drew, and it reruns an XCTest class nested in
+another type by its runtime name, as proptastic's rerun line does. But a property draws a new seed
+for each mutant, replays saved counterexamples and reads the corpus, and a caught mutant's card
+names no input. Until it sets them, set them in the environment you run mutastic in:
+`PROPTASTIC_SEED=0x0`, `PROPTASTIC_REPLAY=false`, `PROPTASTIC_CORPUS=off` and
+`PROPTASTIC_EVENTS=false`.
+
+</EditionOnly>
 
 ## The input that caught it
 
 A caught mutant's card names the input that caught it, read from the property's failure, as its
-counterexample line says it. In a run of every mutant, shrinking is off, as the first failing input
-is enough; run one mutant alone and the property shrinks, and the card names the shrunk input.
+counterexample line says it. mutastic never turns shrinking off, `PROPTASTIC_SHRINK=true` over
+anything you set, as a test can check what a failure shrank to, so the card names the shrunk input,
+in a run of every mutant and of one alone. It names none for a stateful property, as mutastic
+doesn't read `shrunk steps:` yet.
 
 ## A corpus that catches
 
-mutastic can record which corpus entries catch which mutants: with `PROPTASTIC_MUTANT` naming the
-mutant and `PROPTASTIC_CORPUS_MATRIX` a file, a run appends whether each entry caught it. `proptastic
-corpus --prune` reads that record and keeps the fewest entries that still catch every mutant any
-entry caught: [Keeping the corpus](/guides/corpus/#pruning).
+proptastic can record which corpus entries catch which mutants: with `PROPTASTIC_MUTANT` naming
+the mutant and `PROPTASTIC_CORPUS_MATRIX` a file, a run appends whether each entry caught it.
+`proptastic corpus --prune` reads that record, named by `PROPTASTIC_CORPUS_MATRIX`, and keeps the
+fewest entries that still catch every mutant any entry caught: [Keeping the
+corpus](/guides/corpus/#pruning).
+
+These are settings proptastic reads, for whatever runs the mutants to set. No mutastic edition sets
+them yet: each mutastic run sets `PROPTASTIC_CORPUS=off`, so the corpus isn't read at all there.
 
 ## proptastic's own build
 
@@ -34,9 +57,11 @@ Setting mutastic up in CI raises the same questions for every project: how to st
 already miss some mutants, how to keep a pull request's run short, and how long a whole run takes.
 proptastic runs mutastic on its own code, with its own properties as the tests, so its workflows
 are a worked example: the
-[Java edition's](https://github.com/proptastic/proptastic/blob/main/.github/workflows/mutants.yml)
+[Java edition's](https://github.com/proptastic/proptastic/blob/main/.github/workflows/mutants.yml),
+the
+[Rust edition's](https://github.com/proptastic/proptastic-rs/blob/main/.github/workflows/mutants.yml)
 and the
-[Rust edition's](https://github.com/proptastic/proptastic-rs/blob/main/.github/workflows/mutants.yml).
+[Swift edition's](https://github.com/proptastic/proptastic-swift/blob/main/.github/workflows/mutants.yml).
 
 A baseline records the mutants the tests miss today. A pull request mutates only the lines it
 changed, and fails on a miss that isn't in the baseline. Where a whole run takes longer than a CI

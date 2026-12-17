@@ -283,6 +283,8 @@ The run shrinks to the same three steps with the accounts the other way round: a
 
 <SwiftOutput name="stateful/by-hand" />
 
+The run shrinks to the same three steps, after 20 tries.
+
 </div>
 </EditionTabs>
 
@@ -291,7 +293,7 @@ Read it:
 - **The invariant that broke** comes first, and the step after which it broke.
 - **The shrunk steps** are what's left once shrinking can drop or simplify no more, numbered, as
   they were taken. Here: a deposit, a transfer out of that account into the other, then a withdrawal from the
-  other, every amount `1`. After the last comes the state, as its `toString` says it.
+  other, every amount `1`. After the last comes the state, as its own text says it.
 - **The pin** replays exactly those steps: paste it before `.check()`.
 
 A step's own assertions check that one step: a failure in one says `step 3 failed: …` under its
@@ -646,9 +648,9 @@ interface Banking {
 </div>
 </EditionTabs>
 
-proptastic's annotation processor writes two classes beside it as the test code compiles.
-`BankingSteps` is the steps, with a method for each, its domains typed by the method's parameters.
-`.when` and `.invariant` work as on any steps:
+Two types are written beside it as the test code compiles. `BankingSteps` is the steps, with a
+method for each, its domains typed by the method's parameters. `.when` and `.invariant` work as on
+any steps:
 
 <EditionTabs>
 <div slot="java">
@@ -722,6 +724,8 @@ void theBankKeepsItsBooksPinned() {
 }
 ```
 
+With `import static stateful.BankingStep.*`, as the note says, the pin pastes as it printed.
+
 </div>
 <div slot="rust">
 
@@ -744,13 +748,17 @@ With `use docs::stateful::banking_step::*`, as the note says, the pin pastes as 
 
 `BankingStep.deposit(to:amount:)` and the others are static functions on `BankingStep`, so the pin pastes as it printed, with no import.
 
+The macro's steps draw differently from the hand-written ones, so this run is another: after 9
+tries, alice deposits, transfers out, then withdraws, and the same invariant breaks.
+
 </div>
 </EditionTabs>
 
-With `import static stateful.BankingStep.*`, as the note says, the pin pastes as it printed. Rename
-`deposit` in the interface and `.deposit(…)` and the pinned `deposit(…)` stop compiling, each at
-the line that uses it. Change its arguments and the domains and pins that no longer fit
+Rename `deposit` in the interface and `.deposit(…)` and the pinned `deposit(…)` stop compiling,
+each at the line that uses it. Change its arguments and the domains and pins that no longer fit
 are compile errors too.
+
+<EditionOnly edition="java" why="the annotation processor and its build setup are Java's">
 
 The processor runs only when proptastic is on the annotation processor path, as well as the test
 classpath:
@@ -791,6 +799,8 @@ classpath:
 A build that compiles with `-Xlint:all -Werror` also needs `-Xlint:-processing`: once any
 processor runs, javac warns of every annotation none of them claims, JUnit's `@Test` included.
 
+</EditionOnly>
+
 ### Which to use
 
 Both run on the same engine, draw and shrink the same way, and can be mixed: a hand-written
@@ -799,8 +809,7 @@ Both run on the same engine, draw and shrink the same way, and can be mixed: a h
 - **Write the steps by hand** when a step isn't one call: it draws its arguments with a precondition
   of its own (`assume(…)`), calls several things, or exists only in the test. Or when its name isn't
   a method of the state: ["From code to design"](/guides/from-code-to-design/) names the inherited desk's
-  steps for a spec's actions, and calls its `check` where the spec says `reserve`. It's also the
-  form with no build setup.
+  steps for a spec's actions, and calls its `check` where the spec says `reserve`.
 - **Generate them** when the steps are the state's own methods and you'd rather the compiler kept
   the names, the arguments and the pins in step with them. The interface is also a list of what the
   test can do, in one place. That counts most where something else reads the names, as a spec does
@@ -1271,3 +1280,9 @@ void aStepByNameTakesTheSameReference() {
 
 The same steps can run on several threads at once, sharing one state:
 [Concurrency](/guides/concurrency/) shows how.
+
+<EditionOnly edition="swift" why="handles on threads are refused in this edition for now">
+
+Steps that draw handles, as these do, or draw from the state, are refused on threads for now.
+
+</EditionOnly>
