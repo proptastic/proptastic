@@ -12,6 +12,7 @@ import EditionOnly from '../../../components/EditionOnly.astro';
 import Coming from '../../../components/Coming.astro';
 
 import { Aside } from '@astrojs/starlight/components';
+import NewIn from '../../../components/NewIn.astro';
 
 Bugs in formats hide in the text a decoder accepts but shouldn't. In 2014, Git, libgit2 and JGit
 could be made to overwrite `.git/config` through a path spelled `.Git/config`, or `git~1` on
@@ -26,7 +27,7 @@ record, such as the paths that broke Git.
 
 ## Base64 and hex
 
-`bytes()` draws byte arrays, and `.inBase64()` and `.inHex()` draw them as text. The text is
+`bytes()` draws byte arrays, and `.inBase64()` <NewIn item="word:inBase64" /> and `.inHex()` <NewIn item="word:inHex" /> draw them as text. The text is
 always the bytes' encoding, so when a property fails it shrinks over the bytes, and every text it
 tries is valid:
 
@@ -69,7 +70,7 @@ Pass the encoder your code speaks for another, `.inBase64(Base64.getUrlEncoder()
 
 </EditionOnly>
 
-`.nonCanonical()` draws what a strict decoder must refuse. In hex that's a digit too many. In base64
+`.nonCanonical()` <NewIn item="word:nonCanonical" /> draws what a strict decoder must refuse. In hex that's a digit too many. In base64
 it's one of three things:
 
 - **Pad bits that aren't zero:** `AI==`, which carries the same byte as `AA==`.

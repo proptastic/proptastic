@@ -2,6 +2,7 @@ package io.proptastic.commands;
 
 import java.security.SecureRandom;
 import java.time.Duration;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -135,10 +136,10 @@ public record Fuzz(Options asked, List<String> args, Run.Said said) {
   }
 
   private static Duration checkedDuration(String value) {
-    var matched = DURATION.matcher(value);
-    if (!matched.matches() || Long.parseLong(matched.group("amount")) == 0) {
+    boolean whole = DURATION.matcher(value).matches() || iso(value).isPresent();
+    if (!whole || duration(value).isZero()) {
       throw Failure.Code.OPTION_VALUE.with(
-          "--for takes a duration, such as 90s, 30m or 2h, not " + value);
+          "--for takes a duration, such as 90s, 30m, 2h or PT30M, not " + value);
     }
     return duration(value);
   }
@@ -151,11 +152,14 @@ public record Fuzz(Options asked, List<String> args, Run.Said said) {
     }
   }
 
-  /** {@code 500ms}, {@code 90s}, {@code 30m}, {@code 2h}; nothing read is no time at all. */
+  /**
+   * {@code 500ms}, {@code 90s}, {@code 30m}, {@code 2h}, or ISO-8601's {@code PT30M}, as the budget
+   * takes one; nothing read, or a time below zero, is no time at all.
+   */
   public static Duration duration(String value) {
     var matched = DURATION.matcher(value);
     if (!matched.lookingAt()) {
-      return Duration.ZERO;
+      return iso(value).orElse(Duration.ZERO);
     }
     long amount = Long.parseLong(matched.group("amount"));
     return switch (matched.group("unit")) {
@@ -164,6 +168,15 @@ public record Fuzz(Options asked, List<String> args, Run.Said said) {
       case "h" -> Duration.ofHours(amount);
       default -> Duration.ofSeconds(amount);
     };
+  }
+
+  /** ISO-8601's {@code PT30M}, as {@link Duration#parse} reads it, when it's no time or more. */
+  private static Optional<Duration> iso(String value) {
+    try {
+      return Optional.of(Duration.parse(value)).filter(parsed -> !parsed.isNegative());
+    } catch (DateTimeParseException e) {
+      return Optional.empty();
+    }
   }
 
   /** {@code --cover}'s packages as the agent takes them: {@code com.example,org/x} is so. */

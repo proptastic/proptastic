@@ -4,6 +4,7 @@
 // to the difference, so no column lists a name its edition doesn't have.
 import { contract, cased, holds, target, type Difference } from './contract';
 import { inline } from './inline';
+import NewIn from './NewIn.astro';
 
 /** Where a word goes, in the order a reader meets them. */
 const PLACES: [string, string][] = [
@@ -135,6 +136,7 @@ function cell(word: string, edition: string): { names: string[]; note?: string; 
                           <code>{name}</code>
                         </>
                       ))}
+                      {names.length > 0 ? <NewIn item={`word:${word.word}`} edition={key} /> : ''}
                       {note ? <em>— {note}</em> : ''}
                       {id ? (
                         <>

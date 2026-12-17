@@ -1,0 +1,61 @@
+---
+// A badge beside what a page names that an edition's latest release hasn't got: `New in 1.3.0`,
+// shown while that edition is the one chosen, as <EditionOnly> shows its parts. Which editions
+// lack it, and the release it comes in, are src/lib/released.mjs's, from the contract and
+// src/data/released.json, so no page types a version: once a release has it, the badge shows
+// nothing. scripts/check-new-in.mjs fails a page that names such an item without one.
+import { Badge } from '@astrojs/starlight/components';
+import { EDITIONS, NEXT } from '../editions.mjs';
+import released from '../data/released.json';
+import { arrivals, items, said, unreleased } from '../lib/released.mjs';
+import { contract } from './contract';
+import EditionOnly from './EditionOnly.astro';
+
+interface Props {
+  /** What the page names, as the contract's items do: `setting:PROPTASTIC_LOG`, `word:zones`. */
+  item: string;
+  /** Only this edition's badge, always shown, where a page shows each edition apart, as the vocabulary does. */
+  edition?: string;
+}
+
+const { item, edition } = Astro.props;
+const context = { contract, released, editions: EDITIONS, next: NEXT };
+if (!items(contract).includes(item) && !unreleased(context).has(item)) {
+  throw new Error(`<NewIn> names '${item}', which isn't a word, type, setting or decision of the contract's`);
+}
+const due = arrivals(item, context).filter((arrival) => edition === undefined || arrival.edition === edition);
+---
+
+{
+  due.map((arrival) => {
+    const { text, title } = said(arrival);
+    const badge = (
+      <span class="new-in" title={title} data-new-in={item}>
+        <Badge text={text} variant="note" size="small" />
+        <span class="sr-only"> for {arrival.label} </span>
+      </span>
+    );
+    // Beside one edition's column, it's that edition's already; in shared prose, its reader's.
+    return edition ? (
+      badge
+    ) : (
+      <EditionOnly edition={arrival.edition} why="its release is its own" inline>
+        {badge}
+      </EditionOnly>
+    );
+  })
+}
+
+<style>
+  .new-in {
+    margin-inline-start: 0.25em;
+    vertical-align: 0.1em;
+  }
+  /* Quiet: an outline in the accent, not a filled label, so it doesn't outshout the prose. */
+  .new-in :global(.sl-badge) {
+    background: transparent;
+    color: var(--sl-color-text-accent);
+    border-color: currentColor;
+    font-weight: 400;
+  }
+</style>

@@ -372,7 +372,7 @@ your own:
 {/* snippet: skus */}
 ```java title="SkuTest.java"
 static Domain<String> skus() {
-  return strings().matching("[A-Z]{3}-\\d{4}");
+  return strings().matching("[A-Z]{3}-[0-9]{4}");
 }
 ```
 
@@ -439,8 +439,8 @@ aSkuReadsBackAsWritten failed after 7 tries (seed 0x5eed)
 </div>
 </EditionTabs>
 
-The code it first failed on had a number with a leading zero; it shrinks to the plainest such code,
-`"AAA-0000"`. A part of a regex that limits a
+The code it first failed on had a number with a leading zero, after as many tries as that edition's
+draws took to reach one; each shrinks it to the plainest such code, `"AAA-0000"`. A part of a regex that limits a
 match without drawing a character, such as a lookahead `(?=…)`, a back reference `\1` or a word
 boundary `\b`, can't be drawn, so `matching(…)` refuses it, naming it. The regex sets the length
 and the characters, so `matching(…)` goes on `strings()` alone.
