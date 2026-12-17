@@ -921,10 +921,11 @@ public final class Shrinker {
   private boolean lowerFilteredEach() {
     boolean progress = false;
     for (int at = 0; at < best.length; at++) {
+      long value = best[at];
+      int index = at;
       // a 0, or a spent budget, halves nothing
       if (current.spans().innermost(at, ATTEMPTS) != -1) {
-        int index = at;
-        progress |= halve(best[at], mid -> tryAhead(index, mid));
+        progress |= halve(value, mid -> tryAhead(index, mid));
       }
     }
     return progress;
@@ -943,9 +944,9 @@ public final class Shrinker {
   /**
    * Runs a choice a filter drew, lowered, with the filter's attempt drawn again after it at each
    * value above, up to 99 and below its own: where the filter rejects the lowered value, it draws
-   * the next one up, so one run finds the least value at or above it the filter keeps, which is
-   * then tried in its place. Where the filter kept the lowered value and a draw after it read the
-   * attempts ahead as its own, the lowered value is tried alone (decision 183).
+   * the next one up, so one run finds the least value at or above it the filter keeps. That value
+   * is then tried alone in the lowered one's place, unless the run passed with nothing drawn past
+   * the attempt that kept it, which the value alone would draw the same (decision 183).
    */
   private boolean tryAhead(FilterAttempts.Ahead ahead) {
     var ran = runIt(ahead.values(), ahead.bounds());
@@ -958,12 +959,10 @@ public final class Shrinker {
       return tryAt(ahead.at(), ahead.lowered());
     }
     int kept = ahead.kept(drawn);
-    if (kept > 0 && (ran.failed() || ahead.readPast(drawn, kept))) {
-      // one ahead, alone in the lowered value's place
-      return tryAt(ahead.at(), ahead.lowered() + kept);
-    }
-    // where the filter kept the lowered value, alone it draws the same unless something read past
-    return kept == 0 && ahead.readPast(drawn, 0) && tryAt(ahead.at(), ahead.lowered());
+    // what the filter kept, alone in the lowered value's place, unless that passed as it is
+    return kept >= 0
+        && (ran.failed() || ahead.readPast(drawn, kept))
+        && tryAt(ahead.at(), ahead.lowered() + kept);
   }
 
   private boolean tryIt(long[] candidate) {

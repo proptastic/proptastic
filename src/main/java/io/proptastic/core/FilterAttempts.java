@@ -47,8 +47,9 @@ final class FilterAttempts {
         return 0;
       }
       int length = end - from;
+      // after the lowered attempt, as the filter drew the last later
       int place = spans.from(last) - end;
-      return place >= 0 && place % length == 0 && place / length < copies ? place / length + 1 : -1;
+      return place % length == 0 && place / length < copies ? place / length + 1 : -1;
     }
 
     /**

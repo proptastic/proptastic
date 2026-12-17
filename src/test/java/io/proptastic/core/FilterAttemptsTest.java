@@ -19,6 +19,14 @@ import org.junit.jupiter.api.Test;
 class FilterAttemptsTest {
   /** The choices {@code values} draw, each filter attempt kept where {@code keep} says. */
   private static TypedChoices drawn(LongPredicate keep, long... values) {
+    return drawn(keep, false, values);
+  }
+
+  /**
+   * The choices {@code values} draw, each filter attempt kept where {@code keep} says, and one that
+   * draws an odd number drawing a 0 or 1 more where {@code oddDrawsMore}.
+   */
+  private static TypedChoices drawn(LongPredicate keep, boolean oddDrawsMore, long... values) {
     var choices = Choices.spanned(TypedChoices.untyped(values));
     choices.choice(1);
     int filter = choices.open(Spans.Label.FILTER);
@@ -26,6 +34,9 @@ class FilterAttemptsTest {
       int attempt = choices.open(Spans.Label.ATTEMPT);
       choices.choice(1);
       long number = choices.choice(1_000);
+      if (oddDrawsMore && number % 2 == 1) {
+        choices.choice(1);
+      }
       choices.close(attempt);
       if (keep.test(number)) {
         break;
@@ -40,8 +51,8 @@ class FilterAttemptsTest {
     return number % 10 == 0;
   }
 
-  /** A best of 500 drawn by a filter that keeps tens, 7 after it. */
-  private static final TypedChoices BEST = drawn(FilterAttemptsTest::tens, 1, 0, 500, 7);
+  /** A best of 500 drawn by a filter that keeps tens, its attempt's first choice 1, 7 after it. */
+  private static final TypedChoices BEST = drawn(FilterAttemptsTest::tens, 1, 1, 500, 7);
 
   @Test
   void theAttemptIsDrawnAgainAfterItOneHigherEachTimeUpTo99Times() {
@@ -49,7 +60,7 @@ class FilterAttemptsTest {
     var values =
         LongStream.concat(
                 LongStream.of(1),
-                LongStream.rangeClosed(100, 199).flatMap(number -> LongStream.of(0, number)))
+                LongStream.rangeClosed(100, 199).flatMap(number -> LongStream.of(1, number)))
             .toArray();
     var expected = LongStream.concat(LongStream.of(values), LongStream.of(7)).toArray();
     assertArrayEquals(expected, ahead.values());
@@ -68,7 +79,7 @@ class FilterAttemptsTest {
   void theAttemptsAheadStopBelowTheBestsValue() {
     var ahead = Objects.requireNonNull(FilterAttempts.ahead(BEST, 2, 495));
     assertEquals(4, ahead.copies());
-    assertArrayEquals(new long[] {1, 0, 495, 0, 496, 0, 497, 0, 498, 0, 499, 7}, ahead.values());
+    assertArrayEquals(new long[] {1, 1, 495, 1, 496, 1, 497, 1, 498, 1, 499, 7}, ahead.values());
   }
 
   @Test
@@ -102,6 +113,49 @@ class FilterAttemptsTest {
     var ahead = Objects.requireNonNull(FilterAttempts.ahead(BEST, 2, 495));
     var ran = drawn(number -> number == 0, ahead.values());
     assertEquals(-1, ahead.kept(ran));
+  }
+
+  @Test
+  void theFilterKeepsOneOfFewAhead() {
+    var ahead = Objects.requireNonNull(FilterAttempts.ahead(BEST, 2, 495));
+    assertEquals(3, ahead.kept(drawn(number -> number == 498, ahead.values())));
+  }
+
+  /**
+   * An attempt that draws more than the lowered one did puts the attempts after it out of step with
+   * those ahead, so a value the filter kept there isn't one of theirs.
+   */
+  @Test
+  void aValueKeptOutOfStepWithTheAttemptsAheadIsNoneOfThem() {
+    var ahead = Objects.requireNonNull(FilterAttempts.ahead(BEST, 2, 101));
+    assertEquals(-1, ahead.kept(drawn(number -> number == 1, true, ahead.values())));
+  }
+
+  /** An attempt with nothing drawn after it is the one kept, whatever spans come before it. */
+  @Test
+  void anAttemptWithNoneAfterItIsTheOneKept() {
+    var alone = Choices.spanned(TypedChoices.untyped(5));
+    int attempt = alone.open(Spans.Label.ATTEMPT);
+    alone.choice(1_000);
+    alone.close(attempt);
+    var ahead = new FilterAttempts.Ahead(new long[] {5, 6}, new long[] {1_000, 1_000}, 0, 0, 1, 1);
+    assertEquals(0, ahead.kept(alone.drawn()));
+  }
+
+  /** Only a later attempt of the same filter is one it kept: another span in it isn't. */
+  @Test
+  void aSpanAfterTheAttemptThatIsNoAttemptIsNotKept() {
+    var choices = Choices.spanned(TypedChoices.untyped(5, 6));
+    int filter = choices.open(Spans.Label.FILTER);
+    int attempt = choices.open(Spans.Label.ATTEMPT);
+    choices.choice(1_000);
+    choices.close(attempt);
+    int other = choices.open(Spans.Label.DRAW);
+    choices.choice(1_000);
+    choices.close(other);
+    choices.close(filter);
+    var ahead = new FilterAttempts.Ahead(new long[] {5, 6}, new long[] {1_000, 1_000}, 0, 0, 1, 1);
+    assertEquals(0, ahead.kept(choices.drawn()));
   }
 
   @Test

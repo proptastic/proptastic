@@ -245,6 +245,56 @@ class ShrinkerTest {
   }
 
   /**
+   * Every candidate the shrinks of other filters run, from seeds 1 to 3: one that keeps one in two,
+   * one that keeps one in seven, a filtered number after a plain one in a record and before one,
+   * and a list of even numbers.
+   */
+  @Test
+  void otherFiltersShrinksRunTheseCandidates() {
+    var evens = integers().filter(number -> number % 2 == 0);
+    var sevens = integers().filter(number -> number % 7 == 3);
+    var pairs = domain(integers(), integers().filter(number -> number % 10 == 0), Pair::new);
+    var filteredFirst =
+        domain(integers().filter(number -> number % 10 == 0), integers(), Pair::new);
+    var evenItems = lists(integers().atLeast(0).atMost(1_000).filter(number -> number % 2 == 0));
+    var summaries = new ArrayList<String>();
+    for (long seed = 1; seed <= 3; seed++) {
+      summaries.add(pinned(evens, seed, number -> number > 100));
+      summaries.add(pinned(sevens, seed, number -> number > 50));
+      summaries.add(pinned(pairs, seed, pair -> pair.first() > 5 && pair.second() > 100));
+      summaries.add(pinned(evenItems, seed, numbers -> sum(numbers) > 1_100));
+      summaries.add(pinned(filteredFirst, seed, pair -> pair.first() > 100 && pair.second() > 5));
+    }
+    assertEquals(
+        List.of(
+            "213 runs, 29 steps, 203/4294967295, e5792787",
+            "198 runs, 11 steps, 103/4294967295, bd774d1b",
+            "345 runs, 85 steps, 11/4294967295 219/4294967295, ac5ac92d",
+            "271 runs, 17 steps, 1/1 102/1000 1/1 1000/1000 0/1, a2df6f6d",
+            "462 runs, 36 steps, 219/4294967295 11/4294967295, 4066e9e0",
+            "177 runs, 19 steps, 203/4294967295, 1ed34c5a",
+            "169 runs, 11 steps, 103/4294967295, 6829e57f",
+            "156 runs, 8 steps, 11/4294967295 219/4294967295, 80d43c82",
+            "289 runs, 11 steps, 1/1 102/1000 1/1 1000/1000 0/1, 45b74ff2",
+            "330 runs, 80 steps, 219/4294967295 11/4294967295, 9a9436a3",
+            "202 runs, 28 steps, 203/4294967295, 3def5361",
+            "148 runs, 6 steps, 103/4294967295, 1dcfb052",
+            "349 runs, 92 steps, 11/4294967295 219/4294967295, 6fa384b1",
+            "259 runs, 5 steps, 1/1 102/1000 1/1 1000/1000 0/1, 9bc68c6c",
+            "381 runs, 81 steps, 219/4294967295 11/4294967295, 083a4bb3"),
+        summaries);
+  }
+
+  /** Two numbers. */
+  private record Pair(int first, int second) {}
+
+  /** The summary of the shrink of {@code domain}'s first failing value from {@code seed}. */
+  private static <T> String pinned(Domain<T> domain, long seed, Predicate<T> fails) {
+    var start = requireNonNull(start(domain, seed, fails));
+    return traced(domain, start, fails, true, Settings.SHRINK_BUDGET).summary();
+  }
+
+  /**
    * A strict filter's shrink within any budget runs the first candidates of the whole shrink and no
    * more.
    */
