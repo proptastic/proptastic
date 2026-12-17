@@ -4,13 +4,18 @@ pipeline {
     triggers {
         cron('H 3 * * *')
     }
+    // Jenkins doesn't set CI, as GitHub Actions and GitLab do: proptastic
+    // reads it, so a model that can't start fails the run.
+    environment {
+        CI = 'true'
+    }
     stages {
         // The proptastic command, at the commit these docs describe.
         stage('Install') {
             steps {
                 sh '''cargo install --locked proptastic-cli \\
                     --git https://github.com/proptastic/proptastic-rs \\
-                    --rev 18ce24d192dbf66001831253619c520247e246aa'''
+                    --rev 72eb4155d20831197dcc77f38d4f443a5effd489'''
             }
         }
         // Runs every test once, which registers the properties fuzz searches.

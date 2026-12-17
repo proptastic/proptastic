@@ -1,9 +1,9 @@
 {
   "repository": "https://github.com/proptastic/proptastic-rs",
   "path": "docs/commands.json",
-  "commit": "18ce24d192dbf66001831253619c520247e246aa",
-  "date": "2026-12-16T06:42:28Z",
-  "sha256": "e25bf7d37e4c57456c9c9e79732d7b78da1148ee758194dadfa559c668242914",
+  "commit": "72eb4155d20831197dcc77f38d4f443a5effd489",
+  "date": "2026-12-17T15:55:18Z",
+  "sha256": "a130ef06295dc918c0e7fac1ded3a5fcc23571717b82c014223e34ba61435337",
   "files": [
     { "path": "docs/run.md", "sha256": "5165abb4e48925728d90d851c3242f56dc4ae45167c60999e459474dff560286" },
     { "path": "docs/example.md", "sha256": "63cb32ea27e18f0d0480c76b81079923f06871dcc25dbbde15a9d1f44babdd97" },
