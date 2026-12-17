@@ -10,7 +10,6 @@ import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import InputSpace from '../../../components/InputSpace.astro';
-import Coming from '../../../components/Coming.astro';
 
 A passing property has checked the values it drew, and no others. If you know how proptastic
 picks them, you know what a pass is worth: which values were checked often, which hardly ever,
@@ -524,7 +523,9 @@ halfTheLongerBasketsHoldTwenty covered too little in 1,600 tries (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SL10" />
+<SwiftSnippet name="half-the-baskets" title="Tests/ConceptsTests/ClassifyTests.swift" />
+
+<SwiftOutput name="drawing/half-the-baskets" />
 
 </div>
 </EditionTabs>

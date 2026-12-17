@@ -414,7 +414,9 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SL10" />
+<SwiftSnippet name="health-round-lots" title="Tests/DomainsTests/HealthTests.swift" />
+
+<SwiftOutput name="domains/health-round-lots" />
 
 </div>
 </EditionTabs>
@@ -445,7 +447,7 @@ void aRoundLotByFilterIsAWholeNumberOfHundreds() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SL10" />
+<SwiftSnippet name="health-allowed" title="Tests/DomainsTests/HealthTests.swift" />
 
 </div>
 </EditionTabs>
@@ -954,7 +956,9 @@ void anyOrderNamesItsSymbol() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SL7" />
+<SwiftSnippet name="any-order" title="Tests/DomainsTests/DomainsTests.swift" />
+
+`@Arbitrary` on the enum draws each case, and each associated value by its type.
 
 </div>
 </EditionTabs>
@@ -987,7 +991,10 @@ field is a compile error.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SL7" />
+<SwiftSnippet name="any-trades" title="Tests/DomainsTests/DomainsTests.swift" />
+
+`@Arbitrary` on the struct draws each stored property by its type, and `.with` takes a key path to
+one, `\Trade.quantity`, so a misspelt field is a compile error.
 
 </div>
 </EditionTabs>
@@ -1019,7 +1026,8 @@ fun orders(): Domain<Order> =
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SL7" />
+`.with` takes a key path, `\Line.quantity`, and reaches the field at any depth; a renamed or
+retyped field breaks at compile time.
 
 </div>
 </EditionTabs>

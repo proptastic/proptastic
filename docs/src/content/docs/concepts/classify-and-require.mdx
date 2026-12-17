@@ -6,7 +6,8 @@ description: See how often each kind of input came up with classify, and fail a 
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
+import SwiftOutput from '../../../components/SwiftOutput.astro';
 
 A pass says nothing about inputs that were never drawn. If the case you care about, a full
 basket, a leap year, an order at the limit, comes up once in a thousand tries, a pass hardly
@@ -41,7 +42,7 @@ void quantitiesReachBothEnds() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SL10" />
+<SwiftSnippet name="see-the-draws" title="Tests/ConceptsTests/ClassifyTests.swift" />
 
 </div>
 </EditionTabs>
@@ -95,7 +96,9 @@ fullBasketsComeUp covered too little in 800 tries (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SL10" />
+<SwiftSnippet name="require-full-baskets" title="Tests/ConceptsTests/ClassifyTests.swift" />
+
+<SwiftOutput name="classify/full-baskets" />
 
 </div>
 </EditionTabs>
@@ -126,7 +129,7 @@ void fullBasketsComeUpWhenBasketsAreLonger() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SL10" />
+<SwiftSnippet name="require-longer-baskets" title="Tests/ConceptsTests/ClassifyTests.swift" />
 
 </div>
 </EditionTabs>
@@ -191,7 +194,9 @@ basketsOfEighteenComeUp passed, but its coverage is incomplete after 6,400 tries
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SL10" />
+<SwiftSnippet name="require-eighteen" title="Tests/ConceptsTests/ClassifyTests.swift" />
+
+<SwiftOutput name="classify-passes/eighteen" />
 
 </div>
 </EditionTabs>
@@ -233,7 +238,7 @@ void aFullBasketIsCheckedEveryRun() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SL10" />
+<SwiftSnippet name="require-an-example" title="Tests/ConceptsTests/ClassifyTests.swift" />
 
 </div>
 </EditionTabs>
