@@ -8,7 +8,6 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
 
 Most of what proptastic prints is a failure: an input that breaks your property. This page is the
 rest: a property that can't run as written, or a run that stops because what it found would make
@@ -193,7 +192,7 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SL10" />
+<SwiftOutput name="domains/health-round-lots" />
 
 </div>
 </EditionTabs>
@@ -228,7 +227,7 @@ fullBasketsComeUp covered too little in 800 tries (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SL10" />
+<SwiftOutput name="classify/full-baskets" />
 
 </div>
 </EditionTabs>
@@ -324,7 +323,9 @@ allow() names a health check, one of [filter, large, slow, nondeterministic], no
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SL10" />
+<SwiftSnippet name="error-allow" title="Tests/ConceptsTests/ErrorsTests.swift" />
+
+<SwiftOutput name="errors/allow" />
 
 </div>
 </EditionTabs>

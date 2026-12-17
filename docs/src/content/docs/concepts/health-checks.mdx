@@ -6,7 +6,8 @@ description: The checks a run makes on what its domains draw before its tries ar
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
+import SwiftOutput from '../../../components/SwiftOutput.astro';
 
 A property can pass while checking almost nothing: a filter that throws away most of what's
 drawn, inputs so large each try takes ages, drawing slower than the check itself. None of that is
@@ -52,7 +53,9 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SL10" />
+<SwiftSnippet name="health-round-lots" title="Tests/DomainsTests/HealthTests.swift" />
+
+<SwiftOutput name="domains/health-round-lots" />
 
 </div>
 </EditionTabs>
@@ -97,7 +100,9 @@ aDocumentSurvivesARoundTrip failed a health check (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SL10" />
+<SwiftSnippet name="health-large" title="Tests/DomainsTests/HealthTests.swift" />
+
+<SwiftOutput name="domains/health-large" />
 
 </div>
 </EditionTabs>
@@ -148,7 +153,9 @@ proptastic: aCredentialMatchesItsPassword drew slowly (seed 0x5eed)
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SL10" />
+<SwiftSnippet name="health-slow" title="Tests/ConceptsTests/HealthChecksTests.swift" />
+
+<SwiftOutput name="health-checks/slow" />
 
 </div>
 </EditionTabs>
@@ -183,7 +190,7 @@ void aPasswordMatchesItsCredential() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SL10" />
+<SwiftSnippet name="health-slow-fixed" title="Tests/ConceptsTests/HealthChecksTests.swift" />
 
 </div>
 </EditionTabs>
@@ -226,7 +233,15 @@ for: each map hashes with keys of its own, drawn at random.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SL10" />
+<SwiftSnippet name="discounted" title="Sources/Patterns/Orders.swift" />
+
+<SwiftSnippet name="nondeterministic" title="Tests/ConceptsTests/HealthChecksTests.swift" />
+
+<SwiftOutput name="health-checks/nondeterministic" />
+
+The cache of orders already discounted outlives each call, so the same try run again prices the
+order in full, and fails. The warning names a `Dictionary`'s or `Set`'s order among what to look
+for: Swift hashes with a seed of its own each time a process starts.
 
 </div>
 </EditionTabs>
@@ -264,7 +279,7 @@ void aRoundLotByFilterIsAWholeNumberOfHundreds() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SL10" />
+<SwiftSnippet name="health-allowed" title="Tests/DomainsTests/HealthTests.swift" />
 
 </div>
 </EditionTabs>
