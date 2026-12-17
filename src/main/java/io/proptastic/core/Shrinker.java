@@ -10,6 +10,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.IntPredicate;
 import java.util.function.LongPredicate;
 import org.jspecify.annotations.Nullable;
@@ -48,11 +49,14 @@ import org.jspecify.annotations.Nullable;
  *   <li>once the others are stuck, lower two equal choices of one bound together, as {@code [x, x]}
  *       needs both to stay equal: a list of full items has a pair for every two of them, so this
  *       waits until there are fewest;
- *   <li>once that is stuck too, try each choice divided by 8 down to 3, the lowest first, then at 1
- *       up to 63, keeping the first that fails, before stepping it down: a binary search finds a
- *       choice's least failing value only where every value above it fails too, so where only a few
- *       fail, a year every 400th, it stops at a failing value whose neighbour below passes
- *       (decision 182);
+ *   <li>once that is stuck too, lower each choice a filter drew by a binary search whose every
+ *       candidate draws the filter's attempt again after it, the choice one higher each time, up to
+ *       99 times: a value the filter rejects reads as a pass to the other passes, so under a filter
+ *       that keeps few, a search stops where the values below it are rejected (decision 183);
+ *   <li>then try each choice divided by 8 down to 3, the lowest first, then at 1 up to 63, keeping
+ *       the first that fails, before stepping it down: a binary search finds a choice's least
+ *       failing value only where every value above it fails too, so where only a few fail, a year
+ *       every 400th, it stops at a failing value whose neighbour below passes (decision 182);
  *   <li>then lower a wide value as one number: a choice and the 64-bit choices after it (decision
  *       87), where lowering one choice alone can't borrow from the one before, so {@code [1, 0]}
  *       reaches {@code [0, 2]};
@@ -78,7 +82,35 @@ public final class Shrinker {
   @FunctionalInterface
   public interface Test {
     Optional<TypedChoices> failing(TypedChoices candidate);
+
+    /**
+     * What {@code candidate} drew, and whether it failed: a test that says only {@link #failing}
+     * drew nothing the shrinker can see when it passed.
+     */
+    default Ran run(TypedChoices candidate) {
+      var drawn = failing(candidate);
+      return new Ran(drawn.orElse(null), drawn.isPresent());
+    }
+
+    /** A test that says what each candidate drew, passing or failing, as {@code run} does. */
+    static Test seeing(Function<TypedChoices, Ran> run) {
+      return new Test() {
+        @Override
+        public Optional<TypedChoices> failing(TypedChoices candidate) {
+          var ran = run(candidate);
+          return ran.failed() ? Optional.ofNullable(ran.drawn()) : Optional.empty();
+        }
+
+        @Override
+        public Ran run(TypedChoices candidate) {
+          return run.apply(candidate);
+        }
+      };
+    }
   }
+
+  /** What a candidate drew, if known, and whether it failed. */
+  public record Ran(@Nullable TypedChoices drawn, boolean failed) {}
 
   /** Every span from 8 to 1: an element of any shape up to 8 choices goes in one deletion. */
   private static final int[] SPANS = {8, 7, 6, 5, 4, 3, 2, 1};
@@ -161,7 +193,8 @@ public final class Shrinker {
 
   private boolean rarer() {
     // Before stepping down, which can't cross a gap wider than its few steps.
-    boolean progress = divideEach();
+    boolean progress = lowerFilteredEach();
+    progress |= divideEach();
     progress |= scanEachUp();
     progress |= stepEachDown();
     progress |= lowerWideEach();
@@ -880,6 +913,61 @@ public final class Shrinker {
     return tryIt(candidate);
   }
 
+  /**
+   * Lowers each choice a filter drew by a binary search whose every candidate carries the attempts
+   * ahead: a value the filter rejects reads as a pass to the other passes, so under a filter that
+   * keeps few, they stop where the values below are rejected (decision 183).
+   */
+  private boolean lowerFilteredEach() {
+    boolean progress = false;
+    for (int at = 0; at < best.length && runs < budget; at++) {
+      if (best[at] != 0 && current.spans().innermost(at, ATTEMPTS) != -1) {
+        int index = at;
+        progress |= halve(best[at], mid -> tryAhead(index, mid));
+      }
+    }
+    return progress;
+  }
+
+  private static final Set<Spans.Label> ATTEMPTS = EnumSet.of(Spans.Label.ATTEMPT);
+
+  private boolean tryAhead(int at, long value) {
+    if (at >= best.length) {
+      return false;
+    }
+    var ahead = FilterAttempts.ahead(current, at, value);
+    if (ahead == null) {
+      return tryAt(at, value);
+    }
+    return tryAhead(ahead);
+  }
+
+  /**
+   * Runs a choice a filter drew, lowered, with the filter's attempt drawn again after it at each
+   * value above, up to 99 and below its own: where the filter rejects the lowered value, it draws
+   * the next one up, so one run finds the least value at or above it the filter keeps, which is
+   * then tried in its place. Where the filter kept the lowered value and a draw after it read the
+   * attempts ahead as its own, the lowered value is tried alone (decision 183).
+   */
+  private boolean tryAhead(FilterAttempts.Ahead ahead) {
+    var ran = runIt(ahead.values(), ahead.bounds());
+    if (ran == null || ran.taken()) {
+      return ran != null;
+    }
+    var drawn = ran.drawn();
+    if (drawn == null) {
+      // a pass that says nothing of what it drew: the lowered value alone, as it would have been
+      return tryAt(ahead.at(), ahead.lowered());
+    }
+    int kept = ahead.kept(drawn);
+    if (kept > 0 && (ran.failed() || ahead.readPast(drawn, kept))) {
+      // one ahead, alone in the lowered value's place
+      return tryAt(ahead.at(), ahead.lowered() + kept);
+    }
+    // where the filter kept the lowered value, alone it draws the same unless something read past
+    return kept == 0 && ahead.readPast(drawn, 0) && tryAt(ahead.at(), ahead.lowered());
+  }
+
   private boolean tryIt(long[] candidate) {
     return tryIt(candidate, bounds);
   }
@@ -890,20 +978,33 @@ public final class Shrinker {
    * and none is once the budget is spent, so a pass needn't ask.
    */
   private boolean tryIt(long[] candidate, long[] typed) {
+    var ran = runIt(candidate, typed);
+    return ran != null && ran.taken();
+  }
+
+  /** A candidate run: whether it became the best, what it drew, if known, and whether it failed. */
+  private record Outcome(boolean taken, @Nullable TypedChoices drawn, boolean failed) {}
+
+  /**
+   * Runs {@code candidate}, the best from now if it fails and is simpler; null where it ran before
+   * or the budget is spent.
+   */
+  private @Nullable Outcome runIt(long[] candidate, long[] typed) {
     var choices = TypedChoices.of(candidate, typed);
     if (runs >= budget || !tried.add(choices)) {
-      return false;
+      return null;
     }
     runs++;
-    var drawn = test.failing(choices);
-    if (drawn.isPresent() && simpler(drawn.get(), current)) {
-      current = drawn.get();
+    var ran = test.run(choices);
+    var drawn = ran.drawn();
+    if (ran.failed() && drawn != null && simpler(drawn, current)) {
+      current = drawn;
       best = current.values();
       bounds = current.bounds();
       steps++;
-      return true;
+      return new Outcome(true, drawn, true);
     }
-    return false;
+    return new Outcome(false, drawn, ran.failed());
   }
 
   /** {@code from} less the {@code span} places from {@code at}. */
