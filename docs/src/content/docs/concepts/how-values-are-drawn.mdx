@@ -556,8 +556,8 @@ millions from others, while `integers().map(|n| n * 10)` reaches `110` from ever
 </div>
 <div slot="swift">
 
-`integers().filter { $0 % 10 == 0 }` can stop short, and far: at `150` from some seeds and in the
-millions from others, while `integers().map { $0 * 10 }` reaches `110` from every one.
+`integers().filter { $0 % 10 == 0 }` reaches `110` from every seed, as
+`integers().map { $0 * 10 }` does.
 
 </div>
 </EditionTabs>
