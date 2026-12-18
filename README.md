@@ -127,14 +127,29 @@ is a property: `--only=X` is `-Pproptastic.only=X` on Gradle and `-Dproptastic.o
 proptastic is a library your tests call, with an edition for each language, and a command,
 `proptastic`, which runs any of them through the project's own build. The plugins run the same
 commands, so a Gradle or Maven project doesn't need it; for other builds, or to run it by hand,
-install it on macOS or Linux, or with `irm https://proptastic.io/install.ps1 | iex` in PowerShell:
+[install it](#install). Its source is [proptastic-rs](https://github.com/proptastic/proptastic-rs).
+[Editions](https://docs.proptastic.io/editions/) lists the editions.
+
+## Install
+
+The library is the one line of `testImplementation` above, from Maven Central, and the
+[API reference on javadoc.io](https://javadoc.io/doc/io.proptastic/proptastic/latest/) documents every
+public type of it. [Install](https://docs.proptastic.io/getting-started/install/) has Maven,
+Kotlin, the plugins and the agent jar. On macOS or Linux, the command's installer puts its latest
+release in `~/.proptastic` and links `proptastic` into `~/.local/bin`:
 
 ```sh
 curl -fsSL https://proptastic.io/install.sh | sh
 ```
 
-Its source is [proptastic-rs](https://github.com/proptastic/proptastic-rs).
-[Editions](https://docs.proptastic.io/editions/) lists the editions.
+On Windows, in PowerShell:
+
+```powershell
+irm https://proptastic.io/install.ps1 | iex
+```
+
+Each checks the download against the release's `SHA256SUMS`. Run it again to update; remove the
+two directories to uninstall.
 
 ## Status
 

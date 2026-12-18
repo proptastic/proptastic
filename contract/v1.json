@@ -107,11 +107,11 @@
         "C6": { "state": "implemented", "prs": ["proptastic/proptastic#258"] },
         "C7": { "state": "implemented", "prs": ["proptastic/proptastic#260"] },
         "D1": { "state": "implemented", "since": "1.2.0" },
-        "D2": { "state": "pending", "cards": ["DP4"], "target": "1.3.0", "left": "An `Install` heading, and a link to the API reference on javadoc.io; the rest holds." },
+        "D2": { "state": "implemented", "prs": ["proptastic/proptastic#466"] },
         "D3": { "state": "implemented", "since": "1.0.0" },
         "D4": { "state": "implemented", "since": "1.2.0" },
         "D5": { "state": "implemented", "since": "1.0.0" },
-        "D6": { "state": "pending", "cards": ["DP4"], "target": "1.3.0", "left": "doclint leaves out `missing`, and about 74 public declarations have no doc comment; the Javadoc build already fails on a warning." },
+        "D6": { "state": "pending", "cards": ["DP4"], "target": "1.3.0", "left": "doclint leaves out `missing`, and about 90 public declarations have no doc comment; the Javadoc build already fails on a warning. doclint's `missing` group also fails a public method without `@param` for each parameter and `@return`, about 700 tags more in the core alone, which AGENTS.md calls noise: whether D6's lint is doclint's `missing` or one that asks for the comment alone, such as Checkstyle's `MissingJavadocMethod`, is Brian's call." },
         "D7": { "state": "pending", "cards": ["DP5"], "target": "1.3.0", "left": "javadoc.io serves each release; /reference/api/, generated from the doclet, doesn't link it." },
         "D8": { "state": "pending", "cards": ["DP5"], "target": "1.3.0" }
       }
