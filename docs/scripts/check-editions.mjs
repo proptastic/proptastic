@@ -21,9 +21,13 @@
 // marker whose slice an edition's binding names as pending for a later version than the one being
 // released, `Pending (1.2.0, LD8)`, is listed as deferred, and passes; so is every marker of an
 // edition the contract doesn't yet keep (`status` not `kept`), as a new edition's are until its
-// first release, whose own check requires none.
+// first release, whose own check requires none. A marker is deferred too when its slice is a card
+// of an entry pending in the edition's adoption for a later version, as SW7's are.
 //
-//   node scripts/check-editions.mjs [--release]
+// `--edition <id>` counts only that edition's markers, and `--version X.Y.Z` is the release, NEXT
+// when not given: each edition's release check runs it for its own (decision 184).
+//
+//   node scripts/check-editions.mjs [--release [--edition <id>] [--version X.Y.Z]]
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,21 +45,32 @@ const PENDING = /^Pending \((?:(?<version>\d+\.\d+\.\d+), )?(?<slice>[A-Za-z0-9]
 
 /**
  * The slices `contract` defers past `release`, by edition: `rust LD8` when a Rust binding is
- * `Pending (1.2.0, LD8)` and 1.2.0 is later than `release`. A binding pending with no version, or
- * for `release` or earlier, defers nothing.
+ * `Pending (1.2.0, LD8)`, or an entry of its adoption is pending for 1.2.0 with the card LD8, and
+ * 1.2.0 is later than `release`. A binding pending with no version, or for `release` or earlier,
+ * defers nothing.
  */
 export function deferredSlices(contract, release) {
-  const later = (version) => {
-    const [a, b] = [version, release].map((v) => v.split('.').map(Number));
-    for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i];
-    return false;
+  const compare = (a, b) => {
+    const [x, y] = [a, b].map((v) => v.split('.').map(Number));
+    for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1;
+    return 0;
   };
+  const later = (version) => compare(version, release) > 0;
   const deferred = new Map();
-  for (const [edition, { bindings = {} }] of Object.entries(contract.editions ?? {})) {
+  for (const [edition, { bindings = {}, adoption = {} }] of Object.entries(contract.editions ?? {})) {
     for (const text of Object.values(bindings)) {
       const pending = typeof text === 'string' && PENDING.exec(text);
       if (pending?.groups.version && later(pending.groups.version)) {
         deferred.set(`${edition} ${pending.groups.slice}`, pending.groups.version);
+      }
+    }
+    // A card is deferred only when no entry pending with it is due by `release`, and then to the
+    // earliest release one is planned for.
+    const pending = Object.values(adoption).filter(({ state, target }) => state === 'pending' && /^\d+\.\d+\.\d+$/.test(target ?? ''));
+    const due = new Set(pending.filter(({ target }) => !later(target)).flatMap(({ cards = [] }) => cards));
+    for (const { cards = [], target } of pending.filter(({ target }) => later(target))) {
+      for (const key of cards.filter((card) => !due.has(card)).map((card) => `${edition} ${card}`)) {
+        if (!deferred.has(key) || compare(target, deferred.get(key)) < 0) deferred.set(key, target);
       }
     }
   }
@@ -217,7 +232,13 @@ function pages(dir) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const docs = fileURLToPath(new URL('../src/content/docs/', import.meta.url));
-  const release = process.argv.includes('--release');
+  const args = process.argv.slice(2);
+  const option = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
+  const release = args.includes('--release');
+  const only = option('--edition');
+  const version = option('--version') ?? NEXT;
+  if (only && !EDITIONS.some(({ id }) => id === only)) throw new Error(`no edition ${only}: ${EDITIONS.map(({ id }) => id).join(', ')}`);
+  if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`--version ${version} isn't X.Y.Z`);
   let failed = false;
   const markers = [];
   for (const path of pages(docs).sort()) {
@@ -231,7 +252,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     }
     for (const marker of coming) markers.push({ ...marker, at: page });
   }
-  const bySlice = Map.groupBy(markers, ({ edition, slice }) => `${edition} ${slice}`);
+  // Grouped by hand, not Map.groupBy: a release check runs this on the runner's own Node, which
+  // may be older than 21.
+  const bySlice = new Map();
+  for (const marker of markers) {
+    const key = `${marker.edition} ${marker.slice}`;
+    bySlice.set(key, [...(bySlice.get(key) ?? []), marker]);
+  }
   console.log(`check-editions: ${markers.length} parts marked as coming`);
   for (const [key, all] of [...bySlice].sort(([a], [b]) => a.localeCompare(b))) {
     const [edition, slice] = key.split(' ');
@@ -240,17 +267,18 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   if (release) {
     const contract = JSON.parse(readFileSync(new URL('../../contract/v1.json', import.meta.url), 'utf8'));
-    const deferred = deferredSlices(contract, NEXT);
+    const deferred = deferredSlices(contract, version);
     const unreleased = unreleasedEditions(contract);
     const due = [];
     for (const [key, all] of bySlice) {
       const [edition] = key.split(' ');
+      if (only && edition !== only) continue;
       if (unreleased.has(edition)) console.log(`check-editions: not released yet ${key}: ${all.length}, ${edition} isn't kept in the contract`);
       else if (deferred.has(key)) console.log(`check-editions: deferred ${key}: ${all.length}, pending for ${deferred.get(key)} in the contract`);
       else due.push(...all);
     }
     if (due.length > 0) {
-      console.error(`check-editions: a release has every edition's side written, and ${due.length} are still coming`);
+      console.error(`check-editions: ${only ? `${only} ${version}` : `a release, ${version},`} has every side written, and ${due.length} are still coming`);
       failed = true;
     }
   }

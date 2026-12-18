@@ -16,15 +16,19 @@ const SAID: Record<string, string> = {
 /** The release an edition not yet released first comes in, from src/editions.mjs. */
 const first = (key: string) => EDITIONS.find(({ id }) => id === key)?.first;
 
-/** An edition's pending entries: what each is, from its difference, and the release it's planned for. */
+/** What a pending entry is: its difference's summary, or the docs requirement's title. */
+function what(id: string) {
+  const difference = contract.differences.find((difference) => difference.id === id);
+  if (difference) return difference.summary;
+  const requirement = contract.docs?.requirements.find((requirement) => requirement.id === id);
+  return requirement ? `its docs: ${requirement.title}` : id;
+}
+
+/** An edition's pending entries: what each is, and the release it's planned for. */
 function pending(key: string) {
   return Object.entries(contract.editions[key].adoption ?? {})
     .filter(([, adoption]) => adoption.state === 'pending')
-    .map(([id, adoption]) => ({
-      id,
-      what: contract.differences.find((difference) => difference.id === id)?.summary ?? id,
-      target: adoption.target,
-    }));
+    .map(([id, adoption]) => ({ id, what: what(id), target: adoption.target }));
 }
 const editions = Object.entries(contract.editions);
 const left = editions.filter(([key]) => pending(key).length > 0);

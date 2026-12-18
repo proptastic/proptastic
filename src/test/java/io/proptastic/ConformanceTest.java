@@ -129,12 +129,20 @@ class ConformanceTest {
             "                 pin it: <pin>");
   }
 
+  /**
+   * The reference edition does everything the contract says, every difference and scenario. Its
+   * docs may lag, as any edition's may, pending with a card and a target (decision 184).
+   */
   @Test
   void javaHasImplementedEverything() {
     var adoption = CONTRACT.get("editions").get("java").get("adoption");
+    var docs = new HashSet<String>();
+    for (var requirement : CONTRACT.get("docs").get("requirements").values()) {
+      docs.add(requirement.get("id").asString());
+    }
     var pending = new ArrayList<String>();
     for (var id : adoption.propertyNames()) {
-      if (!adoption.get(id).get("state").asString().equals("implemented")) {
+      if (!docs.contains(id) && !adoption.get(id).get("state").asString().equals("implemented")) {
         pending.add(id);
       }
     }

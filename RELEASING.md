@@ -146,8 +146,13 @@ version, signs it with a key made for the run, checks it with `scripts/release-c
 made. Only the Plugin Portal's check needs the portal's key, so only a release runs it.
 
 `just release-check X.Y.Z` runs the same check here, unsigned: the build's version is X.Y.Z, X.Y.Z
-has its changelog, every module above is built with its jars and POM, each POM has what Central
-requires, and the release fits the limit. It writes nothing tracked.
+has its changelog, nothing in Java's adoption is pending for X.Y.Z or earlier, the docs the contract
+asks of every edition hold as Java's adoption says (`scripts/docs-check.mjs java`, decision 184),
+no side of the docs site is still coming for Java in X.Y.Z (`docs/scripts/check-editions.mjs
+--release --edition java --version X.Y.Z`), every module above is built with its jars and POM, each
+POM has what Central requires, and the release fits the limit. It writes nothing tracked. The Rust
+and Swift editions run the same contract, docs and site checks for their own release, against
+the contract they pin.
 
 ## When a step fails
 

@@ -10,7 +10,8 @@ function withSwift() {
   const joined = contract();
   const bindings = Object.fromEntries(Object.keys(joined.editions.java.bindings).map((name) => [name, 'its way']));
   const adoption = Object.fromEntries(owed(joined, 'swift').map((id) => [id, { state: 'pending', cards: ['SW1'], target: '1.5.0' }]));
-  joined.editions.swift = { name: 'Swift', status: 'pending', bindings, adoption };
+  const docs = { ...joined.editions.java.docs, label: 'Swift', language: 'swift' };
+  joined.editions.swift = { name: 'Swift', status: 'pending', bindings, docs, adoption };
   return joined;
 }
 
@@ -31,7 +32,7 @@ test('a retired difference is owed by no edition, and says when and why', () => 
   const s1 = joined.differences.find((d) => d.id === 'S1');
   s1.retired = '14 Dec 2026: the editions came to agree';
   assert.ok(!owed(joined, 'swift').includes('S1'), "a retired difference isn't owed");
-  assert.deepEqual(problems(joined), ["editions.swift.adoption has S1, which isn't a difference it binds or a scenario"]);
+  assert.deepEqual(problems(joined), ["editions.swift.adoption has S1, which isn't a difference it binds, a scenario or a docs requirement"]);
   delete joined.editions.swift.adoption.S1;
   assert.deepEqual(problems(joined), []);
   s1.retired = ' ';
@@ -73,7 +74,7 @@ test('every owed id has an entry, and no other', () => {
   joined.editions.swift.adoption.R1 = { state: 'pending', cards: ['SW1'], target: '1.5.0' };
   assert.deepEqual(problems(joined), [
     "swift doesn't say how far E1 is: add it to editions.swift.adoption",
-    "editions.swift.adoption has R1, which isn't a difference it binds or a scenario",
+    "editions.swift.adoption has R1, which isn't a difference it binds, a scenario or a docs requirement",
   ]);
 });
 
@@ -147,4 +148,48 @@ test('versions compare by number, not text', () => {
   assert.equal(compareVersions('1.10.0', '1.9.0'), 1);
   assert.equal(compareVersions('1.1.0', '1.1.0'), 0);
   assert.equal(compareVersions('0.9.9', '1.0.0'), -1);
+});
+
+test('every kept edition owes every docs requirement, after its differences and scenarios', () => {
+  const ids = contract().docs.requirements.map((r) => r.id);
+  assert.deepEqual(ids, ['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8']);
+  for (const edition of ['java', 'rust', 'swift']) assert.deepEqual(owed(contract(), edition).slice(-ids.length), ids);
+});
+
+test("a docs requirement has an id of its own, and what docs-check reads", () => {
+  const broken = contract();
+  broken.docs.requirements.push({ id: 'C1', title: 'x', summary: ' ' }, { id: 'D1', title: 'again', summary: 'again', files: [] });
+  delete broken.docs.requirements.find((r) => r.id === 'D4').headings;
+  for (const edition of ['java', 'rust', 'swift']) {
+    for (const id of ['C1', 'D1']) broken.editions[edition].adoption[id] ??= { state: 'pending', cards: ['DP1'], target: '1.3.0' };
+  }
+  assert.deepEqual(problems(broken), [
+    'the docs requirement "C1" needs an id D1, D2 and on',
+    "the docs requirement id C1 is a difference's or a scenario's too",
+    'the docs requirement C1 has no summary',
+    'the docs requirement id D1 is used twice',
+    "the docs requirement D1's files must each be a string, at least one",
+    'the docs requirement D4 has no headings, which docs-check reads',
+  ]);
+});
+
+test("each edition's docs block says what docs-check reads", () => {
+  const broken = contract();
+  delete broken.editions.rust.docs;
+  broken.editions.swift.docs = { ...broken.editions.swift.docs, label: '', reference: 'http://x', lint: { file: '.swift-format', has: [] } };
+  assert.deepEqual(problems(broken), [
+    'rust has no docs block: add editions.rust.docs',
+    "swift's docs block has no label",
+    "swift's docs.reference must be an https URL",
+    "swift's docs.reference must say where {version} goes",
+    "swift's docs.lint must name a file and what it has",
+  ]);
+});
+
+test('a docs requirement pending for a release stops it, as any entry does', () => {
+  const swift = contract().editions.swift.adoption;
+  assert.equal(swift.D1.state, 'implemented');
+  assert.equal(swift.D2.state, 'pending');
+  assert.ok(releaseProblems(contract(), 'java', '1.3.0').some((problem) => problem.startsWith('D2 is pending for java')));
+  assert.deepEqual(releaseProblems(contract(), 'java', '1.2.1'), []);
 });
