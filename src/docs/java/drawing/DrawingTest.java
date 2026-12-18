@@ -16,7 +16,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
-import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,9 +32,6 @@ class DrawingTest {
   private static final int TRIES = 40_000;
 
   private static final double POINT = 0.01;
-
-  private static final Pattern SHRUNK_ORDER =
-      Pattern.compile("shrunk counterexample: order = (?<order>\\d+)\n");
 
   @BeforeEach
   void quietly() {
@@ -411,28 +407,19 @@ class DrawingTest {
   }
 
   /**
-   * how-values-are-drawn.mdx: a filter that keeps one in ten stops short, at 150 from some seeds
-   * and in the millions from others, where a map, or a filter that keeps one in two, doesn't.
+   * how-values-are-drawn.mdx: a filter that keeps one in ten shrinks to the least value it keeps
+   * that fails, as a map or a filter that keeps one in two does (decision 183).
    */
   @Test
-  void aStrictFilterCanStopShort() {
+  void aStrictFilterShrinksAsFarAsAMap() {
     var tens = integers().filter(order -> order % 10 == 0);
     var evens = integers().filter(order -> order % 2 == 0);
     var timesTen = integers().map(order -> order * 10);
-    var stoppedAt = new ArrayList<Integer>();
     for (long seed = 1; seed <= 20; seed++) {
-      stoppedAt.add(counterexample(shrunk(tens, order -> order <= 100, seed)));
+      assertThat(shrunk(tens, order -> order <= 100, seed)).contains("order = 110\n");
       assertThat(shrunk(evens, order -> order <= 100, seed)).contains("order = 102\n");
       assertThat(shrunk(timesTen, order -> order <= 100, seed)).contains("order = 110\n");
     }
-    assertThat(stoppedAt).contains(150).anyMatch(order -> order > 1_000_000);
-  }
-
-  /** The shrunk {@code order} a failure's report names. */
-  private static int counterexample(String report) {
-    var named = SHRUNK_ORDER.matcher(report);
-    assertTrue(named.find(), report);
-    return Integer.parseInt(named.group("order"));
   }
 
   /** What a property that holds only where {@code holds} does prints with {@code seed}. */

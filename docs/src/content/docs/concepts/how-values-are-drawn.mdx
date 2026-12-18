@@ -538,10 +538,29 @@ An average size isn't a typical size: when every basket must hold 20, say so wit
 
 **`.map(…)` rather than `.filter(…)`** keeps the shares you'd expect, as above, and shrinks
 exactly. A failure under a filter shrinks past the values the filter rejects, an even number
-over 100 to `102`, but one that keeps few values, one in ten say, can stop short, and far:
-`integers().filter(n -> n % 10 == 0)` failing over 100 stops at `150` from some seeds, where
-`110` fails too, and in the millions from others, while `integers().map(n -> n * 10)` reaches
-`110` from every one.
+over 100 to `102`. A filter that keeps fewer than one value in a hundred can stop short. One that
+keeps one in ten, failing over 100:
+
+<EditionTabs>
+<div slot="java">
+
+`integers().filter(n -> n % 10 == 0)` reaches `110` from every seed, as
+`integers().map(n -> n * 10)` does.
+
+</div>
+<div slot="rust">
+
+`integers().filter(|n| n % 10 == 0)` can stop short, and far: at `150` from some seeds and in the
+millions from others, while `integers().map(|n| n * 10)` reaches `110` from every one.
+
+</div>
+<div slot="swift">
+
+`integers().filter { $0 % 10 == 0 }` can stop short, and far: at `150` from some seeds and in the
+millions from others, while `integers().map { $0 * 10 }` reaches `110` from every one.
+
+</div>
+</EditionTabs>
 
 **Change a whole run, not a domain.** Three tools work on the run as a whole:
 [targeted tries](/concepts/targeted-tries/) climb toward the inputs that score highest,

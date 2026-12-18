@@ -18,7 +18,6 @@ import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
@@ -67,23 +66,22 @@ class ShrinkTracesTest {
     var shrunk =
         Shrinker.shrink(
             spanned.drawn(),
-            candidate -> {
+            Shrinker.Test.seeing(candidate -> {
               candidates.add(candidate.text());
-              return failing(draws, fails, candidate);
-            },
+              return run(draws, fails, candidate);
+            }),
             budget);
     return new Trace(candidates, shrunk);
   }
 
-  private static <T> Optional<TypedChoices> failing(
+  private static <T> Shrinker.Ran run(
       Function<Source, T> draws, Predicate<T> fails, TypedChoices candidate) {
     var source = Choices.spanned(candidate);
     try {
-      return fails.test(draws.apply(new Source(source)))
-          ? Optional.of(source.drawn())
-          : Optional.empty();
+      boolean failed = fails.test(draws.apply(new Source(source)));
+      return new Shrinker.Ran(source.drawn(), failed);
     } catch (Choices.Overrun | Source.Rejected rejected) {
-      return Optional.empty();
+      return new Shrinker.Ran(source.drawn(), false);
     }
   }
 

@@ -4,6 +4,7 @@ import static io.proptastic.Proptastic.*;
 import static io.proptastic.bounds.Bounds.*;
 import static io.proptastic.core.TypedChoices.untyped;
 import static java.util.Objects.requireNonNull;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -21,8 +22,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.IntStream;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 /** The shrinker knows nothing of domains; these check what it leaves of their values. */
@@ -47,6 +50,52 @@ class ShrinkerTest {
       }
     }
     return shrinking(domain, start, fails);
+  }
+
+  /**
+   * The value {@code domain}'s first failing value from {@code seed} shrinks to, where the test
+   * says what each candidate drew, passing or failing, as the runner's does.
+   */
+  private static <T> T shrunkSeeing(Domain<T> domain, long seed, Predicate<T> fails) {
+    return shrunkSeeing(domain, requireNonNull(start(domain, seed, fails)), fails);
+  }
+
+  private static <T> T shrunkSeeing(Domain<T> domain, TypedChoices start, Predicate<T> fails) {
+    var result =
+        Shrinker.shrink(
+            start,
+            Shrinker.Test.seeing(candidate -> {
+              var source = Choices.spanned(candidate);
+              try {
+                boolean failed = fails.test(new Source(source).draw(domain));
+                return new Shrinker.Ran(source.drawn(), failed);
+              } catch (Choices.Overrun | Source.Rejected rejected) {
+                return new Shrinker.Ran(source.drawn(), false);
+              }
+            }),
+            Settings.SHRINK_BUDGET);
+    return new Source(Choices.replay(result.choices())).draw(domain);
+  }
+
+  /**
+   * The first of 1,000 tries from {@code seed} that fails, replayed keeping each draw's span, as
+   * the runner starts a shrink; null if none fails, as a filter may give up every time.
+   */
+  private static <T> @Nullable TypedChoices start(Domain<T> domain, long seed, Predicate<T> fails) {
+    var random = new SplittableRandom(seed);
+    for (int each = 0; each < 1_000; each++) {
+      var source = Choices.random(random.split());
+      try {
+        if (fails.test(new Source(source).draw(domain))) {
+          var spanned = Choices.spanned(source.drawn());
+          new Source(spanned).draw(domain);
+          return spanned.drawn();
+        }
+      } catch (Source.Rejected rejected) {
+        // the filter gave up: another try
+      }
+    }
+    return null;
   }
 
   /** How {@code domain}'s {@code value}, drawn by its plain path, shrinks where {@code fails}. */
@@ -121,6 +170,216 @@ class ShrinkerTest {
     for (long seed = 1; seed <= 50; seed++) {
       assertEquals(102, shrunk(evens, seed, number -> number > 100), "seed " + seed);
     }
+  }
+
+  /**
+   * A number under a filter that keeps one in ten shrinks to the least value the filter keeps that
+   * fails, from every seed, alone or in a list: the values between those it keeps read as passes to
+   * a binary search, which stopped at 150 or in the millions, so a search draws the filter's
+   * attempt again after each candidate, one higher each time, and one run finds the least value at
+   * or above it the filter keeps (decision 183).
+   */
+  @Test
+  void aStrictlyFilteredNumberShrinksToTheLeastItKeeps() {
+    var tens = integers().filter(number -> number % 10 == 0);
+    for (long seed = 1; seed <= 100; seed++) {
+      assertEquals(110, shrunkSeeing(tens, seed, number -> number > 100), "seed " + seed);
+      assertEquals(
+          List.of(110),
+          shrunkSeeing(lists(tens), seed, numbers -> sum(numbers) > 100),
+          "seed " + seed);
+    }
+  }
+
+  /**
+   * A test that says only whether a candidate failed, not what it drew when it passed, still
+   * shrinks a strictly filtered number to the least it keeps: a candidate whose attempts ahead fail
+   * says which the filter kept, and one that passes is taken as passing.
+   */
+  @Test
+  void aStrictlyFilteredNumberShrinksWhereOnlyFailuresAreSeen() {
+    var tens = integers().filter(number -> number % 10 == 0);
+    for (long seed = 1; seed <= 20; seed++) {
+      assertEquals(110, shrunk(tens, seed, number -> number > 100), "seed " + seed);
+    }
+  }
+
+  /**
+   * A filter that keeps fewer than one value in a hundred can still stop short: a filter draws 100
+   * times before it gives up, so the attempts ahead of a candidate may hold none it keeps.
+   */
+  @Test
+  void aFilterThatKeepsFewerThanOneInAHundredCanStopShort() {
+    var thousands = integers().filter(number -> number % 1_000 == 0);
+    var stopped = new ArrayList<Integer>();
+    for (long seed = 1; seed <= 100; seed++) {
+      var start = start(thousands, seed, number -> number > 5_000);
+      if (start != null) {
+        stopped.add(shrunkSeeing(thousands, start, number -> number > 5_000));
+      }
+    }
+    assertThat(stopped).isNotEmpty().anyMatch(number -> number > 10_000);
+  }
+
+  /**
+   * Every candidate a strict filter's shrink runs, from the first failing value of seed 1, where
+   * the test says what a passing candidate drew and where it doesn't, and in a list: pinned, so
+   * each of decision 183's candidates is held, as the contract's traces hold the other passes.
+   */
+  @Test
+  void aStrictFiltersShrinkRunsTheseCandidates() {
+    var tens = integers().filter(number -> number % 10 == 0);
+    Predicate<Integer> over100 = number -> number > 100;
+    var alone = requireNonNull(start(tens, 1, over100));
+    Predicate<List<Integer>> over100InAList = numbers -> sum(numbers) > 100;
+    var inAList = requireNonNull(start(lists(tens), 1, over100InAList));
+    assertEquals(
+        "251 runs, 27 steps, 219/4294967295, 3f0700bb",
+        traced(tens, alone, over100, true, Settings.SHRINK_BUDGET).summary());
+    assertEquals(
+        "251 runs, 27 steps, 219/4294967295, 3f0700bb",
+        traced(tens, alone, over100, false, Settings.SHRINK_BUDGET).summary());
+    assertEquals(
+        "355 runs, 51 steps, 1/1 219/4294967295 0/1, 3f525b7e",
+        traced(lists(tens), inAList, over100InAList, true, Settings.SHRINK_BUDGET).summary());
+    assertEquals(
+        "354 runs, 51 steps, 1/1 219/4294967295 0/1, d3c1043c",
+        traced(lists(tens), inAList, over100InAList, false, Settings.SHRINK_BUDGET).summary());
+  }
+
+  /**
+   * Every candidate the shrinks of other filters run, from seeds 1 to 3: one that keeps one in two,
+   * one that keeps one in seven, a filtered number after a plain one in a record and before one,
+   * and a list of even numbers.
+   */
+  @Test
+  void otherFiltersShrinksRunTheseCandidates() {
+    var evens = integers().filter(number -> number % 2 == 0);
+    var sevens = integers().filter(number -> number % 7 == 3);
+    var pairs = domain(integers(), integers().filter(number -> number % 10 == 0), Pair::new);
+    var filteredFirst =
+        domain(integers().filter(number -> number % 10 == 0), integers(), Pair::new);
+    var evenItems = lists(integers().atLeast(0).atMost(1_000).filter(number -> number % 2 == 0));
+    var summaries = new ArrayList<String>();
+    for (long seed = 1; seed <= 3; seed++) {
+      summaries.add(pinned(evens, seed, number -> number > 100));
+      summaries.add(pinned(sevens, seed, number -> number > 50));
+      summaries.add(pinned(pairs, seed, pair -> pair.first() > 5 && pair.second() > 100));
+      summaries.add(pinned(evenItems, seed, numbers -> sum(numbers) > 1_100));
+      summaries.add(pinned(filteredFirst, seed, pair -> pair.first() > 100 && pair.second() > 5));
+    }
+    assertEquals(
+        List.of(
+            "213 runs, 29 steps, 203/4294967295, e5792787",
+            "198 runs, 11 steps, 103/4294967295, bd774d1b",
+            "345 runs, 85 steps, 11/4294967295 219/4294967295, ac5ac92d",
+            "271 runs, 17 steps, 1/1 102/1000 1/1 1000/1000 0/1, a2df6f6d",
+            "462 runs, 36 steps, 219/4294967295 11/4294967295, 4066e9e0",
+            "177 runs, 19 steps, 203/4294967295, 1ed34c5a",
+            "169 runs, 11 steps, 103/4294967295, 6829e57f",
+            "156 runs, 8 steps, 11/4294967295 219/4294967295, 80d43c82",
+            "289 runs, 11 steps, 1/1 102/1000 1/1 1000/1000 0/1, 45b74ff2",
+            "330 runs, 80 steps, 219/4294967295 11/4294967295, 9a9436a3",
+            "202 runs, 28 steps, 203/4294967295, 3def5361",
+            "148 runs, 6 steps, 103/4294967295, 1dcfb052",
+            "349 runs, 92 steps, 11/4294967295 219/4294967295, 6fa384b1",
+            "259 runs, 5 steps, 1/1 102/1000 1/1 1000/1000 0/1, 9bc68c6c",
+            "381 runs, 81 steps, 219/4294967295 11/4294967295, 083a4bb3"),
+        summaries);
+  }
+
+  /** Two numbers. */
+  private record Pair(int first, int second) {}
+
+  /** The summary of the shrink of {@code domain}'s first failing value from {@code seed}. */
+  private static <T> String pinned(Domain<T> domain, long seed, Predicate<T> fails) {
+    var start = requireNonNull(start(domain, seed, fails));
+    return traced(domain, start, fails, true, Settings.SHRINK_BUDGET).summary();
+  }
+
+  /**
+   * A strict filter's shrink within any budget runs the first candidates of the whole shrink and no
+   * more.
+   */
+  @Test
+  void aStrictFiltersShrinkKeepsToItsBudget() {
+    var tens = integers().filter(number -> number % 10 == 0);
+    Predicate<List<Integer>> over100 = numbers -> sum(numbers) > 100;
+    var start = requireNonNull(start(lists(tens), 1, over100));
+    var whole = traced(lists(tens), start, over100, true, Settings.SHRINK_BUDGET).candidates();
+    for (int budget = 0; budget <= whole.size() + 1; budget++) {
+      assertEquals(
+          whole.subList(0, Math.min(budget, whole.size())),
+          traced(lists(tens), start, over100, true, budget).candidates(),
+          "within " + budget);
+    }
+  }
+
+  /** A test that says a candidate failed but not what it drew leaves the start as it is. */
+  @Test
+  void aFailureThatSaysNothingItDrewIsNoProgress() {
+    var start = TypedChoices.parse("1/1 500/1000 0/1");
+    var shrunk =
+        Shrinker.shrink(
+            start, Shrinker.Test.seeing(candidate -> new Shrinker.Ran(null, true)), 100);
+    assertEquals(start, shrunk.choices());
+  }
+
+  /** A test that says what each candidate drew says a passing one didn't fail. */
+  @Test
+  void aSeeingTestSaysWhichFailed() {
+    var drawn = TypedChoices.parse("7/10");
+    assertEquals(
+        Optional.empty(),
+        Shrinker.Test.seeing(candidate -> new Shrinker.Ran(drawn, false)).failing(drawn));
+    assertEquals(
+        Optional.of(drawn),
+        Shrinker.Test.seeing(candidate -> new Shrinker.Ran(drawn, true)).failing(drawn));
+  }
+
+  /** A shrink followed: every candidate it ran, and what it came to. */
+  private record Traced(List<String> candidates, Shrinker.Result shrunk) {
+    String summary() {
+      return "%d runs, %d steps, %s, %08x"
+          .formatted(
+              candidates.size(),
+              shrunk.steps(),
+              shrunk.choices().text(),
+              String.join(";", candidates).hashCode());
+    }
+  }
+
+  /**
+   * The shrink of {@code start}, drawn by {@code domain}, where {@code fails}: by a test that says
+   * what a passing candidate drew where {@code seeing}, else one that says only which failed.
+   */
+  private static <T> Traced traced(
+      Domain<T> domain, TypedChoices start, Predicate<T> fails, boolean seeing, int budget) {
+    var candidates = new ArrayList<String>();
+    Function<TypedChoices, Shrinker.Ran> run =
+        candidate -> {
+          candidates.add(candidate.text());
+          var source = Choices.spanned(candidate);
+          try {
+            boolean failed = fails.test(new Source(source).draw(domain));
+            return new Shrinker.Ran(source.drawn(), failed);
+          } catch (Choices.Overrun | Source.Rejected rejected) {
+            return new Shrinker.Ran(source.drawn(), false);
+          }
+        };
+    Shrinker.Test test =
+        seeing
+            ? Shrinker.Test.seeing(run)
+            : candidate -> {
+              var ran = run.apply(candidate);
+              return ran.failed() ? Optional.ofNullable(ran.drawn()) : Optional.empty();
+            };
+    return new Traced(candidates, Shrinker.shrink(start, test, budget));
+  }
+
+  /** The sum of {@code numbers}, as a long, so that it doesn't overflow. */
+  private static long sum(List<Integer> numbers) {
+    return numbers.stream().mapToLong(Integer::longValue).sum();
   }
 
   /**
