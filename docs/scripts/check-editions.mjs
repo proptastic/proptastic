@@ -28,7 +28,7 @@
 // when not given: each edition's release check runs it for its own (decision 184).
 //
 //   node scripts/check-editions.mjs [--release [--edition <id>] [--version X.Y.Z]]
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EDITIONS, HOME, NEXT } from '../src/editions.mjs';
@@ -230,7 +230,8 @@ function pages(dir) {
   });
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// Compared as real paths: run from a temporary folder on macOS, /var is /private/var.
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   const docs = fileURLToPath(new URL('../src/content/docs/', import.meta.url));
   const args = process.argv.slice(2);
   const option = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
