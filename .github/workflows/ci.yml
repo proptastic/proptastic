@@ -172,14 +172,18 @@ jobs:
           # and their tests run on this.
           JAVA_HOME: ${{ env.JAVA_HOME_17_X64 }}
 
-  # The contract's own check, which every edition runs: each edition says how far each difference
-  # and conformance scenario is, implemented or pending with its cards and target
-  # (scripts/contract.mjs), and the check's tests. Node alone, no packages.
+  # The contract's own check, which every edition runs: each edition says how far each difference,
+  # conformance scenario and docs requirement is, implemented or pending with its cards and target
+  # (scripts/contract.mjs); the Java edition's docs held to it (scripts/docs-check.mjs, decision
+  # 184), with the tags, which say the latest release; and the checks' tests. Node alone, no
+  # packages.
   contract:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24

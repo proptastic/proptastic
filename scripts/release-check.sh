@@ -9,6 +9,10 @@
 #   - X.Y.Z has its changelog: the entries waiting in changes/, or its section in CHANGELOG.md
 #   - the contract's release rule: nothing in the Java edition's adoption is pending for X.Y.Z or
 #     earlier (node scripts/contract.mjs release java X.Y.Z)
+#   - the docs the contract asks of every edition hold as Java's adoption says
+#     (node scripts/docs-check.mjs java, decision 184)
+#   - no side of the docs site is still coming for Java in X.Y.Z
+#     (node docs/scripts/check-editions.mjs --release --edition java --version X.Y.Z)
 #   - every module is published as io.proptastic:<module>, the eight RELEASING.md lists, each with
 #     its jar, sources, javadoc, POM and Gradle module metadata, and the Gradle plugin's marker
 #   - each POM has what Central requires: a name, a description, the URL, the licence, a
@@ -65,6 +69,12 @@ sh scripts/changelog.sh check --for "$version" 2> "$tmp/changelog" ||
 
 node scripts/contract.mjs release java "$version" > /dev/null 2> "$tmp/contract" ||
   problem "the contract: $(tr '\n' ' ' < "$tmp/contract")"
+
+node scripts/docs-check.mjs java > "$tmp/docs" 2>&1 ||
+  problem "the docs: $(grep -e 'is implemented, but' -e 'no adoption entry' -e "don't hold" "$tmp/docs" | tr '\n' ' ')"
+
+node docs/scripts/check-editions.mjs --release --edition java --version "$version" > "$tmp/site" 2>&1 ||
+  problem "the docs site: $(grep '^check-editions:' "$tmp/site" | tr '\n' ' ')"
 
 repo=build/repo/io/proptastic
 rm -rf "$repo"

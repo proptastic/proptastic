@@ -33,7 +33,7 @@ export interface Difference {
   retired?: string;
 }
 
-/** How far an edition has come on one entry, a difference or a scenario, by its id. */
+/** How far an edition has come on one entry, a difference, a scenario or a docs requirement, by its id. */
 export interface Adoption {
   state: string;
   /** The release a pending entry is planned for. */
@@ -59,9 +59,18 @@ export interface ScalarRow {
   [edition: string]: unknown;
 }
 
+/** What every kept edition's docs owe (decision 184), each an id its adoption has an entry for. */
+export interface DocsRequirement {
+  id: string;
+  /** What it asks, in a few words: `the README's headings and links`. */
+  title: string;
+  summary: string;
+}
+
 export interface Contract {
   version: string;
   editions: Record<string, Edition>;
+  docs?: { rule: string; requirements: DocsRequirement[] };
   casing: Record<string, string>;
   words: Word[];
   types: { type: string; concept: string }[];

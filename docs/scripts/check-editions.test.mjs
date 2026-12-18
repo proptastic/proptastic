@@ -131,3 +131,22 @@ test('a swift side awaiting its slice passes and is listed', () => {
   assert.deepEqual(problems, []);
   assert.deepEqual(coming.map(({ edition, slice }) => `${edition} ${slice}`), ['swift SD3']);
 });
+
+test("a slice an edition's adoption has pending for a later release is deferred", () => {
+  const contract = {
+    editions: {
+      swift: {
+        adoption: {
+          S21: { state: 'pending', cards: ['SW7'], target: '1.3.0' },
+          S24: { state: 'pending', cards: ['SW23', 'SW7b'], target: '1.4.0' },
+          S25: { state: 'pending', cards: ['SW7b'], target: '1.3.0' },
+          E1: { state: 'implemented', prs: ['proptastic/proptastic-swift#1'] },
+        },
+      },
+    },
+  };
+  assert.deepEqual([...deferredSlices(contract, '1.2.1')], [['swift SW7', '1.3.0'], ['swift SW23', '1.4.0'], ['swift SW7b', '1.3.0']]);
+  // SW7b is due in 1.3.0 by S25, so S24's later target doesn't defer it.
+  assert.deepEqual([...deferredSlices(contract, '1.3.0')], [['swift SW23', '1.4.0']]);
+  assert.deepEqual([...deferredSlices(contract, '1.4.0')], []);
+});
