@@ -68,6 +68,8 @@ test("D2: the README's headings and links, the edition's label and reference fil
 test("D3: a block in the edition's language needs a marker its harness runs", () => {
   const held = '<!-- snippet: sort -->\n```swift\nlet x = 1\n```\n<!-- capture: docs/output/sort.txt -->\n```text\nfailed\n```\n';
   assert.deepEqual(heldProblems(swift(), held), []);
+  const manifest = '<!-- lines of snippet: install-manifest -->\n```swift\n.product(name: "Proptastic", package: "proptastic-swift"),\n```\n';
+  assert.deepEqual(heldProblems(swift(), manifest), [], "a few lines of a snippet, as a manifest's dependency is");
   assert.deepEqual(heldProblems(swift(), 'Try:\n\n```swift\nlet x = 1\n```\n\n```sh\nswift test\n```\n'), [
     "README.md line 3: a swift block with no <!-- snippet: … --> or <!-- capture: … --> marker above it for the `docs` package's tests to run",
   ]);
@@ -115,8 +117,8 @@ test('an implemented requirement that fails fails the check; a pending one is li
   const { lines, failed } = verdict(contract(), 'swift', found);
   assert.equal(failed, true);
   assert.ok(lines.includes("docs-check: D1 is implemented, but there's no SECURITY.md"));
-  assert.ok(lines.includes('docs-check: D2 is pending for 1.3.0 (DP2): README.md has no heading "Install"'));
-  assert.ok(lines.includes('docs-check: D3 is pending for 1.3.0 (DP2), and holds now: mark it implemented in the contract'));
+  assert.ok(lines.includes('docs-check: D2 is pending for 1.3.0 (DP6): README.md has no heading "Install"'));
+  assert.ok(lines.includes('docs-check: D3 holds'));
   assert.ok(lines.includes('docs-check: D7 is pending for 1.3.0, checked elsewhere'));
   assert.equal(verdict(contract(), 'swift', { ...found, D1: [] }).failed, false);
 });
