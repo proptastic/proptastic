@@ -77,7 +77,7 @@ check:
 contract *args:
     set -eu
     [ "$#" -gt 0 ] || set -- check
-    node --test --test-reporter=dot scripts/contract.test.mjs scripts/docs-check.test.mjs
+    node --test --test-reporter=dot scripts/contract.test.mjs scripts/docs-check.test.mjs scripts/docs-lag.test.mjs
     node scripts/contract.mjs "$@"
     if [ "$1" = check ]; then node scripts/docs-check.mjs java; fi
 
