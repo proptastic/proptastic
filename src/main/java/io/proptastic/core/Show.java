@@ -24,8 +24,10 @@ import org.jspecify.annotations.Nullable;
  *       value proptastic can't spell, or one holding such a value, has none.
  * </ul>
  *
- * People read numbers as written: {@code 50}, {@code -2147483648}, {@code NaN}; source spells them
- * as Java does, {@code 50L}, {@code Integer.MIN_VALUE}, {@code Double.NaN}. Both quote and escape
+ * People read numbers as written: {@code 50}, {@code NaN}; source spells them as Java does, {@code
+ * 50L}, {@code Double.NaN}. An {@code int} or a {@code long} at or near its type's bound is named
+ * by it in both, {@code Integer.MIN_VALUE}, and one within one of a power of two is in hex, {@code
+ * 0xFFFF_FFFF} (decision 188); {@link #raw} writes each in decimal, as it is. Both quote and escape
  * strings, {@code "a\n"}. A nested record or enum is named from its top-level class, {@code
  * Trade.Side.BUY}, so the source compiles wherever that class is imported; {@link #in} names those
  * nested in the test's own class as the test itself would, {@code Side.BUY}.
@@ -36,7 +38,7 @@ import org.jspecify.annotations.Nullable;
  */
 @Internal
 public final class Show {
-  private static final Show ANYWHERE = new Show(Object.class, new IdentityHashMap<>());
+  private static final Show ANYWHERE = new Show(Object.class, new IdentityHashMap<>(), false);
 
   /** Values as written anywhere, each type named from its top-level class. */
   public static Show anywhere() {
@@ -51,14 +53,27 @@ public final class Show {
    */
   private final IdentityHashMap<Object, ? extends Supplier<String>> written;
 
-  private Show(Class<?> home, IdentityHashMap<Object, ? extends Supplier<String>> written) {
+  /** Whether a person's whole numbers are written in decimal, as they are, never by a bound. */
+  private final boolean raw;
+
+  private Show(
+      Class<?> home, IdentityHashMap<Object, ? extends Supplier<String>> written, boolean raw) {
     this.home = home;
     this.written = written;
+    this.raw = raw;
   }
 
   /** Values as the test {@code test} would write them. */
   public static Show in(Class<?> test) {
-    return new Show(topLevel(test), new IdentityHashMap<>());
+    return new Show(topLevel(test), new IdentityHashMap<>(), false);
+  }
+
+  /**
+   * This, showing every whole number in decimal, as it is, {@code 2147483647} where people read
+   * {@code Integer.MAX_VALUE}: for what a program reads, an event's values (decision 188).
+   */
+  public Show raw() {
+    return new Show(home, written, true);
   }
 
   /**
@@ -67,7 +82,7 @@ public final class Show {
    * throws leaves its value with no source form.
    */
   public Show writing(IdentityHashMap<Object, ? extends Supplier<String>> forms) {
-    return new Show(home, forms);
+    return new Show(home, forms, raw);
   }
 
   /**
@@ -236,7 +251,7 @@ public final class Show {
 
   /** A scalar as people read it: a number as written, a date in ISO 8601, else as source. */
   private String plain(Object value) {
-    return plainNumber(value)
+    return plainNumber(value, raw)
         .or(() -> Scalars.hex(value))
         .or(() -> TimeSource.plain(value))
         .or(() -> scalar(value))
@@ -280,8 +295,27 @@ public final class Show {
     return new Call("{", entries, "}");
   }
 
-  /** A number as people write it, {@code 50} for {@code 50L}, {@code NaN}: none for the rest. */
-  private static Optional<String> plainNumber(Object value) {
+  /**
+   * A number as people write it, {@code 50} for {@code 50L}, {@code NaN}, an {@code int} or {@code
+   * long} by its bound or in hex unless {@code raw}: none for the rest.
+   */
+  private static Optional<String> plainNumber(Object value, boolean raw) {
+    return raw ? decimal(value) : bounded(value).or(() -> decimal(value));
+  }
+
+  /** An {@code int} or a {@code long} as decision 188 writes it for people; none for the rest. */
+  private static Optional<String> bounded(Object value) {
+    if (value instanceof Integer number) {
+      return Optional.of(WholeNumbers.shown(number, WholeNumbers.Width.INT));
+    }
+    if (value instanceof Long number) {
+      return Optional.of(WholeNumbers.shown(number, WholeNumbers.Width.LONG));
+    }
+    return Optional.empty();
+  }
+
+  /** A number as written, {@code 50} for {@code 50L}, {@code NaN}: none for the rest. */
+  private static Optional<String> decimal(Object value) {
     if (value instanceof Integer
         || value instanceof Long
         || value instanceof Short
@@ -422,10 +456,10 @@ public final class Show {
 
   private static Optional<String> number(Object value) {
     if (value instanceof Integer number) {
-      return Optional.of(number == Integer.MIN_VALUE ? "Integer.MIN_VALUE" : number.toString());
+      return Optional.of(WholeNumbers.source(number, WholeNumbers.Width.INT));
     }
     if (value instanceof Long number) {
-      return Optional.of(number == Long.MIN_VALUE ? "Long.MIN_VALUE" : number + "L");
+      return Optional.of(WholeNumbers.source(number, WholeNumbers.Width.LONG));
     }
     if (value instanceof Double number) {
       return Optional.of(doubleLiteral(number));

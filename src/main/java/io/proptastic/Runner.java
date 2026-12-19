@@ -1091,7 +1091,8 @@ final class Runner {
       for (int i = 0; i < values.length; i++) {
         var part = new LinkedHashMap<String, Object>();
         part.put("name", names.get(i));
-        part.put("text", show().value(values[i]));
+        // as it is, for a program: a number at its bound in decimal (decision 188)
+        part.put("text", show().raw().value(values[i]));
         parts.add(part);
       }
       var out = new LinkedHashMap<String, Object>();

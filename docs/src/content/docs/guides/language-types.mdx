@@ -130,9 +130,9 @@ column sends it:
 </div>
 </EditionTabs>
 
-The counterexample is a number past 2^63, printed as itself. `Long.compareUnsigned(a, b) > 0` is
-the fix. A value past 64 bits is still drawn from ordinary choices, several of them, so it saves,
-replays and shrinks like any other.
+The counterexample is 2^63, the least number past the largest signed 64-bit one.
+`Long.compareUnsigned(a, b) > 0` is the fix. A value past 64 bits is still drawn from ordinary
+choices, several of them, so it saves, replays and shrinks like any other.
 
 ## Bytes, shorts and results
 
