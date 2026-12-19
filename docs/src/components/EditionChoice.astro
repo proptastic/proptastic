@@ -1,0 +1,34 @@
+---
+// What shows each edition's parts, <EditionOnly> and <Word>, only while that edition is chosen in
+// the edition tabs: the chosen edition on the root, and a rule hiding every other edition's
+// `.edition-only` part. The home edition's show without JavaScript.
+import { EDITIONS, HOME, STORED } from '../editions.mjs';
+
+const labels = Object.fromEntries(EDITIONS.map(({ id, label }) => [label, id]));
+const css = EDITIONS.map(({ id }) =>
+  `:root${id === HOME ? '[data-edition]' : ''}:not([data-edition='${id}']) .edition-only[data-edition-only='${id}'] { display: none; }`,
+).join('\n');
+---
+
+<script is:inline define:vars={{ labels, home: HOME, stored: STORED }}>
+  // The chosen edition, as Starlight stores the synced tabs' label, on the root: parts of other
+  // editions hide by CSS. A tab chosen on this page changes it at once.
+  const choose = () => {
+    let label = null;
+    try {
+      label = localStorage.getItem(stored);
+    } catch {}
+    document.documentElement.dataset.edition = labels[label] ?? home;
+  };
+  choose();
+  if (!window.editionOnlyListening) {
+    window.editionOnlyListening = true;
+    const later = (event) => {
+      if (event.target?.closest?.('starlight-tabs[data-sync-key="edition"] [role="tab"]')) setTimeout(choose);
+    };
+    document.addEventListener('click', later);
+    document.addEventListener('keyup', later);
+  }
+</script>
+
+<style is:inline set:html={css}></style>

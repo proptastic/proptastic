@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checkPage, checkWording, deferredSlices, unreleasedEditions } from './check-editions.mjs';
+import {
+  casedWords,
+  checkPage,
+  checkParts,
+  checkShared,
+  checkWording,
+  deferredSlices,
+  pageEditions,
+  pendingCards,
+  unreleasedEditions,
+} from './check-editions.mjs';
 
 const TWO = [
   { id: 'java', label: 'Java' },
@@ -149,4 +159,129 @@ test("a slice an edition's adoption has pending for a later release is deferred"
   // SW7b is due in 1.3.0 by S25, so S24's later target doesn't defer it.
   assert.deepEqual([...deferredSlices(contract, '1.3.0')], [['swift SW23', '1.4.0']]);
   assert.deepEqual([...deferredSlices(contract, '1.4.0')], []);
+});
+
+// D8: parts one edition has say why, by the contract; shared prose reads right for every edition.
+
+const CONTRACT = {
+  editions: {
+    java: { status: 'kept', adoption: { D8: { state: 'implemented', prs: ['proptastic/proptastic#1'] } } },
+    rust: {
+      status: 'kept',
+      adoption: { D8: { state: 'pending', cards: ['RL17b'], target: '1.3.0' } },
+      bindings: { paths: 'Pending (1.4.0, LD8): a feature', done: 'Written: `char`' },
+    },
+    swift: { status: 'kept', adoption: { S6: { state: 'implemented', since: '1.2.0' } } },
+  },
+  differences: [
+    { id: 'E3', each: true, binding: 'rerun' },
+    { id: 'J4', kind: 'language', editions: ['java'] },
+    { id: 'R36', kind: 'language', editions: ['rust'] },
+    { id: 'S6', kind: 'language', editions: ['swift'] },
+    { id: 'S23', kind: 'pending', editions: ['swift'], retired: '17 Dec 2026: read now' },
+  ],
+  words: [{ word: 'forAll' }, { word: 'check' }, { word: 'atMost' }],
+};
+
+const only = (attributes) => `<EditionOnly ${attributes}>\n\nWords.\n\n</EditionOnly>\n`;
+
+test('a part one edition has names the difference that says why', () => {
+  assert.deepEqual(checkParts(only('edition="java" difference="J4"'), CONTRACT, THREE), []);
+  assert.deepEqual(checkParts(only('edition="swift" difference="E3"'), CONTRACT, THREE), []);
+});
+
+test('a part with no difference fails', () => {
+  assert.deepEqual(checkParts(only('edition="java" why="the JVM\'s"'), CONTRACT, THREE), [
+    'line 1: the java part names no difference: difference="…", the contract\'s difference that says why only java has it',
+  ]);
+});
+
+test('a part naming an unknown, retired or other edition\'s difference fails', () => {
+  assert.match(checkParts(only('edition="java" difference="J99"'), CONTRACT, THREE)[0], /J99, which isn't one of the contract's differences/);
+  assert.match(checkParts(only('edition="swift" difference="S23"'), CONTRACT, THREE)[0], /S23, which the contract has retired: 17 Dec/);
+  assert.match(checkParts(only('edition="java" difference="R36"'), CONTRACT, THREE)[0], /R36, which isn't about java/);
+});
+
+test('a part saying what an edition lacks may name the differences of every edition that has it', () => {
+  assert.deepEqual(checkParts(only('edition="java" difference="R36 S6"'), CONTRACT, THREE), []);
+  assert.match(checkParts(only('edition="java" difference="R36"'), CONTRACT, THREE)[0], /nor about every edition the part leaves out/);
+});
+
+test('an inline part is checked too', () => {
+  const page = 'It is <EditionOnly edition="java" inline>a long</EditionOnly>.\n';
+  assert.match(checkParts(page, CONTRACT, THREE)[0], /^line 1: the java part names no difference/);
+});
+
+test('a page marked as one edition\'s names its difference', () => {
+  assert.deepEqual(pageEditions('---\ntitle: Kotlin\neditions: [java]\ndifference: J4\n---\n'), ['java']);
+  assert.deepEqual(checkParts('---\ntitle: Kotlin\neditions: [java]\ndifference: J4\n---\n', CONTRACT, THREE), []);
+  assert.deepEqual(checkParts('---\ntitle: Kotlin\neditions: [java]\n---\n', CONTRACT, THREE), [
+    'line 1: the java page names no difference: difference="…", the contract\'s difference that says why only java has it',
+  ]);
+});
+
+test('a coming side names a card the contract has pending for its edition', () => {
+  assert.deepEqual([...pendingCards(CONTRACT, 'rust')].sort(), ['LD8', 'RL17b']);
+  assert.deepEqual(checkParts('<Coming edition="rust" slice="RL17b" />\n<Coming edition="rust" slice="LD8" />\n', CONTRACT, THREE), []);
+  assert.deepEqual(checkParts('<Coming edition="swift" slice="SW7" />\n', CONTRACT, THREE), [
+    'line 1: the swift side coming with SW7 has no entry pending for it in the contract: add SW7 to the cards of the entry it makes true',
+  ]);
+});
+
+test('a coming side of an edition the contract does not keep yet needs no card', () => {
+  const contract = { ...CONTRACT, editions: { ...CONTRACT.editions, swift: { status: 'pending' } } };
+  assert.deepEqual(checkParts('<Coming edition="swift" slice="SW7" />\n', contract, THREE), []);
+});
+
+const WORDS = casedWords(CONTRACT);
+const TOOLED = [
+  { id: 'java', label: 'Java', tools: ['Gradle', 'gradlew', 'JVM'] },
+  { id: 'rust', label: 'Rust', tools: ['cargo', 'nextest'] },
+  { id: 'swift', label: 'Swift', tools: ['SwiftPM', 'swift test'] },
+];
+
+test('the words one casing spells its own way are both forms of each', () => {
+  assert.deepEqual([...WORDS], [['forAll', 'forAll'], ['for_all', 'forAll'], ['atMost', 'atMost'], ['at_most', 'atMost']]);
+});
+
+test('shared prose that spells a word one edition\'s way fails, in code or out', () => {
+  const page = 'Call `forAll(…)` and then check.\n\nThen at_most it.\n';
+  assert.deepEqual(checkShared(page, WORDS, TOOLED), [
+    'line 1: shared prose spells forAll as one edition does: <Word name="forAll" />, or put it in the tabs',
+    'line 3: shared prose spells at_most as one edition does: <Word name="atMost" />, or put it in the tabs',
+  ]);
+});
+
+test('a word in a Word, a NewIn, a link target, the tabs or a part of one edition passes', () => {
+  const page = [
+    'Call <Word name="forAll" />, <NewIn item="word:atMost" />, as [it says](/guides/#forall-atmost).',
+    '',
+    only('edition="java" difference="J4"').replace('Words.', '`forAll`'),
+    '<EditionTabs>',
+    '<div slot="java">',
+    '',
+    '`forAll` with Gradle.',
+    '',
+    '</div>',
+    '</EditionTabs>',
+  ].join('\n');
+  assert.deepEqual(checkShared(page, WORDS, TOOLED), []);
+});
+
+test('shared prose naming one edition\'s toolchain fails, every edition\'s passes', () => {
+  assert.deepEqual(checkShared('Run it with Gradle\nas you would.\n\nOr `./gradlew test`.\n', WORDS, TOOLED), [
+    'line 1: shared prose names Java\'s toolchain alone: name every edition\'s, or put it in the tabs',
+    'line 4: shared prose names Java\'s toolchain alone: name every edition\'s, or put it in the tabs',
+  ]);
+  assert.deepEqual(checkShared('Gradle, cargo\nor SwiftPM runs it.\n', WORDS, TOOLED), []);
+  assert.match(checkShared('Under nextest or `swift test`.\n', WORDS, TOOLED)[0], /names Rust and Swift's toolchain alone/);
+});
+
+test('a hand-written block and a tab\'s label are shared too', () => {
+  assert.equal(checkShared('```sh\n./gradlew test\n```\n', WORDS, TOOLED).length, 1);
+  assert.equal(checkShared('<Tabs>\n<TabItem label="Gradle">\n\nIt runs.\n\n</TabItem>\n</Tabs>\n', WORDS, TOOLED).length, 1);
+});
+
+test('a page marked as one edition\'s is not shared', () => {
+  assert.deepEqual(checkShared('---\neditions: [java]\ndifference: J4\n---\n\nOn the JVM, `forAll`.\n', WORDS, TOOLED), []);
 });
