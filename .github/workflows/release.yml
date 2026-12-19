@@ -104,7 +104,8 @@ jobs:
           echo "$count signatures verify"
       - name: Central's script, against a stand-in
         run: sh scripts/test-central.sh
-      # What the approver would read, from the notes as they stand and a deployment that's made up.
+      # What the approver would read, from the notes as they stand and a deployment that's made up:
+      # before the release commit there are none, so the changelog's section stands in for them.
       - name: The approver's summary, as it would read
         env:
           GH_TOKEN: ${{ github.token }}
@@ -183,9 +184,10 @@ jobs:
             17
             25
       - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
-      # The notes are the release's section of CHANGELOG.md (RELEASING.md makes them with the same
-      # command). A tag with no section stops here, before anything is uploaded.
-      - name: The notes, from CHANGELOG.md
+      # The notes are release-notes/X.Y.Z.md, written for the release commit (RELEASING.md, "Release
+      # notes"), then a link to its section of CHANGELOG.md. A tag with no notes, or no section,
+      # stops here, before anything is uploaded.
+      - name: The notes, from release-notes/
         run: |
           mkdir -p "$RUNNER_TEMP/release"
           sh scripts/changelog.sh notes "$VERSION" > "$RUNNER_TEMP/release/notes.md"
