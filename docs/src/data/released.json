@@ -153,8 +153,8 @@
     }
   },
   "rust": {
-    "release": "1.2.0",
-    "contract": "9975436d543943e07842316f115ecda3a8449a62",
+    "release": "1.2.1",
+    "contract": "369345cecfd550fb39b35f2276050329d058d87b",
     "surface": {
       "decisions": 178,
       "names": [
@@ -304,7 +304,7 @@
     }
   },
   "swift": {
-    "release": "1.2.0",
+    "release": "1.2.1",
     "contract": "78bb16dee98099d0cea4fbc715d51936b3ac5052",
     "surface": {
       "decisions": 182,
