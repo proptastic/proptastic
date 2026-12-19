@@ -187,8 +187,14 @@ test("each edition's docs block says what docs-check reads", () => {
 });
 
 test('a docs requirement pending for a release stops it, as any entry does', () => {
+  // The contract's own entries move as cards land, so both kinds are written here.
   const pending = contract();
-  pending.editions.java.adoption.D6 = { state: 'pending', cards: ['DP4'], target: '1.3.0' };
-  assert.ok(releaseProblems(pending, 'java', '1.3.0').some((problem) => problem.startsWith('D6 is pending for java')));
+  pending.editions.java.adoption = {
+    D1: { state: 'implemented', prs: ['proptastic/proptastic#1'] },
+    D6: { state: 'pending', cards: ['DP4'], target: '1.3.0' },
+  };
+  assert.deepEqual(releaseProblems(pending, 'java', '1.3.0'), [
+    'D6 is pending for java, planned for 1.3.0 (DP4): finish it, or give it a target after 1.3.0 and say why',
+  ]);
   assert.deepEqual(releaseProblems(pending, 'java', '1.2.1'), []);
 });
