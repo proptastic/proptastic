@@ -95,10 +95,6 @@ jobs:
           restore-keys: maven-tests-${{ runner.os }}-
       # The wrapper's Maven, if the cache had none: a download, tried again, before any test.
       - run: sh scripts/fetch-maven.sh maven-plugin/build/maven-tests/home
-      # PROOF ONLY, reverted before merge: Maven Central refused from here on.
-      - run: |
-          printf '%s' '<settings><mirrors><mirror><id>central</id><mirrorOf>*,!build</mirrorOf><url>http://127.0.0.1:9/</url></mirror></mirrors></settings>' > "$RUNNER_TEMP/dead-central.xml"
-          echo "MAVEN_ARGS=${MAVEN_ARGS:-} -s $RUNNER_TEMP/dead-central.xml" >> "$GITHUB_ENV"
       - run: just ci
       # The tests once more in the same tree, both tiers, failing if any ends otherwise than in
       # `just ci`: a test that reads what an earlier run left (scripts/test-twice.sh).
@@ -204,10 +200,6 @@ jobs:
           restore-keys: frameworks-maven-${{ runner.os }}-
       # The wrapper's Maven, if the cache had none: a download, tried again, before any build.
       - run: sh scripts/fetch-maven.sh build/frameworks-maven
-      # PROOF ONLY, reverted before merge: Maven Central refused from here on.
-      - run: |
-          printf '%s' '<settings><mirrors><mirror><id>central</id><mirrorOf>*,!build</mirrorOf><url>http://127.0.0.1:9/</url></mirror></mirrors></settings>' > "$RUNNER_TEMP/dead-central.xml"
-          echo "MAVEN_ARGS=${MAVEN_ARGS:-} -s $RUNNER_TEMP/dead-central.xml" >> "$GITHUB_ENV"
       - run: just frameworks check
         env:
           # Gradle runs the library's build on 25 by its daemon settings; the frameworks' builds
