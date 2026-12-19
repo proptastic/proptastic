@@ -1,22 +1,20 @@
 package io.proptastic;
 
-/**
- * What a backslash in a regular expression stands for, read after the backslash: a character, or a
- * shorthand's set. Anything else that starts with a backslash (a back reference, a boundary, a
- * Unicode property, a quote) is refused, as it doesn't draw one character.
- */
+/// What a backslash in a regular expression stands for, read after the backslash: a character, or a
+/// shorthand's set. Anything else that starts with a backslash (a back reference, a boundary, a
+/// Unicode property, a quote) is refused, as it doesn't draw one character.
 final class Escapes {
   private static final String SHORTHANDS = "dDwWsS";
 
   private Escapes() {}
 
-  /** Outside a class: the set the escape stands for. */
+  /// Outside a class: the set the escape stands for.
   static CharSet outside(Regex regex) {
     int point = inside(regex);
     return point < 0 ? CharSet.shorthand(-point) : CharSet.of(point);
   }
 
-  /** Inside a class or out: the character, or a shorthand's letter negated, {@code \d} as -'d'. */
+  /// Inside a class or out: the character, or a shorthand's letter negated, `\d` as -'d'.
   static int inside(Regex regex) {
     int letter = regex.next();
     if (SHORTHANDS.indexOf(letter) >= 0) {
@@ -46,7 +44,7 @@ final class Escapes {
     };
   }
 
-  /** An escaped character that isn't a letter or digit stands for itself, {@code \.} for a dot. */
+  /// An escaped character that isn't a letter or digit stands for itself, `\.` for a dot.
   private static int literal(Regex regex, int letter) {
     if (Character.isLetterOrDigit(letter)) {
       throw regex.refuse("\\" + Character.toString(letter));
@@ -54,7 +52,7 @@ final class Escapes {
     return letter;
   }
 
-  /** {@code \xhh} or {@code \x{h…h}}. */
+  /// `\xhh` or `\x{h…h}`.
   private static int hex(Regex regex) {
     if (!regex.peekIs('{')) {
       return fixed(regex, 2);
@@ -71,7 +69,7 @@ final class Escapes {
     return Integer.parseInt(regex.text().substring(start, start + digits), 16);
   }
 
-  /** {@code \0} then one to three octal digits, at most {@code \0377}. */
+  /// `\0` then one to three octal digits, at most `\0377`.
   private static int octal(Regex regex) {
     int start = regex.position();
     int end = start;

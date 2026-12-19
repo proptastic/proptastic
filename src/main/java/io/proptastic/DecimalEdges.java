@@ -3,30 +3,26 @@ package io.proptastic;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 
-/**
- * A decimal domain's edges, each made from a value it drew, so it stays within the domain: zero at
- * the most places; a tie, halfway between two values at one place more, where rounding modes
- * differ; the value's digits at the most places; the value at one place more, equal by {@code
- * compareTo} but not by {@code equals}, as {@code 1.0} and {@code 1.00} are; a tie further along,
- * at a place from two past the value's own to the most; just below the tie, {@code 1.2499}; the tie
- * with its sign turned; and the value's digits at a scale of -2, {@code 1E+2}, whose {@code
- * toString} is scientific (decision 158). An edge the domain can't hold is the value drawn.
- */
+/// A decimal domain's edges, each made from a value it drew, so it stays within the domain: zero at
+/// the most places; a tie, halfway between two values at one place more, where rounding modes
+/// differ; the value's digits at the most places; the value at one place more, equal by `compareTo`
+/// but not by `equals`, as `1.0` and `1.00` are; a tie further along, at a place from two past the
+/// value's own to the most; just below the tie, `1.2499`; the tie with its sign turned; and the
+/// value's digits at a scale of -2, `1E+2`, whose `toString` is scientific (decision 158). An edge
+/// the domain can't hold is the value drawn.
 final class DecimalEdges {
   private DecimalEdges() {}
 
   static final int KINDS = 8;
 
-  /** The kind a tie further along is, which draws its place. */
+  /// The kind a tie further along is, which draws its place.
   static final int FURTHER = 4;
 
-  /** The scale the last kind writes the value's digits at. */
+  /// The scale the last kind writes the value's digits at.
   static final int NEGATIVE_SCALE = -2;
 
-  /**
-   * The places a tie further along can go at for {@code drawn}, from two past its own: none if
-   * {@code places} hasn't room.
-   */
+  /// The places a tie further along can go at for `drawn`, from two past its own: none if `places`
+  /// hasn't room.
   static int further(BigDecimal drawn, int places) {
     return Math.max(0, places - drawn.scale() - 1);
   }
@@ -53,11 +49,8 @@ final class DecimalEdges {
     return domain.holds(edge) ? edge : drawn;
   }
 
-  /**
-   * {@code drawn}'s digits, then zeros, then {@code last} at {@code scale}, or for a 4, the 4 at
-   * the place after {@code drawn}'s and 9s to {@code scale}: {@code 1.2} gives {@code 1.205} or
-   * {@code 1.2499}. Its sign is {@code drawn}'s.
-   */
+  /// `drawn`'s digits, then zeros, then `last` at `scale`, or for a 4, the 4 at the place after
+  /// `drawn`'s and 9s to `scale`: `1.2` gives `1.205` or `1.2499`. Its sign is `drawn`'s.
   private static BigDecimal digitsThen(BigDecimal drawn, int scale, String last) {
     if (scale <= drawn.scale()) {
       return drawn;

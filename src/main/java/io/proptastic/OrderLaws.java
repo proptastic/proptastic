@@ -7,28 +7,26 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * A comparator's laws over three values (decision 150): {@code reflexive}, {@code antisymmetric}
- * and {@code transitive} fail the property; {@code consistent with equals} only warns, once a run,
- * as {@code Comparator} only recommends it and {@code BigDecimal}'s own order breaks it.
- */
+/// A comparator's laws over three values (decision 150): `reflexive`, `antisymmetric` and
+/// `transitive` fail the property; `consistent with equals` only warns, once a run, as `Comparator`
+/// only recommends it and `BigDecimal`'s own order breaks it.
 final class OrderLaws<T> {
   private final Comparator<? super T> comparator;
 
-  /** Whether this run has warned of an order inconsistent with equals: it warns once. */
+  /// Whether this run has warned of an order inconsistent with equals: it warns once.
   private final AtomicBoolean warned = new AtomicBoolean();
 
   OrderLaws(Comparator<? super T> comparator) {
     this.comparator = Objects.requireNonNull(comparator);
   }
 
-  /** The names the values are shown by, in order. */
+  /// The names the values are shown by, in order.
   private static final String[] NAMES = {"a", "b", "c"};
 
-  /** Each pair of the three, by place: a and b, b and c, a and c. */
+  /// Each pair of the three, by place: a and b, b and c, a and c.
   private static final int[][] PAIRS = {{0, 1}, {1, 2}, {0, 2}};
 
-  /** The laws over a try's three values, {@code a}, {@code b} and {@code c}. */
+  /// The laws over a try's three values, `a`, `b` and `c`.
   void check(T first, T second, T third) {
     if (comparator.compare(first, first) != 0) {
       throw Laws.broken(
@@ -40,7 +38,7 @@ final class OrderLaws<T> {
     consistent(values);
   }
 
-  /** Each pair compared both ways gives opposite signs, or 0 both ways. */
+  /// Each pair compared both ways gives opposite signs, or 0 both ways.
   private void antisymmetric(List<T> values) {
     for (var pair : PAIRS) {
       T one = values.get(pair[0]);
@@ -62,10 +60,8 @@ final class OrderLaws<T> {
     }
   }
 
-  /**
-   * {@code a} before {@code b} and {@code b} before {@code c} puts {@code a} before {@code c}, and
-   * either way round; {@code a} level with {@code b} puts them the same way from {@code c}.
-   */
+  /// `a` before `b` and `b` before `c` puts `a` before `c`, and either way round; `a` level with
+  /// `b` puts them the same way from `c`.
   private void transitive(T first, T second, T third) {
     int ab = Integer.signum(comparator.compare(first, second));
     int bc = Integer.signum(comparator.compare(second, third));
@@ -90,9 +86,7 @@ final class OrderLaws<T> {
     return sign < 0 ? "negative" : sign > 0 ? "positive" : "0";
   }
 
-  /**
-   * Warns, once a run, of a pair that compares as 0 exactly when it isn't equal, or the reverse.
-   */
+  /// Warns, once a run, of a pair that compares as 0 exactly when it isn't equal, or the reverse.
   private void consistent(List<T> values) {
     for (var pair : PAIRS) {
       T one = values.get(pair[0]);

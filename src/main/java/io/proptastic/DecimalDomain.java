@@ -7,22 +7,20 @@ import java.math.RoundingMode;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Exact decimals, {@code BigDecimal}s: {@code decimals().atLeast(BigDecimal.ZERO).places(2)}. A
- * scale, the places after the point, from 0 to {@code .places(n)}'s most (10 unless said), then an
- * unscaled whole number in one 64-bit choice, zigzagged from zero as integers are; so a
- * counterexample shrinks toward fewer places, then toward zero, or the bound nearest it. About one
- * try in five is an edge: zero at the most places, a tie halfway between two values, a value at the
- * most places, or the drawn value at one place more, equal but not the same (decision 82).
- */
+/// Exact decimals, `BigDecimal`s: `decimals().atLeast(BigDecimal.ZERO).places(2)`. A scale, the
+/// places after the point, from 0 to `.places(n)`'s most (10 unless said), then an unscaled whole
+/// number in one 64-bit choice, zigzagged from zero as integers are; so a counterexample shrinks
+/// toward fewer places, then toward zero, or the bound nearest it. About one try in five is an
+/// edge: zero at the most places, a tie halfway between two values, a value at the most places, or
+/// the drawn value at one place more, equal but not the same (decision 82).
 public final class DecimalDomain extends Domain<BigDecimal> {
-  /** The most places after the point unless {@code .places(n)} says. */
+  /// The most places after the point unless `.places(n)` says.
   static final int PLACES = 10;
 
   private static final BigInteger LONG_MIN = BigInteger.valueOf(Long.MIN_VALUE);
   private static final BigInteger LONG_MAX = BigInteger.valueOf(Long.MAX_VALUE);
 
-  /** One end: a value, and whether it's in the range. */
+  /// One end: a value, and whether it's in the range.
   private record End(BigDecimal value, boolean inclusive) {}
 
   private final String said;
@@ -60,10 +58,8 @@ public final class DecimalDomain extends Domain<BigDecimal> {
     return new DecimalDomain("decimals()", null, null, PLACES);
   }
 
-  /**
-   * The unscaled values at {@code scale} the bounds allow, {@code {least, most}}; null when there
-   * are none. Refused when one needs more than 64 bits: a choice holds no more.
-   */
+  /// The unscaled values at `scale` the bounds allow, `{least, most}`; null when there are none.
+  /// Refused when one needs more than 64 bits: a choice holds no more.
   private long @Nullable [] range(int scale) {
     var least = low == null ? LONG_MIN : scaled(low, scale, true);
     var most = high == null ? LONG_MAX : scaled(high, scale, false);
@@ -82,7 +78,7 @@ public final class DecimalDomain extends Domain<BigDecimal> {
     return new long[] {least.longValueExact(), most.longValueExact()};
   }
 
-  /** An end's value at {@code scale} as an unscaled whole number, rounded into the range. */
+  /// An end's value at `scale` as an unscaled whole number, rounded into the range.
   private static BigInteger scaled(End end, int scale, boolean lower) {
     var exact = end.value().movePointRight(scale);
     var whole = exact.setScale(0, lower ? RoundingMode.CEILING : RoundingMode.FLOOR);
@@ -93,27 +89,31 @@ public final class DecimalDomain extends Domain<BigDecimal> {
     return whole.toBigIntegerExact();
   }
 
-  /** {@code value} or more. */
+  /// `value` or more.
   public DecimalDomain atLeast(BigDecimal value) {
     return new DecimalDomain(word("atLeast", value), new End(value, true), high, places);
   }
 
-  /** {@code value} or less. */
+  /// `value` or less.
   public DecimalDomain atMost(BigDecimal value) {
     return new DecimalDomain(word("atMost", value), low, new End(value, true), places);
   }
 
-  /** More than {@code value}. */
+  /// More than `value`.
   public DecimalDomain greaterThan(BigDecimal value) {
     return new DecimalDomain(word("greaterThan", value), new End(value, false), high, places);
   }
 
-  /** Less than {@code value}. */
+  /// Less than `value`.
   public DecimalDomain lessThan(BigDecimal value) {
     return new DecimalDomain(word("lessThan", value), low, new End(value, false), places);
   }
 
-  /** At most {@code most} places after the point: {@code .places(2)} for cents. */
+  /// At most `most` places after the point: `.places(2)` for cents.
+  ///
+  /// ```java
+  /// forAll(decimals().places(2)).check(amount -> assertTrue(amount.scale() <= 2));
+  /// ```
   public DecimalDomain places(int most) {
     return new DecimalDomain(said + ".places(" + most + ")", low, high, most);
   }
@@ -144,7 +144,7 @@ public final class DecimalDomain extends Domain<BigDecimal> {
     return edge(source, mark, DecimalEdges.of(kind, drawn, place, this));
   }
 
-  /** No edge, then the value's places and its unscaled value at them. */
+  /// No edge, then the value's places and its unscaled value at them.
   @Override
   long @Nullable [] plainChoices(BigDecimal value) {
     int scale = value.scale();
@@ -155,12 +155,12 @@ public final class DecimalDomain extends Domain<BigDecimal> {
     return index == null ? null : new long[] {0, scale - fewest, index};
   }
 
-  /** Whether {@code value} is within the bounds and the places, its unscaled value in 64 bits. */
+  /// Whether `value` is within the bounds and the places, its unscaled value in 64 bits.
   boolean holds(BigDecimal value) {
     return value.scale() >= 0 && value.scale() <= places && holdsAnyScale(value);
   }
 
-  /** Whether {@code value} is within the bounds, its unscaled value in 64 bits, at any scale. */
+  /// Whether `value` is within the bounds, its unscaled value in 64 bits, at any scale.
   boolean holdsAnyScale(BigDecimal value) {
     if (value.unscaledValue().bitLength() > 63) {
       return false;

@@ -5,17 +5,15 @@ import java.util.Objects;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Text that looks like a number, for code that parses one: {@code numerals()}. Plainly a whole
- * number drawn as {@code longs()} draws it, in decimal with {@code -} before a negative, then, one
- * try in 4, a point and one to three digits; a failure shrinks toward {@code 0}. One try in 8 it's
- * an edge instead, where parsers disagree: a sign or a point alone, a point with no digit on one
- * side, a negative zero, a leading zero, an exponent, hex in either case and past {@code
- * Integer.MAX_VALUE}, Java's long suffix, the words float parsers take, padding, digit separators,
- * and digits from other scripts (decision 154).
- */
+/// Text that looks like a number, for code that parses one: `numerals()`. Plainly a whole number
+/// drawn as `longs()` draws it, in decimal with `-` before a negative, then, one try in 4, a point
+/// and one to three digits; a failure shrinks toward `0`. One try in 8 it's an edge instead, where
+/// parsers disagree: a sign or a point alone, a point with no digit on one side, a negative zero, a
+/// leading zero, an exponent, hex in either case and past `Integer.MAX_VALUE`, Java's long suffix,
+/// the words float parsers take, padding, digit separators, and digits from other scripts (decision
+/// 154).
 final class NumeralDomain extends Domain<String> {
-  /** The edges, in this order. */
+  /// The edges, in this order.
   static final List<String> EDGES =
       List.of(
           "-",
@@ -37,16 +35,16 @@ final class NumeralDomain extends Domain<String> {
           "１",
           "²");
 
-  /** How often a numeral is an edge. */
+  /// How often a numeral is an edge.
   private static final double EDGE = 1.0 / 8;
 
-  /** How often a plain numeral has a fraction. */
+  /// How often a plain numeral has a fraction.
   private static final double FRACTION = 1.0 / 4;
 
-  /** The most digits a fraction has. */
+  /// The most digits a fraction has.
   private static final int DIGITS = 3;
 
-  /** A numeral the plain path writes: a whole number, then any fraction. */
+  /// A numeral the plain path writes: a whole number, then any fraction.
   private static final Pattern PLAIN =
       Pattern.compile("(?<whole>-?[0-9]+)(?:\\.(?<fraction>[0-9]{1,3}))?");
 
@@ -69,7 +67,7 @@ final class NumeralDomain extends Domain<String> {
     return text.toString();
   }
 
-  /** No edge, the whole number, then whether there's a fraction, its length and its digits. */
+  /// No edge, the whole number, then whether there's a fraction, its length and its digits.
   @Override
   long @Nullable [] plainChoices(String text) {
     var matcher = PLAIN.matcher(text);

@@ -8,20 +8,16 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
-/**
- * A state's value written back as TLA+, for TLC to read: what {@link Spec} compares, a number as
- * digits, a string quoted, a set {@code {…}}, a list {@code <<…>>} and a map as a function {@code
- * (A :> "new" @@ B :> "new")}. Comparing turned a model value and a number used as a key into
- * strings, so a string the config declares as a model value is written bare, and a key of digits as
- * a number.
- *
- * @param modelValues the model values the spec's config declares, {@code A} of {@code Orders = {A,
- *     B}}
- */
+/// A state's value written back as TLA+, for TLC to read: what [Spec] compares, a number as digits,
+/// a string quoted, a set `{…}`, a list `<<…>>` and a map as a function `(A :> "new" @@ B :>
+/// "new")`. Comparing turned a model value and a number used as a key into strings, so a string the
+/// config declares as a model value is written bare, and a key of digits as a number.
+///
+/// @param modelValues the model values the spec's config declares, `A` of `Orders = {A, B}`
 record TlaText(Set<String> modelValues) {
   private static final Pattern WHOLE = Pattern.compile("-?\\d+");
 
-  /** {@code value} in TLA+; throws {@link IllegalArgumentException} for one TLA+ has no form of. */
+  /// `value` in TLA+; throws [IllegalArgumentException] for one TLA+ has no form of.
   String of(@Nullable Object value) {
     if (value instanceof Boolean truth) {
       return truth ? "TRUE" : "FALSE";
@@ -48,9 +44,7 @@ record TlaText(Set<String> modelValues) {
     return items.stream().map(this::of).collect(Collectors.joining(", ", open, close));
   }
 
-  /**
-   * {@code (A :> 1 @@ B :> 2)}, from TLC's module; one with no keys, the function on {@code {}}.
-   */
+  /// `(A :> 1 @@ B :> 2)`, from TLC's module; one with no keys, the function on `{}`.
   private String function(Map<?, ?> function) {
     if (function.isEmpty()) {
       return "[key \\in {} |-> 0]";

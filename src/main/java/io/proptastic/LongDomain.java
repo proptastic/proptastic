@@ -3,13 +3,13 @@ package io.proptastic;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/** {@code long}s, all of them unless bounded: {@code longs().atLeast(1).atMost(1_000_000)}. */
+/// `long`s, all of them unless bounded: `longs().atLeast(1).atMost(1_000_000)`.
 public final class LongDomain extends RangeDomain<Long, LongDomain> {
   private final long min;
   private final long max;
   private final Whole whole;
 
-  /** The numbers {@code .excluding(…)} left out, as its shape shows them, or empty. */
+  /// The numbers `.excluding(…)` left out, as its shape shows them, or empty.
   private final String left;
 
   LongDomain(long min, long max) {

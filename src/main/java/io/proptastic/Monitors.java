@@ -4,17 +4,13 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.concurrent.locks.Lock;
 
-/**
- * How a lock or monitor the agent's code meets is named for a reader: by the field that holds it,
- * {@code monitor of Transfers.london}, where it can be found, else by its class, {@code monitor of
- * SyncAccount}, numbered by the schedule in the order it meets them.
- */
+/// How a lock or monitor the agent's code meets is named for a reader: by the field that holds it,
+/// `monitor of Transfers.london`, where it can be found, else by its class, `monitor of
+/// SyncAccount`, numbered by the schedule in the order it meets them.
 final class Monitors {
   private Monitors() {}
 
-  /**
-   * {@code monitor}'s kind, as the field of {@code owner}'s that holds it names it, if one does.
-   */
+  /// `monitor`'s kind, as the field of `owner`'s that holds it names it, if one does.
   // a monitor is the object itself, not whatever equals it
   @SuppressWarnings("ReferenceEquality")
   static String kind(Object monitor, Object owner) {
@@ -32,7 +28,7 @@ final class Monitors {
     return byClass(monitor);
   }
 
-  /** {@code monitor of SyncAccount}, or a lock's own class's name, {@code ReentrantLock}. */
+  /// `monitor of SyncAccount`, or a lock's own class's name, `ReentrantLock`.
   static String byClass(Object held) {
     var type = held instanceof Class<?> named ? named : held.getClass();
     return (held instanceof Lock ? "" : "monitor of ") + type.getSimpleName();

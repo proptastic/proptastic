@@ -78,9 +78,10 @@ The API's doc comments are Markdown, `///` (JEP 467): javac reads them under `--
 JDK 25's javadoc renders them, so the source reads as javadoc.io does (decision 186). Each
 ```` ```java ```` block in one is an example `docsTest` runs, as it runs the pages' code:
 `writeDocExamples` writes each as a test of the docs' source set, its statements a test's body with
-`Proptastic`'s and `Bounds`' words and JUnit's assertions imported, so an example that stops
-compiling or passing fails `check`. Each word of the vocabulary has one, in a comment of a
-declaration that spells it; a block that isn't to run is fenced as ```` ```text ````.
+`Proptastic`'s, `Bounds`' and `Internet`'s words and JUnit's assertions imported, so an example
+that stops compiling or passing fails `check`. Each word of the vocabulary has one, in a comment of
+a declaration that spells it, and the build fails on a word without; a block that isn't to run is
+fenced as ```` ```text ````.
 `checkDocComments` fails a public declaration with no comment, in either form, as Checkstyle reads
 only `/** … */`.
 

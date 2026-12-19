@@ -130,6 +130,23 @@ public final class Proptastic {
   /// there for it, `trading`, its name in lower case with a hyphen between words (`TradingDesk` is
   /// `trading-desk`). `PROPTASTIC_MODELS` moves the directory. Build it with `lake build` before
   /// the tests run.
+  ///
+  /// ```java
+  /// enum Op {
+  ///   INCREMENT,
+  ///   RESET
+  /// }
+  ///
+  /// forAll(lists(any(Op.class))).follows(lean("Counter"), ops -> {
+  ///   long count = 0;
+  ///   var counts = new ArrayList<Long>();
+  ///   for (var op : ops) {
+  ///     count = op == Op.INCREMENT ? count + 1 : 0;
+  ///     counts.add(count);
+  ///   }
+  ///   return counts;
+  /// });
+  /// ```
   public static Model lean(String name) {
     return Model.lean(Settings.models().resolve("lean"), Model.executableFor(name), name);
   }
@@ -141,12 +158,54 @@ public final class Proptastic {
   }
 
   /// A model in any language: an executable that speaks the model protocol, with its arguments.
+  ///
+  /// ```java
+  /// static class LeapYearCommand {
+  ///   public static void main(String[] arguments) {
+  ///     var outcomes =
+  ///         List.of(
+  ///             Model.outcome("leap", "divisible by 4, and not by 100 unless by 400"),
+  ///             Model.outcome("common", "every other year"));
+  ///     Model.serve("LeapYear", outcomes, values -> {
+  ///       long year = (Long) values.get(0);
+  ///       boolean leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+  ///       return Model.answer(leap ? "leap" : "common", leap);
+  ///     });
+  ///   }
+  /// }
+  ///
+  /// var java = System.getProperty("java.home") + "/bin/java";
+  /// var classPath = System.getProperty("java.class.path");
+  /// forAll(integers().atLeast(1).atMost(3000))
+  ///     .follows(
+  ///         command(java, "-cp", classPath, LeapYearCommand.class.getName()),
+  ///         year -> Year.isLeap(year));
+  /// ```
   public static Model command(String... command) {
     return Model.command(command);
   }
 
   /// A model written in Java: `main`'s class run as its own process with the tests' Java and class
   /// path, its `main` calling [Model#serve]: `java(LeapYearModel.class)`.
+  ///
+  /// ```java
+  /// static class LeapYear {
+  ///   public static void main(String[] arguments) {
+  ///     var outcomes =
+  ///         List.of(
+  ///             Model.outcome("leap", "divisible by 4, and not by 100 unless by 400"),
+  ///             Model.outcome("common", "every other year"));
+  ///     Model.serve("LeapYear", outcomes, values -> {
+  ///       long year = (Long) values.get(0);
+  ///       boolean leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+  ///       return Model.answer(leap ? "leap" : "common", leap);
+  ///     });
+  ///   }
+  /// }
+  ///
+  /// forAll(integers().atLeast(1).atMost(3000))
+  ///     .follows(java(LeapYear.class), year -> Year.isLeap(year));
+  /// ```
   public static Model java(Class<?> main, String... arguments) {
     return Model.java(main, arguments);
   }
@@ -158,6 +217,23 @@ public final class Proptastic {
   /// history variable, `last`. `PROPTASTIC_MODELS` moves the directory. With no graph there, as for
   /// a spec too big for one, the spec is followed by TLC traces: each step the runs took is judged
   /// by TLC, at `Reserve.cfg`'s constants, so the state must give every variable the spec declares.
+  ///
+  /// ```java
+  /// class Counter {
+  ///   long count;
+  ///
+  ///   void increment() {
+  ///     count++;
+  ///   }
+  /// }
+  ///
+  /// forAll(steps(Counter::new)
+  ///         .step("increment", Counter::increment)
+  ///         .when(counter -> counter.count < 8))
+  ///     .unreachable("Reset", "these steps never reset the counter")
+  ///     .follows(spec(
+  ///         "Counter", counter -> Map.of("i", counter.count), counter -> counter.count <= 8));
+  /// ```
   public static <S> Spec<S> spec(
       String name,
       Function<S, java.util.Map<String, ?>> variables,
@@ -217,6 +293,30 @@ public final class Proptastic {
   /// handles("account")`. A step keeps one, `accounts.keep(bank.open())`; as a later step's
   /// argument, `.step("deposit", accounts, amounts(), …)`, they draw one the run kept. A failure
   /// prints each by its name and the order it was kept, `account1`.
+  ///
+  /// ```java
+  /// class Bank {
+  ///   final Map<Long, Long> balances = new HashMap<>();
+  ///
+  ///   long open() {
+  ///     long account = balances.size() + 1L;
+  ///     balances.put(account, 0L);
+  ///     return account;
+  ///   }
+  /// }
+  ///
+  /// Handles<Long> accounts = handles("account");
+  /// forAll(steps(Bank::new)
+  ///         .step("open", bank -> accounts.keep(bank.open()))
+  ///         .step(
+  ///             "deposit",
+  ///             accounts,
+  ///             longs().atLeast(1).atMost(100),
+  ///             (bank, account, amount) -> bank.balances.merge(account, amount, Long::sum))
+  ///         .invariant("no balance below zero", bank ->
+  ///             bank.balances.values().stream().allMatch(balance -> balance >= 0)))
+  ///     .check();
+  /// ```
   public static <T> Handles<T> handles(String name) {
     return new Handles<>(name);
   }
@@ -246,6 +346,23 @@ public final class Proptastic {
   /// The `number`th value the handles named `name` kept in a run, from 1, as a step's argument in
   /// `.example(…)`: `step("deposit", handle("account", 1), 5L)`, as a failure's `pin it:` line
   /// writes it. A step whose handle the replay hasn't kept is skipped.
+  ///
+  /// ```java
+  /// class Bank {
+  ///   long opened;
+  ///
+  ///   long open() {
+  ///     return ++opened;
+  ///   }
+  /// }
+  ///
+  /// Handles<Long> accounts = handles("account");
+  /// forAll(steps(Bank::new)
+  ///         .step("open", bank -> accounts.keep(bank.open()))
+  ///         .step("close", accounts, (bank, account) -> accounts.drop(account)))
+  ///     .example(step("open"), step("close", handle("account", 1)))
+  ///     .check();
+  /// ```
   public static Handle handle(String name, int number) {
     return new Handle(name, number);
   }
@@ -298,6 +415,30 @@ public final class Proptastic {
   /// point where another thread may run, and a thread that asks for it while another holds it
   /// waits; a deadlock is found and named. Anywhere else it's a plain
   /// [java.util.concurrent.locks.ReentrantLock].
+  ///
+  /// ```java
+  /// class Account {
+  ///   final ReentrantLock guard = lock("account");
+  ///   long balance = 100;
+  ///
+  ///   boolean withdraw(long amount) {
+  ///     guard.lock();
+  ///     try {
+  ///       boolean enough = balance >= amount;
+  ///       balance -= enough ? amount : 0;
+  ///       return enough;
+  ///     } finally {
+  ///       guard.unlock();
+  ///     }
+  ///   }
+  /// }
+  ///
+  /// var amounts = longs().atLeast(1).atMost(100);
+  /// forAll(steps(Account::new)
+  ///         .step("withdraw", amounts, (account, amount) -> record(account.withdraw(amount))))
+  ///     .threads(2)
+  ///     .check();
+  /// ```
   public static java.util.concurrent.locks.ReentrantLock lock(String name) {
     return new ScheduledLock(name);
   }
@@ -306,6 +447,20 @@ public final class Proptastic {
 
   /// What this step saw, `record(account.withdraw(amount))`: on threads, the steps one at a time
   /// must give the same answer in some order. Anywhere else it does nothing.
+  ///
+  /// ```java
+  /// class Tickets {
+  ///   private long sold;
+  ///
+  ///   synchronized long sell() {
+  ///     return ++sold;
+  ///   }
+  /// }
+  ///
+  /// forAll(steps(Tickets::new).step("sell", tickets -> record(tickets.sell())))
+  ///     .threads(2)
+  ///     .check();
+  /// ```
   public static void record(@Nullable Object value) {
     Recorded.give(value);
   }
@@ -445,6 +600,12 @@ public final class Proptastic {
   /// Times of day, whole seconds most tries and a fraction of a second one try in 8:
   /// `times().atLeast(LocalTime.of(9, 0)).every(Duration.ofMinutes(15))`. A counterexample shrinks
   /// toward midnight.
+  ///
+  /// ```java
+  /// var opens = LocalTime.of(9, 0);
+  /// forAll(times().atLeast(opens).atMost(LocalTime.of(17, 0)))
+  ///     .check(time -> assertFalse(time.isBefore(opens)));
+  /// ```
   public static TimeDomain times() {
     return TimeDomain.all();
   }
@@ -618,6 +779,11 @@ public final class Proptastic {
 
   /// Byte strings, `byte[]`, each byte 0x00 the simplest; empty, all zero and all 0xFF as edges:
   /// `bytes().ofSize(atMost(64)).inBase64()`.
+  ///
+  /// ```java
+  /// forAll(bytes().ofSize(atMost(64))).check(data -> assertArrayEquals(
+  ///     data, Base64.getDecoder().decode(Base64.getEncoder().encode(data))));
+  /// ```
   public static BytesDomain bytes() {
     return new BytesDomain(0, SizedDomain.MAX, Double.NaN);
   }

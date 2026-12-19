@@ -16,11 +16,9 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
 
-/**
- * The domain {@code any(T.class)} draws each scalar type from (decision 84): primitives and their
- * boxes, strings, {@code BigInteger}, and {@code java.time}'s types, each from its own word, so a
- * record's component draws what the word would.
- */
+/// The domain `any(T.class)` draws each scalar type from (decision 84): primitives and their boxes,
+/// strings, `BigInteger`, and `java.time`'s types, each from its own word, so a record's component
+/// draws what the word would.
 final class Scalars {
   private Scalars() {}
 
@@ -54,7 +52,7 @@ final class Scalars {
           entry(UUID.class, Proptastic::uuids),
           entry(byte[].class, Proptastic::bytes));
 
-  /** A {@code byte}, an integer within its bounds: 0 the simplest, both ends drawn often. */
+  /// A `byte`, an integer within its bounds: 0 the simplest, both ends drawn often.
   private static Domain<Byte> bytes() {
     return Proptastic.integers()
         .atLeast(Byte.MIN_VALUE)
@@ -62,7 +60,7 @@ final class Scalars {
         .map(number -> (byte) (int) number);
   }
 
-  /** A {@code short}, an integer within its bounds: 0 the simplest, both ends drawn often. */
+  /// A `short`, an integer within its bounds: 0 the simplest, both ends drawn often.
   private static Domain<Short> shorts() {
     return Proptastic.integers()
         .atLeast(Short.MIN_VALUE)
@@ -70,15 +68,13 @@ final class Scalars {
         .map(number -> (short) (int) number);
   }
 
-  /**
-   * A {@code char}: a character of the Basic Multilingual Plane in strings' order, never a lone
-   * surrogate.
-   */
+  /// A `char`: a character of the Basic Multilingual Plane in strings' order, never a lone
+  /// surrogate.
   private static Domain<Character> characters() {
     return Domain.of("characters", source -> (char) StringDomain.bmpCodePoint(source));
   }
 
-  /** An array of a primitive type: a list of its elements, as an array. */
+  /// An array of a primitive type: a list of its elements, as an array.
   static Domain<?> array(Class<?> type, Domain<?> elements) {
     return Proptastic.lists(elements).map(list -> filled(type.getComponentType(), list));
   }

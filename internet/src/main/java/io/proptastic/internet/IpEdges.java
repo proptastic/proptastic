@@ -3,15 +3,13 @@ package io.proptastic.internet;
 import java.net.InetAddress;
 import java.util.List;
 
-/** The IP addresses {@link Internet#ipAddresses()} draws as edges, version 4 first. */
+/// The IP addresses [Internet#ipAddresses()] draws as edges, version 4 first.
 final class IpEdges {
   private IpEdges() {}
 
-  /**
-   * Unspecified, loopback, broadcast, the private ranges, link-local, shared address space,
-   * multicast, then version 6's unspecified, loopback, link-local, documentation, multicast and
-   * IPv4-mapped forms.
-   */
+  /// Unspecified, loopback, broadcast, the private ranges, link-local, shared address space,
+  /// multicast, then version 6's unspecified, loopback, link-local, documentation, multicast and
+  /// IPv4-mapped forms.
   static final List<InetAddress> ALL =
       List.of(
           v4(0, 0, 0, 0),

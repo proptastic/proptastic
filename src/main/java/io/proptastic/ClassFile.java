@@ -6,16 +6,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Just enough of a class file (JVMS chapter 4) to read its {@code PermittedSubclasses} attribute:
- * the constant pool, skipped past fields and methods, then the class's own attributes.
- */
+/// Just enough of a class file (JVMS chapter 4) to read its `PermittedSubclasses` attribute: the
+/// constant pool, skipped past fields and methods, then the class's own attributes.
 final class ClassFile {
   private ClassFile() {}
 
   private static final int MAGIC = 0xCAFEBABE;
 
-  /** The binary names the attribute lists, in order; empty when the file has none. */
+  /// The binary names the attribute lists, in order; empty when the file has none.
   static Optional<List<String>> permitted(DataInputStream in) throws IOException {
     if (in.readInt() != MAGIC) {
       return Optional.empty();
@@ -73,7 +71,7 @@ final class ClassFile {
     }
   }
 
-  /** The constant pool's UTF-8 entries and the class entries pointing at them. */
+  /// The constant pool's UTF-8 entries and the class entries pointing at them.
   private static final class Pool {
     private final String[] utf8;
     private final int[] classNames;
@@ -92,7 +90,7 @@ final class ClassFile {
       return pool;
     }
 
-    /** Reads the entry at {@code at}; 1 when it takes two slots, as a long or a double does. */
+    /// Reads the entry at `at`; 1 when it takes two slots, as a long or a double does.
     private int entry(DataInputStream in, int at) throws IOException {
       int tag = in.readUnsignedByte();
       switch (tag) {
@@ -115,10 +113,7 @@ final class ClassFile {
       return text == null ? "" : text;
     }
 
-    /**
-     * A class entry's binary name: {@code com/example/Shape$Circle} as {@code
-     * com.example.Shape$Circle}.
-     */
+    /// A class entry's binary name: `com/example/Shape$Circle` as `com.example.Shape$Circle`.
     String className(int index) {
       return utf8(classNames[index]).replace('/', '.');
     }

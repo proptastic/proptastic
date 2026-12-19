@@ -13,13 +13,11 @@ import static io.proptastic.PathHazard.TRAILING;
 import io.proptastic.paths.PathProfile;
 import java.util.List;
 
-/**
- * A profile's rules, as the contract's {@code paths.profiles} has them (decision 120): the
- * separator its paths are joined with, the other one, which it draws inside a name, the hostile
- * names it draws, simplest first, and its edges, the paths that broke real tools.
- */
+/// A profile's rules, as the contract's `paths.profiles` has them (decision 120): the separator its
+/// paths are joined with, the other one, which it draws inside a name, the hostile names it draws,
+/// simplest first, and its edges, the paths that broke real tools.
 record PathRules(String separator, String other, List<PathHazard> hazards, List<String> edges) {
-  /** POSIX's rules: case and ignorable code points for macOS, whose file systems are POSIX's. */
+  /// POSIX's rules: case and ignorable code points for macOS, whose file systems are POSIX's.
   static final PathRules POSIX =
       new PathRules(
           "/",
@@ -34,7 +32,7 @@ record PathRules(String separator, String other, List<PathHazard> hazards, List<
               "\uFEFF.git/config",
               "cafe\u0301"));
 
-  /** Windows's rules: case, short names, devices and trailing dots and spaces, for NTFS. */
+  /// Windows's rules: case, short names, devices and trailing dots and spaces, for NTFS.
   static final PathRules WINDOWS =
       new PathRules(
           "\\",
@@ -54,7 +52,7 @@ record PathRules(String separator, String other, List<PathHazard> hazards, List<
               "COM1",
               "LPT1.txt"));
 
-  /** Every hostile name either system has, joined as POSIX joins them. */
+  /// Every hostile name either system has, joined as POSIX joins them.
   static final PathRules PORTABLE =
       new PathRules(
           "/",
@@ -72,7 +70,7 @@ record PathRules(String separator, String other, List<PathHazard> hazards, List<
               "COM1",
               "cafe\u0301"));
 
-  /** The rules of {@code profile}. */
+  /// The rules of `profile`.
   static PathRules of(PathProfile profile) {
     return switch (profile) {
       case POSIX -> POSIX;

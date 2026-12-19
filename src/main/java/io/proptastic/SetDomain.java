@@ -4,10 +4,8 @@ import io.proptastic.core.Spans;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
-/**
- * Sets of an element domain's values, in the order drawn. A drawn duplicate is dropped; a set that
- * can't reach its minimum size from the elements discards the try.
- */
+/// Sets of an element domain's values, in the order drawn. A drawn duplicate is dropped; a set that
+/// can't reach its minimum size from the elements discards the try.
 public final class SetDomain<T> extends SizedDomain<Set<T>, SetDomain<T>> {
   private final Domain<T> element;
 

@@ -7,14 +7,12 @@ import java.util.Comparator;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Signed lengths of time, {@code Duration}s, between any two instants of the dates' window unless
- * bounded: whole seconds most tries, a fraction of a second one try in 8, and about one try in five
- * an edge, zero, a nanosecond, a second, 23 hours, a day or 25 hours, either way. A counterexample
- * shrinks toward zero, or the bound nearest it (decision 81).
- */
+/// Signed lengths of time, `Duration`s, between any two instants of the dates' window unless
+/// bounded: whole seconds most tries, a fraction of a second one try in 8, and about one try in
+/// five an edge, zero, a nanosecond, a second, 23 hours, a day or 25 hours, either way. A
+/// counterexample shrinks toward zero, or the bound nearest it (decision 81).
 public final class DurationDomain extends Domain<Duration> {
-  /** The longest an unbounded duration is: the window's length, less a nanosecond. */
+  /// The longest an unbounded duration is: the window's length, less a nanosecond.
   static final Duration LONGEST = Duration.ofDays(73_414).minusNanos(1);
 
   private static final List<Duration> EDGES =
@@ -47,7 +45,7 @@ public final class DurationDomain extends Domain<Duration> {
     return new long[] {length.getSeconds(), length.getNano()};
   }
 
-  /** The edges within {@code [low, high]}, each either way, the shortest first. */
+  /// The edges within `[low, high]`, each either way, the shortest first.
   private static List<Duration> edges(Duration low, Duration high) {
     var within = new ArrayList<Duration>();
     for (var edge : EDGES) {
@@ -65,22 +63,22 @@ public final class DurationDomain extends Domain<Duration> {
     return new DurationDomain("durations()", LONGEST.negated(), LONGEST);
   }
 
-  /** {@code length} or longer. */
+  /// `length` or longer.
   public DurationDomain atLeast(Duration length) {
     return new DurationDomain(word("atLeast", length), length, high);
   }
 
-  /** {@code length} or shorter. */
+  /// `length` or shorter.
   public DurationDomain atMost(Duration length) {
     return new DurationDomain(word("atMost", length), low, length);
   }
 
-  /** Longer than {@code length}. */
+  /// Longer than `length`.
   public DurationDomain greaterThan(Duration length) {
     return new DurationDomain(word("greaterThan", length), length.plusNanos(1), high);
   }
 
-  /** Shorter than {@code length}. */
+  /// Shorter than `length`.
   public DurationDomain lessThan(Duration length) {
     return new DurationDomain(word("lessThan", length), low, length.minusNanos(1));
   }
@@ -89,7 +87,7 @@ public final class DurationDomain extends Domain<Duration> {
     return said + "." + word + "(" + Show.source(length).orElseThrow() + ")";
   }
 
-  /** Whether there's an edge, then the length's seconds and any fraction. */
+  /// Whether there's an edge, then the length's seconds and any fraction.
   @Override
   long @Nullable [] plainChoices(Duration length) {
     var parts = lengths.choicesOf(length.getSeconds(), length.getNano());

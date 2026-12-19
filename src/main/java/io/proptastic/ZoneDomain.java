@@ -5,18 +5,14 @@ import java.time.zone.ZoneRulesProvider;
 import java.util.List;
 import java.util.stream.Stream;
 
-/**
- * Region zones, {@code ZoneId}s, from the list the contract pins ({@code calendar.zones}), UTC
- * first, so a counterexample shrinks toward it (decision 91). Their rules are the JDK's copy of the
- * tz database, which a JDK update or TZUpdater changes, so a failure that drew one names that
- * copy's version, {@link #tzdb()}.
- */
+/// Region zones, `ZoneId`s, from the list the contract pins (`calendar.zones`), UTC first, so a
+/// counterexample shrinks toward it (decision 91). Their rules are the JDK's copy of the tz
+/// database, which a JDK update or TZUpdater changes, so a failure that drew one names that copy's
+/// version, [#tzdb()].
 final class ZoneDomain extends Domain<ZoneId> {
-  /**
-   * The zones, as {@code calendar.zones} lists them: UTC; zones whose summer and winter offsets
-   * differ by an hour, half an hour, or where standard time is the summer's (Dublin); zones that
-   * aren't a whole hour from UTC; and zones whose rules changed lately (Mexico City, Apia).
-   */
+  /// The zones, as `calendar.zones` lists them: UTC; zones whose summer and winter offsets differ
+  /// by an hour, half an hour, or where standard time is the summer's (Dublin); zones that aren't a
+  /// whole hour from UTC; and zones whose rules changed lately (Mexico City, Apia).
   static final List<ZoneId> ZONES =
       Stream.of(
               "UTC",
@@ -37,12 +33,12 @@ final class ZoneDomain extends Domain<ZoneId> {
 
   ZoneDomain() {}
 
-  /** The version of the tz database the JDK's zone rules come from, {@code 2026e}. */
+  /// The version of the tz database the JDK's zone rules come from, `2026e`.
   static String tzdb() {
     return ZoneRulesProvider.getVersions("UTC").lastKey();
   }
 
-  /** Whether {@code zone}'s offset can change: a region zone's, not UTC's or an offset's. */
+  /// Whether `zone`'s offset can change: a region zone's, not UTC's or an offset's.
   static boolean region(ZoneId zone) {
     return !zone.getRules().isFixedOffset();
   }

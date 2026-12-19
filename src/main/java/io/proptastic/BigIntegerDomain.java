@@ -4,17 +4,15 @@ import java.math.BigInteger;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Integers of any size, {@code BigInteger}s: -2^127 to 2^127-1 unless bounded (a bound past it
- * moves the other end a range's width beyond), the range Rust's {@code i128} has, so the two
- * editions draw the same values from the same choices: {@code
- * bigIntegers().atLeast(BigInteger.ZERO)}. As {@code integers()} does, it orders the range from the
- * value nearest 0 outwards, the positive before the negative, and draws an index into that order;
- * an index past 64 bits is written as several 64-bit choices, the most significant first, as many
- * as the range needs (decision 87). A counterexample shrinks toward 0, or the bound nearest it.
- */
+/// Integers of any size, `BigInteger`s: -2^127 to 2^127-1 unless bounded (a bound past it moves the
+/// other end a range's width beyond), the range Rust's `i128` has, so the two editions draw the
+/// same values from the same choices: `bigIntegers().atLeast(BigInteger.ZERO)`. As `integers()`
+/// does, it orders the range from the value nearest 0 outwards, the positive before the negative,
+/// and draws an index into that order; an index past 64 bits is written as several 64-bit choices,
+/// the most significant first, as many as the range needs (decision 87). A counterexample shrinks
+/// toward 0, or the bound nearest it.
 public final class BigIntegerDomain extends Domain<BigInteger> {
-  /** The unbounded range's ends: {@code i128}'s. */
+  /// The unbounded range's ends: `i128`'s.
   static final BigInteger LEAST = BigInteger.ONE.shiftLeft(127).negate();
 
   static final BigInteger MOST = BigInteger.ONE.shiftLeft(127).subtract(BigInteger.ONE);
@@ -29,9 +27,7 @@ public final class BigIntegerDomain extends Domain<BigInteger> {
   private final BigInteger span;
   private final boolean upper;
 
-  /**
-   * The width edges in range that aren't its ends, as the indexes that draw them (decision 149).
-   */
+  /// The width edges in range that aren't its ends, as the indexes that draw them (decision 149).
   private final BigInteger[] widths;
 
   private BigIntegerDomain(String said, @Nullable BigInteger low, @Nullable BigInteger high) {
@@ -59,7 +55,7 @@ public final class BigIntegerDomain extends Domain<BigInteger> {
         java.util.Arrays.stream(widths(min, max)).map(this::indexOf).toArray(BigInteger[]::new);
   }
 
-  /** The width edges between {@code min} and {@code max}, neither of them, in order. */
+  /// The width edges between `min` and `max`, neither of them, in order.
   private static BigInteger[] widths(BigInteger min, BigInteger max) {
     return java.util.Arrays.stream(Whole.WIDTHS)
         .mapToObj(BigInteger::valueOf)
@@ -71,22 +67,22 @@ public final class BigIntegerDomain extends Domain<BigInteger> {
     return new BigIntegerDomain("bigIntegers()", null, null);
   }
 
-  /** {@code n} or more. */
+  /// `n` or more.
   public BigIntegerDomain atLeast(BigInteger n) {
     return new BigIntegerDomain(word("atLeast", n), n, high);
   }
 
-  /** {@code n} or less. */
+  /// `n` or less.
   public BigIntegerDomain atMost(BigInteger n) {
     return new BigIntegerDomain(word("atMost", n), low, n);
   }
 
-  /** More than {@code n}. */
+  /// More than `n`.
   public BigIntegerDomain greaterThan(BigInteger n) {
     return new BigIntegerDomain(word("greaterThan", n), n.add(BigInteger.ONE), high);
   }
 
-  /** Less than {@code n}. */
+  /// Less than `n`.
   public BigIntegerDomain lessThan(BigInteger n) {
     return new BigIntegerDomain(word("lessThan", n), low, n.subtract(BigInteger.ONE));
   }
@@ -110,7 +106,7 @@ public final class BigIntegerDomain extends Domain<BigInteger> {
     return at(source.wide(span));
   }
 
-  /** The index {@link #at} gives {@code value} at, one within the range. */
+  /// The index [#at] gives `value` at, one within the range.
   BigInteger indexOf(BigInteger value) {
     var offset = value.subtract(origin);
     var distance = offset.abs();
@@ -122,7 +118,7 @@ public final class BigIntegerDomain extends Domain<BigInteger> {
         : distance.shiftLeft(1);
   }
 
-  /** The value at {@code index} in the order: 0 is the origin, then out, the positive first. */
+  /// The value at `index` in the order: 0 is the origin, then out, the positive first.
   BigInteger at(BigInteger index) {
     var paired = near.shiftLeft(1);
     if (index.compareTo(paired) <= 0) {

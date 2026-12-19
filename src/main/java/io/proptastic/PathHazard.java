@@ -5,14 +5,12 @@ import java.util.List;
 import java.util.Locale;
 import org.jspecify.annotations.Nullable;
 
-/**
- * The hostile names {@code paths()} draws (decision 120), each a rule, never a list: one component
- * of a path that a file system reads as another name, or as no name at all. Each draws a component
- * from an ordinary name drawn before it and its own choices, the simplest first, and says the
- * choices it draws a component from.
- */
+/// The hostile names `paths()` draws (decision 120), each a rule, never a list: one component of a
+/// path that a file system reads as another name, or as no name at all. Each draws a component from
+/// an ordinary name drawn before it and its own choices, the simplest first, and says the choices
+/// it draws a component from.
 enum PathHazard {
-  /** {@code ..}, the folder above: a path that climbs out of where it's put. */
+  /// `..`, the folder above: a path that climbs out of where it's put.
   DOT_DOT("dotDot") {
     @Override
     String draw(Source source, String name, String other) {
@@ -25,7 +23,7 @@ enum PathHazard {
     }
   },
 
-  /** {@code .git} in another case, {@code .Git} first: the same folder where case is ignored. */
+  /// `.git` in another case, `.Git` first: the same folder where case is ignored.
   GIT_CASE("gitCase") {
     @Override
     String draw(Source source, String name, String other) {
@@ -39,10 +37,8 @@ enum PathHazard {
     }
   },
 
-  /**
-   * {@code .git} with one code point HFS+ ignores in a name, a zero-width non-joiner first, before
-   * any of its characters or after them all: {@code .git} to macOS.
-   */
+  /// `.git` with one code point HFS+ ignores in a name, a zero-width non-joiner first, before any
+  /// of its characters or after them all: `.git` to macOS.
   GIT_IGNORABLE("gitIgnorable") {
     @Override
     String draw(Source source, String name, String other) {
@@ -64,7 +60,7 @@ enum PathHazard {
     }
   },
 
-  /** {@code git~1}, the 8.3 short name NTFS gives {@code .git}, in any case. */
+  /// `git~1`, the 8.3 short name NTFS gives `.git`, in any case.
   GIT_SHORT("gitShort") {
     @Override
     String draw(Source source, String name, String other) {
@@ -78,10 +74,8 @@ enum PathHazard {
     }
   },
 
-  /**
-   * A Windows device name, {@code CON} first, in capitals or lower case, and sometimes an
-   * extension, {@code CON.txt}, which Windows reads as the device all the same.
-   */
+  /// A Windows device name, `CON` first, in capitals or lower case, and sometimes an extension,
+  /// `CON.txt`, which Windows reads as the device all the same.
   DEVICE("device") {
     @Override
     String draw(Source source, String name, String other) {
@@ -109,10 +103,8 @@ enum PathHazard {
     }
   },
 
-  /**
-   * The name, or {@code .git}, then one to three dots and spaces, {@code a.} first, which Windows
-   * strips: {@code .git.} is {@code .git} there.
-   */
+  /// The name, or `.git`, then one to three dots and spaces, `a.` first, which Windows strips:
+  /// `.git.` is `.git` there.
   TRAILING("trailing") {
     @Override
     String draw(Source source, String name, String other) {
@@ -139,11 +131,9 @@ enum PathHazard {
     }
   },
 
-  /**
-   * The name, ending in an accented letter, composed as NFC writes it or decomposed as NFD does,
-   * {@code a} and an e with an acute accent first: two names to code that compares code points, one
-   * to macOS.
-   */
+  /// The name, ending in an accented letter, composed as NFC writes it or decomposed as NFD does,
+  /// `a` and an e with an acute accent first: two names to code that compares code points, one to
+  /// macOS.
   NORMALIZATION("normalization") {
     @Override
     String draw(Source source, String name, String other) {
@@ -167,10 +157,8 @@ enum PathHazard {
     }
   },
 
-  /**
-   * The name and another with the profile's other separator between them, {@code a\a} first: one
-   * name to POSIX, a folder and a name to Windows.
-   */
+  /// The name and another with the profile's other separator between them, `a\a` first: one name to
+  /// POSIX, a folder and a name to Windows.
   SEPARATORS("separators") {
     @Override
     String draw(Source source, String name, String other) {
@@ -186,7 +174,7 @@ enum PathHazard {
     }
   },
 
-  /** A name longer than {@link #LONGEST} characters, the most POSIX and NTFS allow in a name. */
+  /// A name longer than [#LONGEST] characters, the most POSIX and NTFS allow in a name.
   LONG("long") {
     @Override
     String draw(Source source, String name, String other) {
@@ -216,38 +204,36 @@ enum PathHazard {
     }
   };
 
-  /** The longest name POSIX's {@code NAME_MAX} and NTFS allow, in characters. */
+  /// The longest name POSIX's `NAME_MAX` and NTFS allow, in characters.
   static final int LONGEST = 255;
 
-  /** How many characters past one more than {@link #LONGEST} a long name may have. */
+  /// How many characters past one more than [#LONGEST] a long name may have.
   static final long LONG_EXTRA = 44;
 
-  /** Windows's device names, which are the device in any folder and with any extension. */
+  /// Windows's device names, which are the device in any folder and with any extension.
   static final List<String> DEVICES =
       List.of(
           "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7",
           "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9");
 
-  /**
-   * The code points HFS+ leaves out when it compares names, each a format character: the zero-width
-   * non-joiner and joiner, the directional marks, embeddings and overrides, the deprecated format
-   * characters and the zero-width no-break space.
-   */
+  /// The code points HFS+ leaves out when it compares names, each a format character: the
+  /// zero-width non-joiner and joiner, the directional marks, embeddings and overrides, the
+  /// deprecated format characters and the zero-width no-break space.
   static final List<String> IGNORABLES =
       List.of(
           "\u200C", "\u200D", "\u200E", "\u200F", "\u202A", "\u202B", "\u202C", "\u202D", "\u202E",
           "\u206A", "\u206B", "\u206C", "\u206D", "\u206E", "\u206F", "\uFEFF");
 
-  /** Accented letters as NFC writes them, each one code point. */
+  /// Accented letters as NFC writes them, each one code point.
   static final List<String> COMPOSED = List.of("\u00E9", "\u00FC", "\u00F1", "\u00E5");
 
-  /** The same letters as NFD writes them, a letter and a combining mark. */
+  /// The same letters as NFD writes them, a letter and a combining mark.
   static final List<String> DECOMPOSED = List.of("e\u0301", "u\u0308", "n\u0303", "a\u030A");
 
   private static final String GIT = ".git";
   private static final String GIT_SHORT_NAME = "git~1";
 
-  /** How many ways three letters can be cased. */
+  /// How many ways three letters can be cased.
   private static final long GIT_CASES = 8;
 
   private static final String TRAILERS = ". ";
@@ -259,36 +245,29 @@ enum PathHazard {
     this.word = word;
   }
 
-  /** The hazard's name in the contract's {@code paths}. */
+  /// The hazard's name in the contract's `paths`.
   String word() {
     return word;
   }
 
-  /**
-   * A component, from {@code name}, an ordinary name drawn before it, which only some hazards use,
-   * and {@code other}, the separator the profile doesn't join with. The name comes first, so no
-   * hostile name is drawn from fewer choices than the ordinary name {@code a}, which is the
-   * simplest.
-   */
+  /// A component, from `name`, an ordinary name drawn before it, which only some hazards use, and
+  /// `other`, the separator the profile doesn't join with. The name comes first, so no hostile name
+  /// is drawn from fewer choices than the ordinary name `a`, which is the simplest.
   abstract String draw(Source source, String name, String other);
 
-  /** The choices {@code component} is drawn from, or null if this can't draw it. */
+  /// The choices `component` is drawn from, or null if this can't draw it.
   abstract @Nullable Split choices(String component, String other);
 
-  /**
-   * A hostile name's choices: the ordinary name's drawn before it, then its own after the choice of
-   * hazard.
-   */
+  /// A hostile name's choices: the ordinary name's drawn before it, then its own after the choice
+  /// of hazard.
   record Split(List<Long> name, List<Long> rest) {
-    /**
-     * A hazard's own choices, after a name it doesn't use, which the simplest, {@code a}, draws.
-     */
+    /// A hazard's own choices, after a name it doesn't use, which the simplest, `a`, draws.
     static Split unnamed(List<Long> rest) {
       return new Split(java.util.Objects.requireNonNull(PathNames.nameChoices("a")), rest);
     }
   }
 
-  /** {@code text} with its letters in capitals where {@code mask}'s bits say, the first lowest. */
+  /// `text` with its letters in capitals where `mask`'s bits say, the first lowest.
   static String cased(String text, long mask) {
     var out = new StringBuilder();
     int letter = 0;
@@ -302,7 +281,7 @@ enum PathHazard {
     return out.toString();
   }
 
-  /** The mask {@link #cased} makes {@code component} from {@code text} with, or -1. */
+  /// The mask [#cased] makes `component` from `text` with, or -1.
   static long caseOf(String text, String component) {
     for (long mask = 0; mask < GIT_CASES; mask++) {
       if (cased(text, mask).equals(component)) {

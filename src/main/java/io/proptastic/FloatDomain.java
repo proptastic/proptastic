@@ -2,30 +2,26 @@ package io.proptastic;
 
 import org.jspecify.annotations.Nullable;
 
-/**
- * {@code float}s, all of them unless bounded: {@code floats().atLeast(0).lessThan(1)}. Drawn by
- * {@code doubles()}'s laws in {@code float}'s own range, so {@code Float.MAX_VALUE} is an end, not
- * an infinity a rounded {@code double} lands on: a whole number first, then one with a short
- * fraction, then anything in range, shrinking to {@code 0.0f} if it can (decision 88).
- *
- * <p>Unbounded, it also draws {@code NaN}, the infinities, {@code -0.0f} and the smallest
- * subnormal, {@code Float.MIN_VALUE}, one try in 16 among them; {@code .finite()} or any bound
- * leaves them out. Any domain whose range holds one draws {@code doubles()}' finite edges as
- * floats, one try in 16 (decisions 145 and 157).
- */
+/// `float`s, all of them unless bounded: `floats().atLeast(0).lessThan(1)`. Drawn by `doubles()`'s
+/// laws in `float`'s own range, so `Float.MAX_VALUE` is an end, not an infinity a rounded `double`
+/// lands on: a whole number first, then one with a short fraction, then anything in range,
+/// shrinking to `0.0f` if it can (decision 88).
+///
+/// Unbounded, it also draws `NaN`, the infinities, `-0.0f` and the smallest subnormal,
+/// `Float.MIN_VALUE`, one try in 16 among them; `.finite()` or any bound leaves them out. Any
+/// domain whose range holds one draws `doubles()`' finite edges as floats, one try in 16 (decisions
+/// 145 and 157).
 public final class FloatDomain extends RangeDomain<Float, FloatDomain> {
-  /** The unbounded edges, in this order, as {@code doubles()} has its own. */
+  /// The unbounded edges, in this order, as `doubles()` has its own.
   private static final float[] SPECIALS = {
     Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, -0.0f, Float.MIN_VALUE
   };
 
   private static final double SPECIAL = 1.0 / 16;
 
-  /**
-   * The doubles' finite edges as floats, in their order, each the nearest float but where that
-   * would be another edge or zero: the largest float below a half, 2^24 and the float after it, and
-   * {@code Float.MIN_NORMAL} (decision 157).
-   */
+  /// The doubles' finite edges as floats, in their order, each the nearest float but where that
+  /// would be another edge or zero: the largest float below a half, 2^24 and the float after it,
+  /// and `Float.MIN_NORMAL` (decision 157).
   static final double[] FINITE_EDGES = {
     0.1f,
     -0.1f,
@@ -52,7 +48,7 @@ public final class FloatDomain extends RangeDomain<Float, FloatDomain> {
     0.001f
   };
 
-  /** The finite edges in range, in order. */
+  /// The finite edges in range, in order.
   private final double[] edges;
 
   private final float min;
@@ -70,12 +66,16 @@ public final class FloatDomain extends RangeDomain<Float, FloatDomain> {
     this.edges = DoubleDomain.within(FINITE_EDGES, min, max);
   }
 
-  /** Every float, NaN and the infinities included: {@code floats()}. */
+  /// Every float, NaN and the infinities included: `floats()`.
   static FloatDomain all() {
     return new FloatDomain(-Float.MAX_VALUE, Float.MAX_VALUE, true);
   }
 
-  /** Finite numbers only: no {@code NaN} and no infinities. A bounded range is always finite. */
+  /// Finite numbers only: no `NaN` and no infinities. A bounded range is always finite.
+  ///
+  /// ```java
+  /// forAll(floats().finite()).check(ratio -> assertTrue(Float.isFinite(ratio)));
+  /// ```
   public FloatDomain finite() {
     return new FloatDomain(min, max, false);
   }
@@ -90,7 +90,7 @@ public final class FloatDomain extends RangeDomain<Float, FloatDomain> {
     return upper((double) n, inclusive);
   }
 
-  /** The least float at or above {@code n}, or above it when not {@code inclusive}. */
+  /// The least float at or above `n`, or above it when not `inclusive`.
   @Override
   FloatDomain lower(double n, boolean inclusive) {
     float bound = (float) n;
@@ -100,7 +100,7 @@ public final class FloatDomain extends RangeDomain<Float, FloatDomain> {
     return new FloatDomain(bound, max, false);
   }
 
-  /** The greatest float at or below {@code n}, or below it when not {@code inclusive}. */
+  /// The greatest float at or below `n`, or below it when not `inclusive`.
   @Override
   FloatDomain upper(double n, boolean inclusive) {
     float bound = (float) n;
@@ -120,10 +120,8 @@ public final class FloatDomain extends RangeDomain<Float, FloatDomain> {
     return source.near(this, drawn(source));
   }
 
-  /**
-   * The float next to {@code value} or 2^k from it, in float's own arithmetic, as doubles take
-   * theirs (decision 171); held to the range. NaN and the infinities have none.
-   */
+  /// The float next to `value` or 2^k from it, in float's own arithmetic, as doubles take theirs
+  /// (decision 171); held to the range. NaN and the infinities have none.
   @Override
   @Nullable Float neighbour(Float value, long hint) {
     float from = value;

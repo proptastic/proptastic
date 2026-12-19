@@ -18,44 +18,38 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-/**
- * Which version of a model a property followed, so a pass or a failure says what it was about: the
- * version its author gave, else {@code sha256:} and the first 8 hex digits of a hash of its
- * sources, which changes whenever they do.
- */
+/// Which version of a model a property followed, so a pass or a failure says what it was about: the
+/// version its author gave, else `sha256:` and the first 8 hex digits of a hash of its sources,
+/// which changes whenever they do.
 final class ModelVersion {
-  /**
-   * {@code version = "0.1.0"}, the package's when it comes before a lakefile.toml's first table.
-   */
+  /// `version = "0.1.0"`, the package's when it comes before a lakefile.toml's first table.
   private static final Pattern LAKE_TOML =
       Pattern.compile("^version\\s*=\\s*\"(?<version>[^\"]+)\"", Pattern.MULTILINE);
 
-  /** Where a lakefile.toml's first table starts: what comes before it is the package's. */
+  /// Where a lakefile.toml's first table starts: what comes before it is the package's.
   private static final Pattern TABLE = Pattern.compile("^\\[", Pattern.MULTILINE);
 
-  /** {@code version := v!"0.1.0"} in a lakefile.lean. */
+  /// `version := v!"0.1.0"` in a lakefile.lean.
   private static final Pattern LAKE_LEAN =
       Pattern.compile("\\bversion\\s*:=\\s*v!\"(?<version>[^\"]+)\"");
 
-  /** {@code \* version: 1.2.0}, a comment line in a TLA+ module. */
+  /// `\* version: 1.2.0`, a comment line in a TLA+ module.
   private static final Pattern TLA_COMMENT =
       Pattern.compile("^\\\\\\* version: (?<version>\\S+)\\s*$", Pattern.MULTILINE);
 
-  /** {@code EXTENDS Desk, Naturals}: the modules a module builds on. */
+  /// `EXTENDS Desk, Naturals`: the modules a module builds on.
   private static final Pattern EXTENDS =
       Pattern.compile("^EXTENDS\\s+(?<modules>[\\w\\s,]+?)\\s*$", Pattern.MULTILINE);
 
-  /** A module name in an {@code EXTENDS} list. */
+  /// A module name in an `EXTENDS` list.
   private static final Pattern MODULE = Pattern.compile("(?<module>\\w+)");
 
   private static final int SHOWN_DIGITS = 8;
 
   private ModelVersion() {}
 
-  /**
-   * A Lake project's version: its package's {@code version}, else a hash of its Lean sources, its
-   * lakefile, toolchain and manifest. Empty when there's no project there to read.
-   */
+  /// A Lake project's version: its package's `version`, else a hash of its Lean sources, its
+  /// lakefile, toolchain and manifest. Empty when there's no project there to read.
   static Optional<String> lake(Path project) {
     var toml = project.resolve("lakefile.toml");
     var lean = project.resolve("lakefile.lean");
@@ -69,11 +63,9 @@ final class ModelVersion {
     return Optional.of(hash(project, leanSources(project)));
   }
 
-  /**
-   * A TLA+ spec's version: the {@code \* version:} comment in {@code <name>.tla} beside its graph,
-   * else a hash of that module, the modules beside it that it extends, and its {@code <name>.cfg}.
-   * With no module beside the graph, the graph's own hash, said to be the graph's.
-   */
+  /// A TLA+ spec's version: the `\* version:` comment in `<name>.tla` beside its graph, else a hash
+  /// of that module, the modules beside it that it extends, and its `<name>.cfg`. With no module
+  /// beside the graph, the graph's own hash, said to be the graph's.
   static String tla(String name, Path graph) {
     var directory =
         Objects.requireNonNull(graph.toAbsolutePath().getParent(), "a file's directory");
@@ -93,7 +85,7 @@ final class ModelVersion {
     return hash(directory, sources);
   }
 
-  /** The module and, depth first, each it extends that's in the same directory. */
+  /// The module and, depth first, each it extends that's in the same directory.
   static Set<Path> modules(Path directory, String name, Set<Path> found) {
     var module = directory.resolve(name + ".tla");
     if (!Files.exists(module) || !found.add(module)) {
@@ -123,7 +115,7 @@ final class ModelVersion {
     }
   }
 
-  /** {@code sha256:954f65bb}: each file's path from {@code root} and its bytes, in path order. */
+  /// `sha256:954f65bb`: each file's path from `root` and its bytes, in path order.
   private static String hash(Path root, List<Path> files) {
     try {
       var digest = MessageDigest.getInstance("SHA-256");
@@ -142,7 +134,7 @@ final class ModelVersion {
     }
   }
 
-  /** A path from {@code root}, with forward slashes on every system, so the hash is the same. */
+  /// A path from `root`, with forward slashes on every system, so the hash is the same.
   private static String relative(Path root, Path file) {
     return root.toAbsolutePath().relativize(file.toAbsolutePath()).toString().replace('\\', '/');
   }

@@ -4,30 +4,28 @@ import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.function.Predicate;
 
-/**
- * The days a date domain draws from, each by its index, earliest first: every day of its range,
- * worked out, or the days {@code .excluding} and {@code .on} leave, listed once (decision 79). A
- * draw picks an index, so no day is filtered away and no shrink leaves them.
- */
+/// The days a date domain draws from, each by its index, earliest first: every day of its range,
+/// worked out, or the days `.excluding` and `.on` leave, listed once (decision 79). A draw picks an
+/// index, so no day is filtered away and no shrink leaves them.
 abstract sealed class AllowedDays {
-  /** How many days there are. */
+  /// How many days there are.
   abstract long count();
 
-  /** The day at {@code index}, from 0 to {@link #count()} less 1. */
+  /// The day at `index`, from 0 to [#count()] less 1.
   abstract LocalDate at(long index);
 
-  /** The index of the day nearest {@code day}, the earlier of two as near. */
+  /// The index of the day nearest `day`, the earlier of two as near.
   abstract long nearest(LocalDate day);
 
-  /** Whether {@code day} is one of them. */
+  /// Whether `day` is one of them.
   abstract boolean has(LocalDate day);
 
-  /** Every day from {@code min} to {@code max}. */
+  /// Every day from `min` to `max`.
   static AllowedDays every(LocalDate min, LocalDate max) {
     return new Every(min.toEpochDay(), max.toEpochDay());
   }
 
-  /** The days from {@code min} to {@code max} that {@code allowed} keeps; none if it keeps none. */
+  /// The days from `min` to `max` that `allowed` keeps; none if it keeps none.
   static Listed listed(LocalDate min, LocalDate max, Predicate<LocalDate> allowed) {
     var days = new long[(int) (max.toEpochDay() - min.toEpochDay() + 1)];
     int kept = 0;
@@ -39,7 +37,7 @@ abstract sealed class AllowedDays {
     return new Listed(Arrays.copyOf(days, kept));
   }
 
-  /** A range's every day, worked out from its ends: a range may hold billions. */
+  /// A range's every day, worked out from its ends: a range may hold billions.
   private static final class Every extends AllowedDays {
     private final long first;
     private final long last;
@@ -70,7 +68,7 @@ abstract sealed class AllowedDays {
     }
   }
 
-  /** The days a refinement left, at most 100,000, as epoch days in order. */
+  /// The days a refinement left, at most 100,000, as epoch days in order.
   static final class Listed extends AllowedDays {
     private final long[] days;
 
@@ -111,7 +109,7 @@ abstract sealed class AllowedDays {
       return Arrays.binarySearch(days, day.toEpochDay()) >= 0;
     }
 
-    /** Each day, in order, as epoch days: the array itself, which nothing changes. */
+    /// Each day, in order, as epoch days: the array itself, which nothing changes.
     long[] epochDays() {
       return days;
     }

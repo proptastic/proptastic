@@ -6,27 +6,25 @@ import java.util.List;
 import java.util.SplittableRandom;
 import org.jspecify.annotations.Nullable;
 
-/**
- * The climb toward one label's highest score (decision 177). Each of its tries starts from the best
- * so far, in one of two ways: joined to another good one, the best up to a point, then the other
- * from any point, so what each got right adds up and a list gets longer; or with a few choices
- * changed. The way that has been paying off is taken more often. A change of one choice that scored
- * higher is made again, twice as far, until it stops helping, then half as far until there's
- * nothing left of it.
- */
+/// The climb toward one label's highest score (decision 177). Each of its tries starts from the
+/// best so far, in one of two ways: joined to another good one, the best up to a point, then the
+/// other from any point, so what each got right adds up and a list gets longer; or with a few
+/// choices changed. The way that has been paying off is taken more often. A change of one choice
+/// that scored higher is made again, twice as far, until it stops helping, then half as far until
+/// there's nothing left of it.
 final class Climb {
-  /** How many of the best tries are kept to join to: few, so each is worth joining. */
+  /// How many of the best tries are kept to join to: few, so each is worth joining.
   private static final int GOOD = 8;
 
-  /** A try that scored: its score and the choices that drew it. */
+  /// A try that scored: its score and the choices that drew it.
   private record Scored(double score, TypedChoices drawn) {}
 
-  /** A way to make a try: how many it made, and how many of them scored higher than any before. */
+  /// A way to make a try: how many it made, and how many of them scored higher than any before.
   private static final class Way {
     private int made;
     private int paid;
 
-    /** How often it pays, as if it had once in two tries before any. */
+    /// How often it pays, as if it had once in two tries before any.
     double odds() {
       return (paid + 1.0) / (made + 2.0);
     }
@@ -37,29 +35,29 @@ final class Climb {
     }
   }
 
-  /** The best tries, the highest score first, and of one score the first found. */
+  /// The best tries, the highest score first, and of one score the first found.
   private final List<Scored> good = new ArrayList<>();
 
   private final Way join = new Way();
   private final Way change = new Way();
 
-  /** A change that helped, made again: taken whenever there is one, so its odds say nothing. */
+  /// A change that helped, made again: taken whenever there is one, so its odds say nothing.
   private final Way again = new Way();
 
-  /** How the try that's running was made; null once its score is known. */
+  /// How the try that's running was made; null once its score is known.
   private @Nullable Way running;
 
-  /** The choice the last change that helped was to, and how far it moved; -1 for none. */
+  /// The choice the last change that helped was to, and how far it moved; -1 for none.
   private int at = -1;
 
   private long moved;
 
-  /** The highest score so far. */
+  /// The highest score so far.
   double best() {
     return good.get(0).score();
   }
 
-  /** Keeps a try's score, and learns from it if it's the one this climb made. */
+  /// Keeps a try's score, and learns from it if it's the one this climb made.
   void scored(double score, TypedChoices drawn) {
     settle(!good.isEmpty() && score > best());
     int place = 0;
@@ -72,7 +70,7 @@ final class Climb {
     }
   }
 
-  /** The next try's choices, once a try has scored. */
+  /// The next try's choices, once a try has scored.
   TypedChoices next(SplittableRandom random) {
     settle(false); // one that said no score, such as a discarded one, didn't help
     var from = good.get(0).drawn();
@@ -92,7 +90,7 @@ final class Climb {
     return random.nextBoolean() ? changedOne(random, from) : changedFew(random, from);
   }
 
-  /** Learns whether the try that's running scored higher than any before it. */
+  /// Learns whether the try that's running scored higher than any before it.
   private void settle(boolean higher) {
     if (running == null) {
       return;
@@ -107,7 +105,7 @@ final class Climb {
     running = null;
   }
 
-  /** The last change that helped, made again; null if none did or it's at the choice's end. */
+  /// The last change that helped, made again; null if none did or it's at the choice's end.
   private @Nullable TypedChoices further(TypedChoices from) {
     if (at < 0 || at >= from.size()) {
       return null;
@@ -137,7 +135,7 @@ final class Climb {
     return from.with(at, to);
   }
 
-  /** One to three choices changed, as a score may need two to move at once. */
+  /// One to three choices changed, as a score may need two to move at once.
   private TypedChoices changedFew(SplittableRandom random, TypedChoices from) {
     at = -1;
     moved = 0;

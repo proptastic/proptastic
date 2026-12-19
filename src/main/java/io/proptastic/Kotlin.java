@@ -8,23 +8,20 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Kotlin's classes as {@code any(…)} draws them, read by their shape, as the compiler writes it,
- * with no Kotlin library needed: a {@code data class} is its {@code component1()} to {@code
- * componentN()} and the constructor that takes them, in order; an {@code object} is its one
- * instance, {@code INSTANCE}. A sealed class needs nothing here: the JVM's own sealed classes are
- * what Kotlin compiles one to.
- */
+/// Kotlin's classes as `any(…)` draws them, read by their shape, as the compiler writes it, with no
+/// Kotlin library needed: a `data class` is its `component1()` to `componentN()` and the
+/// constructor that takes them, in order; an `object` is its one instance, `INSTANCE`. A sealed
+/// class needs nothing here: the JVM's own sealed classes are what Kotlin compiles one to.
 final class Kotlin {
   private Kotlin() {}
 
-  /** What Kotlin marks every class it compiles with. */
+  /// What Kotlin marks every class it compiles with.
   private static final String METADATA = "kotlin.Metadata";
 
-  /** A data class's parts: its components, in order, and the constructor that takes them. */
+  /// A data class's parts: its components, in order, and the constructor that takes them.
   record Data(List<Method> components, Constructor<?> constructor) {}
 
-  /** {@code type}'s parts, when it's a Kotlin data class. */
+  /// `type`'s parts, when it's a Kotlin data class.
   static Optional<Data> data(Class<?> type) {
     if (!compiledByKotlin(type) || Modifier.isAbstract(type.getModifiers())) {
       return Optional.empty();
@@ -50,7 +47,7 @@ final class Kotlin {
     }
   }
 
-  /** {@code type}'s one instance, when it's a Kotlin {@code object}. */
+  /// `type`'s one instance, when it's a Kotlin `object`.
   static Optional<Object> object(Class<?> type) {
     if (!compiledByKotlin(type)) {
       return Optional.empty();
@@ -64,11 +61,9 @@ final class Kotlin {
     }
   }
 
-  /**
-   * The component method a data class's property is drawn by, {@code component2} for its second:
-   * Kotlin writes a class's backing fields in the order its properties are declared, the primary
-   * constructor's first, so the property's field is at its component's place, of its type.
-   */
+  /// The component method a data class's property is drawn by, `component2` for its second: Kotlin
+  /// writes a class's backing fields in the order its properties are declared, the primary
+  /// constructor's first, so the property's field is at its component's place, of its type.
   static Optional<String> componentOf(Class<?> type, String property) {
     var components = data(type).map(Data::components).orElse(List.of());
     var fields =

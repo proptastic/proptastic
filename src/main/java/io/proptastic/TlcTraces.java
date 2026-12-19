@@ -11,23 +11,21 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
-/**
- * One TLC job that judges some of a property's steps, each once: a module, {@code <Spec>Traced},
- * that extends the module {@link Followed} writes, holds the steps as data, and has TLC ask the
- * spec of each whether it allows it (Cirstea, Kuppe, Loillier, Merz and Rosset, "Validating Traces
- * of Distributed Programs Against TLA+ Specifications"). Every spec variable is given, so TLC
- * searches nothing: each step is an initial state, the state before it, and is judged by its one
- * step out. TLC prints only the steps it doesn't find the spec's own, so a big job prints little.
- */
+/// One TLC job that judges some of a property's steps, each once: a module, `<Spec>Traced`, that
+/// extends the module [Followed] writes, holds the steps as data, and has TLC ask the spec of each
+/// whether it allows it (Cirstea, Kuppe, Loillier, Merz and Rosset, "Validating Traces of
+/// Distributed Programs Against TLA+ Specifications"). Every spec variable is given, so TLC
+/// searches nothing: each step is an initial state, the state before it, and is judged by its one
+/// step out. TLC prints only the steps it doesn't find the spec's own, so a big job prints little.
 final class TlcTraces {
-  /** {@code <<"proptastic", 12, "not">>}: what TLC printed of step 12. */
+  /// `<<"proptastic", 12, "not">>`: what TLC printed of step 12.
   private static final Pattern SAID =
       Pattern.compile(
           "^<<\"proptastic\", (?<step>\\d+), \"(?<verdict>unchanged|not)\">>$", Pattern.MULTILINE);
 
   private static final Pattern NAMED = Pattern.compile("\\b(?<keyword>INIT|NEXT)\\s+(?<name>\\w+)");
 
-  /** As long as TLC may take: a job of 200,000 steps took 5 s in the spike. */
+  /// As long as TLC may take: a job of 200,000 steps took 5 s in the spike.
   private static final long SECONDS = 600;
 
   private final SpecConfig spec;
@@ -40,7 +38,7 @@ final class TlcTraces {
     this.variables = variables;
   }
 
-  /** What TLC, the jar {@code tlc}, says of each of {@code judged}, which {@code steps} holds. */
+  /// What TLC, the jar `tlc`, says of each of `judged`, which `steps` holds.
   Map<TracedSteps.Step, TracedSteps.Verdict> judged(
       String tlc, TracedSteps steps, List<TracedSteps.Step> judged) {
     var name = spec.name() + "Traced";
@@ -63,7 +61,7 @@ final class TlcTraces {
     return Plain.format("TLC couldn't judge spec %s's steps: %s", spec.name(), why);
   }
 
-  /** Each step's verdict: the spec's own step, unless TLC printed otherwise. */
+  /// Each step's verdict: the spec's own step, unless TLC printed otherwise.
   private Map<TracedSteps.Step, TracedSteps.Verdict> verdicts(
       String printed, List<TracedSteps.Step> judged) {
     if (!printed.contains("Model checking completed. No error has been found.")) {
@@ -83,10 +81,8 @@ final class TlcTraces {
     return out;
   }
 
-  /**
-   * The module: the job's states, lasts and steps as data, renumbered to only those it uses, and
-   * the init and next that judge each step.
-   */
+  /// The module: the job's states, lasts and steps as data, renumbered to only those it uses, and
+  /// the init and next that judge each step.
   private String module(String name, TracedSteps steps, List<TracedSteps.Step> judged) {
     var text = new TlaText(spec.modelValues());
     var states = new Numbered<Map<String, @Nullable Object>>();
@@ -113,7 +109,7 @@ final class TlcTraces {
     return out.append(judging()).append("====\n").toString();
   }
 
-  /** The module's name, what it extends, and its model values and variable. */
+  /// The module's name, what it extends, and its model values and variable.
   private String header(String name) {
     var out = new StringBuilder();
     out.append("---- MODULE ").append(name).append(" ----\n");
@@ -127,17 +123,15 @@ final class TlcTraces {
     return out.append("VARIABLE traced\n\n").toString();
   }
 
-  /** {@code [position |-> 80, status |-> (A :> "new")]}: a state, every spec variable given. */
+  /// `[position |-> 80, status |-> (A :> "new")]`: a state, every spec variable given.
   private String record(Map<String, ?> state, TlaText text) {
     return variables.stream()
         .map(variable -> variable + " |-> " + text.of(state.get(variable)))
         .collect(Collectors.joining(", ", "[", "]"));
   }
 
-  /**
-   * Each step's verdict, then each step an initial state, the state before it, and the step out of
-   * it that judges it: TLA+ defines an operator before it's used.
-   */
+  /// Each step's verdict, then each step an initial state, the state before it, and the step out of
+  /// it that judges it: TLA+ defines an operator before it's used.
   private String judging() {
     var initial =
         variables.stream()
@@ -157,11 +151,9 @@ final class TlcTraces {
             initial, String.join(", ", variables));
   }
 
-  /**
-   * A step's verdict: the spec's step if the spec reaches the state after by the step's action,
-   * unchanged if it changed nothing where the spec has no such step, else not allowed. A run's
-   * first state is judged by the spec's init. TLC prints each verdict but the first.
-   */
+  /// A step's verdict: the spec's step if the spec reaches the state after by the step's action,
+  /// unchanged if it changed nothing where the spec has no such step, else not allowed. A run's
+  /// first state is judged by the spec's init. TLC prints each verdict but the first.
   private String verdicts() {
     var next = configured(followed, "NEXT");
     var primed =
@@ -188,7 +180,7 @@ final class TlcTraces {
         primed, next, next, configured(followed, "INIT"));
   }
 
-  /** The operator {@code followed}'s config names after {@code keyword}: {@code NEXT Next}. */
+  /// The operator `followed`'s config names after `keyword`: `NEXT Next`.
   static String configured(Followed.Written followed, String keyword) {
     var found = NAMED.matcher(SpecConfig.uncommented(followed.config()));
     while (found.find()) {
@@ -199,7 +191,7 @@ final class TlcTraces {
     throw new IllegalStateException("the followed config names no " + keyword);
   }
 
-  /** Items numbered from 1 in the order first asked for. */
+  /// Items numbered from 1 in the order first asked for.
   private static final class Numbered<T> {
     private final Map<T, Integer> ids = new LinkedHashMap<>();
 

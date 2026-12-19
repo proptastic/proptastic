@@ -9,29 +9,25 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Why the threads' answers fit no order of their steps, one at a time: what each thread saw, the
- * orders tried and where each stopped fitting, and which steps overlapped, so could have taken
- * effect either way round.
- *
- * <pre>
- * no order of the threads' steps, one at a time, gives what they saw
- *   they saw:       thread 1: withdraw(1) → true
- *                   thread 2: withdraw(100) → true
- *   one at a time:  withdraw(100) → true, then withdraw(1) → false
- *                   withdraw(1) → true,   then withdraw(100) → false
- *   thread 1's withdraw(1) → true began before thread 2's withdraw(100) and ended after it
- * </pre>
- *
- * Past {@link #SHOWN} orders, it shows those that got furthest and says how many more it tried.
- */
+/// Why the threads' answers fit no order of their steps, one at a time: what each thread saw, the
+/// orders tried and where each stopped fitting, and which steps overlapped, so could have taken
+/// effect either way round.
+///
+/// ```text
+/// no order of the threads' steps, one at a time, gives what they saw
+///   they saw:       thread 1: withdraw(1) → true
+///                   thread 2: withdraw(100) → true
+///   one at a time:  withdraw(100) → true, then withdraw(1) → false
+///                   withdraw(1) → true,   then withdraw(100) → false
+///   thread 1's withdraw(1) → true began before thread 2's withdraw(100) and ended after it
+/// ```
+///
+/// Past [#SHOWN] orders, it shows those that got furthest and says how many more it tried.
 final class NoOrder {
-  /**
-   * The most orders shown. Two threads of a step each, the shape shrinking leaves most races in,
-   * have two orders, and three such threads up to six; past four, the ones that got furthest are
-   * where the threads' answers part from every order, and more of them would push the interleaving,
-   * the evidence, off the first screen.
-   */
+  /// The most orders shown. Two threads of a step each, the shape shrinking leaves most races in,
+  /// have two orders, and three such threads up to six; past four, the ones that got furthest are
+  /// where the threads' answers part from every order, and more of them would push the
+  /// interleaving, the evidence, off the first screen.
   static final int SHOWN = 4;
 
   private static final String THEY_SAW = "they saw:";
@@ -46,10 +42,8 @@ final class NoOrder {
     this.tried = tried;
   }
 
-  /**
-   * The reason, lines no wider than {@code width} where they can break: {@code tried} is every
-   * order the search tried, else none, when the closest order alone is shown.
-   */
+  /// The reason, lines no wider than `width` where they can break: `tried` is every order the
+  /// search tried, else none, when the closest order alone is shown.
   static String said(
       Linearizer<?> linearizer,
       Linearizer.Closest closest,
@@ -59,7 +53,7 @@ final class NoOrder {
     return new NoOrder(linearizer, orders).lines(closest.call(), width);
   }
 
-  /** The closest order the search came to, as one it tried. */
+  /// The closest order the search came to, as one it tried.
   private static Linearizer.Tried asTried(Linearizer<?> linearizer, Linearizer.Closest closest) {
     var call = closest.call();
     var stopped =
@@ -83,7 +77,7 @@ final class NoOrder {
     return String.join("\n", lines);
   }
 
-  /** {@code values} under {@code label}: the first beside it, the rest below, lined up. */
+  /// `values` under `label`: the first beside it, the rest below, lined up.
   private static List<String> keyed(String label, List<String> values, int key) {
     var lines = new ArrayList<String>();
     for (int i = 0; i < values.size(); i++) {
@@ -93,7 +87,7 @@ final class NoOrder {
     return lines;
   }
 
-  /** {@code thread 1: withdraw(1) → true}: each thread's steps as they ended, in its order. */
+  /// `thread 1: withdraw(1) → true`: each thread's steps as they ended, in its order.
   private List<String> sawByThread() {
     return linearizer.calls().stream()
         .sorted(Comparator.comparingInt(Schedule.Call::start))
@@ -108,7 +102,7 @@ final class NoOrder {
         .toList();
   }
 
-  /** The orders shown: those that got furthest first, as the search tried them among equals. */
+  /// The orders shown: those that got furthest first, as the search tried them among equals.
   private List<Linearizer.Tried> shown() {
     return tried.stream()
         .sorted(
@@ -117,14 +111,12 @@ final class NoOrder {
         .toList();
   }
 
-  /** A part of an order's line, and what goes before it: {@code then}, or a space. */
+  /// A part of an order's line, and what goes before it: `then`, or a space.
   private record Piece(String before, String text) {}
 
-  /**
-   * Each order shown on a line, its steps joined by {@code then} and lined up in columns, then how
-   * many more were tried, when some aren't shown. When a line passes {@code room}, none is lined
-   * up, and each breaks before a {@code then}, its next lines two spaces further in.
-   */
+  /// Each order shown on a line, its steps joined by `then` and lined up in columns, then how many
+  /// more were tried, when some aren't shown. When a line passes `room`, none is lined up, and each
+  /// breaks before a `then`, its next lines two spaces further in.
   private List<String> orders(int room) {
     var rows = shown().stream().map(NoOrder::pieces).toList();
     var lines = new ArrayList<>(aligned(rows));
@@ -140,10 +132,8 @@ final class NoOrder {
     return lines;
   }
 
-  /**
-   * An order's parts: each step that fitted as it ended, then the step that didn't, or how the
-   * state ended when every step fitted.
-   */
+  /// An order's parts: each step that fitted as it ended, then the step that didn't, or how the
+  /// state ended when every step fitted.
   private static List<Piece> pieces(Linearizer.Tried order) {
     var pieces = new ArrayList<Piece>();
     var fitted = order.fitted();
@@ -160,7 +150,7 @@ final class NoOrder {
     return pieces;
   }
 
-  /** Each row on a line, a part padded to the widest in its column of those with more after. */
+  /// Each row on a line, a part padded to the widest in its column of those with more after.
   private static List<String> aligned(List<List<Piece>> rows) {
     var widths = new ArrayList<Integer>();
     for (var row : rows) {
@@ -188,7 +178,7 @@ final class NoOrder {
     return line.toString();
   }
 
-  /** A row broken into lines of at most {@code room}, where it can be: before a part. */
+  /// A row broken into lines of at most `room`, where it can be: before a part.
   private static List<String> broken(List<Piece> row, int room) {
     var lines = new ArrayList<String>();
     var line = new StringBuilder();
@@ -207,10 +197,8 @@ final class NoOrder {
     return lines;
   }
 
-  /**
-   * Which steps overlapped: one that began before another and ended after it, else one that began
-   * first and ended while the other ran; the step that stopped fitting first, when there is one.
-   */
+  /// Which steps overlapped: one that began before another and ended after it, else one that began
+  /// first and ended while the other ran; the step that stopped fitting first, when there is one.
   private String overlap(Schedule.@Nullable Call focus) {
     var calls = linearizer.calls();
     var pairs = new ArrayList<Schedule.Call[]>();
@@ -224,7 +212,7 @@ final class NoOrder {
         .orElse("no two of the threads' steps overlapped");
   }
 
-  /** The first pair, either way round, where one began before the other and ended after it. */
+  /// The first pair, either way round, where one began before the other and ended after it.
   private static Optional<Schedule.Call[]> around(List<Schedule.Call[]> pairs) {
     for (var pair : pairs) {
       for (var outer : List.of(pair, new Schedule.Call[] {pair[1], pair[0]})) {
@@ -236,7 +224,7 @@ final class NoOrder {
     return Optional.empty();
   }
 
-  /** The first pair, either way round, where one began first and ended while the other ran. */
+  /// The first pair, either way round, where one began first and ended while the other ran.
   private static Optional<Schedule.Call[]> across(List<Schedule.Call[]> pairs) {
     for (var pair : pairs) {
       for (var first : List.of(pair, new Schedule.Call[] {pair[1], pair[0]})) {
@@ -248,7 +236,7 @@ final class NoOrder {
     return Optional.empty();
   }
 
-  /** {@code thread 1's withdraw(1) → true began before thread 2's withdraw(100) and …}. */
+  /// `thread 1's withdraw(1) → true began before thread 2's withdraw(100) and …`.
   private String sentence(Schedule.Call first, Schedule.Call second, String how) {
     return Plain.format(
         "thread %d's %s began before thread %d's %s and %s",
@@ -259,7 +247,7 @@ final class NoOrder {
         how);
   }
 
-  /** {@code shown}, then which of its thread's steps {@code call} is when the thread took more. */
+  /// `shown`, then which of its thread's steps `call` is when the thread took more.
   private String numbered(Schedule.Call call, String shown) {
     var ownThread =
         linearizer.calls().stream()
@@ -271,7 +259,7 @@ final class NoOrder {
         : Plain.format("%s (step %d)", shown, ownThread.indexOf(call) + 1);
   }
 
-  /** {@code sentence} two spaces in, broken before its last {@code and} when it's too wide. */
+  /// `sentence` two spaces in, broken before its last `and` when it's too wide.
   private static List<String> wrapped(String sentence, int width) {
     int and = sentence.lastIndexOf(" and ended ");
     if (2 + sentence.length() <= width || and < 0) {
