@@ -16,8 +16,9 @@ numbers that are too small and the bug at the edge never shows. Draw values that
 the property fails for no reason. A *domain* says which values can be drawn. This page starts with
 numbers, then builds up to records, then to a value that can be one of several kinds.
 
-The examples are about trades. Each property is a method in a JUnit test class, with two static
-imports: `io.proptastic.Proptastic.*` and `io.proptastic.bounds.Bounds.*`.
+The examples are about trades. Each property is a test like the
+[Quickstart](/getting-started/quickstart/)'s, with proptastic's functions in scope as it brings them
+in.
 
 ## Numbers
 
@@ -614,9 +615,9 @@ clampingIntoOneValueGivesThatValue failed a health check (seed 0x5eed)
 
 Draw what the check needs instead: here, one bound, passed as both ends.
 
-JUnit's own `assumeTrue(…)` works the same inside a check: proptastic skips the try, rather than
-skipping the whole test as JUnit would, so a property written with JUnit's assumptions runs as you'd
-expect:
+A test framework's own assumption, where it has one, works the same inside a check: proptastic
+skips the try, rather than skipping the whole test as the framework would, so a property written
+with the framework's assumptions runs as you'd expect:
 
 <EditionTabs>
 <div slot="java">

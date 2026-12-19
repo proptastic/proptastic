@@ -3,6 +3,7 @@ title: From code to design
 description: You inherit code whose tests pass and nobody can vouch for. Back a TLA+ spec out of it, check the spec describes the code, let TLC find the race, fix the code, and keep the fix with a stateful test that follows the design. One trading desk, run backwards from "From design to code".
 ---
 
+import EditionOnly from '../../../components/EditionOnly.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
@@ -771,6 +772,8 @@ events, which is TLC's question. Add a Lean model when the doubt is about a calc
 number, such as fees, rounding or an aggregation.
 </Aside>
 
+<EditionOnly edition="java" difference="E31">
+
 ## Run it yourself
 
 In proptastic's repository:
@@ -782,6 +785,8 @@ In proptastic's repository:
 ```
 
 `./gradlew check` runs all three, and fails when a committed graph or verdict isn't what TLC finds.
+
+</EditionOnly>
 
 ## What this shows, and what it doesn't
 

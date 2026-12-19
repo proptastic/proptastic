@@ -73,6 +73,8 @@ machine, so the tests need neither TLC nor the time it takes, and a change to th
 a change to a file you commit. The build dumps it, once for each change to the spec, to
 `models/tla/Counter.dot`:
 
+<EditionOnly edition="java" difference="E31">
+
 <Tabs syncKey="build">
 <TabItem label="Gradle">
 
@@ -95,6 +97,8 @@ dumps from the spec. See [Build plugins](/guides/build-plugins/#models).
 
 </TabItem>
 </Tabs>
+
+</EditionOnly>
 
 <EditionOnly edition="swift" difference="E31">
 
@@ -417,8 +421,8 @@ followed spec BigCounter sha256:685ac333 on 100 runs (TLC traces: 673 steps, 16 
 
 - **TLC traces: steps and distinct** count the steps the runs took, and how many of them TLC
   judged: the counter's runs keep taking the same few steps.
-- **It costs a TLC job a property**, about 0.7 s, most of it starting TLC's JVM, where reading a
-  graph costs milliseconds. A graph stays the faster way while one fits.
+- **It costs a TLC job a property**, about 0.7 s, most of it starting TLC, which runs on Java, where
+  reading a graph costs milliseconds. A graph stays the faster way while one fits.
 
 The two ways check different things, so the pass names its way. Followed by its graph, TLC checked
 every behaviour of the spec within its constants, and every step every run took was a step in that
@@ -430,9 +434,26 @@ neither covers sequences no run took, or liveness.
 TLC judges a step from the whole state, so `spec(…)`'s state must give every variable the spec
 declares, and a spec with one the code doesn't show is refused. TLC's integers are 32 bits: a state
 with a value past them has left the model, as a state outside the constants has. TLC traces need
-TLC where the tests run: `PROPTASTIC_TLC`, the path to its `tla2tools.jar`, which the build
-plugins set. Java runs it on the test's own JVM, Rust and Swift with `java` from `JAVA_HOME`, else
-the `PATH`. Without it the pass says the steps weren't checked.
+TLC where the tests run: `PROPTASTIC_TLC`, the path to its `tla2tools.jar`. Without it the pass
+says the steps weren't checked.
+
+<EditionOnly edition="java" difference="E18">
+
+The build plugins set it, and TLC runs on the test's own Java.
+
+</EditionOnly>
+
+<EditionOnly edition="rust" difference="E18">
+
+TLC runs with `java` from `JAVA_HOME`, else the `PATH`.
+
+</EditionOnly>
+
+<EditionOnly edition="swift" difference="E18">
+
+TLC runs with `java` from `JAVA_HOME`, else the `PATH`.
+
+</EditionOnly>
 
 ## Next
 

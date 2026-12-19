@@ -44,7 +44,7 @@ and says so in its notes. **Not promised** means any release may change it.
 | **[Settings](/reference/settings/):** `PROPTASTIC_*` and `proptastic.*`, their values, and a blank one meaning unset | Major | They live in CI files. New settings come in a minor. |
 | **Defaults:** tries, the profiles' budgets, redraws, the fuzz cap, the certainty, `PROPTASTIC_INCOMPLETE` | Minor | A default may move in a minor, and its notes say so. A patch never moves one. |
 | **The 10,000-state cap on a spec's graph** | Major | Moving it can fail a build whose graph is committed. |
-| **The [build plugins](/guides/build-plugins/):** the Gradle plugin `io.proptastic`, its tasks and `proptastic { }` keys; the Maven goals and `<configuration>` keys; `-Pproptastic.…` and `-Dproptastic.…` | Major | Build files and CI call them. |
+| **The [build plugins](/guides/build-plugins/):** each plugin's id, its tasks or goals, the keys of its configuration, and the build properties it reads | Major | Build files and CI call them. |
 | **Models:** the model tasks' and goals' names, `models/tla/` and `models/lean/`, the model's JSON lines, `Model.serve`, `outcome` and `answer` | Major | You commit the models you write. Which TLC version the build fetches may move in a minor. |
 | **The TLC trace route's names:** `allowed`, `did`, `differs`, the reserved names and `PROPTASTIC_TLC` | Major | The sentences around them, `(TLC traces: N steps, M distinct)` included, are wording. |
 | **What mutastic reads in a failure** (below) | Major | Another tool parses it. |
@@ -88,7 +88,7 @@ mutastic. They change only together with mutastic, and may in a minor.
 - **Bugs.** A patch may fail a build that passed, when its fix finds a real bug in your code: a
   race the agent missed, say. Its notes say so under *Fixes that can fail a build*.
 - **Security.** A security fix may break what it has to, and its notes say why.
-- **JDK 17.** proptastic 1.x runs on JDK 17 or later. Raising that is a major release. The other
+- **Java 17.** proptastic 1.x runs on Java 17 or later. Raising that is a major release. The other
   editions have floors of their own: Rust's needs Rust 1.85 or later, and Swift's needs Swift 6.2
   or later, with macOS 15 and iOS 18 the oldest systems.
 - **What's provisional or experimental.** A word the docs mark provisional, such as

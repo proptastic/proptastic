@@ -884,7 +884,7 @@ A model named without a path is looked for there:
   can't start: off CI the property is skipped, saying how to build it, and under `CI` it fails
   ([The counter in Lean](/guides/counter-in-lean/#build-it) has each edition's build step).
 
-`models` is in the directory the tests run in, which under Gradle and Maven is the project's, or
-the module's in a build of several. To keep models elsewhere, set `PROPTASTIC_MODELS` to the
-directory (see [Settings](/reference/settings/#whats-read-and-saved)). A path still works where you
-want one: `spec("Reserve", Path.of("reserve.dot"), …)` and `lean(Path.of("lean"), "desk-model")`.
+`models` is in the directory the tests run in: the project's, or in a build of several projects,
+the one the test is in. To keep models elsewhere, set `PROPTASTIC_MODELS` to the directory (see
+[Settings](/reference/settings/#whats-read-and-saved)). A path still works where you want one,
+given to `spec` and `lean` beside the model's name.
