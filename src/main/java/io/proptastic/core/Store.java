@@ -38,6 +38,10 @@ public final class Store {
 
   private final Path dir;
 
+  /**
+   * The store under {@code dir}, the run's directory: its counterexamples are in {@code
+   * counterexamples/}.
+   */
   public Store(Path dir) {
     this.dir = dir.resolve("counterexamples");
   }
@@ -171,6 +175,7 @@ public final class Store {
     }
   }
 
+  /** Deletes the counterexample saved for {@code property}, if there is one. */
   public void delete(String property) {
     try {
       Files.deleteIfExists(file(property));

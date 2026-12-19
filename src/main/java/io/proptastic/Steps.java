@@ -224,54 +224,80 @@ public class Steps<S> {
   /** A step's precondition: whether the state allows the step. */
   @FunctionalInterface
   public interface Precondition<S> {
+    /** Whether the step may be taken in {@code state}. */
     boolean holds(S state);
   }
 
   /** An invariant: whether it holds of the state. */
   @FunctionalInterface
   public interface Holds<S> {
+    /** Whether the invariant holds of {@code state}. */
     boolean holds(S state);
   }
 
   /** A step with nothing drawn. */
   @FunctionalInterface
   public interface Step0<S> {
+    /** Takes the step on {@code state}; a failed assertion fails the run. */
     void take(S state) throws Throwable;
   }
 
   /** A step with one argument. */
   @FunctionalInterface
   public interface Step1<S, A> {
+    /**
+     * Takes the step on {@code state} with the argument drawn; a failed assertion fails the run.
+     */
     void take(S state, A a) throws Throwable;
   }
 
   /** A step with two arguments. */
   @FunctionalInterface
   public interface Step2<S, A, B> {
+    /**
+     * Takes the step on {@code state} with the arguments drawn, in order; a failed assertion fails
+     * the run.
+     */
     void take(S state, A a, B b) throws Throwable;
   }
 
   /** A step with three arguments. */
   @FunctionalInterface
   public interface Step3<S, A, B, C> {
+    /**
+     * Takes the step on {@code state} with the arguments drawn, in order; a failed assertion fails
+     * the run.
+     */
     void take(S state, A a, B b, C c) throws Throwable;
   }
 
   /** A step with four arguments. */
   @FunctionalInterface
   public interface Step4<S, A, B, C, D> {
+    /**
+     * Takes the step on {@code state} with the arguments drawn, in order; a failed assertion fails
+     * the run.
+     */
     void take(S state, A a, B b, C c, D d) throws Throwable;
   }
 
   /** A step with five arguments. */
   @FunctionalInterface
   public interface Step5<S, A, B, C, D, E> {
+    /**
+     * Takes the step on {@code state} with the arguments drawn, in order; a failed assertion fails
+     * the run.
+     */
     void take(S state, A a, B b, C c, D d, E e) throws Throwable;
   }
 
   /** A step with six arguments. */
   @FunctionalInterface
   public interface Step6<S, A, B, C, D, E, F> {
+    /**
+     * Takes the step on {@code state} with the arguments drawn, in order; a failed assertion fails
+     * the run.
+     */
     void take(S state, A a, B b, C c, D d, E e, F f) throws Throwable;
   }
 }

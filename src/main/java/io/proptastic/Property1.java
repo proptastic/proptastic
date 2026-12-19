@@ -92,6 +92,7 @@ public final class Property1<A> extends PropertyChain<Property1<A>> {
   /** The property's body. Serializable so a failure can name its inputs. */
   @FunctionalInterface
   public interface Check<A> extends java.io.Serializable {
+    /** Checks the drawn value; a failed assertion fails the property. */
     void check(A a) throws Throwable;
   }
 
@@ -109,6 +110,7 @@ public final class Property1<A> extends PropertyChain<Property1<A>> {
   /** The code's answer to a try's values, for {@code .follows}. Serializable, as a check is. */
   @FunctionalInterface
   public interface Answer<A> extends java.io.Serializable {
+    /** The code's answer to the drawn value, held to what the model allows. */
     @org.jspecify.annotations.Nullable
     Object answer(A a) throws Throwable;
   }

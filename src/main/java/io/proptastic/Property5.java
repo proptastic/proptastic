@@ -26,6 +26,7 @@ public final class Property5<A, B, C, D, E> extends PropertyChain<Property5<A, B
   /** The property's body. Serializable so a failure can name its inputs. */
   @FunctionalInterface
   public interface Check<A, B, C, D, E> extends java.io.Serializable {
+    /** Checks the five values drawn, in order; a failed assertion fails the property. */
     void check(A a, B b, C c, D d, E e) throws Throwable;
   }
 
@@ -47,6 +48,7 @@ public final class Property5<A, B, C, D, E> extends PropertyChain<Property5<A, B
   /** The code's answer to a try's values, for {@code .follows}. Serializable, as a check is. */
   @FunctionalInterface
   public interface Answer<A, B, C, D, E> extends java.io.Serializable {
+    /** The code's answer to the five values drawn, held to what the model allows. */
     @org.jspecify.annotations.Nullable
     Object answer(A a, B b, C c, D d, E e) throws Throwable;
   }

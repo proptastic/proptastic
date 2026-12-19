@@ -68,8 +68,9 @@ tasks.withType<JavaCompile>().configureEach {
     options.compilerArgs.addAll(listOf("-Werror", "-Xlint:all"))
 }
 // Javadoc too, for the jar a release will publish beside the code. Except doclint's "missing"
-// group, which wants a comment, @param and @return on everything public: comments here are sparse
-// on purpose (AGENTS.md), and a sentence that repeats the signature is noise.
+// group, which wants @param and @return on everything public, and a sentence that repeats the
+// signature is noise (AGENTS.md). That every public declaration has a comment at all is
+// Checkstyle's to hold (config/checkstyle, the contract's D6).
 tasks.withType<Javadoc>().configureEach {
     (options as StandardJavadocDocletOptions).apply {
         addBooleanOption("Xdoclint:all,-missing", true)
@@ -1062,7 +1063,7 @@ allprojects {
             }
         }
         // Each module's javadoc jar held as the library's is (above): every warning fails it, but
-        // doclint's "missing" group, and without the web fonts.
+        // doclint's "missing" group, which Checkstyle stands in for, and without the web fonts.
         tasks.withType<Javadoc>().configureEach {
             (options as StandardJavadocDocletOptions).apply {
                 addBooleanOption("Xdoclint:all,-missing", true)

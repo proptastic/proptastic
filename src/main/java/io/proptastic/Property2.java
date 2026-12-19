@@ -23,6 +23,7 @@ public final class Property2<A, B> extends PropertyChain<Property2<A, B>> {
   /** The property's body. Serializable so a failure can name its inputs. */
   @FunctionalInterface
   public interface Check<A, B> extends java.io.Serializable {
+    /** Checks the two values drawn, in order; a failed assertion fails the property. */
     void check(A a, B b) throws Throwable;
   }
 
@@ -39,6 +40,7 @@ public final class Property2<A, B> extends PropertyChain<Property2<A, B>> {
   /** The code's answer to a try's values, for {@code .follows}. Serializable, as a check is. */
   @FunctionalInterface
   public interface Answer<A, B> extends java.io.Serializable {
+    /** The code's answer to the two values drawn, held to what the model allows. */
     @org.jspecify.annotations.Nullable
     Object answer(A a, B b) throws Throwable;
   }

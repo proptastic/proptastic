@@ -90,6 +90,7 @@ public record Caller(
     return type.getName().substring(pkg) + "#" + name;
   }
 
+  /** The test calling proptastic now, found on the current thread's stack. */
   public static Caller find() {
     var library = Caller.class.getProtectionDomain().getCodeSource();
     var frames =

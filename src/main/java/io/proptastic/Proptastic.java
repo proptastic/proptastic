@@ -807,36 +807,42 @@ public final class Proptastic {
   /** Makes a value from 1 drawn value: a constructor or a method, as {@code Trade::new}. */
   @FunctionalInterface
   public interface Make1<A, R> {
+    /** Makes the value from the one drawn. */
     R make(A a);
   }
 
   /** Makes a value from 2 drawn values: a constructor or a method, as {@code Trade::new}. */
   @FunctionalInterface
   public interface Make2<A, B, R> {
+    /** Makes the value from the two drawn, in order. */
     R make(A a, B b);
   }
 
   /** Makes a value from 3 drawn values: a constructor or a method, as {@code Trade::new}. */
   @FunctionalInterface
   public interface Make3<A, B, C, R> {
+    /** Makes the value from the three drawn, in order. */
     R make(A a, B b, C c);
   }
 
   /** Makes a value from 4 drawn values: a constructor or a method, as {@code Trade::new}. */
   @FunctionalInterface
   public interface Make4<A, B, C, D, R> {
+    /** Makes the value from the four drawn, in order. */
     R make(A a, B b, C c, D d);
   }
 
   /** Makes a value from 5 drawn values: a constructor or a method, as {@code Trade::new}. */
   @FunctionalInterface
   public interface Make5<A, B, C, D, E, R> {
+    /** Makes the value from the five drawn, in order. */
     R make(A a, B b, C c, D d, E e);
   }
 
   /** Makes a value from 6 drawn values: a constructor or a method, as {@code Trade::new}. */
   @FunctionalInterface
   public interface Make6<A, B, C, D, E, F, R> {
+    /** Makes the value from the six drawn, in order. */
     R make(A a, B b, C c, D d, E e, F f);
   }
 

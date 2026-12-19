@@ -19,7 +19,10 @@ import java.util.Set;
  * @param properties its properties, in order of {@code id}
  */
 public record Manifest(String edition, List<Manifest.Property> properties) {
+  /** The manifest's file, in proptastic's directory. */
   public static final String FILE = io.proptastic.core.Manifest.FILE;
+
+  /** The schema the manifest names, which this reads. */
   public static final String SCHEMA = io.proptastic.core.Manifest.SCHEMA;
 
   private static final Set<String> EDITIONS = Set.of("java", "rust", "swift");

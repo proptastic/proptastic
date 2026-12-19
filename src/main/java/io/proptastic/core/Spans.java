@@ -96,10 +96,12 @@ public final class Spans {
     return new Spans(labels, places, count, end);
   }
 
+  /** How many spans there are. */
   public int size() {
     return count;
   }
 
+  /** What drew the span at {@code span}: its domain's label. */
   public Label label(int span) {
     return labels[span];
   }

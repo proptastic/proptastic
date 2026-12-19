@@ -11,19 +11,43 @@ import java.util.regex.Pattern;
 public final class Text {
   private Text() {}
 
+  /** The glyph before a property that passed. */
   public static final String PASS = "✓";
+
+  /** The glyph before a property that failed. */
   public static final String FAIL = "✗";
+
+  /** The line a section's rule is drawn with. */
   public static final String RULE = "─";
+
+  /** The glyph before a property that didn't run. */
   public static final String OPEN = "○";
+
+  /** The line between a source line's number and its code. */
   public static final String GUTTER = "│";
+
+  /** The corner before where a property's {@code forAll} is. */
   public static final String CORNER = "┌─";
 
+  /** The ANSI code for green: what passed. */
   public static final String GREEN = "32";
+
+  /** The ANSI code for bold red: what failed. */
   public static final String RED = "1;31";
+
+  /** The ANSI code for amber: a warning, or a property that didn't run. */
   public static final String AMBER = "33";
+
+  /** The ANSI code for bold blue: what to do next. */
   public static final String BLUE = "1;34";
+
+  /** The ANSI code for cyan: an id or a place, to name in a command. */
   public static final String CYAN = "36";
+
+  /** The ANSI code for bold. */
   public static final String BOLD = "1";
+
+  /** The ANSI code for dim: a fact's name, beside its value. */
   public static final String DIM = "2";
 
   /** How wide a section's rule is drawn, its name included. */

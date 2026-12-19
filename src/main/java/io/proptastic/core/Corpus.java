@@ -44,6 +44,7 @@ import java.util.Optional;
  */
 @Internal
 public final class Corpus {
+  /** The first line of every corpus entry, naming its format. */
   public static final String HEADER = "proptastic.corpus/v1";
 
   private final Path dir;
@@ -103,6 +104,7 @@ public final class Corpus {
     }
   }
 
+  /** The directory this property's entries are in. */
   public Path dir() {
     return dir;
   }

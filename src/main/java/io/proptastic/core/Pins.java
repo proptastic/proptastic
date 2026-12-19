@@ -19,6 +19,7 @@ public record Pins(String type, Set<String> steps, Set<String> handles) {
   /** Steps no step builder generated: each pinned by name, each handle as {@code handle(…)}. */
   public static final Pins BY_NAME = new Pins("", Set.of(), Set.of());
 
+  /** Copies the sets, so the pins can't change once they're made. */
   public Pins {
     steps = Set.copyOf(steps);
     handles = Set.copyOf(handles);

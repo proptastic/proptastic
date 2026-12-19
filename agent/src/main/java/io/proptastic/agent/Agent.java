@@ -15,6 +15,10 @@ import org.jspecify.annotations.Nullable;
 public final class Agent {
   private Agent() {}
 
+  /**
+   * The JVM's entry point for {@code -javaagent}: {@code argument} is what follows the jar's {@code
+   * =}, read as a {@link Scope}.
+   */
   public static void premain(@Nullable String argument, Instrumentation instrumentation) {
     var scope = Scope.of(argument == null ? "" : argument);
     if (scope.names().isEmpty()) {

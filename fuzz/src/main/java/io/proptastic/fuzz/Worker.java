@@ -57,6 +57,7 @@ public final class Worker {
     this.search = new Search(protocol, new Kept(Kept.BY_DEFAULT, Settings.fuzzKeep()));
   }
 
+  /** Runs the worker on stdin and stdout until stdin closes. */
   public static void main(String[] arguments) throws IOException, InterruptedException {
     var protocol =
         new Protocol(

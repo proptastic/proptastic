@@ -89,12 +89,15 @@ public final class Stopping {
      * says.
      */
     public interface Parameters extends FlowParameters {
+      /** Whether the build was cancelled. */
       @Input
       Property<Boolean> getCancelled();
 
+      /** What to say if it was. */
       @Input
       Property<String> getSaid();
 
+      /** What a failed build undid, to say if it failed. */
       @Input
       Property<String> getFailed();
     }

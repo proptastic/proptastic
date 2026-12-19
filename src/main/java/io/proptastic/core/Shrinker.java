@@ -81,6 +81,7 @@ public final class Shrinker {
   /** Runs the property on a candidate: the choices it drew if it failed, empty if it passed. */
   @FunctionalInterface
   public interface Test {
+    /** The choices {@code candidate} drew if it failed, empty if it passed. */
     Optional<TypedChoices> failing(TypedChoices candidate);
 
     /**

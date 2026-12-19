@@ -48,20 +48,41 @@ public record Settings(
    * </ul>
    */
   public enum Profile {
+    /** Each property's own tries, corpus entries first and counted among them. */
     LOCAL,
+    /**
+     * Every corpus entry, then {@link Settings#PR_TRIES} random tries, whatever the property says.
+     */
     PR,
+    /**
+     * {@link Settings#NIGHTLY_FACTOR} times each property's tries, each counterexample added to the
+     * corpus.
+     */
     NIGHTLY
   }
 
+  /** The system property naming the corpus's directory, {@code proptastic.corpus}. */
   public static final String CORPUS = Setting.CORPUS.property();
+
+  /**
+   * The system property saying whether failing inputs are added to the corpus, {@code
+   * proptastic.corpus.record}.
+   */
   public static final String RECORD = Setting.CORPUS_RECORD.property();
+
+  /** The system property for the most time a property may spend, {@code proptastic.budget}. */
   public static final String BUDGET = Setting.BUDGET.property();
+
+  /** The system property naming the {@link Profile}, {@code proptastic.profile}. */
   public static final String PROFILE = Setting.PROFILE.property();
+
+  /** The environment variable naming the {@link Profile}, {@code PROPTASTIC_PROFILE}. */
   public static final String PROFILE_ENV = Setting.PROFILE.env();
 
   /** A measuring aid: one tab-separated line per property run is appended to this file. */
   public static final String LOG = Setting.LOG.property();
 
+  /** The environment variable for {@link #LOG}, {@code PROPTASTIC_LOG}. */
   public static final String LOG_ENV = Setting.LOG.env();
 
   /** The corpus directory unless {@code PROPTASTIC_CORPUS} says otherwise. */
@@ -96,6 +117,9 @@ public record Settings(
     return "true".equals(Setting.CORPUS_REKEY.value());
   }
 
+  /**
+   * The system property for how many times each value is drawn afresh, {@code proptastic.redraws}.
+   */
   public static final String REDRAWS = Setting.REDRAWS.property();
 
   /**
@@ -267,11 +291,25 @@ public record Settings(
     return Optional.ofNullable(Setting.MODELS.value()).map(Path::of).orElse(MODELS_BY_DEFAULT);
   }
 
+  /** The system property for the seed, {@code proptastic.seed}. */
   public static final String SEED = Setting.SEED.property();
+
+  /** The environment variable for the seed, {@code PROPTASTIC_SEED}. */
   public static final String SEED_ENV = Setting.SEED.env();
+
+  /** The system property for how many tries each property makes, {@code proptastic.tries}. */
   public static final String TRIES = Setting.TRIES.property();
+
+  /** The system property saying whether a failure is shrunk, {@code proptastic.shrink}. */
   public static final String SHRINK = Setting.SHRINK.property();
+
+  /**
+   * The system property saying whether the last counterexample is tried first, {@code
+   * proptastic.replay}.
+   */
   public static final String REPLAY = Setting.REPLAY.property();
+
+  /** The system property for where a run's files go, {@code proptastic.dir}. */
   public static final String DIR = Setting.DIR.property();
 
   /** Tries per property unless the chain or {@code PROPTASTIC_TRIES} says otherwise. */

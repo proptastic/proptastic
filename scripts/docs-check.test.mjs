@@ -106,10 +106,15 @@ test("D6: the lint's setting and the reference build, where the edition's block 
     ".github/workflows/ci.yml doesn't have --warnings-as-errors (docs.referenceBuild)",
   ]);
   const java = contract().editions.java.docs;
-  assert.deepEqual(lintProblems(java, () => 'addBooleanOption("Xdoclint:all,-missing", true)\naddBooleanOption("Xwerror", true)'), [
+  const javaFiles = { 'config/checkstyle/checkstyle.xml': '<module name="MissingJavadocType"/><module name="MissingJavadocMethod"/>', 'build.gradle.kts': 'addBooleanOption("Xwerror", true)' };
+  assert.deepEqual(lintProblems(java, (file) => javaFiles[file]), [
+    "config/checkstyle/checkstyle.xml doesn't have JavadocVariable (docs.lint)",
+  ]);
+  const lacking = { lint: { file: 'build.gradle.kts', has: ['Xdoclint:all'], lacks: 'Xdoclint:all,-missing' }, referenceBuild: java.referenceBuild };
+  assert.deepEqual(lintProblems(lacking, () => 'addBooleanOption("Xdoclint:all,-missing", true)\naddBooleanOption("Xwerror", true)'), [
     'build.gradle.kts has Xdoclint:all,-missing, which docs.lint says it lacks',
   ]);
-  assert.deepEqual(lintProblems(java, () => undefined), ["there's no build.gradle.kts, where docs.lint is", "there's no build.gradle.kts, where docs.referenceBuild is"]);
+  assert.deepEqual(lintProblems(java, () => undefined), ["there's no config/checkstyle/checkstyle.xml, where docs.lint is", "there's no build.gradle.kts, where docs.referenceBuild is"]);
 });
 
 test('an implemented requirement that fails fails the check; a pending one is listed', () => {
