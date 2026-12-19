@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Word from '../../../components/Word.astro';
 
 Every input proptastic tries comes from a domain, and every domain works the same way underneath.
 That one rule is why a counterexample shrinks to something readable, why a seed draws the same
@@ -101,7 +102,7 @@ Read in order, the `choices` line is the list:
 | Choice | Read by | As |
 |---|---|---|
 | `1/1` | the list: is there another element? | yes |
-| `1/9` | the element, `integers().atLeast(0).atMost(9)` | 1 |
+| `1/9` | the element, a whole number from 0 to 9 | 1 |
 | `1/1` | the list: another? | yes |
 | `9/9` | the element | 9 |
 | `0/1` | the list: another? | no, so it ends: `[1, 9]` |
@@ -118,7 +119,7 @@ values:
 | Domain | Choice 0 |
 |---|---|
 | a number | 0, or the bound nearest 0 |
-| `elements(…)`, `oneOf(…)`, an enum | the first |
+| `elements(…)`, <Word name="oneOf" after="(…)" />, an enum | the first |
 | `booleans()` | `false` |
 | a list, set or map | as few elements as allowed |
 | a string | as short as allowed, each character `a` |

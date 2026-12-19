@@ -12,6 +12,7 @@ import EditionTabs from '../../../components/EditionTabs.astro';
 import { Aside, Code, TabItem, Tabs } from '@astrojs/starlight/components';
 import { release } from '../../../components/versions';
 import Coming from '../../../components/Coming.astro';
+import Word from '../../../components/Word.astro';
 
 A property draws one input and checks one thing. Much code is a thing you call many times: a bank,
 a cache, a queue. Its bugs are in the order of the calls. A stateful test names the *steps* that can
@@ -168,6 +169,9 @@ static Steps<Accounts> theBank() {
 }
 ```
 
+A step takes up to six domains, as `forAll` does. `people()` is `elements("alice", "bob")`, and
+`amounts()` is `longs().atLeast(1).atMost(100)`.
+
 </div>
 <div slot="rust">
 
@@ -185,16 +189,14 @@ A step's closure takes the state, `inout`, then a value from each of its domains
 </div>
 </EditionTabs>
 
-- **`steps(Accounts::new)`** gives the state each try starts from.
-- **`.step(name, domains…, body)`** is one step: its name, a [domain](/guides/domains/) for each of its
-  arguments, and what it does with them. Up to six, as `forAll` takes. An argument can also come
-  from [handles](#values-a-step-makes) or [the state](#arguments-from-the-state), below.
+- **`steps(…)`** gives the state each try starts from: here, a new `Accounts`.
+- **`.step(…)`** is one step: its name, a [domain](/guides/domains/) for each of its arguments, and
+  what it does with them. An argument can also come from [handles](#values-a-step-makes) or
+  [the state](#arguments-from-the-state), below.
 - **`.when(…)`** is the precondition of the step before it. A transfer is only taken when the bank holds
   money. A step whose precondition doesn't hold is skipped, and the run goes on.
 - **`.invariant(name, …)`** holds at the start and after every step, whatever ran. It's named, so a
   failure can say which one broke.
-
-`people()` is `elements("alice", "bob")`, and `amounts()` is `longs().atLeast(1).atMost(100)`.
 
 ## Run it
 
@@ -223,9 +225,10 @@ void theBankKeepsItsBooks() {
 </div>
 </EditionTabs>
 
-`forAll(steps).check()` takes no lambda: the invariants are the check. `.tries`, `.seed`, `.id` and
-`.example` work as on any property. Each try draws a run of steps, eight on average and at most
-fifty, takes them one after another on a new state, and checks every invariant after each.
+Steps run under <Word name="forAll" after="(…)" />, and `.check()` takes nothing: the invariants
+are the check. `.tries`, `.seed`, `.id` and `.example` work as on any property. Each try draws a
+run of steps, eight on average and at most fifty, takes them one after another on a new state, and
+checks every invariant after each.
 
 Every try starts from `start`, and so does every step of shrinking, so whatever a step changes
 belongs in the state `start` makes. A server, a database or a static made once outside `start`
@@ -351,9 +354,9 @@ compiler checks.
 ## Arguments from the state
 
 A step's domain can depend on the state: a withdrawal of at most the balance, a seat among those
-still free. `fromState(state -> domain)` in a domain's place gives the domain as the state is when
-the run reaches the step, so every amount drawn is one the step can take. This purse refuses a
-withdrawal of everything in it:
+still free. <Word name="fromState" after="(…)" /> in a domain's place, given a function from the state to a
+domain, gives the domain as the state is when the run reaches the step, so every amount drawn is
+one the step can take. This purse refuses a withdrawal of everything in it:
 
 <EditionTabs>
 <div slot="java">

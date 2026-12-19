@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Word from '../../../components/Word.astro';
 
 Paging a list looks like one line of code, and it's easy to get wrong in three different ways.
 Written test first with examples, you'd find each when you thought of the case, or when a user
@@ -128,7 +129,7 @@ mattered](/concepts/which-values-mattered/)).
 
 ## Pin it
 
-Paste the `pin it` line after `forAll(…)`, before you write any code:
+Paste the `pin it` line after <Word name="forAll" after="(…)" />, before you write any code:
 
 <EditionTabs>
 <div slot="java">

@@ -2,6 +2,8 @@
 title: Compatibility
 description: "What each release keeps from the one before: your tests, your pins, what a seed draws, the files, the command line, and what mutastic reads."
 ---
+import Word from '../../../components/Word.astro';
+
 
 You pin a proptastic version in your build and upgrade when you choose. Before you do, you want to
 know what the upgrade can break: whether your tests still compile, whether the ones that pass still
@@ -29,7 +31,7 @@ and says so in its notes. **Not promised** means any release may change it.
 | What | Kept until | Why |
 |---|---|---|
 | **The API:** every public type and member of `io.proptastic`, `io.proptastic.bounds`, `io.proptastic.serials` and `io.proptastic.paths`, the types of `io.proptastic.core` a test holds (`PropertyFailure`, `Step`, `FirstSteps`, `ThreadSteps`, `Handle`), and `proptastic-kotlin` | Major | Your tests are written against it. A test that compiles against 1.2 compiles and runs against 1.9. |
-| **The [vocabulary](/reference/vocabulary/)**, including handles (`handles`, `keep`, `drop`, `Argument`), `fromState`, `first(…)`, `@Handle` and draw spans in the choices | Major | They're the API, and the editions share them. |
+| **The [vocabulary](/reference/vocabulary/)**, including handles (`handles`, `keep`, `drop`, `Argument`), <Word name="fromState" />, `first(…)`, `@Handle` and draw spans in the choices | Major | They're the API, and the editions share them. |
 | **What `require` decides:** when a label is too rare, enough, or incomplete, and that incomplete never passes silently | Major | A stricter `require` would turn a green build red with no change to your code; a looser one would hide gaps. |
 | **What a seed draws:** the same seed and test draw the same inputs | Minor | Shrinking, edge cases and domains get better, and that moves draws. A patch never does; a minor's notes say *Draws change* when it does. |
 | **Pins:** `.example(…)`, `.via("proptastic: c…")`, and typed pins such as `account(1)` | Major | A pin is your code. One a 1.x release printed keeps compiling and means the same input on every later 1.x. |
@@ -92,7 +94,7 @@ mutastic. They change only together with mutastic, and may in a minor.
   editions have floors of their own: Rust's needs Rust 1.85 or later, and Swift's needs Swift 6.2
   or later, with macOS 15 and iOS 18 the oldest systems.
 - **What's provisional or experimental.** A word the docs mark provisional, such as
-  `.inZones`, and anything the docs call experimental may change in a minor.
+  <Word name="emails" after="()" />, and anything the docs call experimental may change in a minor.
 
 ## The editions
 

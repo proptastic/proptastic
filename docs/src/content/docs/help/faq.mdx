@@ -5,6 +5,7 @@ description: Short answers to what people ask first about proptastic, each linki
 
 import EditionOnly from '../../../components/EditionOnly.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Word from '../../../components/Word.astro';
 
 The questions people ask first, each answered in a few lines, with where to read more.
 
@@ -16,8 +17,8 @@ for the rules behind them. A property can keep your cases as examples that run f
 
 ## Does it need a runner, or annotations?
 
-No. A property is a call inside a plain test, `forAll(…).check(…)`, and your test framework runs
-it as any other test.
+No. A property is a call inside a plain test, <Word name="forAll" after="(…)" /> and its `.check(…)`, and your
+test framework runs it as any other test.
 
 <EditionTabs>
 <div slot="java">

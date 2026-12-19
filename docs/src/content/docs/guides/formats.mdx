@@ -27,9 +27,9 @@ record, such as the paths that broke Git.
 
 ## Base64 and hex
 
-`bytes()` draws byte arrays, and `.inBase64()` <NewIn item="word:inBase64" /> and `.inHex()` <NewIn item="word:inHex" /> draw them as text. The text is
-always the bytes' encoding, so when a property fails it shrinks over the bytes, and every text it
-tries is valid:
+`bytes()` draws byte arrays, and a word on the domain draws them as base64 <NewIn item="word:inBase64" />
+or hex <NewIn item="word:inHex" /> text. The text is always the bytes' encoding, so when a property
+fails it shrinks over the bytes, and every text it tries is valid:
 
 <EditionTabs>
 <div slot="java">
@@ -46,10 +46,14 @@ void aBase64TextDecodesAndEncodesBack() {
 }
 ```
 
+`.inBase64()` draws base64 text, and `.inHex()` draws hex.
+
 </div>
 <div slot="rust">
 
 <RustSnippet name="base64-round-trip" title="tests/formats.rs" />
+
+`.in_base64()` draws base64 text, and `.in_hex()` draws hex.
 
 </div>
 <div slot="swift">
@@ -62,7 +66,7 @@ leaves out.
 </div>
 </EditionTabs>
 
-`.inBase64()` is the standard alphabet, padded. `.inHex()` draws lower and upper case.
+Base64 comes in the standard alphabet, padded, and hex in lower and upper case.
 
 <EditionOnly edition="java" difference="R27 S22">
 
@@ -70,8 +74,8 @@ Pass the encoder your code speaks for another, `.inBase64(Base64.getUrlEncoder()
 
 </EditionOnly>
 
-`.nonCanonical()` <NewIn item="word:nonCanonical" /> draws what a strict decoder must refuse. In hex that's a digit too many. In base64
-it's one of three things:
+Another word <NewIn item="word:nonCanonical" /> draws instead the text a strict decoder must refuse.
+In hex that's a digit too many. In base64 it's one of three things:
 
 - **Pad bits that aren't zero:** `AI==`, which carries the same byte as `AA==`.
 - **Wrong padding:** `AA=`, or `AAAA=`.
@@ -100,6 +104,8 @@ void onlyOneTextDecodesToTheseBytes() {
 }
 ```
 
+`.nonCanonical()`, after `.inBase64()`, draws the text a strict decoder must refuse.
+
 {/* output: formats.FormatsTest#onlyOneTextDecodesToTheseBytes */}
 ```text
 expected: <AI==> but was: <AA==>
@@ -115,6 +121,8 @@ onlyOneTextDecodesToTheseBytes failed after 2 tries (seed 0x5eed)
 
 <RustSnippet name="base64-non-canonical" title="tests/formats.rs" />
 
+`.non_canonical()`, after `.in_base64()`, draws the text a strict decoder must refuse.
+
 The `base64` crate's standard engine refuses every one of these, its pad bits
 included, so the property passes.
 
@@ -129,8 +137,8 @@ This property needs `inBase64` and `nonCanonical`, which Swift's first release l
 </EditionTabs>
 
 `AI==` decodes to the one zero byte `AA==` does: its pad bits are set, and a decoder that ignores
-them reads it anyway. If your code signs, hashes or compares the text rather than the bytes, refuse such text before
-it does.
+them reads it anyway. If your code signs, hashes or compares the text rather than the bytes,
+refuse such text before it does.
 
 ## Paths
 

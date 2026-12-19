@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Word from '../../../components/Word.astro';
 
 Sorting and hash tables trust the code you hand them, and when that code breaks its contract,
 it fails only on some inputs:
@@ -19,8 +20,8 @@ it fails only on some inputs:
 
 Some of these bugs show only on two values that are equal but separate objects, others only on two
 that are nearly equal, such as two names that differ only in case. Two independent draws over a
-wide domain seldom give either. `checkOrdering` and `checkEquals` check the laws themselves, on
-values drawn to meet.
+wide domain seldom give either. <Word name="checkOrdering" /> and <Word name="checkEquals" /> check the laws
+themselves, on values drawn to meet.
 
 ## A comparator's laws
 
@@ -55,8 +56,8 @@ past the ends.
 </div>
 </EditionTabs>
 
-`forAll(domain).checkOrdering(comparator)` runs the property as the comparator's laws, in place of
-a `.check(…)` of your own:
+<Word name="forAll" after="(…)" /> with <Word name="checkOrdering" before="." after="(…)" /> runs the property as the
+comparator's laws, in place of a `.check(…)` of your own:
 
 <EditionTabs>
 <div slot="java">
@@ -83,6 +84,8 @@ byPriorityIsAnOrder failed after 6 tries (seed 0x5eed)
   rerun:
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LawsTest.byPriorityIsAnOrder'
 ```
+
+`Integer.compare(one, other)`, not the difference, is the fix.
 
 </div>
 <div slot="rust">
@@ -120,9 +123,9 @@ the law it broke:
 | `transitive` | An order that holds from `a` to `b` and from `b` to `c` holds from `a` to `c`; and two values that compare as 0 compare the same way with a third. |
 | Agrees with `equals` | Comparing gives 0 exactly when the two are `equals`. This one only warns, on stderr, and the run passes. |
 
-Here the difference overflows: two values far enough apart subtract past the end of an `int` and
-wrap round, so the order comes out wrong one way or both. `Integer.compare(one, other)` is the
-fix. The `pin it` line goes after `forAll(…)`, as any pin does.
+Here the difference overflows: two values far enough apart subtract past the end of the integer
+type and wrap round, so the order comes out wrong one way or both. The `pin it` line goes after
+<Word name="forAll" after="(…)" />, as any pin does.
 
 Two of the laws need a word more:
 
@@ -218,7 +221,8 @@ run, as Swift seeds its hashing afresh in each process: this run fixed the seed 
 </div>
 </EditionTabs>
 
-`forAll(domain).checkEquals()` draws as `checkOrdering` does, and checks equality's laws:
+<Word name="forAll" after="(…)" /> with <Word name="checkEquals" before="." after="()" /> draws as <Word name="checkOrdering" /> does, and checks
+equality's laws:
 
 | | Law | What it checks |
 |---|---|---|
@@ -261,8 +265,8 @@ shrunk to `""`: one letter's case swapped, which drawing `c` near `b` gives.
 </div>
 </EditionTabs>
 
-Three independent draws from the same alphabet seldom meet so: a plain `forAll(a, b, c)` with the
-same checks typically takes over a thousand tries to find it, and over eight-character strings it
+Three independent draws from the same alphabet seldom meet so: a plain <Word name="forAll" /> of three values with
+the same checks typically takes over a thousand tries to find it, and over eight-character strings it
 didn't in 10,000.
 
 ## How the values meet

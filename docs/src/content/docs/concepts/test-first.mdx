@@ -2,6 +2,8 @@
 title: Test first with properties
 description: "Write the property before the code: its shrunk counterexample says what to build next, a pin keeps it checked on every run, and where an example is the better first step."
 ---
+import Word from '../../../components/Word.astro';
+
 
 Working test first, you write a test, watch it fail, then write the code that makes it pass. With
 example tests, you also choose every input, so each next step is one you thought of. The case you
@@ -47,7 +49,7 @@ break: here, that the last page is never empty.
 ## Pin the counterexample
 
 When a property fails, the failure ends with a `pin it` line, such as
-`.example(/* items */ 1, /* perPage */ 1)`. Paste it after `forAll(…)` before you write the fix. The example runs first, every time, before
+`.example(/* items */ 1, /* perPage */ 1)`. Paste it after <Word name="forAll" after="(…)" /> before you write the fix. The example runs first, every time, before
 any random try, whatever the seed. So the test stays red on that case until the code handles it,
 and afterwards it's checked on every run, on every machine, for good. A saved counterexample is
 tried first next run too, but it lives in the build directory, and a clean deletes it

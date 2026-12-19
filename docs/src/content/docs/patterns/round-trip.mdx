@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Word from '../../../components/Word.astro';
 
 You write data out and read it back: to text, to JSON, to a database row, over the wire. The
 writer and the reader are two pieces of code that have to agree, and a test that writes one value
@@ -109,7 +110,7 @@ came back for `Some(1)`.
 One cent formats as `0.1`, with no zero before the 1, and `0.1` is ten cents. Any amount that
 ends in 1 to 9 cents comes back wrong: 12.05 formats as `12.5`, which reads back as 12.50. A test
 of `12.34` passes, because 34 has two digits.
-Paste the `pin it:` line after `forAll(…)` and one cent runs first, every time.
+Paste the `pin it:` line after <Word name="forAll" after="(…)" /> and one cent runs first, every time.
 
 ## Dates and times
 

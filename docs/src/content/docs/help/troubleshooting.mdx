@@ -10,6 +10,7 @@ import EditionOnly from '../../../components/EditionOnly.astro';
 
 import CliOutput from '../../../components/CliOutput.astro';
 import NewIn from '../../../components/NewIn.astro';
+import Word from '../../../components/Word.astro';
 
 Most of what goes wrong with a property isn't a bug in your code: the build didn't run it, didn't
 show what it printed, or ran it with a setting it never saw. This page is arranged by what you
@@ -37,10 +38,10 @@ didn't run, and `cargo test --doc` runs it.
 
 </EditionOnly>
 
-**Not in a test.** A property runs when your test framework runs the test it's in. `forAll(…)`
+**Not in a test.** A property runs when your test framework runs the test it's in. <Word name="forAll" after="(…)" />
 outside a test, or in a function the framework doesn't see, never runs.
 
-**No `.check(…)`.** `forAll(…).example(…)` sets a property up; `.check(…)`, or `.follows(…)` for a
+**No `.check(…)`.** <Word name="forAll" after="(…)" /> and `.example(…)` set a property up; `.check(…)`, or `.follows(…)` for a
 model or a spec, is what runs it.
 
 <EditionOnly edition="java" difference="E37">

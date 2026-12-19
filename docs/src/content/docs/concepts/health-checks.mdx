@@ -8,6 +8,7 @@ import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
+import Word from '../../../components/Word.astro';
 
 A property can pass while checking almost nothing: a filter that throws away most of what's
 drawn, inputs so large each try takes ages, drawing slower than the check itself. None of that is
@@ -107,7 +108,7 @@ aDocumentSurvivesARoundTrip failed a health check (seed 0x5eed)
 </div>
 </EditionTabs>
 
-Bound the sizes with `.ofSize(atMost(…))`, `.ofLength(atMost(…))`, or `.averageSize(…)`. A bug
+Bound the sizes with <Word name="ofSize" before="." after="(…)" />, <Word name="ofLength" before="." after="(…)" />, or <Word name="averageSize" before="." after="(…)" />. A bug
 seldom needs a large input, and a small one is easier to read when it fails.
 
 ## slow
@@ -117,7 +118,7 @@ warns, and goes on. It's only a warning: the same draws take longer on a busier 
 failure that comes and goes would be worse than none.
 
 Slow drawing is seldom down to the sizes. It's usually costly work in a `map`, `filter` or
-`flatMap`: hashing, parsing, a call to a service. Each try pays for it again, and so does each
+<Word name="flatMap" />: hashing, parsing, a call to a service. Each try pays for it again, and so does each
 candidate while shrinking. Here each value drawn is a password stretched over many rounds of a key
 derivation, as a login stores it:
 
@@ -166,7 +167,7 @@ The warning names the work first. Take it out of the domain, in one of two ways:
   the work, but in the check, which is what's being tested, and a counterexample shows the
   password, not the hash's bytes.
 - **Do it once, outside the domain.** When every try can share the result, such as a key, a
-  parsed schema or a loaded file, make it once, before `forAll`, and draw only what varies.
+  parsed schema or a loaded file, make it once, before <Word name="forAll" />, and draw only what varies.
 
 The first, in code:
 

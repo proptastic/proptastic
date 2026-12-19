@@ -4,11 +4,12 @@ description: Everything a property does when its test runs, in order, from its p
 ---
 
 import NewIn from '../../../components/NewIn.astro';
+import Word from '../../../components/Word.astro';
 
 The other concept pages each take one part of a run. This page puts them in order, so you can see
 where each fits, and where to look when a run does something you didn't expect.
 
-When a test calls `forAll(…).check(…)`, proptastic:
+When a test calls <Word name="forAll" after="(…).check(…)" />, proptastic:
 
 1. **Runs the examples** pinned with `.example(…)`, in order. One that fails is reported as it
    is, [without shrinking](/concepts/reading-a-failure/#a-pinned-example-that-fails).
