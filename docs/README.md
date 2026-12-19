@@ -88,6 +88,14 @@ contract plans it for. `scripts/released.mjs` writes `released.json`: `scripts/r
 runs it for Java, and `scripts/pin-rust.sh` and `scripts/pin-swift.sh` for their editions, so a
 release empties its badges by itself. The Settings page and the vocabulary badge their own rows.
 
+Nothing runs those for a Rust or Swift release, which happens in its own repository, so every night
+`.github/workflows/docs-lag.yml` checks the site against each edition's latest release tag
+(`scripts/docs-lag.mjs`): `released.json` names it, each pin under `src/data` (Rust's and Swift's
+exports, and the command's declarations) was taken at or after it, and each edition's API reference
+serves for it, where the contract has that reference published. While anything lags, one issue,
+labelled `docs-lag`, says what, rewritten each night and closed once nothing does
+(`scripts/docs-lag.sh`). `node scripts/docs-lag.mjs` runs the same check here.
+
 `scripts/check-new-in.mjs` runs before every build. It fails on a page that names such an item,
 a setting by its variable, a word called (`zones(`) or alone in code, a type in code or a decision
 by its number, without a `<NewIn>` for it; on a `<NewIn>` naming no item of the contract's; and
