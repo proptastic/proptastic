@@ -2,9 +2,9 @@
 
 A release reaches three places, and once it's out on Maven Central it can never be changed or
 removed: every module on Maven Central as `io.proptastic:<module>`, signed, with its sources and
-javadoc; the Gradle plugin, `io.proptastic`, on the Gradle Plugin Portal; and its notes as a
-GitHub release. So it's built and staged first, where it can still be thrown away, and published
-with one approval, in that order. It's mutastic's release
+javadoc; the Gradle plugin, `io.proptastic`, on the Gradle Plugin Portal; and its notes, written
+for it ([Release notes](#release-notes)), as a GitHub release. So it's built and staged first,
+where it can still be thrown away, and published with one approval, in that order. It's mutastic's release
 ([RELEASING.md](https://github.com/mutastic/mutastic/blob/main/RELEASING.md)), less what
 proptastic doesn't ship: a CLI's archives, docs per release, and the hold on the next release.
 
@@ -103,9 +103,11 @@ secrets and the Bitwarden item each comes from, never a value.
 1. **The release commit** (Claude's). With `main` green, from `main` up to date:
    ```sh
    scripts/changelog.sh preview X.Y.Z   # the section, as it will read: read it
+   $EDITOR release-notes/X.Y.Z.md       # the notes, from it (Release notes, below)
    just release-prepare X.Y.Z           # scripts/release-prepare.sh
    ```
-   It makes `chore(release): version X.Y.Z` on a branch `release-X.Y.Z`: the version set in
+   It refuses without the notes, the one file the tree may have that isn't committed. It makes
+   `chore(release): version X.Y.Z` on a branch `release-X.Y.Z`, with the notes: the version set in
    `build.gradle.kts`, and moved everywhere proptastic's coordinates are typed (the README, the
    samples and the docs' copies of them, which VersionsTest and DocsTest hold to the build), and
    the entries in `changes/` gathered into `CHANGELOG.md` by `scripts/changelog.sh release X.Y.Z`
@@ -134,6 +136,50 @@ secrets and the Bitwarden item each comes from, never a value.
 7. **The Rust CLI's pins** (Claude's): add the release's jar SHA-256s to proptastic-rs's
    `crates/proptastic-cli/src/fuzz/jars.rs`, or the CLI won't fetch it from Central
    (proptastic-rs#137).
+
+## Release notes
+
+The changelog is the complete record: every change, said plainly and exactly. The release notes are
+what a developer reads on the release's page: the few changes they'll feel, said warmly. So they're
+written for each release, as `release-notes/X.Y.Z.md` in the release commit, and the release
+publishes that file, never the changelog's section. `scripts/changelog.sh notes X.Y.Z` prints them,
+with a link to the changelog's section after, and fails when the file is missing, has no item, or
+names a pull request, an issue or a decision by number; `scripts/changelog.sh check` holds every
+file in `release-notes/` to the same.
+
+Write them from the changelog's section (`scripts/changelog.sh preview X.Y.Z`), for someone who
+uses proptastic and has never seen this repository:
+
+- **Benefit first, for something new.** Say what the reader can now do, not how it works, and vary
+  the voice: "Now you can …", "Meet …", "Your failing test now …".
+- **Before and after, for a fix.** "Previously …; now …".
+- **Only shipped bugs.** A fix is in the notes only if its bug was in a release someone could
+  install. A bug made and fixed between two releases gets no line, so compare with the release
+  before this one, not with `main` last week.
+- **Curated, not complete.** The changes a reader will feel, the most felt first; the changelog has
+  the rest. Leave out what only someone working on proptastic sees.
+- **Plain words.** No file names, issue or pull request numbers, decision numbers, contract ids or
+  card names. Name a type, setting or command where the reader needs it to use the change.
+- **Warm and short.** Each item is a bold headline of a few words, then one or two sentences. An
+  optional sentence above the items can say what the release is about.
+
+The same change, in both registers:
+
+Changelog, `changes/fixes/pin-line-for-a-nested-record.md`:
+
+```markdown
+- **A record inside a list gets a pin line.** A counterexample such as `[new Trade(…)]` printed
+  `pin it: .seed(0x…)`, as if it had no source form. It now prints
+  `.example(List.of(new Trade("a", 1L, Side.BUY)))`.
+```
+
+Release notes, `release-notes/X.Y.Z.md`:
+
+```markdown
+- **Pin a failing list of records.** Previously a counterexample like `[new Trade(…)]` could only
+  be pinned by its seed; now the failure prints the `.example(…)` that reproduces it, ready to
+  paste into your test.
+```
 
 ## The dry run
 

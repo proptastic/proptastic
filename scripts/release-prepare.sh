@@ -1,7 +1,9 @@
 #!/bin/sh
 # The release commit, `chore(release): version X.Y.Z`, on a branch release-X.Y.Z from where you
-# are (main, up to date): the version everywhere it's typed, and the changelog gathered from
-# changes/ into CHANGELOG.md. It doesn't push: RELEASING.md says what comes next.
+# are (main, up to date): the version everywhere it's typed, the changelog gathered from changes/
+# into CHANGELOG.md, and the release notes, release-notes/X.Y.Z.md, which you write first from
+# `scripts/changelog.sh preview X.Y.Z` (RELEASING.md, "Release notes"): the one file the tree may
+# have that isn't committed. It doesn't push: RELEASING.md says what comes next.
 #
 #   scripts/release-prepare.sh X.Y.Z
 #
@@ -18,8 +20,14 @@ cd "$(dirname "$0")/.."
 version=$1
 printf '%s\n' "$version" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' ||
   { echo "release-prepare: '$version' isn't a version, X.Y.Z" >&2 && exit 2; }
-[ -z "$(git status --porcelain)" ] ||
+notes=release-notes/$version.md
+[ -z "$(git status --porcelain -- . ":(exclude)$notes")" ] ||
   { echo "release-prepare: the tree has changes: commit or set them aside first" >&2 && exit 1; }
+[ -s "$notes" ] || {
+  echo "release-prepare: write $notes first, from scripts/changelog.sh preview $version" >&2
+  echo "release-prepare: (RELEASING.md, \"Release notes\"): the release publishes it" >&2
+  exit 1
+}
 branch=release-$version
 if git rev-parse --verify --quiet "refs/heads/$branch" > /dev/null; then
   echo "release-prepare: $branch already exists" >&2
@@ -29,7 +37,7 @@ fi
 old=$(sed -n 's/^version = "\([^"]*\)"$/\1/p' build.gradle.kts)
 [ -n "$old" ] || { echo "release-prepare: build.gradle.kts declares no version = \"…\"" >&2 && exit 1; }
 
-# Checked before anything is written: X.Y.Z has entries waiting.
+# Checked before anything is written: X.Y.Z has entries waiting, and its notes keep their rules.
 sh scripts/changelog.sh check --for "$version"
 
 git switch -q -c "$branch"
@@ -61,7 +69,8 @@ if [ ! -f CHANGELOG.md ]; then
 # Changes
 
 What changes from one release of proptastic's Java edition to the next, written as changes land.
-The newest come first. A release's notes on GitHub are its section here.
+The newest come first: the full record. A release's notes on GitHub are a few highlights, written
+for it in `release-notes/`.
 
 ## Unreleased
 
@@ -75,18 +84,19 @@ sh scripts/changelog.sh release "$version"
 # <NewIn> badges for what it brings show nothing once it merges (scripts/released.mjs).
 node scripts/released.mjs java
 
-git add -A build.gradle.kts CHANGELOG.md changes docs/src/data/released.json $files
+git add -A build.gradle.kts CHANGELOG.md changes "$notes" docs/src/data/released.json $files
 git commit -q -F - << EOF
 chore(release): version $version
 
 The version, $old before, set in the build and in each of proptastic's
 coordinates the README, the samples and the docs' pages type; and
 changes/ gathered into CHANGELOG.md's $version section by
-scripts/changelog.sh release $version, and the docs' record of the
-latest release moved to it (scripts/release-prepare.sh).
+scripts/changelog.sh release $version, the release notes its GitHub
+release publishes, and the docs' record of the latest release moved to
+it (scripts/release-prepare.sh).
 EOF
 echo "release-prepare: $branch has the release commit for $version:"
 git log -1 --stat --format='  %h %s' | sed 's/^/  /'
-echo "Read CHANGELOG.md's section, then (RELEASING.md, Each release):"
+echo "Read CHANGELOG.md's section and $notes, then (RELEASING.md, Each release):"
 echo "  git push -u origin $branch"
 echo "  gh pr create --base main --head $branch --title 'chore(release): version $version' --body-file <body>"
