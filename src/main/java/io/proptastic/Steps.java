@@ -7,31 +7,52 @@ import java.util.List;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
-/**
- * A stateful test: the steps that can be taken on a state, in any order, and what holds after every
- * one, from {@code steps(Accounts::new)}. Each {@code .step} has a name and a domain for each of
- * its arguments; {@code .when} gives the step before it a precondition; {@code .invariant} names
- * what holds after every step. {@code forAll(steps).check()} runs it: each try starts a new state,
- * takes steps drawn one after another, and checks every invariant after each.
- *
- * <pre>{@code
- * steps(Accounts::new)
- *     .step("deposit", people(), amounts(), (accounts, to, amount) -> accounts.deposit(to, amount))
- *     .step("transfer", people(), people(), amounts(), (accounts, from, to, amount) -> …)
- *     .when(accounts -> accounts.total() > 0)
- *     .invariant("money is conserved", accounts -> accounts.total() == accounts.paidIn())
- * }</pre>
- *
- * <p>A step's own assertions are checks of that one step: a failure names it, {@code step 3 failed:
- * withdraw("alice", 1)}. A step that calls {@code assume(…)} on its arguments, before it changes
- * anything, is skipped when the assumption doesn't hold, as one whose {@code .when} doesn't.
- *
- * @param <S> the state: the system under test, and the model it's checked against
- */
+/// A stateful test: the steps that can be taken on a state, in any order, and what holds after
+/// every one, from `steps(Accounts::new)`. Each `.step` has a name and a domain for each of its
+/// arguments; `.when` gives the step before it a precondition; `.invariant` names what holds after
+/// every step. `forAll(steps).check()` runs it: each try starts a new state, takes steps drawn one
+/// after another, and checks every invariant after each.
+///
+/// ```java
+/// static class Accounts {
+///   final Map<String, Long> balances = new HashMap<>();
+///   long paidIn;
+///
+///   void deposit(String to, long amount) {
+///     balances.merge(to, amount, Long::sum);
+///     paidIn += amount;
+///   }
+///
+///   void transfer(String from, String to, long amount) {
+///     assume(balances.getOrDefault(from, 0L) >= amount);
+///     balances.merge(from, -amount, Long::sum);
+///     balances.merge(to, amount, Long::sum);
+///   }
+///
+///   long total() {
+///     return balances.values().stream().mapToLong(Long::longValue).sum();
+///   }
+/// }
+///
+/// var people = elements("alice", "bob");
+/// var amounts = longs().atLeast(1).atMost(100);
+/// forAll(steps(Accounts::new)
+///         .step("deposit", people, amounts, Accounts::deposit)
+///         .step("transfer", people, people, amounts, Accounts::transfer)
+///         .when(accounts -> accounts.total() > 0)
+///         .invariant("money is conserved", accounts -> accounts.total() == accounts.paidIn))
+///     .check();
+/// ```
+///
+/// A step's own assertions are checks of that one step: a failure names it, `step 3 failed:
+/// withdraw("alice", 1)`. A step that calls `assume(…)` on its arguments, before it changes
+/// anything, is skipped when the assumption doesn't hold, as one whose `.when` doesn't.
+///
+/// @param <S> the state: the system under test, and the model it's checked against
 // Not final: a step builder's generated class extends it, its steps typed methods, and narrows
 // .when and .invariant to return itself.
 public class Steps<S> {
-  /** The most steps a try takes. */
+  /// The most steps a try takes.
   static final int LONGEST = 50;
 
   private final Supplier<? extends S> start;
@@ -44,12 +65,10 @@ public class Steps<S> {
     this(start, records, Pins.BY_NAME);
   }
 
-  /**
-   * For the class a {@code @StepBuilder} generates: steps on a state from {@code start}, the steps
-   * it generated pinned by the static methods of its class of one step, {@code BankingStep}, and
-   * the handles it names by that class's references, as {@code pins} says. Generated code's alone:
-   * it changes with the step builder, which writes it again on every compile.
-   */
+  /// For the class a `@StepBuilder` generates: steps on a state from `start`, the steps it
+  /// generated pinned by the static methods of its class of one step, `BankingStep`, and the
+  /// handles it names by that class's references, as `pins` says. Generated code's alone: it
+  /// changes with the step builder, which writes it again on every compile.
   @Internal
   protected Steps(Supplier<? extends S> start, Pins pins) {
     this(start, false, pins);
@@ -61,21 +80,28 @@ public class Steps<S> {
     this.pins = pins;
   }
 
-  /** A step with nothing to draw. */
+  /// A step with nothing to draw.
   public Steps<S> step(String name, Step0<S> body) {
     return add(name, List.of(), (state, arguments) -> body.take(state));
   }
 
-  /**
-   * A step with one argument, drawn from {@code a}: a domain, or the {@link Handles} earlier steps
-   * kept.
-   */
+  /// A step with one argument, drawn from `a`: a domain, or the [Handles] earlier steps kept.
+  ///
+  /// ```java
+  /// forAll(steps(ArrayList<String>::new)
+  ///         .step("add", strings(), List::add)
+  ///         .step("remove first", list -> {
+  ///           assume(!list.isEmpty());
+  ///           list.remove(0);
+  ///         }))
+  ///     .check();
+  /// ```
   @SuppressWarnings("unchecked")
   public <A> Steps<S> step(String name, Argument<? super S, A> a, Step1<S, A> body) {
     return add(name, List.of(a), (state, arguments) -> body.take(state, (A) arguments[0]));
   }
 
-  /** A step with two arguments. */
+  /// A step with two arguments.
   @SuppressWarnings("unchecked")
   public <A, B> Steps<S> step(
       String name, Argument<? super S, A> a, Argument<? super S, B> b, Step2<S, A, B> body) {
@@ -85,7 +111,7 @@ public class Steps<S> {
         (state, arguments) -> body.take(state, (A) arguments[0], (B) arguments[1]));
   }
 
-  /** A step with three arguments. */
+  /// A step with three arguments.
   @SuppressWarnings("unchecked")
   public <A, B, C> Steps<S> step(
       String name,
@@ -100,7 +126,7 @@ public class Steps<S> {
             body.take(state, (A) arguments[0], (B) arguments[1], (C) arguments[2]));
   }
 
-  /** A step with four arguments. */
+  /// A step with four arguments.
   @SuppressWarnings("unchecked")
   public <A, B, C, D> Steps<S> step(
       String name,
@@ -117,7 +143,7 @@ public class Steps<S> {
                 state, (A) arguments[0], (B) arguments[1], (C) arguments[2], (D) arguments[3]));
   }
 
-  /** A step with five arguments. */
+  /// A step with five arguments.
   @SuppressWarnings("unchecked")
   public <A, B, C, D, E> Steps<S> step(
       String name,
@@ -140,7 +166,7 @@ public class Steps<S> {
                 (E) arguments[4]));
   }
 
-  /** A step with six arguments. */
+  /// A step with six arguments.
   @SuppressWarnings("unchecked")
   public <A, B, C, D, E, F> Steps<S> step(
       String name,
@@ -165,10 +191,16 @@ public class Steps<S> {
                 (F) arguments[5]));
   }
 
-  /**
-   * The step before this is taken only when {@code holds} says the state allows it; otherwise the
-   * run skips it, its arguments still drawn, and goes on.
-   */
+  /// The step before this is taken only when `holds` says the state allows it; otherwise the run
+  /// skips it, its arguments still drawn, and goes on.
+  ///
+  /// ```java
+  /// forAll(steps(ArrayDeque<Integer>::new)
+  ///         .step("push", integers(), Deque::push)
+  ///         .step("pop", Deque::pop)
+  ///         .when(stack -> !stack.isEmpty()))
+  ///     .check();
+  /// ```
   public Steps<S> when(Precondition<S> holds) {
     if (kinds.isEmpty() || records) {
       throw new IllegalStateException(
@@ -181,10 +213,15 @@ public class Steps<S> {
     return this;
   }
 
-  /**
-   * What holds at the start and after every step, whatever ran: {@code .invariant("money is
-   * conserved", accounts -> …)}. A failure names it, and the step after which it broke.
-   */
+  /// What holds at the start and after every step, whatever ran: `.invariant("money is conserved",
+  /// accounts -> …)`. A failure names it, and the step after which it broke.
+  ///
+  /// ```java
+  /// forAll(steps(TreeSet<Integer>::new)
+  ///         .step("add", integers(), Set::add)
+  ///         .invariant("sorted", set -> set.stream().sorted().toList().equals(List.copyOf(set))))
+  ///     .check();
+  /// ```
   public Steps<S> invariant(String name, Holds<S> holds) {
     invariants.add(new Invariant<>(name, holds));
     return this;
@@ -200,7 +237,7 @@ public class Steps<S> {
     return this;
   }
 
-  /** What runs the steps: the start, the steps, the invariants. */
+  /// What runs the steps: the start, the steps, the invariants.
   Script<S> script() {
     if (kinds.isEmpty()) {
       throw new IllegalStateException("steps(…) needs at least one .step(…) to take");
@@ -208,96 +245,84 @@ public class Steps<S> {
     return new Script<>(start, List.copyOf(kinds), List.copyOf(invariants), records, pins);
   }
 
-  /** A step's body, its arguments as drawn. */
+  /// A step's body, its arguments as drawn.
   @FunctionalInterface
   interface Body<S> {
     void take(S state, Object[] arguments) throws Throwable;
   }
 
-  /** A step as {@code .step} gave it: its name, its domains, its body and its precondition. */
+  /// A step as `.step` gave it: its name, its domains, its body and its precondition.
   record Kind<S>(
       String name, List<Argument<?, ?>> domains, Body<S> body, @Nullable Precondition<S> when) {}
 
-  /** A named invariant. */
+  /// A named invariant.
   record Invariant<S>(String name, Holds<S> holds) {}
 
-  /** A step's precondition: whether the state allows the step. */
+  /// A step's precondition: whether the state allows the step.
   @FunctionalInterface
   public interface Precondition<S> {
-    /** Whether the step may be taken in {@code state}. */
+    /// Whether the step may be taken in `state`.
     boolean holds(S state);
   }
 
-  /** An invariant: whether it holds of the state. */
+  /// An invariant: whether it holds of the state.
   @FunctionalInterface
   public interface Holds<S> {
-    /** Whether the invariant holds of {@code state}. */
+    /// Whether the invariant holds of `state`.
     boolean holds(S state);
   }
 
-  /** A step with nothing drawn. */
+  /// A step with nothing drawn.
   @FunctionalInterface
   public interface Step0<S> {
-    /** Takes the step on {@code state}; a failed assertion fails the run. */
+    /// Takes the step on `state`; a failed assertion fails the run.
     void take(S state) throws Throwable;
   }
 
-  /** A step with one argument. */
+  /// A step with one argument.
   @FunctionalInterface
   public interface Step1<S, A> {
-    /**
-     * Takes the step on {@code state} with the argument drawn; a failed assertion fails the run.
-     */
+    /// Takes the step on `state` with the argument drawn; a failed assertion fails the run.
     void take(S state, A a) throws Throwable;
   }
 
-  /** A step with two arguments. */
+  /// A step with two arguments.
   @FunctionalInterface
   public interface Step2<S, A, B> {
-    /**
-     * Takes the step on {@code state} with the arguments drawn, in order; a failed assertion fails
-     * the run.
-     */
+    /// Takes the step on `state` with the arguments drawn, in order; a failed assertion fails the
+    /// run.
     void take(S state, A a, B b) throws Throwable;
   }
 
-  /** A step with three arguments. */
+  /// A step with three arguments.
   @FunctionalInterface
   public interface Step3<S, A, B, C> {
-    /**
-     * Takes the step on {@code state} with the arguments drawn, in order; a failed assertion fails
-     * the run.
-     */
+    /// Takes the step on `state` with the arguments drawn, in order; a failed assertion fails the
+    /// run.
     void take(S state, A a, B b, C c) throws Throwable;
   }
 
-  /** A step with four arguments. */
+  /// A step with four arguments.
   @FunctionalInterface
   public interface Step4<S, A, B, C, D> {
-    /**
-     * Takes the step on {@code state} with the arguments drawn, in order; a failed assertion fails
-     * the run.
-     */
+    /// Takes the step on `state` with the arguments drawn, in order; a failed assertion fails the
+    /// run.
     void take(S state, A a, B b, C c, D d) throws Throwable;
   }
 
-  /** A step with five arguments. */
+  /// A step with five arguments.
   @FunctionalInterface
   public interface Step5<S, A, B, C, D, E> {
-    /**
-     * Takes the step on {@code state} with the arguments drawn, in order; a failed assertion fails
-     * the run.
-     */
+    /// Takes the step on `state` with the arguments drawn, in order; a failed assertion fails the
+    /// run.
     void take(S state, A a, B b, C c, D d, E e) throws Throwable;
   }
 
-  /** A step with six arguments. */
+  /// A step with six arguments.
   @FunctionalInterface
   public interface Step6<S, A, B, C, D, E, F> {
-    /**
-     * Takes the step on {@code state} with the arguments drawn, in order; a failed assertion fails
-     * the run.
-     */
+    /// Takes the step on `state` with the arguments drawn, in order; a failed assertion fails the
+    /// run.
     void take(S state, A a, B b, C c, D d, E e, F f) throws Throwable;
   }
 }
