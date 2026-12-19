@@ -3,6 +3,7 @@ title: Compatibility
 description: "What each release keeps from the one before: your tests, your pins, what a seed draws, the files, the command line, and what mutastic reads."
 ---
 import Word from '../../../components/Word.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
 
 
 You pin a proptastic version in your build and upgrade when you choose. Before you do, you want to
@@ -30,7 +31,7 @@ and says so in its notes. **Not promised** means any release may change it.
 
 | What | Kept until | Why |
 |---|---|---|
-| **The API:** every public type and member of `io.proptastic`, `io.proptastic.bounds`, `io.proptastic.serials` and `io.proptastic.paths`, the types of `io.proptastic.core` a test holds (`PropertyFailure`, `Step`, `FirstSteps`, `ThreadSteps`, `Handle`), and `proptastic-kotlin` | Major | Your tests are written against it. A test that compiles against 1.2 compiles and runs against 1.9. |
+| **The API:** everything public a test is written against, listed for your language below the table | Major | Your tests are written against it. A test that compiles against 1.2 compiles and runs against 1.9. |
 | **The [vocabulary](/reference/vocabulary/)**, including handles (`handles`, `keep`, `drop`, `Argument`), <Word name="fromState" />, `first(…)`, `@Handle` and draw spans in the choices | Major | They're the API, and the editions share them. |
 | **What `require` decides:** when a label is too rare, enough, or incomplete, and that incomplete never passes silently | Major | A stricter `require` would turn a green build red with no change to your code; a looser one would hide gaps. |
 | **What a seed draws:** the same seed and test draw the same inputs | Minor | Shrinking, edge cases and domains get better, and that moves draws. A patch never does; a minor's notes say *Draws change* when it does. |
@@ -53,9 +54,29 @@ and says so in its notes. **Not promised** means any release may change it.
 | **Wording for people:** a failure's sentences, `how sure:`, `fails for any:`, the stateful and thread messages (what the threads saw, the orders tried, the interleaving's lines), help text and `Next:` hints | Minor | Wording gets better with use. |
 | **What's marked [`@Internal`](/reference/api/internal/)**, colour, widths, the order of fields in JSON, and the caches under `.proptastic/fuzz/` and the build directory | Not promised | They're proptastic's own. Losing a cache loses nothing. |
 
-The API row names Java's packages. Rust's API is the `proptastic` crate's public items, and
-Swift's the public declarations of its products, such as `Proptastic`, which keep the contract's
-types `Bound`, `Probes` and `Compares` internal for now, as [Where the editions differ](/reference/vocabulary/#where-the-editions-differ) says.
+The API is:
+
+<EditionTabs>
+<div slot="java">
+
+Every public type and member of `io.proptastic`, `io.proptastic.bounds`, `io.proptastic.serials` and
+`io.proptastic.paths`, the types of `io.proptastic.core` a test holds (`PropertyFailure`, `Step`,
+`FirstSteps`, `ThreadSteps`, `Handle`), and `proptastic-kotlin`.
+
+</div>
+<div slot="rust">
+
+The `proptastic` crate's public items.
+
+</div>
+<div slot="swift">
+
+The public declarations of its products, such as `Proptastic`, which keep the contract's types
+`Bound`, `Probes` and `Compares` internal for now, as
+[Where the editions differ](/reference/vocabulary/#where-the-editions-differ) says.
+
+</div>
+</EditionTabs>
 
 What's `@Internal` is public only for proptastic's own code: what the agent's rewritten code and
 fuzz's worker call, what generated step builders are built on, and what the commands share. The
