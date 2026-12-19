@@ -37,7 +37,11 @@ failures as it reports any other.
 <div slot="swift">
 
 - **Swift 6.2** or later: Xcode 26 on a Mac, or a Swift toolchain on Linux.
-- **macOS 15, iOS 18 or Linux** to run the tests on.
+- **macOS 15 or Linux** to run the tests on, in full. proptastic builds for iOS 18, tvOS 18,
+  watchOS 11, visionOS 2 and Android too, without what starts another program: TLC, Lean and
+  command models, and replaying a crash in a child process, as Apple's systems let an app start
+  none. Its own tests run on macOS and Linux alone, and it doesn't support WebAssembly.
+  [Platforms](https://github.com/proptastic/proptastic-swift#platforms) has why.
 - **Swift Testing or XCTest**, run by `swift test`, `xcodebuild test` or Xcode.
   [With your test framework](/guides/test-frameworks/) shows each, and how a failure looks in
   it.
@@ -159,7 +163,8 @@ give the test target its `Proptastic` product, and set the oldest systems to pro
 <SwiftSnippet name="install-manifest" title="Package.swift" ins={[5, 8, 9, 17]} />
 
 Without the `platforms` line, SwiftPM refuses the package, as proptastic needs macOS 15 and
-iOS 18. Linux needs nothing there.
+iOS 18; for tvOS, watchOS or visionOS, add `.tvOS(.v18)`, `.watchOS(.v11)` or `.visionOS(.v2)`.
+Linux and Android need nothing there.
 
 In an Xcode project, add the package with **File › Add Package Dependencies…** and the same URL,
 and add `Proptastic` to your test target, not to the app.
