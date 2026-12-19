@@ -128,6 +128,8 @@ final class Accounts implements Banking {
 }
 ```
 
+The model is a `Ledger`, which deposits, withdraws and transfers as a correct bank would. A `toString` of the state's own is optional: when the state's class defines one, a failure prints it after the step that broke it.
+
 </div>
 <div slot="rust">
 
@@ -145,10 +147,8 @@ The model is the plain `Bank` of [A bank account](/guides/a-bank-account/). What
 </div>
 </EditionTabs>
 
-The `Ledger` deposits, withdraws and transfers as a correct bank would, and `Accounts` does each
-on the bank and its model alike, so a step is one call. A `toString` of the state's own is
-optional: when the state's class defines one, a failure prints it after the step that broke it.
-It implements `Banking`, an interface of the three steps; the steps below don't need it, and
+`Accounts` does each step on the bank and its model alike, so a step is one call. Its three steps
+are `Banking`'s; the steps below don't need that, and
 [Steps from an interface](#steps-from-an-interface) shows what it gives.
 
 ## The steps, and what holds after every one
