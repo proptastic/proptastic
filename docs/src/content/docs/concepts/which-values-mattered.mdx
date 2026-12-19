@@ -6,6 +6,7 @@ description: After shrinking, proptastic checks which of a counterexample's valu
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import NewIn from '../../../components/NewIn.astro';
 
 A shrunk counterexample is small, but small isn't the same as relevant. When a property draws
 three values, the bug often depends on one or two of them, and the third is only there because it
@@ -44,14 +45,19 @@ aTransferWithAFeeKeepsTheTotal failed after 2 tries (seed 0x4f1c2a9e7b3d5f60)
 
 <SwiftOutput name="bank-account/step-2" />
 
-A closure's parameter names are gone once it's compiled, so each draw is named by its place:
-`value 2` is bob's balance, the second of the three.
+A closure's parameter names are gone once it's compiled, so `fails for any` names bob's balance
+by its place, the second of the three draws.
 
 </div>
 </EditionTabs>
 
 `fails for any: bobHas` says bob's balance played no part: with alice's 50 and the 50 she sends
 held, it fails whatever bob has. So the bug is in the fee on the amount, not in his balance.
+
+A draw with no name is named by which of how many it is, `value 2 of 3`, so you needn't count the
+counterexample's values to find it, and the failure ends with a `!` line saying how to name it,
+with `.named(…)` on its domain <NewIn item="decision:187" />. A property of one draw calls it
+`the value`, and needs no such line.
 
 ## How it knows
 
