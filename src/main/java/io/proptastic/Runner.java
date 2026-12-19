@@ -834,15 +834,21 @@ final class Runner {
       return draws == 1 ? "the value" : Plain.format("value %d of %d", place + 1, draws);
     }
 
-    /// The `!` line saying how to name the first draw with no name, which the counterexample shows
-    /// bare: none for one draw, nothing to tell it from, nor when every draw has a name (decision
+    /// The `!` line saying how to name a draw with no name, which the counterexample shows bare:
+    /// the first `fails for any` names, the one the reader is looking at, else the first (decision
+    /// 189); none for one draw, nothing to tell it from, nor when every draw has a name (decision
     /// 187).
-    private Optional<String> unnamed() {
-      int place = names.indexOf(null);
-      if (spec.draws().size() < 2 || place < 0) {
+    private Optional<String> unnamed(List<String> failsForAny) {
+      int first = names.indexOf(null);
+      if (spec.draws().size() < 2 || first < 0) {
         return Optional.empty();
       }
-      return Optional.of(drawName(place) + NO_NAME);
+      for (int place = first; place < names.size(); place++) {
+        if (names.get(place) == null && failsForAny.contains(drawName(place))) {
+          return Optional.of(drawName(place) + NO_NAME);
+        }
+      }
+      return Optional.of(drawName(first) + NO_NAME);
     }
 
     /// The smallest input as the report shows it, added to the corpus if counterexamples are
@@ -984,7 +990,7 @@ final class Runner {
       }
       var warnings = warnings(found, outcome);
       facts = withAmbient(facts, warnings, outcome);
-      unnamed().ifPresent(warnings::add);
+      unnamed(shown.anyOf()).ifPresent(warnings::add);
       return Report.block(header, facts, warnings, width) + statistics(found);
     }
 
