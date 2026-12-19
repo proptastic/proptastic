@@ -24,6 +24,11 @@
 // first release, whose own check requires none. A marker is deferred too when its slice is a card
 // of an entry pending in the edition's adoption for a later version, as SW7's are.
 //
+// D8 (decision 184) asks more of the parts one edition has and of what every reader sees:
+// `checkParts` holds each <EditionOnly> to a `difference` the contract has, and each <Coming> to a
+// card the contract has pending; `checkShared` fails shared prose that spells a contract word in
+// one edition's casing or names one edition's toolchain alone.
+//
 // `--edition <id>` counts only that edition's markers, and `--version X.Y.Z` is the release, NEXT
 // when not given: each edition's release check runs it for its own (decision 184).
 //
@@ -220,6 +225,207 @@ export function checkWording(text, editions = EDITIONS) {
     }
   }
   return problems;
+}
+
+// D8 (decision 184): a part only some editions have says why, by the contract, and shared prose
+// reads right whichever edition the reader chose.
+
+const ATTRIBUTE = (name) => new RegExp(`\\b${name}="(?<value>[^"]*)"`);
+
+/** The page's frontmatter as `key: value` lines, values unparsed: `editions: [java]`. */
+export function frontmatter(text) {
+  const lines = text.split('\n');
+  if (lines[0] !== '---') return new Map();
+  const end = lines.indexOf('---', 1);
+  return new Map(
+    lines
+      .slice(1, end < 0 ? 1 : end)
+      .map((line) => line.match(/^(?<key>[A-Za-z]+):\s*(?<value>.*)$/))
+      .filter(Boolean)
+      .map(({ groups }) => [groups.key, groups.value.replace(/^["']|["']$/g, '')]),
+  );
+}
+
+/** The editions a page is marked as being about as a whole, `editions: [java]`; none for most. */
+export function pageEditions(text) {
+  const said = frontmatter(text).get('editions');
+  return said === undefined ? [] : said.replace(/^\[|\]$/g, '').split(',').map((id) => id.trim()).filter(Boolean);
+}
+
+/** Whether the contract's difference is about `edition`: every edition's (`each`), or it lists it. */
+const covers = (difference, edition) => difference.each === true || (difference.editions ?? []).includes(edition);
+
+/**
+ * What's wrong with the differences `said` names for a part only `edition` has: each must be one
+ * the contract has, not retired, and between them they're about `edition`, or about every
+ * edition the part leaves out, as a part telling Java's readers it has no async steps is about
+ * Rust's and Swift's.
+ */
+function differenceProblems(said, edition, contract, others) {
+  if (said === undefined || said.trim() === '') {
+    return [`the ${edition} part names no difference: difference="…", the contract's difference that says why only ${edition} has it`];
+  }
+  const byId = new Map(contract.differences.map((difference) => [difference.id, difference]));
+  const problems = [];
+  const named = [];
+  for (const id of said.trim().split(/\s+/)) {
+    const difference = byId.get(id);
+    if (difference === undefined) problems.push(`the ${edition} part names ${id}, which isn't one of the contract's differences`);
+    else if (Object.hasOwn(difference, 'retired')) problems.push(`the ${edition} part names ${id}, which the contract has retired: ${difference.retired}`);
+    else named.push(difference);
+  }
+  if (problems.length > 0) return problems;
+  const about = (id) => named.some((difference) => covers(difference, id));
+  if (!about(edition) && !others.every(about)) {
+    return [`the ${edition} part names ${said.trim()}, which isn't about ${edition}, nor about every edition the part leaves out`];
+  }
+  return [];
+}
+
+/** The board cards `edition`'s pending entries and bindings name: the slices a <Coming> may cite. */
+export function pendingCards(contract, edition) {
+  const { adoption = {}, bindings = {} } = contract.editions?.[edition] ?? {};
+  const cards = Object.values(adoption)
+    .filter(({ state }) => state === 'pending')
+    .flatMap(({ cards: named = [] }) => named);
+  const pending = Object.values(bindings)
+    .map((text) => typeof text === 'string' && PENDING.exec(text))
+    .filter(Boolean)
+    .map(({ groups }) => groups.slice);
+  return new Set([...cards, ...pending]);
+}
+
+/**
+ * Where a page's parts for some editions don't say why, by the contract: each a line saying
+ * what's wrong. An <EditionOnly> names its `difference`, the contract's ids, space-separated; a
+ * page marked `editions: [java]` names its `difference:` in its frontmatter the same way; and a
+ * <Coming> names a slice that's a card of an entry the contract has pending for that edition, so
+ * it's planned for a release, or is an edition's the contract doesn't keep yet.
+ */
+export function checkParts(text, contract, editions = EDITIONS) {
+  const ids = editions.map(({ id }) => id);
+  const problems = [];
+  const marked = pageEditions(text);
+  if (marked.length > 0) {
+    const unknown = marked.filter((id) => !ids.includes(id));
+    if (unknown.length > 0) problems.push(`line 1: editions: names ${unknown.join(', ')}, which src/editions.mjs hasn't`);
+    for (const edition of marked.filter((id) => ids.includes(id))) {
+      const others = ids.filter((id) => !marked.includes(id));
+      for (const problem of differenceProblems(frontmatter(text).get('difference'), edition, contract, others)) {
+        problems.push(`line 1: ${problem.replace(' part ', ' page ')}`);
+      }
+    }
+  }
+  const unreleased = unreleasedEditions(contract);
+  for (const [index, line] of text.split('\n').entries()) {
+    for (const [tag] of line.matchAll(/<EditionOnly\b[^>]*>/g)) {
+      const edition = ATTRIBUTE('edition').exec(tag)?.groups.value;
+      if (!ids.includes(edition)) continue; // the component refuses it as the page builds
+      const said = ATTRIBUTE('difference').exec(tag)?.groups.value;
+      const others = ids.filter((id) => id !== edition);
+      for (const problem of differenceProblems(said, edition, contract, others)) problems.push(`line ${index + 1}: ${problem}`);
+    }
+    for (const m of line.matchAll(COMING)) {
+      const { edition, slice } = m.groups;
+      if (unreleased.has(edition) || pendingCards(contract, edition).has(slice)) continue;
+      problems.push(`line ${index + 1}: the ${edition} side coming with ${slice} has no entry pending for it in the contract: add ${slice} to the cards of the entry it makes true`);
+    }
+  }
+  return problems;
+}
+
+const snake = (word) => word.replace(/(?<lower>[a-z0-9])(?<upper>[A-Z])/g, '$<lower>_$<upper>').toLowerCase();
+
+/**
+ * The contract's words one edition's casing spells its own way, `atMost` and `at_most`, each
+ * form with the word it's a form of.
+ */
+export function casedWords(contract) {
+  return new Map(
+    contract.words
+      .map(({ word }) => word)
+      .filter((word) => word !== snake(word))
+      .flatMap((word) => [[word, word], [snake(word), word]]),
+  );
+}
+
+const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Where a page's shared parts, outside the tabs and <EditionOnly>, read as one edition's: each a
+ * line saying what's wrong. Prose, code spans, hand-written code blocks and tab labels count, as
+ * every reader sees them:
+ *
+ * - a contract word one edition's casing spells its own way, `atMost` or `at_most`, where
+ *   <Word name="atMost" /> shows each reader their edition's;
+ * - a paragraph naming the toolchain of some editions but not all (`tools` in src/editions.mjs),
+ *   Gradle with no cargo or SwiftPM beside it, which belongs in the tabs.
+ *
+ * A page marked `editions: [java]` is that edition's as a whole, and isn't shared.
+ */
+export function checkShared(text, words, editions = EDITIONS) {
+  if (pageEditions(text).length > 0) return [];
+  const forms = [...words.keys()].sort((a, b) => b.length - a.length);
+  const word = forms.length > 0 ? new RegExp(`(?<![\\w])(?<form>${forms.map(escaped).join('|')})(?![\\w])`, 'g') : undefined;
+  const tools = editions.map(({ id, tools: names = [] }) => ({
+    id,
+    pattern: names.length > 0 ? new RegExp(`(?<![\\w-])(?:${names.map(escaped).join('|')})(?![\\w-])`) : undefined,
+  }));
+  const problems = [];
+  let paragraph; // the open paragraph: its first line and the editions its toolchain names name
+  const close = () => {
+    if (paragraph !== undefined && paragraph.named.size > 0 && paragraph.named.size < editions.length) {
+      const only = editions.filter(({ id }) => paragraph.named.has(id)).map(({ label }) => label);
+      problems.push(`line ${paragraph.line}: shared prose names ${only.join(' and ')}'s toolchain alone: name every edition's, or put it in the tabs`);
+    }
+    paragraph = undefined;
+  };
+  let front = false;
+  let fence = false;
+  let depth = 0; // how deep in the tabs' sides and <EditionOnly> parts
+  for (const [index, raw] of text.split('\n').entries()) {
+    if (index === 0 && raw === '---') {
+      front = true;
+      continue;
+    }
+    if (front) {
+      if (raw === '---') front = false;
+      continue;
+    }
+    if (/^\s*```/.test(raw)) fence = !fence;
+    if (!fence) {
+      if (/^<EditionTabs\b/.test(raw) || (/^<EditionOnly\b/.test(raw) && !/<\/EditionOnly>/.test(raw))) {
+        close();
+        depth++;
+        continue;
+      }
+      if (/^<\/EditionTabs>/.test(raw) || /^<\/EditionOnly>/.test(raw)) {
+        close();
+        depth--;
+        continue;
+      }
+    }
+    if (depth > 0) continue;
+    if (raw.trim() === '' || (!fence && /^import /.test(raw))) {
+      close();
+      continue;
+    }
+    // What a reader sees: no inline parts of one edition, no comments, no link targets, and of a
+    // component's tag only its label or title.
+    const seen = raw
+      .replace(/<EditionOnly\b[^>]*>.*?<\/EditionOnly>/g, '')
+      .replace(/\{\/\*.*?\*\/\}/g, '')
+      .replace(/\]\([^)]*\)/g, ']')
+      .replace(/<\/?[A-Za-z][^>]*?\/?>/g, (tag) => [...tag.matchAll(/\b(?:label|title)="(?<said>[^"]*)"/g)].map(({ groups }) => ` ${groups.said} `).join(''));
+    paragraph ??= { line: index + 1, named: new Set() };
+    for (const { id, pattern } of tools) if (pattern?.test(seen)) paragraph.named.add(id);
+    for (const m of word ? seen.matchAll(word) : []) {
+      const form = m.groups.form;
+      problems.push(`line ${index + 1}: shared prose spells ${form} as one edition does: <Word name="${words.get(form)}" />, or put it in the tabs`);
+    }
+  }
+  close();
+  return problems.sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0]));
 }
 
 function pages(dir) {

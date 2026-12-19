@@ -121,3 +121,53 @@ export function cardTarget(edition: string, card: string): string | undefined {
     (adoption) => adoption.state === 'pending' && adoption.cards?.includes(card),
   )?.target;
 }
+
+/**
+ * The names an edition has for a contract word besides, or `instead` of, the word in its casing:
+ * each a word a `language` difference of that edition lists in its `items`. A difference names
+ * them but not the word they stand for, so this table places them, for the Vocabulary page and
+ * <Word>; Vocabulary.astro holds it to the contract both ways.
+ */
+export const OWN: Record<string, Record<string, { names: string[]; instead: boolean }>> = {
+  rust: {
+    checkEquals: { names: ['checkEq'], instead: true },
+    checkOrdering: { names: ['checkOrd', 'checkOrdBy'], instead: true },
+    domains: { names: ['domainsUnder'], instead: false },
+    emails: { names: ['emailsAt'], instead: false },
+    urls: { names: ['urlsAt'], instead: false },
+    paths: { names: ['pathsUnder'], instead: false },
+  },
+};
+
+/** Whether a difference is about `edition`: every edition's, or one it lists. */
+const about = (difference: Difference, edition: string) =>
+  difference.each === true || (difference.editions ?? []).includes(edition);
+
+/** The difference still held about `edition`, of one of `kinds`, whose items list `word:<item>`. */
+export function listing(edition: string, item: string, kinds: string[]): Difference | undefined {
+  return contract.differences
+    .filter(holds)
+    .find(
+      (difference) =>
+        kinds.includes(difference.kind ?? '') &&
+        about(difference, edition) &&
+        (difference.items ?? []).includes(`word:${item}`),
+    );
+}
+
+/** What an edition's cell shows for a word: its names, or why it has none, and the difference. */
+export function cell(word: string, edition: string): { names: string[]; note?: string; id?: string } {
+  const lacks = listing(edition, word, ['absent']);
+  if (lacks) return { names: [], note: 'not in this edition', id: lacks.id };
+  const coming = listing(edition, word, ['pending']);
+  if (coming) {
+    const release = target(edition, coming.id);
+    return { names: [], note: release ? `coming in ${release}` : 'not yet', id: coming.id };
+  }
+  const own = OWN[edition]?.[word];
+  if (own === undefined) {
+    return { names: [cased(word, edition)], id: listing(edition, word, ['language'])?.id };
+  }
+  const names = [...(own.instead ? [] : [word]), ...own.names].map((name) => cased(name, edition));
+  return { names, id: listing(edition, own.names[0], ['language'])?.id };
+}

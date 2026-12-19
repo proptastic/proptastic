@@ -3,10 +3,26 @@
 // scripts/check-editions.mjs fails the build on each part whose side for it isn't written, or
 // marked as coming with <Coming edition="…" slice="…" />. An edition not released yet names the
 // release it first comes in, `first`, which its coming parts say where the contract plans none.
+//
+// `tools` are the names of the edition's own toolchain, its builds, test runners and runtime:
+// shared prose, which every reader sees, names none of one edition's without the others', so a
+// sentence about Gradle goes in Java's side of the tabs (scripts/check-editions.mjs, D8).
 export const EDITIONS = [
-  { id: 'java', label: 'Java' },
-  { id: 'rust', label: 'Rust' },
-  { id: 'swift', label: 'Swift' },
+  {
+    id: 'java',
+    label: 'Java',
+    tools: ['Gradle', 'gradle', 'gradlew', 'Maven', 'mvn', 'mvnw', 'Surefire', 'Failsafe', 'JUnit', 'TestNG', 'Kotest', 'Spock', 'JVM', 'JDK', 'javac', 'Javadoc', 'javadoc'],
+  },
+  {
+    id: 'rust',
+    label: 'Rust',
+    tools: ['cargo', 'Cargo', 'nextest', 'rustc', 'rustup', 'rustdoc', 'libtest', 'crates.io', 'docs.rs', 'Clippy', 'clippy'],
+  },
+  {
+    id: 'swift',
+    label: 'Swift',
+    tools: ['SwiftPM', 'swift test', 'swift build', 'Xcode', 'xcodebuild', 'xcrun', 'XCTest', 'Swift Testing', 'Package.swift', 'DocC'],
+  },
 ];
 
 /** The home edition's id. */
