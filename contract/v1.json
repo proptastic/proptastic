@@ -121,7 +121,7 @@
         "D6": { "state": "implemented", "prs": ["proptastic/proptastic#467"] },
         "D7": { "state": "implemented", "prs": ["proptastic/proptastic#477"] },
         "D8": { "state": "implemented", "prs": ["proptastic/proptastic#476"] },
-        "D9": { "state": "implemented", "prs": ["proptastic/proptastic#491"] }
+        "D9": { "state": "implemented", "prs": ["proptastic/proptastic#491", "proptastic/proptastic#492"] }
       }
     },
     "rust": {
