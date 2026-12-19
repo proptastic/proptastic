@@ -10,6 +10,7 @@ import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import { Aside } from '@astrojs/starlight/components';
+import Word from '../../../components/Word.astro';
 
 A property checks a rule for every value it draws, so it's only as good as what it draws. Draw
 numbers that are too small and the bug at the edge never shows. Draw values that can't happen and
@@ -71,14 +72,15 @@ takes a range as well:
 
 | Bound | Means | So |
 |---|---|---|
-| `.atLeast(1)` | 1 or more | a quantity of 1 can be drawn |
-| `.atMost(10_000)` | 10,000 or less | so can 10,000 |
-| `.greaterThan(0)` | more than 0 | a price of 0 can't be drawn |
-| `.lessThan(1_000_000)` | less than 1,000,000 | nor can 1,000,000 |
+| <Word name="atLeast" before="." after="(1)" /> | 1 or more | a quantity of 1 can be drawn |
+| <Word name="atMost" before="." after="(10_000)" /> | 10,000 or less | so can 10,000 |
+| <Word name="greaterThan" before="." after="(0)" /> | more than 0 | a price of 0 can't be drawn |
+| <Word name="lessThan" before="." after="(1_000_000)" /> | less than 1,000,000 | nor can 1,000,000 |
 
-`longs()` and `doubles()` take the same four bounds. `booleans()` draws `true` or `false`.
+Every number domain, whole or not, takes the same four bounds. `booleans()` draws `true` or
+`false`.
 
-A domain goes into `forAll(…)`, and the lambda names what it draws:
+A domain goes into <Word name="forAll" after="(…)" />, and the check takes what it draws:
 
 <EditionTabs>
 <div slot="java">
@@ -155,7 +157,7 @@ The first value is the simplest. When a property fails, proptastic shrinks towar
 
 ## Strings
 
-`strings()` draws text of any length up to 100 characters. `.ofLength(…)` takes the same bound
+`strings()` draws text of any length up to 100 characters. <Word name="ofLength" before="." after="(…)" /> takes the same bound
 words as a size:
 
 <EditionTabs>
@@ -247,9 +249,9 @@ characters, past a check that turned the rest away. Where text comes in from peo
 another system, keep `strings()`.
 </Aside>
 
-Two words keep the awkward characters but leave out what the code can't take. `.nonBlank()`
+Two words keep the awkward characters but leave out what the code can't take. <Word name="nonBlank" before="." after="()" />
 draws text with at least one character that isn't whitespace, so a name or a comment that has to
-say something does. `.singleLine()` leaves out line breaks, for a field that ends at the end of the
+say something does. <Word name="singleLine" before="." after="()" /> leaves out line breaks, for a field that ends at the end of the
 line:
 
 <EditionTabs>
@@ -293,7 +295,7 @@ tabs often, and a failure would shrink less well.
 ## Collections
 
 `lists(…)`, `sets(…)` and `maps(…)` draw the language's own collections, of values from the domains you
-give them. `.ofSize(…)` bounds how many:
+give them. <Word name="ofSize" before="." after="(…)" /> bounds how many:
 
 <EditionTabs>
 <div slot="java">
@@ -330,9 +332,9 @@ static Domain<Map<String, Integer>> holdings() {
 </div>
 </EditionTabs>
 
-`.ofSize(3)` is exactly three, and `.nonEmpty()` is at least one. Without a size, a collection
-holds 0 to 100 values, and usually only a few. `optionals(…)` draws an `Optional`, sometimes
-empty.
+<Word name="ofSize" before="." after="(3)" /> is exactly three, and <Word name="nonEmpty" before="." after="()" /> is at least one. Without a size, a
+collection holds 0 to 100 values, and usually only a few. `optionals(…)` draws an optional value,
+sometimes empty.
 
 ## Change what's drawn: map and filter
 
@@ -378,7 +380,7 @@ void aRoundLotIsAWholeNumberOfHundreds() {
 `.filter(…)` keeps only the values that pass, and draws again for the rest. Both domains above
 draw round lots, but the filter throws most of its draws away to do it, and after 100 rejections
 in a row it gives up on that try. The two don't draw the same mix either:
-[map, filter and flatMap](/concepts/how-values-are-drawn/#map-filter-and-flatmap) shows how. Prefer
+[Map, filter and flat map](/concepts/how-values-are-drawn/#map-filter-and-flat-map) shows how. Prefer
 `.map(…)`, and keep `.filter(…)` for rules that rarely say no.
 
 A run checks this for you. Over its first 100 tries, if filters reject more than 3 in 4 of the
@@ -563,7 +565,7 @@ void clampingKeepsAValueInItsRange() {
 </EditionTabs>
 
 Reach for it last. For a rule about one value, build a domain that only draws what you want:
-`integers().atLeast(1)` rather than `assume(n > 0)`, as it never wastes a try and shrinks within
+numbers bounded from 1 rather than `assume(n > 0)`, as it never wastes a try and shrinks within
 the rule. For a rule about one value that's hard to build, `.filter(…)` on that domain keeps the
 rule beside the values it's about. `assume(…)` is for what's left: a condition across several
 drawn values, or one the check only learns partway through.
@@ -875,7 +877,7 @@ record LimitOrder(
 </div>
 </EditionTabs>
 
-Build a domain for each kind, then `oneOf(…)` picks one of them and draws from it:
+Build a domain for each kind, then <Word name="oneOf" after="(…)" /> picks one of them and draws from it:
 
 <EditionTabs>
 <div slot="java">
@@ -925,13 +927,11 @@ case.
 </div>
 </EditionTabs>
 
-Like `elements(…)`, `oneOf(…)` counts its first choice as the simplest. Put the plainest kind
-first, and a counterexample shrinks toward it.
+Like `elements(…)`, <Word name="oneOf" after="(…)" /> counts its first choice as the simplest.
+Put the plainest kind first, and a counterexample shrinks toward it.
 
-`any(…)` does the same from the type. A sealed interface or class is a `oneOf(…)` of the subtypes it
-permits, in the order it permits them, and each record is drawn component by component. From
-Kotlin, a `data class` is drawn the same way, through its primary constructor, an `object` is its
-one instance, and a `sealed class` or `sealed interface` is its subtypes:
+`any(…)` does the same from the type: each of its kinds in the order the type declares them, the
+first the simplest, and each drawn part by part:
 
 <EditionTabs>
 <div slot="java">
@@ -947,6 +947,11 @@ void anyOrderNamesItsSymbol() {
       });
 }
 ```
+
+A sealed interface or class is a choice of the subtypes it permits, in the order it permits them,
+and each record is drawn component by component. From Kotlin, a `data class` is drawn the same way,
+through its primary constructor, an `object` is its one instance, and a `sealed class` or `sealed
+interface` is its subtypes.
 
 </div>
 <div slot="rust">
@@ -965,9 +970,8 @@ void anyOrderNamesItsSymbol() {
 </div>
 </EditionTabs>
 
-It draws each component as `any(…)` of its type would: any `String`, any `int`, negative ones and
-all. Where the values matter, give a component its own domain with `.with(…)`, naming it by its
-accessor:
+It draws each part as `any(…)` of its type would: any string, any number, negative ones and all.
+Where the values matter, give a part its own domain with `.with(…)`, naming the part:
 
 <EditionTabs>
 <div slot="java">
@@ -1096,8 +1100,8 @@ the pin line is a `try`, as is the domain.
 </div>
 </EditionTabs>
 
-`writtenAs` says how to write a value as source, which proptastic can't do for a type it
-doesn't know. With it, a failure's pin line is the value itself, ready to paste into
+<Word name="writtenAs" /> says how to write a value as source, which proptastic can't do
+for a type it doesn't know. With it, a failure's pin line is the value itself, ready to paste into
 `.example(…)`; without it, the pin is the seed, which stops drawing the same value the moment the
 domain changes.
 

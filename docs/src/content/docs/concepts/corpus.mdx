@@ -61,12 +61,8 @@ with `off` runs none.
 
 A property's folder is named for its test's class and method, [made safe and its
 own](/concepts/counterexamples/#the-files-name) as a counterexample's file is, so renaming or
-moving the test starts its corpus afresh. Give the property an id of its own and the corpus follows
-it:
-
-```java
-forAll(fields()).id("fields-round-trip").check(…);
-```
+moving the test starts its corpus afresh. Give the property an id of its own, with
+`.id("fields-round-trip")` on its chain before the check, and the corpus follows it.
 
 An id is letters, digits, `.`, `_` and `-`, as a folder's name is.
 

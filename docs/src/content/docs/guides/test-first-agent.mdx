@@ -45,7 +45,7 @@ Work test first with proptastic properties, one rule of the spec at a time:
 
 1. Write one property from the spec, and a stub so it compiles.
    Run the tests: it must fail.
-2. Paste the failure's `pin it` line into the property, after `forAll(…)`.
+2. Paste the failure's `pin it` line into the property, before its check.
 3. Write the least production code that passes every property and example.
 4. If the code passes but the spec says more, write the property for what's
    left, and go to 1.
@@ -118,8 +118,8 @@ The agent writes the rules and the code, so the rules are what you review. A pro
 passes code that's wrong.
 
 - **Read each property against the spec.** Is it the rule the spec says, for every input the spec
-  covers? A domain narrower than the spec, `integers().atLeast(1)` for the items where a list can
-  be empty, leaves out a case nobody then checks.
+  covers? A domain narrower than the spec, integers of at least 1 for the items where a list
+  can be empty, leaves out a case nobody then checks.
 - **Read the pins.** Each `.example(…)` the agent added is an input its code once got wrong. They're
   in the diff, in the test it wrote: a small, readable record of what the loop found.
 - **Ask what the properties don't say.** One page an item passes "every item has a place". If the

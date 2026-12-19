@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Word from '../../../components/Word.astro';
 
 Some code is hard to check with examples because it's fast, not simple: it caches, batches or
 skips work, and the answer is only wrong after the right run of calls. A *model* is the same
@@ -213,7 +214,7 @@ void theCounterFollowsItsModel() {
 </div>
 </EditionTabs>
 
-`forAll(counting()).check()` draws runs of steps, eight on average, takes each on a new counter
+<Word name="forAll" after="(counting()).check()" /> draws runs of steps, eight on average, takes each on a new counter
 and its model, and checks after every step. You don't choose the sequences: proptastic does.
 
 ## 4. Read it

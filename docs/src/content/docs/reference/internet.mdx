@@ -6,6 +6,7 @@ description: The internet module's words, ipAddresses, domains, emails and urls,
 import { Aside, Code } from '@astrojs/starlight/components';
 import { release } from '../../../components/versions';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Word from '../../../components/Word.astro';
 
 Code that takes an email, a URL or an IP address checks it, stores it and sends it on, and each
 step has its own idea of what's valid. `strings().matching(…)` can draw one, but writing the
@@ -59,7 +60,7 @@ The words are in the product `ProptasticInternet`: add it to your test target be
 
 | Word | Draws | Shrinks toward |
 |---|---|---|
-| `ipAddresses()` | an IP address, version 4 first, then version 6, each part a number | `0.0.0.0` |
+| <Word name="ipAddresses" after="()" /> | an IP address, version 4 first, then version 6, each part a number | `0.0.0.0` |
 | `domains()` | an RFC 1123 host name: one to three labels, then `com`, `org`, `net`, `io`, `dev` or the reserved `example` | `a.com` |
 | `domains(topLevel)` | as `domains()`, under the top-level domains `topLevel` draws | `a.` and the first |
 | `emails()` | an address RFC 5322's dot-atom and HTML both accept, at a host as `domains()` draws it | `a@a.com` |

@@ -10,6 +10,7 @@ import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import InputSpace from '../../../components/InputSpace.astro';
+import Word from '../../../components/Word.astro';
 
 A passing property has checked the values it drew, and no others. If you know how proptastic
 picks them, you know what a pass is worth: which values were checked often, which hardly ever,
@@ -83,9 +84,9 @@ draws:
 | 257 to 9,999 | the rest, evenly |
 
 `integers()` with no bounds draws 0 about 7% of the time, and a number between −128 and 128 more
-than half the time. Both its ends are drawn one try in 16: `Integer.MIN_VALUE`, the far end, and
-`Integer.MAX_VALUE`, the near one. `integers().atLeast(-100).atMost(100)` draws −100 and 100 each
-one try in 16. `longs()` draws the same way.
+than half the time. Both its ends are drawn one try in 16: the type's least value, the far end,
+and its greatest, the near one. Bounded from −100 to 100, it draws −100 and 100 each one try in
+16.<EditionOnly edition="java" difference="J1" inline> `longs()` draws the same way.</EditionOnly>
 
 A whole number also draws, one try in 16, a width in its range where narrowing, overflow and
 doubles break: 127 and 128, −128 and −129, 255 and 256, and so on up to 2^53 and one either side.
@@ -93,8 +94,8 @@ doubles break: 127 and 128, −128 and −129, 255 and 256, and so on up to 2^53
 are 1 to 4. Each is the plain value it always is, so it shrinks as any does.
 
 `doubles()` with no bounds draws `NaN`, `Infinity` and `-Infinity`, one try in 16 among them,
-where comparisons, `Math.max`, sorting and `equals` go wrong. This hand-written maximum skips a
-`NaN` that `Math.max` would keep:
+where comparisons, a maximum, sorting and equality go wrong. This hand-written maximum skips a
+`NaN`, as no number is greater than it and it's greater than none:
 
 <EditionTabs>
 <div slot="java">
@@ -111,6 +112,9 @@ static double largest(List<Double> numbers) {
   return largest;
 }
 ```
+
+Checked against the stream's `max()`, it fails with `numbers = [NaN]`, pinned as
+`List.of(Double.NaN)`.
 
 </div>
 <div slot="rust">
@@ -129,16 +133,14 @@ too.
 </div>
 </EditionTabs>
 
-Checked against the stream's `max()`, it fails with `numbers = [NaN]`, pinned as
-`List.of(Double.NaN)`. Each is drawn in place of a number drawn first, so a failure that number
-shares shrinks to it, and then as any number does; one only `NaN` or an infinity causes, as above,
-is reported as it is.
-`doubles().finite()` leaves them out, and so does any bound.
+Each special is drawn in place of a number drawn first, so a failure that number shares shrinks to
+it, and then as any number does; one only `NaN` or an infinity causes, as above, is reported as it
+is. `.finite()` leaves them out, and so does any bound.
 
 Otherwise, a try draws one of three kinds, a third each: a whole
 number, drawn as `integers()` would draw it; a whole number and some sixteenths; or any number in
-range, each end of it one time in 16. A range with only one whole number in it, such as
-`doubles().atLeast(0).lessThan(1)`, draws no whole-number kind: half its tries are sixteenths and
+range, each end of it one time in 16. A range with only one whole number in it, such as from 0 up
+to but not including 1, draws no whole-number kind: half its tries are sixteenths and
 half any number. So it draws `0.0` about 6% of the time, a multiple of 1/16 about half the time,
 and the largest double below 1 about 3%.
 
@@ -153,7 +155,7 @@ tie<EditionOnly edition="java" difference="E24" inline>, and a value at a negati
 
 ## A choice of values or kinds
 
-`elements(…)`, `oneOf(…)` and `any(…)` of an enum make one choice among the values or domains
+`elements(…)`, <Word name="oneOf" after="(…)" /> and `any(…)` of an enum make one choice among the values or domains
 given, each as likely as the others: `elements("AAPL", "MSFT", "NVDA")` draws each a third of the
 time, and `elements(1, 2, …, 10)` each a tenth. The first is the simplest, so put the values you
 most want checked first: that's where a failure [shrinks to](/concepts/shrinking/).
@@ -168,8 +170,8 @@ list is:
 - about 7 long on average;
 - longer than 30 less than one time in 50. The longest, 100, is all but never drawn.
 
-A size bound stops the flips, so the longest size allowed comes up often:
-`lists(integers()).ofSize(atLeast(1), atMost(5))` draws a list of 5 about 59% of the time. A
+A size bound stops the flips, so the longest size allowed comes up often: a list of 1 to 5
+numbers is 5 long about 59% of the time. A
 minimum above 50 raises the longest to twice the minimum. Sets and maps draw the same way, but
 drop a value or key drawn twice, so they come out smaller. A set that can't reach its minimum
 size, because the elements don't have that many distinct values, discards the try.
@@ -181,22 +183,21 @@ all of Unicode. So about a quarter of all characters are `a`, `b`, `c` or `d`, a
 ten lie past U+FFFF, which UTF-16 holds as a surrogate pair. Most of those are code points with no
 character assigned.
 
-`optionals(…)` draws an empty `Optional` one time in four.
+`optionals(…)` draws an empty optional one time in four.
 
-## map, filter and flatMap
+## Map, filter and flat map
 
-`.map(…)` changes each value but not how often it comes up.
-`integers().atLeast(1).atMost(100).map(lots -> lots * 100)` draws 100 and 10,000 as often as the
-numbers draw 1 and 100: about 8% and 7%.
+`.map(…)` changes each value but not how often it comes up. Numbers from 1 to 100, each mapped to
+100 times itself, draw 100 and 10,000 as often as the numbers draw 1 and 100: about 8% and 7%.
 
 `.filter(…)` draws again until a value passes, so the shares are those of the values that pass.
-That can surprise. `quantities().filter(quantity -> quantity % 100 == 0)` draws the same round lots
-as the map above, but 10,000 is the far end of `quantities()`, drawn one try in 16, and few other
+That can surprise. `quantities()` filtered to the multiples of 100 draws the same round lots as the
+map above, but 10,000 is the far end of `quantities()`, drawn one try in 16, and few other
 draws pass. So about 92% of what the filter draws is 10,000. A filter that rejects 100 values in a
 row discards the try. A run that discards more than ten times its number of tries stops with an
 error that says what discarded them.
 
-`.flatMap(…)` draws a value, picks a domain with it, then draws from that domain. A record built
+<Word name="flatMap" before="." after="(…)" /> draws a value, picks a domain with it, then draws from that domain. A record built
 with `domain(…)` draws each part in turn, each by its own domain, and none depends on another.
 
 ## How to change what's drawn
@@ -232,7 +233,7 @@ static Domain<String> sidesMostlyBuying() {
 
 This draws `"BUY"` three times in four.
 
-**`weighted(…)`** says the same of whole domains, inside a `oneOf(…)`:
+**`weighted(…)`** says the same of whole domains, inside a <Word name="oneOf" after="(…)" />:
 
 <EditionTabs>
 <div slot="java">
@@ -261,8 +262,8 @@ Each part is drawn in proportion to its weight, and a part without one weighs 1,
 `"BUY"` three times in four. A failure still shrinks to the first part.
 
 **`.edges(…)`** gives a domain edge values of your own, drawn one try in 8 on top of the domain's
-own. A leap-year rule that forgets every 400th year passes 100 tries of `integers().atLeast(1)
-.atMost(3000)`, as only 7 of its 3,000 years catch it. With the century years as edges it fails:
+own. A leap-year rule that forgets every 400th year passes 100 tries of the years 1 to 3,000, as
+only 7 of its 3,000 years catch it. With the century years as edges it fails:
 
 <EditionTabs>
 <div slot="java">
@@ -292,7 +293,7 @@ A counterexample found at an edge value shrinks among the edges, toward the firs
 for the smallest value that fails, an edge or not: this one is found at 1600 or 2000 and reports
 `year = 400`, a year none of the edges is.
 
-**`oneOf(…)`** adds values of your own to a domain, such as both sides of a price break:
+**<Word name="oneOf" after="(…)" />** adds values of your own to a domain, such as both sides of a price break:
 
 <EditionTabs>
 <div slot="java">
@@ -433,8 +434,8 @@ match without drawing a character, such as a lookahead `(?=…)`, a back referen
 boundary `\b`, can't be drawn, so `matching(…)` refuses it, naming it. The regex sets the length
 and the characters, so `matching(…)` goes on `strings()` alone.
 
-**Sizes**: `.ofSize(…)`, `.ofLength(…)` and `.nonEmpty()` bound how many elements or characters.
-`.averageSize(n)`, and `.averageLength(n)` for a string, set how many there are on average, within
+**Sizes**: <Word name="ofSize" before="." after="(…)" />, <Word name="ofLength" before="." after="(…)" /> and <Word name="nonEmpty" before="." after="()" /> bound how many elements or
+characters. <Word name="averageSize" before="." after="(n)" />, and <Word name="averageLength" before="." after="(n)" /> for a string, set how many there are on average, within
 those bounds:
 
 <EditionTabs>
@@ -521,8 +522,8 @@ halfTheLongerBasketsHoldTwenty covered too little in 1,600 tries (seed 0x5eed)
 Under two in five of the baskets held 20 items or more, so the run fails as too rare, once the
 tries make that sure. The sizes say why: half the baskets held 13 or 14 items or fewer, though
 they hold 20 on average, as the few long ones, a tenth of them past 45 or so, pull the average up.
-An average size isn't a typical size: when every basket must hold 20, say so with
-`.ofSize(atLeast(20), …)`.
+An average size isn't a typical size: when every basket must hold 20, say so with a least size of
+20 in <Word name="ofSize" before="." after="(…)" />.
 
 **`.map(…)` rather than `.filter(…)`** keeps the shares you'd expect, as above, and shrinks
 exactly. A failure under a filter shrinks past the values the filter rejects, an even number

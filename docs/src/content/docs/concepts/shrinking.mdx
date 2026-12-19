@@ -10,6 +10,7 @@ import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import { Aside } from '@astrojs/starlight/components';
+import Word from '../../../components/Word.astro';
 
 A random input that fails is rarely a good bug report. It's a list of five prices in the
 hundreds, a string of forty characters, most of which have nothing to do with the bug. Shrinking
@@ -117,11 +118,11 @@ start and end, drops or zeroes a whole element, entry or step at once, or puts a
 order. It runs the property on each smaller sequence, and keeps a change only when the property
 still fails. Since choice 0 is the simplest value in every domain, smaller choices make simpler
 inputs, and every sequence it tries is one the domains could have drawn. It works the same for any
-domain, including your own `map`, `flatMap` and records, with nothing to write.
+domain, including your own `map`, <Word name="flatMap" /> and records, with nothing to write.
 
 It stops when no change it tries still fails. That's as small as those changes can take the input,
 which needn't be the smallest input that fails: a smaller one can sit past inputs that pass, where
-no change reaches it. A property on `integers().atLeast(0).atMost(100_000)` that fails on 100, and
+no change reaches it. A property on the numbers 0 to 100,000 that fails on 100, and
 on everything from 1,000 up, shrinks to 1,000, as every step down from there passes. So a shrunk
 counterexample is small, not a proof that nothing smaller fails.
 
@@ -137,8 +138,8 @@ So a counterexample shrinks toward these:
 | Domain | Shrinks toward |
 |---|---|
 | a number | 0, or the bound nearest 0 |
-| a `double` | a whole number, `0.0` if it can: `doubles().atLeast(0.5).atMost(2.5)` toward `1.0` |
-| `elements(…)`, `oneOf(…)`, an enum | the first |
+| a double | a whole number, `0.0` if it can: one from 0.5 to 2.5 toward `1.0` |
+| `elements(…)`, <Word name="oneOf" after="(…)" />, an enum | the first |
 | `booleans()` | `false` |
 | a list, set or map | as few elements as allowed, each shrunk too, the smallest first unless the order matters |
 | a string | as short as allowed, each character toward `a`, or toward an alphabet's first |

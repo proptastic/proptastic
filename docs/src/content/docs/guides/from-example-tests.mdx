@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Word from '../../../components/Word.astro';
 
 You don't have to throw your example tests away to use properties. The cases you picked are good
 cases: each is something someone thought worth checking. A property keeps them and adds every
@@ -198,7 +199,7 @@ A case added to the list then runs in both.
 
 ## Pin what it finds
 
-When a property fails, the failure ends with a `pin it` line. Paste it after `forAll(…)` and that
+When a property fails, the failure ends with a `pin it` line. Paste it after <Word name="forAll" after="(…)" /> and that
 input becomes an example too: the next case your example tests would have needed, added for you.
 [Reading a failure](/concepts/reading-a-failure/) says what each line of a failure is.
 

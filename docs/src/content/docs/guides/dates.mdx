@@ -13,6 +13,7 @@ import Coming from '../../../components/Coming.astro';
 
 import { Aside } from '@astrojs/starlight/components';
 import NewIn from '../../../components/NewIn.astro';
+import Word from '../../../components/Word.astro';
 
 Date bugs hide on days a test rarely meets. On 29 February 2012, Microsoft Azure went down because
 code worked out a certificate's expiry "by simply taking the current date and adding one to its
@@ -679,7 +680,7 @@ Twice a year most of the world's clocks jump, and code that adds hours on the wa
 for the hour around each jump: a reminder an hour after a meeting can come two hours later, or
 none. `offsets()` never jumps, as a fixed offset has no summer time. `zones()` draws region zones,
 London, New York, Lord Howe's half-hour summer time, São Paulo's, whose clocks jumped at midnight so
-some days had none, and others, and in `.inZones(zones())` about
+some days had none, and others, and in <Word name="inZones" before="." after="(zones())" /> about
 one try in five lands a second, an hour or a day either side of one of the zone's transitions:
 
 <EditionTabs>

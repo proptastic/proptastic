@@ -9,6 +9,7 @@ import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
+import Word from '../../../components/Word.astro';
 
 Some bugs only show at the far end of something you can measure: the costliest basket, the
 longest queue, the deepest tree, the slowest reply. Random tries spread out over what a domain
@@ -195,7 +196,7 @@ new start.
 - **The score is flat.** A score that's 0 until the bug and 1 at it gives the climb nothing to
   follow. Score how close a try got, not whether it failed.
 - **The domain can draw it straight away.** If the inputs you need are simply rare, change the
-  domain: wider bounds, longer lists with `averageSize(…)`, or the values themselves as
+  domain: wider bounds, longer lists with <Word name="averageSize" after="(…)" />, or the values themselves as
   [edges](/concepts/how-values-are-drawn/#how-to-change-whats-drawn). That reaches them every run,
   where a climb reaches them from some seeds.
 - **You want the pass to count.** Only random tries count toward a pass's

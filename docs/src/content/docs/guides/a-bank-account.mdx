@@ -72,6 +72,9 @@ void aTransferKeepsTheTotal() {
 }
 ```
 
+The lambda's parameters name the values, `aliceHas`, `bobHas` and `amount`, and a failure prints
+them by those names.
+
 </div>
 <div slot="rust">
 
@@ -91,12 +94,10 @@ void aTransferKeepsTheTotal() {
 
 Read it top to bottom:
 
-- **`forAll(balances(), balances(), amounts())`** draws three values: what alice has, what bob
-  has, and how much alice sends.
-- **The lambda's parameters** name them, `aliceHas`, `bobHas` and `amount`. A failure prints them
-  by those names.
-- **The check** opens the two accounts, notes `totalBefore`, makes the transfer, and asserts that
-  the total didn't move.
+- **The domains**, `balances()`, `balances()` and `amounts()`, draw three values: what alice has,
+  what bob has, and how much alice sends.
+- **The check** opens the two accounts, notes the total before, makes the transfer, and asserts
+  that the total didn't move.
 
 proptastic runs the check many times, with new values each time. `balances()` and `amounts()` are
 *domains*: they say which values can be drawn.
@@ -115,6 +116,8 @@ static Domain<Long> amounts() {
 }
 ```
 
+`longs()` draws any `long`. `.atLeast(…)` and `.atMost(…)` bound it, and both ends are included.
+
 </div>
 <div slot="rust">
 
@@ -131,8 +134,6 @@ static Domain<Long> amounts() {
 
 </div>
 </EditionTabs>
-
-`longs()` draws any `long`. `.atLeast(…)` and `.atMost(…)` bound it, and both ends are included.
 
 | Domain | Draws | Why |
 |---|---|---|
@@ -392,6 +393,10 @@ static Domain<Long> smallAmounts() {
 }
 ```
 
+`domain(people(), people(), smallAmounts(), Transfer::new)` draws a value from each domain and
+passes them, in order, to `Transfer`'s constructor. `elements("alice", "bob")` draws one of the
+values given. `lists(transfers()).ofSize(atMost(20))` draws lists of up to 20.
+
 </div>
 <div slot="rust">
 
@@ -409,14 +414,13 @@ static Domain<Long> smallAmounts() {
 </div>
 </EditionTabs>
 
-- **`domain(people(), people(), smallAmounts(), Transfer::new)`** draws a value from each domain
-  and passes them, in order, to `Transfer`'s constructor: who pays, who's paid, and how much.
-- **`elements("alice", "bob")`** draws one of the values given. Who pays and who's paid are drawn
-  apart, so sometimes alice pays herself. The bank has to get that right too.
+- **A transfer** is drawn from three domains: who pays, who's paid, and how much.
+- **Who pays and who's paid** are each alice or bob, drawn apart, so sometimes alice pays herself.
+  The bank has to get that right too.
 - **An amount is 1 to 200 cents.** Both accounts start with 100, so 200 is all the money in the
   bank. Some transfers empty an account, and some are more than the payer has.
-- **`lists(transfers()).ofSize(atMost(20))`** draws lists of up to 20 transfers, the empty list
-  included. That's enough to mix every kind of transfer, and short enough to read when one fails.
+- **A list holds up to 20 transfers**, the empty list included. That's enough to mix every kind of
+  transfer, and short enough to read when one fails.
 
 The rule hasn't changed. It's checked once, at the end.
 
@@ -516,6 +520,8 @@ static Domain<Withdrawal> withdrawals() {
 }
 ```
 
+`oneOf(deposits(), withdrawals(), transfers())` picks one of the domains given and draws from it.
+
 </div>
 <div slot="rust">
 
@@ -537,9 +543,8 @@ The three kinds are one enum, and `apply(to:)` switches on it. `oneOf(deposits()
 </div>
 </EditionTabs>
 
-**`oneOf(deposits(), withdrawals(), transfers())`** picks one of the domains given and draws from
-it, so a list mixes all three kinds. Deposits and withdrawals take the same people and amounts as
-transfers.
+A list of operations mixes all three kinds. Deposits and withdrawals take the same people and
+amounts as transfers.
 
 ## Next
 

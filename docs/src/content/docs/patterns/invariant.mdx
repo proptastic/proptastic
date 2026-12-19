@@ -9,6 +9,7 @@ import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import { Aside } from '@astrojs/starlight/components';
+import Word from '../../../components/Word.astro';
 
 Some rules hold for an object's whole life, not just after one call: a balance never goes below
 zero, a queue never holds more than its limit, a tree stays balanced. A bug often needs a
@@ -232,7 +233,7 @@ break on the sixth add and hold again after a remove, and the property would pas
   with a simple model of it, as [compare with a reference](/patterns/compare-with-a-reference/)
   does.
 - **Sequences longer than you draw.** Up to 20 changes is enough here. A bug that needs 50 needs
-  `atMost(50)`.
+  <Word name="atMost" after="(50)" />.
 
 ## In the literature
 

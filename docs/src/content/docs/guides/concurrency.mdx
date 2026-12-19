@@ -10,6 +10,7 @@ import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import { Aside } from '@astrojs/starlight/components';
+import Word from '../../../components/Word.astro';
 
 A class that several threads share can be right one call at a time and wrong when two calls
 overlap. Its tests call it one call at a time, so they pass. A test that starts two threads
@@ -132,7 +133,7 @@ should return depends on what the other thread did, so the step records what it 
 given everything the threads saw. If none does, the threads saw something no one-at-a-time use of
 the account can produce. That's *linearizability*, the usual meaning of "safe to share".
 
-**Steps on threads.** `forAll(steps).threads(2)` runs each try's steps on two threads sharing one
+**Steps on threads.** <Word name="forAll" after="(steps).threads(2)" /> runs each try's steps on two threads sharing one
 account.
 
 ## Test it on two threads
@@ -176,7 +177,7 @@ The state the threads share is a class, `Sendable`, so every step takes the same
 </div>
 </EditionTabs>
 
-`amounts()` is `longs().atLeast(1).atMost(100)`, and every account opens with 100 in it.
+`amounts()` draws 1 to 100, and every account opens with 100 in it.
 
 <EditionTabs>
 <div slot="java">
