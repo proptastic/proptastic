@@ -9,6 +9,7 @@ import Coming from '../../../components/Coming.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import NewIn from '../../../components/NewIn.astro';
 
 What a failure prints is read by people, and by tools: mutastic, coding agents, the proptastic
 command. So it follows rules, the same in every edition, and this page has all of them, each with
@@ -62,6 +63,10 @@ expectation, values and all. proptastic's follow, after the blank line.
 - **`tzdb`** is the version of the time zone database, when the input drew a value in a region
   zone: [Dates and times](/guides/dates/#time-zones) shows one. Replaying a counterexample saved
   under another version, a `!` line says so, as the zone's rules may have changed.
+- **A draw with no name** is named by which of how many it is, `value 2 of 3`, under
+  `fails for any` and in the `sizes` table, and the failure ends with a `!` line saying how to
+  name it <NewIn item="decision:187" />: `! value 2 of 3 has no name: …`. A property of one draw
+  calls it `the value`, with no such line.
 - **`rerun`** is printed when proptastic knows the command that ran the test, and selects exactly
   that one test.
 
@@ -897,8 +902,8 @@ beside it, names that way in its pass, the steps the runs took and how many were
 
 {/* passes: following.fixed.CounterSpecTest#theCounterFollowsItsSpecPastTheGraph */}
 ```text
-followed spec BigCounter sha256:685ac333 on 100 runs (TLC traces: 673 steps, 16 distinct) · actions Increment 322 · Reset 351 · left the model 0%
-  how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
+followed spec BigCounter sha256:685ac333 on 1,000 runs (TLC traces: 6,818 steps, 19 distinct) · actions Increment 3,220 · Reset 3,598 · left the model 0%
+  how sure: 0 of 1,000 runs failed, so under 0.3% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
 

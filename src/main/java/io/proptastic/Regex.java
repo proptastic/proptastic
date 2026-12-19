@@ -5,29 +5,27 @@ import java.util.List;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
-/**
- * A regular expression read into what {@link Matching} draws from: Java's syntax, for the parts a
- * value can be drawn for. Literals, {@code .}, character classes with ranges and negation, the
- * shorthands {@code \d \w \s} and their capitals, groups (plain, {@code (?:…)} and named),
- * alternation, and the quantifiers {@code * + ? {n} {n,} {n,m}}, greedy, lazy or possessive alike;
- * {@code ^} at the start and {@code $} at the end. Anything that constrains a match without drawing
- * a character (lookaround, back references, word boundaries, flags, class intersections, Unicode
- * properties) is refused, naming it, rather than drawn wrong.
- */
+/// A regular expression read into what [Matching] draws from: Java's syntax, for the parts a value
+/// can be drawn for. Literals, `.`, character classes with ranges and negation, the shorthands `\d
+/// \w \s` and their capitals, groups (plain, `(?:…)` and named), alternation, and the quantifiers
+/// `* + ? {n} {n,} {n,m}`, greedy, lazy or possessive alike; `^` at the start and `$` at the end.
+/// Anything that constrains a match without drawing a character (lookaround, back references, word
+/// boundaries, flags, class intersections, Unicode properties) is refused, naming it, rather than
+/// drawn wrong.
 final class Regex {
-  /** What a part of the expression draws: a character, a sequence, a choice or a repeat. */
+  /// What a part of the expression draws: a character, a sequence, a choice or a repeat.
   sealed interface Node permits Chars, Sequence, Either, Repeat {}
 
-  /** One character from a set. */
+  /// One character from a set.
   record Chars(CharSet set) implements Node {}
 
-  /** Each part in turn. */
+  /// Each part in turn.
   record Sequence(List<Node> parts) implements Node {}
 
-  /** One of the alternatives, the first the simplest. */
+  /// One of the alternatives, the first the simplest.
   record Either(List<Node> alternatives) implements Node {}
 
-  /** {@code node} at least {@code min} times and at most {@code max}, or unbounded when -1. */
+  /// `node` at least `min` times and at most `max`, or unbounded when -1.
   record Repeat(Node node, int min, int max) implements Node {}
 
   private final String text;
@@ -37,7 +35,7 @@ final class Regex {
     this.text = text;
   }
 
-  /** {@code regex} read, or refused: Java's own message for one it can't compile. */
+  /// `regex` read, or refused: Java's own message for one it can't compile.
   static Node parse(String regex) {
     try {
       Pattern.compile(regex);
@@ -103,7 +101,7 @@ final class Regex {
     return inside;
   }
 
-  /** Skips {@code ?:} and {@code ?<name>}; refuses lookaround and flags. */
+  /// Skips `?:` and `?<name>`; refuses lookaround and flags.
   private void groupPrefix() {
     at++;
     if (peekIs(':')) {
@@ -121,7 +119,7 @@ final class Regex {
     at = text.indexOf('>', at) + 1;
   }
 
-  /** {@code node} under the quantifier after it, if there is one. */
+  /// `node` under the quantifier after it, if there is one.
   private Node quantified(Node node) {
     int[] bounds = Quantifiers.read(this);
     if (bounds.length == 0) {
@@ -181,7 +179,7 @@ final class Regex {
     return CharSet.of(from);
   }
 
-  /** A class's next character, or a shorthand's letter negated: {@code \d} is {@code -'d'}. */
+  /// A class's next character, or a shorthand's letter negated: `\d` is `-'d'`.
   private int classPoint() {
     int point = text.codePointAt(at);
     at += Character.charCount(point);
@@ -210,7 +208,7 @@ final class Regex {
     return text;
   }
 
-  /** Up to {@code length} characters from where the reader is, or from what it just read. */
+  /// Up to `length` characters from where the reader is, or from what it just read.
   String rest(int length) {
     return text.substring(at, Math.min(text.length(), at + length));
   }

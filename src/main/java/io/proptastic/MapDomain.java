@@ -4,10 +4,8 @@ import io.proptastic.core.Spans;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * Maps from a key domain to a value domain, in the order drawn. Each entry draws its key, then its
- * value; a drawn duplicate key is dropped.
- */
+/// Maps from a key domain to a value domain, in the order drawn. Each entry draws its key, then its
+/// value; a drawn duplicate key is dropped.
 public final class MapDomain<K, V> extends SizedDomain<Map<K, V>, MapDomain<K, V>> {
   private final Domain<K> keys;
   private final Domain<V> values;
@@ -60,7 +58,7 @@ public final class MapDomain<K, V> extends SizedDomain<Map<K, V>, MapDomain<K, V
     return out;
   }
 
-  /** An entry, its span from {@code mark}: its flag, if it has one, then its key and value. */
+  /// An entry, its span from `mark`: its flag, if it has one, then its key and value.
   private void entry(Source d, int mark, Map<K, V> out) {
     int entry = d.open(Spans.Label.ENTRY, mark);
     K key = d.draw(keys);

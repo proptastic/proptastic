@@ -73,6 +73,14 @@ class SettingsPageTest {
   private static List<Map<String, Object>> limits() {
     var limits = new ArrayList<Map<String, Object>>();
     limits.add(limit("Tries a property makes unless it says", Settings.TRIES_BY_DEFAULT));
+    limits.add(
+        limit(
+            "Tries a stateful property makes for each step, unless it says",
+            Settings.TRIES_FOR_EACH_STEP));
+    limits.add(
+        limit(
+            "The fewest tries a stateful property makes, unless it says",
+            Settings.STATEFUL_TRIES_AT_LEAST));
     limits.add(limit("Random tries in the `pr` profile, after the corpus", Settings.PR_TRIES));
     limits.add(
         limit("Times each property's tries, in the `nightly` profile", Settings.NIGHTLY_FACTOR));

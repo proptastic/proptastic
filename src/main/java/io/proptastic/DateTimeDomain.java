@@ -11,12 +11,9 @@ import java.time.ZonedDateTime;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Dates with times of day and no zone, {@code LocalDateTime}s: a date as {@code dates()} draws it,
- * with its calendar edges, then a time on that date, so a counterexample shrinks toward
- * 2001-01-01T00:00, or the bound nearest it (decision 81). A bound holds the time only on the
- * bound's own date.
- */
+/// Dates with times of day and no zone, `LocalDateTime`s: a date as `dates()` draws it, with its
+/// calendar edges, then a time on that date, so a counterexample shrinks toward 2001-01-01T00:00,
+/// or the bound nearest it (decision 81). A bound holds the time only on the bound's own date.
 public final class DateTimeDomain extends Domain<LocalDateTime> {
   private final String said;
   private final @Nullable LocalDateTime low;
@@ -49,7 +46,7 @@ public final class DateTimeDomain extends Domain<LocalDateTime> {
     this.dates = days;
   }
 
-  /** The first point of the grid at or after {@code time}: on its date, or the next midnight. */
+  /// The first point of the grid at or after `time`: on its date, or the next midnight.
   private static LocalDateTime onGridFrom(LocalDateTime time, long step) {
     long nanos = time.toLocalTime().toNanoOfDay();
     long first = Math.floorDiv(nanos + step - 1, step) * step;
@@ -58,47 +55,48 @@ public final class DateTimeDomain extends Domain<LocalDateTime> {
         : time.toLocalDate().atTime(LocalTime.ofNanoOfDay(first));
   }
 
-  /** Every date and time in the dates' window. */
+  /// Every date and time in the dates' window.
   static DateTimeDomain all() {
     return new DateTimeDomain("dateTimes()", null, null, null);
   }
 
-  /** {@code time} or later. */
+  /// `time` or later.
   public DateTimeDomain atLeast(LocalDateTime time) {
     return new DateTimeDomain(word("atLeast", time), time, high, step);
   }
 
-  /** {@code time} or sooner. */
+  /// `time` or sooner.
   public DateTimeDomain atMost(LocalDateTime time) {
     return new DateTimeDomain(word("atMost", time), low, time, step);
   }
 
-  /** Later than {@code time}. */
+  /// Later than `time`.
   public DateTimeDomain greaterThan(LocalDateTime time) {
     return new DateTimeDomain(word("greaterThan", time), time.plusNanos(1), high, step);
   }
 
-  /** Sooner than {@code time}. */
+  /// Sooner than `time`.
   public DateTimeDomain lessThan(LocalDateTime time) {
     return new DateTimeDomain(word("lessThan", time), low, time.minusNanos(1), step);
   }
 
-  /**
-   * Only times a whole number of {@code step}s from midnight: {@code .every(Duration.ofMillis(1))}.
-   * The step must divide a day.
-   */
+  /// Only times a whole number of `step`s from midnight: `.every(Duration.ofMillis(1))`. The step
+  /// must divide a day.
   public DateTimeDomain every(Duration step) {
     Objects.requireNonNull(step);
     return new DateTimeDomain(
         said + ".every(" + Show.source(step).orElseThrow() + ")", low, high, step);
   }
 
-  /**
-   * Each date-time placed in a zone drawn from {@code zones}, after it: {@code
-   * .inZones(offsets())}, the same on every machine, or {@code .inZones(zones())}, whose
-   * transitions are edges. A wall time the zone skips moves later by the gap; one it repeats takes
-   * the earlier offset, or the later as a choice. Provisional (decisions 83 and 91).
-   */
+  /// Each date-time placed in a zone drawn from `zones`, after it: `.inZones(offsets())`, the same
+  /// on every machine, or `.inZones(zones())`, whose transitions are edges. A wall time the zone
+  /// skips moves later by the gap; one it repeats takes the earlier offset, or the later as a
+  /// choice. Provisional (decisions 83 and 91).
+  ///
+  /// ```java
+  /// forAll(dateTimes().inZones(zones()))
+  ///     .check(moment -> assertEquals(moment, ZonedDateTime.parse(moment.toString())));
+  /// ```
   public Domain<ZonedDateTime> inZones(Domain<? extends ZoneId> zones) {
     Objects.requireNonNull(zones);
     var range = dates.range();
@@ -107,11 +105,9 @@ public final class DateTimeDomain extends Domain<LocalDateTime> {
     return new ZonedDomain(this, zones, earliest, latest, step != null);
   }
 
-  /**
-   * The date-times drawn as serial numbers in {@code system}, a day and its fraction: {@code
-   * dateTimes().inSerials(Serial.OLE_AUTOMATION)}. As {@link DateDomain#inSerials}, with times
-   * whose fractions are edges too: 0, 0.5, a millisecond, and under half a millisecond before 1.
-   */
+  /// The date-times drawn as serial numbers in `system`, a day and its fraction:
+  /// `dateTimes().inSerials(Serial.OLE_AUTOMATION)`. As [DateDomain#inSerials], with times whose
+  /// fractions are edges too: 0, 0.5, a millisecond, and under half a millisecond before 1.
   public Domain<Double> inSerials(Serial system) {
     var range = SerialDomain.range(said, dates.range(), low != null, system);
     var times = range[0].equals(dates.range()[0]) ? this : atLeast(range[0].atStartOfDay());
@@ -133,7 +129,7 @@ public final class DateTimeDomain extends Domain<LocalDateTime> {
     return date.atTime(timesOn(date).plain(source));
   }
 
-  /** The date's choices, then the time's on it. */
+  /// The date's choices, then the time's on it.
   @Override
   long @Nullable [] plainChoices(LocalDateTime time) {
     var date = dates.plainChoices(time.toLocalDate());
@@ -141,7 +137,7 @@ public final class DateTimeDomain extends Domain<LocalDateTime> {
     return date == null || onIt == null ? null : then(date, onIt);
   }
 
-  /** The times allowed on {@code date}: all of them, but on a bound's own date. */
+  /// The times allowed on `date`: all of them, but on a bound's own date.
   private TimeDomain timesOn(LocalDate date) {
     boolean first = low != null && date.equals(low.toLocalDate());
     boolean last = high != null && date.equals(high.toLocalDate());

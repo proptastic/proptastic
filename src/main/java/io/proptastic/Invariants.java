@@ -14,23 +14,21 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-/**
- * The invariants a spec's config names, checked on a state the code reached that the spec doesn't
- * allow, so a failure says which it keeps and which it breaks: {@code keeps invariants Within,
- * Accounted}, or {@code breaks invariant Within: position <= Limit, with position = 110, Limit =
- * 100}. TLC evaluates them, run on a module that extends the spec, its only initial state the
- * code's, with the config's constants and model values as the spec was checked. Only what the
- * config declares is used, so it holds for any spec.
- */
+/// The invariants a spec's config names, checked on a state the code reached that the spec doesn't
+/// allow, so a failure says which it keeps and which it breaks: `keeps invariants Within,
+/// Accounted`, or `breaks invariant Within: position <= Limit, with position = 110, Limit = 100`.
+/// TLC evaluates them, run on a module that extends the spec, its only initial state the code's,
+/// with the config's constants and model values as the spec was checked. Only what the config
+/// declares is used, so it holds for any spec.
 final class Invariants {
   private static final Pattern WORD = Pattern.compile("(?<word>[A-Za-z_]\\w*)");
   private static final Pattern STRING = Pattern.compile("\"(?:[^\"\\\\]|\\\\.)*\"");
 
-  /** {@code <<"Within", TRUE>>}: what the module TLC checks prints of each invariant. */
+  /// `<<"Within", TRUE>>`: what the module TLC checks prints of each invariant.
   private static final Pattern PRINTED =
       Pattern.compile("^<<\"(?<name>\\w+)\", (?<value>TRUE|FALSE)>>$", Pattern.MULTILINE);
 
-  /** The most a shown definition takes; a longer one shows only the values it names. */
+  /// The most a shown definition takes; a longer one shows only the values it names.
   private static final int SHOWN = 60;
 
   private static final long SECONDS = 60;
@@ -45,24 +43,20 @@ final class Invariants {
     this.values = spec.values();
   }
 
-  /**
-   * What spec {@code name}'s config and modules beside {@code graph} declare; no invariants when
-   * either isn't there.
-   */
+  /// What spec `name`'s config and modules beside `graph` declare; no invariants when either isn't
+  /// there.
   static Invariants beside(String name, Path graph) {
     return new Invariants(SpecConfig.beside(name, graph));
   }
 
-  /** The invariants the config names. */
+  /// The invariants the config names.
   List<String> names() {
     return names;
   }
 
-  /**
-   * The lines saying which invariants {@code state} keeps and breaks, given every variable the
-   * spec's graph has and the step's {@code last}; none when the config names none, or in a mutant's
-   * run, which nobody reads.
-   */
+  /// The lines saying which invariants `state` keeps and breaks, given every variable the spec's
+  /// graph has and the step's `last`; none when the config names none, or in a mutant's run, which
+  /// nobody reads.
   List<String> of(Map<String, ?> state, Set<String> variables, List<?> last) {
     if (names.isEmpty() || Setting.MUTANT.value() != null) {
       return List.of();
@@ -80,7 +74,7 @@ final class Invariants {
     return evaluated(initial, state);
   }
 
-  /** What TLC says of each invariant in the code's state, or why it couldn't say. */
+  /// What TLC says of each invariant in the code's state, or why it couldn't say.
   private List<String> evaluated(Map<String, Object> initial, Map<String, ?> state) {
     var tlc = Setting.TLC.value();
     if (tlc == null) {
@@ -98,9 +92,7 @@ final class Invariants {
     }
   }
 
-  /**
-   * What TLC's initial state sets each of {@code needed} to: the state's, the step's {@code last}.
-   */
+  /// What TLC's initial state sets each of `needed` to: the state's, the step's `last`.
   private static Map<String, Object> initial(
       Map<String, ?> state, Set<String> needed, List<?> last) {
     var out = new LinkedHashMap<String, Object>();
@@ -119,7 +111,7 @@ final class Invariants {
     return List.of(Plain.format("  invariants %s not checked: %s", String.join(", ", names), why));
   }
 
-  /** {@code breaks invariant Within: …} for each broken, then {@code keeps invariants …}. */
+  /// `breaks invariant Within: …` for each broken, then `keeps invariants …`.
   List<String> said(Map<String, Boolean> holds, Map<String, ?> state) {
     var out = new ArrayList<String>();
     var kept = new ArrayList<String>();
@@ -137,10 +129,8 @@ final class Invariants {
     return out;
   }
 
-  /**
-   * {@code : position <= Limit, with position = 110, Limit = 100}: the invariant's definition, if
-   * it's short, and the value of each variable and constant it names.
-   */
+  /// `: position <= Limit, with position = 110, Limit = 100`: the invariant's definition, if it's
+  /// short, and the value of each variable and constant it names.
   private String explained(String invariant, Map<String, ?> state) {
     var body = definition(invariant);
     if (body.isEmpty()) {
@@ -160,7 +150,7 @@ final class Invariants {
     return parts.isEmpty() ? "" : ": " + String.join(", ", parts);
   }
 
-  /** Each variable and constant {@code body} names, outside its strings, with its value. */
+  /// Each variable and constant `body` names, outside its strings, with its value.
   private Map<String, String> named(String body, Map<String, ?> state) {
     var named = new LinkedHashMap<String, String>();
     var words = WORD.matcher(STRING.matcher(body).replaceAll(""));
@@ -175,7 +165,7 @@ final class Invariants {
     return named;
   }
 
-  /** {@code position <= Limit}: the body of {@code Within ==}, on one line. */
+  /// `position <= Limit`: the body of `Within ==`, on one line.
   private Optional<String> definition(String operator) {
     var lines = spec.sources().split("\n", -1);
     var start = Pattern.compile("^" + Pattern.quote(operator) + "\\s*==(?<body>.*)$");
@@ -192,17 +182,17 @@ final class Invariants {
     return Optional.empty();
   }
 
-  /** Whether a line goes on with the definition above it: indented, or blank. */
+  /// Whether a line goes on with the definition above it: indented, or blank.
   private static boolean continues(String line) {
     return line.isBlank() || Character.isWhitespace(line.charAt(0));
   }
 
-  /** Whether the spec declares {@code last} itself, rather than the module proptastic writes. */
+  /// Whether the spec declares `last` itself, rather than the module proptastic writes.
   private boolean declaresLast() {
     return spec.variables().contains("last");
   }
 
-  /** What TLC printed of each invariant, run with {@code state} as the only initial state. */
+  /// What TLC printed of each invariant, run with `state` as the only initial state.
   private Map<String, Boolean> checked(String tlc, Map<String, Object> state)
       throws IOException, InterruptedException {
     var module = spec.name() + "Holds";
@@ -211,7 +201,7 @@ final class Invariants {
     return printed(TlcProcess.run(tlc, spec.directory(), job, SECONDS));
   }
 
-  /** The module: the spec extended, its initial state the code's, printing each invariant. */
+  /// The module: the spec extended, its initial state the code's, printing each invariant.
   private String module(String module, Map<String, Object> state) {
     var models = spec.modelValues();
     var text = new TlaText(models);
@@ -231,14 +221,14 @@ final class Invariants {
     return out.append(">>\n====\n").toString();
   }
 
-  /** {@code /\ PrintT(<<"Within", Within>>)}, a line for each invariant, for an initial state. */
+  /// `/\ PrintT(<<"Within", Within>>)`, a line for each invariant, for an initial state.
   String printing() {
     return names.stream()
         .map(invariant -> Plain.format("  /\\ PrintT(<<\"%1$s\", %1$s>>)\n", invariant))
         .collect(Collectors.joining());
   }
 
-  /** Each invariant's value, as TLC printed it; throws with TLC's error if one is missing. */
+  /// Each invariant's value, as TLC printed it; throws with TLC's error if one is missing.
   Map<String, Boolean> printed(String output) {
     var out = new LinkedHashMap<String, Boolean>();
     var found = PRINTED.matcher(output);

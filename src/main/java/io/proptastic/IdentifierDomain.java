@@ -1,11 +1,9 @@
 package io.proptastic;
 
-/**
- * Identifiers with a check (decision 98): a body drawn by construction, then its check, so every
- * value passes; {@code .mistyped()} changes one character so the check catches it, for a
- * validator's other side. A counterexample shrinks toward the body of zeros, or the first letters,
- * and the first country.
- */
+/// Identifiers with a check (decision 98): a body drawn by construction, then its check, so every
+/// value passes; `.mistyped()` changes one character so the check catches it, for a validator's
+/// other side. A counterexample shrinks toward the body of zeros, or the first letters, and the
+/// first country.
 public final class IdentifierDomain extends Domain<String> {
   private final Identifier identifier;
   private final boolean mistyped;
@@ -15,10 +13,18 @@ public final class IdentifierDomain extends Domain<String> {
     this.mistyped = mistyped;
   }
 
-  /**
-   * Each identifier with one character typed wrong, a digit for another digit or a letter for
-   * another letter, which its check catches: what a validator must refuse.
-   */
+  /// Each identifier with one character typed wrong, a digit for another digit or a letter for
+  /// another letter, which its check catches: what a validator must refuse.
+  ///
+  /// ```java
+  /// forAll(isbns().mistyped()).check(isbn -> {
+  ///   int sum = 0;
+  ///   for (int at = 0; at < isbn.length(); at++) {
+  ///     sum += (isbn.charAt(at) - '0') * (at % 2 == 0 ? 1 : 3);
+  ///   }
+  ///   assertNotEquals(0, sum % 10);
+  /// });
+  /// ```
   public Domain<String> mistyped() {
     return new IdentifierDomain(identifier, true);
   }

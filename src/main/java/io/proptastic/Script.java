@@ -14,16 +14,14 @@ import java.util.Optional;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
-/**
- * How a stateful test's steps are drawn and taken. A try draws a {@link Run}: for each step, a flag
- * saying one more, the step's pick, then its arguments, so each step is a span of recorded choices
- * and shrinking deletes steps and simplifies arguments as it would anything else. Then it plays the
- * run on a new state: a step whose precondition doesn't hold, or that rejects its arguments with
- * {@code assume}, is skipped, its choices still read, so the steps after it keep theirs. The first
- * invariant to break, or step to fail, ends the run.
- */
+/// How a stateful test's steps are drawn and taken. A try draws a [Run]: for each step, a flag
+/// saying one more, the step's pick, then its arguments, so each step is a span of recorded choices
+/// and shrinking deletes steps and simplifies arguments as it would anything else. Then it plays
+/// the run on a new state: a step whose precondition doesn't hold, or that rejects its arguments
+/// with `assume`, is skipped, its choices still read, so the steps after it keep theirs. The first
+/// invariant to break, or step to fail, ends the run.
 final class Script<S> {
-  /** How likely another step is, each time: a run is 8 steps long on average, at most 50. */
+  /// How likely another step is, each time: a run is 8 steps long on average, at most 50.
   private static final double ANOTHER = 7.0 / 8;
 
   private final Supplier<? extends S> start;
@@ -45,21 +43,17 @@ final class Script<S> {
     this.pins = pins;
   }
 
-  /**
-   * One step as drawn: which step, its arguments, and whether it was drawn at all: a step drawn as
-   * the run goes whose precondition didn't hold has none.
-   */
+  /// One step as drawn: which step, its arguments, and whether it was drawn at all: a step drawn as
+  /// the run goes whose precondition didn't hold has none.
   record Drawn(int kind, List<Object> arguments, boolean taken) {
     Drawn(int kind, List<Object> arguments) {
       this(kind, arguments, true);
     }
   }
 
-  /**
-   * A try's steps: drawn before any is taken, the value a stateful property draws; or, when a step
-   * draws an argument from what the run has done, drawn one at a time as the run takes them, from
-   * the try's own source, so the choices are the same flag, pick and arguments in the same order.
-   */
+  /// A try's steps: drawn before any is taken, the value a stateful property draws; or, when a step
+  /// draws an argument from what the run has done, drawn one at a time as the run takes them, from
+  /// the try's own source, so the choices are the same flag, pick and arguments in the same order.
   static final class Run {
     private final List<Drawn> steps;
     private final @Nullable Source source;
@@ -74,7 +68,7 @@ final class Script<S> {
       this.source = source;
     }
 
-    /** The steps drawn so far: all of them, unless they're drawn as the run goes. */
+    /// The steps drawn so far: all of them, unless they're drawn as the run goes.
     List<Drawn> steps() {
       return List.copyOf(steps);
     }
@@ -85,7 +79,7 @@ final class Script<S> {
     }
   }
 
-  /** The runs: steps drawn one after another until the flag says stop, or {@link Steps#LONGEST}. */
+  /// The runs: steps drawn one after another until the flag says stop, or [Steps#LONGEST].
   Domain<Run> runs() {
     if (drawsAsItGoes()) {
       return Proptastic.domain(Run::new);
@@ -107,27 +101,23 @@ final class Script<S> {
     });
   }
 
-  /**
-   * Whether a step's argument is drawn from what the run has done, the {@link Handles} it kept or a
-   * domain {@code fromState} gives, so the steps are drawn as they're taken.
-   */
+  /// Whether a step's argument is drawn from what the run has done, the [Handles] it kept or a
+  /// domain `fromState` gives, so the steps are drawn as they're taken.
   boolean drawsAsItGoes() {
     return kinds.stream()
         .anyMatch(
             kind -> kind.domains().stream().anyMatch(argument -> !(argument instanceof Domain)));
   }
 
-  /** One step drawn ahead: its pick, then its arguments, each from its domain. */
+  /// One step drawn ahead: its pick, then its arguments, each from its domain.
   Drawn draw(Source source) {
     var kind = (int) source.choice(kinds.size() - 1L);
     return new Drawn(kind, arguments(kind, source, null));
   }
 
-  /**
-   * One step drawn as the run reaches it, on {@code state}: its pick, then, when its precondition
-   * holds, its arguments, each from its domain, a handle from the run's {@code pool}, or a domain
-   * the state gives. A step whose precondition doesn't hold draws no arguments: it's skipped.
-   */
+  /// One step drawn as the run reaches it, on `state`: its pick, then, when its precondition holds,
+  /// its arguments, each from its domain, a handle from the run's `pool`, or a domain the state
+  /// gives. A step whose precondition doesn't hold draws no arguments: it's skipped.
   Drawn draw(Source source, S state, Pool pool) {
     var kind = (int) source.choice(kinds.size() - 1L);
     var when = kinds.get(kind).when();
@@ -137,15 +127,13 @@ final class Script<S> {
     return new Drawn(kind, arguments(kind, source, new Drawing<>(state, pool)));
   }
 
-  /** A new state, and a pool for what its steps keep, for steps drawn as they're taken. */
+  /// A new state, and a pool for what its steps keep, for steps drawn as they're taken.
   Drawing<S> drawing() {
     return new Drawing<>(start(), new Pool());
   }
 
-  /**
-   * Takes {@code drawn} on {@code state} alone, as a step before the threads: the step as taken,
-   * with what it kept, or none if it was skipped. Its failure is thrown as it is.
-   */
+  /// Takes `drawn` on `state` alone, as a step before the threads: the step as taken, with what it
+  /// kept, or none if it was skipped. Its failure is thrown as it is.
   @Nullable Step takeAlone(Drawn drawn, S state, Pool pool) throws Throwable {
     var kind = kinds.get(drawn.kind());
     var arguments = takeable(drawn, state, pool);
@@ -165,7 +153,7 @@ final class Script<S> {
     }
   }
 
-  /** What a step drawn as the run goes draws from: the state, and the handles the run kept. */
+  /// What a step drawn as the run goes draws from: the state, and the handles the run kept.
   record Drawing<S>(S state, Pool pool) {}
 
   private List<Object> arguments(int kind, Source source, @Nullable Drawing<S> drawing) {
@@ -192,7 +180,7 @@ final class Script<S> {
     return source.draw(((FromState<S, ?>) argument).on(drawing.state()));
   }
 
-  /** The next step of {@code run}, on {@code state}: none once it's done. */
+  /// The next step of `run`, on `state`: none once it's done.
   private @Nullable Drawn next(Run run, int at, Drawing<S> drawing) {
     var source = run.source;
     if (source == null) {
@@ -209,38 +197,38 @@ final class Script<S> {
     return drawn;
   }
 
-  /** A new state, as a try starts with. */
+  /// How many steps a try picks each of its steps from: one for steps as records.
+  int stepsToPickFrom() {
+    return kinds.size();
+  }
+
+  /// A new state, as a try starts with.
   S start() {
     return start.get();
   }
 
-  /** The step {@code drawn} is, as {@code .step} gave it. */
+  /// The step `drawn` is, as `.step` gave it.
   Steps.Kind<S> kind(Drawn drawn) {
     return kinds.get(drawn.kind());
   }
 
-  /**
-   * The step {@code drawn}, as a failure prints and pins it: by name, or by the generated class of
-   * one step, {@code BankingStep}, for a step a step builder generated.
-   */
+  /// The step `drawn`, as a failure prints and pins it: by name, or by the generated class of one
+  /// step, `BankingStep`, for a step a step builder generated.
   Step step(Drawn drawn) {
     return new Step(kind(drawn).name(), drawn.arguments(), pins);
   }
 
-  /** The invariants, in the order they were given. */
+  /// The invariants, in the order they were given.
   List<Steps.Invariant<S>> invariants() {
     return invariants;
   }
 
-  /** Whether the steps are records, printed and pinned as themselves. */
+  /// Whether the steps are records, printed and pinned as themselves.
   boolean records() {
     return records;
   }
 
-  /**
-   * The run {@code .example(…)} pins: each a {@code step(name, arguments…)}, or for record steps a
-   * record.
-   */
+  /// The run `.example(…)` pins: each a `step(name, arguments…)`, or for record steps a record.
   Run pinned(Object... steps) {
     var drawn = new ArrayList<Drawn>();
     for (var step : steps) {
@@ -271,25 +259,23 @@ final class Script<S> {
     throw new IllegalArgumentException(Plain.format("there's no step called \"%s\"", named.name()));
   }
 
-  /** Takes {@code run}'s steps on a new state, checking every invariant at the start and after. */
+  /// Takes `run`'s steps on a new state, checking every invariant at the start and after.
   void play(Run run) throws Throwable {
     play(run, new After<S>() {});
   }
 
-  /**
-   * A check after every step taken, as a spec the steps follow makes: told when a run starts, and
-   * when it ends with no step failing.
-   */
+  /// A check after every step taken, as a spec the steps follow makes: told when a run starts, and
+  /// when it ends with no step failing.
   interface After<S> {
     default void start(S state) {}
 
     default void step(S state, List<Step> taken) {}
 
-    /** The run took its last step, and none failed: a check that waited for the end makes it. */
+    /// The run took its last step, and none failed: a check that waited for the end makes it.
     default void end() {}
   }
 
-  /** {@link #play(Run)}, telling {@code after} of the start and of every step taken. */
+  /// [#play(Run)], telling `after` of the start and of every step taken.
   void play(Run run, After<S> after) throws Throwable {
     S state = start.get();
     var pool = new Pool();
@@ -314,11 +300,8 @@ final class Script<S> {
     after.end();
   }
 
-  /**
-   * The arguments {@code drawn} is taken with on {@code state}, each handle its value from {@code
-   * pool}: none when it's skipped, as it drew none, its precondition doesn't hold, or a handle
-   * isn't live.
-   */
+  /// The arguments `drawn` is taken with on `state`, each handle its value from `pool`: none when
+  /// it's skipped, as it drew none, its precondition doesn't hold, or a handle isn't live.
   Optional<Object[]> takeable(Drawn drawn, S state, Pool pool) {
     var kind = kinds.get(drawn.kind());
     if (!drawn.taken() || (kind.when() != null && !kind.when().holds(state))) {
@@ -327,19 +310,17 @@ final class Script<S> {
     return pool.resolved(drawn.arguments());
   }
 
-  /** Every check after a step was taken: {@code after}'s, then each invariant. */
+  /// Every check after a step was taken: `after`'s, then each invariant.
   private void checked(S state, List<Step> taken, After<S> after) {
     after.step(state, taken);
     holds(state, taken);
   }
 
-  /** A step about to be taken: as a failure names it, the steps before it, and the run's pool. */
+  /// A step about to be taken: as a failure names it, the steps before it, and the run's pool.
   private record Taking(Step step, List<Step> before, Pool pool) {}
 
-  /**
-   * Takes {@code taking}'s step on {@code state}, with {@code arguments}: the handles it kept, or
-   * none if an assumption skipped it. A failure in it ends the run, naming it.
-   */
+  /// Takes `taking`'s step on `state`, with `arguments`: the handles it kept, or none if an
+  /// assumption skipped it. A failure in it ends the run, naming it.
   private @Nullable List<Handle> take(
       Steps.Kind<S> kind, S state, Object[] arguments, Taking taking) throws Throwable {
     taking.pool().open();
@@ -361,7 +342,7 @@ final class Script<S> {
     }
   }
 
-  /** Each invariant, after {@code taken}: the first that doesn't hold ends the run. */
+  /// Each invariant, after `taken`: the first that doesn't hold ends the run.
   private void holds(S state, List<Step> taken) {
     for (var invariant : invariants) {
       if (!invariant.holds().holds(state)) {
@@ -374,10 +355,8 @@ final class Script<S> {
     return new Trace(taken, Trace.stateOf(state), records);
   }
 
-  /**
-   * What a step's failure isn't wrapped as: an aborted test, which the host skips, and the JVM's
-   * own errors.
-   */
+  /// What a step's failure isn't wrapped as: an aborted test, which the host skips, and the JVM's
+  /// own errors.
   static boolean unwrapped(Throwable thrown) {
     var name = thrown.getClass().getName();
     return thrown instanceof VirtualMachineError

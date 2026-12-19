@@ -17,49 +17,49 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * The internet module (decision 94): IP addresses, host names, emails and URLs. Each is drawn by
- * construction in the profile its word names, so every value, and every value a failure shrinks to,
- * is in it. The words are provisional: a profile may change in a minor release (decision 83).
- *
- * <pre>{@code
- * forAll(emails()).check(email -> assertThat(Address.parse(email)).isPresent());
- * }</pre>
- */
+/// The internet module (decision 94): IP addresses, host names, emails and URLs. Each is drawn by
+/// construction in the profile its word names, so every value, and every value a failure shrinks
+/// to, is in it. The words are provisional: a profile may change in a minor release (decision 83).
+///
+/// ```java
+/// forAll(emails()).check(email -> assertTrue(email.length() <= 254));
+/// ```
 public final class Internet {
   private Internet() {}
 
-  /** The top-level domains {@link #domains()} draws under: common ones, and the reserved one. */
+  /// The top-level domains [#domains()] draws under: common ones, and the reserved one.
   static final List<String> TOP_LEVEL = List.of("com", "org", "net", "io", "dev", "example");
 
-  /** A host name's label: letters, digits and hyphens, 1 to 63, no hyphen at either end. */
+  /// A host name's label: letters, digits and hyphens, 1 to 63, no hyphen at either end.
   static final String LABEL = "[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?";
 
-  /** The most characters a host name has, without its trailing dot. */
+  /// The most characters a host name has, without its trailing dot.
   static final int MOST_HOST = 253;
 
-  /** An email's local part: RFC 5322's dot-atom, up to three atoms of up to 16 characters. */
+  /// An email's local part: RFC 5322's dot-atom, up to three atoms of up to 16 characters.
   static final String LOCAL =
       "[a-z0-9!#$%&'*+/=?^_`{|}~-]{1,16}(\\.[a-z0-9!#$%&'*+/=?^_`{|}~-]{1,16}){0,2}";
 
-  /** The most characters an email has, as a forward or reverse path allows. */
+  /// The most characters an email has, as a forward or reverse path allows.
   static final int MOST_EMAIL = 254;
 
-  /** A URL's path segment: unreserved and sub-delimiters, `:` and `@`, never `.` or `..`. */
+  /// A URL's path segment: unreserved and sub-delimiters, `:` and `@`, never `.` or `..`.
   static final String SEGMENT = "[A-Za-z0-9_~!$&'()*+,;=:@-][A-Za-z0-9._~!$&'()*+,;=:@-]{0,11}";
 
-  /** A URL's query: as a segment's characters, `/` and `?`, but `'`, which a parser escapes. */
+  /// A URL's query: as a segment's characters, `/` and `?`, but `'`, which a parser escapes.
   static final String QUERY = "[A-Za-z0-9._~!$&()*+,;=:@/?-]{0,16}";
 
-  /** A URL's fragment: as a query's, and `'`. */
+  /// A URL's fragment: as a query's, and `'`.
   static final String FRAGMENT = "[A-Za-z0-9._~!$&'()*+,;=:@/?-]{0,16}";
 
-  /**
-   * IP addresses, {@code InetAddress}es: version 4 first, then version 6, each address's parts
-   * drawn as numbers. Edges include loopback, the private, link-local, shared and multicast ranges,
-   * the documentation range and an IPv4-mapped IPv6 address. A counterexample shrinks toward
-   * 0.0.0.0.
-   */
+  /// IP addresses, `InetAddress`es: version 4 first, then version 6, each address's parts drawn as
+  /// numbers. Edges include loopback, the private, link-local, shared and multicast ranges, the
+  /// documentation range and an IPv4-mapped IPv6 address. A counterexample shrinks toward 0.0.0.0.
+  ///
+  /// ```java
+  /// forAll(ipAddresses())
+  ///     .check(address -> assertTrue(Set.of(4, 16).contains(address.getAddress().length)));
+  /// ```
   public static Domain<InetAddress> ipAddresses() {
     var part = integers().atLeast(0).atMost(255);
     var group = integers().atLeast(0).atMost(65_535);
@@ -84,22 +84,21 @@ public final class Internet {
     return oneOf(v4, v6).edges(IpEdges.ALL);
   }
 
-  /**
-   * Host names, RFC 1123's: one to three labels of letters, digits and hyphens, then a top-level
-   * domain, {@code com}, {@code org}, {@code net}, {@code io}, {@code dev} or the reserved {@code
-   * example}, at most 253 characters, lower case. Edges include a 63-character label, a label of
-   * digits only and an internationalized name's {@code xn--} form. A counterexample shrinks toward
-   * {@code a.com}.
-   */
+  /// Host names, RFC 1123's: one to three labels of letters, digits and hyphens, then a top-level
+  /// domain, `com`, `org`, `net`, `io`, `dev` or the reserved `example`, at most 253 characters,
+  /// lower case. Edges include a 63-character label, a label of digits only and an
+  /// internationalized name's `xn--` form. A counterexample shrinks toward `a.com`.
+  ///
+  /// ```java
+  /// forAll(domains()).check(host -> assertTrue(host.length() <= 253));
+  /// ```
   public static Domain<String> domains() {
     return domains(elements(TOP_LEVEL))
         .edges("0.com", "a-b.com", "xn--bcher-kva.example", "a".repeat(63) + ".com", "a.b.c.org");
   }
 
-  /**
-   * Host names as {@link #domains()} draws them, under the top-level domains {@code topLevel}
-   * draws: {@code domains(elements("test"))}.
-   */
+  /// Host names as [#domains()] draws them, under the top-level domains `topLevel` draws:
+  /// `domains(elements("test"))`.
   public static Domain<String> domains(Domain<String> topLevel) {
     Objects.requireNonNull(topLevel);
     var labels = lists(strings().matching(LABEL)).ofSize(atMost(3));
@@ -120,13 +119,15 @@ public final class Internet {
     });
   }
 
-  /**
-   * Email addresses that RFC 5322's dot-atom and HTML's valid email address both accept: a local
-   * part of letters, digits and {@code !#$%&'*+/=?^_`{|}~-} in up to three atoms between dots, then
-   * {@code @} and a host name as {@link #domains()} draws it. No quoted local part, comment or
-   * address literal, which many validators refuse. At most 254 characters. A counterexample shrinks
-   * toward {@code a@a.com}.
-   */
+  /// Email addresses that RFC 5322's dot-atom and HTML's valid email address both accept: a local
+  /// part of letters, digits and `` !#$%&'*+/=?^_`{|}~- `` in up to three atoms between dots, then
+  /// `@` and a host name as [#domains()] draws it. No quoted local part, comment or address
+  /// literal, which many validators refuse. At most 254 characters. A counterexample shrinks toward
+  /// `a@a.com`.
+  ///
+  /// ```java
+  /// forAll(emails()).check(email -> assertTrue(email.indexOf('@') > 0));
+  /// ```
   public static Domain<String> emails() {
     return emails(domains())
         .edges(
@@ -136,7 +137,7 @@ public final class Internet {
             "0@a.io");
   }
 
-  /** Email addresses as {@link #emails()} draws them, at hosts {@code hosts} draws. */
+  /// Email addresses as [#emails()] draws them, at hosts `hosts` draws.
   public static Domain<String> emails(Domain<String> hosts) {
     Objects.requireNonNull(hosts);
     var local = strings().matching(LOCAL);
@@ -148,17 +149,19 @@ public final class Internet {
     });
   }
 
-  /**
-   * Absolute {@code https} and {@code http} URLs in RFC 3986's form that a WHATWG URL parser leaves
-   * as they are: a host as {@link #domains()} draws it, a port only when it isn't the scheme's own,
-   * a path of up to three segments, never {@code .} or {@code ..}, then an optional query and
-   * fragment. A counterexample shrinks toward {@code https://a.com/}.
-   */
+  /// Absolute `https` and `http` URLs in RFC 3986's form that a WHATWG URL parser leaves as they
+  /// are: a host as [#domains()] draws it, a port only when it isn't the scheme's own, a path of up
+  /// to three segments, never `.` or `..`, then an optional query and fragment. A counterexample
+  /// shrinks toward `https://a.com/`.
+  ///
+  /// ```java
+  /// forAll(urls()).check(url -> assertEquals(url, URI.create(url).toString()));
+  /// ```
   public static Domain<String> urls() {
     return urls(domains());
   }
 
-  /** URLs as {@link #urls()} draws them, at hosts {@code hosts} draws. */
+  /// URLs as [#urls()] draws them, at hosts `hosts` draws.
   public static Domain<String> urls(Domain<String> hosts) {
     Objects.requireNonNull(hosts);
     var schemes = elements("https", "http");
@@ -182,7 +185,7 @@ public final class Internet {
     });
   }
 
-  /** The address {@code bytes} are: 4 for version 4, 16 for version 6, kept as version 6. */
+  /// The address `bytes` are: 4 for version 4, 16 for version 6, kept as version 6.
   static InetAddress address(byte[] bytes) {
     try {
       // getByAddress would make an IPv4-mapped IPv6 address an IPv4 one

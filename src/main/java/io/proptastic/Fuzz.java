@@ -8,22 +8,20 @@ import java.util.SplittableRandom;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
-/**
- * A coverage-guided search, in place of a property's random tries (decision 69). Each input is a
- * kept one's choices changed, or every so often a fresh random draw; an input that reaches a
- * feature none reached before is kept, whether a filter let it through or not, so the search climbs
- * into the code. It runs until its time is up, it's stopped, or an input fails.
- */
+/// A coverage-guided search, in place of a property's random tries (decision 69). Each input is a
+/// kept one's choices changed, or every so often a fresh random draw; an input that reaches a
+/// feature none reached before is kept, whether a filter let it through or not, so the search
+/// climbs into the code. It runs until its time is up, it's stopped, or an input fails.
 final class Fuzz {
-  /** One input in sixteen is drawn afresh, so the search keeps the random tries' reach. */
+  /// One input in sixteen is drawn afresh, so the search keeps the random tries' reach.
   private static final int FRESH = 16;
 
   private static final long SECOND = 1_000_000_000L;
 
-  /** A search's time when only its count ends it: about 73 years, past any search's reach. */
+  /// A search's time when only its count ends it: about 73 years, past any search's reach.
   private static final long UNTIMED = Long.MAX_VALUE / 4;
 
-  /** How a search ended: the input that failed, if one did, and its last progress. */
+  /// How a search ended: the input that failed, if one did, and its last progress.
   record Outcome(Runner.@Nullable Attempt failed, Fuzzing.Progress progress) {}
 
   private final Function<Choices, Runner.Attempt> attempt;
@@ -33,7 +31,7 @@ final class Fuzz {
   private final Dictionary dictionary = new Dictionary();
   private final List<TypedChoices> kept = new ArrayList<>();
 
-  /** How many features each kept input was the first to reach, in the order they were kept. */
+  /// How many features each kept input was the first to reach, in the order they were kept.
   private final List<Integer> reached = new ArrayList<>();
 
   private long tries;
@@ -45,10 +43,8 @@ final class Fuzz {
     this.random = new SplittableRandom(plan.seed());
   }
 
-  /**
-   * Searches from {@code seeds}, the corpus's entries, until it ends: its time is up, its count of
-   * tries is reached, it's stopped, or an input fails. The seeds count as tries.
-   */
+  /// Searches from `seeds`, the corpus's entries, until it ends: its time is up, its count of tries
+  /// is reached, it's stopped, or an input fails. The seeds count as tries.
   Outcome search(List<TypedChoices> seeds) {
     long deadline = System.nanoTime() + (plan.timed() ? plan.budget().toNanos() : UNTIMED);
     long report = System.nanoTime() + SECOND;
@@ -72,7 +68,7 @@ final class Fuzz {
     return new Outcome(null, progress());
   }
 
-  /** Runs each of {@code seeds} until the count is reached: the attempt that failed, if one did. */
+  /// Runs each of `seeds` until the count is reached: the attempt that failed, if one did.
   private Runner.@Nullable Attempt replayed(List<TypedChoices> seeds) {
     for (var seed : seeds) {
       if (plan.counted(tries)) {
@@ -86,7 +82,7 @@ final class Fuzz {
     return null;
   }
 
-  /** A kept input changed, or every so often, or before any is kept, a fresh one. */
+  /// A kept input changed, or every so often, or before any is kept, a fresh one.
   private Choices next() {
     if (kept.isEmpty() || tries % FRESH == 0) {
       return Choices.random(random.split());
@@ -102,7 +98,7 @@ final class Fuzz {
     return Choices.replay(mutated);
   }
 
-  /** Runs one input; the attempt if it failed, else null, keeping it if it reached anything new. */
+  /// Runs one input; the attempt if it failed, else null, keeping it if it reached anything new.
   private Runner.@Nullable Attempt run(Choices choices) {
     Probes.clear();
     Compares.keep(true);
@@ -124,12 +120,12 @@ final class Fuzz {
     return null;
   }
 
-  /** The inputs kept, in the order they were. */
+  /// The inputs kept, in the order they were.
   java.util.List<TypedChoices> kept() {
     return java.util.List.copyOf(kept);
   }
 
-  /** How many features each of {@link #kept} was the first to reach, in the same order. */
+  /// How many features each of [#kept] was the first to reach, in the same order.
   java.util.List<Integer> reached() {
     return java.util.List.copyOf(reached);
   }

@@ -2,13 +2,11 @@ package io.proptastic;
 
 import org.jspecify.annotations.Nullable;
 
-/**
- * Lengths or times from one point to another, each its whole seconds and nanoseconds, as {@code
- * java.time} keeps them: a whole second most tries, and one try in 8 a fraction of a second too.
- * The seconds shrink toward the second nearest zero, and the fraction goes first (decision 81).
- */
+/// Lengths or times from one point to another, each its whole seconds and nanoseconds, as
+/// `java.time` keeps them: a whole second most tries, and one try in 8 a fraction of a second too.
+/// The seconds shrink toward the second nearest zero, and the fraction goes first (decision 81).
 final class Fractional {
-  /** How often a value has a fraction of a second: one try in 8. */
+  /// How often a value has a fraction of a second: one try in 8.
   static final double FRACTION = 1.0 / 8;
 
   static final long NANOS = 1_000_000_000L;
@@ -20,11 +18,8 @@ final class Fractional {
   private final Whole seconds;
   private final boolean even;
 
-  /**
-   * From {@code lowSecond} and {@code lowNano} to {@code highSecond} and {@code highNano}, each
-   * nano in {@code [0, 1e9)}; the seconds drawn evenly if {@code even}, else leaning to the ends
-   * and zero as integers do.
-   */
+  /// From `lowSecond` and `lowNano` to `highSecond` and `highNano`, each nano in `[0, 1e9)`; the
+  /// seconds drawn evenly if `even`, else leaning to the ends and zero as integers do.
   Fractional(long[] low, long[] high, boolean even) {
     this.lowSecond = low[0];
     this.lowNano = low[1];
@@ -34,7 +29,7 @@ final class Fractional {
     this.even = even;
   }
 
-  /** {@code {second, nano}}: a second within the range, then its fraction, if it has one. */
+  /// `{second, nano}`: a second within the range, then its fraction, if it has one.
   long[] draw(Source source) {
     long second = even ? seconds.evenly(source) : seconds.draw(source);
     long least = second == lowSecond ? lowNano : 0;
@@ -45,7 +40,7 @@ final class Fractional {
     return new long[] {second, least + source.choice(most - least)};
   }
 
-  /** The choices {@link #draw} draws {@code second} and {@code nano} from; null if it can't. */
+  /// The choices [#draw] draws `second` and `nano` from; null if it can't.
   long @Nullable [] choicesOf(long second, long nano) {
     var index = seconds.indexOf(second);
     long least = second == lowSecond ? lowNano : 0;
@@ -59,7 +54,7 @@ final class Fractional {
     return nano == least ? new long[] {index, 0} : new long[] {index, 1, nano - least};
   }
 
-  /** {@code nanos} as {@code {second, nano}}, the nano in {@code [0, 1e9)}. */
+  /// `nanos` as `{second, nano}`, the nano in `[0, 1e9)`.
   static long[] split(long nanos) {
     return new long[] {Math.floorDiv(nanos, NANOS), Math.floorMod(nanos, NANOS)};
   }

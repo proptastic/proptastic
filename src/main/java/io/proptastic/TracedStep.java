@@ -12,20 +12,18 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
-/**
- * What a failure that TLC traces found says of the step the spec doesn't allow, from one more TLC
- * run, made only for the failure that's shown: the states the spec allows from the state before the
- * step, by the step's action, and which of the config's invariants the code's state keeps. It's the
- * same message the graph gives.
- */
+/// What a failure that TLC traces found says of the step the spec doesn't allow, from one more TLC
+/// run, made only for the failure that's shown: the states the spec allows from the state before
+/// the step, by the step's action, and which of the config's invariants the code's state keeps.
+/// It's the same message the graph gives.
 final class TracedStep {
-  /** {@code <<"proptastic allowed", [x |-> 4]>>}: a state the spec allows. */
+  /// `<<"proptastic allowed", [x |-> 4]>>`: a state the spec allows.
   private static final Pattern ALLOWED =
       Pattern.compile("^<<\"proptastic allowed\", (?<state>.*)>>$", Pattern.MULTILINE);
 
   private static final long SECONDS = 60;
 
-  /** What TLC said: the states allowed, or none, and the invariants' lines. */
+  /// What TLC said: the states allowed, or none, and the invariants' lines.
   record Said(@Nullable List<Map<String, @Nullable Object>> allowed, List<String> invariants) {}
 
   private final SpecConfig spec;
@@ -40,10 +38,8 @@ final class TracedStep {
     this.invariants = new Invariants(spec);
   }
 
-  /**
-   * What TLC says of the step {@code last} from {@code before} to {@code did}; with TLC failing,
-   * nothing allowed is known, and the invariants say why.
-   */
+  /// What TLC says of the step `last` from `before` to `did`; with TLC failing, nothing allowed is
+  /// known, and the invariants say why.
   Said of(
       Map<String, @Nullable Object> before,
       List<@Nullable Object> last,
@@ -66,7 +62,7 @@ final class TracedStep {
     }
   }
 
-  /** Whether the invariants are said: the config names some, and it isn't a mutant's run. */
+  /// Whether the invariants are said: the config names some, and it isn't a mutant's run.
   private boolean names() {
     return !invariants.names().isEmpty() && Setting.MUTANT.value() == null;
   }
@@ -104,10 +100,8 @@ final class TracedStep {
     return out;
   }
 
-  /**
-   * The module: two initial states, the one before the step, whose only step out is the step's
-   * action, printing each state it reaches, and the code's, printing each invariant.
-   */
+  /// The module: two initial states, the one before the step, whose only step out is the step's
+  /// action, printing each state it reaches, and the code's, printing each invariant.
   private String module(
       String name,
       Map<String, @Nullable Object> before,
@@ -125,7 +119,7 @@ final class TracedStep {
         + next(text.of(last));
   }
 
-  /** The module's name, what it extends, and its model values and variable. */
+  /// The module's name, what it extends, and its model values and variable.
   private String header(String name) {
     var models = spec.modelValues();
     var out = new StringBuilder();
@@ -139,7 +133,7 @@ final class TracedStep {
     return out.append("VARIABLE traced\n\n").toString();
   }
 
-  /** The step out of the state before: the step's action, printing each state it reaches. */
+  /// The step out of the state before: the step's action, printing each state it reaches.
   private String next(String last) {
     var reached =
         variables.stream()

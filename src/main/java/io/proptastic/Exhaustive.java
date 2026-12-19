@@ -10,34 +10,28 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 
-/**
- * Every value a small domain draws, for {@code .exhaustively()} (decision 47): each runs once, in
- * place of random tries, so a pass has checked them all. The values are found by counting through
- * the choices that draw them, each choice's bound found as it's drawn: all 0 first, the simplest,
- * then the last choice raised by 1, and the ones after it back to 0, as an odometer turns, until
- * every choice is at its bound. Each sequence draws one value; draws with more than {@value #MOST}
- * (a list, a string, an unbounded number) are refused.
- */
+/// Every value a small domain draws, for `.exhaustively()` (decision 47): each runs once, in place
+/// of random tries, so a pass has checked them all. The values are found by counting through the
+/// choices that draw them, each choice's bound found as it's drawn: all 0 first, the simplest, then
+/// the last choice raised by 1, and the ones after it back to 0, as an odometer turns, until every
+/// choice is at its bound. Each sequence draws one value; draws with more than {@value #MOST} (a
+/// list, a string, an unbounded number) are refused.
 final class Exhaustive {
   private Exhaustive() {}
 
-  /** The most values {@code .exhaustively()} runs. */
+  /// The most values `.exhaustively()` runs.
   static final int MOST = 100_000;
 
-  /**
-   * The most choices one of a small domain's draws takes. A domain whose values go on growing, a
-   * set that a repeated element leaves the same size, an unbounded list, has sequences each two
-   * choices longer than the last, so counting n of them reads about n² choices: a random pass's
-   * hint over 40,000 tries ran out of memory before it said anything. Past this, the domain isn't
-   * small, whatever its count.
-   */
+  /// The most choices one of a small domain's draws takes. A domain whose values go on growing, a
+  /// set that a repeated element leaves the same size, an unbounded list, has sequences each two
+  /// choices longer than the last, so counting n of them reads about n² choices: a random pass's
+  /// hint over 40,000 tries ran out of memory before it said anything. Past this, the domain isn't
+  /// small, whatever its count.
   static final int LONGEST = 1_000;
 
-  /**
-   * Each choice sequence {@code draw} reads, simplest first, if there are at most {@code most} and
-   * none takes more than {@link #LONGEST} choices; else none. A draw that a filter or an assumption
-   * rejects is still a sequence, so a domain that filters most of what it draws isn't small.
-   */
+  /// Each choice sequence `draw` reads, simplest first, if there are at most `most` and none takes
+  /// more than [#LONGEST] choices; else none. A draw that a filter or an assumption rejects is
+  /// still a sequence, so a domain that filters most of what it draws isn't small.
   static Optional<List<TypedChoices>> every(Consumer<Choices> draw, int most) {
     var found = new ArrayList<TypedChoices>();
     long[] prefix = {};
@@ -64,27 +58,23 @@ final class Exhaustive {
     return Optional.empty();
   }
 
-  /**
-   * {@code sideAndSizeAgree passed every value, all 24 · 2 discarded}: what a pass of every value
-   * checked, the discarded ones those a filter or an assumption rejected.
-   */
+  /// `sideAndSizeAgree passed every value, all 24 · 2 discarded`: what a pass of every value
+  /// checked, the discarded ones those a filter or an assumption rejected.
   static String passed(String property, int ran, int discarded) {
     return Plain.format(
         "%s passed every value, all %,d%s",
         property, ran, discarded == 0 ? "" : Plain.format(" · %,d discarded", discarded));
   }
 
-  /**
-   * {@code feeTest passed 100 tries · this draws 40 values: .exhaustively() checks them all}: the
-   * hint a random pass gives when its draws have no more values than it tried.
-   */
+  /// `feeTest passed 100 tries · this draws 40 values: .exhaustively() checks them all`: the hint a
+  /// random pass gives when its draws have no more values than it tried.
   static String hint(String property, int tried, int values) {
     return Plain.format(
         "%s passed %,d %s · this draws %,d %s: .exhaustively() checks them all",
         property, tried, tried == 1 ? "try" : "tries", values, values == 1 ? "value" : "values");
   }
 
-  /** The sequence after {@code drawn}: its last choice below its bound raised by 1. */
+  /// The sequence after `drawn`: its last choice below its bound raised by 1.
   private static Optional<long[]> next(TypedChoices drawn) {
     var values = drawn.values();
     var bounds = drawn.bounds();

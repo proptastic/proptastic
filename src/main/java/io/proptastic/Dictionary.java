@@ -11,30 +11,27 @@ import java.util.Objects;
 import java.util.SplittableRandom;
 import org.jspecify.annotations.Nullable;
 
-/**
- * The values a search's inputs were compared with (decision 71): the numbers and strings the
- * rewritten code's comparisons kept, each counted, at most {@value #MOST} of each. A change from it
- * puts one into an input, where it fits: a number into an int's or a long's choice as the choice
- * that draws it, else into a choice whose bound holds it, a negative one in two's complement into a
- * choice a byte, short, int or long wide; a string's characters where a string's characters start.
- */
+/// The values a search's inputs were compared with (decision 71): the numbers and strings the
+/// rewritten code's comparisons kept, each counted, at most {@value #MOST} of each. A change from
+/// it puts one into an input, where it fits: a number into an int's or a long's choice as the
+/// choice that draws it, else into a choice whose bound holds it, a negative one in two's
+/// complement into a choice a byte, short, int or long wide; a string's characters where a string's
+/// characters start.
 final class Dictionary {
-  /** The values kept at most; past it, the least compared go. */
+  /// The values kept at most; past it, the least compared go.
   static final int MOST = 4_096;
 
-  /** How many of the most compared values a change picks among. */
+  /// How many of the most compared values a change picks among.
   static final int TOP = 16;
 
-  /** The widths a negative compared number is put into a choice at, in two's complement. */
+  /// The widths a negative compared number is put into a choice at, in two's complement.
   private static final int[] WIDTHS = {Byte.SIZE, Short.SIZE, Integer.SIZE, Long.SIZE};
 
   private final Map<Long, Integer> numbers = new HashMap<>();
   private final Map<String, Integer> texts = new HashMap<>();
 
-  /**
-   * Counts what this input's comparisons kept. A constant the code compares with comes up input
-   * after input, while the input's own side changes with it, so the most compared are worth most.
-   */
+  /// Counts what this input's comparisons kept. A constant the code compares with comes up input
+  /// after input, while the input's own side changes with it, so the most compared are worth most.
   void add(long[] compared, String[] said) {
     for (var number : compared) {
       count(numbers, number);
@@ -58,7 +55,7 @@ final class Dictionary {
     return numbers.isEmpty() && texts.isEmpty();
   }
 
-  /** {@code from} with a compared number or string put in, or as it was when none fits. */
+  /// `from` with a compared number or string put in, or as it was when none fits.
   TypedChoices into(SplittableRandom random, TypedChoices from) {
     if (isEmpty()) {
       return from;
@@ -85,12 +82,10 @@ final class Dictionary {
     return TypedChoices.of(values, bounds);
   }
 
-  /**
-   * {@code number} as a choice of {@code bound} whose domain turns a value into its choice by
-   * {@code encoding}: the choice that draws it, as an int's 1000 is choice 1999, else, negative,
-   * the choice that draws it in two's complement, as {@link #fitted(long, long)} has it. Where the
-   * domain didn't say, as {@link #fitted(long, long)} has it.
-   */
+  /// `number` as a choice of `bound` whose domain turns a value into its choice by `encoding`: the
+  /// choice that draws it, as an int's 1000 is choice 1999, else, negative, the choice that draws
+  /// it in two's complement, as [#fitted(long, long)] has it. Where the domain didn't say, as
+  /// [#fitted(long, long)] has it.
   static @Nullable Long fitted(long number, long bound, TypedChoices.@Nullable Encoding encoding) {
     if (encoding == null) {
       return fitted(number, bound);
@@ -103,12 +98,10 @@ final class Dictionary {
     return unsigned == null ? null : encoding.choiceOf(unsigned);
   }
 
-  /**
-   * {@code number} as a choice of {@code bound}: as it is where the bound holds it, or, negative,
-   * in two's complement where the choice is as wide as a {@code byte}, {@code short}, {@code int}
-   * or {@code long} and holds it so, as Java compares a byte it reads signed: {@code (byte) 0xCA}
-   * is -54, which a byte's choice holds as 0xCA. Null where it can't be, and for a flag's choice.
-   */
+  /// `number` as a choice of `bound`: as it is where the bound holds it, or, negative, in two's
+  /// complement where the choice is as wide as a `byte`, `short`, `int` or `long` and holds it so,
+  /// as Java compares a byte it reads signed: `(byte) 0xCA` is -54, which a byte's choice holds as
+  /// 0xCA. Null where it can't be, and for a flag's choice.
   static @Nullable Long fitted(long number, long bound) {
     if (bound == 1) {
       return null;
@@ -126,10 +119,8 @@ final class Dictionary {
     return null;
   }
 
-  /**
-   * The string written over a string's characters from one that starts there: for each code point a
-   * flag saying another follows and its place in strings' order, then a flag saying it ends.
-   */
+  /// The string written over a string's characters from one that starts there: for each code point
+  /// a flag saying another follows and its place in strings' order, then a flag saying it ends.
   private TypedChoices text(SplittableRandom random, TypedChoices from) {
     var bounds = from.bounds();
     var starts = new ArrayList<Integer>();
@@ -155,7 +146,7 @@ final class Dictionary {
     return TypedChoices.of(spliced(from.values(), at, values), spliced(bounds, at, typed));
   }
 
-  /** {@code into} up to {@code at}, then {@code segment}, then {@code into} from {@code at} on. */
+  /// `into` up to `at`, then `segment`, then `into` from `at` on.
   private static long[] spliced(long[] into, int at, List<Long> segment) {
     var out = Arrays.copyOf(into, into.length + segment.size());
     for (int each = 0; each < segment.size(); each++) {
@@ -165,7 +156,7 @@ final class Dictionary {
     return out;
   }
 
-  /** One of the {@value #TOP} most compared values, each as likely. */
+  /// One of the {@value #TOP} most compared values, each as likely.
   private static <T> T pick(SplittableRandom random, Map<T, Integer> counts) {
     var top =
         counts.entrySet().stream()

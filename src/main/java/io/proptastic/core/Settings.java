@@ -315,6 +315,24 @@ public record Settings(
   /** Tries per property unless the chain or {@code PROPTASTIC_TRIES} says otherwise. */
   public static final int TRIES_BY_DEFAULT = 100;
 
+  /**
+   * A stateful property's tries for each step it can take, unless the chain or {@code
+   * PROPTASTIC_TRIES} says otherwise (decision 185): a bug needs its steps in an order, and the
+   * tries that takes grow with the steps there are to pick from.
+   */
+  public static final int TRIES_FOR_EACH_STEP = 500;
+
+  /** The fewest tries a stateful property makes unless it says: steps as records are one step. */
+  public static final int STATEFUL_TRIES_AT_LEAST = 1_000;
+
+  /**
+   * The tries a stateful property with {@code steps} steps to pick from makes unless it says: 500
+   * for each, and at least 1,000 (decision 185).
+   */
+  public static int statefulTries(int steps) {
+    return Math.max(STATEFUL_TRIES_AT_LEAST, TRIES_FOR_EACH_STEP * steps);
+  }
+
   /** The most runs shrinking may spend on one counterexample. */
   public static final int SHRINK_BUDGET = 2_000;
 

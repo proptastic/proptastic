@@ -9,16 +9,14 @@ import java.util.Map;
 import java.util.function.IntFunction;
 import org.jspecify.annotations.Nullable;
 
-/**
- * The sizes a run's sized domains drew, for its statistics (decision 100): a list's, set's or map's
- * elements, a byte string's bytes, a string's code points. A draw that is itself sized is named by
- * its draw, {@code xs}; sized values inside one by their kind and the draw, {@code strings in xs},
- * however deep. Each is said as the 50th, 90th and 99th percentiles of every value drawn, by
- * nearest rank, in the order of the draws, each draw's own row first, so two runs compare line for
- * line.
- */
+/// The sizes a run's sized domains drew, for its statistics (decision 100): a list's, set's or
+/// map's elements, a byte string's bytes, a string's code points. A draw that is itself sized is
+/// named by its draw, `xs`; sized values inside one by their kind and the draw, `strings in xs`,
+/// however deep. Each is said as the 50th, 90th and 99th percentiles of every value drawn, by
+/// nearest rank, in the order of the draws, each draw's own row first, so two runs compare line for
+/// line.
 final class Sizes {
-  /** The kinds of sized value, as a row names those inside a draw. */
+  /// The kinds of sized value, as a row names those inside a draw.
   enum Kind {
     LIST("lists"),
     SET("sets"),
@@ -33,19 +31,19 @@ final class Sizes {
     }
   }
 
-  /** One value's size: in which draw, whether it was the draw itself, its kind. */
+  /// One value's size: in which draw, whether it was the draw itself, its kind.
   record Drawn(int draw, boolean itself, Kind kind, int size) {}
 
-  /** Where a row's sizes come from: a draw itself, or a kind of value inside it. */
+  /// Where a row's sizes come from: a draw itself, or a kind of value inside it.
   private record Key(int draw, @Nullable Kind inside) {}
 
-  /** The percentiles a row says. */
+  /// The percentiles a row says.
   record Percentiles(int p50, int p90, int p99) {}
 
-  /** Each row's sizes: how many values of each size, a size its index. */
+  /// Each row's sizes: how many values of each size, a size its index.
   private final Map<Key, long[]> counts = new LinkedHashMap<>();
 
-  /** Adds one try's sizes, once it ran. */
+  /// Adds one try's sizes, once it ran.
   void add(List<Drawn> sizes) {
     for (var drawn : sizes) {
       var key = new Key(drawn.draw(), drawn.itself() ? null : drawn.kind());
@@ -58,12 +56,12 @@ final class Sizes {
     }
   }
 
-  /** Whether no sized value was drawn. */
+  /// Whether no sized value was drawn.
   boolean isEmpty() {
     return counts.isEmpty();
   }
 
-  /** Each row by its label, {@code name} naming each draw by its place. */
+  /// Each row by its label, `name` naming each draw by its place.
   Map<String, Percentiles> rows(IntFunction<String> name) {
     var rows = new LinkedHashMap<String, Percentiles>();
     var inOrder = new ArrayList<>(counts.entrySet());
@@ -82,9 +80,7 @@ final class Sizes {
     return rows;
   }
 
-  /**
-   * The {@code percent}th percentile, by nearest rank: the least size with that share at or below.
-   */
+  /// The `percent`th percentile, by nearest rank: the least size with that share at or below.
   static int at(long[] row, int percent) {
     long all = Arrays.stream(row).sum();
     long rank = Math.max(1, (all * percent + 99) / 100);
@@ -98,7 +94,7 @@ final class Sizes {
     return row.length - 1;
   }
 
-  /** A try's sizes as they're drawn, for {@link Source} to add to. */
+  /// A try's sizes as they're drawn, for [Source] to add to.
   static List<Drawn> forATry() {
     return new ArrayList<>();
   }

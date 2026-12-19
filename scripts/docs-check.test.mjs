@@ -106,30 +106,40 @@ test("D6: the lint's setting and the reference build, where the edition's block 
     ".github/workflows/ci.yml doesn't have --warnings-as-errors (docs.referenceBuild)",
   ]);
   const java = contract().editions.java.docs;
-  const javaFiles = { 'config/checkstyle/checkstyle.xml': '<module name="MissingJavadocType"/><module name="MissingJavadocMethod"/>', 'build.gradle.kts': 'addBooleanOption("Xwerror", true)' };
-  assert.deepEqual(lintProblems(java, (file) => javaFiles[file]), [
-    "config/checkstyle/checkstyle.xml doesn't have JavadocVariable (docs.lint)",
+  const javaBuild = 'mainClass = "io.proptastic.docs.DocComments"\naddBooleanOption("Xwerror", true)';
+  assert.deepEqual(lintProblems(java, () => javaBuild), [
+    "build.gradle.kts doesn't have tasks.check { dependsOn(checkDocComments) } (docs.lint)",
   ]);
   const lacking = { lint: { file: 'build.gradle.kts', has: ['Xdoclint:all'], lacks: 'Xdoclint:all,-missing' }, referenceBuild: java.referenceBuild };
   assert.deepEqual(lintProblems(lacking, () => 'addBooleanOption("Xdoclint:all,-missing", true)\naddBooleanOption("Xwerror", true)'), [
     'build.gradle.kts has Xdoclint:all,-missing, which docs.lint says it lacks',
   ]);
-  assert.deepEqual(lintProblems(java, () => undefined), ["there's no config/checkstyle/checkstyle.xml, where docs.lint is", "there's no build.gradle.kts, where docs.referenceBuild is"]);
+  assert.deepEqual(lintProblems(java, () => undefined), ["there's no build.gradle.kts, where docs.lint is", "there's no build.gradle.kts, where docs.referenceBuild is"]);
 });
 
 test('an implemented requirement that fails fails the check; a pending one is listed', () => {
   const found = { D1: ["there's no SECURITY.md"], D2: ['README.md has no heading "Install"'], D3: [], D4: [], D5: [], D6: [] };
-  // The contract's own entries move as cards land, so the pending ones are written here.
+  // The contract's own entries move as cards land, so the ones read here are written here.
   const pending = contract();
-  pending.editions.swift.adoption.D2 = { state: 'pending', cards: ['DP6'], target: '1.3.0' };
-  pending.editions.swift.adoption.D7 = { state: 'pending', cards: ['DP6'], target: '1.3.0' };
+  const implemented = { state: 'implemented', prs: ['proptastic/proptastic-swift#1'] };
+  const adoption = pending.editions.swift.adoption;
+  Object.assign(adoption, { D1: implemented, D3: implemented, D4: implemented, D5: implemented, D6: implemented });
+  adoption.D2 = { state: 'pending', cards: ['DP6'], target: '1.3.0' };
+  adoption.D7 = { state: 'pending', cards: ['DP6'], target: '1.3.0' };
   const { lines, failed } = verdict(pending, 'swift', found);
   assert.equal(failed, true);
   assert.ok(lines.includes("docs-check: D1 is implemented, but there's no SECURITY.md"));
   assert.ok(lines.includes('docs-check: D2 is pending for 1.3.0 (DP6): README.md has no heading "Install"'));
   assert.ok(lines.includes('docs-check: D3 holds'));
   assert.ok(lines.includes('docs-check: D7 is pending for 1.3.0, checked elsewhere'));
-  assert.equal(verdict(pending, 'swift', { ...found, D1: [] }).failed, false);
+  const held = verdict(pending, 'swift', { ...found, D1: [] });
+  assert.equal(held.failed, false);
+  assert.ok(held.lines.includes('docs-check: D1 holds'));
+  assert.ok(held.lines.includes('docs-check: D2 is pending for 1.3.0 (DP6): README.md has no heading "Install"'));
+  adoption.D2 = implemented;
+  const checked = verdict(pending, 'swift', { ...found, D1: [] });
+  assert.equal(checked.failed, true);
+  assert.ok(checked.lines.includes('docs-check: D2 is implemented, but README.md has no heading "Install"'));
 });
 
 test('an edition with no entry for a requirement fails', () => {

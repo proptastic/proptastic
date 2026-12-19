@@ -6,26 +6,21 @@ import java.util.Base64;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Byte strings, {@code byte[]}s: {@code bytes().ofSize(atMost(64))}. Each byte from 0x00, the
- * simplest, to 0xFF, its ends drawn often; one try in 8 an edge: empty, all zero or all 0xFF, or
- * the invalid UTF-8 a decoder must refuse, an overlong {@code /}, an encoded surrogate, a cut
- * sequence, a stray continuation byte, the byte-order mark and a code point past U+10FFFF. A
- * counterexample shrinks toward the empty array, each byte toward 0 (decision 88). {@code
- * .inBase64()} and {@code .inHex()} draw them as text, encoded from the bytes, so a shrink stays
- * canonical.
- */
+/// Byte strings, `byte[]`s: `bytes().ofSize(atMost(64))`. Each byte from 0x00, the simplest, to
+/// 0xFF, its ends drawn often; one try in 8 an edge: empty, all zero or all 0xFF, or the invalid
+/// UTF-8 a decoder must refuse, an overlong `/`, an encoded surrogate, a cut sequence, a stray
+/// continuation byte, the byte-order mark and a code point past U+10FFFF. A counterexample shrinks
+/// toward the empty array, each byte toward 0 (decision 88). `.inBase64()` and `.inHex()` draw them
+/// as text, encoded from the bytes, so a shrink stays canonical.
 public final class BytesDomain extends SizedDomain<byte[], BytesDomain> {
-  /** How often a byte string is one of its edges. */
+  /// How often a byte string is one of its edges.
   private static final double EDGE = 1.0 / 8;
 
   private static final Whole BYTE = new Whole(0, 255);
 
-  /**
-   * The invalid UTF-8 decoders must refuse, after the three drawn edges, in this order: an overlong
-   * {@code /}, the surrogate U+D800 encoded, a euro sign cut short, a stray continuation byte, the
-   * byte-order mark and a code point past U+10FFFF (decision 148).
-   */
+  /// The invalid UTF-8 decoders must refuse, after the three drawn edges, in this order: an
+  /// overlong `/`, the surrogate U+D800 encoded, a euro sign cut short, a stray continuation byte,
+  /// the byte-order mark and a code point past U+10FFFF (decision 148).
   static final byte[][] FIXED = {
     {(byte) 0xC0, (byte) 0xAF},
     {(byte) 0xED, (byte) 0xA0, (byte) 0x80},
@@ -35,7 +30,7 @@ public final class BytesDomain extends SizedDomain<byte[], BytesDomain> {
     {(byte) 0xF4, (byte) 0x90, (byte) 0x80, (byte) 0x80},
   };
 
-  /** The fixed edges whose length the size bounds allow, in order. */
+  /// The fixed edges whose length the size bounds allow, in order.
   private final byte[][] fixed;
 
   BytesDomain(int min, int max, double average) {
@@ -85,7 +80,7 @@ public final class BytesDomain extends SizedDomain<byte[], BytesDomain> {
     return Arrays.copyOf(out, size);
   }
 
-  /** No edge, then each byte, past the least size each after a flag, then the end's flag. */
+  /// No edge, then each byte, past the least size each after a flag, then the end's flag.
   @Override
   long @Nullable [] plainChoices(byte[] bytes) {
     if (bytes.length < min || bytes.length > max) {
@@ -102,7 +97,7 @@ public final class BytesDomain extends SizedDomain<byte[], BytesDomain> {
     return Arrays.copyOf(choices, bytes.length < max ? at + 1 : at);
   }
 
-  /** The least size's empty or zero bytes, or a drawn size of all zero or all 0xFF. */
+  /// The least size's empty or zero bytes, or a drawn size of all zero or all 0xFF.
   private byte[] edge(Source source, int kind) {
     if (kind > 2) {
       return fixed[kind - 3].clone();
@@ -119,23 +114,28 @@ public final class BytesDomain extends SizedDomain<byte[], BytesDomain> {
     return out;
   }
 
-  /**
-   * The bytes as base64 text, as RFC 4648 writes it: the standard alphabet, padded. Each draw is
-   * the encoding of the bytes drawn, so shrinking shrinks the bytes and the text stays canonical.
-   */
+  /// The bytes as base64 text, as RFC 4648 writes it: the standard alphabet, padded. Each draw is
+  /// the encoding of the bytes drawn, so shrinking shrinks the bytes and the text stays canonical.
+  ///
+  /// ```java
+  /// forAll(bytes().inBase64())
+  ///     .check(text -> assertDoesNotThrow(() -> Base64.getDecoder().decode(text)));
+  /// ```
   public EncodedDomain inBase64() {
     return inBase64(Base64.getEncoder());
   }
 
-  /**
-   * The bytes as text in the base64 your code speaks: {@code
-   * .inBase64(Base64.getUrlEncoder().withoutPadding())}.
-   */
+  /// The bytes as text in the base64 your code speaks:
+  /// `.inBase64(Base64.getUrlEncoder().withoutPadding())`.
   public EncodedDomain inBase64(Base64.Encoder encoder) {
     return EncodedDomain.base64(this, Objects.requireNonNull(encoder));
   }
 
-  /** The bytes as hex text, two digits a byte, lower case or upper, lower the simplest. */
+  /// The bytes as hex text, two digits a byte, lower case or upper, lower the simplest.
+  ///
+  /// ```java
+  /// forAll(bytes().inHex()).check(hex -> assertEquals(0, hex.length() % 2));
+  /// ```
   public EncodedDomain inHex() {
     return EncodedDomain.hex(this);
   }

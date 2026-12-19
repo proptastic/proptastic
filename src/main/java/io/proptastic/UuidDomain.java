@@ -2,20 +2,18 @@ package io.proptastic;
 
 import java.util.UUID;
 
-/**
- * UUIDs of version 4 and 7, version 4 first, their version and variant set by construction, so no
- * draw is invalid; about one try in five, the nil UUID or the max. A counterexample shrinks toward
- * the one whose drawn bits are all zero, {@code 00000000-0000-4000-8000-000000000000} (decision
- * 82). Version 7's first 48 bits are a time in milliseconds; both versions draw them as bits.
- */
+/// UUIDs of version 4 and 7, version 4 first, their version and variant set by construction, so no
+/// draw is invalid; about one try in five, the nil UUID or the max. A counterexample shrinks toward
+/// the one whose drawn bits are all zero, `00000000-0000-4000-8000-000000000000` (decision 82).
+/// Version 7's first 48 bits are a time in milliseconds; both versions draw them as bits.
 final class UuidDomain extends Domain<UUID> {
   private static final UUID NIL = new UUID(0, 0);
   private static final UUID MAX = new UUID(-1L, -1L);
 
-  /** The drawn bits of the high half: all but the version's 4. */
+  /// The drawn bits of the high half: all but the version's 4.
   private static final long HIGH_BITS = (1L << 60) - 1;
 
-  /** The drawn bits of the low half: all but the variant's 2. */
+  /// The drawn bits of the low half: all but the variant's 2.
   private static final long LOW_BITS = (1L << 62) - 1;
 
   @Override

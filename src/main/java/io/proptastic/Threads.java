@@ -16,27 +16,25 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
-/**
- * How steps run on threads: each try draws every thread's steps, then runs them on every schedule
- * with at most {@link #BOUND} preemptions, fewest first, up to {@link #MOST_SCHEDULES}. Each
- * schedule must end with every thread done, every invariant holding, and answers some order of the
- * steps, one at a time, gives ({@link Linearizer}). Only one thread runs at a time, and the
- * schedules come in a fixed order, so a seed gives the same runs and the same report every time.
- */
+/// How steps run on threads: each try draws every thread's steps, then runs them on every schedule
+/// with at most [#BOUND] preemptions, fewest first, up to [#MOST_SCHEDULES]. Each schedule must end
+/// with every thread done, every invariant holding, and answers some order of the steps, one at a
+/// time, gives ([Linearizer]). Only one thread runs at a time, and the schedules come in a fixed
+/// order, so a seed gives the same runs and the same report every time.
 final class Threads<S> {
-  /** The most preemptions a schedule makes. */
+  /// The most preemptions a schedule makes.
   static final int BOUND = 2;
 
-  /** The most schedules a try runs. */
+  /// The most schedules a try runs.
   static final int MOST_SCHEDULES = 1_000;
 
-  /** The steps a part of a try takes on average: the first steps, and each thread's. */
+  /// The steps a part of a try takes on average: the first steps, and each thread's.
   private static final double AVERAGE = 2;
 
-  /** The most steps a part takes: the first steps, or a thread. */
+  /// The most steps a part takes: the first steps, or a thread.
   static final int LONGEST = 5;
 
-  /** The most threads: every step of a try is a bit of a {@code long} while it's checked. */
+  /// The most threads: every step of a try is a bit of a `long` while it's checked.
   static final int MOST = 8;
 
   private final Script<S> script;
@@ -51,10 +49,8 @@ final class Threads<S> {
     this.count = count;
   }
 
-  /**
-   * A try's steps, as drawn: the value steps on threads draw. The first are taken on one thread
-   * before the threads start; then each thread takes its own.
-   */
+  /// A try's steps, as drawn: the value steps on threads draw. The first are taken on one thread
+  /// before the threads start; then each thread takes its own.
   record Run(List<Script.Drawn> first, List<List<Script.Drawn>> threads) {
     Run {
       first = List.copyOf(first);
@@ -71,16 +67,14 @@ final class Threads<S> {
     }
   }
 
-  /**
-   * The runs: steps drawn one after another, as a stateful run's are, each with the part it's in
-   * drawn before it, 0 for the first steps, else its thread's number. So a shrink that lowers it to
-   * 0 moves the step from its thread to before the threads, and a run shrinks to the fewest steps
-   * on threads. Steps that draw from the state or from handles draw on a state the first steps are
-   * taken on as they're drawn; a thread's are drawn on it too, and not taken. On it, each step's
-   * precondition is checked before its arguments, so a domain can rely on it: a step whose
-   * precondition doesn't hold draws none, and a thread's isn't placed. A thread's step that is
-   * placed has its precondition checked again on each schedule, on the state it's taken on.
-   */
+  /// The runs: steps drawn one after another, as a stateful run's are, each with the part it's in
+  /// drawn before it, 0 for the first steps, else its thread's number. So a shrink that lowers it
+  /// to 0 moves the step from its thread to before the threads, and a run shrinks to the fewest
+  /// steps on threads. Steps that draw from the state or from handles draw on a state the first
+  /// steps are taken on as they're drawn; a thread's are drawn on it too, and not taken. On it,
+  /// each step's precondition is checked before its arguments, so a domain can rely on it: a step
+  /// whose precondition doesn't hold draws none, and a thread's isn't placed. A thread's step that
+  /// is placed has its precondition checked again on each schedule, on the state it's taken on.
   Domain<Run> runs() {
     return Proptastic.domain(this::drawn);
   }
@@ -113,10 +107,8 @@ final class Threads<S> {
     return new Run(parts.get(0), parts.subList(1, parts.size()));
   }
 
-  /**
-   * {@code step} at the end of its part, unless the part is full; a first step is taken on {@code
-   * drawing}, when the steps draw as they're taken.
-   */
+  /// `step` at the end of its part, unless the part is full; a first step is taken on `drawing`,
+  /// when the steps draw as they're taken.
   private void placed(List<Script.Drawn> part, Script.Drawn step, @Nullable FirstDrawing drawing) {
     if (part.size() < LONGEST) {
       part.add(step);
@@ -126,13 +118,13 @@ final class Threads<S> {
     }
   }
 
-  /** How likely another step is, each time: {@link #AVERAGE} for each part on average. */
+  /// How likely another step is, each time: [#AVERAGE] for each part on average.
   private double another() {
     double steps = AVERAGE * (count + 1);
     return steps / (steps + 1);
   }
 
-  /** The state the first steps are taken on as they're drawn, until one fails. */
+  /// The state the first steps are taken on as they're drawn, until one fails.
   private final class FirstDrawing {
     private final Script.Drawing<S> drawing;
     private boolean failed;
@@ -158,10 +150,7 @@ final class Threads<S> {
     }
   }
 
-  /**
-   * The run {@code .example(…)} pins: perhaps a {@code first(…)}, then a {@code thread(…)} for each
-   * thread.
-   */
+  /// The run `.example(…)` pins: perhaps a `first(…)`, then a `thread(…)` for each thread.
   Run pinned(Object... pins) {
     var first = List.<Script.Drawn>of();
     var threads = pins;
@@ -188,16 +177,14 @@ final class Threads<S> {
     return new Run(first, pinned);
   }
 
-  /** Runs {@code run} on every schedule within the bound, failing on the first that goes wrong. */
+  /// Runs `run` on every schedule within the bound, failing on the first that goes wrong.
   void play(Run run) throws Throwable {
     play(run, new Searched());
   }
 
-  /**
-   * {@link #play(Run)}, telling {@code searched} what it searched. Each bound's search runs every
-   * schedule within it, the fewer preemptions' among them, so a run that reaches the cap partway
-   * through a bound has searched in full only the bound before it.
-   */
+  /// [#play(Run)], telling `searched` what it searched. Each bound's search runs every schedule
+  /// within it, the fewer preemptions' among them, so a run that reaches the cap partway through a
+  /// bound has searched in full only the bound before it.
   void play(Run run, Searched searched) throws Throwable {
     var checked = new HashSet<String>();
     int schedules = 0;
@@ -222,11 +209,9 @@ final class Threads<S> {
     searched.add(full);
   }
 
-  /**
-   * {@code passed on 2 threads, 100 runs (every schedule with up to 2 preemptions: 4,812) · no
-   * deadlock · held "…" · each fits an order of its steps, one at a time}: what a pass searched and
-   * checked, then how sure it is of runs drawn as these were.
-   */
+  /// `passed on 2 threads, 100 runs (every schedule with up to 2 preemptions: 4,812) · no deadlock
+  /// · held "…" · each fits an order of its steps, one at a time`: what a pass searched and
+  /// checked, then how sure it is of runs drawn as these were.
   String claim(Searched searched, int passed) {
     var checks = new ArrayList<String>();
     checks.add("no deadlock");
@@ -272,7 +257,7 @@ final class Threads<S> {
     }
   }
 
-  /** The failure for a schedule that ended before every thread was done. */
+  /// The failure for a schedule that ended before every thread was done.
   private static Throwable failure(Schedule.Ended ended, Interleaving trace) {
     var cause = ended.cause();
     if (cause != null && "error".equals(ended.bug())) {
@@ -283,7 +268,7 @@ final class Threads<S> {
         : new Interleaved(ended.message(), String.valueOf(ended.bug()), trace);
   }
 
-  /** Every invariant, on the state the threads left. */
+  /// Every invariant, on the state the threads left.
   private void holds(S state, Interleaving trace) {
     for (var invariant : script.invariants()) {
       if (!invariant.holds().holds(state)) {
@@ -296,7 +281,7 @@ final class Threads<S> {
     }
   }
 
-  /** What makes two schedules' checks the same: when each call started and ended, and how. */
+  /// What makes two schedules' checks the same: when each call started and ended, and how.
   private static String history(List<Schedule.Call> calls, Linearizer<?> linearizer) {
     return calls.stream()
             .map(call ->
@@ -307,10 +292,8 @@ final class Threads<S> {
         + linearizer.shared().orElse("");
   }
 
-  /**
-   * {@code no order of the threads' steps, one at a time, gives what they saw}, then what each
-   * thread saw, the orders tried and which steps overlapped ({@link NoOrder}).
-   */
+  /// `no order of the threads' steps, one at a time, gives what they saw`, then what each thread
+  /// saw, the orders tried and which steps overlapped ([NoOrder]).
   private static String noOrder(Linearizer<?> linearizer, Linearizer.Closest closest)
       throws Throwable {
     return NoOrder.said(linearizer, closest, linearizer.tried(), Report.width());

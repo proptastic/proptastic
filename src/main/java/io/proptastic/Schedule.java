@@ -10,23 +10,21 @@ import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
-/**
- * One schedule of steps on threads: each thread takes its steps on a state they share, but only one
- * runs at a time, and the others wait at a point proptastic sees. The points are before each step
- * after a thread's first, and before each {@link Proptastic#lock(String)} is taken. At each, {@link
- * Picker} says which thread goes on, so the same picks are the same run, every time.
- *
- * <p>A thread asking for a lock another holds waits, and another runs. A thread waiting for what
- * proptastic can only try again, a queue's element or a lock held through another of its views,
- * waits until another thread moves, then tries again; a parked one, until it's unparked. When none
- * can run and some haven't finished, they're deadlocked. A thread that doesn't come back to a point
- * in {@link #STUCK} is blocked in something proptastic doesn't schedule, or never ends.
- */
+/// One schedule of steps on threads: each thread takes its steps on a state they share, but only
+/// one runs at a time, and the others wait at a point proptastic sees. The points are before each
+/// step after a thread's first, and before each [Proptastic#lock(String)] is taken. At each,
+/// [Picker] says which thread goes on, so the same picks are the same run, every time.
+///
+/// A thread asking for a lock another holds waits, and another runs. A thread waiting for what
+/// proptastic can only try again, a queue's element or a lock held through another of its views,
+/// waits until another thread moves, then tries again; a parked one, until it's unparked. When none
+/// can run and some haven't finished, they're deadlocked. A thread that doesn't come back to a
+/// point in [#STUCK] is blocked in something proptastic doesn't schedule, or never ends.
 final class Schedule<S> {
-  /** How long a running thread may go without reaching a point. */
+  /// How long a running thread may go without reaching a point.
   static final Duration STUCK = Duration.ofSeconds(10);
 
-  /** {@link #STUCK}, or shorter in proptastic's own tests of a stuck thread. */
+  /// [#STUCK], or shorter in proptastic's own tests of a stuck thread.
   static volatile Duration stuckAfter = STUCK;
 
   private static final ThreadLocal<Schedule<?>.@Nullable Worker> CURRENT = new ThreadLocal<>();
@@ -47,58 +45,54 @@ final class Schedule<S> {
   private int clock;
   private long moves;
 
-  /**
-   * The moves that may have let a waiting thread go on: every move but a waiting thread's failed
-   * try again, so two such threads never wake each other for ever.
-   */
+  /// The moves that may have let a waiting thread go on: every move but a waiting thread's failed
+  /// try again, so two such threads never wake each other for ever.
   private long changes;
 
   private boolean over;
   private String pausedAt = "";
   private @Nullable Ended ended;
 
-  /** Says which of the threads able to run goes on, at each point. */
+  /// Says which of the threads able to run goes on, at each point.
   interface Picker {
-    /**
-     * Which of {@code options} threads goes on, from 0; the first is the one that was running when
-     * {@code preempts}, so any other is a preemption.
-     */
+    /// Which of `options` threads goes on, from 0; the first is the one that was running when
+    /// `preempts`, so any other is a preemption.
     int pick(int options, boolean preempts);
   }
 
-  /** Where each thread is: running or able to, waiting for a lock, or done. */
+  /// Where each thread is: running or able to, waiting for a lock, or done.
   private static final class Waits {
     @Nullable Object lock;
     @Nullable Object condition;
 
-    /** The lock or monitor a thread waiting on a condition takes again once signalled. */
+    /// The lock or monitor a thread waiting on a condition takes again once signalled.
     @Nullable Object retakes;
 
-    /** Whether its wait has a timeout: it wakes when no thread could run, as the time runs out. */
+    /// Whether its wait has a timeout: it wakes when no thread could run, as the time runs out.
     boolean timed;
 
-    /** What it waits for that proptastic can only try again: {@code an element of …}. */
+    /// What it waits for that proptastic can only try again: `an element of …`.
     @Nullable String tries;
 
-    /** The changes it has tried at: once there are more, it tries again. */
+    /// The changes it has tried at: once there are more, it tries again.
     long triedAt;
 
-    /** Whether its timed wait ran out. */
+    /// Whether its timed wait ran out.
     boolean expired;
 
-    /** Whether it's parked, until it's unparked. */
+    /// Whether it's parked, until it's unparked.
     boolean parked;
 
-    /** An unpark given while it wasn't parked, which its next park takes at once. */
+    /// An unpark given while it wasn't parked, which its next park takes at once.
     boolean permit;
 
     boolean done;
   }
 
-  /** How a condition's lock is let go entirely, and taken again as many times as it was held. */
+  /// How a condition's lock is let go entirely, and taken again as many times as it was held.
   record Reentry(java.util.function.IntConsumer letAll, java.util.function.IntConsumer takeAll) {}
 
-  /** Who holds a lock or monitor, and how many times over. */
+  /// Who holds a lock or monitor, and how many times over.
   private static final class Holding {
     final int thread;
     int count;
@@ -114,10 +108,8 @@ final class Schedule<S> {
   private final java.util.Map<String, Integer> counted = new java.util.HashMap<>();
   private final List<Object> met = new ArrayList<>();
 
-  /**
-   * {@code kind} named for a reader, the same in every run: a lock(…)'s quoted name as it is, else
-   * {@code monitor of Counter #1}, numbered in the order this schedule first met it.
-   */
+  /// `kind` named for a reader, the same in every run: a lock(…)'s quoted name as it is, else
+  /// `monitor of Counter #1`, numbered in the order this schedule first met it.
   String named(Object key, String kind) {
     return names.computeIfAbsent(
         key,
@@ -132,19 +124,15 @@ final class Schedule<S> {
         });
   }
 
-  /**
-   * One step as a thread took it: which thread, which of its steps, when it started and returned on
-   * the schedule's clock, and how it ended.
-   */
+  /// One step as a thread took it: which thread, which of its steps, when it started and returned
+  /// on the schedule's clock, and how it ended.
   record Call(int thread, Script.Drawn drawn, int start, int end, Outcome outcome) {}
 
-  /** How a schedule ended other than with every thread done: what to say, and the bug's key. */
+  /// How a schedule ended other than with every thread done: what to say, and the bug's key.
   record Ended(String message, @Nullable String bug, @Nullable Throwable cause) {}
 
-  /**
-   * What a schedule did: its calls, its events, the state they left, or how it ended early; and how
-   * many locks and monitors it named.
-   */
+  /// What a schedule did: its calls, its events, the state they left, or how it ended early; and
+  /// how many locks and monitors it named.
   record Result<S>(
       List<Call> calls,
       List<Interleaving.Event> events,
@@ -154,13 +142,11 @@ final class Schedule<S> {
       List<io.proptastic.core.Step> first,
       int locks) {}
 
-  /**
-   * How many points in the code under test one step may switch at (decision 74): past them, it runs
-   * on without switching, so a loop over a field a million times isn't a million choices.
-   */
+  /// How many points in the code under test one step may switch at (decision 74): past them, it
+  /// runs on without switching, so a loop over a field a million times isn't a million choices.
   static final int POINT_BUDGET = 100;
 
-  /** Whether a step passed its points' budget in this schedule. */
+  /// Whether a step passed its points' budget in this schedule.
   private boolean overBudget;
 
   Schedule(Script<S> script, Threads.Run run, Picker picker) {
@@ -175,12 +161,12 @@ final class Schedule<S> {
     }
   }
 
-  /** The worker the calling thread is, when it runs steps on a schedule. */
+  /// The worker the calling thread is, when it runs steps on a schedule.
   static Schedule<?>.@Nullable Worker current() {
     return CURRENT.get();
   }
 
-  /** Runs the schedule to its end: the first steps, on this thread, then the threads'. */
+  /// Runs the schedule to its end: the first steps, on this thread, then the threads'.
   Result<S> run() throws InterruptedException {
     if (!takeFirst()) {
       return result();
@@ -215,10 +201,8 @@ final class Schedule<S> {
         met.size());
   }
 
-  /**
-   * The steps before the threads, one at a time on this thread, where no point switches, each
-   * invariant checked after each, as on one thread: whether every one was taken without failing.
-   */
+  /// The steps before the threads, one at a time on this thread, where no point switches, each
+  /// invariant checked after each, as on one thread: whether every one was taken without failing.
   private boolean takeFirst() {
     for (int number = 1; number <= first.size(); number++) {
       var drawn = first.get(number - 1);
@@ -238,7 +222,7 @@ final class Schedule<S> {
     return true;
   }
 
-  /** A first step failed: it's shown last, and the schedule ends with its failure. */
+  /// A first step failed: it's shown last, and the schedule ends with its failure.
   private void firstFailed(Script.Drawn drawn, Throwable thrown) {
     if (Script.unwrapped(thrown)) {
       throw sneaky(thrown);
@@ -253,7 +237,7 @@ final class Schedule<S> {
     ended = new Ended(line, null, thrown);
   }
 
-  /** Whether every invariant holds after the first steps so far; else the schedule has ended. */
+  /// Whether every invariant holds after the first steps so far; else the schedule has ended.
   private boolean firstHolds() {
     for (var invariant : script.invariants()) {
       if (!invariant.holds().holds(state)) {
@@ -273,11 +257,9 @@ final class Schedule<S> {
     throw (T) thrown;
   }
 
-  /**
-   * Holding the monitor: waits for the schedule to end, in tenths of {@link #stuckAfter}; ten in a
-   * row with no thread reaching a point is a thread stuck. Counted, not timed by the clock, which
-   * nothing that draws may read.
-   */
+  /// Holding the monitor: waits for the schedule to end, in tenths of [#stuckAfter]; ten in a row
+  /// with no thread reaching a point is a thread stuck. Counted, not timed by the clock, which
+  /// nothing that draws may read.
   private void awaitEnd() throws InterruptedException {
     long seen = moves;
     int idle = 0;
@@ -291,11 +273,11 @@ final class Schedule<S> {
     }
   }
 
-  /** A thread of the schedule: takes its steps, waiting its turn at every point. */
+  /// A thread of the schedule: takes its steps, waiting its turn at every point.
   final class Worker implements Runnable {
     private final int thread;
 
-    /** The points in the code under test this thread's step has passed so far. */
+    /// The points in the code under test this thread's step has passed so far.
     private int pointsThisStep;
 
     Worker(int thread) {
@@ -319,7 +301,7 @@ final class Schedule<S> {
       }
     }
 
-    /** Its steps, in order, a point before each but the first; then it's done. */
+    /// Its steps, in order, a point before each but the first; then it's done.
     private void takeAll() {
       synchronized (monitor) {
         turn();
@@ -375,25 +357,23 @@ final class Schedule<S> {
       }
     }
 
-    /** A point: the picker says which thread goes on, perhaps this one. */
+    /// A point: the picker says which thread goes on, perhaps this one.
     void point() {
       point("");
     }
 
-    /** Takes {@code lock}, waiting while another thread holds it. */
+    /// Takes `lock`, waiting while another thread holds it.
     void take(ScheduledLock lock) {
       acquire(lock, named(lock, lock.shown()), lock::takeNow);
     }
 
-    /** Lets {@code lock} go: a thread waiting for it can run again. */
+    /// Lets `lock` go: a thread waiting for it can run again.
     void release(ScheduledLock lock) {
       let(lock, named(lock, lock.shown()), lock::releaseNow);
     }
 
-    /**
-     * A point in the code under test, before {@code where}: as {@link #point(String)}, until this
-     * step has passed {@link #POINT_BUDGET} of them, and after that none.
-     */
+    /// A point in the code under test, before `where`: as [#point(String)], until this step has
+    /// passed [#POINT_BUDGET] of them, and after that none.
     void codePoint(String where) {
       if (++pointsThisStep > POINT_BUDGET) {
         if (pointsThisStep == POINT_BUDGET + 1) {
@@ -406,7 +386,7 @@ final class Schedule<S> {
       point(where);
     }
 
-    /** A point before {@code where}, which a preemption here names: {@code reads Counter.count}. */
+    /// A point before `where`, which a preemption here names: `reads Counter.count`.
     void point(String where) {
       synchronized (monitor) {
         pausedAt = where;
@@ -414,10 +394,8 @@ final class Schedule<S> {
       }
     }
 
-    /**
-     * Takes {@code key}, a lock or a monitor named {@code shown}, waiting while another thread
-     * holds it; then {@code take} takes it for real, which can't block, as no other thread runs.
-     */
+    /// Takes `key`, a lock or a monitor named `shown`, waiting while another thread holds it; then
+    /// `take` takes it for real, which can't block, as no other thread runs.
     void acquire(Object key, String shown, Runnable take) {
       acquireTrying(
           key,
@@ -428,11 +406,8 @@ final class Schedule<S> {
           });
     }
 
-    /**
-     * Takes {@code key} as {@link #acquire} does, {@code take} trying it for real: when it can't,
-     * as another thread holds it through another of its views, this one waits for another to move,
-     * then tries again.
-     */
+    /// Takes `key` as [#acquire] does, `take` trying it for real: when it can't, as another thread
+    /// holds it through another of its views, this one waits for another to move, then tries again.
     void acquireTrying(Object key, String shown, BooleanSupplier take) {
       point("takes " + shown);
       synchronized (monitor) {
@@ -453,9 +428,7 @@ final class Schedule<S> {
       }
     }
 
-    /**
-     * Tries {@code key} once, as {@code tryLock} does: whether it's free and {@code take} took it.
-     */
+    /// Tries `key` once, as `tryLock` does: whether it's free and `take` took it.
     boolean tryAcquire(Object key, String shown, BooleanSupplier take) {
       point("tries " + shown);
       synchronized (monitor) {
@@ -468,23 +441,21 @@ final class Schedule<S> {
       }
     }
 
-    /** Holding the monitor: this thread holds {@code key} once more. */
+    /// Holding the monitor: this thread holds `key` once more.
     private void held(Object key) {
       holdings.computeIfAbsent(key, unheld -> new Holding(thread)).count++;
     }
 
-    /** Holding the monitor: waits while another thread holds {@code key}. */
+    /// Holding the monitor: waits while another thread holds `key`.
     private void waitFor(Object key, String shown) {
       events.add(Interleaving.Event.detail(thread, "waits for " + shown));
       waits[thread].lock = key;
       decide(-1);
     }
 
-    /**
-     * Tries {@code attempt} until it's done, as for {@code shown}, which proptastic can only try
-     * again, such as a queue's element: between tries, waits for another thread to move. Whether it
-     * was done, or, {@code timed}, the time ran out first, when no thread could run.
-     */
+    /// Tries `attempt` until it's done, as for `shown`, which proptastic can only try again, such
+    /// as a queue's element: between tries, waits for another thread to move. Whether it was done,
+    /// or, `timed`, the time ran out first, when no thread could run.
     boolean until(String shown, boolean timed, BooleanSupplier attempt) {
       boolean again = false;
       while (!attempt.getAsBoolean()) {
@@ -496,11 +467,9 @@ final class Schedule<S> {
       return true;
     }
 
-    /**
-     * Hands the turn on until another thread moves, which may let {@code shown} go on; {@code
-     * again} when this thread tried and failed once more since it last waited, which is no move.
-     * False when, {@code timed}, the time ran out.
-     */
+    /// Hands the turn on until another thread moves, which may let `shown` go on; `again` when this
+    /// thread tried and failed once more since it last waited, which is no move. False when,
+    /// `timed`, the time ran out.
     private boolean awaitChange(String shown, boolean timed, boolean again) {
       synchronized (monitor) {
         var wait = waits[thread];
@@ -518,10 +487,8 @@ final class Schedule<S> {
       }
     }
 
-    /**
-     * Parks, as {@code LockSupport.park} does: on at once with an unpark given since the last park,
-     * else waiting for one, or, {@code timed}, until no thread could run.
-     */
+    /// Parks, as `LockSupport.park` does: on at once with an unpark given since the last park, else
+    /// waiting for one, or, `timed`, until no thread could run.
     void park(boolean timed) {
       synchronized (monitor) {
         var wait = waits[thread];
@@ -538,7 +505,7 @@ final class Schedule<S> {
       }
     }
 
-    /** Unparks {@code target}, as {@code LockSupport.unpark} does: whether it's this schedule's. */
+    /// Unparks `target`, as `LockSupport.unpark` does: whether it's this schedule's.
     boolean unpark(Thread target) {
       synchronized (monitor) {
         int unparked = workers.indexOf(target);
@@ -557,7 +524,7 @@ final class Schedule<S> {
       }
     }
 
-    /** Lets {@code key} go, once: when it's free, a thread waiting for it can run again. */
+    /// Lets `key` go, once: when it's free, a thread waiting for it can run again.
     void let(Object key, String shown, Runnable let) {
       synchronized (monitor) {
         var held = holdings.get(key);
@@ -581,10 +548,8 @@ final class Schedule<S> {
       }
     }
 
-    /**
-     * Waits on {@code condition} of {@code key}: lets the lock go entirely, as await does, waits
-     * for a signal, then takes it again as many times as it held it.
-     */
+    /// Waits on `condition` of `key`: lets the lock go entirely, as await does, waits for a signal,
+    /// then takes it again as many times as it held it.
     void await(Object condition, Object key, String shown, Reentry reentry) {
       int held;
       synchronized (monitor) {
@@ -608,7 +573,7 @@ final class Schedule<S> {
       }
     }
 
-    /** Signals {@code condition}: the first waiting thread, or all, can go on once it's free. */
+    /// Signals `condition`: the first waiting thread, or all, can go on once it's free.
     void signal(Object condition, boolean all) {
       synchronized (monitor) {
         for (var wait : waits) {
@@ -622,11 +587,9 @@ final class Schedule<S> {
       }
     }
 
-    /**
-     * Before {@code monitor.wait()} on {@code key}: lets it go in the schedule and hands the turn
-     * on, without blocking, as the caller then waits on the monitor for real, which lets it go for
-     * real. Returns how many times it was held, for {@link #retake}.
-     */
+    /// Before `monitor.wait()` on `key`: lets it go in the schedule and hands the turn on, without
+    /// blocking, as the caller then waits on the monitor for real, which lets it go for real.
+    /// Returns how many times it was held, for [#retake].
     int letForWait(Object key, String shown, boolean timed) {
       synchronized (monitor) {
         var holding = holdings.remove(key);
@@ -640,7 +603,7 @@ final class Schedule<S> {
       }
     }
 
-    /** Whether this thread, waiting on a monitor, has been signalled and given the turn. */
+    /// Whether this thread, waiting on a monitor, has been signalled and given the turn.
     boolean waited() {
       synchronized (monitor) {
         if (over) {
@@ -650,7 +613,7 @@ final class Schedule<S> {
       }
     }
 
-    /** After a monitor's wait: holds {@code key} again, as many times as before. */
+    /// After a monitor's wait: holds `key` again, as many times as before.
     void retake(Object key, String shown, int held) {
       synchronized (monitor) {
         holdings.computeIfAbsent(key, unheld -> new Holding(thread)).count = held;
@@ -659,17 +622,15 @@ final class Schedule<S> {
       }
     }
 
-    /** {@code key}'s name in this schedule: see {@link Schedule#named}. */
+    /// `key`'s name in this schedule: see [Schedule#named].
     String named(Object key, String kind) {
       synchronized (monitor) {
         return Schedule.this.named(key, kind);
       }
     }
 
-    /**
-     * A waiter signalled: it waits no more for the signal, but for its lock or monitor while
-     * another thread holds it, so it's never given the turn before it can take it.
-     */
+    /// A waiter signalled: it waits no more for the signal, but for its lock or monitor while
+    /// another thread holds it, so it's never given the turn before it can take it.
     private void woken(Waits wait) {
       wait.condition = null;
       wait.timed = false;
@@ -679,7 +640,7 @@ final class Schedule<S> {
       }
     }
 
-    /** {@code key} is free: the threads waiting for it can run again. */
+    /// `key` is free: the threads waiting for it can run again.
     private void freed(Object key) {
       for (var wait : waits) {
         if (same(wait.lock, key)) {
@@ -693,7 +654,7 @@ final class Schedule<S> {
       return holding != null && holding.thread != thread;
     }
 
-    /** Waits, holding the monitor, until it's this thread's turn. */
+    /// Waits, holding the monitor, until it's this thread's turn.
     private void turn() {
       while (running != thread && !over) {
         try {
@@ -709,16 +670,14 @@ final class Schedule<S> {
     }
   }
 
-  /**
-   * Holding the monitor: picks the thread to go on, {@code from} the running one when it could go
-   * on too, and waits for this thread's turn unless it's done. No thread able to go on, some not
-   * done, is a deadlock.
-   */
+  /// Holding the monitor: picks the thread to go on, `from` the running one when it could go on
+  /// too, and waits for this thread's turn unless it's done. No thread able to go on, some not
+  /// done, is a deadlock.
   private void decide(int from) {
     decide(from, true);
   }
 
-  /** As {@link #decide(int)}; {@code changes} unless it's a waiting thread's failed try again. */
+  /// As [#decide(int)]; `changes` unless it's a waiting thread's failed try again.
   private void decide(int from, boolean changes) {
     if (over) {
       throw new Abandoned();
@@ -744,10 +703,8 @@ final class Schedule<S> {
     }
   }
 
-  /**
-   * Holding the monitor: picks the thread to go on as {@link #decide} does, for one that leaves the
-   * turn without waiting for it here, as a thread about to wait on a monitor for real does.
-   */
+  /// Holding the monitor: picks the thread to go on as [#decide] does, for one that leaves the turn
+  /// without waiting for it here, as a thread about to wait on a monitor for real does.
   private void handOff() {
     if (over) {
       throw new Abandoned();
@@ -764,16 +721,14 @@ final class Schedule<S> {
     monitor.notifyAll();
   }
 
-  /** The threads that could go on, after a timed wait times out if none could. */
+  /// The threads that could go on, after a timed wait times out if none could.
   private List<Integer> optionsOrTimeout(int from) {
     var options = options(from);
     return options.isEmpty() && timedOut() ? options(from) : options;
   }
 
-  /**
-   * When no thread can go on: the first waiting with a timeout times out, as its time would run out
-   * with no other thread to wake it; whether one did.
-   */
+  /// When no thread can go on: the first waiting with a timeout times out, as its time would run
+  /// out with no other thread to wake it; whether one did.
   private boolean timedOut() {
     for (int thread = 0; thread < waits.length; thread++) {
       var wait = waits[thread];
@@ -790,7 +745,7 @@ final class Schedule<S> {
     return false;
   }
 
-  /** The threads that could go on: {@code from} first, when it's running and could. */
+  /// The threads that could go on: `from` first, when it's running and could.
   private List<Integer> options(int from) {
     var options = new ArrayList<Integer>();
     if (from >= 0) {
@@ -810,16 +765,14 @@ final class Schedule<S> {
     return options;
   }
 
-  /** Whether {@code thread} waits to try again, and no thread has moved since it last tried. */
+  /// Whether `thread` waits to try again, and no thread has moved since it last tried.
   private boolean waitsForNoChange(int thread) {
     var wait = waits[thread];
     return wait.tries != null && wait.triedAt >= changes;
   }
 
-  /**
-   * Whether {@code thread}, signalled after a wait, can't yet take back the lock or monitor it
-   * waited on, as another thread holds it: given the turn, it couldn't go on.
-   */
+  /// Whether `thread`, signalled after a wait, can't yet take back the lock or monitor it waited
+  /// on, as another thread holds it: given the turn, it couldn't go on.
   private boolean mustRetake(int thread) {
     var key = waits[thread].retakes;
     if (key == null) {
@@ -844,7 +797,7 @@ final class Schedule<S> {
     return true;
   }
 
-  /** Holding the monitor: the schedule is over, {@code why} if not every thread finished. */
+  /// Holding the monitor: the schedule is over, `why` if not every thread finished.
   private void end(@Nullable Ended why) {
     if (!over) {
       ended = why;
@@ -853,10 +806,8 @@ final class Schedule<S> {
     }
   }
 
-  /**
-   * {@code deadlock: thread 1 holds "London", waits for "NewYork"; thread 2 holds "NewYork", waits
-   * for "London"}.
-   */
+  /// `deadlock: thread 1 holds "London", waits for "NewYork"; thread 2 holds "NewYork", waits for
+  /// "London"`.
   private String deadlock() {
     var stuck = new ArrayList<String>();
     for (int thread = 0; thread < waits.length; thread++) {
@@ -880,10 +831,8 @@ final class Schedule<S> {
     return "deadlock: " + String.join("; ", stuck);
   }
 
-  /**
-   * {@code thread 1 } and what it holds that proptastic tracks, if anything: a lock it only tries,
-   * such as a {@code StampedLock}'s, isn't tracked, so it's never said to hold nothing.
-   */
+  /// `thread 1` and what it holds that proptastic tracks, if anything: a lock it only tries, such
+  /// as a `StampedLock`'s, isn't tracked, so it's never said to hold nothing.
   private String holding(int thread) {
     var held = held(thread);
     return Plain.format("thread %d ", thread + 1)
@@ -899,12 +848,12 @@ final class Schedule<S> {
     return named.isEmpty() ? "nothing" : named;
   }
 
-  /** {@code 10 seconds}, or {@code 300 ms} under a second. */
+  /// `10 seconds`, or `300 ms` under a second.
   private static String shown(Duration wait) {
     return wait.toMillis() % 1000 == 0 ? wait.toSeconds() + " seconds" : wait.toMillis() + " ms";
   }
 
-  /** A thread blocked for real in {@code call}, which proptastic doesn't schedule, said so. */
+  /// A thread blocked for real in `call`, which proptastic doesn't schedule, said so.
   private static String blockedIn(Thread worker, String call) {
     return Plain.format(
         ("%s is blocked in %s, which proptastic doesn't schedule: it runs one thread at a time,"

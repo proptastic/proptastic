@@ -6,15 +6,13 @@ import java.util.TreeSet;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Whole numbers in {@code [min, max]} from one choice: choice 0 is the value nearest 0, then they
- * go outwards, the positive one before the negative: 0, 1, -1, 2, -2… So lowering the choice
- * simplifies the number, which is all shrinking needs.
- *
- * <p>At random, both ends are drawn often, where bugs live: the far end from 0 as every choice's
- * largest is, and the near end as often, so {@code integers()} draws {@code Integer.MAX_VALUE}
- * about as often as {@code Integer.MIN_VALUE}.
- */
+/// Whole numbers in `[min, max]` from one choice: choice 0 is the value nearest 0, then they go
+/// outwards, the positive one before the negative: 0, 1, -1, 2, -2… So lowering the choice
+/// simplifies the number, which is all shrinking needs.
+///
+/// At random, both ends are drawn often, where bugs live: the far end from 0 as every choice's
+/// largest is, and the near end as often, so `integers()` draws `Integer.MAX_VALUE` about as often
+/// as `Integer.MIN_VALUE`.
 final class Whole {
   private final long min;
   private final long max;
@@ -23,26 +21,22 @@ final class Whole {
   private final long near;
   private final boolean upper;
 
-  /** The near end's choice, when it isn't {@code origin}: drawn as often as the far end. */
+  /// The near end's choice, when it isn't `origin`: drawn as often as the far end.
   private final long[] nearEnd;
 
-  /**
-   * The choices of the numbers {@link #without} left out, in order: a draw's choice skips each, so
-   * none is drawn and a shrink never lands on one.
-   */
+  /// The choices of the numbers [#without] left out, in order: a draw's choice skips each, so none
+  /// is drawn and a shrink never lands on one.
   private final long[] skipped;
 
-  /** {@link #indexOf}, made once, as every choice {@link #number} draws keeps it. */
+  /// [#indexOf], made once, as every choice [#number] draws keeps it.
   private final TypedChoices.Encoding encoding = this::indexOf;
 
-  /** How often the near end is drawn: as often as any choice is its largest. */
+  /// How often the near end is drawn: as often as any choice is its largest.
   private static final double NEAR_END = 1.0 / 16;
 
-  /**
-   * Where narrowing, overflow and doubles break, in this order: each signed width's most and least
-   * and one past each, each unsigned width's most and one past it, and 2^53 and one either side,
-   * either way (decision 149).
-   */
+  /// Where narrowing, overflow and doubles break, in this order: each signed width's most and least
+  /// and one past each, each unsigned width's most and one past it, and 2^53 and one either side,
+  /// either way (decision 149).
   static final long[] WIDTHS = {
     127,
     128,
@@ -72,19 +66,15 @@ final class Whole {
 
   private static final long[] NONE = {};
 
-  /**
-   * The choices of the width edges in range that aren't its ends or left out; none unless asked.
-   */
+  /// The choices of the width edges in range that aren't its ends or left out; none unless asked.
   private final long[] widths;
 
   Whole(long min, long max) {
     this(min, max, new long[0], false);
   }
 
-  /**
-   * These numbers, leaning one try in 16 to the {@link #WIDTHS} in range that aren't their ends:
-   * for a whole-number domain's own value, an int's or a long's (decision 149).
-   */
+  /// These numbers, leaning one try in 16 to the [#WIDTHS] in range that aren't their ends: for a
+  /// whole-number domain's own value, an int's or a long's (decision 149).
   Whole widths() {
     return new Whole(min, max, skipped, true);
   }
@@ -115,7 +105,7 @@ final class Whole {
     this.widths = widths ? widthChoices() : new long[0];
   }
 
-  /** The choices of the width edges in range, left in, and not an end. */
+  /// The choices of the width edges in range, left in, and not an end.
   private long[] widthChoices() {
     return java.util.Arrays.stream(WIDTHS)
         .filter(width -> width > min && width < max)
@@ -125,10 +115,8 @@ final class Whole {
         .toArray();
   }
 
-  /**
-   * These numbers without {@code numbers}, each left out by its choice, so the rest are drawn in
-   * the same order; one outside the range is no matter. Null if none would be left.
-   */
+  /// These numbers without `numbers`, each left out by its choice, so the rest are drawn in the
+  /// same order; one outside the range is no matter. Null if none would be left.
   @Nullable Whole without(Collection<Long> numbers) {
     var choices = new TreeSet<Long>(Long::compareUnsigned);
     for (long each : skippedNumbers()) {
@@ -146,7 +134,7 @@ final class Whole {
     return new Whole(min, max, choices.stream().mapToLong(Long::longValue).toArray(), true);
   }
 
-  /** How a shape shows {@code numbers} left out: {@code .excluding(0, 7)}. */
+  /// How a shape shows `numbers` left out: `.excluding(0, 7)`.
   static String shape(Collection<Long> numbers) {
     return ".excluding("
         + numbers.stream().sorted().map(String::valueOf).collect(Collectors.joining(", "))
@@ -165,11 +153,9 @@ final class Whole {
     return at(past(source.choice(span - skipped.length, nearEnd, NEAR_END)));
   }
 
-  /**
-   * A number drawn as {@link #draw} draws it, for a domain whose value it is, an int's or a long's:
-   * so a number the code compared with goes into its choice as {@link #indexOf} has it, not as the
-   * choice itself, 1000 as choice 1999 (decision 71).
-   */
+  /// A number drawn as [#draw] draws it, for a domain whose value it is, an int's or a long's: so a
+  /// number the code compared with goes into its choice as [#indexOf] has it, not as the choice
+  /// itself, 1000 as choice 1999 (decision 71).
   long number(Source source) {
     // the near end and the widths each one try in 16; with no widths, as a choice has always leant
     int slots = nearEnd.length + (widths.length > 0 ? 1 : 0);
@@ -180,10 +166,8 @@ final class Whole {
     return at(past(source.choice(span - skipped.length, NONE, 0, encoding)));
   }
 
-  /**
-   * The choice {@link #draw} and {@link #evenly} draw {@code number} from: null where it's outside
-   * the range or left out.
-   */
+  /// The choice [#draw] and [#evenly] draw `number` from: null where it's outside the range or left
+  /// out.
   @Nullable Long indexOf(long number) {
     if (number < min || number > max) {
       return null;
@@ -192,7 +176,7 @@ final class Whole {
     return isSkipped(choice) ? null : choice - before(choice);
   }
 
-  /** The choice {@code index} picks once the skipped choices are stepped over. */
+  /// The choice `index` picks once the skipped choices are stepped over.
   private long past(long index) {
     long choice = index;
     for (long each : skipped) {
@@ -213,7 +197,7 @@ final class Whole {
     return false;
   }
 
-  /** How many skipped choices are below {@code choice}. */
+  /// How many skipped choices are below `choice`.
   private long before(long choice) {
     long count = 0;
     for (long each : skipped) {
@@ -224,7 +208,7 @@ final class Whole {
     return count;
   }
 
-  /** The choice that draws {@code number}, one in the range: {@link #at}'s inverse. */
+  /// The choice that draws `number`, one in the range: [#at]'s inverse.
   private long choiceOf(long number) {
     long above = number - origin;
     long below = origin - number;
@@ -237,11 +221,9 @@ final class Whole {
     return 2 * near + ((number > origin ? above : below) - near);
   }
 
-  /**
-   * A number drawn evenly from the range at random, in the same order, so shrinking still goes
-   * toward the origin: for a domain whose edges are its own, such as a date's calendar, where
-   * leaning to the origin would crowd the draws around it.
-   */
+  /// A number drawn evenly from the range at random, in the same order, so shrinking still goes
+  /// toward the origin: for a domain whose edges are its own, such as a date's calendar, where
+  /// leaning to the origin would crowd the draws around it.
   long evenly(Source source) {
     return at(past(source.even(span - skipped.length)));
   }

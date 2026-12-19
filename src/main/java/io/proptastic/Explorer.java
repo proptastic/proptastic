@@ -3,19 +3,17 @@ package io.proptastic;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Every schedule with at most {@code bound} preemptions, one after another, depth first: each
- * schedule is the picks made at its points, and the next changes the last pick that has another
- * option within the bound. A preemption is going on with another thread when the running one could
- * have gone on; when it's done or waiting, any thread may go on for free. Most concurrency bugs
- * need two preemptions or fewer (CHESS's iterative context bounding, Musuvathi and Qadeer, 2007).
- */
+/// Every schedule with at most `bound` preemptions, one after another, depth first: each schedule
+/// is the picks made at its points, and the next changes the last pick that has another option
+/// within the bound. A preemption is going on with another thread when the running one could have
+/// gone on; when it's done or waiting, any thread may go on for free. Most concurrency bugs need
+/// two preemptions or fewer (CHESS's iterative context bounding, Musuvathi and Qadeer, 2007).
 final class Explorer implements Schedule.Picker {
   private final int bound;
   private final List<Pick> path = new ArrayList<>();
   private int at;
 
-  /** A point's pick: which option, of how many, and whether any but the first preempts. */
+  /// A point's pick: which option, of how many, and whether any but the first preempts.
   private static final class Pick {
     int chosen;
     final int options;
@@ -48,7 +46,7 @@ final class Explorer implements Schedule.Picker {
     return 0;
   }
 
-  /** Moves to the next schedule, if there's one within the bound. */
+  /// Moves to the next schedule, if there's one within the bound.
   boolean next() {
     at = 0;
     for (int i = path.size() - 1; i >= 0; i--) {
@@ -63,7 +61,7 @@ final class Explorer implements Schedule.Picker {
     return false;
   }
 
-  /** The preemptions the picks before {@code end} make. */
+  /// The preemptions the picks before `end` make.
   private int preemptions(int end) {
     int made = 0;
     for (int i = 0; i < end; i++) {

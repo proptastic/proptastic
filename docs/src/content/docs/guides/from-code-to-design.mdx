@@ -325,8 +325,8 @@ spec allows. Following a spec checks that code and spec agree, not that either i
 
 {/* passes: inherited.InheritedDeskTest#theDeskFollowsTheSpecBackedOutOfIt */}
 ```text
-followed spec CheckThenExecute 1 on 100 runs (TLC: 67 states, 71 of 87 edges reached) · actions Check 160 · Execute 80 · left the model 0%
-  how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
+followed spec CheckThenExecute 1 on 1,000 runs (TLC: 67 states, 87 of 87 edges reached) · actions Check 1,556 · Execute 675 · left the model 0%
+  how sure: 0 of 1,000 runs failed, so under 0.3% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
 
@@ -590,21 +590,33 @@ protected long held() {
 
 /**
  * Decides a new order and, if it fits, reserves its quantity for one
- * lease: one step, so no order slips by.
+ * lease: one step, so no order slips by. A desk just reopened takes
+ * none, and a lease that doesn't outlast the slowest fill is refused.
  */
 public synchronized void reserve(String order) {
+  var lease = lease();
+  if (lease.compareTo(SLOWEST_FILL) <= 0) {
+    var refusal = "a lease of " + lease + " doesn't outlast the slowest fill, ";
+    throw new IllegalStateException(refusal + SLOWEST_FILL);
+  }
   if (status(order) == Status.NEW) {
-    var fits = canExecute(held(), quantity);
+    var now = clock.instant();
+    var fits = !now.isBefore(opens) && canExecute(held(), quantity);
     if (fits) {
-      leases.put(order, clock.instant().plus(LEASE));
+      leases.put(order, now.plus(lease));
     }
     statuses.put(order, fits ? Status.APPROVED : Status.REJECTED);
   }
 }
 
-/** Executes an approved order: its reservation becomes position. */
+/**
+ * An order filled: its quantity becomes position, unless the desk
+ * rejected it or has counted it. That's so whichever desk approved it,
+ * this one or the one before a release, and however late the fill.
+ */
 public synchronized void execute(String order) {
-  if (status(order) == Status.APPROVED) {
+  var status = status(order);
+  if (status != Status.REJECTED && status != Status.DONE) {
     position += quantity;
     leases.remove(order);
     statuses.put(order, Status.DONE);
@@ -617,7 +629,7 @@ public synchronized long reserved() {
   return quantity * running.count();
 }
 
-/** An approved order whose lease ran out is expired: it can't execute. */
+/** An approved order whose lease ran out is expired: its room is free. */
 public synchronized Status status(String order) {
   var status = statuses.getOrDefault(order, Status.NEW);
   return status == Status.APPROVED && ranOut(order) ? Status.EXPIRED : status;
@@ -676,8 +688,8 @@ void theDeskFollowsTheSpec() {
 
 {/* passes: spec.DeskFollowsTheSpecTest#theDeskFollowsTheSpec */}
 ```text
-followed spec Reserve 1 on 100 runs (TLC: 154 states, 57 of 204 edges reached) · actions Reserve 118 · Execute 17 · Crash 20 · Expire 10 · left the model 0%
-  how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
+followed spec Reserve 1 on 2,000 runs (TLC: 154 states, 143 of 204 edges reached) · actions Reserve 2,185 · Execute 377 · Crash 347 · Expire 144 · left the model 0%
+  how sure: 0 of 2,000 runs failed, so under 0.15% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
 
@@ -728,8 +740,8 @@ void theFixKeepsTheRaceOut() {
 
 {/* passes: spec.KeepTheFixTest#theFixKeepsTheRaceOut */}
 ```text
-followed spec Reserve 1 on 101 runs (TLC: 154 states, 36 of 204 edges reached) · actions Reserve 93 · Execute 17 · Crash 6 · Expire 1 · left the model 0%
-  how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
+followed spec Reserve 1 on 2,001 runs (TLC: 154 states, 151 of 204 edges reached) · actions Reserve 2,103 · Execute 347 · Crash 334 · Expire 129 · left the model 0%
+  how sure: 0 of 2,000 runs failed, so under 0.15% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
 
@@ -750,9 +762,9 @@ followed spec Reserve 1 on 101 runs (TLC: 154 states, 36 of 204 edges reached) �
 </div>
 </EditionTabs>
 
-The example is the first of the 101 runs, on every build, whatever the seed: the race that was
-found is checked for ever. The 100 drawn runs after it are what catch the race coming back by
-another path, say a refactor that reads `position` where it should read `held()`, or a new step
+The example is the first run, on every build, whatever the seed: the race that was found is
+checked for ever. The runs drawn after it, the ones the pass counts, are what catch the race
+coming back by another path, say a refactor that reads `position` where it should read `held()`, or a new step
 that approves without reserving.
 
 ### Check the tests with mutastic

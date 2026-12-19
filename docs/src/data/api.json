@@ -2,15 +2,15 @@
   "packages": [
     {
       "name": "io.proptastic",
-      "doc": "proptastic: property-based testing inside a plain test. `io.proptastic.Proptastic` has\n every function a property starts from, `forAll` and the domains it draws from, and the\n types here are what they return.",
+      "doc": "proptastic: property-based testing inside a plain test. `io.proptastic.Proptastic` has every\nfunction a property starts from, `forAll` and the domains it draws from, and the types here are\nwhat they return.",
       "types": [
         {
           "name": "AnyDomain",
           "slug": "anydomain",
           "kind": "class",
           "signature": "class AnyDomain<T>",
-          "summary": "`any(T.class)`: a domain found from the type, whose record components can each be given a  domain of their own: `any(Trade.class).with(Trade::quantity, integers().atLeast(1))`.",
-          "doc": "`any(T.class)`: a domain found from the type, whose record components can each be given a\n domain of their own: `any(Trade.class).with(Trade::quantity, integers().atLeast(1))`.",
+          "summary": "`any(T.class)`: a domain found from the type, whose record components can each be given a domain of their own: `any(Trade.class).with(Trade::quantity, integers().atLeast(1))`.",
+          "doc": "`any(T.class)`: a domain found from the type, whose record components can each be given a domain\nof their own: `any(Trade.class).with(Trade::quantity, integers().atLeast(1))`.",
           "params": [],
           "members": [
             {
@@ -18,7 +18,7 @@
               "name": "with",
               "anchor": "with",
               "signature": "<R, C> AnyDomain<T> with(AnyDomain.Component<R, C> component, Domain<? extends C> domain)",
-              "doc": "This domain with `component` drawn from `domain`, wherever its record is drawn,\n however deep: `any(Order.class).with(Line::quantity, integers().atLeast(1))`.",
+              "doc": "This domain with `component` drawn from `domain`, wherever its record is drawn, however deep:\n`any(Order.class).with(Line::quantity, integers().atLeast(1))`.\n\n```java\nrecord Line(String sku, int quantity) {}\n\nforAll(any(Line.class).with(Line::quantity, integers().atLeast(1)))\n    .check(line -> assertTrue(line.quantity() >= 1));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -51,8 +51,8 @@
           "slug": "argument",
           "kind": "interface",
           "signature": "sealed interface Argument<S, T>",
-          "summary": "What a step's argument is drawn from, in `.step(name, …, body)`: a [`Domain`](../domain/); the  [`Handles`](../handles/) earlier steps kept, `.step(\"deposit\", accounts, amounts(), …)`; or a domain  the state gives, `fromState(account -> longs().atLeast(1).atMost(account.balance()))`.",
-          "doc": "What a step's argument is drawn from, in `.step(name, …, body)`: a [`Domain`](../domain/); the\n [`Handles`](../handles/) earlier steps kept, `.step(\"deposit\", accounts, amounts(), …)`; or a domain\n the state gives, `fromState(account -> longs().atLeast(1).atMost(account.balance()))`.\n Nothing else implements it.",
+          "summary": "What a step's argument is drawn from, in `.step(name, …, body)`: a [`Domain`](../domain/); the [`Handles`](../handles/) earlier steps kept, `.step(\"deposit\", accounts, amounts(), …)`; or a domain the state gives, `fromState(account -> longs().atLeast(1).atMost(account.balance()))`.",
+          "doc": "What a step's argument is drawn from, in `.step(name, …, body)`: a [`Domain`](../domain/); the [`Handles`](../handles/)\nearlier steps kept, `.step(\"deposit\", accounts, amounts(), …)`; or a domain the state gives,\n`fromState(account -> longs().atLeast(1).atMost(account.balance()))`. Nothing else implements\nit.",
           "params": [
             {
               "name": "<S>",
@@ -70,8 +70,8 @@
           "slug": "bigintegerdomain",
           "kind": "class",
           "signature": "class BigIntegerDomain",
-          "summary": "Integers of any size, `BigInteger`s: -2^127 to 2^127-1 unless bounded (a bound past it  moves the other end a range's width beyond), the range Rust's `i128` has, so the two  editions draw the same values from the same choices: `bigIntegers().atLeast(BigInteger.ZERO)`.",
-          "doc": "Integers of any size, `BigInteger`s: -2^127 to 2^127-1 unless bounded (a bound past it\n moves the other end a range's width beyond), the range Rust's `i128` has, so the two\n editions draw the same values from the same choices: `bigIntegers().atLeast(BigInteger.ZERO)`. As `integers()` does, it orders the range from the\n value nearest 0 outwards, the positive before the negative, and draws an index into that order;\n an index past 64 bits is written as several 64-bit choices, the most significant first, as many\n as the range needs (decision 87). A counterexample shrinks toward 0, or the bound nearest it.",
+          "summary": "Integers of any size, `BigInteger`s: -2^127 to 2^127-1 unless bounded (a bound past it moves the other end a range's width beyond), the range Rust's `i128` has, so the two editions draw the same values from the same choices: `bigIntegers().atLeast(BigInteger.ZERO)`.",
+          "doc": "Integers of any size, `BigInteger`s: -2^127 to 2^127-1 unless bounded (a bound past it moves the\nother end a range's width beyond), the range Rust's `i128` has, so the two editions draw the\nsame values from the same choices: `bigIntegers().atLeast(BigInteger.ZERO)`. As `integers()`\ndoes, it orders the range from the value nearest 0 outwards, the positive before the negative,\nand draws an index into that order; an index past 64 bits is written as several 64-bit choices,\nthe most significant first, as many as the range needs (decision 87). A counterexample shrinks\ntoward 0, or the bound nearest it.",
           "params": [],
           "members": [
             {
@@ -122,7 +122,7 @@
           "kind": "record",
           "signature": "record Bound(boolean lower, int n)",
           "summary": "One end of a size or a length, inclusive: `atLeast(1)` or `atMost(50)`, as in `lists(integers()).ofSize(atLeast(1), atMost(50))`.",
-          "doc": "One end of a size or a length, inclusive: `atLeast(1)` or `atMost(50)`, as in `lists(integers()).ofSize(atLeast(1), atMost(50))`. Made by `io.proptastic.bounds.Bounds`.",
+          "doc": "One end of a size or a length, inclusive: `atLeast(1)` or `atMost(50)`, as in\n`lists(integers()).ofSize(atLeast(1), atMost(50))`. Made by `io.proptastic.bounds.Bounds`.",
           "params": [],
           "members": []
         },
@@ -132,7 +132,7 @@
           "kind": "class",
           "signature": "class BytesDomain",
           "summary": "Byte strings, `byte[]`s: `bytes().ofSize(atMost(64))`.",
-          "doc": "Byte strings, `byte[]`s: `bytes().ofSize(atMost(64))`. Each byte from 0x00, the\n simplest, to 0xFF, its ends drawn often; one try in 8 an edge: empty, all zero or all 0xFF, or\n the invalid UTF-8 a decoder must refuse, an overlong `/`, an encoded surrogate, a cut\n sequence, a stray continuation byte, the byte-order mark and a code point past U+10FFFF. A\n counterexample shrinks toward the empty array, each byte toward 0 (decision 88). `.inBase64()` and `.inHex()` draw them as text, encoded from the bytes, so a shrink stays\n canonical.",
+          "doc": "Byte strings, `byte[]`s: `bytes().ofSize(atMost(64))`. Each byte from 0x00, the simplest, to\n0xFF, its ends drawn often; one try in 8 an edge: empty, all zero or all 0xFF, or the invalid\nUTF-8 a decoder must refuse, an overlong `/`, an encoded surrogate, a cut sequence, a stray\ncontinuation byte, the byte-order mark and a code point past U+10FFFF. A counterexample shrinks\ntoward the empty array, each byte toward 0 (decision 88). `.inBase64()` and `.inHex()` draw them\nas text, encoded from the bytes, so a shrink stays canonical.",
           "params": [],
           "members": [
             {
@@ -140,7 +140,7 @@
               "name": "inBase64",
               "anchor": "inbase64",
               "signature": "EncodedDomain inBase64()",
-              "doc": "The bytes as base64 text, as RFC 4648 writes it: the standard alphabet, padded. Each draw is\n the encoding of the bytes drawn, so shrinking shrinks the bytes and the text stays canonical.",
+              "doc": "The bytes as base64 text, as RFC 4648 writes it: the standard alphabet, padded. Each draw is\nthe encoding of the bytes drawn, so shrinking shrinks the bytes and the text stays canonical.\n\n```java\nforAll(bytes().inBase64())\n    .check(text -> assertDoesNotThrow(() -> Base64.getDecoder().decode(text)));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -150,7 +150,7 @@
               "name": "inBase64",
               "anchor": "inbase64-2",
               "signature": "EncodedDomain inBase64(Base64.Encoder encoder)",
-              "doc": "The bytes as text in the base64 your code speaks: `.inBase64(Base64.getUrlEncoder().withoutPadding())`.",
+              "doc": "The bytes as text in the base64 your code speaks:\n`.inBase64(Base64.getUrlEncoder().withoutPadding())`.",
               "params": [],
               "returns": "",
               "throws": []
@@ -160,7 +160,7 @@
               "name": "inHex",
               "anchor": "inhex",
               "signature": "EncodedDomain inHex()",
-              "doc": "The bytes as hex text, two digits a byte, lower case or upper, lower the simplest.",
+              "doc": "The bytes as hex text, two digits a byte, lower case or upper, lower the simplest.\n\n```java\nforAll(bytes().inHex()).check(hex -> assertEquals(0, hex.length() % 2));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -173,7 +173,7 @@
           "kind": "class",
           "signature": "class DateDomain",
           "summary": "Calendar dates, `LocalDate`s: `dates().atLeast(LocalDate.of(2026, 1, 1)) .excluding(SATURDAY, SUNDAY).excluding(holidays)`.",
-          "doc": "Calendar dates, `LocalDate`s: `dates().atLeast(LocalDate.of(2026, 1, 1)) .excluding(SATURDAY, SUNDAY).excluding(holidays)`. Unbounded, a date is in 1 January 1900 to 31\n December 2100. About one try in five is a calendar edge (decision 80): a leap day, a month end,\n the ISO week-year's seam, a quarter end, and after `.excluding` or `.on` the days a\n business calendar turns on. A counterexample shrinks toward Monday 1 January 2001, or the allowed\n day nearest it.\n\n`.excluding` and `.on` are drawn by construction, never by filter (decision 79):\n the days they allow are listed once, the first time the domain draws, and each draw picks one by\n its index. So no try is discarded, and no shrink lands on a day left out.",
+          "doc": "Calendar dates, `LocalDate`s: `dates().atLeast(LocalDate.of(2026, 1, 1)) .excluding(SATURDAY,\nSUNDAY).excluding(holidays)`. Unbounded, a date is in 1 January 1900 to 31 December 2100. About\none try in five is a calendar edge (decision 80): a leap day, a month end, the ISO week-year's\nseam, a quarter end, and after `.excluding` or `.on` the days a business calendar turns on. A\ncounterexample shrinks toward Monday 1 January 2001, or the allowed day nearest it.\n\n`.excluding` and `.on` are drawn by construction, never by filter (decision 79): the days they\nallow are listed once, the first time the domain draws, and each draw picks one by its index. So\nno try is discarded, and no shrink lands on a day left out.",
           "params": [],
           "members": [
             {
@@ -251,7 +251,7 @@
               "name": "on",
               "anchor": "on",
               "signature": "DateDomain on(DayOfWeek... days)",
-              "doc": "Only dates on `days` of the week: `.on(SATURDAY, SUNDAY)`.",
+              "doc": "Only dates on `days` of the week: `.on(SATURDAY, SUNDAY)`.\n\n```java\nforAll(dates().on(DayOfWeek.MONDAY))\n    .check(day -> assertEquals(DayOfWeek.MONDAY, day.getDayOfWeek()));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -261,7 +261,7 @@
               "name": "inSerials",
               "anchor": "inserials",
               "signature": "Domain<Double> inSerials(Serial system)",
-              "doc": "The dates drawn as serial numbers in `system`, the spreadsheet's `double`s: `dates().inSerials(Serial.EXCEL_1900)`. Each is a date's serial, but also, about as often as one\n calendar edge, a serial no real date gives, such as Excel 1900's 0 and fictitious 60, where the\n range reaches them (decision 85). An unsaid lower end starts at the system's first day.",
+              "doc": "The dates drawn as serial numbers in `system`, the spreadsheet's `double`s:\n`dates().inSerials(Serial.EXCEL_1900)`. Each is a date's serial, but also, about as often as\none calendar edge, a serial no real date gives, such as Excel 1900's 0 and fictitious 60,\nwhere the range reaches them (decision 85). An unsaid lower end starts at the system's first\nday.\n\n```java\nforAll(dates().inSerials(Serial.EXCEL_1900)).check(serial -> assertTrue(serial >= 0));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -273,8 +273,8 @@
           "slug": "datetimedomain",
           "kind": "class",
           "signature": "class DateTimeDomain",
-          "summary": "Dates with times of day and no zone, `LocalDateTime`s: a date as `dates()` draws it,  with its calendar edges, then a time on that date, so a counterexample shrinks toward  2001-01-01T00:00, or the bound nearest it (decision 81).",
-          "doc": "Dates with times of day and no zone, `LocalDateTime`s: a date as `dates()` draws it,\n with its calendar edges, then a time on that date, so a counterexample shrinks toward\n 2001-01-01T00:00, or the bound nearest it (decision 81). A bound holds the time only on the\n bound's own date.",
+          "summary": "Dates with times of day and no zone, `LocalDateTime`s: a date as `dates()` draws it, with its calendar edges, then a time on that date, so a counterexample shrinks toward 2001-01-01T00:00, or the bound nearest it (decision 81).",
+          "doc": "Dates with times of day and no zone, `LocalDateTime`s: a date as `dates()` draws it, with its\ncalendar edges, then a time on that date, so a counterexample shrinks toward 2001-01-01T00:00,\nor the bound nearest it (decision 81). A bound holds the time only on the bound's own date.",
           "params": [],
           "members": [
             {
@@ -322,7 +322,7 @@
               "name": "every",
               "anchor": "every",
               "signature": "DateTimeDomain every(Duration step)",
-              "doc": "Only times a whole number of `step`s from midnight: `.every(Duration.ofMillis(1))`.\n The step must divide a day.",
+              "doc": "Only times a whole number of `step`s from midnight: `.every(Duration.ofMillis(1))`. The step\nmust divide a day.",
               "params": [],
               "returns": "",
               "throws": []
@@ -332,7 +332,7 @@
               "name": "inZones",
               "anchor": "inzones",
               "signature": "Domain<ZonedDateTime> inZones(Domain<? extends ZoneId> zones)",
-              "doc": "Each date-time placed in a zone drawn from `zones`, after it: `.inZones(offsets())`, the same on every machine, or `.inZones(zones())`, whose\n transitions are edges. A wall time the zone skips moves later by the gap; one it repeats takes\n the earlier offset, or the later as a choice. Provisional (decisions 83 and 91).",
+              "doc": "Each date-time placed in a zone drawn from `zones`, after it: `.inZones(offsets())`, the same\non every machine, or `.inZones(zones())`, whose transitions are edges. A wall time the zone\nskips moves later by the gap; one it repeats takes the earlier offset, or the later as a\nchoice. Provisional (decisions 83 and 91).\n\n```java\nforAll(dateTimes().inZones(zones()))\n    .check(moment -> assertEquals(moment, ZonedDateTime.parse(moment.toString())));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -342,7 +342,7 @@
               "name": "inSerials",
               "anchor": "inserials",
               "signature": "Domain<Double> inSerials(Serial system)",
-              "doc": "The date-times drawn as serial numbers in `system`, a day and its fraction: `dateTimes().inSerials(Serial.OLE_AUTOMATION)`. As [`DateDomain#inSerials`](../datedomain/#inserials), with times\n whose fractions are edges too: 0, 0.5, a millisecond, and under half a millisecond before 1.",
+              "doc": "The date-times drawn as serial numbers in `system`, a day and its fraction:\n`dateTimes().inSerials(Serial.OLE_AUTOMATION)`. As [`DateDomain#inSerials`](../datedomain/#inserials), with times whose\nfractions are edges too: 0, 0.5, a millisecond, and under half a millisecond before 1.",
               "params": [],
               "returns": "",
               "throws": []
@@ -355,7 +355,7 @@
           "kind": "class",
           "signature": "class DecimalDomain",
           "summary": "Exact decimals, `BigDecimal`s: `decimals().atLeast(BigDecimal.ZERO).places(2)`.",
-          "doc": "Exact decimals, `BigDecimal`s: `decimals().atLeast(BigDecimal.ZERO).places(2)`. A\n scale, the places after the point, from 0 to `.places(n)`'s most (10 unless said), then an\n unscaled whole number in one 64-bit choice, zigzagged from zero as integers are; so a\n counterexample shrinks toward fewer places, then toward zero, or the bound nearest it. About one\n try in five is an edge: zero at the most places, a tie halfway between two values, a value at the\n most places, or the drawn value at one place more, equal but not the same (decision 82).",
+          "doc": "Exact decimals, `BigDecimal`s: `decimals().atLeast(BigDecimal.ZERO).places(2)`. A scale, the\nplaces after the point, from 0 to `.places(n)`'s most (10 unless said), then an unscaled whole\nnumber in one 64-bit choice, zigzagged from zero as integers are; so a counterexample shrinks\ntoward fewer places, then toward zero, or the bound nearest it. About one try in five is an\nedge: zero at the most places, a tie halfway between two values, a value at the most places, or\nthe drawn value at one place more, equal but not the same (decision 82).",
           "params": [],
           "members": [
             {
@@ -403,7 +403,7 @@
               "name": "places",
               "anchor": "places",
               "signature": "DecimalDomain places(int most)",
-              "doc": "At most `most` places after the point: `.places(2)` for cents.",
+              "doc": "At most `most` places after the point: `.places(2)` for cents.\n\n```java\nforAll(decimals().places(2)).check(amount -> assertTrue(amount.scale() <= 2));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -416,7 +416,7 @@
           "kind": "class",
           "signature": "abstract non-sealed class Domain<T> implements Argument<Object, T>",
           "summary": "Where a property's inputs come from: \"for all x in the domain\".",
-          "doc": "Where a property's inputs come from: \"for all x in the domain\". A domain draws a value from a\n choice sequence and from nothing else, so a saved sequence replays a try exactly and a smaller\n sequence draws a simpler value.\n\nMake your own by combining domains, `domain(symbols(), quantities(), sides(), Trade::new)`; by naming each draw, `domain(source -> new Trade(source.draw(symbols()), …))`; or from one with [`map`](#map), [`filter`](#filter) and [`flatMap`](#flatmap).",
+          "doc": "Where a property's inputs come from: \"for all x in the domain\". A domain draws a value from a\nchoice sequence and from nothing else, so a saved sequence replays a try exactly and a smaller\nsequence draws a simpler value.\n\nMake your own by combining domains, `domain(symbols(), quantities(), sides(), Trade::new)`; by\nnaming each draw, `domain(source -> new Trade(source.draw(symbols()), …))`; or from one with\n[`map`](#map), [`filter`](#filter) and [`flatMap`](#flatmap).",
           "params": [],
           "members": [
             {
@@ -424,7 +424,7 @@
               "name": "edges",
               "anchor": "edges",
               "signature": "Domain<T> edges(T... values)",
-              "doc": "This domain, with `values` drawn often as well, one try in 8: edge values of your own,\n such as `integers().atLeast(1).atMost(3000).edges(1900, 2000, 2100)` for a leap-year\n rule. The rest of the tries draw from this domain as before. A counterexample found at an edge\n value shrinks among the edges, toward the first given, then, where this domain draws that value\n too, to the smallest value that fails, edge or not (decision 80).",
+              "doc": "This domain, with `values` drawn often as well, one try in 8: edge values of your own, such as\n`integers().atLeast(1).atMost(3000).edges(1900, 2000, 2100)` for a leap-year rule. The rest of\nthe tries draw from this domain as before. A counterexample found at an edge value shrinks\namong the edges, toward the first given, then, where this domain draws that value too, to the\nsmallest value that fails, edge or not (decision 80).\n\n```java\nforAll(integers().atLeast(1).atMost(3000).edges(1900, 2000, 2100))\n    .check(year -> assertEquals(Year.isLeap(year), Year.of(year).isLeap()));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -434,7 +434,7 @@
               "name": "edges",
               "anchor": "edges-2",
               "signature": "Domain<T> edges(Collection<? extends T> values)",
-              "doc": "This domain, with `values` drawn often as well: see [`edges`](#edges).",
+              "doc": "This domain, with `values` drawn often as well: see [`edges(Object[])`](#edges).",
               "params": [],
               "returns": "",
               "throws": []
@@ -444,7 +444,7 @@
               "name": "map",
               "anchor": "map",
               "signature": "<R> Domain<R> map(Function<? super T, ? extends R> f)",
-              "doc": "Each value passed through `f`.",
+              "doc": "Each value passed through `f`.\n\n```java\nforAll(integers().atLeast(0).atMost(1000).map(half -> half * 2))\n    .check(even -> assertEquals(0, even % 2));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -454,7 +454,7 @@
               "name": "writtenAs",
               "anchor": "writtenas",
               "signature": "Domain<T> writtenAs(Function<? super T, String> form)",
-              "doc": "This domain, its values written as Java source as `form` says, for a type proptastic\n can't write itself: `money().writtenAs(amount -> \"Money.parse(\\\"\" + amount + \"\\\")\")`, so\n a failure's pin line reads `.example(Money.parse(\"USD 0.01\"))` rather than pinning the\n seed. The text goes into the pin line as it is, so make it compile where the test is. A value\n keeps its form wherever it ends up, in a list, a record or a value [`map`](#map) returns\n unchanged; a value `map` makes anew has none, unless that domain says how to write it\n too. It draws as this domain does, so no seed or corpus entry changes, and `form` is\n called only when a pin line is written. A `form` that throws leaves the value with no\n source form (decision 95).",
+              "doc": "This domain, its values written as Java source as `form` says, for a type proptastic can't\nwrite itself: `money().writtenAs(amount -> \"Money.parse(\\\"\" + amount + \"\\\")\")`, so a failure's\npin line reads `.example(Money.parse(\"USD 0.01\"))` rather than pinning the seed. The text goes\ninto the pin line as it is, so make it compile where the test is. A value keeps its form\nwherever it ends up, in a list, a record or a value [`map`](#map) returns unchanged; a value `map`\nmakes anew has none, unless that domain says how to write it too. It draws as this domain\ndoes, so no seed or corpus entry changes, and `form` is called only when a pin line is\nwritten. A `form` that throws leaves the value with no source form (decision 95).\n\n```java\nforAll(elements(\"en-GB\", \"tr-TR\")\n        .map(Locale::forLanguageTag)\n        .writtenAs(locale -> \"Locale.forLanguageTag(\\\"\" + locale.toLanguageTag() + \"\\\")\"))\n    .check(locale -> assertEquals(locale, Locale.forLanguageTag(locale.toLanguageTag())));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -464,7 +464,7 @@
               "name": "named",
               "anchor": "named",
               "signature": "Domain<T> named(String label)",
-              "doc": "This domain, its draw named `label` where a failure shows it: the counterexample line,\n `low = 1`; `fails for any`; the sizes table; and the block comment before its value\n in the pin line. A label is for output only: the pin passes values by place, so it needn't be a\n Java name, and it wins over the name javac kept for the check's parameter, or names a draw\n where javac kept none. Say it last, as a domain made from this one, by [`map`](#map) or [`filter`](#filter), has no name. It draws as this domain does, so no seed or corpus entry changes.\n Refused if it's empty, holds the two characters that end a block comment or a line break, or\n holds a backslash and a `u`, a Unicode escape javac reads even in a comment (decision\n 141).",
+              "doc": "This domain, its draw named `label` where a failure shows it: the counterexample line, `low =\n1`; `fails for any`; the sizes table; and the block comment before its value in the pin line.\nA label is for output only: the pin passes values by place, so it needn't be a Java name, and\nit wins over the name javac kept for the check's parameter, or names a draw where javac kept\nnone. Say it last, as a domain made from this one, by [`map`](#map) or [`filter`](#filter), has no name. It\ndraws as this domain does, so no seed or corpus entry changes. Refused if it's empty, holds\nthe two characters that end a block comment or a line break, or holds a backslash and a `u`, a\nUnicode escape javac reads even in a comment (decision 141).\n\n```java\nforAll(integers().named(\"low\"), integers().named(\"high\"))\n    .check((low, high) -> assertEquals(Math.max(low, high), Math.max(high, low)));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -474,7 +474,7 @@
               "name": "filter",
               "anchor": "filter",
               "signature": "Domain<T> filter(Predicate<? super T> keep)",
-              "doc": "Only the values that pass `keep`. A try that can't find one within 100 draws is\n discarded, as an assumption would discard it.",
+              "doc": "Only the values that pass `keep`. A try that can't find one within 100 draws is discarded, as\nan assumption would discard it.\n\n```java\nforAll(integers().filter(number -> number % 2 == 0)).check(even -> assertEquals(0, even % 2));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -484,7 +484,7 @@
               "name": "excluding",
               "anchor": "excluding",
               "signature": "Domain<T> excluding(T... values)",
-              "doc": "This domain without `values`, each told apart by `equals`: `integers().excluding(0)`, `elements(\"buy\", \"sell\", \"hold\").excluding(\"hold\")`. A value\n the domain can't draw is no matter. Whole numbers, `elements(…)` and dates step over the\n values by their index, so none is ever drawn and a shrink never lands on one; any other domain\n rejects one as [`filter`](#filter) does, and the discard health check counts it (decision 92). Say\n a domain's bounds first: what this returns is a plain domain.",
+              "doc": "This domain without `values`, each told apart by `equals`: `integers().excluding(0)`,\n`elements(\"buy\", \"sell\", \"hold\").excluding(\"hold\")`. A value the domain can't draw is no\nmatter. Whole numbers, `elements(…)` and dates step over the values by their index, so none is\never drawn and a shrink never lands on one; any other domain rejects one as [`filter`](#filter) does,\nand the discard health check counts it (decision 92). Say a domain's bounds first: what this\nreturns is a plain domain.\n\n```java\nforAll(integers().excluding(0)).check(divisor -> assertDoesNotThrow(() -> 100 / divisor));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -494,7 +494,7 @@
               "name": "flatMap",
               "anchor": "flatmap",
               "signature": "<R> Domain<R> flatMap(Function<? super T, ? extends Domain<? extends R>> f)",
-              "doc": "A value from the domain that this one's value picks, for when one value decides another's\n domain: `integers().atLeast(0).atMost(9).flatMap(n -> lists(strings()).ofSize(n))`.",
+              "doc": "A value from the domain that this one's value picks, for when one value decides another's\ndomain: `integers().atLeast(0).atMost(9).flatMap(n -> lists(strings()).ofSize(n))`.\n\n```java\nforAll(integers().atLeast(0).atMost(9).flatMap(size -> lists(strings()).ofSize(size)))\n    .check(xs -> assertTrue(xs.size() <= 9));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -507,7 +507,7 @@
           "kind": "class",
           "signature": "class DoubleDomain",
           "summary": "`double`s, all of them unless bounded: `doubles().atLeast(0).lessThan(1)`.",
-          "doc": "`double`s, all of them unless bounded: `doubles().atLeast(0).lessThan(1)`. A try\n draws a whole number first, then one with a short fraction, then anything in range: so a\n counterexample shrinks to the plainest number that still fails, `0.0` if it can.\n\nUnbounded, it also draws `NaN`, the two infinities, `-0.0` and the smallest\n subnormal, one try in 16 among them, where comparisons, `Math.max`, sorting, `equals`\n and division break; `.finite()` or any bound leaves them out. One is drawn in place of a\n number drawn first, so a failure that number shares shrinks to it: a special is always more\n choices than the number beside it.\n\nAny domain whose range holds one, bounded or `.finite()`, draws the finite edges one try\n in 16: the amounts of money binary can't hold, `0.1`, `0.2`, `0.3`, `1.15`, `0.29` and `4.35`, each either way; then the rounding ties `0.5`, `1.5` and `2.5`, the largest double below a half, 2^53 and the double after it, `Double.MIN_NORMAL`, and `1.0E7` and `0.001`, where `toString` turns to\n scientific notation and back (decisions 145 and 157).",
+          "doc": "`double`s, all of them unless bounded: `doubles().atLeast(0).lessThan(1)`. A try draws a whole\nnumber first, then one with a short fraction, then anything in range: so a counterexample\nshrinks to the plainest number that still fails, `0.0` if it can.\n\nUnbounded, it also draws `NaN`, the two infinities, `-0.0` and the smallest subnormal, one try\nin 16 among them, where comparisons, `Math.max`, sorting, `equals` and division break;\n`.finite()` or any bound leaves them out. One is drawn in place of a number drawn first, so a\nfailure that number shares shrinks to it: a special is always more choices than the number\nbeside it.\n\nAny domain whose range holds one, bounded or `.finite()`, draws the finite edges one try in 16:\nthe amounts of money binary can't hold, `0.1`, `0.2`, `0.3`, `1.15`, `0.29` and `4.35`, each\neither way; then the rounding ties `0.5`, `1.5` and `2.5`, the largest double below a half, 2^53\nand the double after it, `Double.MIN_NORMAL`, and `1.0E7` and `0.001`, where `toString` turns to\nscientific notation and back (decisions 145 and 157).",
           "params": [],
           "members": [
             {
@@ -515,7 +515,7 @@
               "name": "finite",
               "anchor": "finite",
               "signature": "DoubleDomain finite()",
-              "doc": "Finite numbers only: no `NaN` and no infinities. A bounded range is always finite.",
+              "doc": "Finite numbers only: no `NaN` and no infinities. A bounded range is always finite.\n\n```java\nforAll(doubles().finite()).check(price -> assertTrue(Double.isFinite(price)));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -527,8 +527,8 @@
           "slug": "durationdomain",
           "kind": "class",
           "signature": "class DurationDomain",
-          "summary": "Signed lengths of time, `Duration`s, between any two instants of the dates' window unless  bounded: whole seconds most tries, a fraction of a second one try in 8, and about one try in five  an edge, zero, a nanosecond, a second, 23 hours, a day or 25 hours, either way.",
-          "doc": "Signed lengths of time, `Duration`s, between any two instants of the dates' window unless\n bounded: whole seconds most tries, a fraction of a second one try in 8, and about one try in five\n an edge, zero, a nanosecond, a second, 23 hours, a day or 25 hours, either way. A counterexample\n shrinks toward zero, or the bound nearest it (decision 81).",
+          "summary": "Signed lengths of time, `Duration`s, between any two instants of the dates' window unless bounded: whole seconds most tries, a fraction of a second one try in 8, and about one try in five an edge, zero, a nanosecond, a second, 23 hours, a day or 25 hours, either way.",
+          "doc": "Signed lengths of time, `Duration`s, between any two instants of the dates' window unless\nbounded: whole seconds most tries, a fraction of a second one try in 8, and about one try in\nfive an edge, zero, a nanosecond, a second, 23 hours, a day or 25 hours, either way. A\ncounterexample shrinks toward zero, or the bound nearest it (decision 81).",
           "params": [],
           "members": [
             {
@@ -579,7 +579,7 @@
           "kind": "class",
           "signature": "class EncodedDomain",
           "summary": "Byte strings drawn as text, base64 or hex: `bytes().inBase64()`.",
-          "doc": "Byte strings drawn as text, base64 or hex: `bytes().inBase64()`. The text is always the\n bytes' canonical encoding; [`nonCanonical`](#noncanonical) draws what a strict decoder must refuse.",
+          "doc": "Byte strings drawn as text, base64 or hex: `bytes().inBase64()`. The text is always the bytes'\ncanonical encoding; [`nonCanonical`](#noncanonical) draws what a strict decoder must refuse.",
           "params": [],
           "members": [
             {
@@ -587,7 +587,7 @@
               "name": "nonCanonical",
               "anchor": "noncanonical",
               "signature": "Domain<String> nonCanonical()",
-              "doc": "Text a strict decoder must refuse, made from drawn bytes: in base64, non-zero pad bits where\n the last group has them, padding that's wrong, short or there when the encoder writes none, or\n a group cut off after its first character, such as `A` or `A=`, too few bits for a\n byte; in hex, a digit too many. Many decoders accept some of it, which is the point: a\n signature or a hash over the text then differs for the same bytes.",
+              "doc": "Text a strict decoder must refuse, made from drawn bytes: in base64, non-zero pad bits where\nthe last group has them, padding that's wrong, short or there when the encoder writes none, or\na group cut off after its first character, such as `A` or `A=`, too few bits for a byte; in\nhex, a digit too many. Many decoders accept some of it, which is the point: a signature or a\nhash over the text then differs for the same bytes.\n\n```java\nforAll(bytes().inBase64().nonCanonical()).check(text -> {\n  try {\n    var decoded = Base64.getDecoder().decode(text);\n    assertNotEquals(text, Base64.getEncoder().encodeToString(decoded));\n  } catch (IllegalArgumentException refused) {\n    classify(true, \"refused\");\n  }\n});\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -600,7 +600,7 @@
           "kind": "class",
           "signature": "class FloatDomain",
           "summary": "`float`s, all of them unless bounded: `floats().atLeast(0).lessThan(1)`.",
-          "doc": "`float`s, all of them unless bounded: `floats().atLeast(0).lessThan(1)`. Drawn by\n `doubles()`'s laws in `float`'s own range, so `Float.MAX_VALUE` is an end, not\n an infinity a rounded `double` lands on: a whole number first, then one with a short\n fraction, then anything in range, shrinking to `0.0f` if it can (decision 88).\n\nUnbounded, it also draws `NaN`, the infinities, `-0.0f` and the smallest\n subnormal, `Float.MIN_VALUE`, one try in 16 among them; `.finite()` or any bound\n leaves them out. Any domain whose range holds one draws `doubles()`' finite edges as\n floats, one try in 16 (decisions 145 and 157).",
+          "doc": "`float`s, all of them unless bounded: `floats().atLeast(0).lessThan(1)`. Drawn by `doubles()`'s\nlaws in `float`'s own range, so `Float.MAX_VALUE` is an end, not an infinity a rounded `double`\nlands on: a whole number first, then one with a short fraction, then anything in range,\nshrinking to `0.0f` if it can (decision 88).\n\nUnbounded, it also draws `NaN`, the infinities, `-0.0f` and the smallest subnormal,\n`Float.MIN_VALUE`, one try in 16 among them; `.finite()` or any bound leaves them out. Any\ndomain whose range holds one draws `doubles()`' finite edges as floats, one try in 16 (decisions\n145 and 157).",
           "params": [],
           "members": [
             {
@@ -608,7 +608,7 @@
               "name": "finite",
               "anchor": "finite",
               "signature": "FloatDomain finite()",
-              "doc": "Finite numbers only: no `NaN` and no infinities. A bounded range is always finite.",
+              "doc": "Finite numbers only: no `NaN` and no infinities. A bounded range is always finite.\n\n```java\nforAll(floats().finite()).check(ratio -> assertTrue(Float.isFinite(ratio)));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -620,8 +620,8 @@
           "slug": "handle",
           "kind": "annotation",
           "signature": "@interface Handle",
-          "summary": "Marks, in a [`StepBuilder`](../stepbuilder/) interface, a value steps make that later steps use, by the name  of its [`Handles`](../handles/): on a step's method, `@Handle(\"account\") long open()`, the step  keeps what the method returns; on a parameter, `void deposit(@Handle(\"account\") long account, long amount)`, the step draws one the run kept and hasn't dropped, so its generated  method takes no domain for it, `.deposit(amounts())`.",
-          "doc": "Marks, in a [`StepBuilder`](../stepbuilder/) interface, a value steps make that later steps use, by the name\n of its [`Handles`](../handles/): on a step's method, `@Handle(\"account\") long open()`, the step\n keeps what the method returns; on a parameter, `void deposit(@Handle(\"account\") long account, long amount)`, the step draws one the run kept and hasn't dropped, so its generated\n method takes no domain for it, `.deposit(amounts())`.\n\nThe generated class of one step then has a reference for each name, `account(1)`, the\n first account the run kept, which its pins take where the step drew one: a failure pins `.example(open(), deposit(account(1), 1L))`, line for line as its steps read, `var account1 = open()` then `deposit(account1, 1)`. A pin by name takes the same reference, `step(\"close\", account(1))`.",
+          "summary": "Marks, in a [`StepBuilder`](../stepbuilder/) interface, a value steps make that later steps use, by the name of its [`Handles`](../handles/): on a step's method, `@Handle(\"account\") long open()`, the step keeps what the method returns; on a parameter, `void deposit(@Handle(\"account\") long account, long amount)`, the step draws one the run kept and hasn't dropped, so its generated method takes no domain for it, `.deposit(amounts())`.",
+          "doc": "Marks, in a [`StepBuilder`](../stepbuilder/) interface, a value steps make that later steps use, by the name of its\n[`Handles`](../handles/): on a step's method, `@Handle(\"account\") long open()`, the step keeps what the method\nreturns; on a parameter, `void deposit(@Handle(\"account\") long account, long amount)`, the step\ndraws one the run kept and hasn't dropped, so its generated method takes no domain for it,\n`.deposit(amounts())`.\n\nThe generated class of one step then has a reference for each name, `account(1)`, the first\naccount the run kept, which its pins take where the step drew one: a failure pins\n`.example(open(), deposit(account(1), 1L))`, line for line as its steps read, `var account1 =\nopen()` then `deposit(account1, 1)`. A pin by name takes the same reference, `step(\"close\",\naccount(1))`.",
           "params": [],
           "members": [
             {
@@ -642,7 +642,7 @@
           "kind": "class",
           "signature": "class Handles<T> implements Argument<Object, T>",
           "summary": "Values a step makes that later steps use, such as an account it opens: `var accounts = handles(\"account\")`.",
-          "doc": "Values a step makes that later steps use, such as an account it opens: `var accounts = handles(\"account\")`. A step keeps one with [`keep`](#keep), `.step(\"open\", bank -> accounts.keep(bank.open()))`; as another step's argument, `.step(\"deposit\", accounts, amounts(), Bank::deposit)`, the handles draw one the run kept and hasn't dropped. A step with\n none to draw is skipped, as one whose precondition doesn't hold.\n\nA failure names each by its order, `var account1 = open()` then `deposit(account1, 1)`, and pins it `step(\"deposit\", handle(\"account\", 1), 1L)`. The pick is a choice among\n the live ones, the first kept the simplest, so when shrinking deletes the step that made one, the\n steps that used it use another, or are skipped when none is left.",
+          "doc": "Values a step makes that later steps use, such as an account it opens: `var accounts =\nhandles(\"account\")`. A step keeps one with [`keep`](#keep), `.step(\"open\", bank ->\naccounts.keep(bank.open()))`; as another step's argument, `.step(\"deposit\", accounts, amounts(),\nBank::deposit)`, the handles draw one the run kept and hasn't dropped. A step with none to draw\nis skipped, as one whose precondition doesn't hold.\n\nA failure names each by its order, `var account1 = open()` then `deposit(account1, 1)`, and pins\nit `step(\"deposit\", handle(\"account\", 1), 1L)`. The pick is a choice among the live ones, the\nfirst kept the simplest, so when shrinking deletes the step that made one, the steps that used\nit use another, or are skipped when none is left.",
           "params": [
             {
               "name": "<T>",
@@ -655,7 +655,7 @@
               "name": "keep",
               "anchor": "keep",
               "signature": "T keep(T value)",
-              "doc": "Keeps `value`, which the step running made, for later steps to draw: `accounts.keep(bank.open())`. Returns it. Outside a step it does nothing.",
+              "doc": "Keeps `value`, which the step running made, for later steps to draw:\n`accounts.keep(bank.open())`. Returns it. Outside a step it does nothing.\n\n```java\nclass Bank {\n  long opened;\n\n  long open() {\n    return ++opened;\n  }\n}\n\nHandles<Long> accounts = handles(\"account\");\nforAll(steps(Bank::new).step(\"open\", bank -> accounts.keep(bank.open()))).check();\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -665,7 +665,7 @@
               "name": "drop",
               "anchor": "drop",
               "signature": "void drop(T value)",
-              "doc": "The step running is done with `value`, such as an account it closed: no later step draws\n it. Each live handle holding a value `equals` to it goes. Outside a step it does nothing.",
+              "doc": "The step running is done with `value`, such as an account it closed: no later step draws it.\nEach live handle holding a value `equals` to it goes. Outside a step it does nothing.\n\n```java\nclass Bank {\n  long opened;\n\n  long open() {\n    return ++opened;\n  }\n}\n\nHandles<Long> accounts = handles(\"account\");\nforAll(steps(Bank::new)\n        .step(\"open\", bank -> accounts.keep(bank.open()))\n        .step(\"close\", accounts, (bank, account) -> accounts.drop(account)))\n    .check();\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -677,8 +677,8 @@
           "slug": "identifierdomain",
           "kind": "class",
           "signature": "class IdentifierDomain",
-          "summary": "Identifiers with a check (decision 98): a body drawn by construction, then its check, so every  value passes; `.mistyped()` changes one character so the check catches it, for a  validator's other side.",
-          "doc": "Identifiers with a check (decision 98): a body drawn by construction, then its check, so every\n value passes; `.mistyped()` changes one character so the check catches it, for a\n validator's other side. A counterexample shrinks toward the body of zeros, or the first letters,\n and the first country.",
+          "summary": "Identifiers with a check (decision 98): a body drawn by construction, then its check, so every value passes; `.mistyped()` changes one character so the check catches it, for a validator's other side.",
+          "doc": "Identifiers with a check (decision 98): a body drawn by construction, then its check, so every\nvalue passes; `.mistyped()` changes one character so the check catches it, for a validator's\nother side. A counterexample shrinks toward the body of zeros, or the first letters, and the\nfirst country.",
           "params": [],
           "members": [
             {
@@ -686,7 +686,7 @@
               "name": "mistyped",
               "anchor": "mistyped",
               "signature": "Domain<String> mistyped()",
-              "doc": "Each identifier with one character typed wrong, a digit for another digit or a letter for\n another letter, which its check catches: what a validator must refuse.",
+              "doc": "Each identifier with one character typed wrong, a digit for another digit or a letter for\nanother letter, which its check catches: what a validator must refuse.\n\n```java\nforAll(isbns().mistyped()).check(isbn -> {\n  int sum = 0;\n  for (int at = 0; at < isbn.length(); at++) {\n    sum += (isbn.charAt(at) - '0') * (at % 2 == 0 ? 1 : 3);\n  }\n  assertNotEquals(0, sum % 10);\n});\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -698,8 +698,8 @@
           "slug": "instantdomain",
           "kind": "class",
           "signature": "class InstantDomain",
-          "summary": "Moments, `Instant`s: a date and a time in UTC, as `dateTimes()` draws them, in the  same window, so a counterexample shrinks toward 2001-01-01T00:00:00Z, or the bound nearest it  (decision 81).",
-          "doc": "Moments, `Instant`s: a date and a time in UTC, as `dateTimes()` draws them, in the\n same window, so a counterexample shrinks toward 2001-01-01T00:00:00Z, or the bound nearest it\n (decision 81).",
+          "summary": "Moments, `Instant`s: a date and a time in UTC, as `dateTimes()` draws them, in the same window, so a counterexample shrinks toward 2001-01-01T00:00:00Z, or the bound nearest it (decision 81).",
+          "doc": "Moments, `Instant`s: a date and a time in UTC, as `dateTimes()` draws them, in the same window,\nso a counterexample shrinks toward 2001-01-01T00:00:00Z, or the bound nearest it (decision 81).",
           "params": [],
           "members": [
             {
@@ -769,8 +769,8 @@
           "slug": "internal",
           "kind": "annotation",
           "signature": "@interface Internal",
-          "summary": "Public only so proptastic's own code can reach it, never a test: what the agent's rewritten code  and fuzz's worker call, what a step builder's generated classes are built on, and what the  commands share with the library.",
-          "doc": "Public only so proptastic's own code can reach it, never a test: what the agent's rewritten code\n and fuzz's worker call, what a step builder's generated classes are built on, and what the\n commands share with the library. It may change or go in any release, a patch included. What this\n reference shows is the API a test is written against, kept from one release to the next; what\n this marks, it leaves out.\n\nKept at run time, so a test can hold the reference and the classes to the same line.",
+          "summary": "Public only so proptastic's own code can reach it, never a test: what the agent's rewritten code and fuzz's worker call, what a step builder's generated classes are built on, and what the commands share with the library.",
+          "doc": "Public only so proptastic's own code can reach it, never a test: what the agent's rewritten code\nand fuzz's worker call, what a step builder's generated classes are built on, and what the\ncommands share with the library. It may change or go in any release, a patch included. What this\nreference shows is the API a test is written against, kept from one release to the next; what\nthis marks, it leaves out.\n\nKept at run time, so a test can hold the reference and the classes to the same line.",
           "params": [],
           "members": []
         },
@@ -780,7 +780,7 @@
           "kind": "class",
           "signature": "class ListDomain<T>",
           "summary": "Lists of an element domain's values.",
-          "doc": "Lists of an element domain's values. Each element past the minimum is a flag, then the element's\n own choices, so the shrinker drops an element by deleting its span.",
+          "doc": "Lists of an element domain's values. Each element past the minimum is a flag, then the element's\nown choices, so the shrinker drops an element by deleting its span.",
           "params": [],
           "members": []
         },
@@ -800,7 +800,7 @@
           "kind": "class",
           "signature": "class MapDomain<K, V>",
           "summary": "Maps from a key domain to a value domain, in the order drawn.",
-          "doc": "Maps from a key domain to a value domain, in the order drawn. Each entry draws its key, then its\n value; a drawn duplicate key is dropped.",
+          "doc": "Maps from a key domain to a value domain, in the order drawn. Each entry draws its key, then its\nvalue; a drawn duplicate key is dropped.",
           "params": [],
           "members": []
         },
@@ -809,8 +809,8 @@
           "slug": "model",
           "kind": "class",
           "signature": "class Model",
-          "summary": "A model the code follows, from `lean(…)` or `command(…)`: a process that says, for  each try's values, what the code should answer, and which of the model's outcomes that is.",
-          "doc": "A model the code follows, from `lean(…)` or `command(…)`: a process that says, for\n each try's values, what the code should answer, and which of the model's outcomes that is. It\n speaks one JSON line per line: first `{\"model\": \"Trading.reserve\", \"outcomes\": [{\"name\": \"approved\", \"about\": \"…\"}, …], \"proved\": [\"reserve_keeps_within\"], \"version\": \"0.1.0\"}`, then,\n for each line of values in, `{\"outcome\": \"approved\", \"answer\": …}` out. `version` is\n optional: without it, a Lean model's is its Lake package's, or a hash of its sources.",
+          "summary": "A model the code follows, from `lean(…)` or `command(…)`: a process that says, for each try's values, what the code should answer, and which of the model's outcomes that is.",
+          "doc": "A model the code follows, from `lean(…)` or `command(…)`: a process that says, for each try's\nvalues, what the code should answer, and which of the model's outcomes that is. It speaks one\nJSON line per line: first `{\"model\": \"Trading.reserve\", \"outcomes\": [{\"name\": \"approved\",\n\"about\": \"…\"}, …], \"proved\": [\"reserve_keeps_within\"], \"version\": \"0.1.0\"}`, then, for each line\nof values in, `{\"outcome\": \"approved\", \"answer\": …}` out. `version` is optional: without it, a\nLean model's is its Lake package's, or a hash of its sources.",
           "params": [],
           "members": [
             {
@@ -838,7 +838,7 @@
               "name": "serve",
               "anchor": "serve",
               "signature": "static void serve(String name, List<Model.Outcome> outcomes, Function<List<@Nullable Object>, Model.Answer> answer)",
-              "doc": "Serves a model written in Java, from its `main`: says its name and outcomes, then answers\n each try's values, read from standard input as JSON (whole numbers as `Long`, past 64\n bits `BigInteger`; records and maps as `Map`s; lists, sets and arrays as `List`s), until the property is done. A test follows it with `java(TheModel.class)`:\n\n\n```java\npublic static void main(String[] arguments) {\n  Model.serve(\"LeapYear\", List.of(outcome(\"leap\", \"…\"), outcome(\"common\", \"…\")), values -> {\n    long year = (Long) values.get(0);\n    boolean leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);\n    return answer(leap ? \"leap\" : \"common\", leap);\n  });\n}\n```\n\n\n An answer that throws is said as the model's error, which fails the property.",
+              "doc": "Serves a model written in Java, from its `main`: says its name and outcomes, then answers each\ntry's values, read from standard input as JSON (whole numbers as `Long`, past 64 bits\n`BigInteger`; records and maps as `Map`s; lists, sets and arrays as `List`s), until the\nproperty is done. A test follows it with `java(TheModel.class)`:\n\n```java\nstatic class LeapYear {\n  public static void main(String[] arguments) {\n    var outcomes = List.of(Model.outcome(\"leap\", \"…\"), Model.outcome(\"common\", \"…\"));\n    Model.serve(\"LeapYear\", outcomes, values -> {\n      long year = (Long) values.get(0);\n      boolean leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);\n      return Model.answer(leap ? \"leap\" : \"common\", leap);\n    });\n  }\n}\n\nforAll(integers().atLeast(1).atMost(3000))\n    .follows(java(LeapYear.class), year -> Year.isLeap(year));\n```\n\nAn answer that throws is said as the model's error, which fails the property.",
               "params": [],
               "returns": "",
               "throws": []
@@ -850,8 +850,8 @@
           "slug": "model-answer",
           "kind": "record",
           "signature": "record Answer(String outcome, @Nullable Object value)",
-          "summary": "A model's answer to one try: which of its outcomes it is, and what the code should answer,  written as the code's answer is (decision 33): `answer(\"leap\", true)`.",
-          "doc": "A model's answer to one try: which of its outcomes it is, and what the code should answer,\n written as the code's answer is (decision 33): `answer(\"leap\", true)`.",
+          "summary": "A model's answer to one try: which of its outcomes it is, and what the code should answer, written as the code's answer is (decision 33): `answer(\"leap\", true)`.",
+          "doc": "A model's answer to one try: which of its outcomes it is, and what the code should answer,\nwritten as the code's answer is (decision 33): `answer(\"leap\", true)`.",
           "params": [],
           "members": []
         },
@@ -861,7 +861,7 @@
           "kind": "record",
           "signature": "record Outcome(String name, String about)",
           "summary": "One of a model's outcomes, and what it means: `outcome(\"leap\", \"divisible by 4, not by 100 unless by 400\")`.",
-          "doc": "One of a model's outcomes, and what it means: `outcome(\"leap\", \"divisible by 4, not by 100 unless by 400\")`. A model names every outcome it can give, and a pass needs each to come\n up.",
+          "doc": "One of a model's outcomes, and what it means: `outcome(\"leap\", \"divisible by 4, not by 100\nunless by 400\")`. A model names every outcome it can give, and a pass needs each to come up.",
           "params": [],
           "members": []
         },
@@ -871,7 +871,7 @@
           "kind": "class",
           "signature": "class Property1<A>",
           "summary": "A property over 1 draw, from `forAll`.",
-          "doc": "A property over 1 draw, from `forAll`. Pin examples, then `.check`: examples run\n first, don't count toward the tries and never shrink. Or check a contract's laws over three\n values the domain draws, `.checkOrdering(comparator)` or `.checkEquals()`, pinned as\n `.example(a, b, c)`.",
+          "doc": "A property over 1 draw, from `forAll`. Pin examples, then `.check`: examples run first, don't\ncount toward the tries and never shrink. Or check a contract's laws over three values the domain\ndraws, `.checkOrdering(comparator)` or `.checkEquals()`, pinned as `.example(a, b, c)`.",
           "params": [],
           "members": [
             {
@@ -879,7 +879,7 @@
               "name": "example",
               "anchor": "example",
               "signature": "Property1<A> example(A a)",
-              "doc": "One example, run before the random tries.",
+              "doc": "One example, run before the random tries.\n\n```java\nforAll(integers())\n    .example(0)\n    .example(Integer.MIN_VALUE)\n    .check(number -> assertEquals(number, Integer.valueOf(Integer.toString(number))));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -889,7 +889,7 @@
               "name": "example",
               "anchor": "example-2",
               "signature": "Property1<A> example(A a, A b, A c)",
-              "doc": "One example of three values, `a`, `b` and `c`, for [`checkOrdering`](#checkordering) and\n [`checkEquals`](#checkequals), run before the random tries: a `.check(…)` refuses it.",
+              "doc": "One example of three values, `a`, `b` and `c`, for [`checkOrdering`](#checkordering) and [`checkEquals`](#checkequals), run\nbefore the random tries: a `.check(…)` refuses it.\n\n```java\nforAll(strings()).example(\"a\", \"a\", \"b\").checkOrdering(Comparator.naturalOrder());\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -899,7 +899,7 @@
               "name": "examples",
               "anchor": "examples",
               "signature": "Property1<A> examples(Collection<? extends A> values)",
-              "doc": "Each of `values` as an example: the list a `@FieldSource` test reads too.",
+              "doc": "Each of `values` as an example: the list a `@FieldSource` test reads too.\n\n```java\nforAll(integers())\n    .examples(List.of(0, -1, Integer.MAX_VALUE))\n    .check(number -> assertEquals(number, Integer.valueOf(Integer.toString(number))));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -909,7 +909,7 @@
               "name": "check",
               "anchor": "check",
               "signature": "void check(Property1.Check<A> check)",
-              "doc": "Runs the property now: throws with the shrunk counterexample if `check` fails.",
+              "doc": "Runs the property now: throws with the shrunk counterexample if `check` fails.\n\n```java\nforAll(lists(integers())).check(xs -> assertEquals(xs, List.copyOf(xs)));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -919,7 +919,7 @@
               "name": "checkOrdering",
               "anchor": "checkordering",
               "signature": "void checkOrdering(Comparator<? super A> comparator)",
-              "doc": "Runs the property now as `comparator`'s laws over three values the domain draws, `a`, `b` and `c`: `forAll(versions()).checkOrdering(Version.ORDER)`, or `Comparator.naturalOrder()` for a type's own `compareTo`. `b` is drawn again from\n `a`'s choices one try in 4, and near it one in 4, and `c` from `b` the same\n way, so equal and nearly equal values meet. `reflexive`, comparing `a` with itself\n gives 0; `antisymmetric`, two values compared both ways give opposite signs or 0 both\n ways; and `transitive`, an order of `a`, `b` and `c` that holds\n pairwise holds from `a` to `c`, fail the property, each named in the failure.\n `consistent with equals`, comparing gives 0 exactly when the two are equal, only warns:\n `Comparator` only recommends it, and `BigDecimal`'s order breaks it on purpose. A\n failure shrinks the three together, and is pinned as `.example(a, b, c)` (decisions 150,\n 171 and 172).",
+              "doc": "Runs the property now as `comparator`'s laws over three values the domain draws, `a`, `b` and\n`c`: `forAll(versions()).checkOrdering(Version.ORDER)`, or `Comparator.naturalOrder()` for a\ntype's own `compareTo`. `b` is drawn again from `a`'s choices one try in 4, and near it one in\n4, and `c` from `b` the same way, so equal and nearly equal values meet. `reflexive`,\ncomparing `a` with itself gives 0; `antisymmetric`, two values compared both ways give\nopposite signs or 0 both ways; and `transitive`, an order of `a`, `b` and `c` that holds\npairwise holds from `a` to `c`, fail the property, each named in the failure. `consistent with\nequals`, comparing gives 0 exactly when the two are equal, only warns: `Comparator` only\nrecommends it, and `BigDecimal`'s order breaks it on purpose. A failure shrinks the three\ntogether, and is pinned as `.example(a, b, c)` (decisions 150, 171 and 172).\n\n```java\nforAll(strings()).checkOrdering(Comparator.naturalOrder());\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -929,7 +929,7 @@
               "name": "checkEquals",
               "anchor": "checkequals",
               "signature": "void checkEquals()",
-              "doc": "Runs the property now as equality's laws over three values the domain draws, as [`checkOrdering`](#checkordering) draws them: `forAll(any(Order.class)).checkEquals()`. `reflexive`,\n `symmetric`, `transitive`, `hash`, equal values have equal `hashCode`s,\n and `null`, `a.equals(null)` is false and doesn't throw: each fails the property,\n named in the failure (decisions 151, 171 and 172).",
+              "doc": "Runs the property now as equality's laws over three values the domain draws, as\n[`checkOrdering`](#checkordering) draws them: `forAll(any(Order.class)).checkEquals()`. `reflexive`,\n`symmetric`, `transitive`, `hash`, equal values have equal `hashCode`s, and `null`,\n`a.equals(null)` is false and doesn't throw: each fails the property, named in the failure\n(decisions 151, 171 and 172).\n\n```java\nforAll(lists(integers())).checkEquals();\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -939,7 +939,7 @@
               "name": "follows",
               "anchor": "follows",
               "signature": "void follows(Model model, Property1.Answer<A> answer)",
-              "doc": "Runs the property against `model`: for each try, the code's `answer` must be the\n one the model allows, and every outcome the model names must come up, or be `.unreachable`. A pass prints what was followed.",
+              "doc": "Runs the property against `model`: for each try, the code's `answer` must be the one the model\nallows, and every outcome the model names must come up, or be `.unreachable`. A pass prints\nwhat was followed.\n\n```java\nstatic class LeapYear {\n  public static void main(String[] arguments) {\n    var outcomes =\n        List.of(\n            Model.outcome(\"leap\", \"divisible by 4, and not by 100 unless by 400\"),\n            Model.outcome(\"common\", \"every other year\"));\n    Model.serve(\"LeapYear\", outcomes, values -> {\n      long year = (Long) values.get(0);\n      boolean leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);\n      return Model.answer(leap ? \"leap\" : \"common\", leap);\n    });\n  }\n}\n\nforAll(integers().atLeast(1).atMost(3000))\n    .follows(java(LeapYear.class), year -> Year.isLeap(year));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -994,7 +994,7 @@
           "kind": "class",
           "signature": "class Property2<A, B>",
           "summary": "A property over 2 draws, from `forAll`.",
-          "doc": "A property over 2 draws, from `forAll`. Pin examples, then `.check`: examples run\n first, don't count toward the tries and never shrink.",
+          "doc": "A property over 2 draws, from `forAll`. Pin examples, then `.check`: examples run first, don't\ncount toward the tries and never shrink.\n\n```java\nforAll(integers(), integers())\n    .example(0, 0)\n    .check((left, right) -> assertEquals(left + right, right + left));\n```",
           "params": [],
           "members": [
             {
@@ -1022,7 +1022,7 @@
               "name": "follows",
               "anchor": "follows",
               "signature": "void follows(Model model, Property2.Answer<A, B> answer)",
-              "doc": "Runs the property against `model`: for each try, the code's `answer` must be the\n one the model allows, and every outcome the model names must come up, or be `.unreachable`. A pass prints what was followed.",
+              "doc": "Runs the property against `model`: for each try, the code's `answer` must be the one the model\nallows, and every outcome the model names must come up, or be `.unreachable`. A pass prints\nwhat was followed.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1077,7 +1077,7 @@
           "kind": "class",
           "signature": "class Property3<A, B, C>",
           "summary": "A property over 3 draws, from `forAll`.",
-          "doc": "A property over 3 draws, from `forAll`. Pin examples, then `.check`: examples run\n first, don't count toward the tries and never shrink.",
+          "doc": "A property over 3 draws, from `forAll`. Pin examples, then `.check`: examples run first, don't\ncount toward the tries and never shrink.\n\n```java\nforAll(integers(), integers(), integers())\n    .example(0, 0, 0)\n    .check((first, second, third) -> assertEquals(\n        Math.max(first, Math.max(second, third)), Math.max(Math.max(first, second), third)));\n```",
           "params": [],
           "members": [
             {
@@ -1105,7 +1105,7 @@
               "name": "follows",
               "anchor": "follows",
               "signature": "void follows(Model model, Property3.Answer<A, B, C> answer)",
-              "doc": "Runs the property against `model`: for each try, the code's `answer` must be the\n one the model allows, and every outcome the model names must come up, or be `.unreachable`. A pass prints what was followed.",
+              "doc": "Runs the property against `model`: for each try, the code's `answer` must be the one the model\nallows, and every outcome the model names must come up, or be `.unreachable`. A pass prints\nwhat was followed.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1160,7 +1160,7 @@
           "kind": "class",
           "signature": "class Property4<A, B, C, D>",
           "summary": "A property over 4 draws, from `forAll`.",
-          "doc": "A property over 4 draws, from `forAll`. Pin examples, then `.check`: examples run\n first, don't count toward the tries and never shrink.",
+          "doc": "A property over 4 draws, from `forAll`. Pin examples, then `.check`: examples run first, don't\ncount toward the tries and never shrink.\n\n```java\nforAll(strings(), strings(), strings(), strings())\n    .check((north, east, south, west) ->\n        assertEquals(north + east + south + west, String.join(\"\", north, east, south, west)));\n```",
           "params": [],
           "members": [
             {
@@ -1188,7 +1188,7 @@
               "name": "follows",
               "anchor": "follows",
               "signature": "void follows(Model model, Property4.Answer<A, B, C, D> answer)",
-              "doc": "Runs the property against `model`: for each try, the code's `answer` must be the\n one the model allows, and every outcome the model names must come up, or be `.unreachable`. A pass prints what was followed.",
+              "doc": "Runs the property against `model`: for each try, the code's `answer` must be the one the model\nallows, and every outcome the model names must come up, or be `.unreachable`. A pass prints\nwhat was followed.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1243,7 +1243,7 @@
           "kind": "class",
           "signature": "class Property5<A, B, C, D, E>",
           "summary": "A property over 5 draws, from `forAll`.",
-          "doc": "A property over 5 draws, from `forAll`. Pin examples, then `.check`: examples run\n first, don't count toward the tries and never shrink.",
+          "doc": "A property over 5 draws, from `forAll`. Pin examples, then `.check`: examples run first, don't\ncount toward the tries and never shrink.\n\n```java\nforAll(booleans(), booleans(), booleans(), booleans(), booleans())\n    .check((mon, tue, wed, thu, fri) ->\n        assertEquals(mon || tue || wed || thu || fri, !(!mon && !tue && !wed && !thu && !fri)));\n```",
           "params": [],
           "members": [
             {
@@ -1271,7 +1271,7 @@
               "name": "follows",
               "anchor": "follows",
               "signature": "void follows(Model model, Property5.Answer<A, B, C, D, E> answer)",
-              "doc": "Runs the property against `model`: for each try, the code's `answer` must be the\n one the model allows, and every outcome the model names must come up, or be `.unreachable`. A pass prints what was followed.",
+              "doc": "Runs the property against `model`: for each try, the code's `answer` must be the one the model\nallows, and every outcome the model names must come up, or be `.unreachable`. A pass prints\nwhat was followed.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1326,7 +1326,7 @@
           "kind": "class",
           "signature": "class Property6<A, B, C, D, E, F>",
           "summary": "A property over 6 draws, from `forAll`.",
-          "doc": "A property over 6 draws, from `forAll`. Pin examples, then `.check`: examples run\n first, don't count toward the tries and never shrink.",
+          "doc": "A property over 6 draws, from `forAll`. Pin examples, then `.check`: examples run first, don't\ncount toward the tries and never shrink.\n\n```java\nforAll(integers(), integers(), integers(), integers(), integers(), integers())\n    .check((one, two, three, four, five, six) ->\n        assertEquals(6, List.of(one, two, three, four, five, six).size()));\n```",
           "params": [],
           "members": [
             {
@@ -1354,7 +1354,7 @@
               "name": "follows",
               "anchor": "follows",
               "signature": "void follows(Model model, Property6.Answer<A, B, C, D, E, F> answer)",
-              "doc": "Runs the property against `model`: for each try, the code's `answer` must be the\n one the model allows, and every outcome the model names must come up, or be `.unreachable`. A pass prints what was followed.",
+              "doc": "Runs the property against `model`: for each try, the code's `answer` must be the one the model\nallows, and every outcome the model names must come up, or be `.unreachable`. A pass prints\nwhat was followed.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1408,8 +1408,8 @@
           "slug": "propertychain",
           "kind": "class",
           "signature": "abstract sealed class PropertyChain<S>",
-          "summary": "What every `forAll(…)` chain says besides its examples: `.via`, `.tries` and  `.seed`.",
-          "doc": "What every `forAll(…)` chain says besides its examples: `.via`, `.tries` and\n `.seed`. The typed parts, `.example` and `.check`, are on each arity's class.",
+          "summary": "What every `forAll(…)` chain says besides its examples: `.via`, `.tries` and `.seed`.",
+          "doc": "What every `forAll(…)` chain says besides its examples: `.via`, `.tries` and `.seed`. The typed\nparts, `.example` and `.check`, are on each arity's class.",
           "params": [],
           "members": [
             {
@@ -1417,7 +1417,7 @@
               "name": "via",
               "anchor": "via",
               "signature": "S via(String text)",
-              "doc": "Where the example before this came from, `.via(\"issue 123\")`: shown if it fails. The\n `mutastic:` prefix is kept for counterexamples mutastic proposes.",
+              "doc": "Where the example before this came from, `.via(\"issue 123\")`: shown if it fails. The\n`mutastic:` prefix is kept for counterexamples mutastic proposes.\n\n```java\nforAll(strings())\n    .example(\"a\\tb\")\n    .via(\"issue 123\")\n    .check(text -> assertEquals(text, String.join(\"\\t\", text.split(\"\\t\", -1))));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1427,7 +1427,7 @@
               "name": "tries",
               "anchor": "tries",
               "signature": "S tries(int n)",
-              "doc": "Random tries after the examples; 100 unless said, and `PROPTASTIC_TRIES` wins.",
+              "doc": "Random tries after the examples; unless said, 100, or for a stateful property 500 for each\nstep and at least 1,000 (decision 185). `PROPTASTIC_TRIES` wins.\n\n```java\nforAll(integers())\n    .tries(1_000)\n    .check(number -> assertEquals(number, Integer.valueOf(Integer.toString(number))));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1437,7 +1437,7 @@
               "name": "seed",
               "anchor": "seed",
               "signature": "S seed(long n)",
-              "doc": "The seed of the random tries, over `PROPTASTIC_SEED`: `.seed(0x5eed)`.",
+              "doc": "The seed of the random tries, over `PROPTASTIC_SEED`: `.seed(0x5eed)`.\n\n```java\nforAll(integers())\n    .seed(0x5eed)\n    .check(number -> assertEquals(number, Integer.valueOf(Integer.toString(number))));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1447,7 +1447,7 @@
               "name": "exhaustively",
               "anchor": "exhaustively",
               "signature": "S exhaustively()",
-              "doc": "Runs every value the draws can take, once each, in place of random tries, so a pass has checked\n them all: `forAll(sides(), booleans()).exhaustively()`. Draws with more than 100,000\n values, such as a list, a string or an unbounded number, are refused (decision 47).",
+              "doc": "Runs every value the draws can take, once each, in place of random tries, so a pass has\nchecked them all: `forAll(sides(), booleans()).exhaustively()`. Draws with more than 100,000\nvalues, such as a list, a string or an unbounded number, are refused (decision 47).\n\n```java\nforAll(booleans(), booleans())\n    .exhaustively()\n    .check((left, right) -> assertEquals(left ^ right, right ^ left));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1457,7 +1457,7 @@
               "name": "ambient",
               "anchor": "ambient",
               "signature": "S ambient()",
-              "doc": "Runs each try under a drawn default locale and time zone, put back after: `Locale.ROOT`,\n tr-TR, de-DE, ar or th-TH-u-nu-thai, and a zone from the calendar's, UTC first, drawn after the\n property's own draws, so a failure shrinks toward `Locale.ROOT` and UTC and names the\n ones it needs. Code that formats, parses or upper-cases with the JVM's defaults then fails\n here, not only on a machine set so. The defaults are the JVM's, so every `.ambient()`\n property takes one lock, and code on other threads sees them while a try runs: run such tests\n apart. A pinned example runs under `Locale.ROOT` and UTC (decision 162).",
+              "doc": "Runs each try under a drawn default locale and time zone, put back after: `Locale.ROOT`,\ntr-TR, de-DE, ar or th-TH-u-nu-thai, and a zone from the calendar's, UTC first, drawn after\nthe property's own draws, so a failure shrinks toward `Locale.ROOT` and UTC and names the ones\nit needs. Code that formats, parses or upper-cases with the JVM's defaults then fails here,\nnot only on a machine set so. The defaults are the JVM's, so every `.ambient()` property takes\none lock, and code on other threads sees them while a try runs: run such tests apart. A pinned\nexample runs under `Locale.ROOT` and UTC (decision 162).\n\n```java\nforAll(doubles().finite())\n    .ambient()\n    .check(price -> assertEquals(price, Double.valueOf(Double.toString(price))));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1467,7 +1467,7 @@
               "name": "id",
               "anchor": "id",
               "signature": "S id(String name)",
-              "doc": "The property's own name for its corpus, `.id(\"fields-round-trip\")`: without one, the\n corpus is keyed on the test's class and method, so renaming or moving the test starts it\n afresh. With one, the corpus goes where the property goes. Letters, digits, `.`, `_` and `-`.",
+              "doc": "The property's own name for its corpus, `.id(\"fields-round-trip\")`: without one, the corpus is\nkeyed on the test's class and method, so renaming or moving the test starts it afresh. With\none, the corpus goes where the property goes. Letters, digits, `.`, `_` and `-`.\n\n```java\nforAll(strings())\n    .id(\"strings-round-trip\")\n    .check(text -> assertEquals(text, new String(text.toCharArray())));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1477,7 +1477,7 @@
               "name": "unreachable",
               "anchor": "unreachable",
               "signature": "S unreachable(String outcome, String reason)",
-              "doc": "An outcome of the model the property follows that these draws can't reach, and why: the run\n doesn't ask for it, and the reason is printed. It fails if the outcome comes up after all.",
+              "doc": "An outcome of the model the property follows that these draws can't reach, and why: the run\ndoesn't ask for it, and the reason is printed. It fails if the outcome comes up after all.\n\n```java\nclass Counter {\n  long count;\n\n  void increment() {\n    count++;\n  }\n}\n\nforAll(steps(Counter::new).step(\"increment\", Counter::increment))\n    .unreachable(\"Reset\", \"these steps never reset the counter\")\n    .follows(spec(\n        \"Counter\", counter -> Map.of(\"i\", counter.count), counter -> counter.count <= 8));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1487,7 +1487,7 @@
               "name": "allow",
               "anchor": "allow",
               "signature": "S allow(String check, String reason)",
-              "doc": "A health check that's fine for this property, and why: `.allow(\"filter\", \"most strings aren't dates\")`. The check isn't made. The checks are `filter`, `large` and `slow` (decision 46).",
+              "doc": "A health check that's fine for this property, and why: `.allow(\"filter\", \"most strings aren't\ndates\")`. The check isn't made. The checks are `filter`, `large` and `slow` (decision 46).\n\n```java\nforAll(strings().filter(text -> text.length() > 3))\n    .allow(\"filter\", \"most strings drawn are short\")\n    .check(text -> assertTrue(text.length() > 3));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1500,7 +1500,7 @@
           "kind": "class",
           "signature": "class Proptastic",
           "summary": "Everything a property says, behind one static import: `import static io.proptastic.Proptastic.*;`.",
-          "doc": "Everything a property says, behind one static import: `import static io.proptastic.Proptastic.*;`. Size bounds have their own: `import static io.proptastic.bounds.Bounds.*;`.\n\n\n```java\n@Test void sortKeepsSize() {\n    forAll(lists(integers()))\n        .example(List.of(0, 0))\n        .check(xs -> assertEquals(xs.size(), sort(xs).size()));\n}\n```",
+          "doc": "Everything a property says, behind one static import: `import static\nio.proptastic.Proptastic.*;`. Size bounds have their own: `import static\nio.proptastic.bounds.Bounds.*;`.\n\n```java\n@Test\nvoid sortKeepsSize() {\n  forAll(lists(integers()))\n      .example(List.of(0, 0))\n      .check(xs -> assertEquals(xs.size(), sort(xs).size()));\n}\n\nstatic List<Integer> sort(List<Integer> xs) {\n  return xs.stream().sorted().toList();\n}\n```",
           "params": [],
           "members": [
             {
@@ -1508,7 +1508,7 @@
               "name": "forAll",
               "anchor": "forall",
               "signature": "static <A> Property1<A> forAll(Domain<A> a)",
-              "doc": "A property of one value drawn from `a`: `forAll(lists(integers())).check(xs -> …)`.\n Its examples, settings and `check` follow it.",
+              "doc": "A property of one value drawn from `a`: `forAll(lists(integers())).check(xs -> …)`. Its\nexamples, settings and `check` follow it.\n\n```java\nforAll(lists(integers())).check(xs -> assertEquals(xs.size(), xs.stream().sorted().count()));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1518,7 +1518,7 @@
               "name": "forAll",
               "anchor": "forall-2",
               "signature": "static <A, B> Property2<A, B> forAll(Domain<A> a, Domain<B> b)",
-              "doc": "A property of two values, one drawn from each domain in turn, which `check` takes in the\n same order: `forAll(balances(), amounts()).check((balance, amount) -> …)`.",
+              "doc": "A property of two values, one drawn from each domain in turn, which `check` takes in the same\norder: `forAll(balances(), amounts()).check((balance, amount) -> …)`.\n\n```java\nforAll(integers(), integers())\n    .check((left, right) -> assertEquals(left + right, right + left));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1528,7 +1528,7 @@
               "name": "forAll",
               "anchor": "forall-3",
               "signature": "static <A, B, C> Property3<A, B, C> forAll(Domain<A> a, Domain<B> b, Domain<C> c)",
-              "doc": "A property of three values, one drawn from each domain in turn, which `check` takes in\n the same order: `forAll(balances(), amounts()).check((balance, amount) -> …)`.",
+              "doc": "A property of three values, one drawn from each domain in turn, which `check` takes in the\nsame order: `forAll(balances(), amounts()).check((balance, amount) -> …)`.\n\n```java\nforAll(integers(), integers(), integers())\n    .check((first, second, third) -> assertEquals(\n        Math.min(first, Math.min(second, third)), Math.min(Math.min(first, second), third)));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1538,7 +1538,7 @@
               "name": "forAll",
               "anchor": "forall-4",
               "signature": "static <A, B, C, D> Property4<A, B, C, D> forAll(Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d)",
-              "doc": "A property of four values, one drawn from each domain in turn, which `check` takes in the\n same order: `forAll(balances(), amounts()).check((balance, amount) -> …)`.",
+              "doc": "A property of four values, one drawn from each domain in turn, which `check` takes in the same\norder: `forAll(balances(), amounts()).check((balance, amount) -> …)`.\n\n```java\nforAll(booleans(), booleans(), booleans(), booleans())\n    .check((north, east, south, west) ->\n        assertEquals(north && east && south && west, !(!north || !east || !south || !west)));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1548,7 +1548,7 @@
               "name": "forAll",
               "anchor": "forall-5",
               "signature": "static <A, B, C, D, E> Property5<A, B, C, D, E> forAll(Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Domain<E> e)",
-              "doc": "A property of five values, one drawn from each domain in turn, which `check` takes in the\n same order: `forAll(balances(), amounts()).check((balance, amount) -> …)`.",
+              "doc": "A property of five values, one drawn from each domain in turn, which `check` takes in the same\norder: `forAll(balances(), amounts()).check((balance, amount) -> …)`.\n\n```java\nforAll(strings(), strings(), strings(), strings(), strings())\n    .check((mon, tue, wed, thu, fri) -> assertEquals(\n        mon.length() + tue.length() + wed.length() + thu.length() + fri.length(),\n        (mon + tue + wed + thu + fri).length()));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1558,7 +1558,7 @@
               "name": "forAll",
               "anchor": "forall-6",
               "signature": "static <A, B, C, D, E, F> Property6<A, B, C, D, E, F> forAll(Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Domain<E> e, Domain<F> f)",
-              "doc": "A property of six values, one drawn from each domain in turn, which `check` takes in the\n same order: `forAll(balances(), amounts()).check((balance, amount) -> …)`.",
+              "doc": "A property of six values, one drawn from each domain in turn, which `check` takes in the same\norder: `forAll(balances(), amounts()).check((balance, amount) -> …)`.\n\n```java\nforAll(integers(), integers(), integers(), integers(), integers(), integers())\n    .check((one, two, three, four, five, six) ->\n        assertEquals(6, List.of(one, two, three, four, five, six).size()));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1568,7 +1568,7 @@
               "name": "forAll",
               "anchor": "forall-7",
               "signature": "static <S> StatefulProperty<S> forAll(Steps<S> steps)",
-              "doc": "A stateful test: runs of `steps`, every invariant checked after each step.",
+              "doc": "A stateful test: runs of `steps`, every invariant checked after each step.\n\n```java\nforAll(steps(ArrayList<Integer>::new)\n        .step(\"add\", integers(), List::add)\n        .step(\"clear\", List::clear)\n        .invariant(\"its size is its count\", list -> list.size() == list.stream().count()))\n    .check();\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1578,7 +1578,7 @@
               "name": "lean",
               "anchor": "lean",
               "signature": "static Model lean(String name)",
-              "doc": "A Lean model where models go, `models/lean`: `lean(\"Trading\")` runs the program\n Lake built there for it, `trading`, its name in lower case with a hyphen between words\n (`TradingDesk` is `trading-desk`). `PROPTASTIC_MODELS` moves the directory.\n Build it with `lake build` before the tests run.",
+              "doc": "A Lean model where models go, `models/lean`: `lean(\"Trading\")` runs the program Lake built\nthere for it, `trading`, its name in lower case with a hyphen between words (`TradingDesk` is\n`trading-desk`). `PROPTASTIC_MODELS` moves the directory. Build it with `lake build` before\nthe tests run.\n\n```java\nenum Op {\n  INCREMENT,\n  RESET\n}\n\nforAll(lists(any(Op.class))).follows(lean(\"Counter\"), ops -> {\n  long count = 0;\n  var counts = new ArrayList<Long>();\n  for (var op : ops) {\n    count = op == Op.INCREMENT ? count + 1 : 0;\n    counts.add(count);\n  }\n  return counts;\n});\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1588,7 +1588,7 @@
               "name": "lean",
               "anchor": "lean-2",
               "signature": "static Model lean(Path project, String executable)",
-              "doc": "A Lean model, the executable Lake built in `project`: `lean(Path.of(\"lean\"), \"trading-oracle\")`. Build it with `lake build` before the tests run.",
+              "doc": "A Lean model, the executable Lake built in `project`: `lean(Path.of(\"lean\"),\n\"trading-oracle\")`. Build it with `lake build` before the tests run.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1598,7 +1598,7 @@
               "name": "command",
               "anchor": "command",
               "signature": "static Model command(String... command)",
-              "doc": "A model in any language: an executable that speaks the model protocol, with its arguments.",
+              "doc": "A model in any language: an executable that speaks the model protocol, with its arguments.\n\n```java\nstatic class LeapYearCommand {\n  public static void main(String[] arguments) {\n    var outcomes =\n        List.of(\n            Model.outcome(\"leap\", \"divisible by 4, and not by 100 unless by 400\"),\n            Model.outcome(\"common\", \"every other year\"));\n    Model.serve(\"LeapYear\", outcomes, values -> {\n      long year = (Long) values.get(0);\n      boolean leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);\n      return Model.answer(leap ? \"leap\" : \"common\", leap);\n    });\n  }\n}\n\nvar java = System.getProperty(\"java.home\") + \"/bin/java\";\nvar classPath = System.getProperty(\"java.class.path\");\nforAll(integers().atLeast(1).atMost(3000))\n    .follows(\n        command(java, \"-cp\", classPath, LeapYearCommand.class.getName()),\n        year -> Year.isLeap(year));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1608,7 +1608,7 @@
               "name": "java",
               "anchor": "java",
               "signature": "static Model java(Class<?> main, String... arguments)",
-              "doc": "A model written in Java: `main`'s class run as its own process with the tests' Java and\n class path, its `main` calling [`Model#serve`](../model/#serve): `java(LeapYearModel.class)`.",
+              "doc": "A model written in Java: `main`'s class run as its own process with the tests' Java and class\npath, its `main` calling [`Model#serve`](../model/#serve): `java(LeapYearModel.class)`.\n\n```java\nstatic class LeapYear {\n  public static void main(String[] arguments) {\n    var outcomes =\n        List.of(\n            Model.outcome(\"leap\", \"divisible by 4, and not by 100 unless by 400\"),\n            Model.outcome(\"common\", \"every other year\"));\n    Model.serve(\"LeapYear\", outcomes, values -> {\n      long year = (Long) values.get(0);\n      boolean leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);\n      return Model.answer(leap ? \"leap\" : \"common\", leap);\n    });\n  }\n}\n\nforAll(integers().atLeast(1).atMost(3000))\n    .follows(java(LeapYear.class), year -> Year.isLeap(year));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1618,7 +1618,7 @@
               "name": "spec",
               "anchor": "spec",
               "signature": "static <S> Spec<S> spec(String name, Function<S, Map<String, ?>> variables, Predicate<S> withinConstants)",
-              "doc": "A TLA+ spec a stateful test follows, where models go: `spec(\"Reserve\", …)` reads the\n state graph TLC dumped with `-dump dot,actionlabels` from `models/tla/Reserve.dot`,\n beside `Reserve.tla` and the `Reserve.cfg` TLC checked it by. Then the state's\n variables as the spec names them, and whether a state is within the constants TLC checked. The\n spec must keep a history variable, `last`. `PROPTASTIC_MODELS` moves the directory.\n With no graph there, as for a spec too big for one, the spec is followed by TLC traces: each\n step the runs took is judged by TLC, at `Reserve.cfg`'s constants, so the state must give\n every variable the spec declares.",
+              "doc": "A TLA+ spec a stateful test follows, where models go: `spec(\"Reserve\", …)` reads the state\ngraph TLC dumped with `-dump dot,actionlabels` from `models/tla/Reserve.dot`, beside\n`Reserve.tla` and the `Reserve.cfg` TLC checked it by. Then the state's variables as the spec\nnames them, and whether a state is within the constants TLC checked. The spec must keep a\nhistory variable, `last`. `PROPTASTIC_MODELS` moves the directory. With no graph there, as for\na spec too big for one, the spec is followed by TLC traces: each step the runs took is judged\nby TLC, at `Reserve.cfg`'s constants, so the state must give every variable the spec declares.\n\n```java\nclass Counter {\n  long count;\n\n  void increment() {\n    count++;\n  }\n}\n\nforAll(steps(Counter::new)\n        .step(\"increment\", Counter::increment)\n        .when(counter -> counter.count < 8))\n    .unreachable(\"Reset\", \"these steps never reset the counter\")\n    .follows(spec(\n        \"Counter\", counter -> Map.of(\"i\", counter.count), counter -> counter.count <= 8));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1628,7 +1628,7 @@
               "name": "spec",
               "anchor": "spec-2",
               "signature": "static <S> Spec<S> spec(String name, Path graph, Function<S, Map<String, ?>> variables, Predicate<S> withinConstants)",
-              "doc": "Function, java.util.function.Predicate) [`spec`](#spec), its graph read from `graph` rather than where models go.",
+              "doc": "[`spec(String, Function, java.util.function.Predicate)`](#spec), its graph read from `graph` rather\nthan where models go.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1638,7 +1638,7 @@
               "name": "steps",
               "anchor": "steps",
               "signature": "static <S> Steps<S> steps(Supplier<? extends S> start)",
-              "doc": "Steps to take on a state, each try on a new one from `start`: `steps(Accounts::new)`, then `.step`, `.when` and `.invariant`.",
+              "doc": "Steps to take on a state, each try on a new one from `start`: `steps(Accounts::new)`, then\n`.step`, `.when` and `.invariant`.\n\n```java\nforAll(steps(ArrayDeque<Integer>::new)\n        .step(\"push\", integers(), Deque::push)\n        .step(\"pop\", Deque::pop)\n        .when(stack -> !stack.isEmpty()))\n    .check();\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1648,7 +1648,7 @@
               "name": "steps",
               "anchor": "steps-2",
               "signature": "static <S, T> Steps<S> steps(Supplier<? extends S> start, Domain<T> steps, Steps.Step1<S, T> apply)",
-              "doc": "Steps as records: each step one value drawn from `steps`, such as `any(Operation.class)` for a sealed interface of records, taken by `apply`. A failure\n prints each record as source, and its pin replays them: `.example(new Deposit(\"alice\", 1L), …)`. A precondition is the record's own: skip the step with `assume(…)` in `apply`.",
+              "doc": "Steps as records: each step one value drawn from `steps`, such as `any(Operation.class)` for a\nsealed interface of records, taken by `apply`. A failure prints each record as source, and its\npin replays them: `.example(new Deposit(\"alice\", 1L), …)`. A precondition is the record's own:\nskip the step with `assume(…)` in `apply`.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1658,7 +1658,7 @@
               "name": "step",
               "anchor": "step",
               "signature": "static Step step(String name, Object... arguments)",
-              "doc": "One step for `.example(…)` on a stateful test, by its name and its arguments: `step(\"deposit\", \"alice\", 1L)`, as a failure's `pin it:` line writes it.",
+              "doc": "One step for `.example(…)` on a stateful test, by its name and its arguments: `step(\"deposit\",\n\"alice\", 1L)`, as a failure's `pin it:` line writes it.\n\n```java\nforAll(steps(ArrayList<String>::new).step(\"add\", strings(), List::add))\n    .example(step(\"add\", \"\"), step(\"add\", \"a\"))\n    .check();\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1668,7 +1668,7 @@
               "name": "handles",
               "anchor": "handles",
               "signature": "static <T> Handles<T> handles(String name)",
-              "doc": "Values steps make that later steps use, named for what they are: `var accounts = handles(\"account\")`. A step keeps one, `accounts.keep(bank.open())`; as a later step's\n argument, `.step(\"deposit\", accounts, amounts(), …)`, they draw one the run kept. A\n failure prints each by its name and the order it was kept, `account1`.",
+              "doc": "Values steps make that later steps use, named for what they are: `var accounts =\nhandles(\"account\")`. A step keeps one, `accounts.keep(bank.open())`; as a later step's\nargument, `.step(\"deposit\", accounts, amounts(), …)`, they draw one the run kept. A failure\nprints each by its name and the order it was kept, `account1`.\n\n```java\nclass Bank {\n  final Map<Long, Long> balances = new HashMap<>();\n\n  long open() {\n    long account = balances.size() + 1L;\n    balances.put(account, 0L);\n    return account;\n  }\n}\n\nHandles<Long> accounts = handles(\"account\");\nforAll(steps(Bank::new)\n        .step(\"open\", bank -> accounts.keep(bank.open()))\n        .step(\n            \"deposit\",\n            accounts,\n            longs().atLeast(1).atMost(100),\n            (bank, account, amount) -> bank.balances.merge(account, amount, Long::sum))\n        .invariant(\"no balance below zero\", bank ->\n            bank.balances.values().stream().allMatch(balance -> balance >= 0)))\n    .check();\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1678,7 +1678,7 @@
               "name": "fromState",
               "anchor": "fromstate",
               "signature": "static <S, T> Argument<S, T> fromState(Function<S, Domain<T>> domain)",
-              "doc": "A step's argument drawn from a domain the state gives, as it is when the run reaches the step:\n `.step(\"withdraw\", fromState(account -> longs().atLeast(1).atMost(account.balance())), …)`, where `assume(amount <= account.balance())` would throw most tries away. The step's\n precondition is checked first, so the domain can rely on it.",
+              "doc": "A step's argument drawn from a domain the state gives, as it is when the run reaches the step:\n`.step(\"withdraw\", fromState(account -> longs().atLeast(1).atMost(account.balance())), …)`,\nwhere `assume(amount <= account.balance())` would throw most tries away. The step's\nprecondition is checked first, so the domain can rely on it.\n\n```java\nclass Account {\n  long balance = 100;\n}\n\nforAll(steps(Account::new)\n        .step(\n            \"withdraw\",\n            fromState(account -> longs().atLeast(0).atMost(account.balance)),\n            (account, amount) -> account.balance -= amount)\n        .invariant(\"never overdrawn\", account -> account.balance >= 0))\n    .check();\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1688,7 +1688,7 @@
               "name": "handle",
               "anchor": "handle",
               "signature": "static Handle handle(String name, int number)",
-              "doc": "The `number`th value the handles named `name` kept in a run, from 1, as a step's\n argument in `.example(…)`: `step(\"deposit\", handle(\"account\", 1), 5L)`, as a\n failure's `pin it:` line writes it. A step whose handle the replay hasn't kept is\n skipped.",
+              "doc": "The `number`th value the handles named `name` kept in a run, from 1, as a step's argument in\n`.example(…)`: `step(\"deposit\", handle(\"account\", 1), 5L)`, as a failure's `pin it:` line\nwrites it. A step whose handle the replay hasn't kept is skipped.\n\n```java\nclass Bank {\n  long opened;\n\n  long open() {\n    return ++opened;\n  }\n}\n\nHandles<Long> accounts = handles(\"account\");\nforAll(steps(Bank::new)\n        .step(\"open\", bank -> accounts.keep(bank.open()))\n        .step(\"close\", accounts, (bank, account) -> accounts.drop(account)))\n    .example(step(\"open\"), step(\"close\", handle(\"account\", 1)))\n    .check();\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1698,7 +1698,7 @@
               "name": "first",
               "anchor": "first",
               "signature": "static FirstSteps first(Object... steps)",
-              "doc": "The steps taken on one thread before the threads start, first in `.example(…)` on steps\n run on threads, as a failure's `pin it:` line writes them: `.example(first(step(\"deposit\", 100L)), thread(step(\"withdraw\", 60L)), thread(…))`.",
+              "doc": "The steps taken on one thread before the threads start, first in `.example(…)` on steps run on\nthreads, as a failure's `pin it:` line writes them: `.example(first(step(\"deposit\", 100L)),\nthread(step(\"withdraw\", 60L)), thread(…))`.\n\n```java\nclass Tickets {\n  private long sold;\n\n  synchronized long sell() {\n    return ++sold;\n  }\n}\n\nforAll(steps(Tickets::new).step(\"sell\", tickets -> record(tickets.sell())))\n    .threads(2)\n    .example(first(step(\"sell\")), thread(step(\"sell\")), thread(step(\"sell\")))\n    .check();\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1708,7 +1708,7 @@
               "name": "thread",
               "anchor": "thread",
               "signature": "static ThreadSteps thread(Object... steps)",
-              "doc": "One thread's steps for `.example(…)` on steps run on threads, as a failure's `pin it:` line writes them: `thread(step(\"withdraw\", 60L), step(\"deposit\", 10L))`.",
+              "doc": "One thread's steps for `.example(…)` on steps run on threads, as a failure's `pin it:` line\nwrites them: `thread(step(\"withdraw\", 60L), step(\"deposit\", 10L))`.\n\n```java\nclass Tickets {\n  private long sold;\n\n  synchronized long sell() {\n    return ++sold;\n  }\n}\n\nforAll(steps(Tickets::new).step(\"sell\", tickets -> record(tickets.sell())))\n    .threads(2)\n    .example(thread(step(\"sell\"), step(\"sell\")), thread(step(\"sell\")))\n    .check();\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1718,7 +1718,7 @@
               "name": "lock",
               "anchor": "lock",
               "signature": "static ReentrantLock lock(String name)",
-              "doc": "A lock proptastic schedules, named for what it guards, for the state of steps run on threads:\n `new Account(100, lock(\"account\"))`. Where proptastic runs steps on threads, taking it is\n a point where another thread may run, and a thread that asks for it while another holds it\n waits; a deadlock is found and named. Anywhere else it's a plain `java.util.concurrent.locks.ReentrantLock`.",
+              "doc": "A lock proptastic schedules, named for what it guards, for the state of steps run on threads:\n`new Account(100, lock(\"account\"))`. Where proptastic runs steps on threads, taking it is a\npoint where another thread may run, and a thread that asks for it while another holds it\nwaits; a deadlock is found and named. Anywhere else it's a plain\n`java.util.concurrent.locks.ReentrantLock`.\n\n```java\nclass Account {\n  final ReentrantLock guard = lock(\"account\");\n  long balance = 100;\n\n  boolean withdraw(long amount) {\n    guard.lock();\n    try {\n      boolean enough = balance >= amount;\n      balance -= enough ? amount : 0;\n      return enough;\n    } finally {\n      guard.unlock();\n    }\n  }\n}\n\nvar amounts = longs().atLeast(1).atMost(100);\nforAll(steps(Account::new)\n        .step(\"withdraw\", amounts, (account, amount) -> record(account.withdraw(amount))))\n    .threads(2)\n    .check();\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1728,7 +1728,7 @@
               "name": "record",
               "anchor": "record",
               "signature": "static void record(@Nullable Object value)",
-              "doc": "What this step saw, `record(account.withdraw(amount))`: on threads, the steps one at a\n time must give the same answer in some order. Anywhere else it does nothing.",
+              "doc": "What this step saw, `record(account.withdraw(amount))`: on threads, the steps one at a time\nmust give the same answer in some order. Anywhere else it does nothing.\n\n```java\nclass Tickets {\n  private long sold;\n\n  synchronized long sell() {\n    return ++sold;\n  }\n}\n\nforAll(steps(Tickets::new).step(\"sell\", tickets -> record(tickets.sell())))\n    .threads(2)\n    .check();\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1738,7 +1738,7 @@
               "name": "assume",
               "anchor": "assume",
               "signature": "static void assume(boolean condition)",
-              "doc": "Skips this try unless `condition` holds: it neither passes nor fails.",
+              "doc": "Skips this try unless `condition` holds: it neither passes nor fails.\n\n```java\nforAll(integers(), integers()).check((dividend, divisor) -> {\n  assume(divisor != 0);\n  assertEquals(dividend, dividend / divisor * divisor + dividend % divisor);\n});\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1748,7 +1748,7 @@
               "name": "classify",
               "anchor": "classify",
               "signature": "static void classify(boolean condition, String label)",
-              "doc": "Counts this try under `label` if `condition` holds; a passing run prints the\n shares.",
+              "doc": "Counts this try under `label` if `condition` holds; a passing run prints the shares.\n\n```java\nforAll(lists(integers())).check(xs -> {\n  classify(xs.isEmpty(), \"empty\");\n  assertEquals(xs, List.copyOf(xs));\n});\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1758,7 +1758,7 @@
               "name": "require",
               "anchor": "require",
               "signature": "static void require(double percent, boolean condition, String label)",
-              "doc": "Counts this try under `label` if `condition` holds, as [`classify`](#classify) does, and\n fails the run when fewer than `percent` of its tries hold it: `require(10, basket.size() >= 20, \"a full basket\")`. It fails only when the tries make sure the share is\n lower, and draws more tries, up to 16 times as many, while they don't (decision 45).",
+              "doc": "Counts this try under `label` if `condition` holds, as [`classify`](#classify) does, and fails the run\nwhen fewer than `percent` of its tries hold it: `require(10, basket.size() >= 20, \"a full\nbasket\")`. It fails only when the tries make sure the share is lower, and draws more tries, up\nto 16 times as many, while they don't (decision 45).\n\n```java\nforAll(lists(integers())).check(xs -> {\n  require(10, !xs.isEmpty(), \"not empty\");\n  assertEquals(xs, List.copyOf(xs));\n});\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1768,7 +1768,7 @@
               "name": "target",
               "anchor": "target",
               "signature": "static void target(double score)",
-              "doc": "Scores this try, for the run to climb toward higher scores: `target(basket.total())`.\n After the first quarter of the tries, each changes the best-scoring try so far, one to three\n choices at a time, keeping what scores higher, so a failure that random tries rarely reach, at\n the high end of a score, can be found (decision 62).",
+              "doc": "Scores this try, for the run to climb toward higher scores: `target(basket.total())`. After\nthe first quarter of the tries, each changes the best-scoring try so far, one to three choices\nat a time, keeping what scores higher, so a failure that random tries rarely reach, at the\nhigh end of a score, can be found (decision 62).\n\n```java\nforAll(lists(doubles().atLeast(0).atMost(100))).check(prices -> {\n  double total = prices.stream().mapToDouble(Double::doubleValue).sum();\n  target(total);\n  assertTrue(total <= 100 * prices.size());\n});\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1778,7 +1778,7 @@
               "name": "target",
               "anchor": "target-2",
               "signature": "static void target(long score)",
-              "doc": "[`target`](#target) for a whole-number score, such as a total in cents.",
+              "doc": "[`target(double)`](#target) for a whole-number score, such as a total in cents.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1788,7 +1788,7 @@
               "name": "target",
               "anchor": "target-3",
               "signature": "static void target(long score, String label)",
-              "doc": "String) [`target`](#target) for a whole-number score.",
+              "doc": "[`target(double, String)`](#target) for a whole-number score.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1798,7 +1798,7 @@
               "name": "target",
               "anchor": "target-4",
               "signature": "static void target(double score, String label)",
-              "doc": "[`target`](#target), for one of several scores a property climbs, each by its label.",
+              "doc": "[`target(double)`](#target), for one of several scores a property climbs, each by its label.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1808,7 +1808,7 @@
               "name": "integers",
               "anchor": "integers",
               "signature": "static IntegerDomain integers()",
-              "doc": "Every `int`; bound it with `.atLeast(n)`, `.atMost(n)` and the like.",
+              "doc": "Every `int`; bound it with `.atLeast(n)`, `.atMost(n)` and the like.\n\n```java\nforAll(integers().atLeast(1).atMost(12)).check(month -> assertNotNull(Month.of(month)));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1828,7 +1828,7 @@
               "name": "doubles",
               "anchor": "doubles",
               "signature": "static DoubleDomain doubles()",
-              "doc": "Every `double`, `NaN` and the infinities among them; `.finite()` drops those.",
+              "doc": "Every `double`, `NaN` and the infinities among them; `.finite()` drops those.\n\n```java\nforAll(doubles().finite()).check(price -> assertTrue(Math.abs(price) >= 0));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1838,7 +1838,7 @@
               "name": "dates",
               "anchor": "dates",
               "signature": "static DateDomain dates()",
-              "doc": "Calendar dates, in 1 January 1900 to 31 December 2100 unless bounded, about one try in five a\n calendar edge: `dates().atLeast(LocalDate.of(2026, 1, 1)).excluding(SATURDAY, SUNDAY)`. A\n counterexample shrinks toward Monday 1 January 2001, or the allowed day nearest it.",
+              "doc": "Calendar dates, in 1 January 1900 to 31 December 2100 unless bounded, about one try in five a\ncalendar edge: `dates().atLeast(LocalDate.of(2026, 1, 1)).excluding(SATURDAY, SUNDAY)`. A\ncounterexample shrinks toward Monday 1 January 2001, or the allowed day nearest it.\n\n```java\nforAll(dates().atLeast(LocalDate.of(2026, 1, 1)))\n    .check(day -> assertTrue(day.getYear() >= 2026));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1848,7 +1848,7 @@
               "name": "times",
               "anchor": "times",
               "signature": "static TimeDomain times()",
-              "doc": "Times of day, whole seconds most tries and a fraction of a second one try in 8: `times().atLeast(LocalTime.of(9, 0)).every(Duration.ofMinutes(15))`. A counterexample shrinks\n toward midnight.",
+              "doc": "Times of day, whole seconds most tries and a fraction of a second one try in 8:\n`times().atLeast(LocalTime.of(9, 0)).every(Duration.ofMinutes(15))`. A counterexample shrinks\ntoward midnight.\n\n```java\nvar opens = LocalTime.of(9, 0);\nforAll(times().atLeast(opens).atMost(LocalTime.of(17, 0)))\n    .check(time -> assertFalse(time.isBefore(opens)));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1858,7 +1858,7 @@
               "name": "dateTimes",
               "anchor": "datetimes",
               "signature": "static DateTimeDomain dateTimes()",
-              "doc": "Dates with times and no zone: a date as [`dates`](#dates) draws it, then a time on it. A\n counterexample shrinks toward 2001-01-01T00:00.",
+              "doc": "Dates with times and no zone: a date as [`dates()`](#dates) draws it, then a time on it. A\ncounterexample shrinks toward 2001-01-01T00:00.\n\n```java\nforAll(dateTimes())\n    .check(moment -> assertEquals(moment, LocalDateTime.parse(moment.toString())));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1868,7 +1868,7 @@
               "name": "instants",
               "anchor": "instants",
               "signature": "static InstantDomain instants()",
-              "doc": "Moments in UTC, in the dates' window. A counterexample shrinks toward 2001-01-01T00:00:00Z.",
+              "doc": "Moments in UTC, in the dates' window. A counterexample shrinks toward 2001-01-01T00:00:00Z.\n\n```java\nforAll(instants()).check(instant -> assertEquals(instant, Instant.parse(instant.toString())));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1878,7 +1878,7 @@
               "name": "durations",
               "anchor": "durations",
               "signature": "static DurationDomain durations()",
-              "doc": "Signed lengths of time, edges at zero, a nanosecond, a second, 23 hours, a day and 25 hours,\n either way. A counterexample shrinks toward zero.",
+              "doc": "Signed lengths of time, edges at zero, a nanosecond, a second, 23 hours, a day and 25 hours,\neither way. A counterexample shrinks toward zero.\n\n```java\nforAll(durations()).check(length -> assertEquals(length, Duration.parse(length.toString())));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1888,7 +1888,7 @@
               "name": "offsets",
               "anchor": "offsets",
               "signature": "static Domain<ZoneOffset> offsets()",
-              "doc": "Fixed offsets from UTC, in whole minutes from -18:00 to +18:00, edges at half and quarter hours\n and the extremes. A counterexample shrinks toward UTC.",
+              "doc": "Fixed offsets from UTC, in whole minutes from -18:00 to +18:00, edges at half and quarter\nhours and the extremes. A counterexample shrinks toward UTC.\n\n```java\nforAll(offsets()).check(offset -> assertEquals(offset, ZoneOffset.of(offset.getId())));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1898,7 +1898,7 @@
               "name": "zones",
               "anchor": "zones",
               "signature": "static Domain<ZoneId> zones()",
-              "doc": "Region zones from a list the contract pins, UTC first: zones with summer time, ones that aren't\n a whole hour from UTC, and ones whose rules changed lately. In `.inZones(zones())`, a\n zone's transitions are edges, and a failure names the tz database's version. A counterexample\n shrinks toward UTC.",
+              "doc": "Region zones from a list the contract pins, UTC first: zones with summer time, ones that\naren't a whole hour from UTC, and ones whose rules changed lately. In `.inZones(zones())`, a\nzone's transitions are edges, and a failure names the tz database's version. A counterexample\nshrinks toward UTC.\n\n```java\nforAll(zones()).check(zone -> assertEquals(zone, ZoneId.of(zone.getId())));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1908,7 +1908,7 @@
               "name": "numerals",
               "anchor": "numerals",
               "signature": "static Domain<String> numerals()",
-              "doc": "Text that looks like a number, for code that parses one: a whole number in decimal, `-`\n before a negative, then, one try in 4, a point and one to three digits. One try in 8 it's an\n edge instead, where parsers disagree: `-`, `+`, `.`, `1.`, `.5`,\n `-0`, `00`, `1e5`, `0x1F`, `0X80000000`, `1L`, `NaN`,\n `Infinity`, `\" 1 \"`, `1_000`, Arabic-Indic digits, a fullwidth digit and\n `²`. A counterexample shrinks toward `0`, and an edge no plain path draws toward\n `-`. Provisional: the edges may grow (decision 154).",
+              "doc": "Text that looks like a number, for code that parses one: a whole number in decimal, `-` before\na negative, then, one try in 4, a point and one to three digits. One try in 8 it's an edge\ninstead, where parsers disagree: `-`, `+`, `.`, `1.`, `.5`, `-0`, `00`, `1e5`, `0x1F`,\n`0X80000000`, `1L`, `NaN`, `Infinity`, `\" 1 \"`, `1_000`, Arabic-Indic digits, a fullwidth\ndigit and `²`. A counterexample shrinks toward `0`, and an edge no plain path draws toward\n`-`. Provisional: the edges may grow (decision 154).\n\n```java\nforAll(numerals().filter(text -> text.matches(\"0|-?1-9 [0-9]{0,17}\")))\n    .check(text -> assertEquals(text, Long.toString(Long.parseLong(text))));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1918,7 +1918,7 @@
               "name": "paths",
               "anchor": "paths",
               "signature": "static Domain<String> paths()",
-              "doc": "Path text that must be safe on every system, [`PathProfile#PORTABLE`](../pathprofile/#portable)'s: see [`paths`](#paths). Provisional.",
+              "doc": "Path text that must be safe on every system, [`PathProfile#PORTABLE`](../pathprofile/#portable)'s: see\n[`paths(PathProfile)`](#paths). Provisional.\n\n```java\nforAll(paths()).check(path -> assertFalse(path.isBlank()));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1928,7 +1928,7 @@
               "name": "paths",
               "anchor": "paths-2",
               "signature": "static Domain<String> paths(PathProfile profile)",
-              "doc": "Path text under `profile`'s rules, `paths(PathProfile.WINDOWS)`: one to five names\n joined by its separator, each an ordinary name or, one in four, a hostile one, such as `..`, `.Git`, `git~1`, `CON.txt`, `a.` or a name past 255 characters;\n one try in 8, a path that broke a real tool, such as `.Git/config`. Text, not a `Path`: `Path.of` refuses some of these names on Windows, and the bugs are in code that\n takes untrusted text. A counterexample shrinks toward `a`. Provisional: which system's\n rules count is contested, so a minor release may change what it draws.",
+              "doc": "Path text under `profile`'s rules, `paths(PathProfile.WINDOWS)`: one to five names joined by\nits separator, each an ordinary name or, one in four, a hostile one, such as `..`, `.Git`,\n`git~1`, `CON.txt`, `a.` or a name past 255 characters; one try in 8, a path that broke a real\ntool, such as `.Git/config`. Text, not a `Path`: `Path.of` refuses some of these names on\nWindows, and the bugs are in code that takes untrusted text. A counterexample shrinks toward\n`a`. Provisional: which system's rules count is contested, so a minor release may change what\nit draws.\n\n```java\nforAll(paths(PathProfile.WINDOWS)).check(path -> assertFalse(path.isEmpty()));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1938,7 +1938,7 @@
               "name": "luhnNumbers",
               "anchor": "luhnnumbers",
               "signature": "static IdentifierDomain luhnNumbers()",
-              "doc": "Luhn numbers, 12 to 19 digits as a payment card's, the last the Luhn check digit of the rest.\n `.mistyped()` gives ones a digit off. A counterexample shrinks toward 12 digits of zeros.",
+              "doc": "Luhn numbers, 12 to 19 digits as a payment card's, the last the Luhn check digit of the rest.\n`.mistyped()` gives ones a digit off. A counterexample shrinks toward 12 digits of zeros.\n\n```java\nforAll(luhnNumbers())\n    .check(number -> assertTrue(number.chars().allMatch(Character::isDigit)));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1948,7 +1948,7 @@
               "name": "ibans",
               "anchor": "ibans",
               "signature": "static IdentifierDomain ibans()",
-              "doc": "IBANs from countries whose account numbers carry no check of their own, their two check digits\n by ISO 13616's mod 97, with no spaces. `.mistyped()` gives ones a character off. A\n counterexample shrinks to the country with the fewest characters to draw, `NL54AAAA0000000000`, unless it lowers to German first: shrinking never raises a choice, so that\n one stops at `DE36000000000000000000`.",
+              "doc": "IBANs from countries whose account numbers carry no check of their own, their two check digits\nby ISO 13616's mod 97, with no spaces. `.mistyped()` gives ones a character off. A\ncounterexample shrinks to the country with the fewest characters to draw,\n`NL54AAAA0000000000`, unless it lowers to German first: shrinking never raises a choice, so\nthat one stops at `DE36000000000000000000`.\n\n```java\nforAll(ibans()).check(iban -> assertTrue(iban.matches(\"[A-Z]{2}[0-9]{2}[A-Z0-9]+\")));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1958,7 +1958,7 @@
               "name": "isins",
               "anchor": "isins",
               "signature": "static IdentifierDomain isins()",
-              "doc": "ISINs: a country, nine letters or digits, then the Luhn check digit of the whole, letters as\n numbers. `.mistyped()` gives ones a character off.",
+              "doc": "ISINs: a country, nine letters or digits, then the Luhn check digit of the whole, letters as\nnumbers. `.mistyped()` gives ones a character off.\n\n```java\nforAll(isins()).check(isin -> assertEquals(12, isin.length()));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1968,7 +1968,7 @@
               "name": "isbns",
               "anchor": "isbns",
               "signature": "static IdentifierDomain isbns()",
-              "doc": "ISBN-13s, 978 or 979 then nine digits and the check digit, digits weighted 1 and 3, with no\n hyphens. `.mistyped()` gives ones a digit off.",
+              "doc": "ISBN-13s, 978 or 979 then nine digits and the check digit, digits weighted 1 and 3, with no\nhyphens. `.mistyped()` gives ones a digit off.\n\n```java\nforAll(isbns()).check(isbn -> assertTrue(isbn.startsWith(\"978\") || isbn.startsWith(\"979\")));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1978,7 +1978,7 @@
               "name": "decimals",
               "anchor": "decimals",
               "signature": "static DecimalDomain decimals()",
-              "doc": "Exact decimals: a scale up to `.places(n)`'s most, 10 unless said, then an unscaled value\n in 64 bits. A counterexample shrinks toward fewer places, then toward zero.",
+              "doc": "Exact decimals: a scale up to `.places(n)`'s most, 10 unless said, then an unscaled value in\n64 bits. A counterexample shrinks toward fewer places, then toward zero.\n\n```java\nforAll(decimals().places(2)).check(amount -> assertTrue(amount.scale() <= 2));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1988,7 +1988,7 @@
               "name": "uuids",
               "anchor": "uuids",
               "signature": "static Domain<UUID> uuids()",
-              "doc": "UUIDs of version 4 and 7, valid by construction, the nil and max UUIDs as edges. A\n counterexample shrinks toward `00000000-0000-4000-8000-000000000000`.",
+              "doc": "UUIDs of version 4 and 7, valid by construction, the nil and max UUIDs as edges. A\ncounterexample shrinks toward `00000000-0000-4000-8000-000000000000`.\n\n```java\nforAll(uuids()).check(id -> assertEquals(id, UUID.fromString(id.toString())));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -1998,7 +1998,7 @@
               "name": "floats",
               "anchor": "floats",
               "signature": "static FloatDomain floats()",
-              "doc": "Every `float`, by `doubles()`'s laws in its own range, `NaN`, the infinities,\n `-0.0f` and the smallest subnormal among them; `.finite()` drops those.",
+              "doc": "Every `float`, by `doubles()`'s laws in its own range, `NaN`, the infinities, `-0.0f` and the\nsmallest subnormal among them; `.finite()` drops those.\n\n```java\nforAll(floats().finite())\n    .check(ratio -> assertEquals(ratio, Float.parseFloat(Float.toString(ratio))));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2008,7 +2008,7 @@
               "name": "bytes",
               "anchor": "bytes",
               "signature": "static BytesDomain bytes()",
-              "doc": "Byte strings, `byte[]`, each byte 0x00 the simplest; empty, all zero and all 0xFF as\n edges: `bytes().ofSize(atMost(64)).inBase64()`.",
+              "doc": "Byte strings, `byte[]`, each byte 0x00 the simplest; empty, all zero and all 0xFF as edges:\n`bytes().ofSize(atMost(64)).inBase64()`.\n\n```java\nforAll(bytes().ofSize(atMost(64))).check(data -> assertArrayEquals(\n    data, Base64.getDecoder().decode(Base64.getEncoder().encode(data))));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2018,7 +2018,7 @@
               "name": "bigIntegers",
               "anchor": "bigintegers",
               "signature": "static BigIntegerDomain bigIntegers()",
-              "doc": "Integers of any size, -2^127 to 2^127-1 unless bounded, written as 64-bit choices: `bigIntegers().atLeast(BigInteger.ZERO)`. A counterexample shrinks toward 0.",
+              "doc": "Integers of any size, -2^127 to 2^127-1 unless bounded, written as 64-bit choices:\n`bigIntegers().atLeast(BigInteger.ZERO)`. A counterexample shrinks toward 0.\n\n```java\nforAll(bigIntegers())\n    .check(number -> assertEquals(number, new BigInteger(number.toString())));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2028,7 +2028,7 @@
               "name": "booleans",
               "anchor": "booleans",
               "signature": "static Domain<Boolean> booleans()",
-              "doc": "`false`, then `true`, each as likely.",
+              "doc": "`false`, then `true`, each as likely.\n\n```java\nforAll(booleans(), booleans())\n    .check((left, right) -> assertEquals(!(left && right), !left || !right));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2038,7 +2038,7 @@
               "name": "strings",
               "anchor": "strings",
               "signature": "static StringDomain strings()",
-              "doc": "Strings of any code points; `.ofLength(…)` bounds them.",
+              "doc": "Strings of any code points; `.ofLength(…)` bounds them.\n\n```java\nforAll(strings().ofLength(atMost(10)))\n    .check(text -> assertTrue(text.codePointCount(0, text.length()) <= 10));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2108,7 +2108,7 @@
               "name": "PRINTABLE_ASCII",
               "anchor": "printable_ascii",
               "signature": "static final String PRINTABLE_ASCII",
-              "doc": "The 95 printable ASCII characters, in the order `strings()` ranks them: the letters, the\n digits, the space, then the punctuation.",
+              "doc": "The 95 printable ASCII characters, in the order `strings()` ranks them: the letters, the\ndigits, the space, then the punctuation.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2118,7 +2118,7 @@
               "name": "WHITESPACE",
               "anchor": "whitespace",
               "signature": "static final String WHITESPACE",
-              "doc": "ASCII whitespace, the space first: the space, tab, line feed, carriage return, vertical tab and\n form feed.",
+              "doc": "ASCII whitespace, the space first: the space, tab, line feed, carriage return, vertical tab\nand form feed.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2128,7 +2128,7 @@
               "name": "lists",
               "anchor": "lists",
               "signature": "static <T> ListDomain<T> lists(Domain<T> elements)",
-              "doc": "Lists of values drawn from `elements`, shortest first: `lists(integers()).ofSize(atMost(5))`.",
+              "doc": "Lists of values drawn from `elements`, shortest first: `lists(integers()).ofSize(atMost(5))`.\n\n```java\nforAll(lists(integers()).ofSize(atMost(5))).check(xs -> assertTrue(xs.size() <= 5));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2138,7 +2138,7 @@
               "name": "sets",
               "anchor": "sets",
               "signature": "static <T> SetDomain<T> sets(Domain<T> elements)",
-              "doc": "Sets of distinct values drawn from `elements`, smallest first.",
+              "doc": "Sets of distinct values drawn from `elements`, smallest first.\n\n```java\nforAll(sets(integers())).check(numbers -> assertEquals(numbers, new HashSet<>(numbers)));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2148,7 +2148,7 @@
               "name": "maps",
               "anchor": "maps",
               "signature": "static <K, V> MapDomain<K, V> maps(Domain<K> keys, Domain<V> values)",
-              "doc": "Maps of distinct keys drawn from `keys`, each to a value from `values`.",
+              "doc": "Maps of distinct keys drawn from `keys`, each to a value from `values`.\n\n```java\nforAll(maps(strings(), integers()))\n    .check(prices -> assertEquals(prices.size(), prices.keySet().size()));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2158,7 +2158,7 @@
               "name": "optionals",
               "anchor": "optionals",
               "signature": "static <T> Domain<Optional<T>> optionals(Domain<T> values)",
-              "doc": "Empty first, then a value.",
+              "doc": "Empty first, then a value.\n\n```java\nforAll(optionals(integers()))\n    .check(maybe -> assertEquals(maybe.isEmpty(), maybe.map(value -> false).orElse(true)));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2168,7 +2168,7 @@
               "name": "elements",
               "anchor": "elements",
               "signature": "static <T> Domain<T> elements(T... values)",
-              "doc": "One of `values`, the first the simplest.",
+              "doc": "One of `values`, the first the simplest.\n\n```java\nforAll(elements(\"BUY\", \"SELL\"))\n    .check(side -> assertTrue(Set.of(\"BUY\", \"SELL\").contains(side)));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2178,7 +2178,7 @@
               "name": "elements",
               "anchor": "elements-2",
               "signature": "static <T> Domain<T> elements(Collection<? extends T> values)",
-              "doc": "One of `values`, each as likely, so a value given twice is drawn twice as often; the\n first the simplest.",
+              "doc": "One of `values`, each as likely, so a value given twice is drawn twice as often; the first the\nsimplest.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2188,7 +2188,7 @@
               "name": "oneOf",
               "anchor": "oneof",
               "signature": "static <T> Domain<T> oneOf(Domain<? extends T>... domains)",
-              "doc": "A value from one of `domains`, each as likely unless weighted [`weighted`](#weighted); the\n first the simplest.",
+              "doc": "A value from one of `domains`, each as likely unless weighted [`weighted`](#weighted); the first the\nsimplest.\n\n```java\nforAll(oneOf(integers().atMost(-1), integers().atLeast(1)))\n    .check(nonZero -> assertTrue(nonZero != 0));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2198,7 +2198,7 @@
               "name": "weighted",
               "anchor": "weighted",
               "signature": "static <T> Domain<T> weighted(int weight, Domain<T> domain)",
-              "doc": "`domain`, weighing `weight` in a [`oneOf`](#oneof): `oneOf(weighted(3, elements(BUY)), elements(SELL))` draws `BUY` three times in four. A part without a weight\n weighs 1. The first part is still the simplest, what a counterexample shrinks to.",
+              "doc": "`domain`, weighing `weight` in a [`oneOf`](#oneof): `oneOf(weighted(3, elements(BUY)), elements(SELL))`\ndraws `BUY` three times in four. A part without a weight weighs 1. The first part is still the\nsimplest, what a counterexample shrinks to.\n\n```java\nforAll(oneOf(weighted(3, elements(\"BUY\")), elements(\"SELL\")))\n    .check(side -> assertFalse(side.isEmpty()));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2208,7 +2208,7 @@
               "name": "domain",
               "anchor": "domain",
               "signature": "static <T> Domain<T> domain(Function<Source, ? extends T> body)",
-              "doc": "A domain written as a lambda: `domain(source -> new Trade(source.draw(symbols()), source.draw(quantities()), source.draw(sides())))`. Values are drawn in the order written.\n Prefer the combined form below when the value is a constructor's arguments, in order.",
+              "doc": "A domain written as a lambda: `domain(source -> new Trade(source.draw(symbols()),\nsource.draw(quantities()), source.draw(sides())))`. Values are drawn in the order written.\nPrefer the combined form below when the value is a constructor's arguments, in order.\n\n```java\nrecord Trade(String symbol, int quantity) {}\n\nforAll(domain(source -> new Trade(\n        source.draw(elements(\"ACME\", \"INIT\")), source.draw(integers().atLeast(1)))))\n    .check(trade -> assertTrue(trade.quantity() >= 1));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2218,7 +2218,7 @@
               "name": "domain",
               "anchor": "domain-2",
               "signature": "static <A, R> Domain<R> domain(Domain<A> a, Proptastic.Make1<A, R> make)",
-              "doc": "A value made from one drawn from each domain, in order: `domain(symbols(), quantities(), sides(), Trade::new)`. Past six, combine records.",
+              "doc": "A value made from one drawn from each domain, in order: `domain(symbols(), quantities(),\nsides(), Trade::new)`. Past six, combine records.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2228,7 +2228,7 @@
               "name": "domain",
               "anchor": "domain-3",
               "signature": "static <A, B, R> Domain<R> domain(Domain<A> a, Domain<B> b, Proptastic.Make2<A, B, R> make)",
-              "doc": "A domain of values made from one drawn from each domain in turn, by `make`: `domain(symbols(), quantities(), Trade::new)`. It shrinks as its parts do.",
+              "doc": "A domain of values made from one drawn from each domain in turn, by `make`: `domain(symbols(),\nquantities(), Trade::new)`. It shrinks as its parts do.\n\n```java\nrecord Trade(String symbol, int quantity) {}\n\nforAll(domain(elements(\"ACME\", \"INIT\"), integers().atLeast(1), Trade::new))\n    .check(trade -> assertTrue(trade.quantity() >= 1));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2238,7 +2238,7 @@
               "name": "domain",
               "anchor": "domain-4",
               "signature": "static <A, B, C, R> Domain<R> domain(Domain<A> a, Domain<B> b, Domain<C> c, Proptastic.Make3<A, B, C, R> make)",
-              "doc": "A domain of values made from one drawn from each domain in turn, by `make`: `domain(symbols(), quantities(), Trade::new)`. It shrinks as its parts do.",
+              "doc": "A domain of values made from one drawn from each domain in turn, by `make`: `domain(symbols(),\nquantities(), Trade::new)`. It shrinks as its parts do.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2248,7 +2248,7 @@
               "name": "domain",
               "anchor": "domain-5",
               "signature": "static <A, B, C, D, R> Domain<R> domain(Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Proptastic.Make4<A, B, C, D, R> make)",
-              "doc": "A domain of values made from one drawn from each domain in turn, by `make`: `domain(symbols(), quantities(), Trade::new)`. It shrinks as its parts do.",
+              "doc": "A domain of values made from one drawn from each domain in turn, by `make`: `domain(symbols(),\nquantities(), Trade::new)`. It shrinks as its parts do.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2258,7 +2258,7 @@
               "name": "domain",
               "anchor": "domain-6",
               "signature": "static <A, B, C, D, E, R> Domain<R> domain(Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Domain<E> e, Proptastic.Make5<A, B, C, D, E, R> make)",
-              "doc": "A domain of values made from one drawn from each domain in turn, by `make`: `domain(symbols(), quantities(), Trade::new)`. It shrinks as its parts do.",
+              "doc": "A domain of values made from one drawn from each domain in turn, by `make`: `domain(symbols(),\nquantities(), Trade::new)`. It shrinks as its parts do.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2268,7 +2268,7 @@
               "name": "domain",
               "anchor": "domain-7",
               "signature": "static <A, B, C, D, E, F, R> Domain<R> domain(Domain<A> a, Domain<B> b, Domain<C> c, Domain<D> d, Domain<E> e, Domain<F> f, Proptastic.Make6<A, B, C, D, E, F, R> make)",
-              "doc": "A domain of values made from one drawn from each domain in turn, by `make`: `domain(symbols(), quantities(), Trade::new)`. It shrinks as its parts do.",
+              "doc": "A domain of values made from one drawn from each domain in turn, by `make`: `domain(symbols(),\nquantities(), Trade::new)`. It shrinks as its parts do.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2278,7 +2278,7 @@
               "name": "any",
               "anchor": "any",
               "signature": "static <T> AnyDomain<T> any(Class<T> type)",
-              "doc": "A domain found from the type: primitives, strings, enums, records component by component, and\n sealed types as one of the subtypes they permit. `.with(Trade::quantity, …)` gives a\n component a domain of its own.",
+              "doc": "A domain found from the type: primitives, strings, enums, records component by component, and\nsealed types as one of the subtypes they permit. `.with(Trade::quantity, …)` gives a component\na domain of its own.\n\n```java\nrecord Point(int x, int y) {}\n\nforAll(any(Point.class)).check(point -> assertEquals(point, new Point(point.x(), point.y())));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2417,7 +2417,7 @@
           "kind": "class",
           "signature": "abstract sealed class RangeDomain<T, S>",
           "summary": "The bound words for numbers, all in this one class so they're easy to rename: `integers().atLeast(1).atMost(100)`.",
-          "doc": "The bound words for numbers, all in this one class so they're easy to rename: `integers().atLeast(1).atMost(100)`. Each bound replaces the one on its side; an empty range is\n refused at once. Size and length bounds are in `io.proptastic.bounds.Bounds`.",
+          "doc": "The bound words for numbers, all in this one class so they're easy to rename:\n`integers().atLeast(1).atMost(100)`. Each bound replaces the one on its side; an empty range is\nrefused at once. Size and length bounds are in `io.proptastic.bounds.Bounds`.",
           "params": [],
           "members": [
             {
@@ -2425,7 +2425,7 @@
               "name": "atLeast",
               "anchor": "atleast",
               "signature": "S atLeast(long n)",
-              "doc": "`n` or more.",
+              "doc": "`n` or more.\n\n```java\nforAll(longs().atLeast(0)).check(count -> assertTrue(count >= 0));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2435,7 +2435,7 @@
               "name": "atMost",
               "anchor": "atmost",
               "signature": "S atMost(long n)",
-              "doc": "`n` or less.",
+              "doc": "`n` or less.\n\n```java\nforAll(integers().atMost(0)).check(debit -> assertTrue(debit <= 0));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2445,7 +2445,7 @@
               "name": "greaterThan",
               "anchor": "greaterthan",
               "signature": "S greaterThan(long n)",
-              "doc": "More than `n`.",
+              "doc": "More than `n`.\n\n```java\nforAll(integers().greaterThan(0)).check(positive -> assertTrue(positive > 0));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2455,7 +2455,7 @@
               "name": "lessThan",
               "anchor": "lessthan",
               "signature": "S lessThan(long n)",
-              "doc": "Less than `n`.",
+              "doc": "Less than `n`.\n\n```java\nforAll(integers().lessThan(10)).check(digit -> assertTrue(digit < 10));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2508,7 +2508,7 @@
           "kind": "class",
           "signature": "class SetDomain<T>",
           "summary": "Sets of an element domain's values, in the order drawn.",
-          "doc": "Sets of an element domain's values, in the order drawn. A drawn duplicate is dropped; a set that\n can't reach its minimum size from the elements discards the try.",
+          "doc": "Sets of an element domain's values, in the order drawn. A drawn duplicate is dropped; a set that\ncan't reach its minimum size from the elements discards the try.",
           "params": [],
           "members": []
         },
@@ -2518,7 +2518,7 @@
           "kind": "class",
           "signature": "abstract sealed class SizedDomain<T, S>",
           "summary": "A collection's domain, sized by bounds: `ofSize(atLeast(1), atMost(50))`, `ofSize(atMost(50))`, `ofSize(n)` or `nonEmpty()`.",
-          "doc": "A collection's domain, sized by bounds: `ofSize(atLeast(1), atMost(50))`, `ofSize(atMost(50))`, `ofSize(n)` or `nonEmpty()`. Without a size, a collection is 0\n to `MAX` long and usually short.",
+          "doc": "A collection's domain, sized by bounds: `ofSize(atLeast(1), atMost(50))`, `ofSize(atMost(50))`,\n`ofSize(n)` or `nonEmpty()`. Without a size, a collection is 0 to `MAX` long and usually\nshort.",
           "params": [],
           "members": [
             {
@@ -2526,7 +2526,7 @@
               "name": "averageSize",
               "anchor": "averagesize",
               "signature": "S averageSize(double n)",
-              "doc": "About `n` elements on average, within the bounds: `lists(…).averageSize(20)`.\n Without it, a collection is its minimum and about 7 more. The longest bound still cuts a draw\n off, so an average near it comes out a little shorter.",
+              "doc": "About `n` elements on average, within the bounds: `lists(…).averageSize(20)`. Without it, a\ncollection is its minimum and about 7 more. The longest bound still cuts a draw off, so an\naverage near it comes out a little shorter.\n\n```java\nforAll(lists(integers()).averageSize(20)).check(xs -> assertEquals(xs, List.copyOf(xs)));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2536,7 +2536,7 @@
               "name": "ofSize",
               "anchor": "ofsize",
               "signature": "S ofSize(int n)",
-              "doc": "Exactly `n` elements.",
+              "doc": "Exactly `n` elements.\n\n```java\nforAll(sets(integers()).ofSize(3)).check(numbers -> assertEquals(3, numbers.size()));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2546,7 +2546,7 @@
               "name": "ofSize",
               "anchor": "ofsize-2",
               "signature": "S ofSize(Bound... bounds)",
-              "doc": "Sized by one or two bounds: `ofSize(atLeast(1), atMost(50))`, `ofSize(atMost(9))`.",
+              "doc": "Sized by one or two bounds: `ofSize(atLeast(1), atMost(50))`, `ofSize(atMost(9))`.\n\n```java\nforAll(lists(integers()).ofSize(atLeast(1), atMost(3)))\n    .check(xs -> assertTrue(xs.size() <= 3));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2556,7 +2556,7 @@
               "name": "nonEmpty",
               "anchor": "nonempty",
               "signature": "S nonEmpty()",
-              "doc": "At least one element.",
+              "doc": "At least one element.\n\n```java\nforAll(lists(integers()).nonEmpty()).check(xs -> assertNotNull(Collections.max(xs)));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2569,7 +2569,7 @@
           "kind": "class",
           "signature": "class Source",
           "summary": "The `source` in a named domain, `domain(source -> new Trade(source.draw(symbols()), …))`: draws values from other domains, in order, from one try's choices.",
-          "doc": "The `source` in a named domain, `domain(source -> new Trade(source.draw(symbols()), …))`: draws values from other domains, in order, from one try's choices.",
+          "doc": "The `source` in a named domain, `domain(source -> new Trade(source.draw(symbols()), …))`: draws\nvalues from other domains, in order, from one try's choices.",
           "params": [],
           "members": [
             {
@@ -2577,7 +2577,7 @@
               "name": "draw",
               "anchor": "draw",
               "signature": "<T> T draw(Domain<T> domain)",
-              "doc": "A value from `domain`.",
+              "doc": "A value from `domain`.\n\n```java\nforAll(domain(source -> {\n      int low = source.draw(integers());\n      int high = source.draw(integers().atLeast(low));\n      return List.of(low, high);\n    }))\n    .check(range -> assertTrue(range.get(0) <= range.get(1)));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2589,8 +2589,8 @@
           "slug": "spec",
           "kind": "class",
           "signature": "class Spec<S>",
-          "summary": "A TLA+ spec a stateful test follows, from `spec(…)`: every state TLC reached and every step  between them, read from its `-dump dot,actionlabels` file.",
-          "doc": "A TLA+ spec a stateful test follows, from `spec(…)`: every state TLC reached and every step\n between them, read from its `-dump dot,actionlabels` file. The graph keeps a history\n variable, `last = <<\"Reserve\", B>>`, so each step says which it is and for what: a step the\n code takes must reach the state the spec's step for it reaches, and a step that changes nothing\n is allowed only where the spec has no such step. `io.proptastic.tla.Followed` adds it to a\n spec written without it. A state outside the constants the spec was checked with left the model:\n counted, and the rest of that run isn't checked.\n\nWith no graph beside the spec, as the build writes none for a spec with more states than a\n graph worth committing, it's followed by TLC traces: once the runs are done, each distinct step\n they took goes to TLC, which judges it at the constants the spec's config sets.",
+          "summary": "A TLA+ spec a stateful test follows, from `spec(…)`: every state TLC reached and every step between them, read from its `-dump dot,actionlabels` file.",
+          "doc": "A TLA+ spec a stateful test follows, from `spec(…)`: every state TLC reached and every step\nbetween them, read from its `-dump dot,actionlabels` file. The graph keeps a history variable,\n`last = <<\"Reserve\", B>>`, so each step says which it is and for what: a step the code takes\nmust reach the state the spec's step for it reaches, and a step that changes nothing is allowed\nonly where the spec has no such step. `io.proptastic.tla.Followed` adds it to a spec written\nwithout it. A state outside the constants the spec was checked with left the model: counted, and\nthe rest of that run isn't checked.\n\nWith no graph beside the spec, as the build writes none for a spec with more states than a graph\nworth committing, it's followed by TLC traces: once the runs are done, each distinct step they\ntook goes to TLC, which judges it at the constants the spec's config sets.",
           "params": [
             {
               "name": "<S>",
@@ -2604,8 +2604,8 @@
           "slug": "statefulproperty",
           "kind": "class",
           "signature": "class StatefulProperty<S>",
-          "summary": "A stateful test, from `forAll(steps)`: `.tries`, `.seed`, `.id` and  `.example` as on any property, then `.check()`, whose check is the invariants and the  steps' own assertions.",
-          "doc": "A stateful test, from `forAll(steps)`: `.tries`, `.seed`, `.id` and\n `.example` as on any property, then `.check()`, whose check is the invariants and the\n steps' own assertions.",
+          "summary": "A stateful test, from `forAll(steps)`: `.tries`, `.seed`, `.id` and `.example` as on any property, then `.check()`, whose check is the invariants and the steps' own assertions.",
+          "doc": "A stateful test, from `forAll(steps)`: `.tries`, `.seed`, `.id` and `.example` as on any\nproperty, then `.check()`, whose check is the invariants and the steps' own assertions. Unless\nit says, it makes 500 tries for each step it can take, and at least 1,000; on `.threads(n)`,\n100.",
           "params": [
             {
               "name": "<S>",
@@ -2618,7 +2618,7 @@
               "name": "example",
               "anchor": "example",
               "signature": "StatefulProperty<S> example(Object... steps)",
-              "doc": "Steps to take, in order, before the random tries: each `step(\"deposit\", \"alice\", 1L)`, or\n for record steps a record, as a failure's `pin it:` line gives them.",
+              "doc": "Steps to take, in order, before the random tries: each `step(\"deposit\", \"alice\", 1L)`, or for\nrecord steps a record, as a failure's `pin it:` line gives them.\n\n```java\nforAll(steps(ArrayList<String>::new).step(\"add\", strings(), List::add))\n    .example(step(\"add\", \"a\"), step(\"add\", \"b\"))\n    .check();\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2628,7 +2628,7 @@
               "name": "follows",
               "anchor": "follows",
               "signature": "void follows(Spec<S> spec)",
-              "doc": "Runs it now against `spec`: after every step, the step taken must be one the spec allows\n from the state before it. Then the floor: every action of the spec came up, or is `.unreachable`. A pass prints what was followed.",
+              "doc": "Runs it now against `spec`: after every step, the step taken must be one the spec allows from\nthe state before it. Then the floor: every action of the spec came up, or is `.unreachable`. A\npass prints what was followed.\n\n```java\nclass Counter {\n  long count;\n\n  void increment() {\n    count++;\n  }\n\n  void reset() {\n    count = 0;\n  }\n}\n\nforAll(steps(Counter::new)\n        .step(\"increment\", Counter::increment)\n        .when(counter -> counter.count < 8)\n        .step(\"reset\", Counter::reset))\n    .follows(spec(\n        \"Counter\", counter -> Map.of(\"i\", counter.count), counter -> counter.count <= 8));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2638,7 +2638,7 @@
               "name": "threads",
               "anchor": "threads",
               "signature": "ThreadedProperty<S> threads(int count)",
-              "doc": "The steps on `count` threads at once, sharing one state: each try draws every thread's\n steps and runs them on every schedule proptastic tries, checking that the threads' answers fit\n some order of the steps one at a time. Before `.example`.",
+              "doc": "The steps on `count` threads at once, sharing one state: each try draws every thread's steps\nand runs them on every schedule proptastic tries, checking that the threads' answers fit some\norder of the steps one at a time. Before `.example`.\n\n```java\nclass Tickets {\n  private long sold;\n\n  synchronized long sell() {\n    return ++sold;\n  }\n}\n\nforAll(steps(Tickets::new).step(\"sell\", tickets -> record(tickets.sell())))\n    .threads(2)\n    .check();\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2648,7 +2648,7 @@
               "name": "check",
               "anchor": "check",
               "signature": "void check()",
-              "doc": "Runs it now: throws with the shrunk steps if an invariant breaks or a step fails.",
+              "doc": "Runs it now: throws with the shrunk steps if an invariant breaks or a step fails.\n\n```java\nforAll(steps(ArrayList<String>::new)\n        .step(\"add\", strings(), List::add)\n        .step(\"remove the first\", list -> list.remove(0))\n        .when(list -> !list.isEmpty())\n        .invariant(\"as long as its stream\", list -> list.size() == list.stream().count()))\n    .check();\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2660,8 +2660,8 @@
           "slug": "stepbuilder",
           "kind": "annotation",
           "signature": "@interface StepBuilder",
-          "summary": "Generates typed steps for a stateful test from an interface of them: each abstract method is a  step, named by the method, its arguments typed by its parameters.",
-          "doc": "Generates typed steps for a stateful test from an interface of them: each abstract method is a\n step, named by the method, its arguments typed by its parameters. For `@StepBuilder interface Banking`, proptastic's annotation processor writes two classes beside it:\n- `BankingSteps`, the steps: `BankingSteps.steps(Accounts::new).deposit(people(), amounts())`, a [`Steps`](../steps/) whose every step calls that method on a state that implements\n       `Banking`, then `.when` and `.invariant` as on any steps;\n- `BankingStep`, one step, for a pin: `.example(deposit(\"alice\", 1L), …)` with\n       `import static bank.BankingStep.*`, as a failure's `pin it:` line writes it.\n\n\nA value a step makes that later steps use is a [`Handle`](../handle/): `@Handle(\"account\") long open()` keeps what it returns, `deposit(@Handle(\"account\") long account, long amount)`\n draws one, and `BankingStep.account(1)` names the first in a pin, `.example(open(), deposit(account(1), 1L))`.\n\nA renamed step, or one whose arguments change, then breaks the test and its pins when they're\n compiled, not when they run. The processor runs when proptastic is on the annotation processor\n path: Gradle's `testAnnotationProcessor`, or Maven's `annotationProcessorPaths`.",
+          "summary": "Generates typed steps for a stateful test from an interface of them: each abstract method is a step, named by the method, its arguments typed by its parameters.",
+          "doc": "Generates typed steps for a stateful test from an interface of them: each abstract method is a\nstep, named by the method, its arguments typed by its parameters. For `@StepBuilder interface\nBanking`, proptastic's annotation processor writes two classes beside it:\n\n- `BankingSteps`, the steps: `BankingSteps.steps(Accounts::new).deposit(people(), amounts())`, a\n  [`Steps`](../steps/) whose every step calls that method on a state that implements `Banking`, then `.when`\n  and `.invariant` as on any steps;\n- `BankingStep`, one step, for a pin: `.example(deposit(\"alice\", 1L), …)` with `import static\n  bank.BankingStep.*`, as a failure's `pin it:` line writes it.\n\nA value a step makes that later steps use is a [`Handle`](../handle/): `@Handle(\"account\") long open()` keeps\nwhat it returns, `deposit(@Handle(\"account\") long account, long amount)` draws one, and\n`BankingStep.account(1)` names the first in a pin, `.example(open(), deposit(account(1), 1L))`.\n\nA renamed step, or one whose arguments change, then breaks the test and its pins when they're\ncompiled, not when they run. The processor runs when proptastic is on the annotation processor\npath: Gradle's `testAnnotationProcessor`, or Maven's `annotationProcessorPaths`.",
           "params": [],
           "members": []
         },
@@ -2670,8 +2670,8 @@
           "slug": "steps",
           "kind": "class",
           "signature": "class Steps<S>",
-          "summary": "A stateful test: the steps that can be taken on a state, in any order, and what holds after every  one, from `steps(Accounts::new)`.",
-          "doc": "A stateful test: the steps that can be taken on a state, in any order, and what holds after every\n one, from `steps(Accounts::new)`. Each `.step` has a name and a domain for each of\n its arguments; `.when` gives the step before it a precondition; `.invariant` names\n what holds after every step. `forAll(steps).check()` runs it: each try starts a new state,\n takes steps drawn one after another, and checks every invariant after each.\n\n\n```java\nsteps(Accounts::new)\n    .step(\"deposit\", people(), amounts(), (accounts, to, amount) -> accounts.deposit(to, amount))\n    .step(\"transfer\", people(), people(), amounts(), (accounts, from, to, amount) -> …)\n    .when(accounts -> accounts.total() > 0)\n    .invariant(\"money is conserved\", accounts -> accounts.total() == accounts.paidIn())\n```\n\nA step's own assertions are checks of that one step: a failure names it, `step 3 failed: withdraw(\"alice\", 1)`. A step that calls `assume(…)` on its arguments, before it changes\n anything, is skipped when the assumption doesn't hold, as one whose `.when` doesn't.",
+          "summary": "A stateful test: the steps that can be taken on a state, in any order, and what holds after every one, from `steps(Accounts::new)`.",
+          "doc": "A stateful test: the steps that can be taken on a state, in any order, and what holds after\nevery one, from `steps(Accounts::new)`. Each `.step` has a name and a domain for each of its\narguments; `.when` gives the step before it a precondition; `.invariant` names what holds after\nevery step. `forAll(steps).check()` runs it: each try starts a new state, takes steps drawn one\nafter another, and checks every invariant after each.\n\n```java\nstatic class Accounts {\n  final Map<String, Long> balances = new HashMap<>();\n  long paidIn;\n\n  void deposit(String to, long amount) {\n    balances.merge(to, amount, Long::sum);\n    paidIn += amount;\n  }\n\n  void transfer(String from, String to, long amount) {\n    assume(balances.getOrDefault(from, 0L) >= amount);\n    balances.merge(from, -amount, Long::sum);\n    balances.merge(to, amount, Long::sum);\n  }\n\n  long total() {\n    return balances.values().stream().mapToLong(Long::longValue).sum();\n  }\n}\n\nvar people = elements(\"alice\", \"bob\");\nvar amounts = longs().atLeast(1).atMost(100);\nforAll(steps(Accounts::new)\n        .step(\"deposit\", people, amounts, Accounts::deposit)\n        .step(\"transfer\", people, people, amounts, Accounts::transfer)\n        .when(accounts -> accounts.total() > 0)\n        .invariant(\"money is conserved\", accounts -> accounts.total() == accounts.paidIn))\n    .check();\n```\n\nA step's own assertions are checks of that one step: a failure names it, `step 3 failed:\nwithdraw(\"alice\", 1)`. A step that calls `assume(…)` on its arguments, before it changes\nanything, is skipped when the assumption doesn't hold, as one whose `.when` doesn't.",
           "params": [
             {
               "name": "<S>",
@@ -2694,7 +2694,7 @@
               "name": "step",
               "anchor": "step-2",
               "signature": "<A> Steps<S> step(String name, Argument<? super S, A> a, Steps.Step1<S, A> body)",
-              "doc": "A step with one argument, drawn from `a`: a domain, or the [`Handles`](../handles/) earlier steps\n kept.",
+              "doc": "A step with one argument, drawn from `a`: a domain, or the [`Handles`](../handles/) earlier steps kept.\n\n```java\nforAll(steps(ArrayList<String>::new)\n        .step(\"add\", strings(), List::add)\n        .step(\"remove first\", list -> {\n          assume(!list.isEmpty());\n          list.remove(0);\n        }))\n    .check();\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2754,7 +2754,7 @@
               "name": "when",
               "anchor": "when",
               "signature": "Steps<S> when(Steps.Precondition<S> holds)",
-              "doc": "The step before this is taken only when `holds` says the state allows it; otherwise the\n run skips it, its arguments still drawn, and goes on.",
+              "doc": "The step before this is taken only when `holds` says the state allows it; otherwise the run\nskips it, its arguments still drawn, and goes on.\n\n```java\nforAll(steps(ArrayDeque<Integer>::new)\n        .step(\"push\", integers(), Deque::push)\n        .step(\"pop\", Deque::pop)\n        .when(stack -> !stack.isEmpty()))\n    .check();\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2764,7 +2764,7 @@
               "name": "invariant",
               "anchor": "invariant",
               "signature": "Steps<S> invariant(String name, Steps.Holds<S> holds)",
-              "doc": "What holds at the start and after every step, whatever ran: `.invariant(\"money is conserved\", accounts -> …)`. A failure names it, and the step after which it broke.",
+              "doc": "What holds at the start and after every step, whatever ran: `.invariant(\"money is conserved\",\naccounts -> …)`. A failure names it, and the step after which it broke.\n\n```java\nforAll(steps(TreeSet<Integer>::new)\n        .step(\"add\", integers(), Set::add)\n        .invariant(\"sorted\", set -> set.stream().sorted().toList().equals(List.copyOf(set))))\n    .check();\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2869,7 +2869,7 @@
               "name": "take",
               "anchor": "take",
               "signature": "void take(S state, A a, B b)",
-              "doc": "Takes the step on `state` with the arguments drawn, in order; a failed assertion fails\n the run.",
+              "doc": "Takes the step on `state` with the arguments drawn, in order; a failed assertion fails the\nrun.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2890,7 +2890,7 @@
               "name": "take",
               "anchor": "take",
               "signature": "void take(S state, A a, B b, C c)",
-              "doc": "Takes the step on `state` with the arguments drawn, in order; a failed assertion fails\n the run.",
+              "doc": "Takes the step on `state` with the arguments drawn, in order; a failed assertion fails the\nrun.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2911,7 +2911,7 @@
               "name": "take",
               "anchor": "take",
               "signature": "void take(S state, A a, B b, C c, D d)",
-              "doc": "Takes the step on `state` with the arguments drawn, in order; a failed assertion fails\n the run.",
+              "doc": "Takes the step on `state` with the arguments drawn, in order; a failed assertion fails the\nrun.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2932,7 +2932,7 @@
               "name": "take",
               "anchor": "take",
               "signature": "void take(S state, A a, B b, C c, D d, E e)",
-              "doc": "Takes the step on `state` with the arguments drawn, in order; a failed assertion fails\n the run.",
+              "doc": "Takes the step on `state` with the arguments drawn, in order; a failed assertion fails the\nrun.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2953,7 +2953,7 @@
               "name": "take",
               "anchor": "take",
               "signature": "void take(S state, A a, B b, C c, D d, E e, F f)",
-              "doc": "Takes the step on `state` with the arguments drawn, in order; a failed assertion fails\n the run.",
+              "doc": "Takes the step on `state` with the arguments drawn, in order; a failed assertion fails the\nrun.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2966,7 +2966,7 @@
           "kind": "class",
           "signature": "class StringDomain",
           "summary": "Strings of Unicode code points, lengths counted in code points.",
-          "doc": "Strings of Unicode code points, lengths counted in code points. The simplest character is `a`; after the letters come digits, the rest of printable ASCII, controls, then the rest of\n Unicode, so a counterexample shrinks to the plainest characters that still fail.\n\nAt random, about one character in four is an edge character, where text handling breaks: the\n characters escapes and separators use, whitespace beyond the space, the ends of ASCII and\n Latin-1, characters past the Basic Multilingual Plane (a surrogate pair in a Java string),\n combining marks and joiners, the bidi controls, letters whose case mapping changes their length\n or script, regex and template syntax, digits other than ASCII's, a spreadsheet's formula\n triggers, whole grapheme clusters such as a family emoji, and characters that look like others. A\n string's first edge leans to a formula trigger, and sometimes the whole string is one whose\n `hashCode` breaks code, `\"polygenelubricants\"` or `\"Aa\"`. Only the random draw\n leans to them: a character is still one choice, its place in the order above, so shrinking lowers\n an edge character toward plain ASCII as far as the failure allows, and a saved counterexample or\n corpus entry decodes as it always did.",
+          "doc": "Strings of Unicode code points, lengths counted in code points. The simplest character is `a`;\nafter the letters come digits, the rest of printable ASCII, controls, then the rest of Unicode,\nso a counterexample shrinks to the plainest characters that still fail.\n\nAt random, about one character in four is an edge character, where text handling breaks: the\ncharacters escapes and separators use, whitespace beyond the space, the ends of ASCII and\nLatin-1, characters past the Basic Multilingual Plane (a surrogate pair in a Java string),\ncombining marks and joiners, the bidi controls, letters whose case mapping changes their length\nor script, regex and template syntax, digits other than ASCII's, a spreadsheet's formula\ntriggers, whole grapheme clusters such as a family emoji, and characters that look like others.\nA string's first edge leans to a formula trigger, and sometimes the whole string is one whose\n`hashCode` breaks code, `\"polygenelubricants\"` or `\"Aa\"`. Only the random draw leans to them: a\ncharacter is still one choice, its place in the order above, so shrinking lowers an edge\ncharacter toward plain ASCII as far as the failure allows, and a saved counterexample or corpus\nentry decodes as it always did.",
           "params": [],
           "members": [
             {
@@ -2974,7 +2974,7 @@
               "name": "ofLength",
               "anchor": "oflength",
               "signature": "StringDomain ofLength(int n)",
-              "doc": "Exactly `n` code points.",
+              "doc": "Exactly `n` code points.\n\n```java\nforAll(strings().ofLength(8))\n    .check(text -> assertEquals(8, text.codePointCount(0, text.length())));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2984,7 +2984,7 @@
               "name": "ofLength",
               "anchor": "oflength-2",
               "signature": "StringDomain ofLength(Bound... bounds)",
-              "doc": "One or two bounds: `ofLength(atLeast(1), atMost(8))`.",
+              "doc": "One or two bounds: `ofLength(atLeast(1), atMost(8))`.\n\n```java\nforAll(strings().ofLength(atLeast(1), atMost(8)))\n    .check(text -> assertFalse(text.isEmpty()));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2994,7 +2994,7 @@
               "name": "nonEmpty",
               "anchor": "nonempty",
               "signature": "StringDomain nonEmpty()",
-              "doc": "At least one code point.",
+              "doc": "At least one code point.\n\n```java\nforAll(strings().nonEmpty()).check(text -> assertFalse(text.isEmpty()));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -3004,7 +3004,7 @@
               "name": "nonBlank",
               "anchor": "nonblank",
               "signature": "StringDomain nonBlank()",
-              "doc": "At least one character that isn't whitespace, so `text.isBlank()` is false in every\n language: built so, never filtered. A string drawn all whitespace has one of its characters, at\n a drawn place, drawn again from those that aren't, so no try is discarded and a counterexample\n shrinks to `\"a\"`. Whitespace is Unicode's White_Space and the separators below the space\n (decision 96).",
+              "doc": "At least one character that isn't whitespace, so `text.isBlank()` is false in every language:\nbuilt so, never filtered. A string drawn all whitespace has one of its characters, at a drawn\nplace, drawn again from those that aren't, so no try is discarded and a counterexample shrinks\nto `\"a\"`. Whitespace is Unicode's White_Space and the separators below the space (decision\n96).\n\n```java\nforAll(strings().nonBlank()).check(text -> assertFalse(text.isBlank()));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -3014,7 +3014,7 @@
               "name": "singleLine",
               "anchor": "singleline",
               "signature": "StringDomain singleLine()",
-              "doc": "No line breaks: line feed, carriage return, the vertical tab, form feed, next line, and the\n line and paragraph separators are never drawn, left out by index rather than filtered (decision\n 96). Other awkward characters stay.",
+              "doc": "No line breaks: line feed, carriage return, the vertical tab, form feed, next line, and the\nline and paragraph separators are never drawn, left out by index rather than filtered\n(decision 96). Other awkward characters stay.\n\n```java\nforAll(strings().singleLine()).check(line -> assertFalse(line.contains(\"\\n\")));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -3024,7 +3024,7 @@
               "name": "from",
               "anchor": "from",
               "signature": "StringDomain from(String... alphabets)",
-              "doc": "Strings of the alphabets' characters only: `strings().from(\"ACGT\")`, `strings().from(LETTERS, DIGITS)` with proptastic's named alphabets. Each character is drawn as\n often as another, so one given twice is drawn twice as often, and the first is the simplest,\n the character a counterexample shrinks to. Its code points are its characters, a surrogate pair\n as one. An alphabet turns off the awkward characters `strings()` leans to, so keep `strings()` where untrusted text comes in.",
+              "doc": "Strings of the alphabets' characters only: `strings().from(\"ACGT\")`, `strings().from(LETTERS,\nDIGITS)` with proptastic's named alphabets. Each character is drawn as often as another, so\none given twice is drawn twice as often, and the first is the simplest, the character a\ncounterexample shrinks to. Its code points are its characters, a surrogate pair as one. An\nalphabet turns off the awkward characters `strings()` leans to, so keep `strings()` where\nuntrusted text comes in.\n\n```java\nforAll(strings().from(DIGITS))\n    .check(digits -> assertTrue(digits.chars().allMatch(Character::isDigit)));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -3034,7 +3034,7 @@
               "name": "matching",
               "anchor": "matching",
               "signature": "Domain<String> matching(String regex)",
-              "doc": "Strings `regex` matches in full, in Java's syntax: `strings().matching(\"[A-Z]{3}-\\\\d{4}\")`. Each alternative is as likely as another, the first the\n simplest; a repeat is its least and about 7 more, unless it says its most; each character is as\n likely as another its class holds, the simplest first, a counterexample shrinking toward `a`, then the letters, then digits. A part that constrains a match without drawing a character,\n such as a lookahead, a back reference or a word boundary, is refused, naming it. The regex sets\n the length and the characters, so it takes no bounds or alphabet of its own.",
+              "doc": "Strings `regex` matches in full, in Java's syntax: `strings().matching(\"[A-Z]{3}-\\\\d{4}\")`.\nEach alternative is as likely as another, the first the simplest; a repeat is its least and\nabout 7 more, unless it says its most; each character is as likely as another its class holds,\nthe simplest first, a counterexample shrinking toward `a`, then the letters, then digits. A\npart that constrains a match without drawing a character, such as a lookahead, a back\nreference or a word boundary, is refused, naming it. The regex sets the length and the\ncharacters, so it takes no bounds or alphabet of its own.\n\n```java\nforAll(strings().matching(\"[A-Z]{3}\")).check(code -> assertEquals(3, code.length()));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -3044,7 +3044,7 @@
               "name": "averageLength",
               "anchor": "averagelength",
               "signature": "StringDomain averageLength(double n)",
-              "doc": "About `n` code points on average, within the bounds: `strings().averageLength(30)`.\n Without it, a string is its minimum and about 7 more. The longest bound still cuts a draw off,\n so an average near it comes out a little shorter.",
+              "doc": "About `n` code points on average, within the bounds: `strings().averageLength(30)`. Without\nit, a string is its minimum and about 7 more. The longest bound still cuts a draw off, so an\naverage near it comes out a little shorter.\n\n```java\nforAll(strings().averageLength(40))\n    .check(text -> assertEquals(text, String.valueOf(text.toCharArray())));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -3054,7 +3054,7 @@
               "name": "loneSurrogates",
               "anchor": "lonesurrogates",
               "signature": "StringDomain loneSurrogates()",
-              "doc": "Strings that may hold half a surrogate pair alone, as a cut, a `char` loop or a lenient\n decoder leaves one: `strings().loneSurrogates()`. The 2,048 surrogates, U+D800 to U+DFFF,\n join strings' order at its end, after every code point, so they're the least simple characters,\n and U+D800, U+DBFF, U+DC00 and U+DFFF join the edge characters, after every other. A lone\n surrogate counts one toward a string's length, shrinks toward `a` as any character does,\n and prints escaped, as a character that can't be seen does. Without it, a string never holds\n one (decisions 84 and 163). Java's alone: other languages' strings can't hold one.",
+              "doc": "Strings that may hold half a surrogate pair alone, as a cut, a `char` loop or a lenient\ndecoder leaves one: `strings().loneSurrogates()`. The 2,048 surrogates, U+D800 to U+DFFF, join\nstrings' order at its end, after every code point, so they're the least simple characters, and\nU+D800, U+DBFF, U+DC00 and U+DFFF join the edge characters, after every other. A lone\nsurrogate counts one toward a string's length, shrinks toward `a` as any character does, and\nprints escaped, as a character that can't be seen does. Without it, a string never holds one\n(decisions 84 and 163). Java's alone: other languages' strings can't hold one.\n\n```java\nforAll(strings().loneSurrogates())\n    .check(text -> assertEquals(text, String.valueOf(text.toCharArray())));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -3067,7 +3067,7 @@
           "kind": "class",
           "signature": "class ThreadedProperty<S>",
           "summary": "A stateful test's steps on several threads at once, from `forAll(steps).threads(2)`: `.tries`, `.seed`, `.id` and `.example` as on any property, then `.check()`.",
-          "doc": "A stateful test's steps on several threads at once, from `forAll(steps).threads(2)`: `.tries`, `.seed`, `.id` and `.example` as on any property, then `.check()`.\n\nOnly one thread runs at a time; proptastic switches between them at points it sees: before\n each step, and where a thread takes a [`Proptastic#lock`](../proptastic/#lock). Each try runs every\n schedule with at most two preemptions, fewest first. It fails on a deadlock, on an invariant\n broken after the threads' steps, on a step's own failure, and when no order of the steps, one at\n a time on a new state, gives what the threads saw ([`Proptastic#record`](../proptastic/#record)) and leaves\n the state saying what the threads left it saying.",
+          "doc": "A stateful test's steps on several threads at once, from `forAll(steps).threads(2)`: `.tries`,\n`.seed`, `.id` and `.example` as on any property, then `.check()`.\n\nOnly one thread runs at a time; proptastic switches between them at points it sees: before each\nstep, and where a thread takes a [`Proptastic#lock(String)`](../proptastic/#lock). Each try runs every schedule with at\nmost two preemptions, fewest first. It fails on a deadlock, on an invariant broken after the\nthreads' steps, on a step's own failure, and when no order of the steps, one at a time on a new\nstate, gives what the threads saw ([`Proptastic#record(Object)`](../proptastic/#record)) and leaves the state saying what\nthe threads left it saying.",
           "params": [
             {
               "name": "<S>",
@@ -3080,7 +3080,7 @@
               "name": "example",
               "anchor": "example",
               "signature": "ThreadedProperty<S> example(Object... threads)",
-              "doc": "Each thread's steps to take, before the random tries, as a failure's `pin it:` line gives\n them: `.example(thread(step(\"withdraw\", 60L)), thread(step(\"withdraw\", 60L)))`, after a\n `first(…)` of the steps taken before the threads, if any. Every schedule is tried, as for\n a drawn try.",
+              "doc": "Each thread's steps to take, before the random tries, as a failure's `pin it:` line gives\nthem: `.example(thread(step(\"withdraw\", 60L)), thread(step(\"withdraw\", 60L)))`, after a\n`first(…)` of the steps taken before the threads, if any. Every schedule is tried, as for a\ndrawn try.",
               "params": [],
               "returns": "",
               "throws": []
@@ -3090,7 +3090,7 @@
               "name": "check",
               "anchor": "check",
               "signature": "void check()",
-              "doc": "Runs it now: throws with the shrunk steps and their interleaving if a schedule goes wrong. A\n pass prints what it searched and checked, and how sure it is.",
+              "doc": "Runs it now: throws with the shrunk steps and their interleaving if a schedule goes wrong. A\npass prints what it searched and checked, and how sure it is.",
               "params": [],
               "returns": "",
               "throws": []
@@ -3103,7 +3103,7 @@
           "kind": "class",
           "signature": "class TimeDomain",
           "summary": "Times of day, `LocalTime`s: `times().atLeast(LocalTime.of(9, 0)).every( Duration.ofMinutes(15))`.",
-          "doc": "Times of day, `LocalTime`s: `times().atLeast(LocalTime.of(9, 0)).every( Duration.ofMinutes(15))`. Whole seconds most tries, a fraction of a second one try in 8; a\n counterexample shrinks toward midnight, or the bound nearest it, its fraction first (decision\n 81). About one try in five it's an edge within its bounds and on its grid, where 12- and 24-hour\n clocks and rounding break: 00:00, half a microsecond and half a millisecond after it, 00:59:59,\n 11:59:59, 12:00, 12:59:59, 13:00, 23:59:59, 23:59:59.9995, 23:59:59.9999995 and the day's last\n nanosecond (decision 146).",
+          "doc": "Times of day, `LocalTime`s: `times().atLeast(LocalTime.of(9, 0)).every(\nDuration.ofMinutes(15))`. Whole seconds most tries, a fraction of a second one try in 8; a\ncounterexample shrinks toward midnight, or the bound nearest it, its fraction first (decision\n81). About one try in five it's an edge within its bounds and on its grid, where 12- and 24-hour\nclocks and rounding break: 00:00, half a microsecond and half a millisecond after it, 00:59:59,\n11:59:59, 12:00, 12:59:59, 13:00, 23:59:59, 23:59:59.9995, 23:59:59.9999995 and the day's last\nnanosecond (decision 146).",
           "params": [],
           "members": [
             {
@@ -3151,7 +3151,7 @@
               "name": "every",
               "anchor": "every",
               "signature": "TimeDomain every(Duration step)",
-              "doc": "Only times a whole number of `step`s from midnight: `.every(Duration.ofMinutes(15))`. The step must divide a day.",
+              "doc": "Only times a whole number of `step`s from midnight: `.every(Duration.ofMinutes(15))`. The step\nmust divide a day.\n\n```java\nforAll(times().every(Duration.ofMinutes(15)))\n    .check(time -> assertEquals(0, time.getMinute() % 15));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -3162,7 +3162,7 @@
     },
     {
       "name": "io.proptastic.bounds",
-      "doc": "The bounds a size takes, `atLeast(1)` and `atMost(50)`, for `lists(integers()).ofSize(atLeast(1), atMost(50))`.",
+      "doc": "The bounds a size takes, `atLeast(1)` and `atMost(50)`, for\n`lists(integers()).ofSize(atLeast(1), atMost(50))`.",
       "types": [
         {
           "name": "Bounds",
@@ -3170,7 +3170,7 @@
           "kind": "class",
           "signature": "class Bounds",
           "summary": "The size and length bounds, behind their own static import: `import static io.proptastic.bounds.Bounds.*;`, then `lists(ops).ofSize(atLeast(1), atMost(50))`.",
-          "doc": "The size and length bounds, behind their own static import: `import static io.proptastic.bounds.Bounds.*;`, then `lists(ops).ofSize(atLeast(1), atMost(50))`. Number\n bounds are methods on the number domains, in `RangeDomain`.",
+          "doc": "The size and length bounds, behind their own static import: `import static\nio.proptastic.bounds.Bounds.*;`, then `lists(ops).ofSize(atLeast(1), atMost(50))`. Number bounds\nare methods on the number domains, in `RangeDomain`.",
           "params": [],
           "members": [
             {
@@ -3178,7 +3178,7 @@
               "name": "atLeast",
               "anchor": "atleast",
               "signature": "static Bound atLeast(int n)",
-              "doc": "`n` or more.",
+              "doc": "`n` or more.\n\n```java\nforAll(lists(integers()).ofSize(atLeast(1))).check(xs -> assertFalse(xs.isEmpty()));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -3188,7 +3188,7 @@
               "name": "atMost",
               "anchor": "atmost",
               "signature": "static Bound atMost(int n)",
-              "doc": "`n` or fewer.",
+              "doc": "`n` or fewer.\n\n```java\nforAll(strings().ofLength(atMost(8)))\n    .check(text -> assertTrue(text.codePointCount(0, text.length()) <= 8));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -3198,7 +3198,7 @@
               "name": "greaterThan",
               "anchor": "greaterthan",
               "signature": "static Bound greaterThan(int n)",
-              "doc": "More than `n`.",
+              "doc": "More than `n`.\n\n```java\nforAll(sets(integers()).ofSize(greaterThan(1)))\n    .check(numbers -> assertTrue(numbers.size() > 1));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -3208,7 +3208,7 @@
               "name": "lessThan",
               "anchor": "lessthan",
               "signature": "static Bound lessThan(int n)",
-              "doc": "Fewer than `n`.",
+              "doc": "Fewer than `n`.\n\n```java\nforAll(lists(booleans()).ofSize(lessThan(4))).check(flags -> assertTrue(flags.size() < 4));\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -3219,15 +3219,15 @@
     },
     {
       "name": "io.proptastic.paths",
-      "doc": "The `paths` module (decision 120, provisional): path text with the names that have broken\n real tools, under the rules of the system the text is for, `paths(PathProfile.WINDOWS)`.",
+      "doc": "The `paths` module (decision 120, provisional): path text with the names that have broken real\ntools, under the rules of the system the text is for, `paths(PathProfile.WINDOWS)`.",
       "types": [
         {
           "name": "PathProfile",
           "slug": "pathprofile",
           "kind": "enum",
           "signature": "enum PathProfile",
-          "summary": "Whose rules a path is drawn under, for `paths(PathProfile.WINDOWS)` (decision 120): the  separator it's joined with, and which hostile names it draws.",
-          "doc": "Whose rules a path is drawn under, for `paths(PathProfile.WINDOWS)` (decision 120): the\n separator it's joined with, and which hostile names it draws. Provisional, as which system's\n rules count is contested.",
+          "summary": "Whose rules a path is drawn under, for `paths(PathProfile.WINDOWS)` (decision 120): the separator it's joined with, and which hostile names it draws.",
+          "doc": "Whose rules a path is drawn under, for `paths(PathProfile.WINDOWS)` (decision 120): the\nseparator it's joined with, and which hostile names it draws. Provisional, as which system's\nrules count is contested.",
           "params": [],
           "members": [
             {
@@ -3235,7 +3235,7 @@
               "name": "POSIX",
               "anchor": "posix",
               "signature": "POSIX",
-              "doc": "POSIX's: joined with `/`, a backslash an ordinary character; `..`, `.git` in\n other cases and with code points macOS's HFS+ ignores, NFC and NFD, a backslash inside a name,\n and names past 255 characters.",
+              "doc": "POSIX's: joined with `/`, a backslash an ordinary character; `..`, `.git` in other cases and\nwith code points macOS's HFS+ ignores, NFC and NFD, a backslash inside a name, and names past\n255 characters.",
               "params": [],
               "returns": "",
               "throws": []
@@ -3245,7 +3245,7 @@
               "name": "WINDOWS",
               "anchor": "windows",
               "signature": "WINDOWS",
-              "doc": "Windows's: joined with `\\`, a `/` a separator too; `..`, `.git` in\n other cases, its 8.3 short name `git~1`, device names such as `CON` and `COM1.txt`, trailing dots and spaces, NFC and NFD, a `/` inside a name, and names past 255\n characters.",
+              "doc": "Windows's: joined with `\\`, a `/` a separator too; `..`, `.git` in other cases, its 8.3 short\nname `git~1`, device names such as `CON` and `COM1.txt`, trailing dots and spaces, NFC and\nNFD, a `/` inside a name, and names past 255 characters.",
               "params": [],
               "returns": "",
               "throws": []
@@ -3255,7 +3255,7 @@
               "name": "PORTABLE",
               "anchor": "portable",
               "signature": "PORTABLE",
-              "doc": "Every system's: joined with `/`, drawing each hostile name either of the others draws,\n for text that must be safe wherever it ends up. What `paths()` draws.",
+              "doc": "Every system's: joined with `/`, drawing each hostile name either of the others draws, for\ntext that must be safe wherever it ends up. What `paths()` draws.",
               "params": [],
               "returns": "",
               "throws": []
@@ -3266,7 +3266,7 @@
     },
     {
       "name": "io.proptastic.serials",
-      "doc": "The `serials` module (decision 85): dates as spreadsheet serial numbers, for code that\n reads, writes or converts spreadsheet cells, `dates().inSerials(Serial.EXCEL_1900)`.",
+      "doc": "The `serials` module (decision 85): dates as spreadsheet serial numbers, for code that reads,\nwrites or converts spreadsheet cells, `dates().inSerials(Serial.EXCEL_1900)`.",
       "types": [
         {
           "name": "Serial",
@@ -3274,7 +3274,7 @@
           "kind": "enum",
           "signature": "enum Serial",
           "summary": "A system of spreadsheet serial dates, a date and time as a number of days, for `dates().inSerials(Serial.EXCEL_1900)` (decision 85).",
-          "doc": "A system of spreadsheet serial dates, a date and time as a number of days, for `dates().inSerials(Serial.EXCEL_1900)` (decision 85).",
+          "doc": "A system of spreadsheet serial dates, a date and time as a number of days, for\n`dates().inSerials(Serial.EXCEL_1900)` (decision 85).",
           "params": [],
           "members": [
             {
@@ -3282,7 +3282,7 @@
               "name": "EXCEL_1900",
               "anchor": "excel_1900",
               "signature": "EXCEL_1900",
-              "doc": "Excel's default: serial 1 is 1 January 1900, and serial 60 is 29 February 1900, a day that\n never was, kept from Lotus 1-2-3; from 1 March 1900, serial 61, a serial is the days since 30\n December 1899. Nothing before 1900.",
+              "doc": "Excel's default: serial 1 is 1 January 1900, and serial 60 is 29 February 1900, a day that\nnever was, kept from Lotus 1-2-3; from 1 March 1900, serial 61, a serial is the days since 30\nDecember 1899. Nothing before 1900.",
               "params": [],
               "returns": "",
               "throws": []
@@ -3302,7 +3302,7 @@
               "name": "OLE_AUTOMATION",
               "anchor": "ole_automation",
               "signature": "OLE_AUTOMATION",
-              "doc": "OLE Automation's, as .NET's `DateTime.ToOADate` writes it: the days since midnight, 30\n December 1899, from 1 January 100; a negative value's fraction counts forward from its day, so\n -1.25 is 06:00 on 29 December 1899.",
+              "doc": "OLE Automation's, as .NET's `DateTime.ToOADate` writes it: the days since midnight, 30\nDecember 1899, from 1 January 100; a negative value's fraction counts forward from its day, so\n-1.25 is 06:00 on 29 December 1899.",
               "params": [],
               "returns": "",
               "throws": []

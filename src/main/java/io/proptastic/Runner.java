@@ -46,38 +46,34 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Runs one property: its examples, then a saved counterexample, then its corpus entries, then
- * random inputs, {@code tries} in all (corpus entries count, except in the {@code pr} profile). On
- * a failure it shrinks the choice sequence and throws a {@link PropertyFailure}: the check's own
- * message, then proptastic's report of the smallest input and the line that pins it.
- */
+/// Runs one property: its examples, then a saved counterexample, then its corpus entries, then
+/// random inputs, `tries` in all (corpus entries count, except in the `pr` profile). On a failure
+/// it shrinks the choice sequence and throws a [PropertyFailure]: the check's own message, then
+/// proptastic's report of the smallest input and the line that pins it.
 final class Runner {
   private Runner() {}
 
-  /** The check, given the drawn values in order. */
+  /// The check, given the drawn values in order.
   @FunctionalInterface
   interface Body {
     void run(Object[] values) throws Throwable;
   }
 
-  /**
-   * A check made once a property's tries all ran, not as each runs: TLC judging the steps the runs
-   * of a spec with no graph took. If a try failed it, the tries run again, in the order they ran,
-   * each judged as it runs, so the first that failed it fails, and shrinks, as if judged then.
-   */
+  /// A check made once a property's tries all ran, not as each runs: TLC judging the steps the runs
+  /// of a spec with no graph took. If a try failed it, the tries run again, in the order they ran,
+  /// each judged as it runs, so the first that failed it fails, and shrinks, as if judged then.
   interface Later {
-    /** Whether a try failed it; from then on, each try is judged as it runs. */
+    /// Whether a try failed it; from then on, each try is judged as it runs.
     boolean failed();
   }
 
-  /** A pinned example: its values, and where it came from if {@code .via} said. */
+  /// A pinned example: its values, and where it came from if `.via` said.
   // Never compared or hashed, only carried from where it is made to where it is read: equality by
   // the arrays' identity, which the check warns of, is never asked.
   @SuppressWarnings("ArrayRecordComponent")
   record Example(Object[] values, @Nullable String via) {}
 
-  /** What a chain said. */
+  /// What a chain said.
   record Spec(
       List<Domain<?>> draws,
       List<Example> examples,
@@ -93,10 +89,8 @@ final class Runner {
       Body body,
       @Nullable Later later) {}
 
-  /**
-   * How one try went: {@code failure} is null unless it failed, and {@code by} says what discarded
-   * it, if something did.
-   */
+  /// How one try went: `failure` is null unless it failed, and `by` says what discarded it, if
+  /// something did.
   record Attempt(
       TypedChoices drawn,
       @Nullable String by,
@@ -115,42 +109,36 @@ final class Runner {
     }
   }
 
-  /** What a random try is marked with when a corpus entry already ran its input. */
+  /// What a random try is marked with when a corpus entry already ran its input.
   static final String DUPLICATE = "a corpus entry";
 
-  /**
-   * Mixed into the run's seed for the targeted tries' own stream, so the random tries keep theirs.
-   */
+  /// Mixed into the run's seed for the targeted tries' own stream, so the random tries keep theirs.
   private static final long TARGETING = 0x7A26E7ED5EEDL;
 
   private static final long STREAM = 0x12E7177L;
 
-  /**
-   * {@code value}'s bits spread over all 64, so inputs a few apart give outputs nothing alike: the
-   * finaliser {@code SplittableRandom} draws each value through (Stafford's mix 13).
-   */
+  /// `value`'s bits spread over all 64, so inputs a few apart give outputs nothing alike: the
+  /// finaliser `SplittableRandom` draws each value through (Stafford's mix 13).
   static long mixed(long value) {
     long bits = (value ^ (value >>> 30)) * 0xBF58476D1CE4E5B9L;
     bits = (bits ^ (bits >>> 27)) * 0x94D049BB133111EBL;
     return bits ^ (bits >>> 31);
   }
 
-  /** At most this many discarded tries per counted one before the property gives up. */
+  /// At most this many discarded tries per counted one before the property gives up.
   static final int DISCARDS_PER_TRY = 10;
 
-  /** The labels {@code classify} marks in the try that's running, if one is. */
+  /// The labels `classify` marks in the try that's running, if one is.
   static final ThreadLocal<Map<String, Boolean>> LABELS = new ThreadLocal<>();
 
-  /** The sizes the try that's running draws, if it's one the run counts (decision 100). */
+  /// The sizes the try that's running draws, if it's one the run counts (decision 100).
   static final ThreadLocal<List<Sizes.Drawn>> SIZES = new ThreadLocal<>();
 
-  /**
-   * For the health checks, what the try that's running took to draw: the nanoseconds, then how many
-   * values filters drew and how many they rejected.
-   */
+  /// For the health checks, what the try that's running took to draw: the nanoseconds, then how
+  /// many values filters drew and how many they rejected.
   static final ThreadLocal<long[]> DRAWING = new ThreadLocal<>();
 
-  /** A value a filter drew in the try that's running, kept or rejected. */
+  /// A value a filter drew in the try that's running, kept or rejected.
   static void filtered(boolean kept) {
     var drawing = DRAWING.get();
     if (drawing != null) {
@@ -159,17 +147,15 @@ final class Runner {
     }
   }
 
-  /** The scores {@code target} gives the try that's running, by label. */
+  /// The scores `target` gives the try that's running, by label.
   static final ThreadLocal<Map<String, Double>> TARGETS = new ThreadLocal<>();
 
-  /** The share of tries {@code require} asks of each label, kept across a run's tries. */
+  /// The share of tries `require` asks of each label, kept across a run's tries.
   static final ThreadLocal<Map<String, Double>> REQUIRED = new ThreadLocal<>();
 
-  /**
-   * Runs the property, and on a pass says how many random tries it passed: what a pass may claim
-   * about the inputs drawn, the examples and corpus entries left out. The pass's event is left for
-   * the caller to write, once it has added what it knows.
-   */
+  /// Runs the property, and on a pass says how many random tries it passed: what a pass may claim
+  /// about the inputs drawn, the examples and corpus entries left out. The pass's event is left for
+  /// the caller to write, once it has added what it knows.
   static Passed check(Spec spec) {
     var caller = Caller.find();
     var command = Host.command(caller);
@@ -191,7 +177,7 @@ final class Runner {
         .go();
   }
 
-  /** What a failing try left, for its report: how it was found, and the labels counted so far. */
+  /// What a failing try left, for its report: how it was found, and the labels counted so far.
   private record Found(
       Attempt attempt,
       long seed,
@@ -214,13 +200,11 @@ final class Runner {
     }
   }
 
-  /**
-   * What shrinking left: the smallest failing try, whether it's smaller than the one found, whether
-   * the input passed when run again (flaky), and the steps shrinking took.
-   */
+  /// What shrinking left: the smallest failing try, whether it's smaller than the one found,
+  /// whether the input passed when run again (flaky), and the steps shrinking took.
   private record Shrunk(Attempt last, boolean shrunk, boolean flaky, int steps) {}
 
-  /** The smallest input as a failure shows it, its values, the pin line and the rerun line. */
+  /// The smallest input as a failure shows it, its values, the pin line and the rerun line.
   // Never compared or hashed, as Attempt isn't.
   @SuppressWarnings("ArrayRecordComponent")
   private record Shown(
@@ -234,19 +218,17 @@ final class Runner {
       this(values, show, input, pin, rerun, List.of());
     }
 
-    /** This, saying which draws fail whatever their value (decision 60). */
+    /// This, saying which draws fail whatever their value (decision 60).
     Shown explained(List<String> drawsThatDidntMatter) {
       return new Shown(values, show, input, pin, rerun, List.copyOf(drawsThatDidntMatter));
     }
   }
 
-  /** The fact naming the tz database a region zone's rules came from (decision 91). */
+  /// The fact naming the tz database a region zone's rules came from (decision 91).
   static final String TZDB = "tzdb";
 
-  /**
-   * The warning when a counterexample saved under one tz database fails again under another: a
-   * zone's rules, and so the value its choices draw, may differ.
-   */
+  /// The warning when a counterexample saved under one tz database fails again under another: a
+  /// zone's rules, and so the value its choices draw, may differ.
   static String otherTzdb(String saved) {
     return Plain.format(
         ("saved under tzdb %s, replayed under %s: a zone's rules may have changed, and with"
@@ -255,37 +237,34 @@ final class Runner {
         ZoneDomain.tzdb());
   }
 
-  /** The fact naming the draws that fail whatever their value (decision 60). */
+  /// The fact naming the draws that fail whatever their value (decision 60).
   static final String FAILS_FOR_ANY = "fails for any";
 
-  /** How a saved counterexample's failure is said, in the header. */
+  /// What follows a draw's place in the `!` line for a draw with no name (decision 187).
+  static final String NO_NAME = " has no name: name its domain with .named(\"…\")";
+
+  /// How a saved counterexample's failure is said, in the header.
   private static final String SAVED = "failed on its saved counterexample";
 
   private static final String FLAKY =
       "flaky: the same input passed and failed, so the result depends on more than the input:\n"
           + "time, shared state, threads or iteration order. A pinned example will be flaky too.";
 
-  /**
-   * The note under a pin that names its steps by name: where a pin the compiler checks comes from.
-   */
+  /// The note under a pin that names its steps by name: where a pin the compiler checks comes from.
   static final String TYPED_PINS = "typed pins come from @StepBuilder";
 
-  /**
-   * What ran, in order, for a {@link Later} check to run again: the saved counterexample, if it
-   * passed, then each try.
-   */
+  /// What ran, in order, for a [Later] check to run again: the saved counterexample, if it passed,
+  /// then each try.
   private static final class Ran {
     Optional<Store.Saved> saved = Optional.empty();
     final List<TypedChoices> tries = new ArrayList<>();
 
-    /** The tries that passed, for {@code nondeterministic} to run some again (decision 160). */
+    /// The tries that passed, for `nondeterministic` to run some again (decision 160).
     final Determinism determinism = new Determinism();
   }
 
-  /**
-   * Each draw's name: its {@code .named} label, else the name javac kept for the check's parameter,
-   * else none (decision 141).
-   */
+  /// Each draw's name: its `.named` label, else the name javac kept for the check's parameter, else
+  /// none (decision 141).
   private static List<@Nullable String> names(Spec spec, Optional<List<String>> read) {
     var names = new ArrayList<@Nullable String>();
     for (int i = 0; i < spec.draws().size(); i++) {
@@ -307,9 +286,7 @@ final class Runner {
       String fingerprint,
       Ran ran) {
 
-    /**
-     * Every value the draws can take, for {@code .exhaustively()}; refused if there are too many.
-     */
+    /// Every value the draws can take, for `.exhaustively()`; refused if there are too many.
     private List<TypedChoices> every() {
       return Exhaustive.every(this::draw, Exhaustive.MOST)
           .orElseThrow(() ->
@@ -321,27 +298,25 @@ final class Runner {
                       Exhaustive.MOST)));
     }
 
-    /** The rerun line for {@code seed}, where the host's command is known and no chain set one. */
+    /// The rerun line for `seed`, where the host's command is known and no chain set one.
     Optional<String> rerun(long seed) {
       return spec.seed().isPresent()
           ? Optional.empty()
           : command.map(known -> Host.rerun(known, Settings.hex(seed)));
     }
 
-    /**
-     * The property's event, as it starts: named as events name it, {@code
-     * ShowcaseTest#sortKeepsSize}, and by the name its framework shows, when the code gives one.
-     */
+    /// The property's event, as it starts: named as events name it, `ShowcaseTest#sortKeepsSize`,
+    /// and by the name its framework shows, when the code gives one.
     Map<String, Object> event(String reason) {
       return Events.event(reason, caller.property(), caller.display(), began());
     }
 
-    /** When the property started, as its events say. */
+    /// When the property started, as its events say.
     Instant began() {
       return Instant.now().minusNanos(System.nanoTime() - started);
     }
 
-    /** Every try; on a pass, the random tries it passed, and its event. */
+    /// Every try; on a pass, the random tries it passed, and its event.
     Passed go() {
       // taken first: a plan armed for this property ends with it, whatever ends it
       var plan = Fuzzing.take(caller.id());
@@ -372,18 +347,14 @@ final class Runner {
       return passed(tries, seed, incomplete);
     }
 
-    /**
-     * Once the tries pass: the {@link Later} check, then {@code nondeterministic}'s second runs.
-     */
+    /// Once the tries pass: the [Later] check, then `nondeterministic`'s second runs.
     private void after(Tries tries, Store store, Optional<Corpus> corpus, long seed) {
       later(tries, store, corpus, seed);
       ran.determinism.afterTries(again(seed, tries.ranOut));
     }
 
-    /**
-     * How {@code nondeterministic} runs this property's choices again, and what it says when they
-     * give another outcome (decision 160).
-     */
+    /// How `nondeterministic` runs this property's choices again, and what it says when they give
+    /// another outcome (decision 160).
     private Determinism.Again again(long seed, boolean ranOut) {
       return new Determinism.Again(
           caller.shown(),
@@ -395,11 +366,9 @@ final class Runner {
           rerun(seed));
     }
 
-    /**
-     * The {@link Later} check, once the tries ran: if a try failed it, the examples, the saved
-     * counterexample and the tries run again, in order, judged as they run, and the first to fail
-     * fails the property. The saved counterexample goes only once it's been judged.
-     */
+    /// The [Later] check, once the tries ran: if a try failed it, the examples, the saved
+    /// counterexample and the tries run again, in order, judged as they run, and the first to fail
+    /// fails the property. The saved counterexample goes only once it's been judged.
     private void later(Tries tries, Store store, Optional<Corpus> corpus, long seed) {
       var later = spec.later();
       if (later != null && later.failed()) {
@@ -410,19 +379,15 @@ final class Runner {
       ran.saved.ifPresent(saved -> store.delete(caller.id()));
     }
 
-    /**
-     * The run's random stream for {@code seed}, keyed on the test's signature: the seed and the
-     * signature mixed, so seeds a few apart draw unrelated streams, not one stream a few draws on.
-     */
+    /// The run's random stream for `seed`, keyed on the test's signature: the seed and the
+    /// signature mixed, so seeds a few apart draw unrelated streams, not one stream a few draws on.
     private SplittableRandom stream(long seed) {
       return new SplittableRandom(mixed(mixed(seed ^ STREAM) + caller.signature().hashCode()));
     }
 
-    /**
-     * A coverage-guided search in place of the random tries (decision 69), for fuzz's worker: a
-     * failure shrinks and is saved as any other; else no pass, and no pass's event, as fuzz never
-     * claims one.
-     */
+    /// A coverage-guided search in place of the random tries (decision 69), for fuzz's worker: a
+    /// failure shrinks and is saved as any other; else no pass, and no pass's event, as fuzz never
+    /// claims one.
     private Passed searched(
         Fuzzing.Plan plan, Store store, Optional<Corpus> corpus, List<Corpus.Entry> entries) {
       var seeds = new ArrayList<TypedChoices>(plan.from());
@@ -450,7 +415,7 @@ final class Runner {
       return new Passed(0, 0, null, this, null);
     }
 
-    /** The property's line in the run's manifest, its fields in {@link Manifest#FIELDS}' order. */
+    /// The property's line in the run's manifest, its fields in [Manifest#FIELDS]' order.
     private Map<String, Object> manifested(long seed) {
       var line = new LinkedHashMap<String, Object>();
       line.put("id", caller.id());
@@ -472,7 +437,7 @@ final class Runner {
       return line;
     }
 
-    /** A place in the source as the manifest and the events write it: its path and line. */
+    /// A place in the source as the manifest and the events write it: its path and line.
     private static Map<String, Object> place(Caller.Place place) {
       var out = new LinkedHashMap<String, Object>();
       out.put("path", place.path());
@@ -480,7 +445,7 @@ final class Runner {
       return out;
     }
 
-    /** The counterexample saved by the last run, first: it fails again, or it goes. */
+    /// The counterexample saved by the last run, first: it fails again, or it goes.
     private void replayCounterexample(Store store) {
       var saved = store.load(caller.id());
       if (saved.isEmpty()) {
@@ -494,7 +459,7 @@ final class Runner {
       }
     }
 
-    /** The saved counterexample, run: it fails the property if it fails. */
+    /// The saved counterexample, run: it fails the property if it fails.
     private void replaySaved(Store store, Store.Saved saved) {
       var attempt = attempt(Choices.replay(saved.choices()));
       if (attempt.failed()) {
@@ -515,12 +480,10 @@ final class Runner {
       }
     }
 
-    /**
-     * Whether each label {@code require} asked for came up often enough: more tries while that's
-     * unsure, a failure once a label is surely too rare, and the labels still unsure at the cap,
-     * incomplete, which fail the property when {@code PROPTASTIC_INCOMPLETE=fail} (decisions 45 and
-     * 107).
-     */
+    /// Whether each label `require` asked for came up often enough: more tries while that's unsure,
+    /// a failure once a label is surely too rare, and the labels still unsure at the cap,
+    /// incomplete, which fail the property when `PROPTASTIC_INCOMPLETE=fail` (decisions 45 and
+    /// 107).
     private List<Coverage.Unsure> covered(
         Tries tries, Store store, Optional<Corpus> corpus, long seed) {
       if (tries.required.isEmpty()) {
@@ -548,10 +511,8 @@ final class Runner {
       return verdict.unsure();
     }
 
-    /**
-     * Labels still unsure at the cap: printed under a pass, or, with {@code
-     * PROPTASTIC_INCOMPLETE=fail}, the property's failure with the {@code classify} table.
-     */
+    /// Labels still unsure at the cap: printed under a pass, or, with `PROPTASTIC_INCOMPLETE=fail`,
+    /// the property's failure with the `classify` table.
     private void incomplete(
         Tries tries, List<Coverage.Unsure> labels, double certainty, long seed) {
       boolean fails = Settings.incompleteFails();
@@ -575,7 +536,7 @@ final class Runner {
       System.out.println(Colour.painted(block));
     }
 
-    /** The failure for labels surely too rare: a fact for each, the rerun line, then the table. */
+    /// The failure for labels surely too rare: a fact for each, the rerun line, then the table.
     private String tooRare(Tries tries, List<String> labels, long seed) {
       int ran = tries.tried - 1;
       var facts = new ArrayList<Fact>();
@@ -596,7 +557,7 @@ final class Runner {
           + sizesTable(tries.sizes());
     }
 
-    /** A random pass over draws with no more values than it tried: how to check them all. */
+    /// A random pass over draws with no more values than it tried: how to check them all.
     private void hintExhaustively(int ran) {
       Exhaustive.every(this::draw, ran)
           .ifPresent(every ->
@@ -630,10 +591,8 @@ final class Runner {
       return new Passed(tries.drawn(), ran - tries.fromCorpus, event, this, seed);
     }
 
-    /**
-     * A pass's statistics, when asked for and there are any: the header, the classify table and the
-     * sizes table.
-     */
+    /// A pass's statistics, when asked for and there are any: the header, the classify table and
+    /// the sizes table.
     private void printStatistics(Tries tries, int ran) {
       if ((tries.counts.isEmpty() && tries.sizes.isEmpty()) || !Statistics.onRequest()) {
         return;
@@ -666,13 +625,11 @@ final class Runner {
       return event;
     }
 
-    /**
-     * One line for a measuring run, if {@code PROPTASTIC_LOG} names a file: the test's class (a
-     * mutant's renamed copy names its run), signature, whether counterexamples are recorded (as on
-     * a mutant's run), outcome, tries, corpus entries replayed, whether a counterexample came from
-     * the corpus ({@code corpus:<entry>}) or a random try, microseconds, then the corpus key, how
-     * many entries it had and how many of them were stale.
-     */
+    /// One line for a measuring run, if `PROPTASTIC_LOG` names a file: the test's class (a mutant's
+    /// renamed copy names its run), signature, whether counterexamples are recorded (as on a
+    /// mutant's run), outcome, tries, corpus entries replayed, whether a counterexample came from
+    /// the corpus (`corpus:<entry>`) or a random try, microseconds, then the corpus key, how many
+    /// entries it had and how many of them were stale.
     private void log(String outcome, int tries, String by, Tries state) {
       settings
           .log()
@@ -695,12 +652,10 @@ final class Runner {
                       + "\n"));
     }
 
-    /**
-     * With {@code PROPTASTIC_CORPUS_REKEY} on, each stale entry whose choices still decode under
-     * the domains as they are now is written again under them. Decoding the same is drawing each of
-     * its choices in order, each under the bound it was found with, none left over, and no filter
-     * rejecting it: the same input still.
-     */
+    /// With `PROPTASTIC_CORPUS_REKEY` on, each stale entry whose choices still decode under the
+    /// domains as they are now is written again under them. Decoding the same is drawing each of
+    /// its choices in order, each under the bound it was found with, none left over, and no filter
+    /// rejecting it: the same input still.
     private void rekey(Optional<Corpus> corpus) {
       if (corpus.isEmpty() || !Settings.rekey()) {
         return;
@@ -712,7 +667,7 @@ final class Runner {
       }
     }
 
-    /** Whether {@code typed} draws as it was found: its choices, their bounds, and no more. */
+    /// Whether `typed` draws as it was found: its choices, their bounds, and no more.
     private boolean decodes(TypedChoices typed) {
       var choices = Choices.replay(typed);
       try {
@@ -723,14 +678,12 @@ final class Runner {
       return choices.drawn().equals(typed);
     }
 
-    /**
-     * On a mutant's run that asks for it ({@code PROPTASTIC_CORPUS_MATRIX} names a file, and {@code
-     * PROPTASTIC_MUTANT} the mutant), every entry is tried against the mutant, not only up to the
-     * first that fails, and each one's outcome appended to the file: the key, the entry, the
-     * mutant, {@code caught}, {@code passed} or {@code discarded}, and {@code stale} or {@code
-     * fresh}. That is the entry-by-mutant kill matrix a pruning pass keeps a minimal cover of. The
-     * run then goes on as usual.
-     */
+    /// On a mutant's run that asks for it (`PROPTASTIC_CORPUS_MATRIX` names a file, and
+    /// `PROPTASTIC_MUTANT` the mutant), every entry is tried against the mutant, not only up to the
+    /// first that fails, and each one's outcome appended to the file: the key, the entry, the
+    /// mutant, `caught`, `passed` or `discarded`, and `stale` or `fresh`. That is the
+    /// entry-by-mutant kill matrix a pruning pass keeps a minimal cover of. The run then goes on as
+    /// usual.
     private void matrix(List<Corpus.Entry> entries) {
       var file = Settings.matrix();
       var mutant = Settings.mutant();
@@ -753,9 +706,7 @@ final class Runner {
       append(file.get(), lines);
     }
 
-    /**
-     * How the mutant fared against one entry: {@code caught}, {@code discarded} or {@code passed}.
-     */
+    /// How the mutant fared against one entry: `caught`, `discarded` or `passed`.
     private String outcome(Corpus.Entry entry) {
       Attempt attempt;
       LABELS.set(new LinkedHashMap<>());
@@ -767,7 +718,7 @@ final class Runner {
       return attempt.failed() ? "caught" : attempt.discarded() ? "discarded" : "passed";
     }
 
-    /** The error for a property whose assumptions or filters rejected nearly every try. */
+    /// The error for a property whose assumptions or filters rejected nearly every try.
     private String gaveUp(Map<String, Integer> discards, int discarded, int checked) {
       var by = discards.entrySet().stream().max(Map.Entry.comparingByValue()).orElseThrow();
       int total = discarded + checked;
@@ -796,7 +747,7 @@ final class Runner {
       }
     }
 
-    /** What a pinned example threw, unless it was an assumption or nothing. */
+    /// What a pinned example threw, unless it was an assumption or nothing.
     private @Nullable Throwable failure(Example example) {
       try {
         body(Ambient.PLAIN, example.values().clone());
@@ -857,10 +808,8 @@ final class Runner {
           new PropertyFailure.Counterexample(shown.input(), shown.pin().orElse(null)));
     }
 
-    /**
-     * {@code shown}, with the draws that fail whatever their value, once shrinking has left the
-     * input as small as it goes; none for steps, which name their own.
-     */
+    /// `shown`, with the draws that fail whatever their value, once shrinking has left the input as
+    /// small as it goes; none for steps, which name their own.
     private Shown explained(Shown shown, Shrunk outcome, long seed) {
       var failure = outcome.last().failure();
       if (!outcome.shrunk() || failure == null || failure instanceof Traced) {
@@ -875,19 +824,29 @@ final class Runner {
       return shown.explained(free.stream().map(this::drawName).toList());
     }
 
-    /** A draw's name, or its place when it has none: {@code value 2}. */
+    /// A draw's name, or which of how many when it has none: `value 2 of 3` (decision 187).
     private String drawName(int place) {
       var name = names.get(place);
       if (name != null) {
         return name;
       }
-      return spec.draws().size() == 1 ? "the value" : "value " + (place + 1);
+      int draws = spec.draws().size();
+      return draws == 1 ? "the value" : Plain.format("value %d of %d", place + 1, draws);
     }
 
-    /**
-     * The smallest input as the report shows it, added to the corpus if counterexamples are
-     * recorded.
-     */
+    /// The `!` line saying how to name the first draw with no name, which the counterexample shows
+    /// bare: none for one draw, nothing to tell it from, nor when every draw has a name (decision
+    /// 187).
+    private Optional<String> unnamed() {
+      int place = names.indexOf(null);
+      if (spec.draws().size() < 2 || place < 0) {
+        return Optional.empty();
+      }
+      return Optional.of(drawName(place) + NO_NAME);
+    }
+
+    /// The smallest input as the report shows it, added to the corpus if counterexamples are
+    /// recorded.
     private Shown shown(Optional<Corpus> corpus, long seed, Attempt last) {
       // drawn again, as the check may have changed the values it was given
       var source = new Source(Choices.replay(last.drawn()));
@@ -915,7 +874,7 @@ final class Runner {
           values, show, input, show.example(values, drawNames(), Integer.MAX_VALUE), rerun);
     }
 
-    /** The smallest failing try shrinking finds from {@code found}, unless it's flaky or off. */
+    /// The smallest failing try shrinking finds from `found`, unless it's flaky or off.
     private Shrunk shrink(Attempt found, Determinism.Again checked) {
       // Replayed keeping each draw's span, which a random try doesn't, for the shrinker
       var again = attempt(Choices.spanned(found.drawn()));
@@ -939,10 +898,8 @@ final class Runner {
           : new Shrunk(found, false, false, 0);
     }
 
-    /**
-     * What {@code candidate} drew, if it fails as {@code bug}, its failure kept in {@code traced}
-     * when it has a message or a stack.
-     */
+    /// What `candidate` drew, if it fails as `bug`, its failure kept in `traced` when it has a
+    /// message or a stack.
     private Shrinker.Ran stillFails(
         TypedChoices candidate,
         Bug bug,
@@ -960,11 +917,9 @@ final class Runner {
       return new Shrinker.Ran(attempt.drawn(), true);
     }
 
-    /**
-     * {@code smallest}, failing as {@code traced} did when the JIT threw its failure without a
-     * message or a stack ({@link Bug}): the latest failure of the same bug that had them, so the
-     * report still says what failed and where.
-     */
+    /// `smallest`, failing as `traced` did when the JIT threw its failure without a message or a
+    /// stack ([Bug]): the latest failure of the same bug that had them, so the report still says
+    /// what failed and where.
     private static Attempt withTrace(Attempt smallest, @Nullable Throwable traced) {
       var failure = smallest.failure();
       if (failure == null || traced == null || !traceless(failure)) {
@@ -973,21 +928,19 @@ final class Runner {
       return new Attempt(smallest.drawn(), smallest.by(), traced, smallest.written());
     }
 
-    /** Whether {@code failure} came with neither a message nor a stack, as a JIT's fast throw. */
+    /// Whether `failure` came with neither a message nor a stack, as a JIT's fast throw.
     private static boolean traceless(Throwable failure) {
       // the stack first: a spec's failure says what the spec allowed only once its message is read
       return failure.getStackTrace().length == 0 && failure.getMessage() == null;
     }
 
-    /**
-     * Whether {@code attempt} failed as {@code bug}: a smaller input failing otherwise isn't it.
-     */
+    /// Whether `attempt` failed as `bug`: a smaller input failing otherwise isn't it.
     private boolean sameBug(Attempt attempt, Bug bug) {
       var failure = attempt.failure();
       return failure != null && Bug.of(failure, caller.type()).same(bug);
     }
 
-    /** Whether the input {@code drawn} replays draws a value in a region zone (decision 91). */
+    /// Whether the input `drawn` replays draws a value in a region zone (decision 91).
     private boolean drewRegionZones(TypedChoices drawn) {
       var source = new Source(Choices.replay(drawn));
       try {
@@ -1000,7 +953,7 @@ final class Runner {
       return source.drewRegionZones();
     }
 
-    /** The failure's first line: what failed, after how many tries, and the seed. */
+    /// The failure's first line: what failed, after how many tries, and the seed.
     private String header(Found found, Shrunk outcome) {
       var hex = Settings.hex(found.seed());
       if (outcome.flaky() && found.how().equals(SAVED)) {
@@ -1031,13 +984,12 @@ final class Runner {
       }
       var warnings = warnings(found, outcome);
       facts = withAmbient(facts, warnings, outcome);
+      unnamed().ifPresent(warnings::add);
       return Report.block(header, facts, warnings, width) + statistics(found);
     }
 
-    /**
-     * {@code facts} with the locale and zone the shrunk try ran under, where it needs other than
-     * the plain ones a pin runs under, and a {@code !} line saying so (decision 162).
-     */
+    /// `facts` with the locale and zone the shrunk try ran under, where it needs other than the
+    /// plain ones a pin runs under, and a `!` line saying so (decision 162).
     private List<Fact> withAmbient(List<Fact> facts, List<String> warnings, Shrunk outcome) {
       var ambient = ambient(outcome.last().drawn());
       if (ambient == null || ambient.plain()) {
@@ -1051,10 +1003,8 @@ final class Runner {
       return withAmbient(facts, ambient);
     }
 
-    /**
-     * The {@code !} lines: a flaky input, and a counterexample saved under another tz database
-     * (decision 91).
-     */
+    /// The `!` lines: a flaky input, and a counterexample saved under another tz database (decision
+    /// 91).
     private static List<String> warnings(Found found, Shrunk outcome) {
       var warnings = new ArrayList<String>();
       if (outcome.flaky()) {
@@ -1067,10 +1017,8 @@ final class Runner {
       return warnings;
     }
 
-    /**
-     * {@code facts} with the locale and zone a try ran under in place of the pin line, which can't
-     * give them (decision 162).
-     */
+    /// `facts` with the locale and zone a try ran under in place of the pin line, which can't give
+    /// them (decision 162).
     private static List<Fact> withAmbient(List<Fact> facts, Ambient.Drawn ambient) {
       var with = new ArrayList<Fact>();
       for (var fact : facts) {
@@ -1084,7 +1032,7 @@ final class Runner {
       return with;
     }
 
-    /** {@code facts} with the tz database's version before the pin line (decision 91). */
+    /// `facts` with the tz database's version before the pin line (decision 91).
     private static List<Fact> withTzdb(List<Fact> facts, String tzdb) {
       var with = new ArrayList<>(facts);
       int pin = 0;
@@ -1095,10 +1043,9 @@ final class Runner {
       return with;
     }
 
-    /**
-     * The facts stacked, each value four spaces in, so a value too wide for that breaks over lines:
-     * the pin, and a plain property's input, a stateful test's steps being a line each already.
-     */
+    /// The facts stacked, each value four spaces in, so a value too wide for that breaks over
+    /// lines: the pin, and a plain property's input, a stateful test's steps being a line each
+    /// already.
     private List<Fact> stacked(
         String key, Shown shown, @Nullable Played traced, String noSourceForm) {
       int width = Report.width();
@@ -1153,7 +1100,7 @@ final class Runner {
       return out;
     }
 
-    /** Where the check failed: the first frame in the test's class, by its file and line. */
+    /// Where the check failed: the first frame in the test's class, by its file and line.
     private @Nullable Map<String, Object> location(Throwable failure) {
       for (var frame : failure.getStackTrace()) {
         if (frame.getClassName().startsWith(caller.type().getName())
@@ -1168,7 +1115,7 @@ final class Runner {
       return null;
     }
 
-    /** A failure's statistics, under it: the classify table and the sizes, if it classified. */
+    /// A failure's statistics, under it: the classify table and the sizes, if it classified.
     private static String statistics(Found found) {
       if (found.counts().isEmpty()) {
         return "";
@@ -1178,7 +1125,7 @@ final class Runner {
           + sizesTable(found.sizes());
     }
 
-    /** The sizes table under the classify one, a blank line between; none without sizes. */
+    /// The sizes table under the classify one, a blank line between; none without sizes.
     private static String sizesTable(Map<String, Sizes.Percentiles> sizes) {
       if (sizes.isEmpty()) {
         return "";
@@ -1186,7 +1133,7 @@ final class Runner {
       return "\n\n" + Statistics.sizes(rows(sizes));
     }
 
-    /** Each row's percentiles, as the table takes them. */
+    /// Each row's percentiles, as the table takes them.
     private static Map<String, int[]> rows(Map<String, Sizes.Percentiles> sizes) {
       var rows = new LinkedHashMap<String, int[]>();
       sizes.forEach(
@@ -1194,7 +1141,7 @@ final class Runner {
       return rows;
     }
 
-    /** The event's {@code sizes}, each row's percentiles, when any sized value was drawn. */
+    /// The event's `sizes`, each row's percentiles, when any sized value was drawn.
     private static void putSizes(Map<String, Object> event, Map<String, Sizes.Percentiles> sizes) {
       if (sizes.isEmpty()) {
         return;
@@ -1210,30 +1157,26 @@ final class Runner {
       event.put("sizes", out);
     }
 
-    /** Values as the test's own class names their types. */
+    /// Values as the test's own class names their types.
     private Show show() {
       return Show.in(caller.type());
     }
 
-    /**
-     * The key of what failed: the counterexample, or a stateful test's steps; {@code shrunk} when
-     * shrinking made it smaller.
-     */
+    /// The key of what failed: the counterexample, or a stateful test's steps; `shrunk` when
+    /// shrinking made it smaller.
     private static String key(boolean steps, boolean shrunk) {
       var what = steps ? "steps" : "counterexample";
       return shrunk ? "shrunk " + what : what;
     }
 
-    /**
-     * The pin line's fact: the pin, or the seed when there's no source form. A pin that calls a
-     * step builder's methods notes their import; one that names its steps by name, that typed pins
-     * come from a step builder.
-     */
+    /// The pin line's fact: the pin, or the seed when there's no source form. A pin that calls a
+    /// step builder's methods notes their import; one that names its steps by name, that typed pins
+    /// come from a step builder.
     private static Fact pinned(Optional<String> pin, @Nullable Played traced, String noSourceForm) {
       return new Fact("pin it", pin.orElse(noSourceForm), pin.isPresent() ? note(traced) : "");
     }
 
-    /** {@code import static bank.BankingStep.*}, or that typed pins come from a step builder. */
+    /// `import static bank.BankingStep.*`, or that typed pins come from a step builder.
     private static String note(@Nullable Played traced) {
       if (traced == null) {
         return "";
@@ -1256,24 +1199,20 @@ final class Runner {
       return facts;
     }
 
-    /**
-     * What failed, as {@code key} names it, noting the components of each record in a
-     * counterexample; a stateful test's steps have no note.
-     */
+    /// What failed, as `key` names it, noting the components of each record in a counterexample; a
+    /// stateful test's steps have no note.
     private Fact fact(String key, String input, Object[] values) {
       var note = key.endsWith("steps") ? "" : show().recordShapes(values).orElse("");
       return new Fact(key, input, note);
     }
 
-    /** The values by name, {@code a = 1, b = "x"}, a draw with no name bare. */
+    /// The values by name, `a = 1, b = "x"`, a draw with no name bare.
     private String input(Object[] values) {
       return input(values, Integer.MAX_VALUE);
     }
 
-    /**
-     * {@link #input(Object[])}, a value too wide for {@code width} broken over lines; then each
-     * value has a line of its own.
-     */
+    /// [#input(Object\[\])], a value too wide for `width` broken over lines; then each value has a
+    /// line of its own.
     private String input(Object[] values, int width) {
       var parts = new ArrayList<String>();
       for (int i = 0; i < values.length; i++) {
@@ -1285,7 +1224,7 @@ final class Runner {
       return flat.length() <= width && !flat.contains("\n") ? flat : String.join(",\n", parts);
     }
 
-    /** The draws' names, by {@code .named} or as the check's parameters are named; null if none. */
+    /// The draws' names, by `.named` or as the check's parameters are named; null if none.
     private List<@Nullable String> drawNames() {
       return names;
     }
@@ -1307,7 +1246,7 @@ final class Runner {
       return attempt(choices, null);
     }
 
-    /** A try, not run when its drawn choices are one of {@code skip}'s. */
+    /// A try, not run when its drawn choices are one of `skip`'s.
     private Attempt attempt(Choices choices, @Nullable Set<TypedChoices> skip) {
       Object[] values;
       Ambient.@Nullable Drawn ambient = null;
@@ -1334,10 +1273,8 @@ final class Runner {
       return run(choices, values, source.written(), ambient);
     }
 
-    /**
-     * The check on {@code values}, under {@code ambient}'s locale and zone when the property is
-     * {@code .ambient()} (decision 162).
-     */
+    /// The check on `values`, under `ambient`'s locale and zone when the property is `.ambient()`
+    /// (decision 162).
     private void body(Ambient.@Nullable Drawn ambient, Object[] values) throws Throwable {
       if (ambient != null) {
         Ambient.under(ambient, spec.body(), values);
@@ -1346,7 +1283,7 @@ final class Runner {
       }
     }
 
-    /** The locale and zone the try {@code drawn} replays ran under; none unless ambient. */
+    /// The locale and zone the try `drawn` replays ran under; none unless ambient.
     private Ambient.@Nullable Drawn ambient(TypedChoices drawn) {
       if (!spec.ambient()) {
         return null;
@@ -1360,10 +1297,8 @@ final class Runner {
       }
     }
 
-    /**
-     * The check on {@code values}, drawn from {@code choices}; a failure keeps how to write the
-     * values a domain said how to write, for the steps a stateful test's failure names.
-     */
+    /// The check on `values`, drawn from `choices`; a failure keeps how to write the values a
+    /// domain said how to write, for the steps a stateful test's failure names.
     private Attempt run(
         Choices choices,
         Object[] values,
@@ -1384,10 +1319,8 @@ final class Runner {
     }
   }
 
-  /**
-   * The corpus entries and random tries of one run, in turn, and what they have counted so far: up
-   * to {@code limit} counted tries, or until the budget runs out.
-   */
+  /// The corpus entries and random tries of one run, in turn, and what they have counted so far: up
+  /// to `limit` counted tries, or until the budget runs out.
   private static final class Tries {
     final Run run;
     final List<Corpus.Entry> entries;
@@ -1399,17 +1332,17 @@ final class Runner {
     final Map<String, Integer> discards = new LinkedHashMap<>();
     final Map<String, Integer> counts = new LinkedHashMap<>();
 
-    /** The sizes the counted tries drew (decision 100). */
+    /// The sizes the counted tries drew (decision 100).
     final Sizes sizes = new Sizes();
 
-    /** The sizes this try draws, added once it ran. */
+    /// The sizes this try draws, added once it ran.
     private List<Sizes.Drawn> drawnSizes = Sizes.forATry();
 
     final Map<String, Double> required = new LinkedHashMap<>();
     final long[] drawing = new long[3];
     final Health health;
 
-    /** The best-scoring tries so far, for {@code target}: set once the run knows its seed. */
+    /// The best-scoring tries so far, for `target`: set once the run knows its seed.
     Targeting targeting = new Targeting(new SplittableRandom(0));
 
     int discarded;
@@ -1419,16 +1352,16 @@ final class Runner {
     boolean ranOut;
     int tried = 1;
 
-    /** Where the last try came from, as the measuring log says: corpus:<entry> or random. */
+    /// Where the last try came from, as the measuring log says: corpus:<entry> or random.
     String by = "random";
 
-    /** Every value the draws can take, run once each in place of random tries, if they're few. */
+    /// Every value the draws can take, run once each in place of random tries, if they're few.
     final @Nullable List<TypedChoices> every;
 
-    /** How many of {@link #every} have run. */
+    /// How many of [#every] have run.
     int ofEvery;
 
-    /** How many tries were targeted changes of a best try, not drawn afresh. */
+    /// How many tries were targeted changes of a best try, not drawn afresh.
     int targeted;
 
     Tries(
@@ -1457,7 +1390,7 @@ final class Runner {
       this.health = new Health(run.spec().allowed());
     }
 
-    /** Every try, until one fails, which throws, or the limit or the budget is reached. */
+    /// Every try, until one fails, which throws, or the limit or the budget is reached.
     void run(Store store, Optional<Corpus> corpus, long seed) {
       while (tried <= limit && !everyRan() && !replayIsOver() && !outOfTime()) {
         var labels = new LinkedHashMap<String, Boolean>();
@@ -1484,10 +1417,8 @@ final class Runner {
       }
     }
 
-    /**
-     * A try that ran, kept for a {@link Later} check to run again; if it failed, the check is made
-     * first, so a try before it, or a step of its own, that fails the check fails the property.
-     */
+    /// A try that ran, kept for a [Later] check to run again; if it failed, the check is made
+    /// first, so a try before it, or a step of its own, that fails the check fails the property.
     private void later(Attempt attempt, Store store, Optional<Corpus> corpus, long seed) {
       var later = run.spec().later();
       if (later == null) {
@@ -1499,11 +1430,9 @@ final class Runner {
       }
     }
 
-    /**
-     * The tries that ran, run again in order, now a {@link Later} check judges each as it runs: the
-     * first to fail fails the property. One that fails nothing now, though it failed the check, is
-     * flaky.
-     */
+    /// The tries that ran, run again in order, now a [Later] check judges each as it runs: the
+    /// first to fail fails the property. One that fails nothing now, though it failed the check, is
+    /// flaky.
     void again(Store store, Optional<Corpus> corpus, long seed) {
       var ran = List.copyOf(run.ran().tries);
       for (int index = 0; index < ran.size(); index++) {
@@ -1520,7 +1449,7 @@ final class Runner {
               run.caller().shown(), FLAKY));
     }
 
-    /** A try that ran: its labels counted, its scores kept if they're the best so far. */
+    /// A try that ran: its labels counted, its scores kept if they're the best so far.
     private void ran(Attempt attempt, Map<String, Boolean> labels, Map<String, Double> scores) {
       targeted += by.equals("targeted") ? 1 : 0;
       labels.forEach((label, held) -> counts.merge(label, held ? 1 : 0, Integer::sum));
@@ -1528,28 +1457,24 @@ final class Runner {
       targeting.scored(scores, attempt.drawn());
     }
 
-    /** The sizes the counted tries drew, each row by its draw's name. */
+    /// The sizes the counted tries drew, each row by its draw's name.
     Map<String, Sizes.Percentiles> sizes() {
       return sizes.rows(run::drawName);
     }
 
-    /**
-     * The tries drawn at random so far: none when every value ran in their place, and not the
-     * targeted ones, which change a best try rather than draw afresh.
-     */
+    /// The tries drawn at random so far: none when every value ran in their place, and not the
+    /// targeted ones, which change a best try rather than draw afresh.
     int drawn() {
       return every != null ? 0 : tried - 1 - fromCorpus - targeted;
     }
 
-    /** Whether every value of a small domain has run, the entries before them. */
+    /// Whether every value of a small domain has run, the entries before them.
     private boolean everyRan() {
       return every != null && next >= entries.size() && ofEvery >= every.size();
     }
 
-    /**
-     * Whether a replay, tries 0, has run every corpus entry: it draws nothing new, so a discarded
-     * entry's place isn't taken by a random try (decision 53).
-     */
+    /// Whether a replay, tries 0, has run every corpus entry: it draws nothing new, so a discarded
+    /// entry's place isn't taken by a random try (decision 53).
     private boolean replayIsOver() {
       return every == null && run.settings().tries() == 0 && next >= entries.size();
     }
@@ -1559,15 +1484,13 @@ final class Runner {
       return ranOut;
     }
 
-    /**
-     * Counts a random input a corpus entry already ran, which isn't run again or counted, and
-     * whether there have been too many.
-     */
+    /// Counts a random input a corpus entry already ran, which isn't run again or counted, and
+    /// whether there have been too many.
     private boolean tooManyDuplicates() {
       return ++duplicates > limit * DISCARDS_PER_TRY;
     }
 
-    /** A random draw, for the health checks, judged once their window is full. */
+    /// A random draw, for the health checks, judged once their window is full.
     private void counted(Attempt attempt, long seed) {
       if (!by.equals("random") || DUPLICATE.equals(attempt.by())) {
         return;
@@ -1578,7 +1501,7 @@ final class Runner {
       }
     }
 
-    /** Judges the health checks once, failing the run on any it fails (decision 46). */
+    /// Judges the health checks once, failing the run on any it fails (decision 46).
     void healthy(long seed) {
       var failed = health.judge();
       health.slow(run.caller().shown(), seed, run.rerun(seed)).ifPresent(System.err::println);
@@ -1590,7 +1513,7 @@ final class Runner {
       }
     }
 
-    /** The next try: a corpus entry while there are any, then a random input. */
+    /// The next try: a corpus entry while there are any, then a random input.
     private Attempt next(Map<String, Boolean> labels, Map<String, Double> scores) {
       LABELS.set(labels);
       drawnSizes = Sizes.forATry();
@@ -1610,10 +1533,8 @@ final class Runner {
       }
     }
 
-    /**
-     * The try itself: a corpus entry while there are any, then each value of a small domain, or a
-     * targeted change of the best-scoring try, or a random input.
-     */
+    /// The try itself: a corpus entry while there are any, then each value of a small domain, or a
+    /// targeted change of the best-scoring try, or a random input.
     private Attempt sourced() {
       if (next < entries.size()) {
         var entry = entries.get(next++);
@@ -1634,7 +1555,7 @@ final class Runner {
       return run.attempt(Choices.random(random.split()), replayed);
     }
 
-    /** Whether the try that's running is a corpus entry's. */
+    /// Whether the try that's running is a corpus entry's.
     private boolean entry() {
       return by.startsWith("corpus:");
     }
@@ -1656,25 +1577,19 @@ final class Runner {
     }
   }
 
-  /**
-   * {@code seed}, {@code (seed 0x5eed)}, to follow a count of tries, and {@code rerun}, a line of
-   * its own, to end a failure that a check after the tries makes.
-   */
+  /// `seed`, `(seed 0x5eed)`, to follow a count of tries, and `rerun`, a line of its own, to end a
+  /// failure that a check after the tries makes.
   record Again(String seed, String rerun) {}
 
-  /**
-   * A pass, its event not yet written: what ran the property adds what it knows, how sure the pass
-   * is and of what, and any model it followed, then writes it.
-   */
+  /// A pass, its event not yet written: what ran the property adds what it knows, how sure the pass
+  /// is and of what, and any model it followed, then writes it.
   static final class Passed {
     private final int drawn;
     private final int passed;
     private final @Nullable Map<String, Object> event;
     private final Run run;
 
-    /**
-     * The seed the random tries were drawn from; none for a fuzz search's, which claims no pass.
-     */
+    /// The seed the random tries were drawn from; none for a fuzz search's, which claims no pass.
     private final @Nullable Long seed;
 
     private Passed(
@@ -1686,11 +1601,9 @@ final class Runner {
       this.seed = seed;
     }
 
-    /**
-     * How a check made after the tries, such as a model's outcome that never came up, says how to
-     * see it again: the seed the tries were drawn from, and the rerun line where the host's command
-     * is known. Nothing for a fuzz search's, which has no one seed.
-     */
+    /// How a check made after the tries, such as a model's outcome that never came up, says how to
+    /// see it again: the seed the tries were drawn from, and the rerun line where the host's
+    /// command is known. Nothing for a fuzz search's, which has no one seed.
     Again again() {
       if (seed == null) {
         return new Again("", "");
@@ -1699,15 +1612,13 @@ final class Runner {
       return new Again(Plain.format(" (seed %s)", Settings.hex(seed)), rerun);
     }
 
-    /** The random tries it passed: what a pass may claim about the inputs drawn. */
+    /// The random tries it passed: what a pass may claim about the inputs drawn.
     int passed() {
       return passed;
     }
 
-    /**
-     * How sure the pass is, counted in {@code unit}: {@code howSure}, the numbers the {@code how
-     * sure:} line is worked from, when a try was drawn at random.
-     */
+    /// How sure the pass is, counted in `unit`: `howSure`, the numbers the `how sure:` line is
+    /// worked from, when a try was drawn at random.
     Passed counted(HowSure.Unit unit) {
       if (drawn > 0 && event != null) {
         var sure = new LinkedHashMap<String, Object>();
@@ -1719,7 +1630,7 @@ final class Runner {
       return this;
     }
 
-    /** {@code field}, as what ran the property knows it. */
+    /// `field`, as what ran the property knows it.
     Passed with(String field, Object value) {
       if (event != null) {
         event.put(field, value);
@@ -1727,7 +1638,7 @@ final class Runner {
       return this;
     }
 
-    /** Writes the event; then the random tries it passed. */
+    /// Writes the event; then the random tries it passed.
     int write() {
       if (event != null) {
         Events.write(run.settings().dir(), run.caller().id(), event);
@@ -1736,12 +1647,12 @@ final class Runner {
     }
   }
 
-  /** A try that something discarded, {@code by} saying what. */
+  /// A try that something discarded, `by` saying what.
   private static Attempt discarded(Choices choices, String by) {
     return new Attempt(choices.drawn(), by, null);
   }
 
-  /** Appends {@code text} to a measuring aid's file; a write that fails never fails a test. */
+  /// Appends `text` to a measuring aid's file; a write that fails never fails a test.
   private static void append(Path file, CharSequence text) {
     try {
       Files.writeString(file, text, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
@@ -1750,7 +1661,7 @@ final class Runner {
     }
   }
 
-  /** JUnit's and opentest4j's own assumptions discard a try too. */
+  /// JUnit's and opentest4j's own assumptions discard a try too.
   private static boolean aborted(Throwable failure) {
     var name = failure.getClass().getName();
     return name.equals("org.opentest4j.TestAbortedException")

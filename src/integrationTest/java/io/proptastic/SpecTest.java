@@ -96,10 +96,10 @@ class SpecTest {
                 .follows(spec));
     assertTrue(
         said.matches(
-            "(?s)followed spec Counter graph sha256:[0-9a-f]{8} on 100 runs \\(TLC: 4 states, \\d"
-                + " of 3 edges reached\\) · actions Inc \\d+ · Reset unreachable \\(no step resets"
-                + " the counter\\) · left the model \\d+%\n  how sure: 0 of 100 runs failed, so"
-                + " under 3% of runs drawn this way fail it \\(95% confidence\\)\n.*"),
+            "(?s)followed spec Counter graph sha256:[0-9a-f]{8} on 1,000 runs \\(TLC: 4 states, \\d"
+                + " of 3 edges reached\\) · actions Inc [\\d,]+ · Reset unreachable \\(no step resets"
+                + " the counter\\) · left the model \\d+%\n  how sure: 0 of 1,000 runs failed, so"
+                + " under 0.3% of runs drawn this way fail it \\(95% confidence\\)\n.*"),
         said);
     // each run's own steps only: none run again for nondeterministic is counted
     var alone =
@@ -139,7 +139,7 @@ class SpecTest {
             AssertionError.class,
             () -> forAll(raising(counter -> counter.value++)).seed(1).follows(spec));
     assertTrue(
-        floor.getMessage().startsWith("spec Counter's action Reset never came up in 100 runs"),
+        floor.getMessage().startsWith("spec Counter's action Reset never came up in 1,000 runs"),
         floor.getMessage());
   }
 

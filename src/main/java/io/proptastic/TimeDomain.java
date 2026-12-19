@@ -8,25 +8,21 @@ import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Times of day, {@code LocalTime}s: {@code times().atLeast(LocalTime.of(9, 0)).every(
- * Duration.ofMinutes(15))}. Whole seconds most tries, a fraction of a second one try in 8; a
- * counterexample shrinks toward midnight, or the bound nearest it, its fraction first (decision
- * 81). About one try in five it's an edge within its bounds and on its grid, where 12- and 24-hour
- * clocks and rounding break: 00:00, half a microsecond and half a millisecond after it, 00:59:59,
- * 11:59:59, 12:00, 12:59:59, 13:00, 23:59:59, 23:59:59.9995, 23:59:59.9999995 and the day's last
- * nanosecond (decision 146).
- */
+/// Times of day, `LocalTime`s: `times().atLeast(LocalTime.of(9, 0)).every(
+/// Duration.ofMinutes(15))`. Whole seconds most tries, a fraction of a second one try in 8; a
+/// counterexample shrinks toward midnight, or the bound nearest it, its fraction first (decision
+/// 81). About one try in five it's an edge within its bounds and on its grid, where 12- and 24-hour
+/// clocks and rounding break: 00:00, half a microsecond and half a millisecond after it, 00:59:59,
+/// 11:59:59, 12:00, 12:59:59, 13:00, 23:59:59, 23:59:59.9995, 23:59:59.9999995 and the day's last
+/// nanosecond (decision 146).
 public final class TimeDomain extends Domain<LocalTime> {
-  /** Nanoseconds in a day: a step must divide it. */
+  /// Nanoseconds in a day: a step must divide it.
   static final long DAY = 86_400L * Fractional.NANOS;
 
-  /**
-   * The times of day where 12- and 24-hour clocks and rounding break, the earliest first: midnight,
-   * half a microsecond and half a millisecond after it, the hour and noon seams, the day's last
-   * second, the two that round into the next day at milliseconds and microseconds, and its last
-   * nanosecond (decision 146).
-   */
+  /// The times of day where 12- and 24-hour clocks and rounding break, the earliest first:
+  /// midnight, half a microsecond and half a millisecond after it, the hour and noon seams, the
+  /// day's last second, the two that round into the next day at milliseconds and microseconds, and
+  /// its last nanosecond (decision 146).
   static final List<LocalTime> EDGES =
       List.of(
           LocalTime.MIDNIGHT,
@@ -48,10 +44,10 @@ public final class TimeDomain extends Domain<LocalTime> {
   private final @Nullable Duration step;
   private final Grid grid;
 
-  /** The edges within the bounds and on the grid, the earliest first. */
+  /// The edges within the bounds and on the grid, the earliest first.
   private final List<LocalTime> edges;
 
-  /** How the domain draws: the grid's points, or seconds and fractions. */
+  /// How the domain draws: the grid's points, or seconds and fractions.
   private sealed interface Grid permits OnGrid, Free {}
 
   private record OnGrid(long step, long first, Whole points) implements Grid {}
@@ -90,7 +86,7 @@ public final class TimeDomain extends Domain<LocalTime> {
     return new OnGrid(nanos, first, new Whole(0, last - first));
   }
 
-  /** The step in nanoseconds, refused unless it divides a day. */
+  /// The step in nanoseconds, refused unless it divides a day.
   static long stepNanos(String said, Duration step) {
     long nanos = step.toNanos();
     if (nanos <= 0 || DAY % nanos != 0) {
@@ -102,35 +98,38 @@ public final class TimeDomain extends Domain<LocalTime> {
     return nanos;
   }
 
-  /** Every time of day. */
+  /// Every time of day.
   static TimeDomain all() {
     return new TimeDomain("times()", 0, DAY - 1, null);
   }
 
-  /** {@code time} or later. */
+  /// `time` or later.
   public TimeDomain atLeast(LocalTime time) {
     return new TimeDomain(word("atLeast", time), time.toNanoOfDay(), high, step);
   }
 
-  /** {@code time} or sooner. */
+  /// `time` or sooner.
   public TimeDomain atMost(LocalTime time) {
     return new TimeDomain(word("atMost", time), low, time.toNanoOfDay(), step);
   }
 
-  /** Later than {@code time}. */
+  /// Later than `time`.
   public TimeDomain greaterThan(LocalTime time) {
     return new TimeDomain(word("greaterThan", time), time.toNanoOfDay() + 1, high, step);
   }
 
-  /** Sooner than {@code time}. */
+  /// Sooner than `time`.
   public TimeDomain lessThan(LocalTime time) {
     return new TimeDomain(word("lessThan", time), low, time.toNanoOfDay() - 1, step);
   }
 
-  /**
-   * Only times a whole number of {@code step}s from midnight: {@code
-   * .every(Duration.ofMinutes(15))}. The step must divide a day.
-   */
+  /// Only times a whole number of `step`s from midnight: `.every(Duration.ofMinutes(15))`. The step
+  /// must divide a day.
+  ///
+  /// ```java
+  /// forAll(times().every(Duration.ofMinutes(15)))
+  ///     .check(time -> assertEquals(0, time.getMinute() % 15));
+  /// ```
   public TimeDomain every(Duration step) {
     Objects.requireNonNull(step);
     return new TimeDomain(
@@ -146,11 +145,9 @@ public final class TimeDomain extends Domain<LocalTime> {
     return "times[" + low + "," + high + "]" + (step == null ? "" : ".every(" + step + ")");
   }
 
-  /**
-   * About one try in five an edge, as {@code durations()} draws one, else a time: whether it's an
-   * edge is the first choice. {@code dateTimes()} and {@code instants()} draw their times with no
-   * edges, by {@link #nanoOfDay}.
-   */
+  /// About one try in five an edge, as `durations()` draws one, else a time: whether it's an edge
+  /// is the first choice. `dateTimes()` and `instants()` draw their times with no edges, by
+  /// [#nanoOfDay].
   @Override
   LocalTime drawFrom(Source source) {
     int mark = source.mark();
@@ -160,24 +157,24 @@ public final class TimeDomain extends Domain<LocalTime> {
     return plain(source);
   }
 
-  /** A time with no edges, as {@code dateTimes()} and {@code instants()} draw theirs. */
+  /// A time with no edges, as `dateTimes()` and `instants()` draw theirs.
   LocalTime plain(Source source) {
     return LocalTime.ofNanoOfDay(nanoOfDay(source));
   }
 
-  /** {@link #plain}'s choices for {@code time}: no edge flag. */
+  /// [#plain]'s choices for `time`: no edge flag.
   long @Nullable [] plainTimeChoices(LocalTime time) {
     return timeChoices(time);
   }
 
-  /** Whether there's an edge, then the time's own choices. */
+  /// Whether there's an edge, then the time's own choices.
   @Override
   long @Nullable [] plainChoices(LocalTime time) {
     var own = timeChoices(time);
     return own == null || edges.isEmpty() ? own : then(new long[] {0}, own);
   }
 
-  /** The grid point's place, or the second and any fraction. */
+  /// The grid point's place, or the second and any fraction.
   private long @Nullable [] timeChoices(LocalTime time) {
     long nano = time.toNanoOfDay();
     if (grid instanceof OnGrid points) {
@@ -190,7 +187,7 @@ public final class TimeDomain extends Domain<LocalTime> {
     return ((Free) grid).times().choicesOf(nano / Fractional.NANOS, nano % Fractional.NANOS);
   }
 
-  /** A drawn time as its nanosecond of the day. */
+  /// A drawn time as its nanosecond of the day.
   long nanoOfDay(Source source) {
     if (grid instanceof OnGrid points) {
       return (points.first() + points.points().evenly(source)) * points.step();

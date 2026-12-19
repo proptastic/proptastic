@@ -2,12 +2,10 @@ package io.proptastic;
 
 import org.jspecify.annotations.Nullable;
 
-/**
- * A domain with edge values of your own, {@code .edges(…)}: drawn as {@code oneOf(weighted(7,
- * domain), elements(values))} draws, a part, then its value, so its draws and its shape are that
- * one's. An edge says the choices the domain draws it from plainly, and a plain value that is an
- * edge says its edge's, so a counterexample shrinks to the smallest value that fails (decision 80).
- */
+/// A domain with edge values of your own, `.edges(…)`: drawn as `oneOf(weighted(7, domain),
+/// elements(values))` draws, a part, then its value, so its draws and its shape are that one's. An
+/// edge says the choices the domain draws it from plainly, and a plain value that is an edge says
+/// its edge's, so a counterexample shrinks to the smallest value that fails (decision 80).
 final class EdgesOfYourOwn<T> extends Domain<T> {
   private static final long LAST = Domain.EDGES_ONE_IN - 1L;
 
@@ -39,7 +37,7 @@ final class EdgesOfYourOwn<T> extends Domain<T> {
     return shape;
   }
 
-  /** The domain's part, then its choices for {@code value}. */
+  /// The domain's part, then its choices for `value`.
   @Override
   long @Nullable [] plainChoices(T value) {
     var plain = domain.plainChoices(value);

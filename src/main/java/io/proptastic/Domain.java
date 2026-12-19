@@ -10,66 +10,55 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Where a property's inputs come from: "for all x in the domain". A domain draws a value from a
- * choice sequence and from nothing else, so a saved sequence replays a try exactly and a smaller
- * sequence draws a simpler value.
- *
- * <p>Make your own by combining domains, {@code domain(symbols(), quantities(), sides(),
- * Trade::new)}; by naming each draw, {@code domain(source -> new Trade(source.draw(symbols()),
- * …))}; or from one with {@link #map}, {@link #filter} and {@link #flatMap}.
- */
+/// Where a property's inputs come from: "for all x in the domain". A domain draws a value from a
+/// choice sequence and from nothing else, so a saved sequence replays a try exactly and a smaller
+/// sequence draws a simpler value.
+///
+/// Make your own by combining domains, `domain(symbols(), quantities(), sides(), Trade::new)`; by
+/// naming each draw, `domain(source -> new Trade(source.draw(symbols()), …))`; or from one with
+/// [#map], [#filter] and [#flatMap].
 public abstract non-sealed class Domain<T> implements Argument<Object, T> {
   Domain() {}
 
-  /** One value, from the try's choices. */
+  /// One value, from the try's choices.
   abstract T drawFrom(Source d);
 
-  /**
-   * The choices this domain's plain path, edges aside, draws {@code value} from, so an edge it drew
-   * is ordered by its value and shrinking can leave it (decision 80); null where the domain can't
-   * say, or the plain path never draws it.
-   */
+  /// The choices this domain's plain path, edges aside, draws `value` from, so an edge it drew is
+  /// ordered by its value and shrinking can leave it (decision 80); null where the domain can't
+  /// say, or the plain path never draws it.
   long @Nullable [] plainChoices(T value) {
     return null;
   }
 
-  /**
-   * A value near {@code value}, which this domain just drew, that {@code hint} picks: this domain's
-   * own neighbour, for a law's near draw (decision 171); null where it has none. A leaf domain that
-   * knows one overrides it and passes what it drew through {@link Source#near}. A domain made from
-   * others, by {@link #map}, {@link #flatMap}, {@link #filter}, a record or {@code oneOf}, needs
-   * nothing: its leaves draw from the same source, which hands them the hint.
-   */
+  /// A value near `value`, which this domain just drew, that `hint` picks: this domain's own
+  /// neighbour, for a law's near draw (decision 171); null where it has none. A leaf domain that
+  /// knows one overrides it and passes what it drew through [Source#near]. A domain made from
+  /// others, by [#map], [#flatMap], [#filter], a record or `oneOf`, needs nothing: its leaves draw
+  /// from the same source, which hands them the hint.
   @Nullable T neighbour(T value, long hint) {
     return null;
   }
 
-  /**
-   * {@code value}, an edge drawn from {@code mark} on, said to the choices as the value the plain
-   * path draws: see {@link #plainChoices}.
-   */
+  /// `value`, an edge drawn from `mark` on, said to the choices as the value the plain path draws:
+  /// see [#plainChoices].
   final T edge(Source source, int mark, T value) {
     source.plainly(mark, this, value, plainChoices(value));
     return value;
   }
 
-  /** {@code first}, then {@code rest}: a draw's choices after another's. */
+  /// `first`, then `rest`: a draw's choices after another's.
   static long[] then(long[] first, long... rest) {
     var out = java.util.Arrays.copyOf(first, first.length + rest.length);
     System.arraycopy(rest, 0, out, first.length, rest.length);
     return out;
   }
 
-  /**
-   * The domain's structure, for its fingerprint: the factories, their bounds and sizes, and how
-   * they nest, {@code lists(strings[0,100])[0,100]}. A function given to {@link #map} or a
-   * constructor given to {@code domain(…)} shows only as its place, never its code, so editing one
-   * keeps the fingerprint.
-   */
+  /// The domain's structure, for its fingerprint: the factories, their bounds and sizes, and how
+  /// they nest, `lists(strings[0,100])[0,100]`. A function given to [#map] or a constructor given
+  /// to `domain(…)` shows only as its place, never its code, so editing one keeps the fingerprint.
   abstract String shape();
 
-  /** A domain from a body that draws, with its {@code shape}; proptastic's own, never a user's. */
+  /// A domain from a body that draws, with its `shape`; proptastic's own, never a user's.
   static <T> Domain<T> of(String shape, Body<T> body) {
     return new Domain<>() {
       @Override
@@ -84,10 +73,8 @@ public abstract non-sealed class Domain<T> implements Argument<Object, T> {
     };
   }
 
-  /**
-   * A domain whose value is made from several draws, each a field, with its {@code shape}: the
-   * whole drawn in a record's span (decision 108).
-   */
+  /// A domain whose value is made from several draws, each a field, with its `shape`: the whole
+  /// drawn in a record's span (decision 108).
   static <T> Domain<T> record(String shape, Body<T> body) {
     return of(
         shape,
@@ -104,13 +91,16 @@ public abstract non-sealed class Domain<T> implements Argument<Object, T> {
     T draw(Source d);
   }
 
-  /**
-   * This domain, with {@code values} drawn often as well, one try in 8: edge values of your own,
-   * such as {@code integers().atLeast(1).atMost(3000).edges(1900, 2000, 2100)} for a leap-year
-   * rule. The rest of the tries draw from this domain as before. A counterexample found at an edge
-   * value shrinks among the edges, toward the first given, then, where this domain draws that value
-   * too, to the smallest value that fails, edge or not (decision 80).
-   */
+  /// This domain, with `values` drawn often as well, one try in 8: edge values of your own, such as
+  /// `integers().atLeast(1).atMost(3000).edges(1900, 2000, 2100)` for a leap-year rule. The rest of
+  /// the tries draw from this domain as before. A counterexample found at an edge value shrinks
+  /// among the edges, toward the first given, then, where this domain draws that value too, to the
+  /// smallest value that fails, edge or not (decision 80).
+  ///
+  /// ```java
+  /// forAll(integers().atLeast(1).atMost(3000).edges(1900, 2000, 2100))
+  ///     .check(year -> assertEquals(Year.isLeap(year), Year.of(year).isLeap()));
+  /// ```
   @SafeVarargs
   public final Domain<T> edges(T... values) {
     // Read one by one, as Proptastic.elements(T...) does.
@@ -121,69 +111,84 @@ public abstract non-sealed class Domain<T> implements Argument<Object, T> {
     return edges(each);
   }
 
-  /** This domain, with {@code values} drawn often as well: see {@link #edges(Object[])}. */
+  /// This domain, with `values` drawn often as well: see [#edges(Object\[\])].
   public final Domain<T> edges(Collection<? extends T> values) {
     return new EdgesOfYourOwn<>(this, Proptastic.elements(values));
   }
 
-  /** How often a domain's own edge values are drawn: one try in this many. */
+  /// How often a domain's own edge values are drawn: one try in this many.
   static final int EDGES_ONE_IN = 8;
 
-  /** Each value passed through {@code f}. */
+  /// Each value passed through `f`.
+  ///
+  /// ```java
+  /// forAll(integers().atLeast(0).atMost(1000).map(half -> half * 2))
+  ///     .check(even -> assertEquals(0, even % 2));
+  /// ```
   public final <R> Domain<R> map(Function<? super T, ? extends R> f) {
     Objects.requireNonNull(f);
     return of("map(" + shape() + ")", source -> f.apply(drawFrom(source)));
   }
 
-  /**
-   * This domain, its values written as Java source as {@code form} says, for a type proptastic
-   * can't write itself: {@code money().writtenAs(amount -> "Money.parse(\"" + amount + "\")")}, so
-   * a failure's pin line reads {@code .example(Money.parse("USD 0.01"))} rather than pinning the
-   * seed. The text goes into the pin line as it is, so make it compile where the test is. A value
-   * keeps its form wherever it ends up, in a list, a record or a value {@link #map} returns
-   * unchanged; a value {@code map} makes anew has none, unless that domain says how to write it
-   * too. It draws as this domain does, so no seed or corpus entry changes, and {@code form} is
-   * called only when a pin line is written. A {@code form} that throws leaves the value with no
-   * source form (decision 95).
-   */
+  /// This domain, its values written as Java source as `form` says, for a type proptastic can't
+  /// write itself: `money().writtenAs(amount -> "Money.parse(\"" + amount + "\")")`, so a failure's
+  /// pin line reads `.example(Money.parse("USD 0.01"))` rather than pinning the seed. The text goes
+  /// into the pin line as it is, so make it compile where the test is. A value keeps its form
+  /// wherever it ends up, in a list, a record or a value [#map] returns unchanged; a value `map`
+  /// makes anew has none, unless that domain says how to write it too. It draws as this domain
+  /// does, so no seed or corpus entry changes, and `form` is called only when a pin line is
+  /// written. A `form` that throws leaves the value with no source form (decision 95).
+  ///
+  /// ```java
+  /// forAll(elements("en-GB", "tr-TR")
+  ///         .map(Locale::forLanguageTag)
+  ///         .writtenAs(locale -> "Locale.forLanguageTag(\"" + locale.toLanguageTag() + "\")"))
+  ///     .check(locale -> assertEquals(locale, Locale.forLanguageTag(locale.toLanguageTag())));
+  /// ```
   public final Domain<T> writtenAs(Function<? super T, String> form) {
     Objects.requireNonNull(form);
     return new WrittenAs<>(this, form);
   }
 
-  /**
-   * This domain, its draw named {@code label} where a failure shows it: the counterexample line,
-   * {@code low = 1}; {@code fails for any}; the sizes table; and the block comment before its value
-   * in the pin line. A label is for output only: the pin passes values by place, so it needn't be a
-   * Java name, and it wins over the name javac kept for the check's parameter, or names a draw
-   * where javac kept none. Say it last, as a domain made from this one, by {@link #map} or {@link
-   * #filter}, has no name. It draws as this domain does, so no seed or corpus entry changes.
-   * Refused if it's empty, holds the two characters that end a block comment or a line break, or
-   * holds a backslash and a {@code u}, a Unicode escape javac reads even in a comment (decision
-   * 141).
-   */
+  /// This domain, its draw named `label` where a failure shows it: the counterexample line, `low =
+  /// 1`; `fails for any`; the sizes table; and the block comment before its value in the pin line.
+  /// A label is for output only: the pin passes values by place, so it needn't be a Java name, and
+  /// it wins over the name javac kept for the check's parameter, or names a draw where javac kept
+  /// none. Say it last, as a domain made from this one, by [#map] or [#filter], has no name. It
+  /// draws as this domain does, so no seed or corpus entry changes. Refused if it's empty, holds
+  /// the two characters that end a block comment or a line break, or holds a backslash and a `u`, a
+  /// Unicode escape javac reads even in a comment (decision 141).
+  ///
+  /// ```java
+  /// forAll(integers().named("low"), integers().named("high"))
+  ///     .check((low, high) -> assertEquals(Math.max(low, high), Math.max(high, low)));
+  /// ```
   public final Domain<T> named(String label) {
     Objects.requireNonNull(label);
     return Named.of(this, label);
   }
 
-  /**
-   * Only the values that pass {@code keep}. A try that can't find one within 100 draws is
-   * discarded, as an assumption would discard it.
-   */
+  /// Only the values that pass `keep`. A try that can't find one within 100 draws is discarded, as
+  /// an assumption would discard it.
+  ///
+  /// ```java
+  /// forAll(integers().filter(number -> number % 2 == 0)).check(even -> assertEquals(0, even % 2));
+  /// ```
   public final Domain<T> filter(Predicate<? super T> keep) {
     Objects.requireNonNull(keep);
     return kept("filter(" + shape() + ")", "a filter", keep);
   }
 
-  /**
-   * This domain without {@code values}, each told apart by {@code equals}: {@code
-   * integers().excluding(0)}, {@code elements("buy", "sell", "hold").excluding("hold")}. A value
-   * the domain can't draw is no matter. Whole numbers, {@code elements(…)} and dates step over the
-   * values by their index, so none is ever drawn and a shrink never lands on one; any other domain
-   * rejects one as {@link #filter} does, and the discard health check counts it (decision 92). Say
-   * a domain's bounds first: what this returns is a plain domain.
-   */
+  /// This domain without `values`, each told apart by `equals`: `integers().excluding(0)`,
+  /// `elements("buy", "sell", "hold").excluding("hold")`. A value the domain can't draw is no
+  /// matter. Whole numbers, `elements(…)` and dates step over the values by their index, so none is
+  /// ever drawn and a shrink never lands on one; any other domain rejects one as [#filter] does,
+  /// and the discard health check counts it (decision 92). Say a domain's bounds first: what this
+  /// returns is a plain domain.
+  ///
+  /// ```java
+  /// forAll(integers().excluding(0)).check(divisor -> assertDoesNotThrow(() -> 100 / divisor));
+  /// ```
   @SafeVarargs
   public final Domain<T> excluding(T... values) {
     // Read one by one, as Proptastic.elements(T...) does.
@@ -194,17 +199,15 @@ public abstract non-sealed class Domain<T> implements Argument<Object, T> {
     return without(List.copyOf(each));
   }
 
-  /**
-   * This domain without {@code values}: here, each one drawn rejected as a filter rejects it. A
-   * domain that draws by index overrides it to step over them instead.
-   */
+  /// This domain without `values`: here, each one drawn rejected as a filter rejects it. A domain
+  /// that draws by index overrides it to step over them instead.
   Domain<T> without(List<T> values) {
     var out = Set.copyOf(values);
     var shape = "excluding(" + out.size() + ":" + Integer.toHexString(out.hashCode()) + ")";
     return kept(shape() + "." + shape, ".excluding(…)", value -> !out.contains(value));
   }
 
-  /** The values that pass {@code keep}, a try discarded after 100 that don't, {@code by} saying. */
+  /// The values that pass `keep`, a try discarded after 100 that don't, `by` saying.
   private Domain<T> kept(String shape, String by, Predicate<? super T> keep) {
     return of(
         shape,
@@ -224,10 +227,13 @@ public abstract non-sealed class Domain<T> implements Argument<Object, T> {
         });
   }
 
-  /**
-   * A value from the domain that this one's value picks, for when one value decides another's
-   * domain: {@code integers().atLeast(0).atMost(9).flatMap(n -> lists(strings()).ofSize(n))}.
-   */
+  /// A value from the domain that this one's value picks, for when one value decides another's
+  /// domain: `integers().atLeast(0).atMost(9).flatMap(n -> lists(strings()).ofSize(n))`.
+  ///
+  /// ```java
+  /// forAll(integers().atLeast(0).atMost(9).flatMap(size -> lists(strings()).ofSize(size)))
+  ///     .check(xs -> assertTrue(xs.size() <= 9));
+  /// ```
   public final <R> Domain<R> flatMap(Function<? super T, ? extends Domain<? extends R>> f) {
     Objects.requireNonNull(f);
     return of("flatMap(" + shape() + ")", source -> source.draw(f.apply(drawFrom(source))));
