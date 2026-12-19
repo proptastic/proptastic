@@ -113,6 +113,13 @@ on shared prose that says "in Java" or "the Rust edition". Say what it does; a s
 edition goes in the tabs, or an `<EditionOnly>`. Comparisons belong on Editions, the vocabulary
 and Language types, which it leaves alone.
 
+Shared prose, outside the tabs and `<EditionOnly>` parts, is every reader's, so it fails too (D8)
+where it spells a contract word one edition's way, `atMost` or `at_most`, in prose, in code or in
+a hand-written block: `<Word name="atMost" />` shows each reader their edition's spelling. And it
+fails on a paragraph that names one edition's toolchain without the others', Gradle with no cargo
+or SwiftPM beside it, each edition's `tools` in `src/editions.mjs`: say it for every build, or put
+it in the tabs.
+
 ## Where things are
 
 - `src/content/docs/`: the pages, one `.mdx` file each; the sidebar is in `astro.config.mjs`.

@@ -447,6 +447,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
   if (only && !EDITIONS.some(({ id }) => id === only)) throw new Error(`no edition ${only}: ${EDITIONS.map(({ id }) => id).join(', ')}`);
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`--version ${version} isn't X.Y.Z`);
   const contract = JSON.parse(readFileSync(new URL('../../contract/v1.json', import.meta.url), 'utf8'));
+  const words = casedWords(contract);
   let failed = false;
   const markers = [];
   for (const path of pages(docs).sort()) {
@@ -454,7 +455,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
     const text = readFileSync(path, 'utf8');
     const { problems, coming } = checkPage(text);
     problems.push(...checkParts(text, contract));
-    if (!COMPARES.has(page.split('\\').join('/'))) problems.push(...checkWording(text));
+    if (!COMPARES.has(page.split('\\').join('/'))) problems.push(...checkWording(text), ...checkShared(text, words));
     for (const problem of problems) {
       console.error(`${page}: ${problem}`);
       failed = true;
