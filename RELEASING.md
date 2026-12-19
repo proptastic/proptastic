@@ -2,11 +2,11 @@
 
 A release reaches three places, and once it's out on Maven Central it can never be changed or
 removed: every module on Maven Central as `io.proptastic:<module>`, signed, with its sources and
-javadoc; the Gradle plugin, `io.proptastic`, on the Gradle Plugin Portal; and its notes, written
-for it ([Release notes](#release-notes)), as a GitHub release. So it's built and staged first,
-where it can still be thrown away, and published with one approval, in that order. It's mutastic's release
-([RELEASING.md](https://github.com/mutastic/mutastic/blob/main/RELEASING.md)), less what
-proptastic doesn't ship: a CLI's archives, docs per release, and the hold on the next release.
+javadoc; the Gradle plugin, `io.proptastic`, on the Gradle Plugin Portal; and its notes, written for
+it ([Release notes](#release-notes)), as a GitHub release. So it's built and staged first, where it
+can still be thrown away, and published with one approval, in that order. It's mutastic's release
+([RELEASING.md](https://github.com/mutastic/mutastic/blob/main/RELEASING.md)), less what proptastic
+doesn't ship: a CLI's archives, docs per release, and the hold on the next release.
 
 Pushing the tag `vX.Y.Z` starts `.github/workflows/release.yml`. It checks the tag is the build's
 version and CI passed on its commit on `main`, builds and signs what ships once, checks it
