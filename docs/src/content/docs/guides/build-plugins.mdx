@@ -1,47 +1,112 @@
 ---
-title: Build plugins
-description: Run proptastic's five commands from your Gradle or Maven build, with no native command to install, each command it offers written as your build takes it.
+title: Commands from your build
+description: How each edition's builds take proptastic's five commands, from the Gradle and Maven plugins to the proptastic command over cargo, nextest, SwiftPM or Xcode.
 ---
 
 import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
 import { release } from '../../../components/versions';
 import NewIn from '../../../components/NewIn.astro';
-
-export const gradle = `plugins {
-    java
-    id("io.proptastic") version "${release}"
-}
-
-proptastic {
-    tries = "200"
-}`;
-
-export const maven = `<plugin>
-  <groupId>io.proptastic</groupId>
-  <artifactId>proptastic-maven-plugin</artifactId>
-  <version>${release}</version>
-  <extensions>true</extensions>
-  <configuration>
-    <tries>200</tries>
-  </configuration>
-</plugin>`;
+import CliOutput from '../../../components/CliOutput.astro';
+import EditionOnly from '../../../components/EditionOnly.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
 
 Your build runs your properties without anything else, but the jobs around them, making a setting
-reach the tests, searching for longer, keeping a counterexample, need the `proptastic` command,
-which is one more thing to install on every machine and CI image. A Gradle or Maven project can skip it: the
-Gradle plugin and the Maven plugin run the same five commands from the build itself, `run`,
-`fuzz`, `explain`, `example` and `corpus`, and print what the command prints, with every command
-they offer written as your build takes it. The command stays the way in for other builds.
+reach the tests, searching for longer, keeping a counterexample, need proptastic's five commands:
+`run`, `fuzz`, `explain`, `example` and `corpus`. This page says how your build takes them, and
+what each runs underneath.
 
-Every output on this page was captured from a real run of the plugin, on a project of two
-properties (Gradle) and on the repository's Maven sample.
+<EditionTabs>
+<div slot="java">
+
+A Gradle or Maven project can skip installing the `proptastic` command: the Gradle plugin and the
+Maven plugin run the same five commands from the build itself, and print what the command prints,
+with every command they offer written as your build takes it. The command stays the way in for
+other builds.
+
+Every output below was captured from a real run of the plugin, on a project of two properties
+(Gradle) and on the repository's Maven sample.
+
+</div>
+<div slot="rust">
+
+There's no cargo plugin: cargo has no task graph to hang one on. The `proptastic` command does the
+jobs instead, over a Cargo workspace, through cargo, or through nextest where `cargo-nextest` is
+installed. `--host=cargo` chooses cargo where both are, and `--host=nextest` is refused where
+nextest isn't installed.
+
+- **The first run** runs every test, `cargo test --no-fail-fast` or `cargo nextest run
+  --no-fail-fast --no-tests=warn`, with `--workspace` from the workspace's root or `-p <member>`
+  from a member's directory, and registers the properties from the files it leaves.
+- **Later runs** build the test binaries first, `cargo test --no-run`, which nextest reuses, then
+  run only the chosen properties, in one call: each by its test's exact path on cargo, by a
+  filterset on nextest.
+- **Nothing is up to date.** cargo runs the tests each time, so a changed setting needs nothing
+  more to reach them.
+- **Words after `--`** go to cargo or nextest as they are, so `--profile` there is nextest's own.
+- **The files** are under the workspace's `target/proptastic`.
+- **`fuzz`** builds the test targets that hold the properties with coverage counters, in
+  `target/proptastic/fuzz`, and the test binary itself searches
+  ([Searching longer](/guides/searching-longer/)).
+- **`example`** compiles the property's own test binary before it replays the pin, and takes out
+  again a line that doesn't compile ([Keeping a counterexample](/guides/keeping-an-example/)).
+- **Models** have no task to build them: a project calls `proptastic::models::build()` from an
+  example of its own, `cargo run --example models`, before `cargo test`
+  ([A counter in TLA+](/guides/counter-in-tla/)).
+
+A property named only by `.id(…)`, in a doctest or a `harness = false` binary, has no path to run,
+and is reported as not run; nextest runs no doctests, so a first run on it registers none of
+theirs.
+
+</div>
+<div slot="swift">
+
+There's no SwiftPM or Xcode plugin: the `proptastic` command does the jobs, over a package with
+SwiftPM and over an Xcode project with `xcodebuild`.
+
+- **A package** whose `Package.swift` depends on proptastic runs on `swift test`: every test on a
+  first run, which registers the properties, then `swift test --filter` for each property chosen.
+  The files are under the package's `.build/proptastic`.
+- **An Xcode project**, an `.xcworkspace` or `.xcodeproj` that depends on proptastic, runs on
+  `xcodebuild test`, with `-only-testing` for each property chosen. A package runs there too with
+  `--host=xcode`. It builds in `.build/proptastic-xcode`, not Xcode's own DerivedData.
+- **The scheme** is the only one, or the one named as the project; otherwise name it once after
+  `--`, `proptastic run -- -scheme <name>`, and later commands keep it.
+- **The settings** reach a test under `xcodebuild` written `TEST_RUNNER_PROPTASTIC_…`, as only
+  those reach it there.
+- **Nothing is up to date.** SwiftPM and `xcodebuild` don't skip a test that's up to date, so a
+  changed setting needs nothing more to reach it.
+- **`fuzz`** searches a package coverage-guided on Linux, with the tests built in
+  `.build/proptastic-coverage`; elsewhere it says why and runs rounds of `swift test`
+  ([Searching longer](/guides/searching-longer/)).
+- **`example`** has SwiftPM build the tests first, `swift build --build-tests`, and takes out
+  again a line that doesn't compile ([Keeping a counterexample](/guides/keeping-an-example/)).
+- **Models** have no task to build them: a package runs `Models.build()` from an executable target
+  of its own, `swift run Models`, before `swift test`
+  ([A counter in TLA+](/guides/counter-in-tla/)).
+
+A failure's `rerun:` line, and so the `Next:` line, is the command's own. Captured from a real run,
+on Linux, of a package whose basket's prices add up to 1,000:
+
+<CliOutput name="run/swift-first" />
+
+</div>
+</EditionTabs>
+
+<EditionOnly edition="java" difference="E37">
 
 ## Add the plugin
 
 <Tabs syncKey="build">
 <TabItem label="Gradle">
 
-<Code code={gradle} lang="kotlin" title="build.gradle.kts" />
+<Code code={`plugins {
+    java
+    id("io.proptastic") version "${release}"
+}
+
+proptastic {
+    tries = "200"
+}`} lang="kotlin" title="build.gradle.kts" />
 
 The tasks are `proptasticRun`, `proptasticFuzz`, `proptasticExplain`, `proptasticExample` and
 `proptasticCorpus`, in the group `proptastic`. The `proptastic { }` block takes each
@@ -52,7 +117,15 @@ with them too, and a changed setting runs the tests again.
 </TabItem>
 <TabItem label="Maven">
 
-<Code code={maven} lang="xml" title="pom.xml" />
+<Code code={`<plugin>
+  <groupId>io.proptastic</groupId>
+  <artifactId>proptastic-maven-plugin</artifactId>
+  <version>${release}</version>
+  <extensions>true</extensions>
+  <configuration>
+    <tries>200</tries>
+  </configuration>
+</plugin>`} lang="xml" title="pom.xml" />
 
 The goals are `proptastic:run`, `proptastic:fuzz`, `proptastic:explain`, `proptastic:example` and
 `proptastic:corpus`. `<extensions>true</extensions>` makes the plugin a build extension: it sets
@@ -242,3 +315,5 @@ files. Where the command decides by the terminal, or the build tool decides, the
 - **Maven fetches a JUnit Platform Launcher for the fuzz worker** when the project names none, of
   the version of its JUnit Platform engine: Surefire brings its own, so a Maven project seldom
   does.
+
+</EditionOnly>

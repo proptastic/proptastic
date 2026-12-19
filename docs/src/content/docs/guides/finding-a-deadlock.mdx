@@ -392,8 +392,8 @@ trying the ways their locks can interleave.
 
 ### TLC, on every build
 
-The fixed spec is checked on every build: `./gradlew check` runs TLC on `designs/books-ordered.cfg`
-and fails unless what it finds is the verdict above. A change to the spec that lets the moves get
+The fixed spec is checked on every build of these docs: TLC runs on `designs/books-ordered.cfg`,
+and the build fails unless what it finds is the verdict above. A change to the spec that lets the moves get
 stuck again fails the build with TLC's trace. TLC checks the spec, though, not the code: what ties
 them is the mapping above, and the next test.
 

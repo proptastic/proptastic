@@ -27,6 +27,16 @@ shows one for Kotest's specs.
 
 </EditionOnly>
 
+<EditionOnly edition="rust" difference="E19">
+
+**A doctest, under nextest.** nextest runs no doctests, so a first `proptastic run` on nextest
+registers none of their properties. `--host=cargo` runs the workspace on cargo, whose doctests
+run. A doctest's property, like one in a `harness = false` binary, names itself with `.id(…)`, as
+the library can't see the test's name; with no test path to choose it by, a later run says it
+didn't run, and `cargo test --doc` runs it.
+
+</EditionOnly>
+
 **Not in a test.** A property runs when your test framework runs the test it's in. `forAll(…)`
 outside a test, or in a function the framework doesn't see, never runs.
 
@@ -94,6 +104,32 @@ does, ends the test process: Swift can't catch a trap. Before Swift's own crash 
 prints which property crashed, its seed and the line to run it again. Run that test again, or
 `proptastic run`, and it replays the crashing try in child processes, shrinks it there, and
 reports it as any failure. Tests that were running beside it didn't finish: run them again too.
+
+</EditionOnly>
+
+<EditionOnly edition="rust" difference="R31 R36 R37 R39">
+
+## A property doesn't compile
+
+**Over another crate's type.** The orphan rule keeps a test crate from making another crate's
+type, `semver::Version`, a `SourceForm`, so the pin line has no way to write it, and the error
+says `` the domain doesn't say how to write a `Version` in a pin line ``. Say how with
+`.written_as(|value| …)` on the domain, and have a function that makes the domain return
+`impl Writes<Version>`, not `impl Domain<Version>`, which hides it.
+
+**An async check, under `.check(…)`.** A check that awaits is an `async |x| …` closure, run by
+`.check_async(…).await` in an async test such as `#[tokio::test]`; given to `.check(…)` it doesn't
+compile, and the error says so. Steps with an async step are the same: `.check()` on them says
+`` these steps have an async step, so `.check()` can't take them ``.
+
+## An async try fails as stuck
+
+proptastic depends on no runtime: the one your test runs on polls each try. A try that waits for
+something that never comes would wait for ever, so after 10 seconds it's dropped, which stops it
+at its `.await`, and the try fails: `the check was still waiting after 10 seconds, so it's stuck`, naming what it may wait
+for, a lock never let go, a message never sent or a task that never ends. The clock is the wall's,
+so tokio's `start_paused` doesn't hide it. A try that blocks its thread without an `.await` can't
+be stopped this way.
 
 </EditionOnly>
 

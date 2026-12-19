@@ -3,6 +3,7 @@ title: Seeds and replay
 description: How a seed decides every value a run draws, the order a run checks its inputs in, how a failure is kept and replayed, and the rerun line in each form.
 ---
 
+import EditionOnly from '../../../components/EditionOnly.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
@@ -66,10 +67,9 @@ The seed is set by the variable alone, so the message names it:
 
 ## A failure is kept, and replayed
 
-When a property fails, proptastic saves its counterexample's choices in
-`build/proptastic/counterexamples/` under Gradle, or `target/proptastic/counterexamples/` under
-Maven or cargo, a file [named for the
-test](/concepts/counterexamples/#the-files-name). The next run tries that input before anything else. While it still fails, the header says
+When a property fails, proptastic saves its counterexample's choices in `counterexamples/`, in the
+folder it keeps its files in under your build's own ([Files](/reference/files/)), a file [named
+for the test](/concepts/counterexamples/#the-files-name). The next run tries that input before anything else. While it still fails, the header says
 `failed on its saved counterexample`, so a bug you're working on fails at once, every run, with
 no seed to copy. Once it passes, the file is deleted.
 
@@ -157,9 +157,13 @@ alone, its saved counterexample first:
 
 <CliOutput name="run/rerun" />
 
+<EditionOnly edition="java" difference="E37">
+
 <Aside type="caution" title="Gradle may run nothing">
 After a failure, Gradle always runs the test task again, so the `rerun:` line works as printed.
 After a pass it doesn't: it calls the task up to date and runs nothing, and an environment
 variable such as `PROPTASTIC_SEED` doesn't change that. To run a passing property with another
 seed, add `--rerun`: `./gradlew test --rerun --tests '…'`.
 </Aside>
+
+</EditionOnly>

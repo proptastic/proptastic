@@ -3,6 +3,7 @@ title: From design to code
 description: Find a race in a design before writing it, with TLA+; prove the calculation it needs, with Lean; then test the code against both with proptastic, and the tests with mutastic. One trading desk, six designs, one bug found at every stage.
 ---
 
+import EditionOnly from '../../../components/EditionOnly.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
@@ -1258,6 +1259,8 @@ of this walkthrough. A step that did nothing passed the spec check, which `last`
 off-by-one passed when the edge was seldom drawn, so a run now fails until every outcome has come
 up.
 
+<EditionOnly edition="java" difference="E31">
+
 ## Run it yourself
 
 In proptastic's repository:
@@ -1270,6 +1273,8 @@ In proptastic's repository:
 
 `lake` comes with [elan](https://lean-lang.org/install), which installs the Lean that
 `models/lean/lean-toolchain` names. `./gradlew check` runs all three.
+
+</EditionOnly>
 
 ## What this shows, and what it doesn't
 

@@ -3,6 +3,8 @@ title: Claude Code
 description: Letting Claude Code run your properties and the proptastic command, and read their failures in the agent format.
 ---
 
+import EditionOnly from '../../../components/EditionOnly.astro';
+
 [Claude Code](https://claude.com/claude-code) runs your tests as you would, so it runs your
 properties already. Two settings make it better at them: the agent format, so it reads a failure
 with the rules beside it, and leave to run the proptastic command.
@@ -19,12 +21,16 @@ A failure then leads with its verdict and the rules, its data fenced
 ([Coding agents](/agents/)), whether Claude runs your build's own test command or
 `proptastic run`.
 
+<EditionOnly edition="swift" difference="S12">
+
 `xcodebuild test` hands a test only the variables whose names start with `TEST_RUNNER_`, so for an
 Xcode project set that form too:
 
 ```json
 { "env": { "PROPTASTIC_AGENT": "1", "TEST_RUNNER_PROPTASTIC_AGENT": "1" } }
 ```
+
+</EditionOnly>
 
 ## Letting Claude run proptastic
 

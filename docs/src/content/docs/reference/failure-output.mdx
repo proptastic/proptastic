@@ -67,7 +67,7 @@ expectation, values and all. proptastic's follow, after the blank line.
 
 ### Nested and named tests
 
-A test JUnit shows by a `@DisplayName`, or TestNG by its `@Test`'s `description`, keeps its own
+A test its framework shows by a name of its own, a display name or a description, keeps its own
 name first in the header, and has the name it's shown by after it, quoted, so you can find it in
 the IDE's tree and in the code:
 
@@ -266,8 +266,8 @@ aLongOrderStaysUnderAMillion failed after 1 try (seed 0x5eed)
 - **For people, then as source.** The counterexample shows values as you'd say them, `50`,
   `NaN`; the pin spells them as source, such as `50L` or `Double.NaN`, so it compiles.
 - **Names.** With two or more draws, each value in the pin follows a comment naming its draw,
-  where the draws' names are known, from javac's, Rust's `#[proptastic::property]` or a
-  `.named(…)`: `.example(/* aliceHas */ 50L, …)`.
+  where the draws' names are known, as the language keeps them or a `.named(…)` gives them:
+  `.example(/* aliceHas */ 50L, …)`.
 - **Records** print as the constructor call that makes them, followed by a comment naming each
   record type's components. A nested type is named from its top-level class, or by the name the
   test uses:
@@ -348,7 +348,7 @@ Swift Testing's expectation line prints the character as itself; proptastic's li
 </div>
 </EditionTabs>
 
-  Which characters are escaped doesn't depend on your JDK or toolchain: proptastic follows Unicode
+  Which characters are escaped doesn't depend on your language's version or toolchain: proptastic follows Unicode
   16.0.0, so controls, format characters, private-use and unassigned code points, lone surrogates
   and the line and paragraph separators are escaped the same everywhere.
 

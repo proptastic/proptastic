@@ -26,8 +26,8 @@ Each run picks a new seed, so each tries different inputs. A failure prints its 
 
 ## Keep what a failure left
 
-When a property fails, the run leaves its counterexample, its event and the manifest in
-`build/proptastic/`, or `target/proptastic/` under Maven. Keep that directory as the job's
+When a property fails, the run leaves its counterexample, its event and the manifest in the
+folder proptastic keeps its files in under your build's own. Keep that directory as the job's
 artifact when it fails: the counterexample replays the failure, and the event says what failed,
 for a person or a tool. [Files a run leaves](/reference/files/) says what each holds.
 
