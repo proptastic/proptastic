@@ -1,10 +1,33 @@
 ---
-// The API a test is written against, as an index: each package, then each of its public types
-// with its first sentence. Written from api.json, the API's own doc comments as the doclet in
-// src/doclet reads them (./gradlew exportApiModel), so it can't drift from them.
+// The API a test is written against. Each edition's reference first, as D7 asks (decision 184): its
+// `docs.reference` in the contract at its latest release, from released.json, or, for an edition
+// whose reference isn't published yet, that it isn't. Then Java's as an index: each package, then
+// each of its public types with its first sentence. Written from api.json, the API's own doc
+// comments as the doclet in src/doclet reads them (./gradlew exportApiModel), so it can't drift
+// from them. It's shown to a reader who chose Java, as the other editions' references are theirs.
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import EditionOnly from '../../../components/EditionOnly.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+import { contract } from '../../../components/contract';
 import model from '../../../data/api.json';
+import released from '../../../data/released.json';
 import { markdown } from '../../../lib/markdown';
+
+/**
+ * Each edition's API reference at its latest release, or none while the contract has its D7
+ * pending: the release it's for, and where.
+ */
+function reference(edition: 'java' | 'rust' | 'swift'): { version: string; url?: string } {
+  const version = released[edition].release;
+  const published = contract.editions[edition]?.adoption?.D7?.state === 'implemented';
+  const template = (contract.editions[edition] as { docs?: { reference?: string } }).docs?.reference;
+  if (template === undefined) throw new Error(`the contract gives ${edition} no docs.reference`);
+  return { version, url: published ? template.replace('{version}', version) : undefined };
+}
+const java = reference('java');
+const rust = reference('rust');
+const swift = reference('swift');
+const swiftSources = 'https://github.com/proptastic/proptastic-swift/tree/main/Sources/Proptastic';
 
 /** io.proptastic first: it's where a property starts. */
 const packages = [...model.packages].sort((a, b) =>
@@ -29,6 +52,50 @@ for (const pkg of packages) {
   }}
   headings={headings}
 >
+  <EditionTabs>
+    <div slot="java">
+      <p>
+        This is the API's reference, written from its doc comments.{' '}
+        {java.url ? (
+          <>
+            Javadoc for {java.version}, the latest release, is <a href={java.url}>on javadoc.io</a>.
+          </>
+        ) : (
+          `Each release's Javadoc is on Maven Central beside the library, as its javadoc jar.`
+        )}
+      </p>
+    </div>
+    <div slot="rust">
+      <p>
+        {rust.url ? (
+          <>
+            The API's reference is on docs.rs, written from its doc comments:{' '}
+            <a href={rust.url}>proptastic {rust.version}</a>, the latest release.
+          </>
+        ) : (
+          `The API's reference for ${rust.version} isn't published yet.`
+        )}
+      </p>
+    </div>
+    <div slot="swift">
+      <p>
+        {swift.url ? (
+          <>
+            The API's reference, written from its doc comments, is{' '}
+            <a href={swift.url}>on the Swift Package Index</a>, for {swift.version}, the latest
+            release.
+          </>
+        ) : (
+          <>
+            The API's reference isn't published yet: it comes once the package is on the Swift
+            Package Index. Until then, every public declaration's doc comment is in{' '}
+            <a href={swiftSources}>the package's sources</a>, and Xcode's Quick Help shows it.
+          </>
+        )}
+      </p>
+    </div>
+  </EditionTabs>
+  <EditionOnly edition="java">
   <p>
     A property starts from <a href="proptastic/"><code>Proptastic</code></a>'s static functions:{' '}
     <code>forAll</code>, and every domain it draws from. The other types are what they return.
@@ -62,4 +129,5 @@ for (const pkg of packages) {
       </section>
     ))
   }
+  </EditionOnly>
 </StarlightPage>
