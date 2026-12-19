@@ -385,12 +385,12 @@
         "C6": { "state": "implemented", "prs": ["proptastic/proptastic-swift#31"] },
         "C7": { "state": "implemented", "prs": ["proptastic/proptastic-swift#31"] },
         "D1": { "state": "implemented", "prs": ["proptastic/proptastic-swift#136"] },
-        "D2": { "state": "pending", "cards": ["DP6"], "target": "1.3.0", "left": "A link to the API reference on the Swift Package Index, which serves nothing until the package is listed there; the headings and the other links hold." },
+        "D2": { "state": "pending", "cards": ["DP6"], "target": "1.3.0", "left": "A link to the API reference on the Swift Package Index, which serves nothing until the package is listed there: the listing goes through the index's add-package form, which a person submits, not an agent (https://github.com/SwiftPackageIndex/PackageList/issues/new?template=add_package.yml&title=Add+proptastic-swift&list=https%3A%2F%2Fgithub.com%2Fproptastic%2Fproptastic-swift.git); the headings and the other links hold." },
         "D3": { "state": "implemented", "prs": ["proptastic/proptastic-swift#135"] },
         "D4": { "state": "implemented", "prs": ["proptastic/proptastic-swift#136"] },
         "D5": { "state": "implemented", "prs": ["proptastic/proptastic-swift#136"] },
-        "D6": { "state": "pending", "cards": ["DP6"], "target": "1.3.0", "left": "The reference, built by DocC with warnings as errors in CI; swift-format's `AllPublicDeclarationsHaveDocumentation` already fails a public declaration without a doc comment." },
-        "D7": { "state": "pending", "cards": ["DP6","DP5"], "target": "1.3.0", "left": "The reference on the Swift Package Index, which needs `.spi.yml` and the package listed, and a link from /reference/api/." },
+        "D6": { "state": "implemented", "prs": ["proptastic/proptastic-swift#139"] },
+        "D7": { "state": "pending", "cards": ["DP6","DP5"], "target": "1.3.0", "left": "`.spi.yml` names every library product, and CI builds each reference (proptastic-swift#139); the package isn't listed on the Swift Package Index yet, as the listing goes through its add-package form, which a person submits (https://github.com/SwiftPackageIndex/PackageList/issues/new?template=add_package.yml&title=Add+proptastic-swift&list=https%3A%2F%2Fgithub.com%2Fproptastic%2Fproptastic-swift.git), and /reference/api/ doesn't link it." },
         "D8": { "state": "pending", "cards": ["DP5"], "target": "1.3.0" }
       }
     }
