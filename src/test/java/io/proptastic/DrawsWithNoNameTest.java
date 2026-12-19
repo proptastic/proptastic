@@ -85,6 +85,47 @@ class DrawsWithNoNameTest {
     assertThat(event).contains("\"failsForAny\":[\"value 2 of 3\",\"value 3 of 3\"]");
   }
 
+  /** Fails when its first and last values are equal, whatever the note between them. */
+  private static final Property3.Check<Integer, String, Integer> ENDS_DIFFER =
+      new Property3.Check<>() {
+        @Override
+        public void check(Integer first, String note, Integer last) {
+          assertTrue(!first.equals(last));
+        }
+      };
+
+  @Test
+  void theLineNamesTheDrawFailsForAnyNames() {
+    assertThat(
+            report(() ->
+                forAll(integers().atLeast(0).atMost(9), strings(), integers().atLeast(0).atMost(9))
+                    .seed(0x5eedL)
+                    .check(ENDS_DIFFER)))
+        .isEqualTo(
+            """
+            theLineNamesTheDrawFailsForAnyNames failed after 12 tries (seed 0x5eed)
+              shrunk counterexample: 0, "", 0
+                      fails for any: value 2 of 3
+                             pin it: .example(0, "", 0)
+              ! value 2 of 3 has no name: name its domain with .named("…")\
+            """);
+  }
+
+  @Test
+  void theLineNamesTheFirstDrawWithNoNameWhenFailsForAnyNamesOnlyNamedOnes() {
+    var said =
+        report(() ->
+            forAll(
+                    integers().atLeast(0).atMost(9),
+                    strings().named("note"),
+                    integers().atLeast(0).atMost(9))
+                .seed(0x5eedL)
+                .check(ENDS_DIFFER));
+    assertThat(said)
+        .contains("fails for any: note\n")
+        .endsWith("\n  ! value 1 of 3 has no name: name its domain with .named(\"…\")");
+  }
+
   @Test
   void theLineNamesTheFirstDrawWithNoNameThoughEachMattered() {
     var said =
