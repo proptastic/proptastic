@@ -2,7 +2,7 @@ antisymmetric: compare(a, b) is -2147483648 and compare(b, a) is -2147483648
 
 [1mbyPriorityIsAnOrder[0m [1;31mfailed[0m after 6 tries (seed [36m0x5eed[0m)
   [2mshrunk counterexample:[0m
-    [1ma = 0, b = -2147483648, c = -2147483648[0m
+    [1ma = 0, b = Integer.MIN_VALUE, c = Integer.MIN_VALUE[0m
   fails for any:
     c
   [2mpin it:[0m

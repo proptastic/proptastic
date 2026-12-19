@@ -401,14 +401,17 @@ to be greater than or equal to:
   2L
 
 everyItemHasAPlace failed after 6 tries (seed 0x5eed)
-  shrunk counterexample: items = 2, perPage = 2147483647
-                 pin it: .example(/* items */ 2, /* perPage */ 2147483647)
-                  rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PagesTest.everyItemHasAPlace'
+  shrunk counterexample:
+    items = 2, perPage = Integer.MAX_VALUE
+  pin it:
+    .example(/* items */ 2, /* perPage */ Integer.MAX_VALUE)
+  rerun:
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PagesTest.everyItemHasAPlace'
 ```
 
-The sum wraps round to a negative number. Shrunk, 2 items and 2,147,483,647 to a page add up,
-less one, to 2^31: one past the largest `int`. Make either smaller and the sum fits, so neither
-shrinks further, and that's the fourth example to pin.
+The sum wraps round to a negative number. Shrunk, 2 items and `Integer.MAX_VALUE` to a page, the
+largest `int`, add up, less one, to 2^31: one past it. Make either smaller and the sum fits, so
+neither shrinks further, and that's the fourth example to pin.
 
 </div>
 <div slot="rust">
@@ -483,7 +486,7 @@ void everyItemHasAPlace() {
       .example(/* items */ 1, /* perPage */ 1)
       .example(/* items */ 2, /* perPage */ 1)
       .example(/* items */ 1, /* perPage */ 2)
-      .example(/* items */ 2, /* perPage */ 2147483647)
+      .example(/* items */ 2, /* perPage */ Integer.MAX_VALUE)
       .check((items, perPage) -> {
         int pages = Pages.count(items, perPage);
         long places = (long) pages * perPage;
