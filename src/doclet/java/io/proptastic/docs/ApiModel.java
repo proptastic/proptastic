@@ -43,12 +43,12 @@ import jdk.javadoc.doclet.Reporter;
  */
 public final class ApiModel implements Doclet {
   /**
-   * `[Domain]`, `[Steps.Step1]`, `[#check(Check)]`, `[java.util.List]`: a reference, not a Markdown
-   * link (`[text](url)`) or a link's text.
+   * `[Domain]`, `[Steps.Step1]`, `[#check(Check)]`, `[#edges(Object[])]`, `[java.util.List]`: a
+   * reference, not a Markdown link (`[text](url)`) or a link's text.
    */
   private static final Pattern REFERENCE =
       Pattern.compile(
-          "(?<![\\]\\\\`])\\[([A-Za-z_][\\w.]*)?(#\\w+(?:\\([^)\\]]*\\))?)?\\](?![(\\[])");
+          "(?<![\\]\\\\`])\\[([A-Za-z_][\\w.]*)?(#\\w+(?:\\((?:[^)\\]]|\\[])*\\))?)?\\](?![(\\[])");
 
   /** `java.util.List` → `List`: package names left out of signatures. */
   private static final Pattern QUALIFIER = Pattern.compile("\\b(?:[a-z][a-z0-9_]*\\.)+(?=[A-Z@])");

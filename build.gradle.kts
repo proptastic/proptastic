@@ -70,7 +70,7 @@ tasks.withType<JavaCompile>().configureEach {
 // Javadoc too, for the jar a release will publish beside the code. Except doclint's "missing"
 // group, which wants @param and @return on everything public, and a sentence that repeats the
 // signature is noise (AGENTS.md). That every public declaration has a comment at all is
-// Checkstyle's to hold (config/checkstyle, the contract's D6).
+// checkDocComments' to hold (below, the contract's D6).
 tasks.withType<Javadoc>().configureEach {
     (options as StandardJavadocDocletOptions).apply {
         addBooleanOption("Xdoclint:all,-missing", true)
@@ -350,6 +350,27 @@ val checkApiModel by tasks.registering {
 }
 tasks.check { dependsOn(checkApiModel) }
 
+// Every declaration the Javadoc shows has a doc comment (the contract's D6), in what each module
+// publishes: its main sources. Checkstyle can't hold it, as it reads only `/** … */` and the API's
+// comments are Markdown, `///` (decision 186); DocComments reads them as javac does, on the JDK
+// whose javac knows both.
+val publishedSources =
+    listOf("", "agent/", "commands/", "fuzz/", "gradle-plugin/", "internet/", "maven-plugin/")
+        .map { file("${it}src/main/java") }
+val checkDocComments by tasks.registering(JavaExec::class) {
+    description = "Fails when a public declaration of a published module has no doc comment."
+    group = "verification"
+    classpath = doclet.runtimeClasspath
+    mainClass = "io.proptastic.docs.DocComments"
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    inputs.files(publishedSources.map { fileTree(it) { include("**/*.java") } })
+    val checked = layout.buildDirectory.file("docComments/checked")
+    outputs.file(checked)
+    argumentProviders.add { publishedSources.map { it.absolutePath } }
+    doLast { checked.get().asFile.writeText("") }
+}
+tasks.check { dependsOn(checkDocComments) }
+
 // One Unicode version for escaping (decision 101): which characters a value, a pin line or an event
 // escapes is the contract's `escaping`, Unicode 16.0.0's general categories, not the data of the
 // JDK a test happens to run on (17 knows Unicode 13). The table is written from the data of the
@@ -485,6 +506,29 @@ tasks.named<JavaCompile>(docs.compileJavaTaskName) {
     // DoNotClaimAnnotations), so that one lint is off where the processor runs.
     options.compilerArgs.add("-Xlint:-processing")
 }
+
+// The API reference's examples, held to a run as the site's code is (the contract's D9, decision
+// 186): Examples writes each ```java block in a doc comment of the library's main sources as a test
+// of this source set, which docsTest runs beside DocsTest. Written from the comments on every build,
+// never by hand, so an example can't drift from what runs; and it fails while a word of the
+// vocabulary has no example.
+val writeDocExamples by tasks.registering(JavaExec::class) {
+    description = "Writes each example in the library's doc comments as a test of the docs' source set."
+    classpath = doclet.runtimeClasspath
+    mainClass = "io.proptastic.docs.Examples"
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    val commented = listOf(file("src/main/java"))
+    inputs.files(commented.map { fileTree(it) { include("**/*.java") } })
+    inputs.file("contract/v1.json")
+    val out = layout.buildDirectory.dir("generated/sources/docExamples/java")
+    outputs.dir(out)
+    doFirst { delete(out) }
+    argumentProviders.add {
+        listOf(out.get().asFile.absolutePath, file("contract/v1.json").absolutePath) +
+            commented.map { it.absolutePath }
+    }
+}
+docs.java.srcDir(writeDocExamples)
 
 val docsTest by tasks.registering(Test::class) {
     description = "Runs the docs' examples, and checks the pages show what they print."
@@ -1063,7 +1107,7 @@ allprojects {
             }
         }
         // Each module's javadoc jar held as the library's is (above): every warning fails it, but
-        // doclint's "missing" group, which Checkstyle stands in for, and without the web fonts.
+        // doclint's "missing" group, which checkDocComments stands in for, and without the web fonts.
         tasks.withType<Javadoc>().configureEach {
             (options as StandardJavadocDocletOptions).apply {
                 addBooleanOption("Xdoclint:all,-missing", true)

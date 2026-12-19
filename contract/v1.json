@@ -49,7 +49,7 @@
       },
       "docs": {
         "label": "Java", "language": "java", "heldBy": "`DocsTest`",
-        "lint": { "file": "config/checkstyle/checkstyle.xml", "has": ["MissingJavadocType", "MissingJavadocMethod", "JavadocVariable"] },
+        "lint": { "file": "build.gradle.kts", "has": ["mainClass = \"io.proptastic.docs.DocComments\"", "tasks.check { dependsOn(checkDocComments) }"] },
         "referenceBuild": { "file": "build.gradle.kts", "has": ["addBooleanOption(\"Xwerror\", true)"] },
         "reference": "https://javadoc.io/doc/io.proptastic/proptastic/{version}"
       },
