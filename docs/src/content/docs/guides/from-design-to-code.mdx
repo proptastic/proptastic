@@ -3,6 +3,7 @@ title: From design to code
 description: Find a race in a design before writing it, with TLA+; prove the calculation it needs, with Lean; then test the code against both with proptastic, and the tests with mutastic. One trading desk, six designs, one bug found at every stage.
 ---
 
+import Coming from '../../../components/Coming.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
@@ -628,21 +629,33 @@ protected long held() {
 
 /**
  * Decides a new order and, if it fits, reserves its quantity for one
- * lease: one step, so no order slips by.
+ * lease: one step, so no order slips by. A desk just reopened takes
+ * none, and a lease that doesn't outlast the slowest fill is refused.
  */
 public synchronized void reserve(String order) {
+  var lease = lease();
+  if (lease.compareTo(SLOWEST_FILL) <= 0) {
+    var refusal = "a lease of " + lease + " doesn't outlast the slowest fill, ";
+    throw new IllegalStateException(refusal + SLOWEST_FILL);
+  }
   if (status(order) == Status.NEW) {
-    var fits = canExecute(held(), quantity);
+    var now = clock.instant();
+    var fits = !now.isBefore(opens) && canExecute(held(), quantity);
     if (fits) {
-      leases.put(order, clock.instant().plus(LEASE));
+      leases.put(order, now.plus(lease));
     }
     statuses.put(order, fits ? Status.APPROVED : Status.REJECTED);
   }
 }
 
-/** Executes an approved order: its reservation becomes position. */
+/**
+ * An order filled: its quantity becomes position, unless the desk
+ * rejected it or has counted it. That's so whichever desk approved it,
+ * this one or the one before a release, and however late the fill.
+ */
 public synchronized void execute(String order) {
-  if (status(order) == Status.APPROVED) {
+  var status = status(order);
+  if (status != Status.REJECTED && status != Status.DONE) {
     position += quantity;
     leases.remove(order);
     statuses.put(order, Status.DONE);
@@ -655,7 +668,7 @@ public synchronized long reserved() {
   return quantity * running.count();
 }
 
-/** An approved order whose lease ran out is expired: it can't execute. */
+/** An approved order whose lease ran out is expired: its room is free. */
 public synchronized Status status(String order) {
   var status = statuses.getOrDefault(order, Status.NEW);
   return status == Status.APPROVED && ranOut(order) ? Status.EXPIRED : status;
@@ -767,10 +780,10 @@ public void reserve(String order) {
   desk.reserve(order);
 }
 
-/** The worker executes its order. */
+/** The worker executes the order it placed. */
 @Override
 public void execute(String order) {
-  if (!abandoned.contains(order)) {
+  if (placed.contains(order) && !abandoned.contains(order)) {
     desk.execute(order);
   }
 }
@@ -919,8 +932,8 @@ It passes, and says what it covered:
 
 {/* passes: spec.DeskFollowsTheSpecTest#theDeskFollowsTheSpec */}
 ```text
-followed spec Reserve 1 on 100 runs (TLC: 154 states, 57 of 204 edges reached) · actions Reserve 118 · Execute 17 · Crash 20 · Expire 10 · left the model 0%
-  how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
+followed spec Reserve 1 on 2,000 runs (TLC: 154 states, 143 of 204 edges reached) · actions Reserve 2,185 · Execute 377 · Crash 347 · Expire 144 · left the model 0%
+  how sure: 0 of 2,000 runs failed, so under 0.15% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
 
@@ -1246,9 +1259,219 @@ The run shrinks to the same order: nothing held, an order of 1, a limit of 1.
 The model said an order that exactly fills the limit is approved; the desk said no. proptastic
 shrank it as far as it would go: nothing held, an order of 1, a limit of 1.
 
+### What the spec leaves out
+
+The spec gives the desk one life, and fills an order the moment a worker executes it. A trading
+day has releases, which start the desk again with nothing in memory, and a market that can take
+its time. Each is a way past the limit that following the spec can't find, as the spec never
+takes it:
+
+- **A restart.** A new desk starts from the position the market has filled. An order the old desk
+  approved, and that hasn't filled, is in nobody's reservations: the new desk approves into its
+  room, and when it fills, the new desk doesn't know the order and doesn't count it.
+- **A slow fill.** A lease runs out by the clock. If the market can take longer to fill an order
+  than the lease lasts, the lease runs out while the order is still filling: its room comes back,
+  the desk gives it away again, and the fill, when it comes, finds the order expired.
+
+So the desk's lease outlasts the slowest fill the market has taken, and it refuses to reserve
+when it doesn't; it counts a fill whichever desk approved the order, and however late; and a
+desk opened again after a release takes no order until a lease has passed, by when every order
+the desk before it approved has filled, and been counted, or run out:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: desk-reopened */}
+```java
+/**
+ * A desk opened again after a release, from the position the market
+ * has filled. What the desk before it reserved went with it, and those
+ * orders may still fill, so it takes no order until a lease has passed:
+ * by then each has filled, and been counted, or run out.
+ */
+public static ReservationDesk reopened(
+    long position, long quantity, long limit, InstantSource clock) {
+  var desk = new ReservationDesk(position, quantity, limit, clock);
+  desk.opens = clock.instant().plus(LEASE);
+  return desk;
+}
+```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="ST2" release="1.3.0" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="ST2" release="1.3.0" />
+
+</div>
+</EditionTabs>
+
+A stateful test takes the day's steps: orders reserved, filled at once or as slowly as the market
+ever has, a lease passing while nothing is at the market, and a release. Two invariants hold after
+each: the desk counts every fill, and the market stays within the limit.
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: trading-day */}
+```java
+/**
+ * A worker places an order, once a day, and sends it to the market
+ * once the desk approves it.
+ */
+void reserve(String order) {
+  if (placed.add(order)) {
+    desk.reserve(order);
+    if (desk.status(order) == ReservationDesk.Status.APPROVED) {
+      sent.put(order, clock.instant());
+    }
+  }
+}
+
+/** The market fills an order it was sent, and the worker executes it. */
+void fill(String order) {
+  if (sent.remove(order) != null) {
+    filled += QUANTITY;
+    desk.execute(order);
+  }
+}
+
+/**
+ * The market takes as long as it ever has: the slowest fill, for the
+ * order sent first, as every other order still fills in time.
+ */
+void fillSlowly(String order) {
+  var first = sent.entrySet().stream().findFirst();
+  assume(first.isPresent() && first.get().getKey().equals(order));
+  var due = first.get().getValue().plus(ReservationDesk.SLOWEST_FILL);
+  if (due.isAfter(clock.instant())) {
+    clock.advance(Duration.between(clock.instant(), due));
+  }
+  fill(order);
+}
+
+/** A lease passes, while no order is out at the market. */
+void aLeasePasses() {
+  if (sent.isEmpty()) {
+    clock.advance(ReservationDesk.LEASE);
+  }
+}
+
+/**
+ * A release: the desk starts again from the position the market has
+ * filled, and what it held in memory is gone.
+ */
+void restart() {
+  desk = reopens.open(START + filled, QUANTITY, LIMIT, clock);
+}
+
+/** The market never takes the position past the limit. */
+boolean withinTheLimit() {
+  return START + filled <= LIMIT;
+}
+
+/** The desk counts every fill. */
+boolean countsEveryFill() {
+  return desk.position() == START + filled;
+}
+```
+
+{/* snippet: trading-day-steps */}
+```java
+private static final List<String> ORDERS = List.of("A", "B", "C");
+
+/** The day's steps, on a desk a release opens as {@code reopens} does. */
+static Steps<TradingDay> theDay(TradingDay.Reopens reopens) {
+  var orders = elements(ORDERS);
+  return steps(() -> new TradingDay(reopens))
+      .step("reserve", orders, TradingDay::reserve)
+      .step("fill", orders, TradingDay::fill)
+      .step("fill slowly", orders, TradingDay::fillSlowly)
+      .step("a lease passes", TradingDay::aLeasePasses)
+      .step("restart", TradingDay::restart)
+      .invariant("counts every fill", TradingDay::countsEveryFill)
+      .invariant("within the limit", TradingDay::withinTheLimit);
+}
+
+@Test
+void theDeskKeepsTheLimitThroughTheDay() {
+  forAll(theDay(ReservationDesk::reopened)).seed(0x5eed).check();
+}
+```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="ST2" release="1.3.0" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="ST2" release="1.3.0" />
+
+</div>
+</EditionTabs>
+
+Against the desk as it was, with a 30-second lease and no wait after a release, the fills it
+didn't count broke "counts every fill" within a few tries, two or three steps each. A desk opened
+again as a new one, with no wait, counts every fill but approves into the room of an order the
+desk before it approved, which takes five steps in an order, of 11 to pick from. A try draws them
+about once in 50, so 100 tries miss it from about one seed in eight. A stateful property makes 500
+tries for each step it can take unless it says, here 2,500, which found it from every seed of 300:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: trading-day-restarted */}
+```java
+@Test
+@Tag("failing")
+void aDeskRestartedAsNewDoesnt() {
+  forAll(theDay(ReservationDesk::new)).seed(0x5eed).check();
+}
+```
+
+{/* output: spec.DeskThroughTheDayTest#aDeskRestartedAsNewDoesnt */}
+```text
+invariant "within the limit" broke after step 5: fill("B")
+
+aDeskRestartedAsNewDoesnt failed after 67 tries (seed 0x5eed)
+  shrunk steps:
+    1. reserve("A")
+    2. restart()
+    3. reserve("B")
+    4. fill("A")
+    5. fill("B")    ← filled 110, sent [], desk position 110, reserved 0, {B=DONE, A=DONE}
+  pin it:
+    .example(
+        step("reserve", "A"),
+        step("restart"),
+        step("reserve", "B"),
+        step("fill", "A"),
+        step("fill", "B"))
+    // typed pins come from @StepBuilder
+```
+
+</div>
+<div slot="rust">
+
+<Coming edition="rust" slice="ST2" release="1.3.0" />
+
+</div>
+<div slot="swift">
+
+<Coming edition="swift" slice="ST2" release="1.3.0" />
+
+</div>
+</EditionTabs>
+
 ## 4. Check the tests with mutastic
 
-The tests pass, and they caught the two bugs planted in them. Would they catch one nobody planted?
+The tests pass, and they caught the bugs planted in them. Would they catch one nobody planted?
 [mutastic](https://mutastic.io) answers that. It makes small changes to the desk, one at a time,
 such as `<=` to `<`, or a lease that never runs out, and runs the tests on each. A change the
 tests still pass on is a bug they wouldn't notice: a step they never take, an edge they never

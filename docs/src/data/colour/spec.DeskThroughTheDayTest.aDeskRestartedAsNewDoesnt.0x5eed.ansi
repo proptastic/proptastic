@@ -1,0 +1,17 @@
+invariant [1m"within the limit"[0m [1;31mbroke[0m after step 5: fill("B")
+
+[1maDeskRestartedAsNewDoesnt[0m [1;31mfailed[0m after 67 tries (seed [36m0x5eed[0m)
+  [2mshrunk steps:[0m
+    [2m1.[0m [1mreserve("A")[0m
+    [2m2.[0m [1mrestart()[0m
+    [2m3.[0m [1mreserve("B")[0m
+    [2m4.[0m [1mfill("A")[0m
+    [2m5.[0m [1mfill("B")[0m[2m    ← filled 110, sent [], desk position 110, reserved 0, {B=DONE, A=DONE}[0m
+  [2mpin it:[0m
+    [36m.example([0m
+        [36mstep("reserve", "A"),[0m
+        [36mstep("restart"),[0m
+        [36mstep("reserve", "B"),[0m
+        [36mstep("fill", "A"),[0m
+        [36mstep("fill", "B"))[0m
+    [2m// typed pins come from @StepBuilder[0m
