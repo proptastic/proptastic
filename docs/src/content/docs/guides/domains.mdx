@@ -186,13 +186,15 @@ a line break, an emoji, a combining accent, a character that reverses the text a
 property fails, proptastic swaps them for plain letters wherever the failure allows, so what's left
 is the character that matters.
 
-<EditionOnly edition="java" why="these characters are drawn by this edition's strings">
-
 They lean to more: `ß` and `İ`, whose case changes their length; `$` and `{`, which a regex or a
-template reads; `١` and `０`, digits `parseInt` reads and `[0-9]` refuses; `=` first, which a
-spreadsheet runs; a family emoji of five code points; a Cyrillic `а`; and whole strings whose
-`hashCode` breaks code, such as `"polygenelubricants"`. `strings().loneSurrogates()` draws half a
-surrogate pair alone too, which a string never holds otherwise.
+template reads; `١` and `０`, digits a number parser may read and `[0-9]` refuses; `=` first,
+which a spreadsheet runs; a family emoji of five code points; and a Cyrillic `а`.
+
+<EditionOnly edition="java" difference="J13 J11">
+
+They lean to whole strings whose `hashCode` breaks code too, such as `"polygenelubricants"`, and
+`strings().loneSurrogates()` draws half a surrogate pair alone, which a string never holds
+otherwise.
 
 </EditionOnly>
 </Aside>

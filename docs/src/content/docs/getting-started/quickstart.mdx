@@ -322,7 +322,7 @@ different number of tries, with its own seed. This one is the run with `PROPTAST
 - **`pin it`** is a line to paste into the property, so this input runs every time.
 - **`rerun`** runs this one property again with the same seed, so it draws the same inputs.
 
-<EditionOnly edition="rust" why="these lines are in this edition's failures">
+<EditionOnly edition="rust" difference="R6 E8">
 
 The set is a `BTreeSet`, and the failure has two more lines: **`failed at`**, the line of the check
 that failed, and **`saved`**, the file the run left for the `proptastic` command. The
@@ -332,7 +332,7 @@ the attribute the counterexample has no name.
 
 </EditionOnly>
 
-<EditionOnly edition="swift" why="these lines are in this edition's failures">
+<EditionOnly edition="swift" difference="S7 E8">
 
 Swift Testing shows the failure as one issue, at the line of the property's `forAll`. The tries
 before it and the steps of shrinking recorded issues too, and proptastic dropped them, so only
@@ -550,8 +550,7 @@ counterexample for you: [Keeping an example](/guides/keeping-an-example/).
 
 The `proptastic` command runs your properties through `swift test`, only them once it knows which
 they are, and says what each found, and its `Next:` line runs a failing property alone, from the
-same seed. Running a Swift package comes in the command's next release: the latest, 1.2.0, can't
-yet ([Install](/getting-started/install/#the-command)).
+same seed.
 
 </div>
 </EditionTabs>

@@ -170,7 +170,7 @@ and Xcode run it. There's nothing else to set up.
 </div>
 </EditionTabs>
 
-<EditionOnly edition="java" why="Kotlin and the Gradle and Maven plugins are the JVM's">
+<EditionOnly edition="java" difference="J4 E37">
 
 ## In Kotlin
 
@@ -231,20 +231,10 @@ longer, and keeping a counterexample once you say so ([proptastic run](/referenc
 needs nothing installed beside it: the build fetches the library, at the version your project
 names.
 
-<EditionOnly edition="java" why="the build plugins are Gradle's and Maven's">
+<EditionOnly edition="java" difference="E37">
 
 A Gradle or Maven project can skip it: the [build plugins](#the-build-plugins) run the same
 commands. The command is for another build, or for running the commands outside one.
-
-</EditionOnly>
-
-<EditionOnly edition="swift" why="running a Swift package is the command's newest host">
-
-<Aside type="caution" title="Swift packages: not in a release yet">
-The command's latest release, 1.2.0, doesn't run Swift packages or Xcode projects: that comes in
-its next release. Until then, run a Swift package's properties with `swift test`, or with
-`xcodebuild test`.
-</Aside>
 
 </EditionOnly>
 
@@ -294,7 +284,7 @@ names its own:
 | `PROPTASTIC_BIN_DIR` | Where the command goes: `~/.local/bin` unless set, or on Windows the `bin` folder in `PROPTASTIC_HOME` |
 | `PROPTASTIC_NATIVE_RELEASES` | Where releases are downloaded from, for a mirror: GitHub's releases of `proptastic/proptastic-rs` unless set |
 
-<EditionOnly edition="java" why="the clone and the local Maven repository are this edition's">
+<EditionOnly edition="java" difference="E37">
 
 ## Build it from a clone
 

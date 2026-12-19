@@ -67,10 +67,6 @@ same seed: a range is its bounds, so everything below holds for it too.
 The range `1...10_000` draws exactly what `quantities()` draws, value for value from the same
 seed: a range is its bounds, so everything below holds for it too.
 
-A whole number also draws, one try in 16, a width in its range where narrowing and overflow
-break: 127 and 128, −128 and −129, 255 and 256, and so on up. `quantities()` draws 127, 128, 255
-and 256 that way. Each is the plain value it always is, so it shrinks as any does.
-
 </div>
 </EditionTabs>
 
@@ -91,14 +87,10 @@ than half the time. Both its ends are drawn one try in 16: `Integer.MIN_VALUE`, 
 `Integer.MAX_VALUE`, the near one. `integers().atLeast(-100).atMost(100)` draws −100 and 100 each
 one try in 16. `longs()` draws the same way.
 
-<EditionOnly edition="java" why="the widths are drawn by this edition's domains">
-
 A whole number also draws, one try in 16, a width in its range where narrowing, overflow and
 doubles break: 127 and 128, −128 and −129, 255 and 256, and so on up to 2^53 and one either side.
 `quantities()` draws 127, 128, 255 and 256 that way, which is why fewer than a third of its values
 are 1 to 4. Each is the plain value it always is, so it shrinks as any does.
-
-</EditionOnly>
 
 `doubles()` with no bounds draws `NaN`, `Infinity` and `-Infinity`, one try in 16 among them,
 where comparisons, `Math.max`, sorting and `equals` go wrong. This hand-written maximum skips a
@@ -150,16 +142,12 @@ range, each end of it one time in 16. A range with only one whole number in it, 
 half any number. So it draws `0.0` about 6% of the time, a multiple of 1/16 about half the time,
 and the largest double below 1 about 3%.
 
-<EditionOnly edition="java" why="these edges are drawn by this edition's domains">
-
 A double or float, bounded or not, also draws one try in 16 an amount binary can't hold or a value
 rounding and printing turn on, when its range holds one: `0.1`, `0.2`, `0.3`, `1.15`, `0.29` and
-`4.35`, each either way, then `0.5`, `1.5`, `2.5`, the largest double below a half, 2^53,
-`Double.MIN_NORMAL`, `1.0E7` and `0.001`. `bytes()` draws malformed UTF-8 among its edges, and
-`decimals()` draws a tie at each place up to its own, the value just below one, a negative tie, and
-a value at a negative scale such as `1E+2`.
-
-</EditionOnly>
+`4.35`, each either way, then `0.5`, `1.5`, `2.5`, the largest double below a half, 2^53, the
+smallest normal double, ten million and `0.001`. `bytes()` draws malformed UTF-8 among its edges,
+and `decimals()` draws a tie at each place up to its own, the value just below one and a negative
+tie<EditionOnly edition="java" difference="E24" inline>, and a value at a negative scale, `1E+2`</EditionOnly>.
 
 `booleans()` draws `true` half the time.
 

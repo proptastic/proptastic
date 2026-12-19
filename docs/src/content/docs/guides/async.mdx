@@ -16,14 +16,14 @@ months. This page checks async code with properties and steps that await, then r
 two tasks, every schedule played, so a race across an `.await` is found, shrunk to the fewest
 steps, and pinned.
 
-<EditionOnly edition="java" why="Java has no async steps">
+<EditionOnly edition="java" difference="R36 S6">
 
 Java has no steps that await: code on threads is checked with [Concurrency](/guides/concurrency/),
 and a race in code with no steps with [Races in plain code](/guides/races-in-plain-code/).
 
 </EditionOnly>
 
-<EditionOnly edition="rust" why="checks and steps that await, and steps on tasks, are this edition's">
+<EditionOnly edition="rust" difference="R36 R37 R38">
 
 ## The shelf
 
@@ -198,7 +198,7 @@ passes on it. Keep the property and the steps on one task for what the shelf sho
 
 </EditionOnly>
 
-<EditionOnly edition="swift" why="steps that await are this edition's">
+<EditionOnly edition="swift" difference="S6 S13">
 
 ## An actor's shelf
 

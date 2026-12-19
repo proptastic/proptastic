@@ -17,7 +17,7 @@ see, with what causes it and what to do.
 
 ## The build ran no properties
 
-<EditionOnly edition="java" why="Surefire's class names are Maven's">
+<EditionOnly edition="java" difference="E37">
 
 **Maven, with a class named some other way.** Surefire runs only classes whose names start with
 `Test` or end with `Test`, `Tests` or `TestCase`. Properties in `SortProperties` aren't run, and
@@ -33,7 +33,7 @@ outside a test, or in a function the framework doesn't see, never runs.
 **No `.check(…)`.** `forAll(…).example(…)` sets a property up; `.check(…)`, or `.follows(…)` for a
 model or a spec, is what runs it.
 
-<EditionOnly edition="java" why="Gradle's test logging is the JVM's">
+<EditionOnly edition="java" difference="E37">
 
 ## Gradle shows no counterexample
 
@@ -45,7 +45,7 @@ report is in its message. Set `exceptionFormat = FULL` in `testLogging`, as
 
 ## A setting is ignored
 
-<EditionOnly edition="java" why="system properties and Gradle's -D are the JVM's">
+<EditionOnly edition="java" difference="E1">
 
 **Gradle and `-D`.** `./gradlew test -Dproptastic.seed=0x5eed` sets the property in Gradle's own
 JVM, where no test reads it. Use the environment variable, `PROPTASTIC_SEED=0x5eed ./gradlew
@@ -54,7 +54,7 @@ test`, or pass it on with `systemProperty(…)` in the build file.
 
 </EditionOnly>
 
-<EditionOnly edition="swift" why="xcodebuild's TEST_RUNNER_ prefix is Xcode's">
+<EditionOnly edition="swift" difference="S12">
 
 **`xcodebuild` and a plain variable.** `xcodebuild test` gives a test only the variables whose
 names start with `TEST_RUNNER_`, so a plain `PROPTASTIC_SEED=0x5eed` never reaches it. Write
@@ -67,7 +67,7 @@ has both.
 **A property's own seed wins.** `.seed(…)` on a property wins over `PROPTASTIC_SEED`, though
 `PROPTASTIC_TRIES` wins over `.tries(…)`.
 
-<EditionOnly edition="java" why="Gradle's up-to-date check is Gradle's">
+<EditionOnly edition="java" difference="E37">
 
 ## The rerun line runs nothing
 
@@ -78,7 +78,7 @@ to run a passing property with another seed, add `--rerun`.
 
 </EditionOnly>
 
-<EditionOnly edition="swift" why="XCTest and traps are Swift's">
+<EditionOnly edition="swift" difference="S10">
 
 ## An XCTest property fails on `#expect`
 

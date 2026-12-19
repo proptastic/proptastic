@@ -330,7 +330,7 @@ the search went on changing what it had kept until one had a count of 0.
 Count branches alone and random tries look as good: a random input soon starts `CA`, and then it
 has run both sides of the loop's `if`. A loop's branches are the same whichever byte it stops at.
 
-<EditionOnly edition="java" why="the branch counts were measured on these searches">
+<EditionOnly edition="java" difference="E21">
 
 Every random search above reached 7 of the reader's branches, as many as some of the guided
 searches that found the bug.
@@ -554,7 +554,7 @@ bound on how rare a failure could be among inputs drawn the same way. A guided s
 inputs the same way: each is a change of what it kept, so no such bound follows from it. What it can
 say is what it did: how many tries, and how many branches it reached of those loaded.
 
-<EditionOnly edition="java" why="loading classes is the JVM's">
+<EditionOnly edition="java" difference="E21">
 
 Loaded means the classes the search's inputs made the JVM load in the packages it counts, not every
 class in them, so the share isn't coverage of your code, and nothing a search keeps is called
@@ -640,7 +640,7 @@ the run replays the crashing try in child processes to shrink it:
 A count of 0 is a byte at its smallest, which a domain draws often on purpose, so a plain run of
 random tries finds it at once, with no search needed.
 
-<EditionOnly edition="java" why="the ten plain runs were measured on these properties">
+<EditionOnly edition="java" difference="E38">
 
 Ten plain runs of 100 tries, from the same ten seeds, found it in all ten, each within 24 tries.
 
@@ -661,7 +661,7 @@ It's the tool for after the domain is as good as you can make it, not before.
 
 ## Where it can't
 
-<EditionOnly edition="java" why="the agent and the JDK it needs are the JVM's">
+<EditionOnly edition="java" difference="E21">
 
 A guided search needs proptastic's agent to count branches, and the agent rewrites classes
 with the JDK's own class-file API, final in JDK 24. So it needs a test JVM of 24 or later, whatever
