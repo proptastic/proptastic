@@ -263,11 +263,36 @@ aLongOrderStaysUnderAMillion failed after 1 try (seed 0x5eed)
 
 ## Values
 
-- **For people, then as source.** The counterexample shows values as you'd say them, `50`,
-  `NaN`; the pin spells them as source, such as `50L` or `Double.NaN`, so it compiles.
+- **For people, then as source.** The counterexample shows values as you'd say them, `50`; the
+  pin spells each as your language's source, so it compiles.
 - **Names.** With two or more draws, each value in the pin follows a comment naming its draw,
-  where the draws' names are known, as the language keeps them or a `.named(…)` gives them:
-  `.example(/* aliceHas */ 50L, …)`.
+  where the draws' names are known, as the language keeps them or a `.named(…)` gives them.
+
+<EditionTabs>
+<div slot="java">
+
+A `long` of fifty is `50L`, and a `double` that isn't a number is `Double.NaN`. A lambda's
+parameter names are kept, so the bank account's pin above is
+`.example(/* aliceHas */ 50L, /* bobHas */ 0L, /* amount */ 50L)`.
+
+</div>
+<div slot="rust">
+
+An `i64` of fifty is `50_i64`, its type written on it.
+With `#[proptastic::property]` reading the closure's parameter names,
+[the bank account's pin](/guides/a-bank-account/) is
+`.example((/* alice_has */ 50_i64, /* bob_has */ 0_i64, /* amount */ 50_i64))`.
+
+</div>
+<div slot="swift">
+
+An `Int` of fifty is `50`. A closure's parameter names can't be read, so
+[the bank account's pin](/guides/a-bank-account/) is `.example(50, 0, 50)`, and a draw has a name
+in it once its domain is `.named(…)`.
+
+</div>
+</EditionTabs>
+
 - **Records** print as the constructor call that makes them, followed by a comment naming each
   record type's components. A nested type is named from its top-level class, or by the name the
   test uses:

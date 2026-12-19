@@ -80,7 +80,7 @@ them by those names.
 
 <RustSnippet name="step-1" title="tests/bank_account.rs" />
 
-`for_all` takes a tuple of domains, and the closure takes the tuple apart: `alice_has`, `bob_has` and `amount`. A failure prints the values in that order, and names one by its place, `value 2`, as a closure's parameter names are gone once it's compiled.
+`for_all` takes a tuple of domains, and the closure takes the tuple apart: `alice_has`, `bob_has` and `amount`. A closure's parameter names are gone once it's compiled, so `#[proptastic::property]`, beside `#[test]`, reads them as the test compiles: a failure then prints each value by its name. Without it, a value is named by its place, `value 2`.
 
 </div>
 <div slot="swift">
@@ -234,7 +234,7 @@ aTransferWithAFeeKeepsTheTotal failed after 2 tries (seed 0x4f1c2a9e7b3d5f60)
 
 <RustOutput name="bank-account/step-2" />
 
-The failure starts with the assertion's own message, `left` being what the bank held after and `right` before. `fails for any: value 2` is bob's balance, the second value drawn. `failed at:` is the line that failed, and `saved:` the file a later run replays it from.
+The failure starts with the assertion's own message, `left` being what the bank held after and `right` before. Under `fails for any`, `bob_has` is bob's balance, named as the closure's parameter is. `failed at:` is the line that failed, and `saved:` the file a later run replays it from.
 
 </div>
 <div slot="swift">
