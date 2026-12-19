@@ -205,6 +205,15 @@ jobs:
           # Gradle runs the library's build on 25 by its daemon settings; the frameworks' builds
           # and their tests run on this.
           JAVA_HOME: ${{ env.JAVA_HOME_17_X64 }}
+      # Saved when the check fails too, under a key of its own, as the build job's caches are.
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: always() && steps.frameworks-maven.outcome == 'success' && steps.frameworks-maven.outputs.cache-hit != 'true'
+        with:
+          path: |
+            build/frameworks-maven/wrapper
+            build/frameworks-maven/repository
+            !build/frameworks-maven/repository/io/proptastic
+          key: ${{ steps.frameworks-maven.outputs.cache-primary-key }}${{ job.status != 'success' && format('-partial-{0}-{1}', github.run_id, github.run_attempt) || '' }}
 
   # The contract's own check, which every edition runs: each edition says how far each difference,
   # conformance scenario and docs requirement is, implemented or pending with its cards and target
