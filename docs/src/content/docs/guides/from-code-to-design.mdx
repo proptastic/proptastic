@@ -762,9 +762,9 @@ followed spec Reserve 1 on 2,001 runs (TLC: 154 states, 151 of 204 edges reached
 </div>
 </EditionTabs>
 
-The example is the first of the 101 runs, on every build, whatever the seed: the race that was
-found is checked for ever. The 100 drawn runs after it are what catch the race coming back by
-another path, say a refactor that reads `position` where it should read `held()`, or a new step
+The example is the first run, on every build, whatever the seed: the race that was found is
+checked for ever. The runs drawn after it, the ones the pass counts, are what catch the race
+coming back by another path, say a refactor that reads `position` where it should read `held()`, or a new step
 that approves without reserving.
 
 ### Check the tests with mutastic
