@@ -12,8 +12,8 @@
     "property" : "proptastic.tries",
     "group" : "RUN",
     "takes" : "a whole number",
-    "default" : "the property's `.tries(…)`, else 100, or for a stateful property 500 for each step, at least 1,000",
-    "meaning" : "How many tries each property makes. It wins over every property's `.tries(…)`, and over what the profile would make."
+    "default" : "the property's `.tries(…)`, else 100, or more if stateful",
+    "meaning" : "How many tries each property makes. It wins over every property's `.tries(…)`, and over what the profile would make. A stateful property that doesn't say makes 500 for each step it can take, and at least 1,000."
   }, {
     "env" : "PROPTASTIC_SHRINK",
     "property" : "proptastic.shrink",
