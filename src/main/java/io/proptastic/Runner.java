@@ -240,6 +240,9 @@ final class Runner {
   /// The fact naming the draws that fail whatever their value (decision 60).
   static final String FAILS_FOR_ANY = "fails for any";
 
+  /// What follows a draw's place in the `!` line for a draw with no name (decision 187).
+  static final String NO_NAME = " has no name: name its domain with .named(\"…\")";
+
   /// How a saved counterexample's failure is said, in the header.
   private static final String SAVED = "failed on its saved counterexample";
 
@@ -821,13 +824,25 @@ final class Runner {
       return shown.explained(free.stream().map(this::drawName).toList());
     }
 
-    /// A draw's name, or its place when it has none: `value 2`.
+    /// A draw's name, or which of how many when it has none: `value 2 of 3` (decision 187).
     private String drawName(int place) {
       var name = names.get(place);
       if (name != null) {
         return name;
       }
-      return spec.draws().size() == 1 ? "the value" : "value " + (place + 1);
+      int draws = spec.draws().size();
+      return draws == 1 ? "the value" : Plain.format("value %d of %d", place + 1, draws);
+    }
+
+    /// The `!` line saying how to name the first draw with no name, which the counterexample shows
+    /// bare: none for one draw, nothing to tell it from, nor when every draw has a name (decision
+    /// 187).
+    private Optional<String> unnamed() {
+      int place = names.indexOf(null);
+      if (spec.draws().size() < 2 || place < 0) {
+        return Optional.empty();
+      }
+      return Optional.of(drawName(place) + NO_NAME);
     }
 
     /// The smallest input as the report shows it, added to the corpus if counterexamples are
@@ -969,6 +984,7 @@ final class Runner {
       }
       var warnings = warnings(found, outcome);
       facts = withAmbient(facts, warnings, outcome);
+      unnamed().ifPresent(warnings::add);
       return Report.block(header, facts, warnings, width) + statistics(found);
     }
 

@@ -80,14 +80,14 @@ them by those names.
 
 <RustSnippet name="step-1" title="tests/bank_account.rs" />
 
-`for_all` takes a tuple of domains, and the closure takes the tuple apart: `alice_has`, `bob_has` and `amount`. A closure's parameter names are gone once it's compiled, so `#[proptastic::property]`, beside `#[test]`, reads them as the test compiles: a failure then prints each value by its name. Without it, a value is named by its place, `value 2`.
+`for_all` takes a tuple of domains, and the closure takes the tuple apart: `alice_has`, `bob_has` and `amount`. A closure's parameter names are gone once it's compiled, so `#[proptastic::property]`, beside `#[test]`, reads them as the test compiles: a failure then prints each value by its name. Without it, a value is named by its place, the second of the three.
 
 </div>
 <div slot="swift">
 
 <SwiftSnippet name="step-1" title="Tests/BankTests/BankAccountTests.swift" />
 
-`forAll` takes the domains one by one, and the closure takes a value from each: `aliceHas`, `bobHas` and `amount`. A failure prints the values in that order, and names one by its place, `value 2`, as a closure's parameter names can't be read once it's compiled. `.named("bobHas")` on a domain gives its value a name.
+`forAll` takes the domains one by one, and the closure takes a value from each: `aliceHas`, `bobHas` and `amount`. A failure prints the values in that order, and names one by its place, the second of the three, as a closure's parameter names can't be read once it's compiled. `.named("bobHas")` on a domain gives its value a name.
 
 </div>
 </EditionTabs>
@@ -241,7 +241,7 @@ The failure starts with the assertion's own message, `left` being what the bank 
 
 <SwiftOutput name="bank-account/step-2" />
 
-The failure starts with `#expect`'s own message: the bank held 51 after, `totalBefore` was 50. `fails for any: value 2` is bob's balance, the second value drawn.
+The failure starts with `#expect`'s own message: the bank held 51 after, `totalBefore` was 50. Under `fails for any`, the second of the three values drawn is bob's balance.
 
 </div>
 </EditionTabs>
