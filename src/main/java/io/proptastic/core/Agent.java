@@ -14,7 +14,10 @@ import java.util.Map;
 public final class Agent {
   private Agent() {}
 
+  /** The system property that prints a failure for an agent, {@code proptastic.agent}. */
   public static final String SETTING = Setting.AGENT.property();
+
+  /** The environment variable that prints a failure for an agent, {@code PROPTASTIC_AGENT}. */
   public static final String ENV = Setting.AGENT.env();
 
   static final String RULES =
@@ -24,6 +27,7 @@ public final class Agent {
 
   private static final SecureRandom RANDOM = new SecureRandom();
 
+  /** Whether a failure is printed for a coding agent, from the process's environment. */
   public static boolean on() {
     return on(System.getenv());
   }

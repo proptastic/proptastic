@@ -19,6 +19,7 @@ import java.util.Optional;
  * 61), never by a file's time.
  */
 public sealed interface Event {
+  /** The directory the library writes events into, in proptastic's directory. */
   String DIR = "events";
 
   /** The line as the library wrote it, for the formats that pass it on. */
@@ -88,30 +89,39 @@ public sealed interface Event {
       return Optional.of(fixed);
     }
 
+    /** How many tries ran. */
     public long tries() {
       return fields.whole("tries");
     }
 
+    /** How many tries a filter or an assumption rejected. */
     public long discarded() {
       return fields.whole("discarded");
     }
 
+    /** How many corpus entries ran before the random tries. */
     public long corpus() {
       return fields.whole("corpus");
     }
 
+    /**
+     * The seed the random tries were drawn from, as a failure prints it: {@code 0x} and hex digits.
+     */
     public String seed() {
       return fields.needed("seed");
     }
 
+    /** The profile the run spent by: {@code local}, {@code pr} or {@code nightly}. */
     public String profile() {
       return fields.needed("profile");
     }
 
+    /** The time the property was given, as it was set; none without one. */
     public Optional<String> budget() {
       return fields.text("budget");
     }
 
+    /** How long the property took, in milliseconds. */
     public long durationMs() {
       return fields.whole("durationMs");
     }
@@ -126,6 +136,7 @@ public sealed interface Event {
       return fields.object("targets").map(Reasons::scores);
     }
 
+    /** What the {@code how sure:} line was worked from; none when no random try ran. */
     public Optional<HowSure> howSure() {
       return fields
           .object("howSure")
@@ -133,6 +144,7 @@ public sealed interface Event {
               new HowSure(sure.whole("passed"), sure.needed("unit"), sure.decimal("bound")));
     }
 
+    /** The model or spec the property followed; none when it followed none. */
     public Optional<Model> model() {
       return fields.object("model").map(Reasons::model);
     }
@@ -145,6 +157,7 @@ public sealed interface Event {
           .orElse(List.of());
     }
 
+    /** Each of the model's outcomes and what the tries reached; none when it followed none. */
     public Optional<List<Outcome>> outcomes() {
       return fields
           .objectsIfThere("outcomes")
@@ -169,26 +182,32 @@ public sealed interface Event {
       return fields.number("example");
     }
 
+    /** How many tries ran before the failure; none for a pinned example. */
     public Optional<Long> tries() {
       return fields.number("tries");
     }
 
+    /** How many tries a filter or an assumption rejected; none for a pinned example. */
     public Optional<Long> discarded() {
       return fields.number("discarded");
     }
 
+    /** How many steps shrinking took; none when it didn't shrink. */
     public Optional<Long> shrinkSteps() {
       return fields.number("shrinkSteps");
     }
 
+    /** The seed the failing input was drawn from; none for a pinned example. */
     public Optional<String> seed() {
       return fields.text("seed");
     }
 
+    /** Whether the input was shrunk. */
     public boolean shrunk() {
       return fields.flag("shrunk");
     }
 
+    /** Whether the input failed once and then passed when run again. */
     public boolean flaky() {
       return fields.flag("flaky");
     }
@@ -228,12 +247,14 @@ public sealed interface Event {
           .map(at -> new Manifest.At(at.needed("path"), at.whole("line")));
     }
 
+    /** What {@code classify} counted, by label, in order of label; none when it counted nothing. */
     public Optional<Map<String, Long>> statistics() {
       return fields.raw("statistics") == null
           ? Optional.empty()
           : Optional.of(Reasons.sorted(fields.counts("statistics")));
     }
 
+    /** How long the property took, in milliseconds. */
     public Optional<Long> durationMs() {
       return fields.number("durationMs");
     }

@@ -22,7 +22,12 @@ import org.jspecify.annotations.Nullable;
 public final class Reports {
   private Reports() {}
 
+  /**
+   * The directory a report goes into, in proptastic's directory, unless a path follows its kind.
+   */
   public static final String DIR = "report";
+
+  /** The schema {@code report.json} names. */
   public static final String SCHEMA = "proptastic.report/v1";
 
   /** A report asked for: its kind, and where it goes when a path followed it. */

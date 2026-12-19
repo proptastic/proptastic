@@ -34,7 +34,10 @@ import java.util.regex.Pattern;
 public final class Manifest {
   private Manifest() {}
 
+  /** The schema the manifest names, so a reader knows which shape it reads. */
   public static final String SCHEMA = "proptastic.manifest/v1";
+
+  /** The manifest's file, in the run's directory. */
   public static final String FILE = "properties.json";
 
   /** The fields of a property's line, in order: the contract lists the same. */

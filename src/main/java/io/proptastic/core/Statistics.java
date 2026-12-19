@@ -18,7 +18,10 @@ import java.util.Map;
 public final class Statistics {
   private Statistics() {}
 
+  /** The system property that turns on a pass's statistics, {@code proptastic.statistics}. */
   public static final String SETTING = Setting.STATISTICS.property();
+
+  /** The environment variable that turns on a pass's statistics, {@code PROPTASTIC_STATISTICS}. */
   public static final String ENV = Setting.STATISTICS.env();
 
   /** The most cells a bar takes, at 100%. */

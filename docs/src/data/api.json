@@ -39,7 +39,7 @@
               "name": "of",
               "anchor": "of",
               "signature": "C of(R record)",
-              "doc": "",
+              "doc": "The component's value in `record`.",
               "params": [],
               "returns": "",
               "throws": []
@@ -960,7 +960,7 @@
               "name": "answer",
               "anchor": "answer",
               "signature": "@Nullable Object answer(A a)",
-              "doc": "",
+              "doc": "The code's answer to the drawn value, held to what the model allows.",
               "params": [],
               "returns": "",
               "throws": []
@@ -981,7 +981,7 @@
               "name": "check",
               "anchor": "check",
               "signature": "void check(A a)",
-              "doc": "",
+              "doc": "Checks the drawn value; a failed assertion fails the property.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1043,7 +1043,7 @@
               "name": "answer",
               "anchor": "answer",
               "signature": "@Nullable Object answer(A a, B b)",
-              "doc": "",
+              "doc": "The code's answer to the two values drawn, held to what the model allows.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1064,7 +1064,7 @@
               "name": "check",
               "anchor": "check",
               "signature": "void check(A a, B b)",
-              "doc": "",
+              "doc": "Checks the two values drawn, in order; a failed assertion fails the property.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1126,7 +1126,7 @@
               "name": "answer",
               "anchor": "answer",
               "signature": "@Nullable Object answer(A a, B b, C c)",
-              "doc": "",
+              "doc": "The code's answer to the three values drawn, held to what the model allows.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1147,7 +1147,7 @@
               "name": "check",
               "anchor": "check",
               "signature": "void check(A a, B b, C c)",
-              "doc": "",
+              "doc": "Checks the three values drawn, in order; a failed assertion fails the property.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1209,7 +1209,7 @@
               "name": "answer",
               "anchor": "answer",
               "signature": "@Nullable Object answer(A a, B b, C c, D d)",
-              "doc": "",
+              "doc": "The code's answer to the four values drawn, held to what the model allows.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1230,7 +1230,7 @@
               "name": "check",
               "anchor": "check",
               "signature": "void check(A a, B b, C c, D d)",
-              "doc": "",
+              "doc": "Checks the four values drawn, in order; a failed assertion fails the property.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1292,7 +1292,7 @@
               "name": "answer",
               "anchor": "answer",
               "signature": "@Nullable Object answer(A a, B b, C c, D d, E e)",
-              "doc": "",
+              "doc": "The code's answer to the five values drawn, held to what the model allows.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1313,7 +1313,7 @@
               "name": "check",
               "anchor": "check",
               "signature": "void check(A a, B b, C c, D d, E e)",
-              "doc": "",
+              "doc": "Checks the five values drawn, in order; a failed assertion fails the property.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1375,7 +1375,7 @@
               "name": "answer",
               "anchor": "answer",
               "signature": "@Nullable Object answer(A a, B b, C c, D d, E e, F f)",
-              "doc": "",
+              "doc": "The code's answer to the six values drawn, held to what the model allows.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1396,7 +1396,7 @@
               "name": "check",
               "anchor": "check",
               "signature": "void check(A a, B b, C c, D d, E e, F f)",
-              "doc": "",
+              "doc": "Checks the six values drawn, in order; a failed assertion fails the property.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2299,7 +2299,7 @@
               "name": "make",
               "anchor": "make",
               "signature": "R make(A a)",
-              "doc": "",
+              "doc": "Makes the value from the one drawn.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2320,7 +2320,7 @@
               "name": "make",
               "anchor": "make",
               "signature": "R make(A a, B b)",
-              "doc": "",
+              "doc": "Makes the value from the two drawn, in order.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2341,7 +2341,7 @@
               "name": "make",
               "anchor": "make",
               "signature": "R make(A a, B b, C c)",
-              "doc": "",
+              "doc": "Makes the value from the three drawn, in order.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2362,7 +2362,7 @@
               "name": "make",
               "anchor": "make",
               "signature": "R make(A a, B b, C c, D d)",
-              "doc": "",
+              "doc": "Makes the value from the four drawn, in order.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2383,7 +2383,7 @@
               "name": "make",
               "anchor": "make",
               "signature": "R make(A a, B b, C c, D d, E e)",
-              "doc": "",
+              "doc": "Makes the value from the five drawn, in order.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2404,7 +2404,7 @@
               "name": "make",
               "anchor": "make",
               "signature": "R make(A a, B b, C c, D d, E e, F f)",
-              "doc": "",
+              "doc": "Makes the value from the six drawn, in order.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2785,7 +2785,7 @@
               "name": "holds",
               "anchor": "holds",
               "signature": "boolean holds(S state)",
-              "doc": "",
+              "doc": "Whether the invariant holds of `state`.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2806,7 +2806,7 @@
               "name": "holds",
               "anchor": "holds",
               "signature": "boolean holds(S state)",
-              "doc": "",
+              "doc": "Whether the step may be taken in `state`.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2827,7 +2827,7 @@
               "name": "take",
               "anchor": "take",
               "signature": "void take(S state)",
-              "doc": "",
+              "doc": "Takes the step on `state`; a failed assertion fails the run.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2848,7 +2848,7 @@
               "name": "take",
               "anchor": "take",
               "signature": "void take(S state, A a)",
-              "doc": "",
+              "doc": "Takes the step on `state` with the argument drawn; a failed assertion fails the run.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2869,7 +2869,7 @@
               "name": "take",
               "anchor": "take",
               "signature": "void take(S state, A a, B b)",
-              "doc": "",
+              "doc": "Takes the step on `state` with the arguments drawn, in order; a failed assertion fails\n the run.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2890,7 +2890,7 @@
               "name": "take",
               "anchor": "take",
               "signature": "void take(S state, A a, B b, C c)",
-              "doc": "",
+              "doc": "Takes the step on `state` with the arguments drawn, in order; a failed assertion fails\n the run.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2911,7 +2911,7 @@
               "name": "take",
               "anchor": "take",
               "signature": "void take(S state, A a, B b, C c, D d)",
-              "doc": "",
+              "doc": "Takes the step on `state` with the arguments drawn, in order; a failed assertion fails\n the run.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2932,7 +2932,7 @@
               "name": "take",
               "anchor": "take",
               "signature": "void take(S state, A a, B b, C c, D d, E e)",
-              "doc": "",
+              "doc": "Takes the step on `state` with the arguments drawn, in order; a failed assertion fails\n the run.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2953,7 +2953,7 @@
               "name": "take",
               "anchor": "take",
               "signature": "void take(S state, A a, B b, C c, D d, E e, F f)",
-              "doc": "",
+              "doc": "Takes the step on `state` with the arguments drawn, in order; a failed assertion fails\n the run.",
               "params": [],
               "returns": "",
               "throws": []

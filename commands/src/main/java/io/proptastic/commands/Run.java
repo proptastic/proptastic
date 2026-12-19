@@ -21,6 +21,10 @@ public record Run(Options asked, List<String> args, Said said) {
    * colour or not, each command offered spelled as the build writes it.
    */
   public record Said(String format, boolean color, Spelling spelling) {
+    /**
+     * Whether the answer is written as the run goes, a line at a time: {@code agent} and {@code
+     * jsonl}.
+     */
     public boolean streams() {
       return format.equals("agent") || format.equals("jsonl");
     }

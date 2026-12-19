@@ -18,6 +18,7 @@ import java.util.Optional;
  *     open()}
  */
 public record Step(String name, List<Object> arguments, Pins pins, List<Handle> kept) {
+  /** Copies the lists, so the step can't change once it's made. */
   public Step {
     arguments = Collections.unmodifiableList(new ArrayList<>(arguments));
     kept = List.copyOf(kept);

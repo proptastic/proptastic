@@ -190,6 +190,8 @@ test('a docs requirement pending for a release stops it, as any entry does', () 
   const swift = contract().editions.swift.adoption;
   assert.equal(swift.D1.state, 'implemented');
   assert.equal(swift.D2.state, 'pending');
-  assert.ok(releaseProblems(contract(), 'java', '1.3.0').some((problem) => problem.startsWith('D6 is pending for java')));
-  assert.deepEqual(releaseProblems(contract(), 'java', '1.2.1'), []);
+  const pending = contract();
+  pending.editions.java.adoption.D6 = { state: 'pending', cards: ['DP4'], target: '1.3.0' };
+  assert.ok(releaseProblems(pending, 'java', '1.3.0').some((problem) => problem.startsWith('D6 is pending for java')));
+  assert.deepEqual(releaseProblems(pending, 'java', '1.2.1'), []);
 });

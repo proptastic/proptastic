@@ -7,6 +7,7 @@ import io.proptastic.core.Plain;
  * lists(integers()).ofSize(atLeast(1), atMost(50))}. Made by {@link io.proptastic.bounds.Bounds}.
  */
 public record Bound(boolean lower, int n) {
+  /** Refuses a negative size. */
   public Bound {
     if (n < 0) {
       throw new IllegalArgumentException("a size can't be negative: " + n);

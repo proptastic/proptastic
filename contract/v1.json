@@ -46,7 +46,7 @@
       },
       "docs": {
         "label": "Java", "language": "java", "heldBy": "`DocsTest`",
-        "lint": { "file": "build.gradle.kts", "has": ["Xdoclint:all"], "lacks": "Xdoclint:all,-missing" },
+        "lint": { "file": "config/checkstyle/checkstyle.xml", "has": ["MissingJavadocType", "MissingJavadocMethod", "JavadocVariable"] },
         "referenceBuild": { "file": "build.gradle.kts", "has": ["addBooleanOption(\"Xwerror\", true)"] },
         "reference": "https://javadoc.io/doc/io.proptastic/proptastic/{version}"
       },
@@ -111,7 +111,7 @@
         "D3": { "state": "implemented", "since": "1.0.0" },
         "D4": { "state": "implemented", "since": "1.2.0" },
         "D5": { "state": "implemented", "since": "1.0.0" },
-        "D6": { "state": "pending", "cards": ["DP4"], "target": "1.3.0", "left": "doclint leaves out `missing`, and about 90 public declarations have no doc comment; the Javadoc build already fails on a warning. doclint's `missing` group also fails a public method without `@param` for each parameter and `@return`, about 700 tags more in the core alone, which AGENTS.md calls noise: whether D6's lint is doclint's `missing` or one that asks for the comment alone, such as Checkstyle's `MissingJavadocMethod`, is Brian's call." },
+        "D6": { "state": "implemented", "prs": ["proptastic/proptastic#467"] },
         "D7": { "state": "pending", "cards": ["DP5"], "target": "1.3.0", "left": "javadoc.io serves each release; /reference/api/, generated from the doclet, doesn't link it." },
         "D8": { "state": "pending", "cards": ["DP5"], "target": "1.3.0" }
       }

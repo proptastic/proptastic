@@ -16,10 +16,13 @@ import java.util.Set;
 public record Scope(List<String> names, Set<Mode> modes) {
   /** What the rewriter adds: switch points for {@code .threads(n)}, coverage probes for fuzz. */
   public enum Mode {
+    /** Switch points, where {@code .threads(n)} may switch threads. */
     POINTS,
+    /** Coverage probes, for fuzz's search. */
     COVERAGE
   }
 
+  /** Copies {@code names} and {@code modes}, so the scope can't change once it's made. */
   public Scope {
     names = List.copyOf(names);
     modes = Set.copyOf(modes);

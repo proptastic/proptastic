@@ -101,10 +101,12 @@ public final class TypedChoices {
     return new TypedChoices(values.clone(), bounds);
   }
 
+  /** No choices at all, as a property that draws nothing makes. */
   public static TypedChoices empty() {
     return EMPTY;
   }
 
+  /** How many choices there are. */
   public int size() {
     return values.length;
   }
@@ -119,10 +121,12 @@ public final class TypedChoices {
     return bounds[index];
   }
 
+  /** Each choice, unsigned, in the order drawn: a copy. */
   public long[] values() {
     return values.clone();
   }
 
+  /** The bound each choice was drawn under, unsigned, {@code -1} where it isn't known: a copy. */
   public long[] bounds() {
     return bounds.clone();
   }

@@ -42,6 +42,7 @@ public record Interleaving(
   /** An answer, under its step's text. */
   private static final String ANSWER = "   ";
 
+  /** Copies each list, so what's printed can't change once it's made. */
   public Interleaving {
     events = List.copyOf(events);
     threads = threads.stream().map(List::copyOf).toList();

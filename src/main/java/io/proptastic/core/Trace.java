@@ -18,6 +18,7 @@ import org.jspecify.annotations.Nullable;
  */
 @Internal
 public record Trace(List<Step> taken, Optional<String> state, boolean asItself) implements Played {
+  /** Copies {@code taken}, so the trace can't change once it's made. */
   public Trace {
     taken = List.copyOf(taken);
   }

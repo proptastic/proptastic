@@ -16,6 +16,7 @@ public final class AnyDomain<T> extends Domain<T> {
   /** A record's component, named by its accessor: {@code Trade::quantity}. */
   @FunctionalInterface
   public interface Component<R extends Record, C> extends Serializable {
+    /** The component's value in {@code record}. */
     C of(R record);
   }
 

@@ -37,6 +37,7 @@ public final class Guided {
   public static final class NotReady extends RuntimeException {
     private static final long serialVersionUID = 1L;
 
+    /** A worker that can't search, for the reason {@code why}, as the first line says it. */
     public NotReady(String why) {
       super(why);
     }

@@ -31,6 +31,7 @@ public final class Fuzzing {
       long tries,
       Consumer<Progress> progress,
       List<TypedChoices> from) {
+    /** Copies {@code from}, so the plan can't change once it's made. */
     public Plan {
       from = List.copyOf(from);
     }
@@ -71,6 +72,7 @@ public final class Fuzzing {
       @Nullable String counterexample,
       List<TypedChoices> kept,
       List<Integer> reached) {
+    /** Copies the lists, and refuses a count of features that isn't one per input kept. */
     public Result {
       kept = List.copyOf(kept);
       reached = List.copyOf(reached);

@@ -31,11 +31,13 @@ public final class Report {
    * doesn't count toward the width: the value alone decides whether the block stacks.
    */
   public record Fact(String key, String value, String note) {
+    /** A fact with no note. */
     public Fact(String key, String value) {
       this(key, value, "");
     }
   }
 
+  /** The key of the fact that says how to run the failing test again. */
   public static final String RERUN = "rerun";
 
   /** The width a line may reach unless {@code COLUMNS} says otherwise. */

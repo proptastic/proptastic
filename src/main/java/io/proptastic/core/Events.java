@@ -25,7 +25,10 @@ import org.jspecify.annotations.Nullable;
 public final class Events {
   private Events() {}
 
+  /** The schema each event names, so a reader knows which shape it reads. */
   public static final String SCHEMA = "proptastic.events/v1";
+
+  /** The system property that turns events off, {@code proptastic.events}. */
   public static final String SETTING = Setting.EVENTS.property();
 
   /**
@@ -84,6 +87,9 @@ public final class Events {
     }
   }
 
+  /**
+   * {@code value} as JSON: a string, number, boolean, collection, map or record, or {@code null}.
+   */
   public static String json(@Nullable Object value) {
     if (value == null) {
       return "null";

@@ -33,13 +33,23 @@ public final class HowSure {
    * json} is its name in an event's {@code howSure}.
    */
   public enum Unit {
+    /** A property's tries, each drawn input counted once. */
     TRIES("try", "tries", "inputs", "tries"),
+    /** A stateful test's runs, each a sequence of steps. */
     RUNS("run", "runs", "runs", "runs"),
+    /** A stateful test's runs with its steps on threads. */
     THREADED_RUNS("run", "runs", "runs", "threadedRuns");
 
+    /** The unit's name for one of it, {@code try}. */
     public final String one;
+
+    /** The unit's name for more than one, {@code tries}. */
     public final String many;
+
+    /** What each one draws, as the line names it: {@code inputs} drawn this way. */
     public final String drawn;
+
+    /** Its name in an event's {@code howSure}. */
     public final String json;
 
     Unit(String one, String many, String drawn, String json) {
@@ -49,6 +59,7 @@ public final class HowSure {
       this.json = json;
     }
 
+    /** {@code passed} of the unit, grouped by commas, as the line says it: {@code 1,000 tries}. */
     public String counted(int passed) {
       return Plain.format("%,d %s", passed, passed == 1 ? one : many);
     }

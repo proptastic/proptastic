@@ -11,6 +11,7 @@ import java.util.List;
  * @param steps each step: a {@link Step}, or a record step's record
  */
 public record ThreadSteps(List<Object> steps) {
+  /** Copies {@code steps}, so the pin can't change once it's made. */
   public ThreadSteps {
     steps = Collections.unmodifiableList(new ArrayList<>(steps));
   }

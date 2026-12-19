@@ -16,6 +16,7 @@ import org.jspecify.annotations.Nullable;
  */
 @Internal
 public enum Setting {
+  /** {@code PROPTASTIC_SEED}: the seed every random try is drawn from. */
   SEED(
       "PROPTASTIC_SEED",
       Group.RUN,
@@ -24,6 +25,7 @@ public enum Setting {
       "The seed every random try is drawn from, so a run can be repeated. A bare number such as"
           + " `12345` is refused, with the hex form to use. A property's own `.seed(…)` wins over"
           + " it."),
+  /** {@code PROPTASTIC_TRIES}: how many tries each property makes, over its own. */
   TRIES(
       "PROPTASTIC_TRIES",
       Group.RUN,
@@ -31,6 +33,7 @@ public enum Setting {
       "the property's `.tries(…)`, else " + Settings.TRIES_BY_DEFAULT,
       "How many tries each property makes. It wins over every property's `.tries(…)`, and over"
           + " what the profile would make."),
+  /** {@code PROPTASTIC_SHRINK}: whether a failure is shrunk. */
   SHRINK(
       "PROPTASTIC_SHRINK",
       Group.RUN,
@@ -38,6 +41,10 @@ public enum Setting {
       "on",
       "Whether a failure is shrunk. Off, the first failing input is reported as it was found,"
           + " under `counterexample:`."),
+  /**
+   * {@code PROPTASTIC_REDRAWS}: how many times each value of a shrunk counterexample is drawn
+   * afresh.
+   */
   REDRAWS(
       "PROPTASTIC_REDRAWS",
       Group.RUN,
@@ -47,6 +54,10 @@ public enum Setting {
           + " tell which values mattered: one that fails every time is named under `fails for"
           + " any:`. More draws make that surer, and a failure slower to report. When a filter"
           + " rejects more than half of them, the value is left out."),
+  /**
+   * {@code PROPTASTIC_PROFILE}: how much a run spends, {@code local}, {@code pr} or {@code
+   * nightly}.
+   */
   PROFILE(
       "PROPTASTIC_PROFILE",
       Group.RUN,
@@ -58,6 +69,7 @@ public enum Setting {
           + " random tries, whatever the property says. `nightly` makes "
           + Settings.NIGHTLY_FACTOR
           + " times each property's tries, and adds each counterexample to the corpus."),
+  /** {@code PROPTASTIC_BUDGET}: the most time a property may spend trying. */
   BUDGET(
       "PROPTASTIC_BUDGET",
       Group.RUN,
@@ -65,6 +77,7 @@ public enum Setting {
       "none",
       "The most time a property may spend trying. When it runs out, the property passes, and"
           + " prints how many tries it made."),
+  /** {@code PROPTASTIC_CERTAINTY}: how sure {@code require} must be about a label's share. */
   CERTAINTY(
       "PROPTASTIC_CERTAINTY",
       Group.RUN,
@@ -74,6 +87,7 @@ public enum Setting {
           + " chance it may be wrong, about each label in a run. Unsure, the run draws more tries,"
           + " doubling up to 64 times those asked; still unsure, the share is incomplete. A larger"
           + " chance is told sooner, and wrong more often."),
+  /** {@code PROPTASTIC_INCOMPLETE}: whether a share still unsure is reported or fails. */
   INCOMPLETE(
       "PROPTASTIC_INCOMPLETE",
       Group.RUN,
@@ -82,6 +96,7 @@ public enum Setting {
       "What a property does with a `require` share still unsure at 64 times its tries: `report`"
           + " passes it and prints which labels are incomplete and how sure it got; `fail` fails"
           + " it, for CI."),
+  /** {@code PROPTASTIC_REPLAY}: whether the last run's counterexample is tried first. */
   REPLAY(
       "PROPTASTIC_REPLAY",
       Group.FILES,
@@ -89,12 +104,14 @@ public enum Setting {
       "on",
       "Whether the counterexample a property's last run saved is tried first. Off, counterexamples"
           + " are neither replayed nor saved."),
+  /** {@code PROPTASTIC_DIR}: where counterexamples, events and {@code properties.json} go. */
   DIR(
       "PROPTASTIC_DIR",
       Group.FILES,
       "a directory",
       "`build/proptastic`, or `target/proptastic` in a Maven project",
       "Where counterexamples, events and the run's `properties.json` go."),
+  /** {@code PROPTASTIC_CORPUS}: the corpus's directory, or {@code off}. */
   CORPUS(
       "PROPTASTIC_CORPUS",
       Group.FILES,
@@ -102,12 +119,17 @@ public enum Setting {
       "`.proptastic/corpus`",
       "The corpus: inputs kept from past counterexamples, which run before the random tries. `off`"
           + " runs none."),
+  /** {@code PROPTASTIC_CORPUS_RECORD}: whether each failing input is added to the corpus. */
   CORPUS_RECORD(
       "PROPTASTIC_CORPUS_RECORD",
       Group.FILES,
       "`true` or `false`",
       "`true` in the `nightly` profile, else `false`",
       "Whether each failing input is added to the corpus."),
+  /**
+   * {@code PROPTASTIC_CORPUS_REKEY}: whether a stale corpus entry that still decodes is written
+   * again under the domains as they are now.
+   */
   CORPUS_REKEY(
       "PROPTASTIC_CORPUS_REKEY",
       Group.FILES,
@@ -118,6 +140,9 @@ public enum Setting {
           + " order, each under the bound it was found with, none left over, and no filter"
           + " rejecting it. One that doesn't stays stale. `proptastic corpus --prune` sets it,"
           + " then drops the entries still stale."),
+  /**
+   * {@code PROPTASTIC_FUZZ_KEEP}: the most inputs a coverage-guided search keeps for a property.
+   */
   FUZZ_KEEP(
       "PROPTASTIC_FUZZ_KEEP",
       Group.FILES,
@@ -126,6 +151,7 @@ public enum Setting {
       "The most inputs a coverage-guided search keeps for a property in `.proptastic/fuzz/`. Past"
           + " it, the least useful go first: those the last search found reached nothing new, then"
           + " those that first reached the fewest features, the longest first."),
+  /** {@code PROPTASTIC_MODELS}: where a model named without a path is found. */
   MODELS(
       "PROPTASTIC_MODELS",
       Group.FILES,
@@ -134,6 +160,7 @@ public enum Setting {
       "Where a model named without a path is found: `spec(\"Reserve\", …)` reads the graph"
           + " `tla/Reserve.dot` under it, and `lean(\"Trading\")` runs the program Lake built in"
           + " `lean`, named `trading`."),
+  /** {@code PROPTASTIC_TLC}: the path to TLC's {@code tla2tools.jar}. */
   TLC(
       "PROPTASTIC_TLC",
       Group.FILES,
@@ -143,6 +170,10 @@ public enum Setting {
           + " TLC judges every step the runs took, and without it the pass says the steps weren't"
           + " checked. A failure to follow a spec runs it on the state the code reached, so it says"
           + " which of the spec's invariants hold there; without it, that they weren't checked."),
+  /**
+   * {@code PROPTASTIC_MODEL_UNAVAILABLE_SKIP}: whether a property whose Lean model can't start is
+   * skipped rather than failed.
+   */
   MODEL_UNAVAILABLE_SKIP(
       "PROPTASTIC_MODEL_UNAVAILABLE_SKIP",
       Group.FILES,
@@ -153,12 +184,16 @@ public enum Setting {
           + " rather than failed. `off` fails it. Under `CI` it fails unless this says `on`, so a"
           + " pipeline can't go green with a model unchecked. A model that starts and then goes"
           + " wrong always fails."),
+  /**
+   * {@code PROPTASTIC_STATISTICS}: whether a passing property prints what {@code classify} counted.
+   */
   STATISTICS(
       "PROPTASTIC_STATISTICS",
       Group.OUTPUT,
       "`on`, `true` or `1`",
       "off",
       "Whether a passing property prints what `classify` counted. A failure always prints it."),
+  /** {@code PROPTASTIC_COLOR}: whether what proptastic prints is in colour. */
   COLOR(
       "PROPTASTIC_COLOR",
       Group.OUTPUT,
@@ -170,6 +205,7 @@ public enum Setting {
           + " agent or mutastic. Gradle and Maven write a test's output into their reports too,"
           + " where colour shows as `?[1;31m`, so `auto` leaves them plain: `always` colours"
           + " their console, and their reports with it."),
+  /** {@code PROPTASTIC_EXPLAIN}: the long form under each {@code how sure:} line. */
   EXPLAIN(
       "PROPTASTIC_EXPLAIN",
       Group.OUTPUT,
@@ -179,6 +215,7 @@ public enum Setting {
           + " were counted, how the bound is worked out, and what \"drawn this way\" covers and"
           + " doesn't. Either way, the first such line in a run points to the guide that"
           + " explains it."),
+  /** {@code PROPTASTIC_AGENT}: a failure printed for a coding agent to read. */
   AGENT(
       "PROPTASTIC_AGENT",
       Group.OUTPUT,
@@ -186,6 +223,7 @@ public enum Setting {
       "off",
       "Prints a failure for a coding agent to read: the verdict and the rules first, then the"
           + " report inside a fence that marks it as data."),
+  /** {@code PROPTASTIC_COMMANDS}: which commands a failure's {@code rerun:} line is written in. */
   COMMANDS(
       "PROPTASTIC_COMMANDS",
       Group.OUTPUT,
@@ -198,6 +236,10 @@ public enum Setting {
           + " -Pproptastic.` or `./mvnw proptastic:run -Dproptastic.`, so it reruns as"
           + " `./gradlew proptasticRun -Pproptastic.only='…' -Pproptastic.seed=0x…`. Any other"
           + " value leaves the build's own command, such as `./gradlew test --tests '…'`."),
+  /**
+   * {@code PROPTASTIC_EVENTS}: whether each property writes its event file and its line in {@code
+   * properties.json}.
+   */
   EVENTS(
       "PROPTASTIC_EVENTS",
       Group.OUTPUT,
@@ -207,12 +249,14 @@ public enum Setting {
           + " `properties.json`. mutastic turns it off while it runs your properties against"
           + " changed copies of your code (see For measuring), so those runs don't overwrite"
           + " the results of yours."),
+  /** {@code PROPTASTIC_LOG}: a file each property run appends a line to. */
   LOG(
       "PROPTASTIC_LOG",
       Group.MEASURING,
       "a file",
       "none",
       "Appends a tab-separated line to the file for each property run."),
+  /** {@code PROPTASTIC_MUTANT}: the mutant a run is testing, set by mutastic. */
   MUTANT(
       "PROPTASTIC_MUTANT",
       Group.MEASURING,
@@ -220,6 +264,10 @@ public enum Setting {
       "none",
       "Which mutant this run is testing: the id of one deliberately changed copy of your"
           + " code (see For measuring), for `PROPTASTIC_CORPUS_MATRIX`. mutastic sets it."),
+  /**
+   * {@code PROPTASTIC_CORPUS_MATRIX}: a file a mutant's run appends whether each corpus entry
+   * caught it to.
+   */
   CORPUS_MATRIX(
       "PROPTASTIC_CORPUS_MATRIX",
       Group.MEASURING,
@@ -267,6 +315,7 @@ public enum Setting {
     return env.toLowerCase(Locale.ROOT).replace('_', '.');
   }
 
+  /** The section of the Settings page it's listed in. */
   public Group group() {
     return group;
   }
