@@ -6,13 +6,11 @@ import java.util.Optional;
 /// A drawn `int` or `long` as a failure shows it (decision 188): at or near its type's bound by the
 /// bound's name, `Integer.MAX_VALUE`, `Long.MIN_VALUE + 2`; within one of a power of two from 2^17
 /// in hex, `0x7FFF_FFFF`, `0x1_0000_0000L`; any other in decimal. A number of five digits or fewer
-/// is always decimal, so a `byte`'s, a `short`'s and a `char`'s never change. Each form is source
-/// Java reads as the same number, so the pin line still compiles to the value that failed.
+/// is always decimal, as it's below the least such power and far from an `int`'s bound, so a
+/// `byte`'s, a `short`'s and a `char`'s never change. Each form is source Java reads as the same
+/// number, so the pin line still compiles to the value that failed.
 final class WholeNumbers {
   private WholeNumbers() {}
-
-  /// The largest number that's always decimal: five digits.
-  private static final long ALWAYS_DECIMAL = 99_999;
 
   /// How far from its bound a number is still named by it: two digits. The nearest multiple of
   /// 1,000 to any bound is 295 from it (`4,294,967,000`), so a number a person rounded, such as a
@@ -54,9 +52,6 @@ final class WholeNumbers {
   /// `Integer.MAX_VALUE`, `Long.MAX_VALUE - 1` or `Integer.MIN_VALUE + 2`, for a number within
   /// [#NEAR] of its type's bound; none for any other.
   private static Optional<String> bound(long number, Width width) {
-    if (number >= -ALWAYS_DECIMAL && number <= ALWAYS_DECIMAL) {
-      return Optional.empty();
-    }
     // a difference past a long overflows to a negative one, so is never within NEAR
     long belowMax = width.max - number;
     long aboveMin = number - width.min;
@@ -77,7 +72,8 @@ final class WholeNumbers {
     if (magnitude < LEAST_POWER - 1 || !nearPower(magnitude)) {
       return Optional.empty();
     }
-    return Optional.of((number < 0 ? "-0x" : "0x") + grouped(Long.toHexString(magnitude)));
+    var sign = magnitude == number ? "" : "-";
+    return Optional.of(sign + "0x" + grouped(Long.toHexString(magnitude)));
   }
 
   /// Whether `magnitude` is a power of two, or one either side of one.
