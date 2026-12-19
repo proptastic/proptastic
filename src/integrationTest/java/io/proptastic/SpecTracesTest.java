@@ -95,10 +95,10 @@ class SpecTracesTest {
     var said = printed(() -> forAll(counting(counter -> counter.value++)).seed(1).follows(spec));
     var line =
         Pattern.compile(
-                "followed spec Counter sha256:[0-9a-f]{8} on 100 runs \\(TLC traces:"
+                "followed spec Counter sha256:[0-9a-f]{8} on 1,000 runs \\(TLC traces:"
                     + " (?<steps>[\\d,]+) steps, (?<distinct>[\\d,]+) distinct\\) · actions Inc"
-                    + " [\\d,]+ · Reset [\\d,]+ · left the model 0%\n  how sure: 0 of 100 runs"
-                    + " failed, so under 3% of runs drawn this way fail it \\(95% confidence\\)\n")
+                    + " [\\d,]+ · Reset [\\d,]+ · left the model 0%\n  how sure: 0 of 1,000 runs"
+                    + " failed, so under 0.3% of runs drawn this way fail it \\(95% confidence\\)\n")
             .matcher(said);
     assertTrue(line.lookingAt(), said);
     long steps = Long.parseLong(line.group("steps").replace(",", ""));
@@ -268,7 +268,7 @@ class SpecTracesTest {
                     .seed(1)
                     .follows(spec));
     assertTrue(
-        floor.getMessage().startsWith("spec Counter's action Reset never came up in 100 runs"),
+        floor.getMessage().startsWith("spec Counter's action Reset never came up in 1,000 runs"),
         floor.getMessage());
   }
 

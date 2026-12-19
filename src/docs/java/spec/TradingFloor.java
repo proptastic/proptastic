@@ -28,10 +28,10 @@ final class TradingFloor implements Reserve {
     desk.reserve(order);
   }
 
-  /** The worker executes its order. */
+  /** The worker executes the order it placed. */
   @Override
   public void execute(String order) {
-    if (!abandoned.contains(order)) {
+    if (placed.contains(order) && !abandoned.contains(order)) {
       desk.execute(order);
     }
   }

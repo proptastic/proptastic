@@ -25,7 +25,7 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
         ThreadedProperty {
   private final List<Domain<?>> draws;
   private final List<Runner.Example> examples = new ArrayList<>();
-  private int tries = Settings.TRIES_BY_DEFAULT;
+  private java.util.OptionalInt tries = java.util.OptionalInt.empty();
   private OptionalLong seed = OptionalLong.empty();
   private boolean exhaustively;
   private boolean ambient;
@@ -72,13 +72,21 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
     return self();
   }
 
-  /** Random tries after the examples; 100 unless said, and {@code PROPTASTIC_TRIES} wins. */
+  /**
+   * Random tries after the examples; unless said, 100, or for a stateful property 500 for each step
+   * and at least 1,000 (decision 185). {@code PROPTASTIC_TRIES} wins.
+   */
   public final S tries(int n) {
     if (n < 0) {
       throw new IllegalArgumentException("tries can't be negative: " + n);
     }
-    tries = n;
+    tries = java.util.OptionalInt.of(n);
     return self();
+  }
+
+  /** The tries made when the chain doesn't say: {@value Settings#TRIES_BY_DEFAULT}. */
+  int triesByDefault() {
+    return Settings.TRIES_BY_DEFAULT;
   }
 
   /** The seed of the random tries, over {@code PROPTASTIC_SEED}: {@code .seed(0x5eed)}. */
@@ -196,8 +204,8 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
   }
 
   /**
-   * Gives {@code other} this chain's tries, seed and id, as {@code .threads(n)} does; examples
-   * stay, since they're of steps on one thread.
+   * Gives {@code other} this chain's tries, if it said any, its seed and id, as {@code .threads(n)}
+   * does; examples stay, since they're of steps on one thread.
    */
   final <T extends PropertyChain<T>> T settingsTo(T other) {
     if (!examples.isEmpty()) {
@@ -205,7 +213,7 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
           "put .threads(n) before .example(…): an example of steps on threads is a thread(…)"
               + " for each");
     }
-    other.tries(tries);
+    tries.ifPresent(other::tries);
     if (ambient) {
       other.ambient();
     }
@@ -255,7 +263,7 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
         new Runner.Spec(
             drawn,
             List.copyOf(examples),
-            tries,
+            tries.orElseGet(this::triesByDefault),
             seed,
             id,
             java.util.Map.copyOf(allowed),

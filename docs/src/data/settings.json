@@ -12,7 +12,7 @@
     "property" : "proptastic.tries",
     "group" : "RUN",
     "takes" : "a whole number",
-    "default" : "the property's `.tries(…)`, else 100",
+    "default" : "the property's `.tries(…)`, else 100, or for a stateful property 500 for each step, at least 1,000",
     "meaning" : "How many tries each property makes. It wins over every property's `.tries(…)`, and over what the profile would make."
   }, {
     "env" : "PROPTASTIC_SHRINK",
@@ -186,6 +186,12 @@
   "limits" : [ {
     "what" : "Tries a property makes unless it says",
     "value" : 100
+  }, {
+    "what" : "Tries a stateful property makes for each step, unless it says",
+    "value" : 500
+  }, {
+    "what" : "The fewest tries a stateful property makes, unless it says",
+    "value" : 1000
   }, {
     "what" : "Random tries in the `pr` profile, after the corpus",
     "value" : 10

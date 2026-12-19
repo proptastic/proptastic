@@ -1,11 +1,13 @@
 package io.proptastic;
 
 import io.proptastic.core.HowSure;
+import io.proptastic.core.Settings;
 
 /**
  * A stateful test, from {@code forAll(steps)}: {@code .tries}, {@code .seed}, {@code .id} and
  * {@code .example} as on any property, then {@code .check()}, whose check is the invariants and the
- * steps' own assertions.
+ * steps' own assertions. Unless it says, it makes 500 tries for each step it can take, and at least
+ * 1,000; on {@code .threads(n)}, 100.
  *
  * @param <S> the state the steps are taken on
  */
@@ -57,6 +59,15 @@ public final class StatefulProperty<S> extends PropertyChain<StatefulProperty<S>
   public void check() {
     Property1.Check<Script.Run> run = script::play;
     passing(run, values -> script.play((Script.Run) values[0])).counted(HowSure.Unit.RUNS).write();
+  }
+
+  /**
+   * 500 tries for each step it can take, and at least 1,000 (decision 185): a bug needs its steps
+   * in an order, and the tries that takes grow with the steps there are to pick from.
+   */
+  @Override
+  int triesByDefault() {
+    return Settings.statefulTries(script.stepsToPickFrom());
   }
 
   /** Steps' runs aren't values {@code .exhaustively()} has been shown to count: no hint. */

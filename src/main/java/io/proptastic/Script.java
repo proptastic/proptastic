@@ -209,6 +209,11 @@ final class Script<S> {
     return drawn;
   }
 
+  /** How many steps a try picks each of its steps from: one for steps as records. */
+  int stepsToPickFrom() {
+    return kinds.size();
+  }
+
   /** A new state, as a try starts with. */
   S start() {
     return start.get();

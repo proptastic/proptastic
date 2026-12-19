@@ -30,7 +30,12 @@ public enum Setting {
       "PROPTASTIC_TRIES",
       Group.RUN,
       "a whole number",
-      "the property's `.tries(…)`, else " + Settings.TRIES_BY_DEFAULT,
+      "the property's `.tries(…)`, else "
+          + Settings.TRIES_BY_DEFAULT
+          + ", or for a stateful property "
+          + Settings.TRIES_FOR_EACH_STEP
+          + " for each step, at least "
+          + Plain.format("%,d", Settings.STATEFUL_TRIES_AT_LEAST),
       "How many tries each property makes. It wins over every property's `.tries(…)`, and over"
           + " what the profile would make."),
   /** {@code PROPTASTIC_SHRINK}: whether a failure is shrunk. */

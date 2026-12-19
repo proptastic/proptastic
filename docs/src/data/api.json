@@ -1427,7 +1427,7 @@
               "name": "tries",
               "anchor": "tries",
               "signature": "S tries(int n)",
-              "doc": "Random tries after the examples; 100 unless said, and `PROPTASTIC_TRIES` wins.",
+              "doc": "Random tries after the examples; unless said, 100, or for a stateful property 500 for each step\n and at least 1,000 (decision 185). `PROPTASTIC_TRIES` wins.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2605,7 +2605,7 @@
           "kind": "class",
           "signature": "class StatefulProperty<S>",
           "summary": "A stateful test, from `forAll(steps)`: `.tries`, `.seed`, `.id` and  `.example` as on any property, then `.check()`, whose check is the invariants and the  steps' own assertions.",
-          "doc": "A stateful test, from `forAll(steps)`: `.tries`, `.seed`, `.id` and\n `.example` as on any property, then `.check()`, whose check is the invariants and the\n steps' own assertions.",
+          "doc": "A stateful test, from `forAll(steps)`: `.tries`, `.seed`, `.id` and\n `.example` as on any property, then `.check()`, whose check is the invariants and the\n steps' own assertions. Unless it says, it makes 500 tries for each step it can take, and at least\n 1,000; on `.threads(n)`, 100.",
           "params": [
             {
               "name": "<S>",
