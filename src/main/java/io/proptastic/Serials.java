@@ -8,24 +8,22 @@ import java.util.ArrayList;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Dates and times as serial numbers in each {@link Serial} system (decision 85), and the serials no
- * real date gives, which {@code .inSerials} draws as edges.
- */
+/// Dates and times as serial numbers in each [Serial] system (decision 85), and the serials no real
+/// date gives, which `.inSerials` draws as edges.
 final class Serials {
   private Serials() {}
 
-  /** Day 0 of OLE Automation, and of Excel 1900 from 1 March 1900 on. */
+  /// Day 0 of OLE Automation, and of Excel 1900 from 1 March 1900 on.
   static final LocalDate OLE_ZERO = LocalDate.of(1899, 12, 30);
 
   static final LocalDate EXCEL_1904_ZERO = LocalDate.of(1904, 1, 1);
 
-  /** 1 March 1900, serial 61 in Excel 1900: the day after the 29 February that never was. */
+  /// 1 March 1900, serial 61 in Excel 1900: the day after the 29 February that never was.
   private static final LocalDate MARCH_1900 = LocalDate.of(1900, 3, 1);
 
   private static final double DAY_NANOS = 86_400e9;
 
-  /** The first date {@code system} holds. */
+  /// The first date `system` holds.
   static LocalDate first(Serial system) {
     return switch (system) {
       case EXCEL_1900 -> LocalDate.of(1900, 1, 1);
@@ -34,10 +32,10 @@ final class Serials {
     };
   }
 
-  /** The last date every system holds: 31 December 9999, serial 2,958,465 in Excel 1900. */
+  /// The last date every system holds: 31 December 9999, serial 2,958,465 in Excel 1900.
   static final LocalDate LAST = LocalDate.of(9999, 12, 31);
 
-  /** {@code date}'s whole serial in {@code system}. */
+  /// `date`'s whole serial in `system`.
   static long day(LocalDate date, Serial system) {
     return switch (system) {
       case EXCEL_1900 ->
@@ -47,21 +45,16 @@ final class Serials {
     };
   }
 
-  /**
-   * {@code time}'s serial: its date's, and its time of day as a fraction of a day, after the day,
-   * so a negative OLE Automation value's fraction counts forward: 06:00 on 29 December 1899 is
-   * -1.25.
-   */
+  /// `time`'s serial: its date's, and its time of day as a fraction of a day, after the day, so a
+  /// negative OLE Automation value's fraction counts forward: 06:00 on 29 December 1899 is -1.25.
   static double of(LocalDateTime time, Serial system) {
     long day = day(time.toLocalDate(), system);
     double fraction = time.toLocalTime().toNanoOfDay() / DAY_NANOS;
     return day < 0 ? day - fraction : day + fraction;
   }
 
-  /**
-   * The date-time whose serial in {@code system} is {@code serial}: null where none is, as for
-   * Excel 1900's 0 and 60.
-   */
+  /// The date-time whose serial in `system` is `serial`: null where none is, as for Excel 1900's 0
+  /// and 60.
   static @Nullable LocalDateTime at(double serial, Serial system) {
     var day = (long) (serial < 0 ? Math.ceil(serial) : Math.floor(serial));
     var date = (system == Serial.EXCEL_1904 ? EXCEL_1904_ZERO : OLE_ZERO).plusDays(day);
@@ -75,12 +68,10 @@ final class Serials {
     return of(time, system) == serial ? time : null;
   }
 
-  /**
-   * The serials {@code system} has that a range of dates, {@code {first, last}}, reaches but that
-   * no real date in it gives, or that sit where systems meet, the first the one a failure shrinks
-   * to: in Excel 1900 the fictitious 60, 0, then 59 and 61 either side, and 1,462, where 1904's 0
-   * falls; in OLE Automation, -1.25 for date-times, -1, and 0.
-   */
+  /// The serials `system` has that a range of dates, `{first, last}`, reaches but that no real date
+  /// in it gives, or that sit where systems meet, the first the one a failure shrinks to: in Excel
+  /// 1900 the fictitious 60, 0, then 59 and 61 either side, and 1,462, where 1904's 0 falls; in OLE
+  /// Automation, -1.25 for date-times, -1, and 0.
   static List<Double> edges(Serial system, LocalDate[] range, boolean times) {
     var edges = new ArrayList<Double>();
     switch (system) {

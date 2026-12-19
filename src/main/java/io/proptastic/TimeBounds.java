@@ -2,11 +2,11 @@ package io.proptastic;
 
 import io.proptastic.core.Plain;
 
-/** What the date and time domains say of bounds with nothing between them. */
+/// What the date and time domains say of bounds with nothing between them.
 final class TimeBounds {
   private TimeBounds() {}
 
-  /** {@code said} has no values, as {@code low} is after {@code high}. */
+  /// `said` has no values, as `low` is after `high`.
   static IllegalArgumentException empty(String said, Object low, Object high) {
     return new IllegalArgumentException(
         Plain.format(

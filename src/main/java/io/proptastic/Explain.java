@@ -7,35 +7,29 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.SplittableRandom;
 
-/**
- * Which of a shrunk counterexample's values mattered (decision 60). Each draw in turn is drawn
- * afresh, {@code PROPTASTIC_REDRAWS} times, 20 unless it says, the others held as shrinking left
- * them; a draw for which every one of those tries still fails the same way didn't matter, and the
- * failure says so: {@code fails for any: people}. The rest did. A try a filter or an assumption
- * rejects isn't counted, and fewer than half counted say nothing.
- */
+/// Which of a shrunk counterexample's values mattered (decision 60). Each draw in turn is drawn
+/// afresh, `PROPTASTIC_REDRAWS` times, 20 unless it says, the others held as shrinking left them; a
+/// draw for which every one of those tries still fails the same way didn't matter, and the failure
+/// says so: `fails for any: people`. The rest did. A try a filter or an assumption rejects isn't
+/// counted, and fewer than half counted say nothing.
 final class Explain {
   private Explain() {}
 
-  /**
-   * What a check needs to run on drawn values: the draws, and the body; and how many times each
-   * draw is drawn afresh.
-   */
+  /// What a check needs to run on drawn values: the draws, and the body; and how many times each
+  /// draw is drawn afresh.
   record Property(List<Domain<?>> draws, Runner.Body body, int redraws) {
-    /** The fewest counted tries that can say a draw didn't matter: half of them, rounded up. */
+    /// The fewest counted tries that can say a draw didn't matter: half of them, rounded up.
     int fewest() {
       return (redraws + 1) / 2;
     }
   }
 
-  /** A property, and each draw's choices as shrinking left them. */
+  /// A property, and each draw's choices as shrinking left them.
   private record Held(Property property, List<TypedChoices> segments) {}
 
-  /**
-   * The places of the draws that fail whatever their value, the others held at {@code shrunk}'s,
-   * failing as {@code failure} did; each drawn afresh as often as the property says, from {@code
-   * seed}, and none when that's never.
-   */
+  /// The places of the draws that fail whatever their value, the others held at `shrunk`'s, failing
+  /// as `failure` did; each drawn afresh as often as the property says, from `seed`, and none when
+  /// that's never.
   static List<Integer> free(Property property, TypedChoices shrunk, Class<?> failure, long seed) {
     if (property.redraws() == 0) {
       return List.of();
@@ -51,7 +45,7 @@ final class Explain {
     return free;
   }
 
-  /** Each draw's own choices in {@code shrunk}, in order. */
+  /// Each draw's own choices in `shrunk`, in order.
   private static List<TypedChoices> segments(List<Domain<?>> draws, TypedChoices shrunk) {
     var choices = Choices.replay(shrunk);
     var source = new Source(choices);
@@ -90,7 +84,7 @@ final class Explain {
     return counted >= held.property().fewest();
   }
 
-  /** The values with the draw at {@code place} drawn afresh, or null if a filter rejected it. */
+  /// The values with the draw at `place` drawn afresh, or null if a filter rejected it.
   private static Object @org.jspecify.annotations.Nullable [] values(
       Held held, int place, SplittableRandom random) {
     var draws = held.property().draws();
@@ -116,7 +110,7 @@ final class Explain {
     return values;
   }
 
-  /** What the check threw on {@code values}, or null if it passed. */
+  /// What the check threw on `values`, or null if it passed.
   private static @org.jspecify.annotations.Nullable Throwable thrown(
       Runner.Body body, Object[] values) {
     try {

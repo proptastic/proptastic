@@ -12,6 +12,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -114,9 +115,13 @@ public final class Examples {
   /// A declaration's doc comment: its file, its name, the line it starts on, whether it's Markdown,
   /// and its text.
   record Commented(Path file, String name, long line, boolean markdown, String text) {
-    /// The comment's runnable examples, each with the line its code starts on.
+    /// The comment's runnable examples, each with the line its code starts on: none in a
+    /// traditional comment, where a fence is only text.
     List<Example> examples() {
       var examples = new ArrayList<Example>();
+      if (!markdown) {
+        return examples;
+      }
       var fences = FENCE.matcher(text);
       while (fences.find()) {
         if (fences.group("info").strip().equals("java")) {
@@ -140,17 +145,13 @@ public final class Examples {
     return words;
   }
 
-  /// The words with no example, where every declaration of the word is written in Markdown.
+  /// The words with no example in a doc comment of a declaration that spells them.
   static List<String> lacking(Set<String> words, List<Commented> found) {
-    var lacking = new ArrayList<String>();
-    for (String word : words) {
-      var spelling = found.stream().filter(each -> each.name().equals(word)).toList();
-      boolean markdown = !spelling.isEmpty() && spelling.stream().allMatch(Commented::markdown);
-      if (markdown && spelling.stream().allMatch(each -> each.examples().isEmpty())) {
-        lacking.add(word);
-      }
-    }
-    return lacking;
+    var shown = new HashSet<String>();
+    found.stream()
+        .filter(each -> !each.examples().isEmpty())
+        .forEach(each -> shown.add(each.name()));
+    return words.stream().filter(word -> !shown.contains(word)).toList();
   }
 
   private static List<Path> javaFiles(Path directory) throws IOException {
@@ -259,6 +260,7 @@ public final class Examples {
         """
         import static io.proptastic.Proptastic.*;
         import static io.proptastic.bounds.Bounds.*;
+        import static io.proptastic.internet.Internet.*;
         import static org.junit.jupiter.api.Assertions.*;
 
         import io.proptastic.*;
@@ -266,8 +268,10 @@ public final class Examples {
         import io.proptastic.paths.*;
         import io.proptastic.serials.*;
         import java.math.*;
+        import java.net.*;
         import java.time.*;
         import java.util.*;
+        import java.util.concurrent.locks.*;
         import java.util.function.*;
         import org.junit.jupiter.api.DisplayName;
         import org.junit.jupiter.api.Nested;

@@ -4,21 +4,17 @@ import io.proptastic.core.TypedChoices;
 import java.util.List;
 import java.util.SplittableRandom;
 
-/**
- * Changes to a choice sequence, for {@code target}'s climb and fuzz's search: each makes a sequence
- * any domain can replay, as a replay clamps a choice to its bound and reads 0 past the end.
- */
+/// Changes to a choice sequence, for `target`'s climb and fuzz's search: each makes a sequence any
+/// domain can replay, as a replay clamps a choice to its bound and reads 0 past the end.
 final class Mutations {
   private Mutations() {}
 
-  /** The longest span deleted, duplicated or copied: an element of a few choices goes whole. */
+  /// The longest span deleted, duplicated or copied: an element of a few choices goes whole.
   private static final int SPAN = 8;
 
-  /**
-   * {@code value} changed within {@code [0, bound]}, unsigned: one up or down, a step of up to 16
-   * either way, doubled, halved, to its bound or to 0, or anywhere: a choice's bound is where a
-   * size or a number is largest, often where a score is.
-   */
+  /// `value` changed within `[0, bound]`, unsigned: one up or down, a step of up to 16 either way,
+  /// doubled, halved, to its bound or to 0, or anywhere: a choice's bound is where a size or a
+  /// number is largest, often where a score is.
   static long changed(SplittableRandom random, long value, long bound) {
     long moved =
         switch (random.nextInt(8)) {
@@ -45,7 +41,7 @@ final class Mutations {
     return Long.compareUnsigned(moved, bound) > 0 ? bound : moved;
   }
 
-  /** A value drawn evenly from {@code [0, bound]}, unsigned, up to a long's every value. */
+  /// A value drawn evenly from `[0, bound]`, unsigned, up to a long's every value.
   static long anywhere(SplittableRandom random, long bound) {
     if (bound >= 0 && bound < Long.MAX_VALUE) {
       return random.nextLong(bound + 1);
@@ -58,10 +54,8 @@ final class Mutations {
     return drawn;
   }
 
-  /**
-   * {@code from} with one to four changes: a choice changed, a span deleted or duplicated, or, with
-   * {@code others} to take from, spliced with one or a span copied from one.
-   */
+  /// `from` with one to four changes: a choice changed, a span deleted or duplicated, or, with
+  /// `others` to take from, spliced with one or a span copied from one.
   static TypedChoices mutated(
       SplittableRandom random, TypedChoices from, List<TypedChoices> others) {
     var next = from;
@@ -104,7 +98,7 @@ final class Mutations {
         from.slice(0, at + span), from.slice(at, at + span), from.slice(at + span, from.size()));
   }
 
-  /** This sequence up to a point, then {@code other}'s from there. */
+  /// This sequence up to a point, then `other`'s from there.
   private static TypedChoices spliced(
       SplittableRandom random, TypedChoices from, TypedChoices other) {
     int cut = random.nextInt(from.size() + 1);
@@ -112,7 +106,7 @@ final class Mutations {
     return TypedChoices.joined(from.slice(0, cut), other.slice(theirs, other.size()));
   }
 
-  /** A span of {@code other}'s written over this one's at the same place. */
+  /// A span of `other`'s written over this one's at the same place.
   private static TypedChoices copied(
       SplittableRandom random, TypedChoices from, TypedChoices other) {
     if (other.size() == 0) {

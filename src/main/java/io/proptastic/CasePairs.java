@@ -10,29 +10,27 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * The letters a law's near draw swaps the case of, each beside its other case: Unicode 16.0.0's
- * upper and lower case letters whose simple case mapping is one letter of the other case, mapping
- * back (decision 171). The version is the contract's, {@code strings.casePairs}, not the JDK's, so
- * a seed draws the same on every JDK and in every edition: the table, {@code case-pairs.txt}, is
- * written from Unicode 16.0's data by the build.
- */
+/// The letters a law's near draw swaps the case of, each beside its other case: Unicode 16.0.0's
+/// upper and lower case letters whose simple case mapping is one letter of the other case, mapping
+/// back (decision 171). The version is the contract's, `strings.casePairs`, not the JDK's, so a
+/// seed draws the same on every JDK and in every edition: the table, `case-pairs.txt`, is written
+/// from Unicode 16.0's data by the build.
 final class CasePairs {
   private CasePairs() {}
 
-  /** The Unicode version the table is, as the contract's {@code strings.casePairs} says. */
+  /// The Unicode version the table is, as the contract's `strings.casePairs` says.
   static final String UNICODE = "16.0.0";
 
-  /** The letters, ascending, and each one's other case at the same place. */
+  /// The letters, ascending, and each one's other case at the same place.
   private static final int[][] PAIRS = read();
 
-  /** {@code point}'s other case, or {@code point} itself if it's not a letter whose case swaps. */
+  /// `point`'s other case, or `point` itself if it's not a letter whose case swaps.
   static int other(int point) {
     int at = Arrays.binarySearch(PAIRS[0], point);
     return at < 0 ? point : PAIRS[1][at];
   }
 
-  /** How many letters swap. */
+  /// How many letters swap.
   static int count() {
     return PAIRS[0].length;
   }

@@ -4,27 +4,25 @@ import java.util.Arrays;
 import java.util.stream.LongStream;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Strings' order of code points with some left out, drawn by index so a left-out one is never drawn
- * and no shrink lands on one: no filter, and no try discarded. With none left out it draws exactly
- * as {@code strings()} always has, an edge character one time in four (decision 96). With the
- * surrogates, {@code .loneSurrogates()}, the 2,048 of them come after every code point, and their
- * ends after every other edge (decision 163).
- */
+/// Strings' order of code points with some left out, drawn by index so a left-out one is never
+/// drawn and no shrink lands on one: no filter, and no try discarded. With none left out it draws
+/// exactly as `strings()` always has, an edge character one time in four (decision 96). With the
+/// surrogates, `.loneSurrogates()`, the 2,048 of them come after every code point, and their ends
+/// after every other edge (decision 163).
 final class CodePoints {
-  /** Every code point but the surrogates, as {@code strings()} draws them. */
+  /// Every code point but the surrogates, as `strings()` draws them.
   static final CodePoints ALL = new CodePoints(new long[0], false);
 
-  /** Every code point, then the surrogates, as {@code strings().loneSurrogates()} draws them. */
+  /// Every code point, then the surrogates, as `strings().loneSurrogates()` draws them.
   static final CodePoints WITH_SURROGATES = new CodePoints(new long[0], true);
 
-  /** The choices left out, in strings' order, ascending. */
+  /// The choices left out, in strings' order, ascending.
   private final long[] skipped;
 
-  /** Whether the surrogates come after every code point. */
+  /// Whether the surrogates come after every code point.
   private final boolean surrogates;
 
-  /** The edge characters left in, as choices in this order. */
+  /// The edge characters left in, as choices in this order.
   private final long[] edges;
 
   private CodePoints(long[] skipped, boolean surrogates) {
@@ -38,7 +36,7 @@ final class CodePoints {
             .toArray();
   }
 
-  /** The edge characters, in order: strings', then with the surrogates their ends. */
+  /// The edge characters, in order: strings', then with the surrogates their ends.
   private static int[] edgePoints(boolean surrogates) {
     if (!surrogates) {
       return StringDomain.EDGES;
@@ -55,7 +53,7 @@ final class CodePoints {
     return out;
   }
 
-  /** This order without {@code points} as well. */
+  /// This order without `points` as well.
   CodePoints without(int... points) {
     var out =
         LongStream.concat(
@@ -67,28 +65,28 @@ final class CodePoints {
     return new CodePoints(out, surrogates);
   }
 
-  /** The greatest index of this order. */
+  /// The greatest index of this order.
   private long most() {
     long count = (long) StringDomain.CODE_POINTS + (surrogates ? StringDomain.SURROGATES : 0);
     return count - 1L - skipped.length;
   }
 
-  /** A code point of this order; at random, an edge character one time in four. */
+  /// A code point of this order; at random, an edge character one time in four.
   int draw(Source source) {
     return pointAt(source.choice(most(), edges, StringDomain.EDGE));
   }
 
-  /** A code point of this order, with no lean to the edges: {@link #edges()} says where. */
+  /// A code point of this order, with no lean to the edges: [#edges()] says where.
   int plain(Source source) {
     return pointAt(source.choice(most()));
   }
 
-  /** The edge characters left in, in order. */
+  /// The edge characters left in, in order.
   int[] edges() {
     return Arrays.stream(edges).mapToInt(this::pointAt).toArray();
   }
 
-  /** The index {@code point} is drawn from in this order; -1 if it's left out or not in it. */
+  /// The index `point` is drawn from in this order; -1 if it's left out or not in it.
   long index(int point) {
     if (!surrogates && point >= Character.MIN_SURROGATE && point <= Character.MAX_SURROGATE) {
       return -1;
@@ -97,11 +95,9 @@ final class CodePoints {
     return Arrays.binarySearch(skipped, choice) >= 0 ? -1 : indexOf(skipped, choice);
   }
 
-  /**
-   * The choices a string's plain draws take for {@code points} from its {@code length}th character
-   * on, with the flags for one more between them once its {@code min} is reached; null if one isn't
-   * in this order.
-   */
+  /// The choices a string's plain draws take for `points` from its `length`th character on, with
+  /// the flags for one more between them once its `min` is reached; null if one isn't in this
+  /// order.
   long @Nullable [] choices(int[] points, int length, int min) {
     var choices = new long[points.length * 2];
     int at = 0;
@@ -122,7 +118,7 @@ final class CodePoints {
     return StringDomain.pointAt((int) choiceAt(skipped, index));
   }
 
-  /** The choice in strings' order at {@code index} of the order without {@code skipped}. */
+  /// The choice in strings' order at `index` of the order without `skipped`.
   private static long choiceAt(long[] skipped, long index) {
     long choice = index;
     for (long left : skipped) {
@@ -134,7 +130,7 @@ final class CodePoints {
     return choice;
   }
 
-  /** The index in the order without {@code skipped} of {@code choice}, one not left out. */
+  /// The index in the order without `skipped` of `choice`, one not left out.
   private static long indexOf(long[] skipped, long choice) {
     long before = 0;
     for (long left : skipped) {

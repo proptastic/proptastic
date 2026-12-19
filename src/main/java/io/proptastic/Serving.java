@@ -13,12 +13,10 @@ import java.util.Map;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
-/**
- * A model's own side of the protocol, for a model written in Java (decision 104): its first line,
- * naming it and its outcomes, then for each line of a try's values, read as JSON, the answer its
- * function gives, or {@code {"error": …}} when the function throws, so the property fails saying
- * what the model said rather than waiting on a model that died.
- */
+/// A model's own side of the protocol, for a model written in Java (decision 104): its first line,
+/// naming it and its outcomes, then for each line of a try's values, read as JSON, the answer its
+/// function gives, or `{"error": …}` when the function throws, so the property fails saying what
+/// the model said rather than waiting on a model that died.
 final class Serving {
   private final String name;
   private final List<Model.Outcome> outcomes;
@@ -37,7 +35,7 @@ final class Serving {
     this.answer = answer;
   }
 
-  /** Answers each line of {@code in} on {@code out}, until {@code in} ends. */
+  /// Answers each line of `in` on `out`, until `in` ends.
   void serve(BufferedReader in, PrintStream out) {
     out.println(Events.json(hello()));
     out.flush();

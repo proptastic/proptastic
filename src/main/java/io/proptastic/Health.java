@@ -9,33 +9,31 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * Health checks over a run's first {@value #WINDOW} random draws (decision 46): whether its domains
- * draw what the check can use, before the tries are spent. {@code filter}: more than 3 in 4 draws
- * discarded, by a filter or an assumption. {@code large}: more than 1 in 4 draws taking over
- * {@value #LARGE} choices. Both fail the run, as the same seed draws the same again. {@code slow}:
- * drawing, not checking, took over a second; only a warning, as the same draws take longer on a
- * busier machine, and a failure that comes and goes is worse than none. {@code nondeterministic},
- * the same choices run again giving another outcome, only warns too ({@link Determinism}). {@code
- * .allow(name, why)} says why one is fine, and it isn't checked.
- */
+/// Health checks over a run's first {@value #WINDOW} random draws (decision 46): whether its
+/// domains draw what the check can use, before the tries are spent. `filter`: more than 3 in 4
+/// draws discarded, by a filter or an assumption. `large`: more than 1 in 4 draws taking over
+/// {@value #LARGE} choices. Both fail the run, as the same seed draws the same again. `slow`:
+/// drawing, not checking, took over a second; only a warning, as the same draws take longer on a
+/// busier machine, and a failure that comes and goes is worse than none. `nondeterministic`, the
+/// same choices run again giving another outcome, only warns too ([Determinism]). `.allow(name,
+/// why)` says why one is fine, and it isn't checked.
 final class Health {
-  /** The checks, by the names {@code .allow} takes. */
+  /// The checks, by the names `.allow` takes.
   static final List<String> CHECKS = List.of("filter", "large", "slow", Determinism.CHECK);
 
-  /** How many random draws the checks look at. */
+  /// How many random draws the checks look at.
   static final int WINDOW = 100;
 
-  /** The fewest draws judged, when a run draws fewer than the window. */
+  /// The fewest draws judged, when a run draws fewer than the window.
   static final int FEWEST = 20;
 
-  /** A draw of more choices than this is large. */
+  /// A draw of more choices than this is large.
   static final int LARGE = 10_000;
 
-  /** Drawing the window's values for longer than this is slow. */
+  /// Drawing the window's values for longer than this is slow.
   static final long SLOW_NANOS = 1_000_000_000L;
 
-  /** What to do about a draw that's too large, or too slow. */
+  /// What to do about a draw that's too large, or too slow.
   private static final String BOUND =
       "bound the sizes: .ofSize(atMost(…)), .ofLength(atMost(…)) or averageSize(…)";
 
@@ -52,7 +50,7 @@ final class Health {
     this.allowed = allowed;
   }
 
-  /** Refuses a name that isn't one of the checks. */
+  /// Refuses a name that isn't one of the checks.
   static void named(String check) {
     if (!CHECKS.contains(check)) {
       throw new IllegalArgumentException(
@@ -60,10 +58,8 @@ final class Health {
     }
   }
 
-  /**
-   * One random draw: how many choices it took, whether it was discarded, and what {@code drawing}
-   * says: the nanoseconds drawing took, the values filters drew and those they rejected.
-   */
+  /// One random draw: how many choices it took, whether it was discarded, and what `drawing` says:
+  /// the nanoseconds drawing took, the values filters drew and those they rejected.
   void count(int choices, boolean wasDiscarded, long[] drawn) {
     if (judged) {
       return;
@@ -76,12 +72,12 @@ final class Health {
     filterRejected += drawn[2];
   }
 
-  /** Whether the window is full, so the checks can be judged. */
+  /// Whether the window is full, so the checks can be judged.
   boolean full() {
     return !judged && draws >= WINDOW;
   }
 
-  /** The checks failed, as facts, once the window is full or the tries are done; else none. */
+  /// The checks failed, as facts, once the window is full or the tries are done; else none.
   List<Fact> judge() {
     if (judged || draws < FEWEST) {
       return List.of();
@@ -102,10 +98,8 @@ final class Health {
     return failed;
   }
 
-  /**
-   * More than 3 in 4 draws discarded, or more than 3 in 4 of the values filters drew rejected:
-   * either way, most of what's drawn is thrown away.
-   */
+  /// More than 3 in 4 draws discarded, or more than 3 in 4 of the values filters drew rejected:
+  /// either way, most of what's drawn is thrown away.
   private Optional<Fact> filter() {
     if (discarded * 4 > draws * 3) {
       return Optional.of(
@@ -125,12 +119,10 @@ final class Health {
     return Optional.empty();
   }
 
-  /**
-   * The warning for a slow window, unless it's allowed: the header with the seed, the rerun line,
-   * how long drawing took, then what to do. Slow drawing is most often costly work in a {@code
-   * map}, {@code filter} or {@code flatMap}, which each try and each shrink candidate pays again,
-   * so that comes first; bounding the sizes second.
-   */
+  /// The warning for a slow window, unless it's allowed: the header with the seed, the rerun line,
+  /// how long drawing took, then what to do. Slow drawing is most often costly work in a `map`,
+  /// `filter` or `flatMap`, which each try and each shrink candidate pays again, so that comes
+  /// first; bounding the sizes second.
   Optional<String> slow(String property, long seed, Optional<String> rerun) {
     if (drawing <= SLOW_NANOS || allowed.containsKey("slow")) {
       return Optional.empty();
@@ -150,7 +142,7 @@ final class Health {
     return Optional.of(Report.block(header, facts, hints, Report.width()));
   }
 
-  /** The failure: a fact for each check failed, the rerun line, then what to do. */
+  /// The failure: a fact for each check failed, the rerun line, then what to do.
   static String failure(String header, List<Fact> failed, Optional<String> rerun) {
     var facts = new ArrayList<>(failed);
     rerun.ifPresent(line -> facts.add(new Fact(Report.RERUN, line)));

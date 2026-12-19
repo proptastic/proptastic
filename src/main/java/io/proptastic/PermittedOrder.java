@@ -10,17 +10,15 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * A sealed type's permitted subtypes in a fixed order: the order its {@code permits} clause names
- * them, as javac writes them to the class file's {@code PermittedSubclasses} attribute, or, where
- * the class file can't be read, by binary name. {@code Class.getPermittedSubclasses()} promises no
- * order, and the first is the simplest, so draws and shrinks can't rest on it; and it leaves out a
- * subtype that can't be loaded without a word, which here is an error that names it.
- */
+/// A sealed type's permitted subtypes in a fixed order: the order its `permits` clause names them,
+/// as javac writes them to the class file's `PermittedSubclasses` attribute, or, where the class
+/// file can't be read, by binary name. `Class.getPermittedSubclasses()` promises no order, and the
+/// first is the simplest, so draws and shrinks can't rest on it; and it leaves out a subtype that
+/// can't be loaded without a word, which here is an error that names it.
 final class PermittedOrder {
   private PermittedOrder() {}
 
-  /** {@code sealed}'s permitted subtypes, each loaded, in their declared order. */
+  /// `sealed`'s permitted subtypes, each loaded, in their declared order.
   static List<Class<?>> of(Class<?> sealed) {
     var names = declared(sealed);
     if (names.isEmpty()) {
@@ -46,7 +44,7 @@ final class PermittedOrder {
     }
   }
 
-  /** The binary names the class file's PermittedSubclasses attribute lists, in order. */
+  /// The binary names the class file's PermittedSubclasses attribute lists, in order.
   static Optional<List<String>> declared(Class<?> sealed) {
     var file = sealed.getName().substring(sealed.getName().lastIndexOf('.') + 1) + ".class";
     try (InputStream in = sealed.getResourceAsStream(file)) {

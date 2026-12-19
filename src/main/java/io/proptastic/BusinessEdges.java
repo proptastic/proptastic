@@ -5,12 +5,10 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 
-/**
- * The edges a business calendar adds, once {@code .excluding} or {@code .on} has left days out
- * (decision 80): each month's first and last allowed days, where a roll back keeps the month; the
- * allowed days either side of a run of left-out days; and the allowed days whose next day, or the
- * day after, is left out or in the next month, the shape of settling at T+1 or T+2.
- */
+/// The edges a business calendar adds, once `.excluding` or `.on` has left days out (decision 80):
+/// each month's first and last allowed days, where a roll back keeps the month; the allowed days
+/// either side of a run of left-out days; and the allowed days whose next day, or the day after, is
+/// left out or in the next month, the shape of settling at T+1 or T+2.
 final class BusinessEdges {
   private BusinessEdges() {}
 
@@ -42,10 +40,8 @@ final class BusinessEdges {
     return other.getYear() == day.getYear() && other.getMonth() == day.getMonth();
   }
 
-  /**
-   * Whether the day after {@code day}, or the one after that, is left out or in the next month: a
-   * day past the range's end is neither, as nothing says what it would be.
-   */
+  /// Whether the day after `day`, or the one after that, is left out or in the next month: a day
+  /// past the range's end is neither, as nothing says what it would be.
   private static boolean crosses(AllowedDays.Listed listed, LocalDate day) {
     var last = listed.at(listed.count() - 1);
     for (int ahead = 1; ahead <= 2; ahead++) {

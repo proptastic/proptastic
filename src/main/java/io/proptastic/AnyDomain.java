@@ -8,21 +8,19 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 
-/**
- * {@code any(T.class)}: a domain found from the type, whose record components can each be given a
- * domain of their own: {@code any(Trade.class).with(Trade::quantity, integers().atLeast(1))}.
- */
+/// `any(T.class)`: a domain found from the type, whose record components can each be given a domain
+/// of their own: `any(Trade.class).with(Trade::quantity, integers().atLeast(1))`.
 public final class AnyDomain<T> extends Domain<T> {
-  /** A record's component, named by its accessor: {@code Trade::quantity}. */
+  /// A record's component, named by its accessor: `Trade::quantity`.
   @FunctionalInterface
   public interface Component<R extends Record, C> extends Serializable {
-    /** The component's value in {@code record}. */
+    /// The component's value in `record`.
     C of(R record);
   }
 
   private final Class<T> type;
 
-  /** Each record's overridden components, by name. */
+  /// Each record's overridden components, by name.
   private final Map<Class<?>, Map<String, Domain<?>>> overrides;
 
   private final Domain<?> made;
@@ -37,10 +35,15 @@ public final class AnyDomain<T> extends Domain<T> {
     this.made = ByType.of(type, overrides);
   }
 
-  /**
-   * This domain with {@code component} drawn from {@code domain}, wherever its record is drawn,
-   * however deep: {@code any(Order.class).with(Line::quantity, integers().atLeast(1))}.
-   */
+  /// This domain with `component` drawn from `domain`, wherever its record is drawn, however deep:
+  /// `any(Order.class).with(Line::quantity, integers().atLeast(1))`.
+  ///
+  /// ```java
+  /// record Line(String sku, int quantity) {}
+  ///
+  /// forAll(any(Line.class).with(Line::quantity, integers().atLeast(1)))
+  ///     .check(line -> assertTrue(line.quantity() >= 1));
+  /// ```
   public <R extends Record, C> AnyDomain<T> with(
       Component<R, C> component, Domain<? extends C> domain) {
     Objects.requireNonNull(domain);
@@ -48,11 +51,9 @@ public final class AnyDomain<T> extends Domain<T> {
     return overridden(named.record(), named.name(), domain);
   }
 
-  /**
-   * This domain with a Kotlin data class's {@code property} drawn from {@code domain}: the way in
-   * for proptastic-kotlin's {@code .with(Line::quantity, …)}, which names the property by Kotlin's
-   * own {@code KProperty1}, so Java's API stays as it is (decision 44).
-   */
+  /// This domain with a Kotlin data class's `property` drawn from `domain`: the way in for
+  /// proptastic-kotlin's `.with(Line::quantity, …)`, which names the property by Kotlin's own
+  /// `KProperty1`, so Java's API stays as it is (decision 44).
   AnyDomain<T> withProperty(Class<?> owner, String property, Domain<?> domain) {
     Objects.requireNonNull(domain);
     var component =
@@ -76,7 +77,7 @@ public final class AnyDomain<T> extends Domain<T> {
 
   private record Named(Class<?> record, String name) {}
 
-  /** The record and component an accessor reference names; refused for any other lambda. */
+  /// The record and component an accessor reference names; refused for any other lambda.
   private static Named named(Component<?, ?> component) {
     var lambda =
         Lambdas.serialized(Objects.requireNonNull(component))

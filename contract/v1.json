@@ -121,7 +121,7 @@
         "D6": { "state": "implemented", "prs": ["proptastic/proptastic#467"] },
         "D7": { "state": "implemented", "prs": ["proptastic/proptastic#477"] },
         "D8": { "state": "implemented", "prs": ["proptastic/proptastic#476"] },
-        "D9": { "state": "pending", "cards": ["DP8"], "target": "1.3.0", "left": "Java's doc comments are javadoc's HTML form, and its four `<pre>` blocks are compiled by nothing: the comments become Markdown (`///`), each word of the vocabulary gets an example, and the build runs every example a doc comment shows (DP8)." }
+        "D9": { "state": "implemented", "prs": ["proptastic/proptastic#491"] }
       }
     },
     "rust": {

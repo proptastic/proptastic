@@ -8,19 +8,17 @@ import java.time.LocalTime;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Dates or date-times as serial numbers in one {@link Serial} system (decision 85): each drawn
- * value, edges and all, converted, so a counterexample shrinks with the date, to the anchor's
- * serial, 36,892.0 in Excel 1900 and OLE Automation and 35,430.0 in Excel 1904. One more class of
- * edges joins the calendar's, drawn about as often as one of them: the serials no real date gives,
- * and, for date-times, the times whose fraction of a day is 0, 0.5, a millisecond, or under half a
- * millisecond before 1, which rounding to milliseconds carries into the next day.
- */
+/// Dates or date-times as serial numbers in one [Serial] system (decision 85): each drawn value,
+/// edges and all, converted, so a counterexample shrinks with the date, to the anchor's serial,
+/// 36,892.0 in Excel 1900 and OLE Automation and 35,430.0 in Excel 1904. One more class of edges
+/// joins the calendar's, drawn about as often as one of them: the serials no real date gives, and,
+/// for date-times, the times whose fraction of a day is 0, 0.5, a millisecond, or under half a
+/// millisecond before 1, which rounding to milliseconds carries into the next day.
 final class SerialDomain extends Domain<Double> {
-  /** How often a serial edge is drawn: about as often as one calendar class is. */
+  /// How often a serial edge is drawn: about as often as one calendar class is.
   static final double SHARE = DateDomain.EDGE_SHARE / 8;
 
-  /** Times of day whose fractions are edges: 0, 0.5, a millisecond, and just before 1. */
+  /// Times of day whose fractions are edges: 0, 0.5, a millisecond, and just before 1.
   private static final List<LocalTime> TIMES =
       List.of(
           LocalTime.MIDNIGHT,
@@ -42,10 +40,8 @@ final class SerialDomain extends Domain<Double> {
     this.times = times;
   }
 
-  /**
-   * The range a date domain from {@code min} to {@code max} takes in {@code system}: refused where
-   * a bound said is outside what the system holds; a lower end left unsaid moves up to its first.
-   */
+  /// The range a date domain from `min` to `max` takes in `system`: refused where a bound said is
+  /// outside what the system holds; a lower end left unsaid moves up to its first.
   static LocalDate[] range(String said, LocalDate[] dates, boolean lowSaid, Serial system) {
     var first = Serials.first(system);
     if (dates[1].isAfter(Serials.LAST) || (lowSaid && dates[0].isBefore(first))) {
@@ -62,11 +58,9 @@ final class SerialDomain extends Domain<Double> {
     return shape;
   }
 
-  /**
-   * The value first, then whether to put an edge in its place: so an edge's choices are the value's
-   * and more, never fewer, and a counterexample shrinks to the anchor's serial, not to the edge a
-   * shorter path reached first.
-   */
+  /// The value first, then whether to put an edge in its place: so an edge's choices are the
+  /// value's and more, never fewer, and a counterexample shrinks to the anchor's serial, not to the
+  /// edge a shorter path reached first.
   @Override
   Double drawFrom(Source source) {
     int mark = source.mark();
@@ -86,7 +80,7 @@ final class SerialDomain extends Domain<Double> {
     return serials.size() + (times ? TIMES.size() : 0);
   }
 
-  /** The date-time's choices, where a real one has the serial, then no edge. */
+  /// The date-time's choices, where a real one has the serial, then no edge.
   @Override
   long @Nullable [] plainChoices(Double serial) {
     var at = Serials.at(serial, system);

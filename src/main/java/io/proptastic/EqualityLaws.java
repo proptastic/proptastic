@@ -3,11 +3,9 @@ package io.proptastic;
 import io.proptastic.core.Plain;
 import java.util.List;
 
-/**
- * Equality's laws over three values (decision 151): {@code reflexive}, {@code symmetric}, {@code
- * transitive}, {@code hash}, equal values hashing the same, and {@code null}, {@code
- * a.equals(null)} false without throwing. Each fails the property.
- */
+/// Equality's laws over three values (decision 151): `reflexive`, `symmetric`, `transitive`,
+/// `hash`, equal values hashing the same, and `null`, `a.equals(null)` false without throwing. Each
+/// fails the property.
 final class EqualityLaws {
   private EqualityLaws() {}
 
@@ -30,7 +28,7 @@ final class EqualityLaws {
     notNull(a);
   }
 
-  /** Each pair equal one way is equal the other. */
+  /// Each pair equal one way is equal the other.
   private static void symmetric(List<Object> values) {
     for (var pair : PAIRS) {
       var first = values.get(pair[0]);

@@ -19,36 +19,33 @@ import java.util.Set;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
-/**
- * {@code any(T.class)}: a domain found from a type by reflection. Primitives and their boxes,
- * strings, enums, records component by component, and sealed interfaces and classes as a {@code
- * oneOf} of the subtypes they permit, in the order the {@code permits} clause names them (decision
- * 84), the first the simplest. {@code List}, {@code Set}, {@code Map} and {@code Optional}
- * components are drawn from their type arguments.
- *
- * <p>A type may reach itself, as {@code record Add(Expr left, Expr right) implements Expr} does: it
- * is then drawn through a back reference, which counts how deep the draw is. Past {@value #DEEP}
- * levels a sealed type draws only the subtypes that can't reach it again, and a collection of it
- * draws a quarter as many at each level, so every draw ends. A record that holds itself with no way
- * to stop is refused when the domain is made.
- */
+/// `any(T.class)`: a domain found from a type by reflection. Primitives and their boxes, strings,
+/// enums, records component by component, and sealed interfaces and classes as a `oneOf` of the
+/// subtypes they permit, in the order the `permits` clause names them (decision 84), the first the
+/// simplest. `List`, `Set`, `Map` and `Optional` components are drawn from their type arguments.
+///
+/// A type may reach itself, as `record Add(Expr left, Expr right) implements Expr` does: it is then
+/// drawn through a back reference, which counts how deep the draw is. Past {@value #DEEP} levels a
+/// sealed type draws only the subtypes that can't reach it again, and a collection of it draws a
+/// quarter as many at each level, so every draw ends. A record that holds itself with no way to
+/// stop is refused when the domain is made.
 final class ByType {
-  /** How deep a recursive draw goes before a sealed type picks only the subtypes that end it. */
+  /// How deep a recursive draw goes before a sealed type picks only the subtypes that end it.
   static final int DEEP = 4;
 
-  /** The types being made, outermost first: one met again is drawn through a back reference. */
+  /// The types being made, outermost first: one met again is drawn through a back reference.
   private final Map<Class<?>, BackReference> making = new LinkedHashMap<>();
 
-  /** How many back references the current draw is inside, on each thread. */
+  /// How many back references the current draw is inside, on each thread.
   private final ThreadLocal<int[]> depth = ThreadLocal.withInitial(() -> new int[1]);
 
-  /** Whether a back reference was handed out while making the domain in hand. */
+  /// Whether a back reference was handed out while making the domain in hand.
   private boolean reachedBack;
 
-  /** Each record's components given their own domains, by name. */
+  /// Each record's components given their own domains, by name.
   private final Map<Class<?>, Map<String, Domain<?>>> overrides;
 
-  /** The overrides a component was drawn from: any other names one the type never reaches. */
+  /// The overrides a component was drawn from: any other names one the type never reaches.
   private final Set<String> used = new LinkedHashSet<>();
 
   private ByType(Map<Class<?>, Map<String, Domain<?>>> overrides) {
@@ -59,7 +56,7 @@ final class ByType {
     return of(type, Map.of());
   }
 
-  /** {@code type}'s domain with {@code overrides}; refused if one names a component never drawn. */
+  /// `type`'s domain with `overrides`; refused if one names a component never drawn.
   static Domain<?> of(Type type, Map<Class<?>, Map<String, Domain<?>>> overrides) {
     var byType = new ByType(overrides);
     var made = byType.domain(type);
@@ -75,7 +72,7 @@ final class ByType {
     return made;
   }
 
-  /** A type met again while it is being made: drawn by its domain once that's made. */
+  /// A type met again while it is being made: drawn by its domain once that's made.
   private final class BackReference extends Domain<Object> {
     private final Class<?> type;
     private @Nullable Domain<?> made;
@@ -114,7 +111,7 @@ final class ByType {
     return ofClass(raw);
   }
 
-  /** A collection or an optional, from its type arguments; any other generic type by its class. */
+  /// A collection or an optional, from its type arguments; any other generic type by its class.
   private Domain<?> parameterized(ParameterizedType parameterized) {
     var raw = (Class<?>) parameterized.getRawType();
     Type[] args = parameterized.getActualTypeArguments();
@@ -139,10 +136,10 @@ final class ByType {
         : Proptastic.maps(domain(args[0]), domain(args[1]));
   }
 
-  /** A domain, and whether making it handed out a back reference: whether it can reach itself. */
+  /// A domain, and whether making it handed out a back reference: whether it can reach itself.
   private record Made(Domain<?> domain, boolean reachesBack) {}
 
-  /** Makes a domain, noting whether it reached back, and keeps what was noted before. */
+  /// Makes a domain, noting whether it reached back, and keeps what was noted before.
   private Made tracked(Supplier<Domain<?>> make) {
     boolean before = reachedBack;
     reachedBack = false;
@@ -152,10 +149,8 @@ final class ByType {
     return new Made(domain, reached);
   }
 
-  /**
-   * A collection of a type that reaches itself, a quarter as many on average at each level deep, so
-   * a tree's expected size is finite: 7 at the top, then under 2, then under 1.
-   */
+  /// A collection of a type that reaches itself, a quarter as many on average at each level deep,
+  /// so a tree's expected size is finite: 7 at the top, then under 2, then under 1.
   private Domain<?> shortening(SizedDomain<?, ?> collection) {
     var byLevel = new Domain<?>[DEEP];
     for (int level = 0; level < DEEP; level++) {
@@ -193,7 +188,7 @@ final class ByType {
     throw notDrawable(raw);
   }
 
-  /** A record's or a sealed type's domain, made with a back reference for it to meet itself by. */
+  /// A record's or a sealed type's domain, made with a back reference for it to meet itself by.
   private Domain<?> withBackReference(Class<?> raw) {
     var reference = new BackReference(raw);
     making.put(raw, reference);
@@ -225,7 +220,7 @@ final class ByType {
             + " one with domain(…, constructor) or domain(source -> …)");
   }
 
-  /** A record, each component drawn as its type says, in order. */
+  /// A record, each component drawn as its type says, in order.
   private <R extends Record> Domain<R> record(Class<R> type) {
     RecordComponent[] components = type.getRecordComponents();
     var domains = new Domain<?>[components.length];
@@ -237,7 +232,7 @@ final class ByType {
     return constructed("record", type, domains, canonical(type, types));
   }
 
-  /** A Kotlin data class, each component drawn as its type says, in order, as a record is. */
+  /// A Kotlin data class, each component drawn as its type says, in order, as a record is.
   private Domain<?> data(Class<?> type, Kotlin.Data data) {
     var domains = new Domain<?>[data.components().size()];
     for (int i = 0; i < domains.length; i++) {
@@ -247,9 +242,7 @@ final class ByType {
     return constructed("data", type, domains, data.constructor());
   }
 
-  /**
-   * A value of {@code type} made by {@code constructor} from a value of each of {@code domains}.
-   */
+  /// A value of `type` made by `constructor` from a value of each of `domains`.
   private static <T> Domain<T> constructed(
       String kind, Class<?> type, Domain<?>[] domains, Constructor<T> constructor) {
     var shape =
@@ -270,10 +263,8 @@ final class ByType {
         });
   }
 
-  /**
-   * A record component's domain: its override, or else its type's, refused if it is the record
-   * itself with no way to stop.
-   */
+  /// A record component's domain: its override, or else its type's, refused if it is the record
+  /// itself with no way to stop.
   private Domain<?> component(Class<?> type, String name, Type generic) {
     var overridden = overrides.getOrDefault(type, Map.of()).get(name);
     if (overridden != null) {
@@ -294,10 +285,8 @@ final class ByType {
     return domain;
   }
 
-  /**
-   * A sealed type: one of the subtypes it permits, each drawn as its type says, the first the
-   * simplest. Past {@link #DEEP} levels, only those that can't reach a type being drawn are picked.
-   */
+  /// A sealed type: one of the subtypes it permits, each drawn as its type says, the first the
+  /// simplest. Past [#DEEP] levels, only those that can't reach a type being drawn are picked.
   private Domain<?> sealed(Class<?> type) {
     var permitted = PermittedOrder.of(type);
     var all = new ArrayList<Domain<?>>();

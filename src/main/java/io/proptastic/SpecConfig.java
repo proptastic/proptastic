@@ -14,17 +14,15 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/**
- * What a spec's config and modules beside where its graph goes declare, as TLC would check it: the
- * config's constants as written, their values, the model values they name and its invariants, and
- * the modules' text without comments. Only what's declared is read, so it holds for any spec.
- *
- * @param name the spec, {@code Reserve}
- * @param directory where its module, config and graph are
- * @param config the config as written, or nothing when there's none
- * @param module the spec's own module as written, or nothing when there's none
- * @param sources the spec's module and each it extends beside it, without comments
- */
+/// What a spec's config and modules beside where its graph goes declare, as TLC would check it: the
+/// config's constants as written, their values, the model values they name and its invariants, and
+/// the modules' text without comments. Only what's declared is read, so it holds for any spec.
+///
+/// @param name the spec, `Reserve`
+/// @param directory where its module, config and graph are
+/// @param config the config as written, or nothing when there's none
+/// @param module the spec's own module as written, or nothing when there's none
+/// @param sources the spec's module and each it extends beside it, without comments
 record SpecConfig(String name, Path directory, String config, String module, String sources) {
   private static final Pattern SECTION =
       Pattern.compile(
@@ -32,7 +30,7 @@ record SpecConfig(String name, Path directory, String config, String module, Str
               + "|CONSTRAINTS?|ACTION_CONSTRAINTS?|SYMMETRY|VIEW|ALIAS|CHECK_DEADLOCK"
               + "|POSTCONDITION)\\b");
 
-  /** {@code Limit = 100} or {@code Orders = {A, B, C}} in a config's constants. */
+  /// `Limit = 100` or `Orders = {A, B, C}` in a config's constants.
   private static final Pattern ASSIGNED =
       Pattern.compile("(?<name>\\w+)\\s*=\\s*(?<value>\\{[^}]*\\}|[^\\s{}]+)");
 
@@ -42,7 +40,7 @@ record SpecConfig(String name, Path directory, String config, String module, Str
   private static final Pattern DECLARED =
       Pattern.compile("\\bVARIABLES?\\b(?<names>(?:\\s*\\w+\\s*,)*\\s*\\w+)");
 
-  /** Spec {@code name}'s files beside {@code graph}, whether or not the graph is there. */
+  /// Spec `name`'s files beside `graph`, whether or not the graph is there.
   static SpecConfig beside(String name, Path graph) {
     var directory = Objects.requireNonNull(graph.toAbsolutePath().getParent(), "a directory");
     var config = directory.resolve(name + ".cfg");
@@ -56,22 +54,22 @@ record SpecConfig(String name, Path directory, String config, String module, Str
         name, directory, read(config), read(directory.resolve(name + ".tla")), sources.toString());
   }
 
-  /** Whether the spec's module and config are both there. */
+  /// Whether the spec's module and config are both there.
   boolean found() {
     return !config.isEmpty() && !module.isEmpty();
   }
 
-  /** The config's constants as written, after {@code CONSTANTS}. */
+  /// The config's constants as written, after `CONSTANTS`.
   String constants() {
     return sections().getOrDefault("CONSTANT", "");
   }
 
-  /** The invariants the config names. */
+  /// The invariants the config names.
   List<String> invariants() {
     return words(sections().getOrDefault("INVARIANT", ""));
   }
 
-  /** Each constant the config sets, and its value as written, on one line. */
+  /// Each constant the config sets, and its value as written, on one line.
   Map<String, String> values() {
     var out = new LinkedHashMap<String, String>();
     var found = ASSIGNED.matcher(constants());
@@ -81,7 +79,7 @@ record SpecConfig(String name, Path directory, String config, String module, Str
     return out;
   }
 
-  /** The model values the constants declare: names in their values that aren't constants. */
+  /// The model values the constants declare: names in their values that aren't constants.
   Set<String> modelValues() {
     var declared = values().keySet();
     var out = new LinkedHashSet<String>();
@@ -96,7 +94,7 @@ record SpecConfig(String name, Path directory, String config, String module, Str
     return out;
   }
 
-  /** The variables the modules declare, in the order they do. */
+  /// The variables the modules declare, in the order they do.
   Set<String> variables() {
     var out = new LinkedHashSet<String>();
     var declared = DECLARED.matcher(sources);
@@ -106,7 +104,7 @@ record SpecConfig(String name, Path directory, String config, String module, Str
     return out;
   }
 
-  /** The config's sections, each keyword's text after it; plurals under their singular. */
+  /// The config's sections, each keyword's text after it; plurals under their singular.
   private Map<String, String> sections() {
     var text = uncommented(config);
     var out = new LinkedHashMap<String, String>();
@@ -126,7 +124,7 @@ record SpecConfig(String name, Path directory, String config, String module, Str
     }
   }
 
-  /** {@code CONSTANTS} as {@code CONSTANT}: a config may say either. */
+  /// `CONSTANTS` as `CONSTANT`: a config may say either.
   private static String singular(String keyword) {
     return switch (keyword) {
       case "CONSTANTS" -> "CONSTANT";
@@ -138,7 +136,7 @@ record SpecConfig(String name, Path directory, String config, String module, Str
     };
   }
 
-  /** The config's lines that give its constants and model values to a module of proptastic's. */
+  /// The config's lines that give its constants and model values to a module of proptastic's.
   String constantsConfig() {
     var out = new StringBuilder();
     if (!constants().isBlank()) {

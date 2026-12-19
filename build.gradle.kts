@@ -499,6 +499,8 @@ dependencies { docs.annotationProcessorConfigurationName(sourceSets.main.get().o
 dependencies {
     docs.implementationConfigurationName(libs.joda.time)
     docs.implementationConfigurationName(libs.joda.money)
+    // The internet module's words, which its doc comments' examples use.
+    docs.implementationConfigurationName(project(":proptastic-internet"))
 }
 tasks.named<JavaCompile>(docs.compileJavaTaskName) {
     // -Xlint:processing warns of every annotation no processor claims, JUnit's included, once any
@@ -517,7 +519,7 @@ val writeDocExamples by tasks.registering(JavaExec::class) {
     classpath = doclet.runtimeClasspath
     mainClass = "io.proptastic.docs.Examples"
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
-    val commented = listOf(file("src/main/java"))
+    val commented = listOf(file("src/main/java"), file("internet/src/main/java"))
     inputs.files(commented.map { fileTree(it) { include("**/*.java") } })
     inputs.file("contract/v1.json")
     val out = layout.buildDirectory.dir("generated/sources/docExamples/java")

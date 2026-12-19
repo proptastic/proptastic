@@ -4,11 +4,9 @@ import java.util.List;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
-/**
- * A domain whose values a pin line writes as its {@code form} says, {@code .writtenAs(…)}: it draws
- * as the domain does, from the same choices and with the same shape, so saying how to write a value
- * changes no seed, corpus entry or shrink (decision 95).
- */
+/// A domain whose values a pin line writes as its `form` says, `.writtenAs(…)`: it draws as the
+/// domain does, from the same choices and with the same shape, so saying how to write a value
+/// changes no seed, corpus entry or shrink (decision 95).
 final class WrittenAs<T> extends Domain<T> {
   private final Domain<T> domain;
   private final Function<? super T, String> form;
@@ -36,7 +34,7 @@ final class WrittenAs<T> extends Domain<T> {
     return domain.plainChoices(value);
   }
 
-  /** The domain without {@code values}, as it leaves them out, still written as {@code form}. */
+  /// The domain without `values`, as it leaves them out, still written as `form`.
   @Override
   Domain<T> without(List<T> values) {
     return new WrittenAs<>(domain.without(values), form);

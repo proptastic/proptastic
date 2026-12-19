@@ -11,16 +11,14 @@ import java.util.Optional;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Whether the calls of one schedule could have happened one at a time: some order of them that
- * keeps real time (a call that returned before another started comes first) where, taken one at a
- * time on a new state, every step ends as it did on its thread, every invariant holds, and the
- * state ends saying what the shared one says, when it says anything. The search is Wing and Gong's
- * (1993), with Lowe's cache of what's done and the state it left (2017), when the state has a
- * {@code toString}.
- */
+/// Whether the calls of one schedule could have happened one at a time: some order of them that
+/// keeps real time (a call that returned before another started comes first) where, taken one at a
+/// time on a new state, every step ends as it did on its thread, every invariant holds, and the
+/// state ends saying what the shared one says, when it says anything. The search is Wing and Gong's
+/// (1993), with Lowe's cache of what's done and the state it left (2017), when the state has a
+/// `toString`.
 final class Linearizer<S> {
-  /** The most steps taken one at a time while searching, before giving up. */
+  /// The most steps taken one at a time while searching, before giving up.
   private static final int BUDGET = 200_000;
 
   private final Script<S> script;
@@ -31,22 +29,18 @@ final class Linearizer<S> {
   private int taken;
   private Closest closest = new Closest(List.of(), null, "", null);
 
-  /** Every order tried and where it stopped, by its text, while {@link #tried()} searches. */
+  /// Every order tried and where it stopped, by its text, while [#tried()] searches.
   private @Nullable Map<String, Tried> collected;
 
-  /**
-   * The furthest the search got: the order that fitted, then the call that didn't fit after it and
-   * how it ended one at a time; no call when every one fitted but the state ended otherwise. When
-   * the call ended as it did on its thread but broke an invariant, that invariant's name.
-   */
+  /// The furthest the search got: the order that fitted, then the call that didn't fit after it and
+  /// how it ended one at a time; no call when every one fitted but the state ended otherwise. When
+  /// the call ended as it did on its thread but broke an invariant, that invariant's name.
   record Closest(
       List<String> fitted, Schedule.@Nullable Call call, String got, @Nullable String invariant) {}
 
-  /**
-   * One order tried one at a time, as far as it went: the calls that fitted, as they ended, then
-   * how it stopped: the call that didn't fit and how it ended alone, {@code withdraw(1) → false},
-   * or, {@code ended}, the state that order left, unlike the threads'.
-   */
+  /// One order tried one at a time, as far as it went: the calls that fitted, as they ended, then
+  /// how it stopped: the call that didn't fit and how it ended alone, `withdraw(1) → false`, or,
+  /// `ended`, the state that order left, unlike the threads'.
   record Tried(List<String> fitted, String stopped, boolean ended) {
     Tried {
       fitted = List.copyOf(fitted);
@@ -60,26 +54,24 @@ final class Linearizer<S> {
     this.shared = Trace.stateOf(state);
   }
 
-  /** The calls the threads made, in the order they returned. */
+  /// The calls the threads made, in the order they returned.
   List<Schedule.Call> calls() {
     return calls;
   }
 
-  /** The state the threads left, as it says it, when it does. */
+  /// The state the threads left, as it says it, when it does.
   Optional<String> shared() {
     return shared;
   }
 
-  /** None if some order fits; else the closest the search came. */
+  /// None if some order fits; else the closest the search came.
   Optional<Closest> check() throws Throwable {
     var order = new ArrayList<Schedule.Call>();
     return search(0L, order) ? Optional.empty() : Optional.of(closest);
   }
 
-  /**
-   * Every order the search tried, where none fits, in the order it tried them, each once: the
-   * search again, from the start, keeping each dead end it meets.
-   */
+  /// Every order the search tried, where none fits, in the order it tried them, each once: the
+  /// search again, from the start, keeping each dead end it meets.
   List<Tried> tried() throws Throwable {
     collected = new LinkedHashMap<>();
     seen.clear();
@@ -108,7 +100,7 @@ final class Linearizer<S> {
     return false;
   }
 
-  /** Whether no call still to place returned before call {@code i} started. */
+  /// Whether no call still to place returned before call `i` started.
   private boolean mayGoNext(int i, long done) {
     for (int other = 0; other < calls.size(); other++) {
       if ((done & (1L << other)) == 0 && calls.get(other).end() < calls.get(i).start()) {
@@ -118,10 +110,8 @@ final class Linearizer<S> {
     return true;
   }
 
-  /**
-   * Whether call {@code i}, after {@code order}, ends one at a time as it did on its thread, with
-   * every invariant holding, and leaves a state not already searched from.
-   */
+  /// Whether call `i`, after `order`, ends one at a time as it did on its thread, with every
+  /// invariant holding, and leaves a state not already searched from.
   private boolean fits(int i, long done, List<Schedule.Call> order) throws Throwable {
     var call = calls.get(i);
     var replayed = replay(order);
@@ -147,7 +137,7 @@ final class Linearizer<S> {
     return key.isEmpty() || seen.add((done | (1L << i)) + " " + key.get());
   }
 
-  /** The name of an invariant {@code state} breaks; else none. */
+  /// The name of an invariant `state` breaks; else none.
   private @Nullable String broken(S state) {
     for (var invariant : script.invariants()) {
       if (!invariant.holds().holds(state)) {
@@ -169,10 +159,8 @@ final class Linearizer<S> {
     return false;
   }
 
-  /**
-   * A new state with the first steps taken on it, then {@code order}'s, one at a time, and the
-   * handles they kept.
-   */
+  /// A new state with the first steps taken on it, then `order`'s, one at a time, and the handles
+  /// they kept.
   private Script.Drawing<S> replay(List<Schedule.Call> order) throws Throwable {
     var drawing = script.drawing();
     var state = drawing.state();
@@ -206,12 +194,12 @@ final class Linearizer<S> {
     }
   }
 
-  /** {@code withdraw(60) → true}: a call as it ended. */
+  /// `withdraw(60) → true`: a call as it ended.
   String said(Schedule.Call call) {
     return call.outcome().after(Show.anywhere().value(shown(call)));
   }
 
-  /** The call's step as it's printed: by name, or a record step's record. */
+  /// The call's step as it's printed: by name, or a record step's record.
   Object shown(Schedule.Call call) {
     var step = script.step(call.drawn());
     return script.records() ? step.arguments().get(0) : step;

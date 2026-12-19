@@ -5,21 +5,19 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * A set of code points, as sorted ranges that neither overlap nor touch, never holding a surrogate:
- * a character class, or what {@code .} or a shorthand stands for.
- */
+/// A set of code points, as sorted ranges that neither overlap nor touch, never holding a
+/// surrogate: a character class, or what `.` or a shorthand stands for.
 final class CharSet {
   static final CharSet NONE = new CharSet(new int[0]);
 
   private static final int SURROGATE_LOW = Character.MIN_SURROGATE;
   private static final int SURROGATE_HIGH = Character.MAX_SURROGATE;
 
-  /** Everything {@code .} matches: every code point but the line ends Java's regex knows. */
+  /// Everything `.` matches: every code point but the line ends Java's regex knows.
   static final CharSet ANY_BUT_LINE_ENDS =
       of('\n').union(of('\r')).union(of(0x85)).union(range(0x2028, 0x2029)).complement();
 
-  /** From, to, from, to: inclusive ends, ascending. */
+  /// From, to, from, to: inclusive ends, ascending.
   private final int[] ends;
 
   private CharSet(int[] ends) {
@@ -30,7 +28,7 @@ final class CharSet {
     return range(point, point);
   }
 
-  /** {@code from} to {@code to}, both included, less any surrogates. */
+  /// `from` to `to`, both included, less any surrogates.
   static CharSet range(int from, int to) {
     if (from > to) {
       throw new IllegalArgumentException(
@@ -40,7 +38,7 @@ final class CharSet {
     return whole.minusSurrogates();
   }
 
-  /** {@code \d}, {@code \w}, {@code \s} as Java reads them, and their capitals, the complements. */
+  /// `\d`, `\w`, `\s` as Java reads them, and their capitals, the complements.
   static CharSet shorthand(int letter) {
     var set =
         switch (Character.toLowerCase(letter)) {
@@ -76,7 +74,7 @@ final class CharSet {
     return out.stream().flatMapToInt(Arrays::stream).toArray();
   }
 
-  /** Every code point this set doesn't hold, surrogates aside. */
+  /// Every code point this set doesn't hold, surrogates aside.
   CharSet complement() {
     var out = new ArrayList<Integer>();
     int next = 0;
@@ -119,7 +117,7 @@ final class CharSet {
     return false;
   }
 
-  /** How many code points it holds. */
+  /// How many code points it holds.
   long size() {
     long size = 0;
     for (int i = 0; i < ends.length; i += 2) {
@@ -128,7 +126,7 @@ final class CharSet {
     return size;
   }
 
-  /** The {@code index}th code point, in ascending order. */
+  /// The `index`th code point, in ascending order.
   int at(long index) {
     long left = index;
     for (int i = 0; i < ends.length; i += 2) {
@@ -141,7 +139,7 @@ final class CharSet {
     throw new IndexOutOfBoundsException(index);
   }
 
-  /** Each code point, ascending; only for a small set. */
+  /// Each code point, ascending; only for a small set.
   int[] points() {
     var out = new int[Math.toIntExact(size())];
     for (int i = 0; i < out.length; i++) {

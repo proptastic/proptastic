@@ -17,21 +17,19 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
-/**
- * One property's runs following a spec that has no graph, by TLC traces. Each run's steps are kept
- * as it goes; once the runs are done, each distinct step goes to TLC, in one job, at the constants
- * the spec's config sets. If TLC doesn't allow one, the runs are run again, each step judged as
- * it's taken from what TLC said, so the first run that took it fails there and shrinks as any
- * failure does. A step a shrink reaches that TLC hasn't judged goes to TLC when its run ends, with
- * the run's other new steps. A state whose values are past TLC's 32-bit integers left the model, as
- * a state outside the constants does: counted, and the rest of that run isn't checked.
- *
- * <p>TLC judges a step from the whole state, so the state must give every variable the spec
- * declares. It says nothing of behaviours no run reached, and checks the config's invariants only
- * on the state a failure reached.
- *
- * @param <S> the state the steps are taken on
- */
+/// One property's runs following a spec that has no graph, by TLC traces. Each run's steps are kept
+/// as it goes; once the runs are done, each distinct step goes to TLC, in one job, at the constants
+/// the spec's config sets. If TLC doesn't allow one, the runs are run again, each step judged as
+/// it's taken from what TLC said, so the first run that took it fails there and shrinks as any
+/// failure does. A step a shrink reaches that TLC hasn't judged goes to TLC when its run ends, with
+/// the run's other new steps. A state whose values are past TLC's 32-bit integers left the model,
+/// as a state outside the constants does: counted, and the rest of that run isn't checked.
+///
+/// TLC judges a step from the whole state, so the state must give every variable the spec declares.
+/// It says nothing of behaviours no run reached, and checks the config's invariants only on the
+/// state a failure reached.
+///
+/// @param <S> the state the steps are taken on
 final class SpecTraces<S> implements Spec.Route<S>, Runner.Later {
   private static final Pattern WHOLE = Pattern.compile("-?\\d+");
 
@@ -42,7 +40,7 @@ final class SpecTraces<S> implements Spec.Route<S>, Runner.Later {
   private final TracedStep failure;
   private final TracedSteps steps = new TracedSteps();
 
-  /** The steps a run took, judging, that TLC hasn't judged yet: judged when the run ends. */
+  /// The steps a run took, judging, that TLC hasn't judged yet: judged when the run ends.
   private final List<Taken> pending = new ArrayList<>();
 
   private boolean judging;
@@ -51,7 +49,7 @@ final class SpecTraces<S> implements Spec.Route<S>, Runner.Later {
   private boolean out;
   private int at;
 
-  /** A step a run took, and what its failure names: the steps up to it and the state it left. */
+  /// A step a run took, and what its failure names: the steps up to it and the state it left.
   private record Taken(TracedSteps.Step step, List<Step> through, Optional<String> state) {}
 
   SpecTraces(Spec<S> spec, SpecConfig files, Map<String, String> unreachable) {
@@ -105,7 +103,7 @@ final class SpecTraces<S> implements Spec.Route<S>, Runner.Later {
     }
   }
 
-  /** Judging: fails at a step TLC didn't allow; one TLC hasn't judged waits for the run's end. */
+  /// Judging: fails at a step TLC didn't allow; one TLC hasn't judged waits for the run's end.
   private void judged(Taken taken) {
     var verdict = steps.verdict(taken.step());
     if (verdict.isEmpty()) {
@@ -116,7 +114,7 @@ final class SpecTraces<S> implements Spec.Route<S>, Runner.Later {
     }
   }
 
-  /** The run ended: the steps it took that TLC hasn't judged go to TLC, failing at the first. */
+  /// The run ended: the steps it took that TLC hasn't judged go to TLC, failing at the first.
   @Override
   public void end() {
     var jar = Setting.TLC.value();
@@ -134,10 +132,8 @@ final class SpecTraces<S> implements Spec.Route<S>, Runner.Later {
     pending.clear();
   }
 
-  /**
-   * Every step the runs took goes to TLC, each distinct one once: whether it allowed them all. If
-   * not, from now on each step is judged as it's taken.
-   */
+  /// Every step the runs took goes to TLC, each distinct one once: whether it allowed them all. If
+  /// not, from now on each step is judged as it's taken.
   @Override
   public boolean failed() {
     var jar = Setting.TLC.value();
@@ -152,7 +148,7 @@ final class SpecTraces<S> implements Spec.Route<S>, Runner.Later {
     return judging;
   }
 
-  /** Fails at a step TLC didn't allow: a first state as the graph's does, a step as one. */
+  /// Fails at a step TLC didn't allow: a first state as the graph's does, a step as one.
   private void fail(Taken taken) {
     var step = taken.step();
     var before = steps.state(step.before());
@@ -168,10 +164,8 @@ final class SpecTraces<S> implements Spec.Route<S>, Runner.Later {
         new Trace(taken.through(), taken.state(), false));
   }
 
-  /**
-   * What the spec allowed, what the code did, what differs, and the invariants the code's state
-   * keeps: one more TLC run, made only as the failure that's shown is read.
-   */
+  /// What the spec allowed, what the code did, what differs, and the invariants the code's state
+  /// keeps: one more TLC run, made only as the failure that's shown is read.
   private String detail(
       Map<String, @Nullable Object> before,
       List<@Nullable Object> last,
@@ -186,7 +180,7 @@ final class SpecTraces<S> implements Spec.Route<S>, Runner.Later {
         + said.invariants().stream().map(line -> "\n" + line).collect(Collectors.joining());
   }
 
-  /** The state's projection, refused unless it gives every spec variable and only those. */
+  /// The state's projection, refused unless it gives every spec variable and only those.
   private Map<String, @Nullable Object> given(S state) {
     var projected = spec.projected(state);
     for (var variable : variables) {
@@ -209,7 +203,7 @@ final class SpecTraces<S> implements Spec.Route<S>, Runner.Later {
         spec.name(), why);
   }
 
-  /** Whether a number in {@code value}, or a key of digits, is past TLC's 32-bit integers. */
+  /// Whether a number in `value`, or a key of digits, is past TLC's 32-bit integers.
   private static boolean beyond(@Nullable Object value) {
     if (value instanceof Long || value instanceof Integer) {
       long number = ((Number) value).longValue();
@@ -225,7 +219,7 @@ final class SpecTraces<S> implements Spec.Route<S>, Runner.Later {
     return false;
   }
 
-  /** A key of digits is written to TLC as a number. */
+  /// A key of digits is written to TLC as a number.
   private static boolean beyondKey(@Nullable Object key) {
     var text = String.valueOf(key);
     if (!WHOLE.matcher(text).matches()) {
@@ -258,10 +252,8 @@ final class SpecTraces<S> implements Spec.Route<S>, Runner.Later {
     return actions.outcomes(steps.byAction());
   }
 
-  /**
-   * {@code followed spec Reserve sha256:1a2b3c4d on 100 runs (TLC traces: 5,000 steps, 4,302
-   * distinct) · actions Reserve 412 · … · left the model 0%}, the warnings, then how sure it is.
-   */
+  /// `followed spec Reserve sha256:1a2b3c4d on 100 runs (TLC traces: 5,000 steps, 4,302 distinct) ·
+  /// actions Reserve 412 · … · left the model 0%`, the warnings, then how sure it is.
   @Override
   public String claim(int passed) {
     var taken = steps.byAction();

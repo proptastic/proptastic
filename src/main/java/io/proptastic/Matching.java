@@ -7,23 +7,21 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
-/**
- * Strings a regular expression matches in full: {@code strings().matching("[A-Z]{3}-\\d{4}")}. Each
- * alternative, repeat and character is one choice, so a counterexample shrinks as any other draw
- * does: to the first alternative, the fewest repeats, and each character to the simplest its class
- * holds, in the order {@link StringDomain} gives characters ({@code a}, then the letters, digits
- * and the rest of printable ASCII). A repeat with no most is its least and about 7 more, as a
- * string is, and at most {@value StringDomain#MAX} more.
- */
+/// Strings a regular expression matches in full: `strings().matching("[A-Z]{3}-\\d{4}")`. Each
+/// alternative, repeat and character is one choice, so a counterexample shrinks as any other draw
+/// does: to the first alternative, the fewest repeats, and each character to the simplest its class
+/// holds, in the order [StringDomain] gives characters (`a`, then the letters, digits and the rest
+/// of printable ASCII). A repeat with no most is its least and about 7 more, as a string is, and at
+/// most {@value StringDomain#MAX} more.
 final class Matching extends Domain<String> {
-  /** A class this small is drawn evenly from its characters, simplest first. */
+  /// A class this small is drawn evenly from its characters, simplest first.
   private static final int LISTED = 4096;
 
   private final String regex;
   private final Pattern pattern;
   private final Regex.Node root;
 
-  /** Each small class's characters, simplest first, worked out once. */
+  /// Each small class's characters, simplest first, worked out once.
   private final Map<CharSet, int[]> listed = new ConcurrentHashMap<>();
 
   Matching(String regex) {
@@ -76,11 +74,9 @@ final class Matching extends Domain<String> {
     }
   }
 
-  /**
-   * A character from {@code set}: from a small set, evenly, simplest first; from a large one, the
-   * first it holds at or after a character drawn as a string draws one, so {@code .} and {@code
-   * [^"]} lean as strings do; from a large one that holds little of Unicode, evenly by code point.
-   */
+  /// A character from `set`: from a small set, evenly, simplest first; from a large one, the first
+  /// it holds at or after a character drawn as a string draws one, so `.` and `[^"]` lean as
+  /// strings do; from a large one that holds little of Unicode, evenly by code point.
   private int character(CharSet set, Source source) {
     long size = set.size();
     if (size <= LISTED) {
@@ -101,7 +97,7 @@ final class Matching extends Domain<String> {
         .toArray();
   }
 
-  /** The first code point {@code set} holds at or after {@code place} in strings' order. */
+  /// The first code point `set` holds at or after `place` in strings' order.
   private static int firstFrom(CharSet set, int place) {
     for (int index = place; ; index++) {
       int point = StringDomain.pointAt(index % StringDomain.CODE_POINTS);

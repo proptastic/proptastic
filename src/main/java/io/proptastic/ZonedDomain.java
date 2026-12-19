@@ -13,16 +13,14 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Date-times placed in zones, {@code dateTimes().inZones(zones)}: a date-time, then a zone, as
- * before (decision 81). In a region zone, about one try in five is an edge instead: one of the
- * zone's transitions in the range, nearest the anchor first, a second, an hour or a day either side
- * of it, found from the zone's rules as the run draws it, not from a list (decision 91). A wall
- * time the zone skips moves later by the gap; one it repeats takes the earlier offset, or, as a
- * choice drawn at random, the later.
- */
+/// Date-times placed in zones, `dateTimes().inZones(zones)`: a date-time, then a zone, as before
+/// (decision 81). In a region zone, about one try in five is an edge instead: one of the zone's
+/// transitions in the range, nearest the anchor first, a second, an hour or a day either side of
+/// it, found from the zone's rules as the run draws it, not from a list (decision 91). A wall time
+/// the zone skips moves later by the gap; one it repeats takes the earlier offset, or, as a choice
+/// drawn at random, the later.
 final class ZonedDomain extends Domain<ZonedDateTime> {
-  /** How far from a transition an edge is, the nearest first: a second, an hour, a day. */
+  /// How far from a transition an edge is, the nearest first: a second, an hour, a day.
   static final List<Duration> WIDTHS =
       List.of(
           Duration.ofSeconds(-1),
@@ -41,10 +39,8 @@ final class ZonedDomain extends Domain<ZonedDateTime> {
   private final boolean onGrid;
   private final Map<ZoneId, List<Instant>> transitions = new ConcurrentHashMap<>();
 
-  /**
-   * {@code times} placed in {@code zones}, every edge within {@code earliest} and {@code latest};
-   * none on a grid, {@code onGrid}, as a second either side of a transition is off it.
-   */
+  /// `times` placed in `zones`, every edge within `earliest` and `latest`; none on a grid,
+  /// `onGrid`, as a second either side of a transition is off it.
   ZonedDomain(
       DateTimeDomain times,
       Domain<? extends ZoneId> zones,
@@ -87,10 +83,8 @@ final class ZonedDomain extends Domain<ZonedDateTime> {
     return repeated && source.flag(0.5) ? placed.withLaterOffsetAtOverlap() : placed;
   }
 
-  /**
-   * The choices the plain path draws {@code edge} from: its wall time, the zone as {@code
-   * zoneChoices} drew it, no edge, then the later offset where the zone repeats the wall time.
-   */
+  /// The choices the plain path draws `edge` from: its wall time, the zone as `zoneChoices` drew
+  /// it, no edge, then the later offset where the zone repeats the wall time.
   private long @Nullable [] plainChoices(ZonedDateTime edge, long[] zoneChoices) {
     var wall = times.plainChoices(edge.toLocalDateTime());
     if (wall == null) {
@@ -101,10 +95,8 @@ final class ZonedDomain extends Domain<ZonedDateTime> {
     return earlier.equals(edge) ? placed : then(placed, 1);
   }
 
-  /**
-   * {@code zone}'s transitions whose every edge falls in the range, nearest the anchor first, the
-   * earlier of two as near.
-   */
+  /// `zone`'s transitions whose every edge falls in the range, nearest the anchor first, the
+  /// earlier of two as near.
   private List<Instant> within(ZoneId zone) {
     var rules = zone.getRules();
     var found = new ArrayList<Instant>();

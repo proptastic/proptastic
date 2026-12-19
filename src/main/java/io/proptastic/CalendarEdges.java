@@ -12,22 +12,20 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * A date domain's edges as rules, not fixed dates (decision 80): each class's members within the
- * domain's days, nearest the anchor first, a class with none left out. The classes, in order: the
- * range's ends; the days around 29 February; a leap year's 366th day; the 29th to the 31st of a
- * month; the ISO week-year's seam; quarter ends; where 32-bit seconds turn, then where GPS's and
- * NTP's counters roll over; and, after {@code .excluding} or {@code .on}, each month's first and
- * last allowed days, the days either side of a run of left-out days, and those whose next day or
- * the day after is left out or in the next month.
- */
+/// A date domain's edges as rules, not fixed dates (decision 80): each class's members within the
+/// domain's days, nearest the anchor first, a class with none left out. The classes, in order: the
+/// range's ends; the days around 29 February; a leap year's 366th day; the 29th to the 31st of a
+/// month; the ISO week-year's seam; quarter ends; where 32-bit seconds turn, then where GPS's and
+/// NTP's counters roll over; and, after `.excluding` or `.on`, each month's first and last allowed
+/// days, the days either side of a run of left-out days, and those whose next day or the day after
+/// is left out or in the next month.
 final class CalendarEdges {
   private CalendarEdges() {}
 
-  /** How many years around the anchor classes 2 to 7 look in, so a huge range stays quick. */
+  /// How many years around the anchor classes 2 to 7 look in, so a huge range stays quick.
   static final int YEARS = 401;
 
-  /** Where 32-bit seconds turn: the epoch, and 2038-01-19T03:14:08Z. */
+  /// Where 32-bit seconds turn: the epoch, and 2038-01-19T03:14:08Z.
   private static final List<LocalDate> SECONDS_TURN =
       List.of(
           LocalDate.of(1969, 12, 31),
@@ -35,11 +33,9 @@ final class CalendarEdges {
           LocalDate.of(2038, 1, 19),
           LocalDate.of(2038, 1, 20));
 
-  /**
-   * The counters that rolled over, or will, after those four in class 7: GPS's week number either
-   * side of 1999's and 2019's rollovers, NTP's seconds running out in 2036, and GPS's third
-   * rollover (decision 161).
-   */
+  /// The counters that rolled over, or will, after those four in class 7: GPS's week number either
+  /// side of 1999's and 2019's rollovers, NTP's seconds running out in 2036, and GPS's third
+  /// rollover (decision 161).
   private static final List<LocalDate> ROLLOVERS =
       List.of(
           LocalDate.of(1999, 8, 21),
@@ -50,7 +46,7 @@ final class CalendarEdges {
           LocalDate.of(2038, 11, 20),
           LocalDate.of(2038, 11, 21));
 
-  /** Each class that has a member among {@code days}, its members nearest {@code anchor} first. */
+  /// Each class that has a member among `days`, its members nearest `anchor` first.
   static List<LocalDate[]> of(AllowedDays days, LocalDate anchor) {
     var near = days.at(days.nearest(anchor));
     var years = years(days, near.getYear());
@@ -82,7 +78,7 @@ final class CalendarEdges {
     return out;
   }
 
-  /** The years classes 2 to 7 look in: the range's, at most {@link #YEARS} around {@code year}. */
+  /// The years classes 2 to 7 look in: the range's, at most [#YEARS] around `year`.
   private static List<Integer> years(AllowedDays days, int year) {
     int first = Math.max(days.at(0).getYear(), year - YEARS / 2);
     int last = Math.min(days.at(days.count() - 1).getYear(), year + YEARS / 2);
@@ -93,10 +89,8 @@ final class CalendarEdges {
     return years;
   }
 
-  /**
-   * What {@code adding} adds, kept only where it's one of {@code days}, a day added twice twice:
-   * {@link #nearestFirst} drops the repeats, as it sorts them anyway.
-   */
+  /// What `adding` adds, kept only where it's one of `days`, a day added twice twice:
+  /// [#nearestFirst] drops the repeats, as it sorts them anyway.
   private static List<LocalDate> set(AllowedDays days, Consumer<Consumer<LocalDate>> adding) {
     var members = new ArrayList<LocalDate>();
     adding.accept(day -> {
@@ -112,10 +106,8 @@ final class CalendarEdges {
     add.accept(days.at(days.count() - 1));
   }
 
-  /**
-   * A leap year's 29 February and the days either side, and a century year's 28 February and 1
-   * March where it isn't leap, as 1900 and 2100 aren't: the years a leap-year rule gets wrong.
-   */
+  /// A leap year's 29 February and the days either side, and a century year's 28 February and 1
+  /// March where it isn't leap, as 1900 and 2100 aren't: the years a leap-year rule gets wrong.
   private static void leapDays(int year, Consumer<LocalDate> add) {
     boolean leap = LocalDate.of(year, 1, 1).isLeapYear();
     if (!leap && year % 100 != 0) {
@@ -149,10 +141,8 @@ final class CalendarEdges {
     }
   }
 
-  /**
-   * 28 December to 4 January around each year with an ISO week 53, where 1 January can be in the
-   * year before's last week; around every year if none has one.
-   */
+  /// 28 December to 4 January around each year with an ISO week 53, where 1 January can be in the
+  /// year before's last week; around every year if none has one.
   private static List<LocalDate> seams(AllowedDays days, List<Integer> years) {
     var long53 =
         set(
@@ -176,11 +166,9 @@ final class CalendarEdges {
     }
   }
 
-  /**
-   * The members with any 29 February first, each part still nearest the anchor first: a failure
-   * that only leap days cause shrinks by lowering the member, and every member below a leap day is
-   * then one too, so it reaches the leap day nearest the anchor.
-   */
+  /// The members with any 29 February first, each part still nearest the anchor first: a failure
+  /// that only leap days cause shrinks by lowering the member, and every member below a leap day is
+  /// then one too, so it reaches the leap day nearest the anchor.
   private static LocalDate[] leapDaysFirst(LocalDate[] members) {
     return Arrays.stream(members)
         .sorted(Comparator.comparing((LocalDate day) -> !isLeapDay(day)))
@@ -191,7 +179,7 @@ final class CalendarEdges {
     return day.getMonth() == Month.FEBRUARY && day.getDayOfMonth() == 29;
   }
 
-  /** Each member once, nearest {@code anchor} first, the sooner of two as near. */
+  /// Each member once, nearest `anchor` first, the sooner of two as near.
   private static LocalDate[] nearestFirst(Collection<LocalDate> members, LocalDate anchor) {
     long from = anchor.toEpochDay();
     var sorted =

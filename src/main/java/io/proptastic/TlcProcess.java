@@ -9,21 +9,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
-/**
- * TLC run once, in a JVM of its own, on modules proptastic wrote into a directory of their own that
- * extend a spec in {@code library}: what it printed. One worker, so the same modules print the
- * same, and the directory is deleted after.
- */
+/// TLC run once, in a JVM of its own, on modules proptastic wrote into a directory of their own
+/// that extend a spec in `library`: what it printed. One worker, so the same modules print the
+/// same, and the directory is deleted after.
 final class TlcProcess {
   private TlcProcess() {}
 
-  /** The modules to write, by name: each one's {@code .tla}, and the config of the one checked. */
+  /// The modules to write, by name: each one's `.tla`, and the config of the one checked.
   record Job(String module, Map<String, String> modules, String config) {}
 
-  /**
-   * What TLC printed checking {@code job} with the jar {@code tlc}, finding the spec in {@code
-   * library}; throws if it printed nothing in {@code seconds}.
-   */
+  /// What TLC printed checking `job` with the jar `tlc`, finding the spec in `library`; throws if
+  /// it printed nothing in `seconds`.
   static String run(String tlc, Path library, Job job, long seconds)
       throws IOException, InterruptedException {
     var work = Files.createTempDirectory("proptastic-tlc");
@@ -54,7 +50,7 @@ final class TlcProcess {
     return Files.readString(printed, StandardCharsets.UTF_8);
   }
 
-  /** TLC on {@code module}, with this build's Java, finding the spec in {@code library}. */
+  /// TLC on `module`, with this build's Java, finding the spec in `library`.
   private static List<String> command(String tlc, Path library, Path work, String module) {
     var java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
     return List.of(
@@ -74,10 +70,8 @@ final class TlcProcess {
         module);
   }
 
-  /**
-   * TLC's first word on what went wrong, or {@code otherwise}: for a module that doesn't parse, the
-   * first error the parser gave.
-   */
+  /// TLC's first word on what went wrong, or `otherwise`: for a module that doesn't parse, the
+  /// first error the parser gave.
   static String error(String output, String otherwise) {
     var parsed = output.indexOf("*** Errors:");
     if (parsed >= 0) {

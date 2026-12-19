@@ -7,16 +7,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-/**
- * What a pass of steps on threads searched: for each run, the most preemptions within which it ran
- * every schedule, and how many schedules that is. A run cut short by {@link Threads#MOST_SCHEDULES}
- * claims only the bounds it finished.
- */
+/// What a pass of steps on threads searched: for each run, the most preemptions within which it ran
+/// every schedule, and how many schedules that is. A run cut short by [Threads#MOST_SCHEDULES]
+/// claims only the bounds it finished.
 final class Searched {
-  /**
-   * One run's search: every schedule with up to {@code bound} preemptions, {@code schedules} of
-   * them; a bound of -1 is a run that finished none, and its first schedules are all it ran.
-   */
+  /// One run's search: every schedule with up to `bound` preemptions, `schedules` of them; a bound
+  /// of -1 is a run that finished none, and its first schedules are all it ran.
   record Run(int bound, int schedules) {
     static final Run NONE = new Run(-1, 0);
   }
@@ -31,15 +27,13 @@ final class Searched {
     }
   }
 
-  /** A schedule in which a step passed its points' budget (decision 74). */
+  /// A schedule in which a step passed its points' budget (decision 74).
   void overBudget() {
     overBudget = true;
   }
 
-  /**
-   * The warnings a pass gives: when a step ran on past its points' budget, if one did; and each
-   * call the rewritten code made that no point can be put inside, once (decision 65).
-   */
+  /// The warnings a pass gives: when a step ran on past its points' budget, if one did; and each
+  /// call the rewritten code made that no point can be put inside, once (decision 65).
   String warning() {
     var warnings = new StringBuilder();
     if (overBudget) {
@@ -59,10 +53,8 @@ final class Searched {
     return runs.size();
   }
 
-  /**
-   * {@code every schedule with up to 2 preemptions: 4,812}, or where some runs were cut short,
-   * {@code every schedule with up to 2 preemptions on 97 runs, up to 1 on 3: 7,700}.
-   */
+  /// `every schedule with up to 2 preemptions: 4,812`, or where some runs were cut short, `every
+  /// schedule with up to 2 preemptions on 97 runs, up to 1 on 3: 7,700`.
   String said() {
     var byBound = new TreeMap<Integer, Integer>(Comparator.reverseOrder());
     long schedules = 0;
@@ -79,7 +71,7 @@ final class Searched {
     return String.join(", ", parts) + Plain.format(": %,d", schedules);
   }
 
-  /** One bound's share of the runs, worded as the first part or a later one. */
+  /// One bound's share of the runs, worded as the first part or a later one.
   private static String part(int bound, int runs, boolean first, boolean only) {
     var onRuns = only ? "" : Plain.format(" on %,d %s", runs, runs == 1 ? "run" : "runs");
     if (bound < 0) {

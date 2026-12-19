@@ -22,42 +22,37 @@ import java.util.concurrent.locks.StampedLock;
 import java.util.function.LongSupplier;
 import org.jspecify.annotations.Nullable;
 
-/**
- * What code rewritten by proptastic's agent calls, so that {@code .threads(n)} can switch threads
- * at the code's own synchronisation and shared fields, not only at its steps and {@code lock(…)}s
- * (decision 65). Each method does the plain thing off a schedule; on one, it's a point where
- * another thread may run, and a lock or monitor another thread holds makes this thread wait while
- * another runs. What blocks but has a call that only tries, a blocking queue's {@code put} and
- * {@code take}, a {@code StampedLock}, a lock held through another of its views, is tried, and
- * tried again each time another thread has moved; a park waits for its unpark. This is the one
- * interface between the scheduler and any rewriter: a rewriter for another JDK calls the same
- * methods.
- */
+/// What code rewritten by proptastic's agent calls, so that `.threads(n)` can switch threads at the
+/// code's own synchronisation and shared fields, not only at its steps and `lock(…)`s (decision
+/// 65). Each method does the plain thing off a schedule; on one, it's a point where another thread
+/// may run, and a lock or monitor another thread holds makes this thread wait while another runs.
+/// What blocks but has a call that only tries, a blocking queue's `put` and `take`, a
+/// `StampedLock`, a lock held through another of its views, is tried, and tried again each time
+/// another thread has moved; a park waits for its unpark. This is the one interface between the
+/// scheduler and any rewriter: a rewriter for another JDK calls the same methods.
 @Internal
 public final class Points {
   private static final Map<Condition, Lock> CONDITIONS =
       Collections.synchronizedMap(new WeakHashMap<>());
 
-  /** Each call no point can be put inside that rewritten code has made, as it was first noted. */
+  /// Each call no point can be put inside that rewritten code has made, as it was first noted.
   private static final Set<String> NOTED = ConcurrentHashMap.newKeySet();
 
-  /** Those not yet said by a pass. */
+  /// Those not yet said by a pass.
   private static final Queue<String> UNSAID = new ConcurrentLinkedQueue<>();
 
   private Points() {}
 
-  /**
-   * Before a call that does what no point can be put inside, {@code where}: {@code Minted.mint
-   * defines a hidden class, which the agent can't rewrite}. The next pass of steps on threads says
-   * it, once, as a race there can be missed.
-   */
+  /// Before a call that does what no point can be put inside, `where`: `Minted.mint defines a
+  /// hidden class, which the agent can't rewrite`. The next pass of steps on threads says it, once,
+  /// as a race there can be missed.
   public static void unswitched(String where) {
     if (NOTED.add(where)) {
       UNSAID.add(where);
     }
   }
 
-  /** The calls noted since a pass last said them, in order, each said once. */
+  /// The calls noted since a pass last said them, in order, each said once.
   static List<String> unsaid() {
     var said = new ArrayList<String>();
     for (var where = UNSAID.poll(); where != null; where = UNSAID.poll()) {
@@ -67,7 +62,7 @@ public final class Points {
     return said;
   }
 
-  /** A point before {@code where}: a field read or write, a call to a concurrent class. */
+  /// A point before `where`: a field read or write, a call to a concurrent class.
   public static void point(String where) {
     var worker = Schedule.current();
     if (worker != null) {
@@ -75,7 +70,7 @@ public final class Points {
     }
   }
 
-  /** Before {@code monitorenter} on {@code monitor}: waits while another thread holds it. */
+  /// Before `monitorenter` on `monitor`: waits while another thread holds it.
   public static void monitorEnter(Object monitor) {
     var worker = Schedule.current();
     if (worker != null) {
@@ -83,11 +78,9 @@ public final class Points {
     }
   }
 
-  /**
-   * Before {@code monitorenter} on {@code monitor}, in code of {@code owner}'s, the object or the
-   * class whose method it is: named by the field of {@code owner}'s that holds it, {@code monitor
-   * of Transfers.london}, else by its class.
-   */
+  /// Before `monitorenter` on `monitor`, in code of `owner`'s, the object or the class whose method
+  /// it is: named by the field of `owner`'s that holds it, `monitor of Transfers.london`, else by
+  /// its class.
   public static void monitorEnter(Object monitor, Object owner) {
     var worker = Schedule.current();
     if (worker != null) {
@@ -95,15 +88,13 @@ public final class Points {
     }
   }
 
-  /** In place of {@code monitor.wait()}: on a schedule, lets it go until a notify. */
+  /// In place of `monitor.wait()`: on a schedule, lets it go until a notify.
   public static void waitOn(Object monitor) throws InterruptedException {
     waitOn(monitor, false);
   }
 
-  /**
-   * In place of {@code monitor.wait(millis)}: on a schedule, no time passes, so it wakes on a
-   * notify, or when no other thread could run, as its time would run out.
-   */
+  /// In place of `monitor.wait(millis)`: on a schedule, no time passes, so it wakes on a notify, or
+  /// when no other thread could run, as its time would run out.
   // stands in for the caller's own wait, inside the caller's own loop
   @SuppressWarnings("WaitNotInLoop")
   public static void waitOn(Object monitor, long millis) throws InterruptedException {
@@ -114,7 +105,7 @@ public final class Points {
     }
   }
 
-  /** In place of {@code monitor.wait(millis, nanos)}: as {@link #waitOn(Object, long)}. */
+  /// In place of `monitor.wait(millis, nanos)`: as [#waitOn(Object, long)].
   // stands in for the caller's own wait, inside the caller's own loop
   @SuppressWarnings("WaitNotInLoop")
   public static void waitOn(Object monitor, long millis, int nanos) throws InterruptedException {
@@ -142,7 +133,7 @@ public final class Points {
     worker.retake(monitor, shown, held);
   }
 
-  /** In place of {@code monitor.notify()}. */
+  /// In place of `monitor.notify()`.
   public static void notifyOn(Object monitor) {
     var worker = Schedule.current();
     if (worker != null) {
@@ -151,7 +142,7 @@ public final class Points {
     monitor.notifyAll();
   }
 
-  /** In place of {@code monitor.notifyAll()}. */
+  /// In place of `monitor.notifyAll()`.
   public static void notifyAllOn(Object monitor) {
     var worker = Schedule.current();
     if (worker != null) {
@@ -160,7 +151,7 @@ public final class Points {
     monitor.notifyAll();
   }
 
-  /** Before {@code monitorexit} on {@code monitor}. */
+  /// Before `monitorexit` on `monitor`.
   public static void monitorExit(Object monitor) {
     var worker = Schedule.current();
     if (worker != null) {
@@ -168,7 +159,7 @@ public final class Points {
     }
   }
 
-  /** In place of {@code lock.lock()}. */
+  /// In place of `lock.lock()`.
   public static void lock(Lock lock) {
     var worker = Schedule.current();
     if (worker == null) {
@@ -184,16 +175,14 @@ public final class Points {
     }
   }
 
-  /**
-   * Whether {@code lock} is a read lock, which threads hold at once: tried until it's free of a
-   * writer, and never held by one thread alone.
-   */
+  /// Whether `lock` is a read lock, which threads hold at once: tried until it's free of a writer,
+  /// and never held by one thread alone.
   private static boolean shared(Lock lock) {
     return lock instanceof ReentrantReadWriteLock.ReadLock
         || lock.getClass().getName().equals("java.util.concurrent.locks.StampedLock$ReadLockView");
   }
 
-  /** In place of {@code lock.lockInterruptibly()}. */
+  /// In place of `lock.lockInterruptibly()`.
   public static void lockInterruptibly(Lock lock) throws InterruptedException {
     if (Schedule.current() == null) {
       lock.lockInterruptibly();
@@ -202,7 +191,7 @@ public final class Points {
     }
   }
 
-  /** In place of {@code lock.tryLock()}: free now, or not. */
+  /// In place of `lock.tryLock()`: free now, or not.
   public static boolean tryLock(Lock lock) {
     var worker = Schedule.current();
     if (worker == null) {
@@ -216,12 +205,12 @@ public final class Points {
     return worker.tryAcquire(lock, shown, lock::tryLock);
   }
 
-  /** In place of {@code lock.tryLock(time, unit)}: on a schedule, no time passes. */
+  /// In place of `lock.tryLock(time, unit)`: on a schedule, no time passes.
   public static boolean tryLock(Lock lock, long time, TimeUnit unit) throws InterruptedException {
     return Schedule.current() == null ? lock.tryLock(time, unit) : tryLock(lock);
   }
 
-  /** In place of {@code lock.unlock()}. */
+  /// In place of `lock.unlock()`.
   public static void unlock(Lock lock) {
     var worker = Schedule.current();
     if (worker == null) {
@@ -231,14 +220,14 @@ public final class Points {
     }
   }
 
-  /** In place of {@code lock.newCondition()}: remembers whose condition it is. */
+  /// In place of `lock.newCondition()`: remembers whose condition it is.
   public static Condition newCondition(Lock lock) {
     var condition = lock.newCondition();
     CONDITIONS.put(condition, lock);
     return condition;
   }
 
-  /** In place of {@code condition.await()}. */
+  /// In place of `condition.await()`.
   // the caller's own loop around await() handles spurious wakeups, as it must off a schedule
   @SuppressWarnings("WaitNotInLoop")
   public static void await(Condition condition) throws InterruptedException {
@@ -255,7 +244,7 @@ public final class Points {
         new Schedule.Reentry(held -> repeat(held, lock::unlock), held -> repeat(held, lock::lock)));
   }
 
-  /** In place of {@code condition.awaitUninterruptibly()}. */
+  /// In place of `condition.awaitUninterruptibly()`.
   public static void awaitUninterruptibly(Condition condition) {
     try {
       await(condition);
@@ -264,7 +253,7 @@ public final class Points {
     }
   }
 
-  /** In place of {@code condition.signal()}. */
+  /// In place of `condition.signal()`.
   public static void signal(Condition condition) {
     var worker = Schedule.current();
     if (worker == null || !CONDITIONS.containsKey(condition)) {
@@ -274,7 +263,7 @@ public final class Points {
     }
   }
 
-  /** In place of {@code condition.signalAll()}. */
+  /// In place of `condition.signalAll()`.
   public static void signalAll(Condition condition) {
     var worker = Schedule.current();
     if (worker == null || !CONDITIONS.containsKey(condition)) {
@@ -284,35 +273,33 @@ public final class Points {
     }
   }
 
-  /** In place of {@code LockSupport.park()}: on a schedule, waits for an unpark. */
+  /// In place of `LockSupport.park()`: on a schedule, waits for an unpark.
   public static void park() {
     park(false, LockSupport::park);
   }
 
-  /** In place of {@code LockSupport.park(blocker)}. */
+  /// In place of `LockSupport.park(blocker)`.
   public static void park(Object blocker) {
     park(false, () -> LockSupport.park(blocker));
   }
 
-  /**
-   * In place of {@code LockSupport.parkNanos(nanos)}: on a schedule, no time passes, so it waits
-   * for an unpark, or until no other thread could run, as its time would run out.
-   */
+  /// In place of `LockSupport.parkNanos(nanos)`: on a schedule, no time passes, so it waits for an
+  /// unpark, or until no other thread could run, as its time would run out.
   public static void parkNanos(long nanos) {
     park(true, () -> LockSupport.parkNanos(nanos));
   }
 
-  /** In place of {@code LockSupport.parkNanos(blocker, nanos)}. */
+  /// In place of `LockSupport.parkNanos(blocker, nanos)`.
   public static void parkNanos(Object blocker, long nanos) {
     park(true, () -> LockSupport.parkNanos(blocker, nanos));
   }
 
-  /** In place of {@code LockSupport.parkUntil(deadline)}: as {@link #parkNanos(long)}. */
+  /// In place of `LockSupport.parkUntil(deadline)`: as [#parkNanos(long)].
   public static void parkUntil(long deadline) {
     park(true, () -> LockSupport.parkUntil(deadline));
   }
 
-  /** In place of {@code LockSupport.parkUntil(blocker, deadline)}. */
+  /// In place of `LockSupport.parkUntil(blocker, deadline)`.
   public static void parkUntil(Object blocker, long deadline) {
     park(true, () -> LockSupport.parkUntil(blocker, deadline));
   }
@@ -327,7 +314,7 @@ public final class Points {
     }
   }
 
-  /** In place of {@code LockSupport.unpark(thread)}: a thread of the schedule's, or a real one. */
+  /// In place of `LockSupport.unpark(thread)`: a thread of the schedule's, or a real one.
   public static void unpark(@Nullable Thread thread) {
     var worker = Schedule.current();
     if (worker != null) {
@@ -338,7 +325,7 @@ public final class Points {
     }
   }
 
-  /** In place of {@code queue.put(element)}: on a schedule, offered until there's room. */
+  /// In place of `queue.put(element)`: on a schedule, offered until there's room.
   public static <E> void put(BlockingQueue<E> queue, E element) throws InterruptedException {
     var worker = Schedule.current();
     if (worker == null || unscheduled(queue)) {
@@ -349,7 +336,7 @@ public final class Points {
     worker.until("room in " + worker.named(queue, named(queue)), false, () -> queue.offer(element));
   }
 
-  /** In place of {@code queue.take()}: on a schedule, polled until there's an element. */
+  /// In place of `queue.take()`: on a schedule, polled until there's an element.
   public static <E> E take(BlockingQueue<E> queue) throws InterruptedException {
     var worker = Schedule.current();
     if (worker == null || unscheduled(queue)) {
@@ -362,10 +349,8 @@ public final class Points {
     return taken.get(0);
   }
 
-  /**
-   * In place of {@code queue.offer(element, timeout, unit)}: on a schedule, no time passes, so it's
-   * offered until there's room, or no other thread could run, as its time would run out.
-   */
+  /// In place of `queue.offer(element, timeout, unit)`: on a schedule, no time passes, so it's
+  /// offered until there's room, or no other thread could run, as its time would run out.
   public static <E> boolean offer(BlockingQueue<E> queue, E element, long timeout, TimeUnit unit)
       throws InterruptedException {
     var worker = Schedule.current();
@@ -377,10 +362,7 @@ public final class Points {
         "room in " + worker.named(queue, named(queue)), true, () -> queue.offer(element));
   }
 
-  /**
-   * In place of {@code queue.poll(timeout, unit)}: as {@link #offer(BlockingQueue, Object, long,
-   * TimeUnit)}.
-   */
+  /// In place of `queue.poll(timeout, unit)`: as [#offer(BlockingQueue, Object, long, TimeUnit)].
   public static <E> @Nullable E poll(BlockingQueue<E> queue, long timeout, TimeUnit unit)
       throws InterruptedException {
     var worker = Schedule.current();
@@ -404,43 +386,39 @@ public final class Points {
     return true;
   }
 
-  /**
-   * Whether {@code queue} hands over in a way no try can stand in for: a {@code SynchronousQueue}'s
-   * put waits for a take, and a {@code DelayQueue}'s elements wait for real time. Its calls block
-   * for real, and a thread blocked in one is said to be.
-   */
+  /// Whether `queue` hands over in a way no try can stand in for: a `SynchronousQueue`'s put waits
+  /// for a take, and a `DelayQueue`'s elements wait for real time. Its calls block for real, and a
+  /// thread blocked in one is said to be.
   private static boolean unscheduled(BlockingQueue<?> queue) {
     return queue instanceof SynchronousQueue || queue instanceof DelayQueue;
   }
 
-  /** In place of {@code lock.writeLock()}: on a schedule, tried until it's free. */
+  /// In place of `lock.writeLock()`: on a schedule, tried until it's free.
   public static long writeLock(StampedLock lock) {
     return Schedule.current() == null
         ? lock.writeLock()
         : stamped(lock, true, false, lock::tryWriteLock);
   }
 
-  /** In place of {@code lock.writeLockInterruptibly()}. */
+  /// In place of `lock.writeLockInterruptibly()`.
   public static long writeLockInterruptibly(StampedLock lock) throws InterruptedException {
     return Schedule.current() == null ? lock.writeLockInterruptibly() : writeLock(lock);
   }
 
-  /** In place of {@code lock.readLock()}: on a schedule, tried until no thread writes. */
+  /// In place of `lock.readLock()`: on a schedule, tried until no thread writes.
   public static long readLock(StampedLock lock) {
     return Schedule.current() == null
         ? lock.readLock()
         : stamped(lock, false, false, lock::tryReadLock);
   }
 
-  /** In place of {@code lock.readLockInterruptibly()}. */
+  /// In place of `lock.readLockInterruptibly()`.
   public static long readLockInterruptibly(StampedLock lock) throws InterruptedException {
     return Schedule.current() == null ? lock.readLockInterruptibly() : readLock(lock);
   }
 
-  /**
-   * In place of {@code lock.tryWriteLock(time, unit)}: on a schedule, no time passes, so it's tried
-   * until it's free, or no other thread could run, as its time would run out.
-   */
+  /// In place of `lock.tryWriteLock(time, unit)`: on a schedule, no time passes, so it's tried
+  /// until it's free, or no other thread could run, as its time would run out.
   public static long tryWriteLock(StampedLock lock, long time, TimeUnit unit)
       throws InterruptedException {
     return Schedule.current() == null
@@ -448,7 +426,7 @@ public final class Points {
         : stamped(lock, true, true, lock::tryWriteLock);
   }
 
-  /** In place of {@code lock.tryReadLock(time, unit)}: as {@link #tryWriteLock}. */
+  /// In place of `lock.tryReadLock(time, unit)`: as [#tryWriteLock].
   public static long tryReadLock(StampedLock lock, long time, TimeUnit unit)
       throws InterruptedException {
     return Schedule.current() == null
@@ -456,10 +434,8 @@ public final class Points {
         : stamped(lock, false, true, lock::tryReadLock);
   }
 
-  /**
-   * On a schedule, a stamp from {@code attempt}, which {@code writes} or reads: tried until it's
-   * not 0, or, {@code timed}, 0 once no other thread could run.
-   */
+  /// On a schedule, a stamp from `attempt`, which `writes` or reads: tried until it's not 0, or,
+  /// `timed`, 0 once no other thread could run.
   private static long stamped(
       StampedLock lock, boolean writes, boolean timed, LongSupplier attempt) {
     var worker = Objects.requireNonNull(Schedule.current());
@@ -482,7 +458,7 @@ public final class Points {
     return Character.toUpperCase(word.charAt(0)) + word.substring(1);
   }
 
-  /** {@code LinkedBlockingQueue}: a queue's class, as its calls are named. */
+  /// `LinkedBlockingQueue`: a queue's class, as its calls are named.
   private static String named(Object held) {
     var simple = held.getClass().getSimpleName();
     return simple.isEmpty() ? held.getClass().getName() : simple;
