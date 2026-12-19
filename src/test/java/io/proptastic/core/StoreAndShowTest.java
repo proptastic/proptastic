@@ -99,8 +99,13 @@ class StoreAndShowTest {
     assertEquals(
         "new StoreAndShowTest.Trade(\"|\", 0, StoreAndShowTest.Side.BUY)",
         Show.of(new Trade("|", 0, Side.BUY)));
-    // numbers as people write them; the source form keeps Java's literals
-    assertEquals("[-2147483648, 0, NaN]", Show.of(List.of(Integer.MIN_VALUE, 0L, Double.NaN)));
+    // numbers as people write them, a bound by its name; the source form keeps Java's literals
+    assertEquals(
+        "[Integer.MIN_VALUE, 0, NaN]", Show.of(List.of(Integer.MIN_VALUE, 0L, Double.NaN)));
+    // and as they are, for an event (decision 188)
+    assertEquals(
+        "[-2147483648, 0, NaN]",
+        Show.anywhere().raw().value(List.of(Integer.MIN_VALUE, 0L, Double.NaN)));
     assertEquals(
         Optional.of("List.of(Integer.MIN_VALUE, 0L, Double.NaN)"),
         Show.source(List.of(Integer.MIN_VALUE, 0L, Double.NaN)));
