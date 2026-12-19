@@ -24,7 +24,7 @@ You already have a test framework, and you don't want a second one. proptastic i
 write. When the check fails, your framework reports it like any other failed assertion. So the
 setup is one dependency, and the test is the one you'd write anyway.
 
-<EditionOnly edition="rust" why="the Rust edition's runners">
+<EditionOnly edition="rust" difference="E37">
 
 What changes from one runner to the next is the rerun line, and whether the test has a name
 proptastic can see. The failures here are the quickstart's sort's, which puts the numbers through
@@ -33,7 +33,7 @@ a set, so repeated values are lost: the property shrinks the input to `[0, 0]`, 
 
 </EditionOnly>
 
-<EditionOnly edition="swift" why="the Swift edition's frameworks">
+<EditionOnly edition="swift" difference="E37">
 
 What changes from one framework to the next is how a try fails, and what's printed around the
 report. The failures here are the quickstart's sort's, which puts the numbers through a set, so
@@ -42,7 +42,7 @@ repeated values are lost: the property shrinks the input to `[0, 0]`, with
 
 </EditionOnly>
 
-<EditionOnly edition="java" why="the JVM's frameworks and builds">
+<EditionOnly edition="java" difference="E37">
 
 What changes from one framework to the next is how the failure is framed: what the test is
 called, and where proptastic's report sits in what the build tool prints. This page shows that for
@@ -66,7 +66,7 @@ against the jar built from that clone instead, installed in a repository of the 
 
 </EditionOnly>
 
-<EditionOnly edition="rust" why="cargo test, nextest and libtest's harness are Rust's">
+<EditionOnly edition="rust" difference="E37">
 
 ## cargo test
 
@@ -106,7 +106,7 @@ rerun line, as there's no test to name: rerun it with the seed from the header.
 
 </EditionOnly>
 
-<EditionOnly edition="swift" why="Swift Testing, XCTest and xcodebuild are Swift's">
+<EditionOnly edition="swift" difference="E37">
 
 ## Swift Testing
 
@@ -187,7 +187,7 @@ passes. Under XCTest the test passes and prints the line.
 
 </EditionOnly>
 
-<EditionOnly edition="java" why="JUnit, TestNG, Kotest, Spock and their builds are the JVM's; Rust's runners have sections of their own">
+<EditionOnly edition="java" difference="E37">
 
 ## JUnit 5 and JUnit 6
 
@@ -1167,7 +1167,7 @@ text. `PROPTASTIC_COLOR=always` or `never` decides it outright. The colours are
 </div>
 </EditionTabs>
 
-<EditionOnly edition="java" why="the gaps listed are the JVM frameworks'">
+<EditionOnly edition="java" difference="E37">
 
 ## Not yet
 

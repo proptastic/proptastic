@@ -232,7 +232,7 @@ belongs in the state `start` makes. A server, a database or a static made once o
 still holds what earlier tries did to it: a try can then fail on another try's leftovers, and its
 shrunk steps won't fail on their own. Start a new one in `start`, or clear it there.
 
-<EditionOnly edition="rust" why="steps that await are this edition's">
+<EditionOnly edition="rust" difference="R37">
 
 A step whose methods await is `.step_async(…)`, or an `async fn` in a `#[step_builder]` trait,
 and the steps then run with `for_all(steps).check_async().await` in the test's own runtime:
@@ -240,7 +240,7 @@ and the steps then run with `for_all(steps).check_async().await` in the test's o
 
 </EditionOnly>
 
-<EditionOnly edition="swift" why="steps that await are this edition's">
+<EditionOnly edition="swift" difference="S13">
 
 A step that awaits is a `.step(…)` whose closure awaits, and the steps run with
 `await forAll(steps).check()` as any do: [Async code](/guides/async/#steps-that-await-one-at-a-time).
@@ -758,7 +758,7 @@ Rename `deposit` in the interface and `.deposit(…)` and the pinned `deposit(�
 each at the line that uses it. Change its arguments and the domains and pins that no longer fit
 are compile errors too.
 
-<EditionOnly edition="java" why="the annotation processor and its build setup are Java's">
+<EditionOnly edition="java" difference="E12">
 
 The processor runs only when proptastic is on the annotation processor path, as well as the test
 classpath:
@@ -1281,7 +1281,7 @@ void aStepByNameTakesTheSameReference() {
 The same steps can run on several threads at once, sharing one state:
 [Concurrency](/guides/concurrency/) shows how.
 
-<EditionOnly edition="swift" why="handles on threads are refused in this edition for now">
+<EditionOnly edition="swift" difference="E13">
 
 Steps that draw handles, as these do, or draw from the state, are refused on threads for now.
 

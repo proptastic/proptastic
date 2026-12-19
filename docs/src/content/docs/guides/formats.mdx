@@ -64,7 +64,7 @@ leaves out.
 
 `.inBase64()` is the standard alphabet, padded. `.inHex()` draws lower and upper case.
 
-<EditionOnly edition="java" why="the encoder passed is a java.util.Base64 one">
+<EditionOnly edition="java" difference="R27 S22">
 
 Pass the encoder your code speaks for another, `.inBase64(Base64.getUrlEncoder().withoutPadding())`.
 

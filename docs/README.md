@@ -48,7 +48,8 @@ choice in the browser, so a reader who picks Rust sees Rust on every page.
 | `<SwiftSnippet name="…" />` | A `// snippet: name` region of proptastic-swift's docs package (`docs/` there), whose tests compile and run it on Linux and on a Mac | proptastic-swift's tests; `docs.SwiftEditionTest`, that the name is in the pinned copy |
 | `<SwiftOutput name="page/name" />` | What that package's property printed, held there to a real run, the same on both | The same |
 | `<Coming edition="rust" slice="RD3" />` | A side not written yet: it says when it comes | `scripts/check-editions.mjs`, which lists every one |
-| `<EditionOnly edition="java" why="…">` | A part only one edition has, such as Kotlin | The same |
+| `<EditionOnly edition="java" difference="J4">` | A part only one edition has, such as Kotlin. `difference` names the contract's differences that say why, space-separated: one about this edition, or ones about every edition the part leaves out. The reader never sees the ids | The same, against `contract/v1.json` |
+| `<Word name="atMost" />` | A contract word in shared prose, as the chosen edition spells it: `atMost`, `at_most`. `before` and `after` go inside its code: `<Word name="ofSize" before="." after="(…)" />` | The contract's words; a word an edition lacks fails the build |
 | `<NewIn item="setting:PROPTASTIC_LOG" />` | A badge, `New in 1.3.0`, beside what an edition's latest release hasn't got | `scripts/check-new-in.mjs` |
 
 Rust's come from `src/data/rust/rust.json`, the crate's export at the commit `src/data/rust/pin.json`
@@ -68,8 +69,12 @@ with neither it only keeps the choice, and says so. Without JavaScript it isn't 
 
 `scripts/check-editions.mjs` runs before every build: each Java block must be in a tab group whose
 every edition has a side, written or `<Coming>`, in an `<EditionOnly>`, or on a page marked as a
-whole with `<Coming … page />`. It fails the build on one that isn't, and lists every `<Coming>`
-by slice; `node scripts/check-editions.mjs --release` fails while any is left, but for an
+whole with `<Coming … page />`. It fails the build on one that isn't. As the contract's D8 asks
+(decision 184), it also fails an `<EditionOnly>` whose `difference` isn't a contract difference
+that says why, and a `<Coming>` whose slice isn't a card of an entry the contract has pending for
+that edition, so every part one edition lacks is either explained or planned. A page that is one
+edition's as a whole, such as Kotlin's, says so in its frontmatter, `editions: [java]` and
+`difference: J4`. It lists every `<Coming>` by slice; `node scripts/check-editions.mjs --release` fails while any is left, but for an
 edition the contract doesn't keep yet, such as Swift before its first release. A new edition is a
 row in `src/editions.mjs`, and then a side, or a `<Coming>`, in every tab group.
 

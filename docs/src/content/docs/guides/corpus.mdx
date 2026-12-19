@@ -4,7 +4,6 @@ description: See what each property's corpus holds, merge another machine's in, 
 ---
 
 import CliOutput from '../../../components/CliOutput.astro';
-import EditionOnly from '../../../components/EditionOnly.astro';
 
 The [corpus](/concepts/corpus/) is the inputs worth trying first, kept from earlier
 counterexamples, so a pull request checks what a nightly run found. A run adds its failing inputs
@@ -45,12 +44,5 @@ past a million steps, it says the cover may not be the fewest:
 It re-keys by running the properties with stale entries once, with `PROPTASTIC_CORPUS_REKEY=true`.
 The record is written by a run against each mutant with `PROPTASTIC_MUTANT` set, which no mutastic
 edition does yet ([With mutastic](/guides/with-mutastic/#a-corpus-that-catches)).
-
-<EditionOnly edition="swift" why="the Swift edition reads these settings from its first release">
-
-`PROPTASTIC_CORPUS_REKEY` and `PROPTASTIC_CORPUS_MATRIX` are read from this edition's first
-release, 1.2.0, which isn't out yet.
-
-</EditionOnly>
 
 [`proptastic corpus`](/reference/corpus/) has every option.

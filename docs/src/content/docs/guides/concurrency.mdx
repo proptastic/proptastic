@@ -558,7 +558,7 @@ the other's: [Finding a deadlock](/guides/finding-a-deadlock/) finds one in a re
 bytecode-level scheduling can reach, between plain reads and writes, proptastic's agent makes the
 code's own reads, writes and locks into points: [Races in plain code](/guides/races-in-plain-code/).
 
-<EditionOnly edition="rust" why="steps on tasks are this edition's">
+<EditionOnly edition="rust" difference="R38">
 
 Steps that await race on tasks rather than threads: `.tasks(2)` in place of `.threads(2)` plays
 every schedule of them, switching where a task waits, and reads its failure the same way:
@@ -566,7 +566,7 @@ every schedule of them, switching where a task waits, and reads its failure the 
 
 </EditionOnly>
 
-<EditionOnly edition="swift" why="steps that await are this edition's">
+<EditionOnly edition="swift" difference="S13">
 
 Steps that await race too: on `.threads(2)` each thread's steps run in a task of their own,
 and every suspension is a point: [Async code](/guides/async/#two-threads-tasks-at-once).

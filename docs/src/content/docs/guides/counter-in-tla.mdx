@@ -96,7 +96,7 @@ dumps from the spec. See [Build plugins](/guides/build-plugins/#models).
 </TabItem>
 </Tabs>
 
-<EditionOnly edition="swift" why="SwiftPM has no build plugin that runs TLC">
+<EditionOnly edition="swift" difference="E31">
 
 A Swift package dumps its graphs from an executable target of its own, `Models`, which depends on
 `.product(name: "ProptasticModels", package: "proptastic-swift")` alone, and runs
@@ -113,7 +113,7 @@ Run it again after each change to a spec, and commit the graph.
 
 </EditionOnly>
 
-<EditionOnly edition="rust" why="Cargo has no task graph, and a build script mustn't need Java">
+<EditionOnly edition="rust" difference="E31">
 
 A Rust project dumps its graphs from an example of its own, `examples/models.rs`, whose `main`
 runs `proptastic::models::build()`, and nothing else:

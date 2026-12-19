@@ -446,12 +446,14 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
   const version = option('--version') ?? NEXT;
   if (only && !EDITIONS.some(({ id }) => id === only)) throw new Error(`no edition ${only}: ${EDITIONS.map(({ id }) => id).join(', ')}`);
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`--version ${version} isn't X.Y.Z`);
+  const contract = JSON.parse(readFileSync(new URL('../../contract/v1.json', import.meta.url), 'utf8'));
   let failed = false;
   const markers = [];
   for (const path of pages(docs).sort()) {
     const page = relative(docs, path);
     const text = readFileSync(path, 'utf8');
     const { problems, coming } = checkPage(text);
+    problems.push(...checkParts(text, contract));
     if (!COMPARES.has(page.split('\\').join('/'))) problems.push(...checkWording(text));
     for (const problem of problems) {
       console.error(`${page}: ${problem}`);
@@ -473,7 +475,6 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
     for (const { at, line, page } of all) console.log(`    ${at}:${line}${page ? ' (the whole page)' : ''}`);
   }
   if (release) {
-    const contract = JSON.parse(readFileSync(new URL('../../contract/v1.json', import.meta.url), 'utf8'));
     const deferred = deferredSlices(contract, version);
     const unreleased = unreleasedEditions(contract);
     const due = [];
