@@ -414,7 +414,7 @@
         "D6": { "state": "implemented", "prs": ["proptastic/proptastic-swift#139"] },
         "D7": { "state": "pending", "cards": ["DP6"], "target": "1.3.0", "left": "The Swift Package Index lists the package and serves main's reference, but builds a release's only from a release that has `.spi.yml`, and 1.2.1 hasn't, so the reference URL first serves with 1.3.0. Until then /reference/api/ links main's, and says so; it links the release's once this is implemented." },
         "D8": { "state": "implemented", "prs": ["proptastic/proptastic#476"] },
-        "D9": { "state": "pending", "cards": ["DP10"], "target": "1.3.0", "left": "Swift's reference is DocC, built with warnings as errors, but its 25 code listings in doc comments are compiled by nothing, as DocC compiles none, and most of the vocabulary has no example: each word needs one in its declaration's comment, and a harness that builds and runs every listing a doc comment shows (DP10)." }
+        "D9": { "state": "implemented", "prs": ["proptastic/proptastic-swift#143", "proptastic/proptastic-swift#144", "proptastic/proptastic-swift#145"] }
       }
     }
   },
