@@ -284,7 +284,7 @@
         "D6": { "state": "implemented", "prs": ["proptastic/proptastic-rs#258"] },
         "D7": { "state": "implemented", "prs": ["proptastic/proptastic#472"] },
         "D8": { "state": "pending", "cards": ["RL17b", "RL18b"], "target": "1.3.0", "left": "Five Rust sides of the site are still `<Coming>`: following a Lean model stops short of the smallest failure (RL17b, counter-in-lean), and a spec too big for a graph isn't followed by TLC traces yet (RL18b, counter-in-tla and failure-output)." },
-        "D9": { "state": "pending", "cards": ["DP9"], "target": "1.3.0", "left": "Rust's doctests run under `cargo test`, 118 fenced blocks in the crate's doc comments, but only one comment heads its examples `# Examples`, as docs.rs readers look for them, and nothing holds each word of the vocabulary to an example in its declaration's comment (DP9)." }
+        "D9": { "state": "implemented", "prs": ["proptastic/proptastic-rs#263", "proptastic/proptastic-rs#264"] }
       }
     },
     "swift": {
