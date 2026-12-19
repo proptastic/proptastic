@@ -152,7 +152,7 @@ test('versions compare by number, not text', () => {
 
 test('every kept edition owes every docs requirement, after its differences and scenarios', () => {
   const ids = contract().docs.requirements.map((r) => r.id);
-  assert.deepEqual(ids, ['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8']);
+  assert.deepEqual(ids, ['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9']);
   for (const edition of ['java', 'rust', 'swift']) assert.deepEqual(owed(contract(), edition).slice(-ids.length), ids);
 });
 
