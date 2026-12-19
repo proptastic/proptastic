@@ -272,6 +272,11 @@ aLongOrderStaysUnderAMillion failed after 1 try (seed 0x5eed)
   pin spells each as your language's source, so it compiles.
 - **Names.** With two or more draws, each value in the pin follows a comment naming its draw,
   where the draws' names are known, as the language keeps them or a `.named(…)` gives them.
+- **A number at its bound, by its name** <NewIn item="decision:188" />. A whole number at its
+  type's largest or least value, or 99 or fewer from it, reads as your language names that
+  bound, on the counterexample and in the pin alike, where 18446744073709551615 would hide it. One
+  within one of a power of two, from 2^17, reads in hex, its digits in fours. A number of five
+  digits or fewer reads as it always has, and an event keeps every number in decimal.
 
 <EditionTabs>
 <div slot="java">
@@ -279,6 +284,9 @@ aLongOrderStaysUnderAMillion failed after 1 try (seed 0x5eed)
 A `long` of fifty is `50L`, and a `double` that isn't a number is `Double.NaN`. A lambda's
 parameter names are kept, so the bank account's pin above is
 `.example(/* aliceHas */ 50L, /* bobHas */ 0L, /* amount */ 50L)`.
+
+The largest `int` is `Integer.MAX_VALUE`, one above the least `long` is `Long.MIN_VALUE + 1`, and
+a `long` of 2^32 − 1 is `0xFFFF_FFFF` on the counterexample and `0xFFFF_FFFFL` in the pin.
 
 </div>
 <div slot="rust">
@@ -288,12 +296,19 @@ With `#[proptastic::property]` reading the closure's parameter names,
 [the bank account's pin](/guides/a-bank-account/) is
 `.example((/* alice_has */ 50_i64, /* bob_has */ 0_i64, /* amount */ 50_i64))`.
 
+The largest `u64` is `u64::MAX`, one above the least `i64` is `i64::MIN + 1`, and a `u64` of
+2^32 − 1 is `0xFFFF_FFFF` on the counterexample and `0xFFFF_FFFF_u64` in the pin. A `usize` at its
+bound is `usize::MAX`, whatever the platform's width.
+
 </div>
 <div slot="swift">
 
 An `Int` of fifty is `50`. A closure's parameter names can't be read, so
 [the bank account's pin](/guides/a-bank-account/) is `.example(50, 0, 50)`, and a draw has a name
 in it once its domain is `.named(…)`.
+
+The largest `UInt64` is `UInt64.max`, one above the least `Int` is `Int.min + 1`, and a `UInt64`
+of 2^32 − 1 is `0xFFFF_FFFF` on the counterexample and `0xFFFF_FFFF as UInt64` in the pin.
 
 </div>
 </EditionTabs>

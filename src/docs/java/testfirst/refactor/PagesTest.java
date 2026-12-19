@@ -15,7 +15,7 @@ class PagesTest {
         .example(/* items */ 1, /* perPage */ 1)
         .example(/* items */ 2, /* perPage */ 1)
         .example(/* items */ 1, /* perPage */ 2)
-        .example(/* items */ 2, /* perPage */ 2147483647)
+        .example(/* items */ 2, /* perPage */ Integer.MAX_VALUE)
         .check((items, perPage) -> {
           int pages = Pages.count(items, perPage);
           long places = (long) pages * perPage;
