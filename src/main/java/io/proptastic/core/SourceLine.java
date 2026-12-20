@@ -162,7 +162,12 @@ final class SourceLine {
    * looked in first, as two sets may each have a file of the class's name, a sample's variants.
    */
   static String ownSet(Class<?> test) {
-    var name = loadedFrom(test).map(Path::getFileName).map(Path::toString).orElse("test");
+    return loadedFrom(test).map(SourceLine::setOf).orElse("test");
+  }
+
+  /** The source set the classes in {@code classes} were compiled from, by the folder's name. */
+  static String setOf(Path classes) {
+    var name = String.valueOf(classes.getFileName());
     return switch (name) {
       case "test-classes" -> "test";
       case "classes" -> "main";

@@ -170,9 +170,17 @@ class SourceLineTest {
   }
 
   @Test
-  void theTestsOwnSourceSetIsReadFirst() {
-    // Gradle compiles this class into build/classes/java/test
-    assertEquals("test", SourceLine.ownSet(SourceLineTest.class));
+  void theSourceSetIsTheClassesFoldersName() {
+    assertEquals("test", SourceLine.setOf(Path.of("build/classes/java/test")));
+    assertEquals("kotlinTest", SourceLine.setOf(Path.of("build/classes/kotlin/kotlinTest")));
+    assertEquals("test", SourceLine.setOf(Path.of("target/test-classes")));
+    assertEquals("main", SourceLine.setOf(Path.of("target/classes")));
+  }
+
+  @Test
+  void aClassLoadedFromNoFolderIsATest() {
+    // the JDK's own classes have no code source
+    assertEquals("test", SourceLine.ownSet(String.class));
   }
 
   /** Where in {@code failed}'s stack this class's first frame is. */

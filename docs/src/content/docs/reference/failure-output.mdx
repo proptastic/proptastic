@@ -63,7 +63,8 @@ expectation, values and all. proptastic's follow, after the blank line.
   line's number: `↳ assertThat(sorted).hasSameSizeAs(xs)   SortTest.java:20`. A statement over
   several lines reads as one, and one too wide for the width is cut with `…`, so the place always
   shows. Where the source can't be read, or proptastic raised the failure itself, there's none.
-  Under Swift Testing, `#expect`'s own `↳ Expectation failed:` line says the same, values and all.
+  Where a framework prints the expression and its values itself, its own line stands in for
+  this one.
 - **The header** is `<test> failed after N tries (seed 0x…)`, or `failed on example N of M` for a
   pinned example, which has no seed.
 - **The facts**, in this order, each only when it applies: `shrunk counterexample` (or
