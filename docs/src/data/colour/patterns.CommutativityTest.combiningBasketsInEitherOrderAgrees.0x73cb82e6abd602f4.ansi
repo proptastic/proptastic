@@ -1,3 +1,4 @@
+↳ assertEquals(oneWay, otherWay)   CommutativityTest.java:21
 expected: <{apple=2}> but was: <{apple=1}>
 
 [1mcombiningBasketsInEitherOrderAgrees[0m [1;31mfailed[0m after 1 try (seed [36m0x73cb82e6abd602f4[0m)

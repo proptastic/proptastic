@@ -176,6 +176,7 @@ field, a cache, a static, the clock. proptastic says so, and doesn't shrink it:
 
 {/* output: concepts.FlakyTest#theCacheAnswersTheListPrice */}
 ```text
+↳ assertEquals(listPrice(sku), cache.price(sku))   FlakyTest.java:38
 expected: <101> but was: <0>
 
 theCacheAnswersTheListPrice failed on try 1, then passed when that input ran again (seed 0x5eed)

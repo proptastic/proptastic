@@ -1,5 +1,6 @@
 SortTest > sortKeepsSize() FAILED
-    io.proptastic.core.PropertyFailure: expected: <2> but was: <1>
+    io.proptastic.core.PropertyFailure: ↳ assertEquals(xs.size(), Sort.sort(xs).size())   SortTest.java:19
+    expected: <2> but was: <1>
 
     sortKeepsSize failed after 1 try (seed 0x5eed)
       shrunk counterexample: xs = [0, 0]

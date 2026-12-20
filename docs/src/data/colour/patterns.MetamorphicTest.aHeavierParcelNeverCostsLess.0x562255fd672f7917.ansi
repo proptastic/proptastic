@@ -1,3 +1,4 @@
+↳ assertTrue(heavier >= lighter, message)   MetamorphicTest.java:22
 the heavier parcel costs 650 ==> expected: <true> but was: <false>
 
 [1maHeavierParcelNeverCostsLess[0m [1;31mfailed[0m after 31 tries (seed [36m0x562255fd672f7917[0m)

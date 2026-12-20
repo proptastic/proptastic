@@ -8,10 +8,12 @@ import org.opentest4j.AssertionFailedError;
 
 /**
  * A property's counterexample, thrown in place of the check's own failure and built from it. The
- * assertion's message comes first, untouched but for the blank lines at its ends, then a blank line
- * and proptastic's report:
+ * line of the test the assertion is on comes first, where its source can be found ({@link
+ * SourceLine}), then the assertion's message, untouched but for the blank lines at its ends, then a
+ * blank line and proptastic's report:
  *
  * <pre>
+ * ↳ assertEquals(xs.size(), new TreeSet&lt;&gt;(xs).size())   SortTest.java:20
  * expected: &lt;2&gt; but was: &lt;1&gt;
  *
  * sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
@@ -66,6 +68,10 @@ public final class PropertyFailure extends AssertionFailedError {
     var lead = lead(original);
     if (failed instanceof StepFailed step) {
       lead = lead == null ? step.line() : lead + "\n" + step.line();
+    }
+    var line = SourceLine.of(original, Caller.find().type(), Report.width());
+    if (line.isPresent()) {
+      lead = lead == null ? line.get() : line.get() + "\n" + lead;
     }
     var message = lead == null ? report : lead + "\n\n" + report;
     if (Agent.on()) {

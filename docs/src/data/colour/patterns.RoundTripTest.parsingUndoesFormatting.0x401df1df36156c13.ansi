@@ -1,3 +1,4 @@
+↳ assertEquals(cents, Money.parse(Money.format(cents)))   RoundTripTest.java:17
 expected: <1> but was: <10>
 
 [1mparsingUndoesFormatting[0m [1;31mfailed[0m after 1 try (seed [36m0x401df1df36156c13[0m)

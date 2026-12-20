@@ -64,6 +64,21 @@ class OutputTest {
     return assertThrows(PropertyFailure.class, property);
   }
 
+  /** The line of this file {@code failed}'s check threw at, as its stack names it. */
+  private static int lineOf(PropertyFailure failed) {
+    for (var frame : failed.getCause().getStackTrace()) {
+      if (frame.getClassName().startsWith(OutputTest.class.getName())) {
+        return frame.getLineNumber();
+      }
+    }
+    throw new AssertionError("no frame of OutputTest", failed);
+  }
+
+  /** The source line {@code failed} leads with: {@code statement} at its line of this file. */
+  private static String sourceLine(PropertyFailure failed, String statement) {
+    return "↳ " + statement + "   OutputTest.java:" + lineOf(failed) + "\n";
+  }
+
   private static void sortBySetKeepsSize(long seed) {
     forAll(lists(integers()))
         .seed(seed)
@@ -73,7 +88,11 @@ class OutputTest {
   @Test
   void theAssertionComesFirstThenTheReport() {
     var failed = failure(() -> sortBySetKeepsSize(0x5eed));
-    assertEquals("expected: <2> but was: <1>\n\n" + failed.report(), failed.getMessage());
+    assertEquals(
+        sourceLine(failed, "assertEquals(xs.size(), new TreeSet<>(xs).size())")
+            + "expected: <2> but was: <1>\n\n"
+            + failed.report(),
+        failed.getMessage());
     // what an IDE's diff and a build tool read from the original is still there
     assertTrue(failed.isExpectedDefined() && failed.isActualDefined());
     assertEquals(2, failed.getExpected().getValue());
@@ -92,7 +111,11 @@ class OutputTest {
     var assertion = failed.getCause().getMessage();
     assertTrue(assertion.startsWith("\nExpecting ArrayList:"), assertion);
     assertEquals(
-        assertion.substring(1).stripTrailing() + "\n\n" + failed.report(), failed.getMessage());
+        sourceLine(failed, "assertThat(xs).contains(value)")
+            + assertion.substring(1).stripTrailing()
+            + "\n\n"
+            + failed.report(),
+        failed.getMessage());
     assertEquals(
         "  shrunk counterexample: xs = [], value = 0", failed.report().lines().toList().get(1));
   }
@@ -108,7 +131,9 @@ class OutputTest {
     assertTrue(
         failed
             .getMessage()
-            .startsWith("Actual and expected should have same size but actual size is:\n  1\n"),
+            .startsWith(
+                sourceLine(failed, "assertThat(new TreeSet<>(xs)).hasSameSizeAs(xs)")
+                    + "Actual and expected should have same size but actual size is:\n  1\n"),
         failed.getMessage());
 
     var compared =
@@ -116,7 +141,11 @@ class OutputTest {
             forAll(lists(integers()))
                 .seed(0x5eed)
                 .check(xs -> assertThat(new TreeSet<>(xs).size()).isEqualTo(xs.size())));
-    assertEquals("expected: 2\n but was: 1\n\n" + compared.report(), compared.getMessage());
+    assertEquals(
+        sourceLine(compared, "assertThat(new TreeSet<>(xs).size()).isEqualTo(xs.size())")
+            + "expected: 2\n but was: 1\n\n"
+            + compared.report(),
+        compared.getMessage());
     assertTrue(compared.isExpectedDefined() && compared.isActualDefined());
   }
 
@@ -129,7 +158,12 @@ class OutputTest {
                 .check(number -> {
                   throw new AssertionError("\r\n  \n  indented\n\n    and below\n");
                 }));
-    assertEquals("  indented\n\n    and below\n\n" + failed.report(), failed.getMessage());
+    assertEquals(
+        sourceLine(
+                failed, "throw new AssertionError(\"\\r\\n  \\n  indented\\n\\n    and below\\n\")")
+            + "  indented\n\n    and below\n\n"
+            + failed.report(),
+        failed.getMessage());
   }
 
   /** JUnit 4's and Truth's comparison failure, by its methods alone. */
@@ -172,7 +206,12 @@ class OutputTest {
                   throw new NullPointerException("no trade");
                 }));
     assertTrue(
-        failed.getMessage().startsWith("NullPointerException: no trade\n\n"), failed.getMessage());
+        failed
+            .getMessage()
+            .startsWith(
+                sourceLine(failed, "throw new NullPointerException(\"no trade\")")
+                    + "NullPointerException: no trade\n\n"),
+        failed.getMessage());
     assertFalse(failed.isExpectedDefined());
   }
 
@@ -390,7 +429,8 @@ class OutputTest {
             .matcher(message.get(2));
     assertTrue(open.matches(), message.get(2));
     assertEquals("<<end proptastic-data " + open.group(1) + ">>", message.get(message.size() - 1));
-    assertEquals("expected: <2> but was: <1>", message.get(3));
+    assertTrue(message.get(3).startsWith("↳ assertEquals(xs.size(), "), message.get(3));
+    assertEquals("expected: <2> but was: <1>", message.get(4));
   }
 
   @Test

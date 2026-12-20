@@ -750,6 +750,7 @@ It fails:
 
 {/* output: domains.DomainsTest#aTradesValueIsItsQuantityTimesItsPrice */}
 ```text
+↳ assertEquals(expected, trade.valueInCents())   DomainsTest.java:180
 expected: <2147484396> but was: <-2147482900>
 
 aTradesValueIsItsQuantityTimesItsPrice failed after 1 try (seed 0xb6fa8422087bd6db)
@@ -1135,6 +1136,7 @@ void aTradeSettlesOnAWeekday() {
 
 {/* output: joda.JodaTest#aTradeSettlesOnAWeekday */}
 ```text
+↳ assertThat(Settlement.settle(trade).getDayOfWeek()).isLess…   JodaTest.java:39
 Expecting actual:
   7
 to be less than or equal to:
@@ -1332,6 +1334,7 @@ void aFeeIsNeverZero() {
 
 {/* output: joda.JodaTest#aFeeIsNeverZero */}
 ```text
+↳ assertThat(fee.isZero()).isFalse()   JodaTest.java:113
 Expecting value to be false but was true
 
 aFeeIsNeverZero failed after 4 tries (seed 0x5eed)

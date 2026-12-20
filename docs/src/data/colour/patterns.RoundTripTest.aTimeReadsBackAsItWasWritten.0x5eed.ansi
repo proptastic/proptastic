@@ -1,3 +1,4 @@
+↳ assertEquals(time, Stamps.readTime(Stamps.time(time)))   RoundTripTest.java:27
 expected: <12:00> but was: <00:00>
 
 [1maTimeReadsBackAsItWasWritten[0m [1;31mfailed[0m after 1 try (seed [36m0x5eed[0m)

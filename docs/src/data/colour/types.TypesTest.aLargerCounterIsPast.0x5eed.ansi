@@ -1,3 +1,4 @@
+↳ assertEquals(later.compareTo(earlier) > 0, past)   TypesTest.java:32
 expected: <false> but was: <true>
 
 [1maLargerCounterIsPast[0m [1;31mfailed[0m after 7 tries (seed [36m0x5eed[0m)

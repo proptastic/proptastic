@@ -1,5 +1,6 @@
 [ERROR] Failures:
-[ERROR]   SortTest.sortKeepsSize:16 expected [2] but found [1]
+[ERROR]   SortTest.sortKeepsSize:16 ↳ assertEquals(sort(xs).size(), xs.size())   SortTest.java:16
+expected [2] but found [1]
 
 sortKeepsSize failed after 1 try (seed 0x5eed)
   shrunk counterexample: xs = [0, 0]

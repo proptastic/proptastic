@@ -1,3 +1,4 @@
+↳ assertEquals(time, Cells.fromSerial(serial, EXCEL_1900))   DatesTest.java:243
 expected: <2001-01-01T00:00:00.000000001> but was: <2001-01-01T00:00>
 
 [1maCellsDateRoundTripsToTheNanosecond[0m [1;31mfailed[0m after 50 tries (seed [36m0x5eed[0m)

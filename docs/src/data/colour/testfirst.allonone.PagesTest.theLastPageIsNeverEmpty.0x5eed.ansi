@@ -1,3 +1,4 @@
+↳ assertThat(beforeTheLast).isLessThan(items)   PagesTest.java:32
 Expecting actual:
   2L
 to be less than:

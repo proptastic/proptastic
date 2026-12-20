@@ -324,7 +324,8 @@ class SortTest {
 {/* capture: sample-frameworks/junit5/gradle.txt */}
 ```text title="./gradlew test"
 SortTest > sortKeepsSize() FAILED
-    io.proptastic.core.PropertyFailure: expected: <2> but was: <1>
+    io.proptastic.core.PropertyFailure: ↳ assertEquals(xs.size(), sort(xs).size())   SortTest.java:16
+    expected: <2> but was: <1>
 
     sortKeepsSize failed after 1 try (seed 0x5eed)
       shrunk counterexample: xs = [0, 0]
@@ -341,7 +342,8 @@ SortTest > sortKeepsSize() FAILED
 {/* capture: sample-frameworks/junit5/maven.txt */}
 ```text title="./mvnw test"
 [ERROR] Failures:
-[ERROR]   SortTest.sortKeepsSize:16 expected: <2> but was: <1>
+[ERROR]   SortTest.sortKeepsSize:16 ↳ assertEquals(xs.size(), sort(xs).size())   SortTest.java:16
+expected: <2> but was: <1>
 
 sortKeepsSize failed after 1 try (seed 0x5eed)
   shrunk counterexample: xs = [0, 0]
@@ -444,7 +446,8 @@ public class SortTest {
 {/* capture: sample-frameworks/junit4/gradle.txt */}
 ```text title="./gradlew test"
 SortTest > sortKeepsSize FAILED
-    io.proptastic.core.PropertyFailure: expected:<2> but was:<1>
+    io.proptastic.core.PropertyFailure: ↳ assertEquals(xs.size(), sort(xs).size())   SortTest.java:16
+    expected:<2> but was:<1>
 
     sortKeepsSize failed after 1 try (seed 0x5eed)
       shrunk counterexample: xs = [0, 0]
@@ -461,7 +464,8 @@ SortTest > sortKeepsSize FAILED
 {/* capture: sample-frameworks/junit4/maven.txt */}
 ```text title="./mvnw test"
 [ERROR] Failures:
-[ERROR]   SortTest.sortKeepsSize:16 expected:<2> but was:<1>
+[ERROR]   SortTest.sortKeepsSize:16 ↳ assertEquals(xs.size(), sort(xs).size())   SortTest.java:16
+expected:<2> but was:<1>
 
 sortKeepsSize failed after 1 try (seed 0x5eed)
   shrunk counterexample: xs = [0, 0]
@@ -558,7 +562,8 @@ public class SortTest {
 {/* capture: sample-frameworks/testng/gradle.txt */}
 ```text title="./gradlew test"
 Gradle suite > Gradle test > SortTest > sortKeepsSize FAILED
-    io.proptastic.core.PropertyFailure: expected [2] but found [1]
+    io.proptastic.core.PropertyFailure: ↳ assertEquals(sort(xs).size(), xs.size())   SortTest.java:16
+    expected [2] but found [1]
 
     sortKeepsSize failed after 1 try (seed 0x5eed)
       shrunk counterexample: xs = [0, 0]
@@ -575,7 +580,8 @@ Gradle suite > Gradle test > SortTest > sortKeepsSize FAILED
 {/* capture: sample-frameworks/testng/maven.txt */}
 ```text title="./mvnw test"
 [ERROR] Failures:
-[ERROR]   SortTest.sortKeepsSize:16 expected [2] but found [1]
+[ERROR]   SortTest.sortKeepsSize:16 ↳ assertEquals(sort(xs).size(), xs.size())   SortTest.java:16
+expected [2] but found [1]
 
 sortKeepsSize failed after 1 try (seed 0x5eed)
   shrunk counterexample: xs = [0, 0]
@@ -671,7 +677,8 @@ fun sort(xs: List<Int>): List<Int> = xs.toSortedSet().toList()
 {/* capture: sample-frameworks/kotlin/gradle.txt */}
 ```text title="./gradlew test"
 SortTest > sortKeepsSize() FAILED
-    io.proptastic.core.PropertyFailure: expected: <2> but was: <1>
+    io.proptastic.core.PropertyFailure: ↳ assertEquals(xs.size, sort(xs).size)   SortTest.kt:12
+    expected: <2> but was: <1>
 
     sortKeepsSize failed after 1 try (seed 0x5eed)
       shrunk counterexample: xs = [0, 0]
@@ -688,7 +695,8 @@ SortTest > sortKeepsSize() FAILED
 {/* capture: sample-frameworks/kotlin/maven.txt */}
 ```text title="./mvnw test"
 [ERROR] Failures:
-[ERROR]   SortTest.sortKeepsSize:12 expected: <2> but was: <1>
+[ERROR]   SortTest.sortKeepsSize:12 ↳ assertEquals(xs.size, sort(xs).size)   SortTest.kt:12
+expected: <2> but was: <1>
 
 sortKeepsSize failed after 1 try (seed 0x5eed)
   shrunk counterexample: xs = [0, 0]
@@ -794,7 +802,8 @@ fun sort(xs: List<Int>): List<Int> = xs.toSortedSet().toList()
 {/* capture: sample-frameworks/kotest/gradle.txt */}
 ```text title="./gradlew test"
 SortSpec > sort keeps the size FAILED
-    io.proptastic.core.PropertyFailure: expected:<2> but was:<1>
+    io.proptastic.core.PropertyFailure: ↳ sort(xs).size shouldBe xs.size   SortSpec.kt:12
+    expected:<2> but was:<1>
 
     SortSpec.kt:11 failed after 2 tries (seed 0x5eed)
       shrunk counterexample: xs = [0, 0]
@@ -811,7 +820,8 @@ SortSpec > sort keeps the size FAILED
 {/* capture: sample-frameworks/kotest/maven.txt */}
 ```text title="./mvnw test"
 [ERROR] Failures:
-[ERROR]   SortSpec expected:<2> but was:<1>
+[ERROR]   SortSpec ↳ sort(xs).size shouldBe xs.size   SortSpec.kt:12
+expected:<2> but was:<1>
 
 SortSpec.kt:11 failed after 2 tries (seed 0x5eed)
   shrunk counterexample: xs = [0, 0]
@@ -931,7 +941,8 @@ class SortSpec extends Specification {
 {/* capture: sample-frameworks/spock/gradle.txt */}
 ```text title="./gradlew test"
 SortSpec > sort keeps the size FAILED
-    io.proptastic.core.PropertyFailure: Condition not satisfied:
+    io.proptastic.core.PropertyFailure: ↳ assert sort(xs).size() == xs.size()   SortSpec.groovy:12
+    Condition not satisfied:
 
     sort(xs).size() == xs.size()
     |    |   |      |  |  |
@@ -960,7 +971,8 @@ SortSpec > sort keeps the size FAILED
 {/* capture: sample-frameworks/spock/maven.txt */}
 ```text title="./mvnw test"
 [ERROR] Failures:
-[ERROR]   SortSpec.sort keeps the size:12 Condition not satisfied:
+[ERROR]   SortSpec.sort keeps the size:12 ↳ assert sort(xs).size() == xs.size()   SortSpec.groovy:12
+Condition not satisfied:
 
 sort(xs).size() == xs.size()
 |    |   |      |  |  |
@@ -1066,7 +1078,8 @@ public class SortCheck {
 
 {/* capture: sample-frameworks/main/gradle.txt */}
 ```text title="./gradlew run"
-Exception in thread "main" io.proptastic.core.PropertyFailure: sorted [0, 0] into [0]
+Exception in thread "main" io.proptastic.core.PropertyFailure: ↳ throw new AssertionError("sorted " + xs + " into " + sort(xs))   SortCheck.java:15
+sorted [0, 0] into [0]
 
 main (SortCheck.java:13) failed after 1 try (seed 0x5eed)
   shrunk counterexample: xs = [0, 0]
@@ -1078,7 +1091,8 @@ main (SortCheck.java:13) failed after 1 try (seed 0x5eed)
 
 {/* capture: sample-frameworks/main/maven.txt */}
 ```text title="./mvnw compile exec:java"
-[ERROR] Failed to execute goal org.codehaus.mojo:exec-maven-plugin:3.5.1:java (default-cli) on project main: An exception occurred while executing the Java class. sorted [0, 0] into [0]
+[ERROR] Failed to execute goal org.codehaus.mojo:exec-maven-plugin:3.5.1:java (default-cli) on project main: An exception occurred while executing the Java class. ↳ throw new AssertionError("sorted " + xs + " into " + sort(xs))   SortCheck.java:15
+[ERROR] sorted [0, 0] into [0]
 [ERROR]
 [ERROR] main (SortCheck.java:13) failed after 1 try (seed 0x5eed)
 [ERROR]   shrunk counterexample: xs = [0, 0]

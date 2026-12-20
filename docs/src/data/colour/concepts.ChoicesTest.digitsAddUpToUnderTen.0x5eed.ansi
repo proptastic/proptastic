@@ -1,3 +1,4 @@
+↳ assertThat(total(digits)).isLessThan(10)   ChoicesTest.java:21
 Expecting actual:
   10
 to be less than:

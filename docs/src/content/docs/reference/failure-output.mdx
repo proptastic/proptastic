@@ -18,14 +18,17 @@ introduction.
 
 ## The shape
 
-Your assertion's own message comes first, untouched. Then a blank line, the header, and the facts,
-their names right-aligned, each value after its name:
+The line of your test the check failed on comes first, `↳` then the statement and its file and
+line, read from your source <NewIn item="decision:191" />. Then your assertion's own message,
+untouched. Then a blank line, the header, and the facts, their names right-aligned, each value
+after its name:
 
 <EditionTabs>
 <div slot="java">
 
 {/* output: concepts.ShrinkingTest#aSmallBasketCostsUnderAHundred */}
 ```text
+↳ assertThat(total(prices)).isLessThan(100)   ShrinkingTest.java:22
 Expecting actual:
   100
 to be less than:
@@ -56,6 +59,11 @@ expectation, values and all. proptastic's follow, after the blank line.
 </div>
 </EditionTabs>
 
+- **The line it failed on** is `↳`, the statement, three spaces, then the file's name and the
+  line's number: `↳ assertThat(sorted).hasSameSizeAs(xs)   SortTest.java:20`. A statement over
+  several lines reads as one, and one too wide for the width is cut with `…`, so the place always
+  shows. Where the source can't be read, or proptastic raised the failure itself, there's none.
+  Under Swift Testing, `#expect`'s own `↳ Expectation failed:` line says the same, values and all.
 - **The header** is `<test> failed after N tries (seed 0x…)`, or `failed on example N of M` for a
   pinned example, which has no seed.
 - **The facts**, in this order, each only when it applies: `shrunk counterexample` (or
@@ -94,6 +102,7 @@ class WhenSorting {
 
 {/* output: output.LayoutTest$WhenSorting#keepsSizeNamed */}
 ```text
+↳ assertThat(Set.copyOf(xs)).hasSameSizeAs(xs)   LayoutTest.java:55
 Actual and expected should have same size but actual size is:
   1
 while expected size is:
@@ -164,6 +173,7 @@ rerun line doesn't count, as it's for copying:
 
 {/* output: bank.BankAccountTest#aTransferWithAFeeKeepsTheTotal */}
 ```text
+↳ assertEquals(totalBefore, bank.total())   BankAccountTest.java:75
 expected: <50> but was: <51>
 
 aTransferWithAFeeKeepsTheTotal failed after 2 tries (seed 0x4f1c2a9e7b3d5f60)
@@ -212,6 +222,7 @@ void aLongOrderStaysUnderAMillion() {
 
 {/* output: output.LayoutTest#aLongOrderStaysUnderAMillion */}
 ```text
+↳ assertThat(total(prices)).isLessThan(1_000_000)   LayoutTest.java:31
 Expecting actual:
   1000000
 to be less than:
@@ -322,6 +333,7 @@ of 2^32 − 1 is `0xFFFF_FFFF` on the counterexample and `0xFFFF_FFFF as UInt64`
 
 {/* output: domains.DomainsTest#aTradesValueIsItsQuantityTimesItsPrice */}
 ```text
+↳ assertEquals(expected, trade.valueInCents())   DomainsTest.java:180
 expected: <2147484396> but was: <-2147482900>
 
 aTradesValueIsItsQuantityTimesItsPrice failed after 1 try (seed 0xb6fa8422087bd6db)
@@ -366,6 +378,7 @@ void aNameHasNoControlCharacters() {
 
 {/* output: output.LayoutTest#aNameHasNoControlCharacters */}
 ```text
+↳ assertFalse(name.contains(RIGHT_TO_LEFT))   LayoutTest.java:43
 expected: <false> but was: <true>
 
 aNameHasNoControlCharacters failed after 1 try (seed 0x5eed)
@@ -405,6 +418,7 @@ Swift Testing's expectation line prints the character as itself; proptastic's li
 
 {/* output: concepts.PinsTest#aBasketCostsUnderAThousand */}
 ```text
+↳ assertThat(basket.total()).isLessThan(1_000)   PinsTest.java:56
 Expecting actual:
   1000
 to be less than:
@@ -442,6 +456,7 @@ With `PROPTASTIC_SHRINK=false`, the input as found, under `counterexample`:
 
 {/* output: concepts.ShrinkingTest#asFound */}
 ```text
+↳ assertThat(total(prices)).isLessThan(100)   ShrinkingTest.java:22
 Expecting actual:
   2889
 to be less than:
@@ -473,6 +488,7 @@ A pinned example that fails, as written:
 
 {/* output: concepts.PinsTest#sortBySetKeepsSize */}
 ```text
+↳ assertThat(sortBySet(xs)).hasSameSizeAs(xs)   PinsTest.java:25
 Actual and expected should have same size but actual size is:
   1
 while expected size is:
@@ -506,6 +522,7 @@ A failure that passed when its input ran again, with a `!` line saying so:
 
 {/* output: concepts.FlakyTest#theCacheAnswersTheListPrice */}
 ```text
+↳ assertEquals(listPrice(sku), cache.price(sku))   FlakyTest.java:38
 expected: <101> but was: <0>
 
 theCacheAnswersTheListPrice failed on try 1, then passed when that input ran again (seed 0x5eed)

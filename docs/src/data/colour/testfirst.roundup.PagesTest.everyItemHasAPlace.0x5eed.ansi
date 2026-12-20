@@ -1,3 +1,4 @@
+↳ assertThat(places).isGreaterThanOrEqualTo(items)   PagesTest.java:22
 Expecting actual:
   -2147483647L
 to be greater than or equal to:

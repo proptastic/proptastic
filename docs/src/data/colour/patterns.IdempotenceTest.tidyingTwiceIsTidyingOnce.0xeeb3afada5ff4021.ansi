@@ -1,3 +1,4 @@
+↳ assertEquals(once, twice)   IdempotenceTest.java:22
 expected: <Ada  Ada> but was: <Ada Ada>
 
 [1mtidyingTwiceIsTidyingOnce[0m [1;31mfailed[0m after 19 tries (seed [36m0xeeb3afada5ff4021[0m)

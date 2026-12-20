@@ -1,3 +1,4 @@
+↳ assertEquals(totalBefore, bank.total())   BankAccountTest.java:75
 expected: <50> but was: <51>
 
 [1maTransferWithAFeeKeepsTheTotal[0m [1;31mfailed[0m after 2 tries (seed [36m0x4f1c2a9e7b3d5f60[0m)
