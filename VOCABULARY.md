@@ -232,9 +232,10 @@ Docs: [Types only some languages have](https://docs.proptastic.io/guides/languag
 
 Docs: [Failure output](https://docs.proptastic.io/reference/failure-output/).
 
-The user's assertion message comes first, untouched but for the blank lines at its ends (AssertJ's starts with a line break). Then a blank line, the header, and right-aligned facts. The counterexample key is always the longest, so its line keeps the two-space indent mutastic parses.
+The line of the test the check failed on comes first, where its source can be read (decision 191). Then the user's assertion message, untouched but for the blank lines at its ends (AssertJ's starts with a line break). Then a blank line, the header, and right-aligned facts. The counterexample key is always the longest, so its line keeps the two-space indent mutastic parses.
 
 ```text
+↳ assertEquals(xs.size(), new TreeSet<>(xs).size())   SortTest.java:20
 expected: <2> but was: <1>
 
 sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
@@ -244,6 +245,7 @@ sortBySetKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)
 ```
 
 - **Counterexample** (decision 64, Brian, 2 Dec 2026): any input proptastic found that breaks the property, the one a failure prints, the one a run saves (`counterexamples/`) and its id. A pin is an `example`: an input you chose to keep, which passes once the bug is fixed. *Failure* is what happens to the property: `failed after N tries`, this output, `property-failed`.
+- **The line it failed on** (decision 191, 19 Dec 2026, from Brian's card liking Swift Testing's `↳ Expectation failed: …`): where the edition can read the test's source, the message starts with the statement the check failed at and its place, on a line of its own above the assertion's message: `↳ assertThat(sorted).hasSameSizeAs(xs)   SortTest.java:20`. Its lines are joined until its brackets close, without comments or the closing `;`; one longer than 8 lines ends in ` …`, and the whole line fits the width, a long statement cut with `…` so the place always shows. A failure proptastic raises itself, or one raised in a dependency's code, has none, and a file that can't be read adds nothing. Under Swift Testing, `#expect` shows the expression already, so the Swift edition adds it only under XCTest. The contract's `output.sourceLine` is its shape.
 - **Header:** `<test> failed after N tries (seed 0x…)`. No glyph or pill inside a host's message, since the host has already marked the failure. Glyphs and pills belong to `proptastic fuzz`.
 - **A test's display name** (decision 180, Brian, 16 Dec 2026): where the code gives a test a name to be shown by, JUnit's `@DisplayName`, a TestNG `@Test`'s `description` or Swift Testing's `@Test("…")`, `<test>` is the test's name, then that name in parentheses, quoted and escaped as the language's string literal: `keepsSizeNamed ("sorting keeps every element") failed after 3 tries (seed 0x5eed)`. `explain` and the reports show it the same way, and `--only` and `explain` take it. The random stream, the id and every file stay keyed on the test's own name.
 - **Facts, in order:**
@@ -429,6 +431,7 @@ Some rules every edition keeps in its own form: how a test is named, the rerun l
 - Rust's stateful tries (R57, pending): decision 185's default, 500 tries for each step and at least 1,000, isn't the Rust edition's yet, so a stateful property that doesn't say makes 100; its pull request makes the default and holds it with decision 185's cases.
 - ~~Rust's draws with no name (R58)~~, retired 19 Dec 2026: the Rust edition says a draw with no name as `value 2 of 3`, and a failure of two or more draws, one with no name, ends with a line saying how to name it, as Java's does. The id stays, never reused.
 - ~~Rust's whole numbers at a bound (R59)~~, retired 19 Dec 2026: the Rust edition prints `u64::MAX`, `i32::MIN + 1` and `0xFFFF_FFFF`, pinned `0xFFFF_FFFF_u64`, as decision 188 has it, and compiles its pins back to their values. The id stays, never reused.
+- Rust's line it failed on (R60, pending): decision 191's source line isn't the Rust edition's yet, so a failure starts with `assertion `left == right` failed` and names its place only in `failed at:`; its pull request prints `↳ assert_eq!(sort(&xs).len(), xs.len())   sort.rs:19` above the panic's message and moves its goldens and captures.
 - Rust's answer to J7 (R15): fuzz arms a property in its test binary by `PROPTASTIC_FUZZ`, its manifest id, and `PROPTASTIC_FUZZ_SEED`, stops it with `STOP` on stdin, and reads protocol 1's words from it: `STARTED`, `PROGRESS`, `FOUND`, `SEARCHED`, `ERROR` and `NOT-READY`.
 - A Rust property's id names its test binary as nextest does, then a space and the test's path: `bank::transfers a_transfer_keeps_the_total` (E2, decision 116).
 - Rust `domain_of` for the combined form: Rust has no overloads, so `domain(|d| …)` keeps the name and the combined form takes a second one (Brian, 24 Nov).
@@ -457,3 +460,4 @@ Some rules every edition keeps in its own form: how a test is named, the rerun l
 - ~~Swift's stateful tries (S27)~~, retired 19 Dec 2026: a stateful property that doesn't say makes 500 tries for each step it can take, and at least 1,000, in the Swift edition as in Java's. The id stays, never reused.
 - ~~Swift's draws with no name (S28)~~, retired 19 Dec 2026: the Swift edition says a draw with no name as `value 2 of 3` and ends the failure with decision 187's `! … has no name` line, as Java's does. The id stays, never reused.
 - ~~Swift's whole numbers at a bound (S29)~~, retired 19 Dec 2026: the Swift edition prints a whole number at or near its type's bound by the bound's name, `UInt64.max`, and one within one of a power of two in hex, `0xFFFF_FFFF`, on the counterexample line and the pin line, as Java's does. The id stays, never reused.
+- Swift's line it failed on under XCTest (S30, pending): decision 191's source line isn't the Swift edition's yet under XCTest, so a failure there starts with `XCTAssertEqual failed: ("1") is not equal to ("2")`; its pull request prints `↳ XCTAssertEqual(sort(xs).count, xs.count)   SortXCTests.swift:22` above it. Under Swift Testing, `#expect` shows the expression already.
