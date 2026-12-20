@@ -2,13 +2,14 @@ package io.proptastic.core;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.net.URISyntaxException;
+import java.net.URI;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystemNotFoundException;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
+import java.security.CodeSource;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -56,9 +57,8 @@ final class SourceLine {
     var outermost = outermost(test).getName();
     for (var frame : failure.getStackTrace()) {
       if (within(frame, outermost)) {
-        return frame.getLineNumber() > 0 && frame.getFileName() != null
-            ? shown(frame, test, width)
-            : Optional.empty();
+        // a frame with no line or file, as compiled without debug information, finds no statement
+        return shown(frame, test, width);
       }
       if (ours(frame.getClassName())) {
         // thrown by proptastic, a law's check say, which says what failed itself
@@ -95,7 +95,9 @@ final class SourceLine {
   private static Optional<String> shown(StackTraceElement frame, Class<?> test, int width) {
     var file = String.valueOf(frame.getFileName());
     var place = file + ":" + frame.getLineNumber();
-    return source(frame, test)
+    var classes = loadedFrom(test);
+    var roots = roots(projects(Path.of("").toAbsolutePath(), classes), ownSet(classes));
+    return source(frame.getClassName(), file, roots)
         .flatMap(lines -> Statement.at(lines, frame.getLineNumber(), lambda(frame)))
         .map(statement -> laidOut(Show.visible(statement), place, width));
   }
@@ -111,35 +113,31 @@ final class SourceLine {
     return MARK + said + GAP + place;
   }
 
-  /** The lines of the file {@code frame} is in, when it's under one of the source roots. */
-  private static Optional<List<String>> source(StackTraceElement frame, Class<?> test) {
-    var type = frame.getClassName();
-    int dot = type.lastIndexOf('.');
-    var folder = dot < 0 ? "" : type.substring(0, dot).replace('.', '/') + "/";
-    var relative = folder + frame.getFileName();
-    for (var root : roots(test)) {
+  /**
+   * The lines of {@code file}, the source of class {@code type}, from the first of {@code roots}
+   * with it in the class's package's folder.
+   */
+  static Optional<List<String>> source(String type, String file, List<Path> roots) {
+    var relative = type.substring(0, type.lastIndexOf('.') + 1).replace('.', '/') + file;
+    for (var root : roots) {
       try {
-        var file = root.resolve(relative);
-        if (Files.isRegularFile(file)) {
-          return Optional.of(Files.readAllLines(file, StandardCharsets.UTF_8));
-        }
+        return Optional.of(Files.readAllLines(root.resolve(relative), StandardCharsets.UTF_8));
       } catch (InvalidPathException | CharacterCodingException e) {
         return Optional.empty();
       } catch (IOException | UncheckedIOException | SecurityException e) {
-        // an unreadable file says nothing: the failure goes without the line
+        // not here, or unreadable: the next root may have it
       }
     }
     return Optional.empty();
   }
 
   /**
-   * The source roots, {@code src/*}/{@code java} and the like, in the working folder, where Gradle
-   * and Maven run a project's tests, and in each folder above the test's classes.
+   * The source roots, {@code src/*}/{@code java} and the like, in each of {@code projects}: those
+   * of the set {@code own} first, then the others by name.
    */
-  private static List<Path> roots(Class<?> test) {
+  static List<Path> roots(List<Path> projects, String own) {
     var roots = new ArrayList<Path>();
-    var own = ownSet(test);
-    for (var project : projects(test)) {
+    for (var project : projects) {
       try (Stream<Path> sets = Files.list(project.resolve("src"))) {
         sets.sorted(
                 Comparator.comparing((Path set) -> !set.getFileName().toString().equals(own))
@@ -157,12 +155,12 @@ final class SourceLine {
   }
 
   /**
-   * The source set {@code test}'s class was compiled from, by the folder it was loaded from:
-   * Gradle's {@code build/classes/java/test}, Maven's {@code target/test-classes}. Its folder is
-   * looked in first, as two sets may each have a file of the class's name, a sample's variants.
+   * The source set a test's class was compiled from, by {@code classes}, the folder it was loaded
+   * from: Gradle's {@code build/classes/java/test}, Maven's {@code target/test-classes}. Its folder
+   * is looked in first, as two sets may each have a file of the class's name, a sample's variants.
    */
-  static String ownSet(Class<?> test) {
-    return loadedFrom(test).map(SourceLine::setOf).orElse("test");
+  static String ownSet(Optional<Path> classes) {
+    return classes.map(SourceLine::setOf).orElse("test");
   }
 
   /** The source set the classes in {@code classes} were compiled from, by the folder's name. */
@@ -175,33 +173,30 @@ final class SourceLine {
     };
   }
 
-  /** The working folder, then the folders above where {@code test}'s class was loaded from. */
-  private static List<Path> projects(Class<?> test) {
+  /**
+   * {@code working}, where Gradle and Maven run a project's tests, then each folder up to {@value
+   * #UP} above {@code classes}, where a test's classes were loaded from, that has a {@code src}.
+   */
+  static List<Path> projects(Path working, Optional<Path> classes) {
     var projects = new ArrayList<Path>();
-    projects.add(Path.of("").toAbsolutePath());
-    loadedFrom(test)
-        .ifPresent(classes -> {
-          var at = classes;
-          for (int up = 0; up < UP && at != null; up++) {
-            if (!projects.contains(at) && Files.isDirectory(at.resolve("src"))) {
-              projects.add(at);
-            }
-            at = at.getParent();
-          }
-        });
+    projects.add(working);
+    var at = classes.orElse(null);
+    for (int up = 0; up < UP && at != null; up++) {
+      if (!projects.contains(at) && Files.isDirectory(at.resolve("src"))) {
+        projects.add(at);
+      }
+      at = at.getParent();
+    }
     return projects;
   }
 
-  private static Optional<Path> loadedFrom(Class<?> test) {
+  /** The folder or jar {@code test}'s class was loaded from, where it has one. */
+  static Optional<Path> loadedFrom(Class<?> test) {
     try {
-      var source = test.getProtectionDomain().getCodeSource();
-      return source == null || source.getLocation() == null
-          ? Optional.empty()
-          : Optional.of(Path.of(source.getLocation().toURI()).toAbsolutePath());
-    } catch (URISyntaxException
-        | IllegalArgumentException
-        | FileSystemNotFoundException
-        | SecurityException e) {
+      return Optional.ofNullable(test.getProtectionDomain().getCodeSource())
+          .map(CodeSource::getLocation)
+          .map(location -> Path.of(URI.create(location.toString())).toAbsolutePath());
+    } catch (IllegalArgumentException | FileSystemNotFoundException | SecurityException e) {
       return Optional.empty();
     }
   }

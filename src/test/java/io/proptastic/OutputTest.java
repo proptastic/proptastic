@@ -166,6 +166,20 @@ class OutputTest {
         failed.getMessage());
   }
 
+  @Test
+  void aFailureWithNoMessageIsItsLineThenTheReport() {
+    var failed =
+        failure(() ->
+            forAll(integers())
+                .seed(1)
+                .check(number -> {
+                  throw new AssertionError();
+                }));
+    assertEquals(
+        sourceLine(failed, "throw new AssertionError()") + "\n" + failed.report(),
+        failed.getMessage());
+  }
+
   /** JUnit 4's and Truth's comparison failure, by its methods alone. */
   static final class ComparisonFailure extends AssertionError {
     private static final long serialVersionUID = 1L;

@@ -71,9 +71,6 @@ final class Statement {
       var piece = code(lines.get(at)).strip();
       int opens = piece.lastIndexOf("->");
       pieces.addFirst(opens < 0 ? piece : piece.substring(opens + 2).strip());
-      if (opens >= 0) {
-        break;
-      }
     }
     return pieces;
   }
@@ -109,7 +106,7 @@ final class Statement {
    */
   private static String closed(String text) {
     var said = text.strip();
-    while (!said.isEmpty() && (said.endsWith(";") || (depth(said) < 0 && closes(said)))) {
+    while (said.endsWith(";") || (depth(said) < 0 && closes(said))) {
       said = said.substring(0, said.length() - 1).strip();
     }
     return said;
@@ -137,10 +134,7 @@ final class Statement {
     int depth = 0;
     while (scan.more()) {
       char at = text.charAt(scan.at);
-      if (scan.quote()) {
-        scan.skipQuoted();
-        continue;
-      }
+      // a quote isn't a bracket, and the step skips what it quotes
       depth += "([{".indexOf(at) >= 0 ? 1 : ")]}".indexOf(at) >= 0 ? -1 : 0;
       scan.step();
     }
