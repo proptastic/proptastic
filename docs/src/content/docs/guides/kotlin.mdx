@@ -6,6 +6,7 @@ difference: J4
 ---
 
 import EditionOnly from '../../../components/EditionOnly.astro';
+import NewIn from '../../../components/NewIn.astro';
 
 proptastic is a Java library, and Kotlin calls it as Java does: the same functions, the same
 failures, run by the same test frameworks. This page is what's worth knowing when the tests are
@@ -41,7 +42,8 @@ fun sort(xs: List<Int>): List<Int> = xs.toSortedSet().toList()
 {/* capture: sample-frameworks/kotlin/gradle.txt */}
 ```text title="./gradlew test"
 SortTest > sortKeepsSize() FAILED
-    io.proptastic.core.PropertyFailure: expected: <2> but was: <1>
+    io.proptastic.core.PropertyFailure: ↳ assertEquals(xs.size, sort(xs).size)   SortTest.kt:12
+    expected: <2> but was: <1>
 
     sortKeepsSize failed after 1 try (seed 0x5eed)
       shrunk counterexample: xs = [0, 0]
@@ -55,6 +57,13 @@ SortTest > sortKeepsSize() FAILED
 The `pin it` line is Java source, `.example(List.of(0, 0))`, and it compiles in Kotlin as it
 stands, as Kotlin calls Java's `List.of`. [With your test framework](/guides/test-frameworks/#kotlin-with-junit-5)
 has the setup for Gradle and Maven.
+
+The failure starts with the line of your test it failed on, read from the `.kt` file
+<NewIn item="decision:191" />, then your assertion's message, which has the values but not what
+was asserted. For each part's value too, turn on Kotlin's
+[power-assert compiler plugin](https://kotlinlang.org/docs/power-assert.html) and assert with
+`assert(…)`: its message draws each subexpression's value under the statement, and proptastic
+leads with that message as it does any assertion's.
 
 ## Data classes
 

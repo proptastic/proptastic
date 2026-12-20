@@ -1,3 +1,4 @@
+↳ assertEquals(expected, trade.valueInCents())   DomainsTest.java:180
 expected: <2147484396> but was: <-2147482900>
 
 [1maTradesValueIsItsQuantityTimesItsPrice[0m [1;31mfailed[0m after 1 try (seed [36m0xb6fa8422087bd6db[0m)

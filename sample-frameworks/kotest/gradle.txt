@@ -1,5 +1,6 @@
 SortSpec > sort keeps the size FAILED
-    io.proptastic.core.PropertyFailure: expected:<2> but was:<1>
+    io.proptastic.core.PropertyFailure: ↳ sort(xs).size shouldBe xs.size   SortSpec.kt:12
+    expected:<2> but was:<1>
 
     SortSpec.kt:11 failed after 2 tries (seed 0x5eed)
       shrunk counterexample: xs = [0, 0]

@@ -1,3 +1,4 @@
+↳ assertTrue(lots > 2 || fee(Side.BUY, lots, true) =…   ExhaustivelyTest.java:37
 expected: <true> but was: <false>
 
 [1manUrgentBuyOfUpToTwoLotsIsFree[0m [1;31mfailed[0m after 2 tries (seed [36m0x5eed[0m)

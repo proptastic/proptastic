@@ -1,3 +1,4 @@
+↳ assertThat(Settlement.settle(trade).getDayOfWeek()).isLess…   JodaTest.java:39
 Expecting actual:
   7
 to be less than or equal to:

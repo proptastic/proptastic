@@ -1,3 +1,4 @@
+↳ assertThat(sortBySet(xs)).hasSameSizeAs(xs)   PinsTest.java:25
 Actual and expected should have same size but actual size is:
   1
 while expected size is:

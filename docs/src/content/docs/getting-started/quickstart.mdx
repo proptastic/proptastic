@@ -8,6 +8,7 @@ import RustSnippet from '../../../components/RustSnippet.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import NewIn from '../../../components/NewIn.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import CliOutput from '../../../components/CliOutput.astro';
 
@@ -206,7 +207,8 @@ Testing `@Test`, and it checks as your tests already do, with `#expect` here.
 {/* capture: sample-frameworks/quickstart/gradle.txt */}
 ```text title="./gradlew test"
 SortTest > sortKeepsSize() FAILED
-    io.proptastic.core.PropertyFailure: expected: <2> but was: <1>
+    io.proptastic.core.PropertyFailure: ↳ assertEquals(xs.size(), Sort.sort(xs).size())   SortTest.java:19
+    expected: <2> but was: <1>
 
     sortKeepsSize failed after 1 try (seed 0x5eed)
       shrunk counterexample: xs = [0, 0]
@@ -223,7 +225,8 @@ SortTest > sortKeepsSize() FAILED
 {/* capture: sample-frameworks/quickstart/assertj-gradle.txt */}
 ```text title="./gradlew test"
 SortTest > sortKeepsSize() FAILED
-    io.proptastic.core.PropertyFailure: Expected size: 2 but was: 1 in:
+    io.proptastic.core.PropertyFailure: ↳ assertThat(Sort.sort(xs)).hasSize(xs.size())   SortTest.java:22
+    Expected size: 2 but was: 1 in:
     [0]
 
     sortKeepsSize failed after 1 try (seed 0x5eed)
@@ -253,7 +256,8 @@ SortTest > sortKeepsSize() FAILED
 {/* capture: sample-frameworks/quickstart/maven.txt */}
 ```text title="./mvnw test"
 [ERROR] Failures:
-[ERROR]   SortTest.sortKeepsSize:19 expected: <2> but was: <1>
+[ERROR]   SortTest.sortKeepsSize:19 ↳ assertEquals(xs.size(), Sort.sort(xs).size())   SortTest.java:19
+expected: <2> but was: <1>
 
 sortKeepsSize failed after 1 try (seed 0x5eed)
   shrunk counterexample: xs = [0, 0]
@@ -267,7 +271,8 @@ sortKeepsSize failed after 1 try (seed 0x5eed)
 {/* capture: sample-frameworks/quickstart/assertj-maven.txt */}
 ```text title="./mvnw test"
 [ERROR] Failures:
-[ERROR]   SortTest.sortKeepsSize:22 Expected size: 2 but was: 1 in:
+[ERROR]   SortTest.sortKeepsSize:22 ↳ assertThat(Sort.sort(xs)).hasSize(xs.size())   SortTest.java:22
+Expected size: 2 but was: 1 in:
 [0]
 
 sortKeepsSize failed after 1 try (seed 0x5eed)
@@ -312,7 +317,10 @@ different number of tries, with its own seed. This one is the run with `PROPTAST
 
 ## 3. Read it
 
-- **Your assertion's message** comes first: a list of 2 came back with 1 in it.
+- **The line it failed on** <NewIn item="decision:191" /> comes first, after `↳`, with its file and
+  line, where your test's source can be read. Your assertion's message has the values; the line says
+  what was asserted.
+- **Your assertion's message** follows: a list of 2 came back with 1 in it.
 - **The header** names the property, says how many tries it took to fail, and gives the seed,
   which decides what's drawn.
 - **The shrunk counterexample** is a failing input made small. proptastic found a failing
@@ -406,7 +414,8 @@ Run the tests again:
 {/* capture: sample-frameworks/quickstart/pinned-gradle.txt */}
 ```text title="./gradlew test"
 SortTest > sortKeepsSize() FAILED
-    io.proptastic.core.PropertyFailure: expected: <2> but was: <1>
+    io.proptastic.core.PropertyFailure: ↳ assertEquals(xs.size(), Sort.sort(xs).size())   SortTest.java:23
+    expected: <2> but was: <1>
 
     sortKeepsSize failed on example 1 of 1
       counterexample: xs = [0, 0]
@@ -421,7 +430,8 @@ SortTest > sortKeepsSize() FAILED
 {/* capture: sample-frameworks/quickstart/pinned-assertj-gradle.txt */}
 ```text title="./gradlew test"
 SortTest > sortKeepsSize() FAILED
-    io.proptastic.core.PropertyFailure: Expected size: 2 but was: 1 in:
+    io.proptastic.core.PropertyFailure: ↳ assertThat(Sort.sort(xs)).hasSize(xs.size())   SortTest.java:23
+    Expected size: 2 but was: 1 in:
     [0]
 
     sortKeepsSize failed on example 1 of 1
@@ -445,7 +455,8 @@ SortTest > sortKeepsSize() FAILED
 {/* capture: sample-frameworks/quickstart/pinned-maven.txt */}
 ```text title="./mvnw test"
 [ERROR] Failures:
-[ERROR]   SortTest.sortKeepsSize:23 expected: <2> but was: <1>
+[ERROR]   SortTest.sortKeepsSize:23 ↳ assertEquals(xs.size(), Sort.sort(xs).size())   SortTest.java:23
+expected: <2> but was: <1>
 
 sortKeepsSize failed on example 1 of 1
   counterexample: xs = [0, 0]
@@ -457,7 +468,8 @@ sortKeepsSize failed on example 1 of 1
 {/* capture: sample-frameworks/quickstart/pinned-assertj-maven.txt */}
 ```text title="./mvnw test"
 [ERROR] Failures:
-[ERROR]   SortTest.sortKeepsSize:23 Expected size: 2 but was: 1 in:
+[ERROR]   SortTest.sortKeepsSize:23 ↳ assertThat(Sort.sort(xs)).hasSize(xs.size())   SortTest.java:23
+Expected size: 2 but was: 1 in:
 [0]
 
 sortKeepsSize failed on example 1 of 1

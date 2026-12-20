@@ -1,3 +1,4 @@
+↳ assertThat(total(prices)).isLessThan(1_000_000)   LayoutTest.java:31
 Expecting actual:
   1000000
 to be less than:

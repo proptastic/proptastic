@@ -1,3 +1,4 @@
+↳ assertEquals(date, Stamps.readDate(text))   RoundTripTest.java:39
 expected: <2000-12-31> but was: <2001-12-31>
 
 [1maDateReadsBackAsItWasWritten[0m [1;31mfailed[0m after 4 tries (seed [36m0x5eed[0m)

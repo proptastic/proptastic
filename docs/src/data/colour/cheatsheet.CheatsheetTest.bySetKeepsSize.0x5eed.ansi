@@ -1,3 +1,4 @@
+↳ assertThat(bySet(xs)).hasSize(xs.size())   CheatsheetTest.java:105
 Expected size: 2 but was: 1 in:
 [0]
 

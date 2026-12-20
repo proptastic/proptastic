@@ -1,3 +1,4 @@
+↳ assertThat(fee.isZero()).isFalse()   JodaTest.java:113
 Expecting value to be false but was true
 
 [1maFeeIsNeverZero[0m [1;31mfailed[0m after 4 tries (seed [36m0x5eed[0m)

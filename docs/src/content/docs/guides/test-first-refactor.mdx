@@ -112,6 +112,7 @@ The properties run against the new shape:
 
 {/* output: testfirst.refactor.PagesTest#theLastPageIsNeverEmpty */}
 ```text
+↳ assertThat(beforeTheLast).isLessThan(items)   PagesTest.java:34
 Expecting actual:
   0L
 to be less than:
@@ -260,6 +261,7 @@ It needs no expected values and no rule, and it catches any change at all. On th
 
 {/* output: testfirst.refactor.ReferenceTest#agreesWithTheCodeItReplaces */}
 ```text
+↳ assertThat(Pages.count(items, perPage)).isEqualTo(bef…   ReferenceTest.java:19
 expected: 0
  but was: 1
 

@@ -125,6 +125,7 @@ The property finds the amounts the cases missed, and shrinks what it finds:
 
 {/* output: migrating.MoneyTest#aPriceReadsBackAsItsCents */}
 ```text
+↳ assertEquals(cents, Money.parse(Money.format(cents)))   MoneyTest.java:30
 expected: <1> but was: <10>
 
 aPriceReadsBackAsItsCents failed after 3 tries (seed 0x5eed)

@@ -166,9 +166,13 @@ class StepsTest {
                                 }))
                     .seed(1)
                     .check());
-    assertTrue(failed.getMessage().startsWith("too much ==> "), failed.getMessage());
+    // the step's assertion is the test's own line, so it leads
     assertTrue(
-        failed.getMessage().matches("(?s)too much ==> .*\nstep \\d failed: add\\(\\d+\\)\n\n.*"),
+        failed
+            .getMessage()
+            .matches(
+                "(?s)↳ assertTrue\\(counter.value < 15, \"too much\"\\)   StepsTest.java:\\d+\n"
+                    + "too much ==> .*\nstep \\d failed: add\\(\\d+\\)\n\n.*"),
         failed.getMessage());
 
     var threw =
@@ -185,7 +189,11 @@ class StepsTest {
                                     }))
                     .check());
     assertTrue(
-        threw.getMessage().startsWith("IllegalStateException: boom\nstep 1 threw: boom()"),
+        threw
+            .getMessage()
+            .matches(
+                "(?s)↳ throw new IllegalStateException\\(\"boom\"\\)   StepsTest.java:\\d+\n"
+                    + "IllegalStateException: boom\nstep 1 threw: boom\\(\\)\n.*"),
         threw.getMessage());
     assertTrue(threw.getCause() instanceof IllegalStateException);
   }

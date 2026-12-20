@@ -1,3 +1,4 @@
+↳ assertEquals(text, Base64.getEncoder().encodeToString(b…   FormatsTest.java:38
 expected: <AI==> but was: <AA==>
 
 [1monlyOneTextDecodesToTheseBytes[0m [1;31mfailed[0m after 2 tries (seed [36m0x5eed[0m)

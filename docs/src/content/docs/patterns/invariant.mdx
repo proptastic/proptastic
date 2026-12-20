@@ -163,6 +163,7 @@ Two songs are enough. What matters is how many adds and removes there are, and i
 
 {/* output: patterns.InvariantTest#aPlaylistNeverHoldsMoreThanFiveSongs */}
 ```text
+↳ assertTrue(size <= 5, "the playlist holds " + size)   InvariantTest.java:25
 the playlist holds 6 ==> expected: <true> but was: <false>
 
 aPlaylistNeverHoldsMoreThanFiveSongs failed after 1 try (seed 0x57b677fd5a08f80c)

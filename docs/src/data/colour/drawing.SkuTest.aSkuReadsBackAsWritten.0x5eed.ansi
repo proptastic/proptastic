@@ -1,3 +1,4 @@
+↳ assertEquals(sku, Sku.parse(sku).text())   SkuTest.java:34
 expected: <AAA-0000> but was: <AAA-0>
 
 [1maSkuReadsBackAsWritten[0m [1;31mfailed[0m after 7 tries (seed [36m0x5eed[0m)

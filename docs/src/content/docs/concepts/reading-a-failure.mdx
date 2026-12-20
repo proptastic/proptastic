@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import NewIn from '../../../components/NewIn.astro';
 
 A failure is the most useful thing proptastic prints: it's a bug, with an input that shows it,
 shrunk small, and a line that keeps it from coming back. Each line has one job, and this page says what
@@ -23,6 +24,7 @@ cent. [A bank account](/guides/a-bank-account/) finds that with a property, whic
 
 {/* output: bank.BankAccountTest#aTransferWithAFeeKeepsTheTotal */}
 ```text
+↳ assertEquals(totalBefore, bank.total())   BankAccountTest.java:75
 expected: <50> but was: <51>
 
 aTransferWithAFeeKeepsTheTotal failed after 2 tries (seed 0x4f1c2a9e7b3d5f60)
@@ -53,8 +55,11 @@ bob's by its place, the second of the three. The pin line is `.example(50, 0, 50
 </div>
 </EditionTabs>
 
-- **Your assertion's own message** comes first, untouched. proptastic adds to a failure; it
-  doesn't replace it.
+- **The line it failed on** <NewIn item="decision:191" /> comes first, after `↳`, with its file and
+  line, where your test's source can be read. Your assertion's message has the values; the line says
+  what was asserted.
+- **Your assertion's own message** follows, untouched. proptastic adds to a failure; it doesn't
+  replace it.
 - **The header** names the test, how many tries it took to fail, and the seed. The
   [seed](/concepts/seeds-and-replay/) decides every input the run draws.
 - **`shrunk counterexample`** is the input made as small as it would go while it failed the same way: here alice
@@ -93,6 +98,7 @@ void sortBySetKeepsSize() {
 
 {/* output: concepts.PinsTest#sortBySetKeepsSize */}
 ```text
+↳ assertThat(sortBySet(xs)).hasSameSizeAs(xs)   PinsTest.java:25
 Actual and expected should have same size but actual size is:
   1
 while expected size is:
@@ -163,6 +169,7 @@ void aBasketCostsUnderAThousand() {
 
 {/* output: concepts.PinsTest#aBasketCostsUnderAThousand */}
 ```text
+↳ assertThat(basket.total()).isLessThan(1_000)   PinsTest.java:56
 Expecting actual:
   1000
 to be less than:

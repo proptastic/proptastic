@@ -1,3 +1,4 @@
+↳ assertThat(name).hasSizeLessThanOrEqualTo(5)   ShrinkingTest.java:46
 Expecting size of:
   "aaaaaa"
 to be less than or equal to 5 but was 6

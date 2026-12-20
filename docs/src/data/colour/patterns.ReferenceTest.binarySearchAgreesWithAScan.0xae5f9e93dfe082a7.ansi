@@ -1,3 +1,4 @@
+↳ assertEquals(expected, Search.contains(sorted, target…   ReferenceTest.java:21
 expected: <true> but was: <false>
 
 [1mbinarySearchAgreesWithAScan[0m [1;31mfailed[0m after 7 tries (seed [36m0xae5f9e93dfe082a7[0m)

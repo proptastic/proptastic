@@ -96,6 +96,7 @@ Run it, and it fails:
 
 {/* output: testfirst.stub.PagesTest#everyItemHasAPlace */}
 ```text
+↳ assertThat(places).isGreaterThanOrEqualTo(items)   PagesTest.java:20
 Expecting actual:
   0L
 to be greater than or equal to:
@@ -169,6 +170,7 @@ that input until the code handles it:
 
 {/* output: testfirst.pinned.PagesTest#everyItemHasAPlace */}
 ```text
+↳ assertThat(places).isGreaterThanOrEqualTo(items)   PagesTest.java:21
 Expecting actual:
   0L
 to be greater than or equal to:
@@ -202,6 +204,7 @@ third: `return 1` passes the pinned one, then meets the inputs the property draw
 
 {/* output: testfirst.constant.PagesTest#everyItemHasAPlace */}
 ```text
+↳ assertThat(places).isGreaterThanOrEqualTo(items)   PagesTest.java:20
 Expecting actual:
   1L
 to be greater than or equal to:
@@ -281,6 +284,7 @@ void theLastPageIsNeverEmpty() {
 
 {/* output: testfirst.allonone.PagesTest#theLastPageIsNeverEmpty */}
 ```text
+↳ assertThat(beforeTheLast).isLessThan(items)   PagesTest.java:32
 Expecting actual:
   2L
 to be less than:
@@ -350,6 +354,7 @@ The new property passes, and the first one, which still runs, fails:
 
 {/* output: testfirst.rounddown.PagesTest#everyItemHasAPlace */}
 ```text
+↳ assertThat(places).isGreaterThanOrEqualTo(items)   PagesTest.java:21
 Expecting actual:
   0L
 to be greater than or equal to:
@@ -395,6 +400,7 @@ final class Pages {
 
 {/* output: testfirst.roundup.PagesTest#everyItemHasAPlace */}
 ```text
+↳ assertThat(places).isGreaterThanOrEqualTo(items)   PagesTest.java:22
 Expecting actual:
   -2147483647L
 to be greater than or equal to:

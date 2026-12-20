@@ -1,4 +1,5 @@
-Exception in thread "main" io.proptastic.core.PropertyFailure: sorted [0, 0] into [0]
+Exception in thread "main" io.proptastic.core.PropertyFailure: ↳ throw new AssertionError("sorted " + xs + " into " + sort(xs))   SortCheck.java:15
+sorted [0, 0] into [0]
 
 main (SortCheck.java:13) failed after 1 try (seed 0x5eed)
   shrunk counterexample: xs = [0, 0]

@@ -1,5 +1,6 @@
 Gradle suite > Gradle test > SortTest > sortKeepsSize FAILED
-    io.proptastic.core.PropertyFailure: expected [2] but found [1]
+    io.proptastic.core.PropertyFailure: ↳ assertEquals(sort(xs).size(), xs.size())   SortTest.java:16
+    expected [2] but found [1]
 
     sortKeepsSize failed after 1 try (seed 0x5eed)
       shrunk counterexample: xs = [0, 0]

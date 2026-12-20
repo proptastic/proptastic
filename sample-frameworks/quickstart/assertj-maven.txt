@@ -1,5 +1,6 @@
 [ERROR] Failures:
-[ERROR]   SortTest.sortKeepsSize:22 Expected size: 2 but was: 1 in:
+[ERROR]   SortTest.sortKeepsSize:22 ↳ assertThat(Sort.sort(xs)).hasSize(xs.size())   SortTest.java:22
+Expected size: 2 but was: 1 in:
 [0]
 
 sortKeepsSize failed after 1 try (seed 0x5eed)

@@ -1,3 +1,4 @@
+↳ assertTrue(size <= 5, "the playlist holds " + size)   InvariantTest.java:25
 the playlist holds 6 ==> expected: <true> but was: <false>
 
 [1maPlaylistNeverHoldsMoreThanFiveSongs[0m [1;31mfailed[0m after 1 try (seed [36m0x57b677fd5a08f80c[0m)

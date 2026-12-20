@@ -1,5 +1,6 @@
 SortSpec > sort keeps the size FAILED
-    io.proptastic.core.PropertyFailure: Condition not satisfied:
+    io.proptastic.core.PropertyFailure: ↳ assert sort(xs).size() == xs.size()   SortSpec.groovy:12
+    Condition not satisfied:
 
     sort(xs).size() == xs.size()
     |    |   |      |  |  |

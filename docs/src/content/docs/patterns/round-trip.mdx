@@ -80,6 +80,7 @@ void parsingUndoesFormatting() {
 
 {/* output: patterns.RoundTripTest#parsingUndoesFormatting */}
 ```text
+↳ assertEquals(cents, Money.parse(Money.format(cents)))   RoundTripTest.java:17
 expected: <1> but was: <10>
 
 parsingUndoesFormatting failed after 1 try (seed 0x401df1df36156c13)
@@ -180,6 +181,7 @@ void aTimeReadsBackAsItWasWritten() {
 
 {/* output: patterns.RoundTripTest#aTimeReadsBackAsItWasWritten */}
 ```text
+↳ assertEquals(time, Stamps.readTime(Stamps.time(time)))   RoundTripTest.java:27
 expected: <12:00> but was: <00:00>
 
 aTimeReadsBackAsItWasWritten failed after 1 try (seed 0x5eed)
@@ -233,6 +235,7 @@ void aDateReadsBackAsItWasWritten() {
 
 {/* output: patterns.RoundTripTest#aDateReadsBackAsItWasWritten */}
 ```text
+↳ assertEquals(date, Stamps.readDate(text))   RoundTripTest.java:39
 expected: <2000-12-31> but was: <2001-12-31>
 
 aDateReadsBackAsItWasWritten failed after 4 tries (seed 0x5eed)

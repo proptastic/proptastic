@@ -1,5 +1,6 @@
 [ERROR] Failures:
-[ERROR]   SortSpec expected:<2> but was:<1>
+[ERROR]   SortSpec ↳ sort(xs).size shouldBe xs.size   SortSpec.kt:12
+expected:<2> but was:<1>
 
 SortSpec.kt:11 failed after 2 tries (seed 0x5eed)
   shrunk counterexample: xs = [0, 0]

@@ -1,3 +1,4 @@
+↳ assertEquals("title", lowered)   FormatsTest.java:88
 expected: <title> but was: <tıtle>
 
 [1maTitleLowersTheSameEverywhere[0m [1;31mfailed[0m after 3 tries (seed [36m0x5eed[0m)

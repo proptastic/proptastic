@@ -1,3 +1,4 @@
+↳ assertThat(Set.copyOf(xs)).hasSameSizeAs(xs)   LayoutTest.java:55
 Actual and expected should have same size but actual size is:
   1
 while expected size is:

@@ -1,3 +1,4 @@
+↳ assertNotEquals(".git", name.toLowerCase(Locale.ROOT))   FormatsTest.java:52
 expected: not equal but was: <.git>
 
 [1maCheckoutNeverWritesIntoDotGit[0m [1;31mfailed[0m after 18 tries (seed [36m0x5eed[0m)

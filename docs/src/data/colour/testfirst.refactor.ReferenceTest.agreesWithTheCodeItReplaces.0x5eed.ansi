@@ -1,3 +1,4 @@
+↳ assertThat(Pages.count(items, perPage)).isEqualTo(bef…   ReferenceTest.java:19
 expected: 0
  but was: 1
 

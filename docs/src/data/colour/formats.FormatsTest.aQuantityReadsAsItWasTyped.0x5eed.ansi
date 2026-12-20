@@ -1,3 +1,4 @@
+↳ assertEquals(text, typed.toString())   FormatsTest.java:101
 expected: <-0> but was: <0>
 
 [1maQuantityReadsAsItWasTyped[0m [1;31mfailed[0m after 50 tries (seed [36m0x5eed[0m)

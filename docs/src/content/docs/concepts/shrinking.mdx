@@ -53,6 +53,7 @@ it was drawn:
 
 {/* output: concepts.ShrinkingTest#asFound */}
 ```text
+↳ assertThat(total(prices)).isLessThan(100)   ShrinkingTest.java:22
 Expecting actual:
   2889
 to be less than:
@@ -84,6 +85,7 @@ With shrinking on, as it is unless you turn it off, the same run reports this:
 
 {/* output: concepts.ShrinkingTest#aSmallBasketCostsUnderAHundred */}
 ```text
+↳ assertThat(total(prices)).isLessThan(100)   ShrinkingTest.java:22
 Expecting actual:
   100
 to be less than:
@@ -187,6 +189,7 @@ void aNameFitsTheField() {
 
 {/* output: concepts.ShrinkingTest#aNameFitsTheField */}
 ```text
+↳ assertThat(name).hasSizeLessThanOrEqualTo(5)   ShrinkingTest.java:46
 Expecting size of:
   "aaaaaa"
 to be less than or equal to 5 but was 6
@@ -256,6 +259,7 @@ void theCacheAnswersTheListPrice() {
 
 {/* output: concepts.FlakyTest#theCacheAnswersTheListPrice */}
 ```text
+↳ assertEquals(listPrice(sku), cache.price(sku))   FlakyTest.java:38
 expected: <101> but was: <0>
 
 theCacheAnswersTheListPrice failed on try 1, then passed when that input ran again (seed 0x5eed)

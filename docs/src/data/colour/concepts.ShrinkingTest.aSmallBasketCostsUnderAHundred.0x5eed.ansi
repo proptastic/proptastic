@@ -1,3 +1,4 @@
+↳ assertThat(total(prices)).isLessThan(100)   ShrinkingTest.java:22
 Expecting actual:
   100
 to be less than:

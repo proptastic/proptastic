@@ -1,3 +1,4 @@
+↳ assertThat(took).isGreaterThanOrEqualTo(Duration.ZERO)   DatesTest.java:191
 Expecting actual:
   -1S
 to be greater than or equal to:

@@ -62,7 +62,12 @@ class SameBugTest {
   void aPropertyWithTwoBugsShrinksTheOneFound() {
     var failed = assertThrows(PropertyFailure.class, SameBugTest::twoBugs);
     assertInstanceOf(AssertionFailedError.class, failed.getCause());
-    assertTrue(failed.getMessage().startsWith("too long"), failed.getMessage());
+    assertTrue(
+        failed
+            .getMessage()
+            .startsWith("↳ assertTrue(xs.size() < 3, \"too long\")   SameBugTest.java:"),
+        failed.getMessage());
+    assertTrue(failed.getMessage().lines().toList().get(1).startsWith("too long"));
     assertEquals(
         "  shrunk counterexample: xs = [0, 0, 0]", failed.report().lines().toList().get(1));
   }
@@ -199,7 +204,11 @@ class SameBugTest {
     assertInstanceOf(ArrayIndexOutOfBoundsException.class, cause);
     assertTrue(cause.getStackTrace().length > 0, "the trace was dropped");
     assertTrue(
-        failed.getMessage().startsWith("ArrayIndexOutOfBoundsException: Index "),
+        failed
+            .getMessage()
+            .matches(
+                "(?s)↳ return TABLE\\[index\\]   SameBugTest.java:\\d+\n"
+                    + "ArrayIndexOutOfBoundsException: Index .*"),
         failed.getMessage());
     assertEquals(
         "SameBugTest$Hot", cause.getStackTrace()[0].getClassName().replaceAll(".*\\.", ""));

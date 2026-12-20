@@ -1,3 +1,4 @@
+↳ assertTrue(purse.withdraw(amount), "a covered withdra…   FromStateTest.java:28
 a covered withdrawal is paid ==> expected: <true> but was: <false>
 step 2 [1;31mfailed[0m: withdraw(1)
 

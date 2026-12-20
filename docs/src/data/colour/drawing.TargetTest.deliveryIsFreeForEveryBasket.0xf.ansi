@@ -1,3 +1,4 @@
+↳ assertTrue(deliveredFree(basket))   TargetTest.java:29
 expected: <true> but was: <false>
 
 [1mdeliveryIsFreeForEveryBasket[0m [1;31mfailed[0m after 48 tries (seed [36m0xf[0m)
