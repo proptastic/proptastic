@@ -1,13 +1,16 @@
 /* The cheatsheet, printed: what the PDF is (src/lib/cheatsheet-pdf.mjs), and what a reader's own
-   print of the page gives. Two columns of small type, the site's frame left out, on as few pages
-   as A4 and US Letter both hold. Only the cheatsheet, which marks itself with data-cheatsheet. */
+   print of the page gives. Two columns of small type, concurrency in one, the site's frame left
+   out, on as few pages as A4 and US Letter both hold. Only the cheatsheet, which marks itself
+   with data-cheatsheet. */
 @media print {
   @page {
     margin: 9mm;
   }
 
   :root:has([data-cheatsheet]) {
-    font-size: 7.4pt;
+    /* 6.9pt: at 7.4pt the concurrency part, in one column, took the Swift sheet onto a third
+       US Letter page with little on it, and at 7pt it only just fitted. */
+    font-size: 6.9pt;
     --sl-line-height: 1.38;
     --sl-nav-height: 0;
     --sl-content-pad-x: 0;
@@ -152,6 +155,41 @@
 
     /* A wide block, as threads' columns are, across both columns. */
     & .cheatsheet-wide {
+      column-span: all;
+    }
+
+    /* Threads, and each edition's part after it (Async and the points in your own code, or
+       steps that await), read in one column: in two, a caption sat beside its code and the
+       wide outputs cut the columns into pieces. A rule above marks where the part starts. The
+       command line, coding agents and settings go back to two columns. */
+    & .sl-markdown-content
+      :is(
+        .sl-heading-wrapper:has(#threads),
+        .sl-heading-wrapper:has(#threads) ~ *,
+        .sl-heading-wrapper:has(#threads) ~ .edition-only > *,
+        .sl-heading-wrapper:has(#threads) ~ starlight-tabs [role='tabpanel'] > div > *
+      ):not(
+        .sl-heading-wrapper:has(#the-command-line),
+        .sl-heading-wrapper:has(#the-command-line) ~ *,
+        .sl-heading-wrapper:has(#the-command-line) ~ * *
+      ) {
+      column-span: all;
+    }
+    & .sl-markdown-content .sl-heading-wrapper:has(#threads) {
+      margin-top: 0.9rem;
+      padding-top: 0.5rem;
+      border-top: 2px solid var(--sl-color-accent);
+    }
+    & .sl-markdown-content .edition-only > :not(.sl-heading-wrapper) {
+      margin-top: 0.35rem;
+    }
+    /* A line that leads into code isn't left at the foot of a column or page without it. */
+    & .sl-markdown-content p:has(+ .expressive-code) {
+      break-after: avoid;
+    }
+    /* The links to the full pages, last, on a line across the page. */
+    & .sl-markdown-content
+      :is(.sl-heading-wrapper:has(#the-full-pages), .sl-heading-wrapper:has(#the-full-pages) ~ *) {
       column-span: all;
     }
 
