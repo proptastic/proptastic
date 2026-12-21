@@ -84,8 +84,10 @@ About one try in 8, each draws an edge:
   drawn label starts `xn--` but the edge's, a real internationalized name, as a parser checks one. With a
   long top-level domain of your own, leading labels are dropped to stay within 253.
 - **Emails** have a local part of up to three atoms of `a-z`, `0-9` and ``!#$%&'*+/=?^_`{|}~-``
-  between dots, at most 254 characters in all. No quoted local part, comment or address literal:
-  RFC 5322 allows them, and many validators don't. To test those, draw them yourself.
+  between dots, at most 254 characters in all. Cut to leave room for a long host, a local part
+  never ends in a dot, and a host of your own too long to leave room for one character of it loses
+  leading labels. No quoted local part, comment or address literal: RFC 5322 allows them, and many
+  validators don't. To test those, draw them yourself.
 - **URLs** have a port only when it isn't the scheme's own, a path of up to three segments that are
   never `.` or `..`, a query without `'`, and an optional fragment, so a WHATWG parser, a
   browser's, gives back the same text. No user name, password or percent-encoding yet.
