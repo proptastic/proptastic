@@ -4,7 +4,8 @@
 // io.proptastic.Points. The rewriting sits behind the Rewriter service, picked by the running
 // JDK; the first is the JDK's own ClassFile API, final from 24, so the test JVM needs 24 or later.
 // The library is what the rewritten code calls, on the test's own class path: the agent needs
-// nothing else.
+// nothing else. The premain is built for 17, the oldest JDK a project can have, so below 24 the
+// JVM starts and is told nothing is rewritten; the rewriter, in src/classfile, for 24.
 plugins {
     `java-library`
     id("com.vanniktech.maven.publish.base")
@@ -26,8 +27,14 @@ java {
     }
 }
 
+// The JDK 24 rewriter, apart from the premain so the premain loads on any JDK.
+val classfile: SourceSet by sourceSets.creating {
+    compileClasspath += sourceSets.main.get().output
+}
+configurations[classfile.compileOnlyConfigurationName].extendsFrom(configurations.compileOnly.get())
+
 tasks.withType<JavaCompile>().configureEach {
-    options.release = 24
+    options.release = if (name == "compileJava") 17 else 24
     options.compilerArgs.addAll(listOf("-Werror", "-Xlint:all"))
     (options as ExtensionAware).extensions.configure<net.ltgt.gradle.errorprone.ErrorProneOptions> {
         error("Varifier", "IdentifierName", "MissingDefault", "RedundantOverride")
@@ -46,6 +53,7 @@ dependencies {
     errorprone("com.uber.nullaway:nullaway:0.14.2")
     compileOnly("org.jspecify:jspecify:1.0.1")
     testCompileOnly("org.jspecify:jspecify:1.0.1")
+    testImplementation(classfile.output)
     testImplementation(rootProject)
     testImplementation(libs.assertj)
     testImplementation(platform(libs.junit.bom))
@@ -60,6 +68,7 @@ checkstyle {
 
 tasks.jar {
     archiveBaseName = "proptastic-agent"
+    from(classfile.output)
     manifest {
         attributes("Premain-Class" to "io.proptastic.agent.Agent")
     }
@@ -87,6 +96,14 @@ tasks.withType<Test>().matching { it.name in setOf("test", "integrationTest") }.
     jvmArgs("-javaagent:$agentJar=io/proptastic/races/,io/proptastic/branches/;points,coverage")
     // LoadingTest's JVMs, one per order of loading, run the agent on io.proptastic.board alone
     systemProperty("agent.jar", agentJar)
+    // OlderJdkTest's JVM, the oldest JDK a project using proptastic can have
+    val jdk17 = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
+    systemProperty(
+        "jdk17.java",
+        jdk17
+            .get()
+            .executablePath.asFile.path,
+    )
     systemProperty("proptastic.replay", "false")
     systemProperty("proptastic.corpus", "off")
     systemProperty("captures.dir", file("captures").path)
@@ -141,6 +158,13 @@ val fuzzingSearches by tasks.registering(Test::class) {
     shouldRunAfter(tasks.test)
 }
 tasks.check { dependsOn(fuzzingSearches) }
+
+// The rewriter's sources and reference in the published jars, beside the premain's.
+tasks.withType<Jar>().matching { it.name == "sourcesJar" }.configureEach { from(classfile.allSource) }
+tasks.javadoc {
+    source(classfile.allJava)
+    classpath += classfile.compileClasspath
+}
 
 // Published as io.proptastic:proptastic-agent (the root build has the rest).
 mavenPublishing {

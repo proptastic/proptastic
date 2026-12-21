@@ -68,11 +68,26 @@ final class Statement {
     }
     pieces.add(CHECK.matcher(line).replaceFirst(""));
     for (int at = index - 1; at >= 0 && chained(pieces.getFirst()) && pieces.size() < MOST; at--) {
-      var piece = code(lines.get(at)).strip();
-      int opens = piece.lastIndexOf("->");
-      pieces.addFirst(opens < 0 ? piece : piece.substring(opens + 2).strip());
+      pieces.addFirst(opened(code(lines.get(at)).strip()));
     }
     return pieces;
+  }
+
+  /**
+   * {@code piece} from after its last lambda still open at its end, {@code .check(xs ->
+   * assertThat(xs)}, where the chain below it starts; whole where each lambda closes on it, as
+   * {@code .map(cents -> cents + fee)} in a chain does.
+   */
+  private static String opened(String piece) {
+    for (int arrow = piece.lastIndexOf("->");
+        arrow >= 0;
+        arrow = piece.lastIndexOf("->", arrow - 1)) {
+      var body = piece.substring(arrow + 2);
+      if (depth(body) >= 0) {
+        return body.strip();
+      }
+    }
+    return piece;
   }
 
   /** Whether {@code piece} carries on the call above it. */
