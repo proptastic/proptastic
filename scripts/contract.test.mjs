@@ -60,12 +60,15 @@ test('Swift is kept from 1.2.0: each binding and scenario done, or pending for a
   assert.deepEqual(Object.keys(swift.adoption), owed(contract(), 'swift'));
   const entries = Object.values(swift.adoption);
   const pending = entries.filter((entry) => entry.state === 'pending');
-  // 1.3.0: SW7's words, which Brian left out of 1.2.0 (16 Dec), and SW23's types.
-  assert.ok(pending.length > 0);
-  assert.ok(pending.every((entry) => entry.target === '1.3.0'));
+  // 1.3.0: SW7's words, which Brian left out of 1.2.0 (16 Dec), and SW23's types. 1.4.0: decisions
+  // 192 and 193, which the Rust edition builds first (21 Dec).
+  const by = (target) => pending.filter((entry) => entry.target === target);
+  assert.ok(by('1.3.0').length > 0);
+  assert.equal(by('1.3.0').length + by('1.4.0').length, pending.length);
   assert.ok(entries.filter((entry) => entry.state === 'implemented').every((entry) => entry.prs.length > 0));
   assert.equal(releaseProblems(contract(), 'swift', '1.2.0').length, 0);
-  assert.equal(releaseProblems(contract(), 'swift', '1.3.0').length, pending.length);
+  assert.equal(releaseProblems(contract(), 'swift', '1.3.0').length, by('1.3.0').length);
+  assert.equal(releaseProblems(contract(), 'swift', '1.4.0').length, pending.length);
 });
 
 test('every owed id has an entry, and no other', () => {
