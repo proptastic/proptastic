@@ -344,7 +344,7 @@ of 2^32 − 1 is `0xFFFF_FFFF` on the counterexample and `0xFFFF_FFFF as UInt64`
 expected: <2147484396> but was: <-2147482900>
 
 aTradesValueIsItsQuantityTimesItsPrice failed after 1 try (seed 0xb6fa8422087bd6db)
-  shrunk counterexample: trade = new Trade("AAPL", Side.BUY, 2441, 879756)  // Trade(symbol, side, quantity, priceInCents)
+  shrunk counterexample: trade = new Trade(_, _, 2441, 879756)  // Trade(symbol, side, quantity, priceInCents)
                  pin it: .example(new Trade("AAPL", Side.BUY, 2441, 879756))
                   rerun: PROPTASTIC_SEED=0xb6fa8422087bd6db ./gradlew test --tests 'DomainsTest.aTradesValueIsItsQuantityTimesItsPrice'
 ```

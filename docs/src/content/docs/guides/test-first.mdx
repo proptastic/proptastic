@@ -211,7 +211,7 @@ to be greater than or equal to:
   2L
 
 everyItemHasAPlace failed after 3 tries (seed 0x5eed)
-  shrunk counterexample: items = 2, perPage = 1
+  shrunk counterexample: items = 2, perPage = items - 1
                  pin it: .example(/* items */ 2, /* perPage */ 1)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PagesTest.everyItemHasAPlace'
 ```

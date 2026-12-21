@@ -169,12 +169,12 @@ the playlist holds 6 ==> expected: <true> but was: <false>
 aPlaylistNeverHoldsMoreThanFiveSongs failed after 1 try (seed 0x57b677fd5a08f80c)
   shrunk counterexample:
     changes = [
-        new AddSong("Blackbird"),
-        new AddSong("Blackbird"),
-        new AddSong("Blackbird"),
-        new AddSong("Blackbird"),
-        new AddSong("Blackbird"),
-        new AddSong("Blackbird")]
+        new AddSong(_),
+        new AddSong(_),
+        new AddSong(_),
+        new AddSong(_),
+        new AddSong(_),
+        new AddSong(_)]
     // AddSong(song)
   pin it:
     .example(
