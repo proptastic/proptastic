@@ -51,12 +51,15 @@ class ShowPartsTest {
   @Test
   void partsLeftOutReadAsAPattern() {
     var nested = List.of(0, new Order(1, 15, ""), 2);
+    // the record's name as this class is named where it runs, which a copy of it renames
+    var order = SHOW.value(new Order(1, 15, ""));
+    var made = order.substring(0, order.indexOf('('));
     assertThat(SHOW.value(nested, List.of(), 0, 100)).isEqualTo(SHOW.value(nested));
     assertThat(
             SHOW.value(nested, List.of(new int[] {0}, new int[] {1, 0}, new int[] {1, 2}), 0, 100))
-        .isEqualTo("[_, new ShowPartsTest.Order(_, 15, _), 2]");
+        .isEqualTo("[_, " + made + "(_, 15, _), 2]");
     assertThat(SHOW.value(nested, List.of(new int[] {2}), 0, 100))
-        .isEqualTo("[0, new ShowPartsTest.Order(1, 15, \"\"), _]");
+        .isEqualTo("[0, " + order + ", _]");
     assertThat(SHOW.value(7, List.of(new int[] {0}), 0, 100)).isEqualTo("7");
     assertThat(
             SHOW.value(
