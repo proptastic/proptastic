@@ -346,4 +346,37 @@ class PartsAndRelationsTest {
     assertThat(counterexample(report(PartsAndRelationsTest::adjacent)))
         .isEqualTo("first = 0, second = first + 1");
   }
+
+  /** A try an assumption rejects isn't counted, so an element drawn odd doesn't keep it. */
+  @Test
+  void aTryAnAssumptionRejectsIsNotCounted() {
+    var said =
+        report(() ->
+            forAll(lists(integers().atLeast(0).atMost(255)))
+                .seed(0x5eedL)
+                .check(xs -> {
+                  assume(xs.isEmpty() || xs.get(0) % 2 == 0);
+                  assertTrue(xs.size() < 3 || xs.get(2) != 0);
+                }));
+    assertThat(counterexample(said)).isEqualTo("xs = [_, _, 0]");
+  }
+
+  /** Stacked, the counterexample is four spaces in, so breaks where it's wider than that leaves. */
+  @Test
+  void aStackedCounterexampleBreaksFourSpacesIn() {
+    var wide = "a".repeat(44);
+    var said =
+        report(() ->
+            forAll(lists(elements(wide)).ofSize(2))
+                .seed(0x5eedL)
+                .check(xs -> assertTrue(xs.size() < 2)));
+    // `xs = [...]` is 101 wide, past the 96 left of 100 four spaces in
+    assertThat(said)
+        .contains(
+            "  shrunk counterexample:\n    xs = [\n        \""
+                + wide
+                + "\",\n        \""
+                + wide
+                + "\"]\n");
+  }
 }

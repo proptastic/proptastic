@@ -17,6 +17,9 @@ class ShowPartsTest {
 
   record Order(int id, int quantity, String note) {}
 
+  /** An order of another kind, with as many components. */
+  record Refund(int id, int quantity, String note) {}
+
   @Test
   void aDifferenceIsFoundAtTheInnermostItemThatHoldsIt() {
     var three = List.of(0, 1, 2);
@@ -31,6 +34,8 @@ class ShowPartsTest {
     assertThat(SHOW.differs(nested, List.of(new Order(1, 16, ""), new Order(2, 3, "x"))))
         .containsExactly(0, 1);
     assertThat(SHOW.differs(Optional.of(1), Optional.empty())).isEmpty();
+    // as many items in other brackets read as another value, not the same one
+    assertThat(SHOW.differs(new Order(1, 2, ""), new Refund(1, 2, ""))).isEmpty();
   }
 
   @Test
@@ -46,6 +51,8 @@ class ShowPartsTest {
     assertThat(SHOW.elidable(map, new int[] {0})).isFalse();
     assertThat(SHOW.elidable(map, new int[] {0, 0, 1})).isFalse();
     assertThat(SHOW.elidable(Set.of(1), new int[] {0})).isTrue();
+    // a record in a list is an item, as a number is
+    assertThat(SHOW.elidable(List.of(new Order(1, 2, "")), new int[] {0})).isTrue();
   }
 
   @Test

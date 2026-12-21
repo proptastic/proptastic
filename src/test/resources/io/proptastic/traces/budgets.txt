@@ -1,0 +1,14 @@
+259: ends at [2147483647, -2147483648] after 259 runs, 0 steps
+260: ends at [2147483647, -2147483648] after 260 runs, 0 steps
+261: ends at [2147483647, -2147483648] after 261 runs, 0 steps
+262: ends at [2147483647, -2147483648] after 262 runs, 0 steps
+263: ends at [1, 2] after 263 runs, 1 steps
+264: ends at [1, 2] after 264 runs, 1 steps
+265: ends at [1, 2] after 265 runs, 1 steps
+266: ends at [1, 2] after 266 runs, 1 steps
+267: ends at [1, 2] after 267 runs, 1 steps
+268: ends at [0, 1] after 268 runs, 2 steps
+269: ends at [0, 1] after 269 runs, 2 steps
+270: ends at [0, 1] after 270 runs, 2 steps
+271: ends at [0, 1] after 271 runs, 2 steps
+272: ends at [0, 1] after 272 runs, 2 steps

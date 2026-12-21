@@ -112,4 +112,98 @@ class HolesTest {
     holed.draw(Spans.Label.DRAW, integers());
     assertThat(holed.draw(Spans.Label.DRAW, integers())).isEqualTo(second);
   }
+
+  /** The spans `choices` draw from `draws`, each a property's draw. */
+  private static Spans spans(TypedChoices choices, List<Domain<?>> draws) {
+    var replay = Choices.spanned(choices);
+    var source = new Source(replay);
+    draws.forEach(draw -> source.draw(Spans.Label.DRAW, draw));
+    return replay.drawn().spans();
+  }
+
+  /** The first draw of `choices`, as a hole drawn from `seed`. */
+  private static Choices.Hole first(TypedChoices choices, List<Domain<?>> draws, Long seed) {
+    var spans = spans(choices, draws);
+    return new Choices.Hole(spans.from(0), spans.to(0), Spans.Label.DRAW, 0, seed);
+  }
+
+  /**
+   * A seeded hole draws what its seed draws at random, leaning, writing and drawing wide numbers as
+   * a random source does; and the draw after it is replayed.
+   */
+  @Test
+  void aSeededHoleDrawsAsItsSeedDoesAtRandom() {
+    for (Domain<?> domain :
+        List.<Domain<?>>of(integers(), bigIntegers(), strings(), doubles(), lists(integers()))) {
+      var draws = List.<Domain<?>>of(domain, integers());
+      var choices = TypedChoices.untyped(0, 0, 0, 0, 0, 41);
+      var replay = Choices.replay(choices);
+      var source = new Source(replay);
+      source.draw(domain);
+      int second = source.draw(integers());
+      for (long seed = 1; seed <= 30; seed++) {
+        var holed =
+            new Source(Choices.holed(replay.drawn(), List.of(first(replay.drawn(), draws, seed))));
+        var atRandom = new Source(Choices.random(new java.util.SplittableRandom(seed)));
+        assertThat(holed.draw(Spans.Label.DRAW, domain)).isEqualTo(atRandom.draw(domain));
+        assertThat(holed.draw(Spans.Label.DRAW, integers())).isEqualTo(second);
+      }
+    }
+  }
+
+  /** With no holes, a replay with holes replays as a replay does: each choice clamped, then 0. */
+  @Test
+  void withNoHolesItReplays() {
+    var small = integers().atLeast(0).atMost(9);
+    for (var choices :
+        List.of(TypedChoices.untyped(500), TypedChoices.untyped(3), TypedChoices.empty())) {
+      var holed = new Source(Choices.holed(choices, List.of()));
+      var replayed = new Source(Choices.replay(choices));
+      assertThat(holed.draw(small)).isEqualTo(replayed.draw(small));
+      assertThat(holed.draw(small)).isEqualTo(replayed.draw(small)).isZero();
+    }
+  }
+
+  record Pair(int left, int right) {}
+
+  private static final Domain<Pair> PAIRS = domain(integers(), integers(), Pair::new);
+
+  /**
+   * A hole whose value has spans of its own is drawn afresh to its end, not to the end of the first
+   * span inside it; and a hole inside it, as Parts never makes, is drawn with it.
+   */
+  @Test
+  void aHoleIsDrawnToItsOwnEnd() {
+    var draws = List.<Domain<?>>of(PAIRS, integers());
+    var replay = Choices.replay(TypedChoices.untyped(5, 6, 7));
+    var source = new Source(replay);
+    source.draw(PAIRS);
+    int second = source.draw(integers());
+    var choices = replay.drawn();
+    var spans = spans(choices, draws);
+    var outer = first(choices, draws, 9L);
+    int field = 2;
+    assertThat(spans.label(field)).isEqualTo(Spans.Label.FIELD);
+    var inner =
+        new Choices.Hole(
+            spans.from(field), spans.to(field), Spans.Label.FIELD, spans.depth(field), 4L);
+    var atRandom = new Source(Choices.random(new java.util.SplittableRandom(9L))).draw(PAIRS);
+    for (var holes : List.of(List.of(outer), List.of(outer, inner))) {
+      var holed = new Source(Choices.holed(choices, holes));
+      assertThat(holed.draw(Spans.Label.DRAW, PAIRS)).isEqualTo(atRandom);
+      assertThat(holed.draw(Spans.Label.DRAW, integers())).isEqualTo(second);
+    }
+  }
+
+  /** A hole that draws no choices, at the very start, ends there. */
+  @Test
+  void aHoleOfNoChoicesAtTheStart() {
+    Domain<Integer> none = domain(each -> 0);
+    var draws = List.<Domain<?>>of(none, integers());
+    var choices = TypedChoices.untyped(41);
+    int second = new Source(Choices.replay(choices)).draw(integers());
+    var holed = new Source(Choices.holed(choices, List.of(first(choices, draws, 2L))));
+    holed.draw(Spans.Label.DRAW, none);
+    assertThat(holed.draw(Spans.Label.DRAW, integers())).isEqualTo(second);
+  }
 }

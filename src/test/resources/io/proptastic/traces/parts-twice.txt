@@ -1,0 +1,5 @@
+[0, 0, 0] FAILED
+[113, 113, 0] FAILED
+[0, 0, 0] FAILED
+[0, 0, 129] PASSED
+says [0, 0, 0]

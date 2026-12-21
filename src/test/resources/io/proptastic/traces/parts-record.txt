@@ -1,0 +1,17 @@
+[new Pair(0, 0), new Pair(0, 0)] PASSED
+[new Pair(0, 6), new Pair(0, 0)] FAILED
+[new Pair(0, 6), new Pair(77, 159)] FAILED
+[new Pair(0, 6), new Pair(255, 138)] FAILED
+[new Pair(0, 6), new Pair(32, 2)] FAILED
+[new Pair(0, 6), new Pair(134, 104)] FAILED
+[new Pair(0, 6), new Pair(0, 0)] FAILED
+[new Pair(119, 6), new Pair(0, 0)] FAILED
+[new Pair(197, 6), new Pair(0, 0)] FAILED
+[new Pair(3, 6), new Pair(0, 0)] FAILED
+[new Pair(115, 6), new Pair(0, 0)] FAILED
+[new Pair(0, 0), new Pair(0, 0)] PASSED
+[new Pair(180, 6), new Pair(0, 135)] FAILED
+[new Pair(205, 6), new Pair(0, 115)] FAILED
+[new Pair(213, 6), new Pair(1, 170)] FAILED
+[new Pair(209, 6), new Pair(138, 78)] FAILED
+says [new Pair(_, 6), _]

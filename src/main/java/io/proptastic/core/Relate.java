@@ -10,14 +10,15 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A property's draws brought together once shrinking is stuck (decision 193): where two of them are
- * drawn alike, as many choices under the same bounds, the higher of the two made equal to the
- * lower, or one or two choices above it; then both lowered by the same amount, by twos first, as a
- * whole number's choices step between its signs, then by ones; then the lower set to its simplest
- * and the higher equal to it, or one or two above. A failure that needs {@code b == a + 1} stops,
- * lowering one at a time, wherever the search found it, {@code a = Integer.MAX_VALUE, b =
- * Integer.MIN_VALUE}; brought together it goes on to {@code a = 0, b = 1}. A candidate is kept only
- * where it fails and is simpler than the best so far, as every kept candidate is, so it never keeps
- * a larger input to make a relation.
+ * drawn alike, as many choices under the same bounds, at the last choice they differ at: the higher
+ * of the two made equal to the lower, or one or two choices above it there; then both lowered by
+ * the same amount there, by twos first, as a whole number's choices step between its signs, then by
+ * ones; then either set to its simplest there and the other equal to it, or one or two above. So a
+ * list's element is brought together with another's, not the flag that ends the list. A failure
+ * that needs {@code b == a + 1} stops, lowering one at a time, wherever the search found it, {@code
+ * a = Integer.MAX_VALUE, b = Integer.MIN_VALUE}; brought together it goes on to {@code a = 0, b =
+ * 1}. A candidate is kept only where it fails and is simpler than the best so far, as every kept
+ * candidate is, so it never keeps a larger input to make a relation.
  *
  * <p>The draws are a property's own when it has several, else the fields of the record its one draw
  * is.
@@ -97,9 +98,10 @@ final class Relate {
   }
 
   /**
-   * The draws at {@code earlier} and {@code later}, if they're drawn alike but not the same: the
-   * higher made equal to the lower, then one or two above it, else both lowered together, else the
-   * lower at its simplest and the higher at it or just above.
+   * The draws at {@code earlier} and {@code later}, if they're drawn alike but not the same, by the
+   * last choice they differ at: the higher made equal to the lower there, then one or two above it,
+   * else both lowered together there, else either at its simplest there and the other at it or just
+   * above.
    */
   private boolean relate(int earlier, int later) {
     var draws = draws(current.spans());
@@ -107,20 +109,39 @@ final class Relate {
     var two = draws.get(later);
     var first = segment(one);
     var second = segment(two);
-    if (first.size() == 0 || first.equals(second) || !alike(first, second)) {
+    int place = differs(first, second);
+    if (place < 0) {
       return false;
     }
     boolean firstLower = first.shortlex(second) < 0;
-    return raise(firstLower ? one : two, firstLower ? two : one)
-        || lowerBoth(one.to() - 1, two.to() - 1)
-        || fromZero(one, two)
-        || fromZero(two, one);
+    return raise(firstLower ? one : two, firstLower ? two : one, place)
+        || lowerBoth(one.from() + place, two.from() + place)
+        || fromZero(one, two, place)
+        || fromZero(two, one, place);
   }
 
-  /** The higher draw, {@code high}, made equal to the lower, {@code low}, or one or two above. */
-  private boolean raise(Draw low, Draw high) {
+  /**
+   * The last place two draws' choices differ at, where they're as many, each under the same bound;
+   * -1 where they aren't, or are the same.
+   */
+  static int differs(TypedChoices one, TypedChoices two) {
+    if (!Arrays.equals(one.bounds(), two.bounds())) {
+      return -1;
+    }
+    int place = one.size() - 1;
+    while (place >= 0 && one.value(place) == two.value(place)) {
+      place--;
+    }
+    return place;
+  }
+
+  /**
+   * The higher draw, {@code high}, made the lower, {@code low}, with its choice at {@code place} as
+   * the lower's, then one or two above.
+   */
+  private boolean raise(Draw low, Draw high, int place) {
     for (long above : ABOVE) {
-      var raised = raised(segment(low), above);
+      var raised = raised(segment(low), place, above);
       if (raised != null && raised.shortlex(segment(high)) < 0 && tryIn(high, raised)) {
         return true;
       }
@@ -128,39 +149,30 @@ final class Relate {
     return false;
   }
 
-  /** Whether two draws' choices are as many, each under the same bound. */
-  private static boolean alike(TypedChoices one, TypedChoices two) {
-    return Arrays.equals(one.bounds(), two.bounds());
-  }
-
   /** The best's choices from the draw's first to past its last. */
   private TypedChoices segment(Draw draw) {
     return current.slice(draw.from(), draw.to());
   }
 
-  /** {@code low} with its last choice {@code above} higher; null past its bound. */
-  static @Nullable TypedChoices raised(TypedChoices low, long above) {
-    int last = low.size() - 1;
-    long value = low.value(last) + above;
+  /** {@code low} with its choice at {@code place} {@code above} higher; null past its bound. */
+  static @Nullable TypedChoices raised(TypedChoices low, int place, long above) {
+    long value = low.value(place) + above;
     boolean within =
-        Long.compareUnsigned(value, low.value(last)) >= 0
-            && Long.compareUnsigned(value, low.bound(last)) <= 0;
-    return within ? low.with(last, value) : null;
+        Long.compareUnsigned(value, low.value(place)) >= 0
+            && Long.compareUnsigned(value, low.bound(place)) <= 0;
+    return within ? low.with(place, value) : null;
   }
 
   /**
-   * One of two draws, {@code low}, its choices all 0, and the other, {@code high}, equal to it,
-   * then one or two choices above it: where lowering both together can't reach the least pair, as a
-   * number's choices step between its signs. Tried each way round, as the least pair may have
+   * One of two draws, {@code low}, its choice at {@code place} 0, and the other, {@code high}, made
+   * it, then one or two above it there: where lowering both together can't reach the least pair, as
+   * a number's choices step between its signs. Tried each way round, as the least pair may have
    * either draw at 0.
    */
-  private boolean fromZero(Draw low, Draw high) {
-    var zeroed = segment(low);
-    for (int at = 0; at < zeroed.size(); at++) {
-      zeroed = zeroed.with(at, 0);
-    }
+  private boolean fromZero(Draw low, Draw high, int place) {
+    var zeroed = segment(low).with(place, 0);
     for (long above : ABOVE) {
-      var raised = raised(zeroed, above);
+      var raised = raised(zeroed, place, above);
       if (raised != null && tryIn(low, zeroed, high, raised)) {
         return true;
       }

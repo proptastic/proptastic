@@ -1,0 +1,20 @@
+[2147483647, 2147483647] passes
+[2147483647, -2147483647] passes
+[1, 2] fails
+[1, 1] passes
+[1, -1] passes
+[0, -1] passes
+[0, 0] passes
+[0, 1] fails
+[1, 0] passes
+[-1, 0] fails
+[0, 0] passes
+[1, 0] passes
+[0, 0] passes
+[0, 0] passes
+[0, 0] passes
+[0, 1] fails
+[0, -1] passes
+[1, 0] passes
+[-1, 0] fails
+ends at [0, 1] after 279 runs, 2 steps

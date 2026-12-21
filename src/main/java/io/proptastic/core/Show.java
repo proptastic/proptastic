@@ -119,7 +119,7 @@ public final class Show {
 
   /** {@code node} with the items at {@code ways}, read from {@code depth} on, as {@code _}. */
   private static Node elided(Node node, List<int[]> ways, int depth) {
-    if (!(node instanceof Call call) || ways.isEmpty()) {
+    if (!(node instanceof Call call)) {
       return node;
     }
     var items = new ArrayList<Node>();
@@ -127,7 +127,8 @@ public final class Show {
       var inside = new ArrayList<int[]>();
       boolean out = false;
       for (var way : ways) {
-        if (way.length > depth && way[depth] == place) {
+        // every way reaching here goes deeper than `depth`
+        if (way[depth] == place) {
           out |= way.length == depth + 1;
           inside.add(way);
         }
@@ -168,9 +169,14 @@ public final class Show {
 
   /** Whether two calls open and close alike, around as many items. */
   private static boolean alike(Call call, Call other) {
-    return call.open().equals(other.open())
-        && call.close().equals(other.close())
-        && call.items().size() == other.items().size();
+    return call.items().size() == other.items().size()
+        && flat(blank(call)).equals(flat(blank(other)));
+  }
+
+  /** {@code call} with each item as {@code _}, so it reads as how it opens and closes. */
+  private static Node blank(Call call) {
+    return new Call(
+        call.open(), call.items().stream().<Node>map(item -> new Text("_")).toList(), call.close());
   }
 
   /**

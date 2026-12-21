@@ -317,12 +317,6 @@ public abstract class Choices {
     return spanPlaces[span * 3 + 1] >= 0;
   }
 
-  /** Forgets what {@link #write} gave that is still to be drawn. */
-  final void stopWriting() {
-    toWrite = NONE;
-    writtenAt = 0;
-  }
-
   /**
    * Ends {@code span}, which {@link #open} gave, after the last choice drawn, and any span inside
    * it a draw cut short left open.
@@ -618,6 +612,7 @@ public abstract class Choices {
         if (candidate.from() == replayed
             && candidate.label() == label
             && candidate.depth() == depth(span)) {
+          // drawn once: a hole of no choices ends where the next span may open
           holes.remove(each);
           var seed = candidate.seed();
           fresh = seed == null ? replay(TypedChoices.empty()) : random(new SplittableRandom(seed));
@@ -633,7 +628,6 @@ public abstract class Choices {
       if (fresh != null && ended(hole)) {
         fresh = null;
         at = resume;
-        stopWriting();
       }
     }
 
