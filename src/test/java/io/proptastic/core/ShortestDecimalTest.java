@@ -74,6 +74,17 @@ class ShortestDecimalTest {
     assertEquals("-1048576.8", ShortestDecimal.of(-halfwayAboveEven));
   }
 
+  /// A value whose shortest decimal is the midpoint with its neighbour takes it only when its
+  /// significand is even, as rounding to nearest gives a tie to the even one.
+  @Test
+  void aMidpointBelongsToTheEvenNeighbour() {
+    assertEquals("7.0E22", ShortestDecimal.of(Double.longBitsToDouble(0x44ADA56A4B0835C0L)));
+    assertEquals(
+        "6.9999999999999996E22", ShortestDecimal.of(Double.longBitsToDouble(0x44ADA56A4B0835BFL)));
+    assertEquals("3.0E10", ShortestDecimal.of(Float.intBitsToFloat(0x50DF8476)));
+    assertEquals("2.9999999E10", ShortestDecimal.of(Float.intBitsToFloat(0x50DF8475)));
+  }
+
   /// Below a power of two the decimals that round back reach half as far as above it, so the nearer
   /// of two can be the one that doesn't.
   @Test

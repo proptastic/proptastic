@@ -31,7 +31,7 @@ final class ShortestDecimal {
             midpoint(magnitude, Math.nextDown(magnitude)),
             exact(magnitude).add(exact(Math.ulp(magnitude)).multiply(HALF)),
             (Double.doubleToRawLongBits(magnitude) & 1) == 0);
-    return sign(value < 0) + laidOut(chosen(exact(magnitude), rounding));
+    return sign(magnitude != value) + laidOut(chosen(exact(magnitude), rounding));
   }
 
   /** {@code value} as JDK 19's {@code Float.toString} writes it. */
@@ -46,7 +46,7 @@ final class ShortestDecimal {
             midpoint(magnitude, Math.nextDown(magnitude)),
             exact(magnitude).add(exact(Math.ulp(magnitude)).multiply(HALF)),
             (Float.floatToRawIntBits(magnitude) & 1) == 0);
-    return sign(value < 0) + laidOut(chosen(exact(magnitude), rounding));
+    return sign(magnitude != value) + laidOut(chosen(exact(magnitude), rounding));
   }
 
   /**
@@ -86,7 +86,13 @@ final class ShortestDecimal {
     var below = toward(exact, length, RoundingMode.FLOOR);
     var above = toward(exact, length, RoundingMode.CEILING);
     var order = exact.subtract(below).compareTo(above.subtract(exact));
-    var belowIsNearer = order == 0 ? !below.unscaledValue().testBit(0) : order < 0;
+    // BigDecimal.compareTo says -1, 0 or 1
+    var belowIsNearer =
+        switch (order) {
+          case -1 -> true;
+          case 1 -> false;
+          default -> !below.unscaledValue().testBit(0);
+        };
     return belowIsNearer && rounding.holds(below) ? below : above;
   }
 
