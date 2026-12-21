@@ -123,9 +123,10 @@ const css = [...thumb, `${lit.join(',\n')} {\n  color: var(--sl-color-white);\n}
   }
 
   // A link's ?edition= is chosen even where this browser keeps nothing, so the tabs Starlight drew
-  // from the stored choice may not be at it yet.
-  const chosen = document.documentElement.dataset.edition;
-  if (chosen !== undefined && chosen in LABELS) showTabs(chosen);
+  // from the stored choice may not be at it yet. Without one they are, but for those a search
+  // opened at its match (Search.astro), which stay open.
+  const asked = new URLSearchParams(location.search).get('edition');
+  if (asked !== null && asked in LABELS) showTabs(asked);
 
   // A tab chosen on the page changes the switch too. Starlight has already switched the page's
   // other edition tabs and kept the choice by the time this reads which is selected.
