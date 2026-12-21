@@ -110,8 +110,7 @@
                 "type": ["string", "null"],
                 "description": "The draw's name, where the edition knows it (decision 31), else `null`."
               },
-              "text": { "type": "string", "description": "The value as the counterexample shows it, but every whole number in decimal, as it is, where the counterexample may name a bound or write hex (decision 188): `2147483647` for `Integer.MAX_VALUE`, `[4294967295]` for `[0xFFFF_FFFF]`. It's the whole value, where the counterexample leaves parts out or says the draw by another (decisions 192 and 193). `text`, `pin` and `rendered` are as the failure printed them." },
-              "general": { "type": "string", "description": "The value as the counterexample says it once the explain phase has run, where that isn't the value, whole numbers in decimal: its parts that didn't matter left out, `[_, _, 0]`, `Trade { quantity: 2, .. }` (decision 192), or by an earlier draw it follows, `a + 1` (decision 193). Absent where the counterexample shows the value, and when `PROPTASTIC_REDRAWS` is 0." }
+              "text": { "type": "string", "description": "The value as the counterexample shows it, but every whole number in decimal, as it is, where the counterexample may name a bound or write hex (decision 188): `2147483647` for `Integer.MAX_VALUE`, `[4294967295]` for `[0xFFFF_FFFF]`. `text`, `pin` and `rendered` are as the failure printed them." }
             }
           }
         }
