@@ -76,6 +76,12 @@ expectation, values and all. proptastic's follow, after the blank line.
   `fails for any` and in the `sizes` table, and the failure ends with a `!` line saying how to
   name it <NewIn item="decision:187" />: `! value 2 of 3 has no name: …`. A property of one draw
   calls it `the value`, with no such line.
+- **Parts that didn't matter** are left out of the counterexample <NewIn item="decision:192" />:
+  a struct's fields as `..`, `Trade { quantity: 2, .. }`, and a list's elements and a tuple's
+  fields as `_`, `[_, _, 0]`. The pin keeps every value.
+- **A draw that follows another** is said by it <NewIn item="decision:193" />, `a = 0, b = a + 1`:
+  equal, one more, one less or negated, where both have names and the failure holds whatever the
+  earlier one is. The pin keeps both values.
 - **`rerun`** is printed when proptastic knows the command that ran the test, and selects exactly
   that one test.
 
