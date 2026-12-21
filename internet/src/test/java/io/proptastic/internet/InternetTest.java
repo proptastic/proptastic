@@ -2,6 +2,7 @@ package io.proptastic.internet;
 
 import static io.proptastic.Proptastic.elements;
 import static io.proptastic.Proptastic.forAll;
+import static io.proptastic.Proptastic.integers;
 import static io.proptastic.internet.Internet.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -107,6 +108,23 @@ class InternetTest {
     assertThat(drawn).allMatch(email -> email.indexOf('@') <= 64);
     assertThat(drawn).anyMatch(email -> email.substring(0, email.indexOf('@')).contains("."));
     assertThat(smallest(emails())).isEqualTo("value = \"a@a.com\"");
+  }
+
+  /**
+   * A host of {@code length} characters, from 193 to 252: three labels of 63, then a top-level
+   * domain of what's left, so an email at it has room for 61 to 1 characters of local part.
+   */
+  private static String hostOf(int length) {
+    return ("a".repeat(63) + ".").repeat(3) + "b".repeat(length - 192);
+  }
+
+  @Test
+  void anEmailCutForALongHostIsStillADotAtom() {
+    var drawn = drawn(emails(integers().atLeast(193).atMost(252).map(InternetTest::hostOf)));
+    assertThat(drawn).allMatch(email -> EMAIL.matcher(email).matches(), "RFC 5322 dot-atom");
+    assertThat(drawn).allMatch(email -> HTML_EMAIL.matcher(email).matches(), "HTML");
+    assertThat(drawn).allMatch(email -> email.length() <= MOST_EMAIL);
+    assertThat(drawn).anyMatch(email -> email.substring(0, email.indexOf('@')).contains("."));
   }
 
   @Test
