@@ -3,6 +3,7 @@ package io.proptastic.agent;
 import java.lang.instrument.ClassFileTransformer;
 import java.lang.instrument.Instrumentation;
 import java.security.ProtectionDomain;
+import java.util.Optional;
 import java.util.ServiceLoader;
 import org.jspecify.annotations.Nullable;
 
@@ -28,11 +29,7 @@ public final class Agent {
       return;
     }
     var jdk = Runtime.version();
-    var rewriter =
-        ServiceLoader.load(Rewriter.class, Agent.class.getClassLoader()).stream()
-            .map(ServiceLoader.Provider::get)
-            .filter(each -> each.runsOn(jdk))
-            .findFirst();
+    var rewriter = rewriterFor(jdk);
     if (rewriter.isEmpty()) {
       System.err.println(
           "proptastic agent: no rewriter runs on JDK "
@@ -43,6 +40,27 @@ public final class Agent {
     var seen = new Seen(scope);
     instrumentation.addTransformer(new Transformer(rewriter.get(), scope, seen));
     Runtime.getRuntime().addShutdownHook(new Thread(() -> sayUnmatched(seen), "proptastic-agent"));
+  }
+
+  /**
+   * The first rewriter that runs on {@code jdk}. One built for a later JDK can't load on this one,
+   * as the JDK 24 rewriter can't on 17, so it's passed over rather than ending the JVM.
+   */
+  private static Optional<Rewriter> rewriterFor(Runtime.Version jdk) {
+    var rewriters = ServiceLoader.load(Rewriter.class, Agent.class.getClassLoader()).iterator();
+    while (true) {
+      try {
+        if (!rewriters.hasNext()) {
+          return Optional.empty();
+        }
+        var rewriter = rewriters.next();
+        if (rewriter.runsOn(jdk)) {
+          return Optional.of(rewriter);
+        }
+      } catch (UnsupportedClassVersionError builtForLater) {
+        // the next one, if any
+      }
+    }
   }
 
   /** Says each name no class that loaded matched, once, as the JVM ends. */
