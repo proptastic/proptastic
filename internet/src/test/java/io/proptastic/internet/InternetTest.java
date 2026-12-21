@@ -110,6 +110,21 @@ class InternetTest {
   }
 
   @Test
+  void aLocalPartLeavesRoomForItsHost() {
+    var local = "abcdefghij.klmno";
+    assertThat(localWithin(local, "a.com")).isEqualTo(local);
+    assertThat(localWithin(local, "a".repeat(MOST_EMAIL - 1 - local.length())))
+        .as("254 fits")
+        .isEqualTo(local);
+    assertThat(localWithin(local, "a".repeat(MOST_EMAIL - local.length())))
+        .isEqualTo("abcdefghij.klmn");
+    assertThat(localWithin(local, "a".repeat(MOST_EMAIL - 1 - 11)))
+        .as("no dot at the end")
+        .isEqualTo("abcdefghij");
+    assertThat(localWithin(local, "a".repeat(MOST_EMAIL))).as("at least one").isEqualTo("a");
+  }
+
+  @Test
   void urlsParseAsTheyAre() {
     var drawn = drawn(urls());
     for (var url : drawn) {
