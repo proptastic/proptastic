@@ -190,3 +190,6 @@ applied by google-java-format through Spotless: that is the spec, not taste.
 - **The changelog is files until a release.** An entry is `changes/<section>/<slug>.md`, the entry
   exactly as `CHANGELOG.md` will show it ([changes/README.md](changes/README.md)); never edit
   `CHANGELOG.md` outside a `chore(release)` commit.
+- **Main's required checks are a script.** `scripts/protect-main.sh` lists them, and `--check`
+  says whether main still matches it. Rename a required job there too, or no pull request can
+  merge. Applying it is Brian's.
