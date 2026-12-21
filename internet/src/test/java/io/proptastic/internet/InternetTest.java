@@ -111,8 +111,8 @@ class InternetTest {
   }
 
   /**
-   * A host of {@code length} characters, from 193 to 252: three labels of 63, then a top-level
-   * domain of what's left, so an email at it has room for 61 to 1 characters of local part.
+   * A host of {@code length} characters, from 193 to 253: three labels of 63, then a top-level
+   * domain of what's left, so an email at it has room for 61 to 0 characters of local part.
    */
   private static String hostOf(int length) {
     return ("a".repeat(63) + ".").repeat(3) + "b".repeat(length - 192);
@@ -120,7 +120,7 @@ class InternetTest {
 
   @Test
   void anEmailCutForALongHostIsStillADotAtom() {
-    var drawn = drawn(emails(integers().atLeast(193).atMost(252).map(InternetTest::hostOf)));
+    var drawn = drawn(emails(integers().atLeast(193).atMost(MOST_HOST).map(InternetTest::hostOf)));
     assertThat(drawn).allMatch(email -> EMAIL.matcher(email).matches(), "RFC 5322 dot-atom");
     assertThat(drawn).allMatch(email -> HTML_EMAIL.matcher(email).matches(), "HTML");
     assertThat(drawn).allMatch(email -> email.length() <= MOST_EMAIL);
@@ -140,6 +140,18 @@ class InternetTest {
         .as("no dot at the end")
         .isEqualTo("abcdefghij");
     assertThat(localWithin(local, "a".repeat(MOST_EMAIL))).as("at least one").isEqualTo("a");
+  }
+
+  @Test
+  void anEmailDropsAHostsLeadingLabelsToFit() {
+    var fits = String.join(".", "a".repeat(63), "b".repeat(63), "c".repeat(63), "d".repeat(60));
+    assertThat(fits).hasSize(MOST_EMAIL - 2);
+    assertThat(hostWithinEmail(fits)).as("252 leaves room for one").isEqualTo(fits);
+    var host = String.join(".", "a".repeat(63), "b".repeat(63), "c".repeat(63), "d".repeat(61));
+    assertThat(host).hasSize(MOST_HOST);
+    assertThat(hostWithinEmail(host)).as("the leading label goes").isEqualTo(host.substring(64));
+    var two = "a".repeat(200) + "." + "b".repeat(60);
+    assertThat(hostWithinEmail(two)).as("a label stays").isEqualTo(two);
   }
 
   @Test
