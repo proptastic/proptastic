@@ -113,12 +113,12 @@ class RelationsTest {
     }
     var spans = spans(lists(integers()), TypedChoices.untyped(many));
     assertThat(Parts.candidates(spans)).hasSize(Parts.MOST);
-    assertThat(Parts.candidates(spans).get(0)).isEqualTo(1);
+    assertThat(Parts.candidates(spans).get(0)).isEqualTo(2);
   }
 
   @Test
   void anEmptyPartIsNone() {
-    var spans = spans(lists(integers().atLeast(0).atMost(0)).ofSize(2), TypedChoices.empty());
+    var spans = spans(lists(domain(source -> 0)).ofSize(2), TypedChoices.empty());
     assertThat(Parts.candidates(spans)).isEmpty();
   }
 

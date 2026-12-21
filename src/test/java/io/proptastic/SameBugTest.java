@@ -69,7 +69,7 @@ class SameBugTest {
         failed.getMessage());
     assertTrue(failed.getMessage().lines().toList().get(1).startsWith("too long"));
     assertEquals(
-        "  shrunk counterexample: xs = [0, 0, 0]", failed.report().lines().toList().get(1));
+        "  shrunk counterexample: xs = [_, _, _]", failed.report().lines().toList().get(1));
   }
 
   @Test
@@ -130,7 +130,7 @@ class SameBugTest {
         assertThrows(
             PropertyFailure.class,
             () -> forAll(lists(integers())).seed(3).check(xs -> assertTrue(xs.size() < 2)));
-    assertEquals("  shrunk counterexample: xs = [0, 0]", failed.report().lines().toList().get(1));
+    assertEquals("  shrunk counterexample: xs = [_, _]", failed.report().lines().toList().get(1));
   }
 
   /**

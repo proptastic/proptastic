@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.proptastic.core.Events;
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Settings;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
@@ -46,14 +47,19 @@ class PartsAndRelationsTest {
     return assertThrows(PropertyFailure.class, property::run).report();
   }
 
-  /** The counterexample line of `report`, after its key. */
+  /** The counterexample of `report`, after its key, or on the line below it when stacked. */
   private static String counterexample(String report) {
-    return report
-        .lines()
-        .filter(line -> line.contains("counterexample: "))
-        .map(line -> line.substring(line.indexOf("counterexample: ") + 16))
-        .findFirst()
-        .orElseThrow(() -> new AssertionError("no counterexample in " + report));
+    var lines = report.lines().toList();
+    for (int at = 0; at < lines.size(); at++) {
+      var line = lines.get(at);
+      if (line.endsWith("counterexample:")) {
+        return lines.get(at + 1).strip();
+      }
+      if (line.contains("counterexample: ")) {
+        return line.substring(line.indexOf("counterexample: ") + 16);
+      }
+    }
+    throw new AssertionError("no counterexample in " + report);
   }
 
   /** The pin line of `report`. */
@@ -77,16 +83,18 @@ class PartsAndRelationsTest {
   }
 
   private static void equal() {
-    forAll(integers(), integers()).seed(0x5eedL).check((a, b) -> assertTrue(!a.equals(b)));
+    forAll(integers(), integers())
+        .seed(0x5eedL)
+        .check((first, second) -> assertTrue(!first.equals(second)));
   }
 
   @Test
   void anEqualDrawIsSaidByTheEarlier() {
     var said = report(PartsAndRelationsTest::equal);
-    assertThat(counterexample(said)).isEqualTo("a = 0, b = a");
-    assertThat(pin(said)).isEqualTo("pin it: .example(/* a */ 0, /* b */ 0)");
+    assertThat(counterexample(said)).isEqualTo("first = 0, second = first");
+    assertThat(pin(said)).isEqualTo("pin it: .example(/* first */ 0, /* second */ 0)");
     var plain = off(PartsAndRelationsTest::equal);
-    assertThat(counterexample(plain)).isEqualTo("a = 0, b = 0");
+    assertThat(counterexample(plain)).isEqualTo("first = 0, second = 0");
     assertThat(pin(plain)).isEqualTo(pin(said));
   }
 
@@ -94,49 +102,53 @@ class PartsAndRelationsTest {
   void aDrawOneMoreOneLessOrNegatedIsSaidByTheEarlier() {
     var next =
         report(() ->
-            forAll(integers(), integers()).seed(0x5eedL).check((a, b) -> assertTrue(b != a + 1)));
-    assertThat(counterexample(next)).isEqualTo("a = 0, b = a + 1");
+            forAll(integers(), integers())
+                .seed(0x5eedL)
+                .check((first, second) -> assertTrue(second != first + 1)));
+    assertThat(counterexample(next)).isEqualTo("first = 0, second = first + 1");
     var previous =
-        report(() ->
-            forAll(integers(), integers()).seed(0x5eedL).check((a, b) -> assertTrue(b != a - 1)));
-    assertThat(counterexample(previous)).isEqualTo("a = 0, b = a - 1");
-    var negated =
         report(() ->
             forAll(integers(), integers())
                 .seed(0x5eedL)
-                .check((a, b) -> assertTrue(a == 0 || b != -a)));
-    assertThat(counterexample(negated)).isEqualTo("a = 1, b = -a");
+                .check((first, second) -> assertTrue(second != first - 1)));
+    assertThat(counterexample(previous)).isEqualTo("first = 0, second = first - 1");
+    var negated =
+        report(() ->
+            forAll(integers().atLeast(-5).atMost(5), integers().atLeast(-5).atMost(5))
+                .seed(0x5eedL)
+                .check((first, second) -> assertTrue(first == 0 || second != -first)));
+    assertThat(counterexample(negated)).isEqualTo("first = 1, second = -first");
   }
 
-  /** `a = 1000, b = a` would read as failing for any `a`, which it doesn't. */
+  /** `first = 3, second = first` would read as failing for any `first`, which it doesn't. */
   @Test
   void aRelationThatHoldsOnlyForSomeValuesIsNotSaid() {
     var said =
         report(() ->
-            forAll(integers(), integers())
+            forAll(integers().atLeast(0).atMost(5), integers().atLeast(0).atMost(5))
                 .seed(0x5eedL)
-                .check((a, b) -> assertTrue(!a.equals(b) || a < 1000)));
-    assertThat(counterexample(said)).isEqualTo("a = 1000, b = 1000");
+                .check((first, second) -> assertTrue(!first.equals(second) || first < 3)));
+    assertThat(counterexample(said)).isEqualTo("first = 3, second = 3");
   }
 
   /** The draws, of two types, of a property that fails when they're equal as numbers. */
   private static void intAndLong() {
     forAll(integers(), longs())
         .seed(0x5eedL)
-        .check((a, b) -> assertTrue(a.longValue() != b));
+        .check((first, second) -> assertTrue(first.longValue() != second));
   }
 
   @Test
   void drawsOfOtherTypesAreNotRelated() {
     assertThat(counterexample(report(PartsAndRelationsTest::intAndLong)))
-        .isEqualTo("a = 0, b = 0");
+        .isEqualTo("first = 0, second = 0");
   }
 
   private static final Property2.Check<Integer, Integer> UNEQUAL =
       new Property2.Check<>() {
         @Override
-        public void check(Integer a, Integer b) {
-          assertTrue(!a.equals(b));
+        public void check(Integer first, Integer second) {
+          assertTrue(!first.equals(second));
         }
       };
 
@@ -146,20 +158,24 @@ class PartsAndRelationsTest {
     var unnamed = report(() -> forAll(integers(), integers()).seed(0x5eedL).check(UNEQUAL));
     assertThat(counterexample(unnamed)).isEqualTo("0, 0");
     var oneNamed =
-        report(() -> forAll(integers().named("a"), integers()).seed(0x5eedL).check(UNEQUAL));
-    assertThat(counterexample(oneNamed)).isEqualTo("a = 0, 0");
+        report(() -> forAll(integers().named("first"), integers()).seed(0x5eedL).check(UNEQUAL));
+    assertThat(counterexample(oneNamed)).isEqualTo("first = 0, 0");
     var bothNamed =
         report(() ->
-            forAll(integers().named("a"), integers().named("b")).seed(0x5eedL).check(UNEQUAL));
-    assertThat(counterexample(bothNamed)).isEqualTo("a = 0, b = a");
+            forAll(integers().named("first"), integers().named("second"))
+                .seed(0x5eedL)
+                .check(UNEQUAL));
+    assertThat(counterexample(bothNamed)).isEqualTo("first = 0, second = first");
   }
 
   @Test
   void textIsRelatedOnlyWhenEqual() {
     var said =
         report(() ->
-            forAll(strings(), strings()).seed(0x5eedL).check((a, b) -> assertTrue(!a.equals(b))));
-    assertThat(counterexample(said)).isEqualTo("a = \"\", b = a");
+            forAll(strings(), strings())
+                .seed(0x5eedL)
+                .check((first, second) -> assertTrue(!first.equals(second))));
+    assertThat(counterexample(said)).isEqualTo("first = \"\", second = first");
   }
 
   @Test
@@ -168,8 +184,8 @@ class PartsAndRelationsTest {
         report(() ->
             forAll(integers(), integers(), integers())
                 .seed(0x5eedL)
-                .check((a, b, c) -> assertTrue(c != a + 1 || b != 7)));
-    assertThat(counterexample(said)).isEqualTo("a = 0, b = 7, c = a + 1");
+                .check((first, second, third) -> assertTrue(third != first + 1)));
+    assertThat(counterexample(said)).isEqualTo("first = 0, second = 0, third = first + 1");
   }
 
   @Test
@@ -178,20 +194,32 @@ class PartsAndRelationsTest {
         report(() ->
             forAll(integers(), integers(), integers())
                 .seed(0x5eedL)
-                .check((a, b, c) -> assertTrue(a != 0)));
-    assertThat(counterexample(said)).isEqualTo("a = 0, b = 0, c = 0");
-    assertThat(said).contains("fails for any: b, c\n");
+                .check((first, second, third) -> assertTrue(first != 0)));
+    assertThat(counterexample(said)).isEqualTo("first = 0, second = 0, third = 0");
+    assertThat(said).contains("fails for any: second, third\n");
   }
 
-  /** At most four relations are checked: a fifth draw equal to the others is said as it is. */
+  /** A bit, 0 or 1. */
+  private static Domain<Integer> bits() {
+    return integers().atLeast(0).atMost(1);
+  }
+
+  /**
+   * At most four relations are checked: `second = first` holds, `third` against `first` and
+   * `second` and `fourth` against `first` don't, and the check stops there, so `fourth = third` is
+   * never asked.
+   */
   @Test
   void atMostFourRelationsAreChecked() {
     var said =
         report(() ->
-            forAll(integers(), integers(), integers(), integers(), integers())
+            forAll(bits(), bits(), bits(), bits(), bits(), bits())
                 .seed(0x5eedL)
-                .check((a, b, c, d, e) -> assertFalse(a == b && b == c && c == d && d == e)));
-    assertThat(counterexample(said)).isEqualTo("a = 0, b = a, c = a, d = a, e = 0");
+                .check((first, second, third, fourth, fifth, sixth) ->
+                    assertFalse(
+                        first.equals(second) && third.equals(fourth) && fifth.equals(sixth))));
+    assertThat(counterexample(said))
+        .isEqualTo("first = 0, second = first, third = 0, fourth = 0, fifth = 0, sixth = 0");
   }
 
   /** The third element of a list of numbers, 0. */
@@ -206,8 +234,7 @@ class PartsAndRelationsTest {
     var said = report(PartsAndRelationsTest::thirdIsZero);
     assertThat(counterexample(said)).isEqualTo("xs = [_, _, 0]");
     assertThat(pin(said)).isEqualTo("pin it: .example(List.of(0, 0, 0))");
-    assertThat(counterexample(off(PartsAndRelationsTest::thirdIsZero)))
-        .isEqualTo("xs = [0, 0, 0]");
+    assertThat(counterexample(off(PartsAndRelationsTest::thirdIsZero))).isEqualTo("xs = [0, 0, 0]");
   }
 
   @Test
@@ -230,8 +257,7 @@ class PartsAndRelationsTest {
             forAll(lists(domain(integers(), integers().atLeast(0), Pair::new)))
                 .seed(0x5eedL)
                 .check(pairs -> assertTrue(pairs.isEmpty() || pairs.get(0).right() < 6)));
-    assertThat(counterexample(said)).isEqualTo("pairs = [new Pair(_, 6)]");
-    assertThat(said).contains("// Pair(left, right)");
+    assertThat(counterexample(said)).isEqualTo("pairs = [new Pair(_, 6)]  // Pair(left, right)");
     assertThat(pin(said)).isEqualTo("pin it: .example(List.of(new Pair(0, 6)))");
   }
 
@@ -267,14 +293,57 @@ class PartsAndRelationsTest {
     assertThat(counterexample(said)).isEqualTo("xs = [9]");
   }
 
-  /** A part with a relation-like value is still a part: relations are only between draws. */
+  /** `ys = xs` would hold, but `xs` has a part left out, so it is said as it is. */
   @Test
   void aDrawWithPartsLeftOutIsNotRelated() {
     var said =
         report(() ->
-            forAll(lists(integers().atLeast(0).atMost(9)), lists(integers().atLeast(0).atMost(9)))
+            forAll(lists(bits()).ofSize(2), lists(bits()).ofSize(2))
                 .seed(0x5eedL)
-                .check((xs, ys) -> assertTrue(xs.size() < 2 || !xs.equals(ys))));
-    assertThat(counterexample(said)).doesNotContain("ys = xs");
+                .check((xs, ys) -> assertTrue(!xs.get(0).equals(ys.get(0)))));
+    assertThat(counterexample(said)).isEqualTo("xs = [0, _], ys = [0, _]");
+  }
+
+  /** What an event of `property`'s failure, run by the test `test`, says. */
+  private String event(Runnable property, String test) throws java.io.IOException {
+    System.setProperty(Events.SETTING, "true");
+    report(property);
+    return Files.readString(Events.file(dir, PartsAndRelationsTest.class.getName() + "#" + test));
+  }
+
+  @Test
+  void anEventKeepsEveryValueWhereTheCounterexampleLeavesItOut() throws java.io.IOException {
+    var parts =
+        event(
+            PartsAndRelationsTest::thirdIsZero,
+            "anEventKeepsEveryValueWhereTheCounterexampleLeavesItOut()");
+    assertThat(parts)
+        .contains(
+            "\"counterexample\":{\"text\":\"xs = [_, _, 0]\","
+                + "\"values\":[{\"name\":\"xs\",\"text\":\"[0, 0, 0]\"}]}");
+    var related =
+        event(
+            PartsAndRelationsTest::equal,
+            "anEventKeepsEveryValueWhereTheCounterexampleLeavesItOut()");
+    assertThat(related)
+        .contains(
+            "\"counterexample\":{\"text\":\"first = 0, second = first\","
+                + "\"values\":[{\"name\":\"first\",\"text\":\"0\"},{\"name\":\"second\",\"text\":\"0\"}]}");
+  }
+
+  /** `second == first + 1`, found where lowering one draw at a time can't go on. */
+  private static void adjacent() {
+    forAll(integers(), integers())
+        .seed(0x5eedL)
+        .check((first, second) -> assertTrue(second != first + 1));
+  }
+
+  /** Bringing draws together is shrinking, not a redraw, so `PROPTASTIC_REDRAWS=0` keeps it. */
+  @Test
+  void drawsAreBroughtTogetherWithRedrawsOff() {
+    assertThat(counterexample(off(PartsAndRelationsTest::adjacent)))
+        .isEqualTo("first = 0, second = 1");
+    assertThat(counterexample(report(PartsAndRelationsTest::adjacent)))
+        .isEqualTo("first = 0, second = first + 1");
   }
 }

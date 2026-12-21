@@ -45,8 +45,8 @@ final class Explain {
     return free;
   }
 
-  /// How the counterexample says a draw, where the explain phase says more than its value: with
-  /// its parts that didn't matter left out, as ways into its value (decision 192), or by an earlier
+  /// How the counterexample says a draw, where the explain phase says more than its value: with its
+  /// parts that didn't matter left out, as ways into its value (decision 192), or by an earlier
   /// draw it follows, `a + 1` (decision 193).
   ///
   /// @param elided the ways to the parts left out, as [io.proptastic.core.Show#differs] gives them
@@ -60,12 +60,11 @@ final class Explain {
   /// out, or by an earlier draw of its type it follows, by `names`; [Said#PLAIN] for the rest. The
   /// draws at `free` didn't matter (decision 60), so are said as they are. None when the trial
   /// redraws nothing.
-  static List<Said> general(
-      Trial trial, Relations.Draws draws, List<Integer> free, long seed) {
+  static List<Said> general(Trial trial, Relations.Draws draws, List<Integer> free, long seed) {
     if (trial.redraws() == 0) {
       return List.of();
     }
-    var parts = Parts.parts(trial, draws.shrunk(), draws.values(), seed);
+    var parts = Parts.parts(trial, draws, free, seed);
     var kept = new boolean[parts.size()];
     for (int place = 0; place < parts.size(); place++) {
       kept[place] = free.contains(place) || !parts.get(place).isEmpty();

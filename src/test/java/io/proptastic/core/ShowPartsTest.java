@@ -52,19 +52,22 @@ class ShowPartsTest {
   void partsLeftOutReadAsAPattern() {
     var nested = List.of(0, new Order(1, 15, ""), 2);
     assertThat(SHOW.value(nested, List.of(), 0, 100)).isEqualTo(SHOW.value(nested));
-    assertThat(SHOW.value(nested, List.of(new int[] {0}, new int[] {1, 0}, new int[] {1, 2}), 0, 100))
-        .isEqualTo("[_, new Order(_, 15, _), 2]");
+    assertThat(
+            SHOW.value(nested, List.of(new int[] {0}, new int[] {1, 0}, new int[] {1, 2}), 0, 100))
+        .isEqualTo("[_, new ShowPartsTest.Order(_, 15, _), 2]");
     assertThat(SHOW.value(nested, List.of(new int[] {2}), 0, 100))
-        .isEqualTo("[0, new Order(1, 15, \"\"), _]");
+        .isEqualTo("[0, new ShowPartsTest.Order(1, 15, \"\"), _]");
     assertThat(SHOW.value(7, List.of(new int[] {0}), 0, 100)).isEqualTo("7");
-    assertThat(SHOW.value(List.of(1, 2, 3), List.of(new int[] {0}, new int[] {1}, new int[] {2}), 0, 100))
+    assertThat(
+            SHOW.value(
+                List.of(1, 2, 3), List.of(new int[] {0}, new int[] {1}, new int[] {2}), 0, 100))
         .isEqualTo("[_, _, _]");
   }
 
   @Test
   void aValueWithPartsLeftOutBreaksAsAnyDoes() {
-    var long_ = List.of("a".repeat(30), "b".repeat(30), "c".repeat(30));
-    assertThat(SHOW.value(long_, List.of(new int[] {1}), 0, 40))
+    var wide = List.of("a".repeat(30), "b".repeat(30), "c".repeat(30));
+    assertThat(SHOW.value(wide, List.of(new int[] {1}), 0, 40))
         .isEqualTo("[\n    \"" + "a".repeat(30) + "\",\n    _,\n    \"" + "c".repeat(30) + "\"]");
   }
 }

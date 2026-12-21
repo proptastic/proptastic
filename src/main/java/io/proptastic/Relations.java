@@ -9,6 +9,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.SplittableRandom;
 import org.jspecify.annotations.Nullable;
@@ -45,8 +46,8 @@ final class Relations {
     /// `b = -a`
     NEGATED;
 
-    /// The relation the draw written `later` holds to the one written `earlier`, as an event
-    /// writes each, whole numbers in decimal when `whole`; null if it holds none of them.
+    /// The relation the draw written `later` holds to the one written `earlier`, as an event writes
+    /// each, whole numbers in decimal when `whole`; null if it holds none of them.
     static @Nullable Relation between(String earlier, String later, boolean whole) {
       if (earlier.equals(later)) {
         return SAME;
@@ -62,8 +63,8 @@ final class Relations {
       return null;
     }
 
-    /// What a draw that follows one written `earlier` this way is written as; null where it isn't
-    /// a whole number, or the relation says nothing new, as `-0` is `0`.
+    /// What a draw that follows one written `earlier` this way is written as; null where it isn't a
+    /// whole number, or the relation says nothing new, as `-0` is `0`.
     @Nullable String applied(String earlier) {
       if (this == SAME) {
         return earlier;
@@ -103,25 +104,48 @@ final class Relations {
     if (fields.size() != count) {
       return said;
     }
-    int checked = 0;
-    for (int later = 1; later < count; later++) {
-      for (int earlier = 0; earlier < later; earlier++) {
-        var relation = kept[earlier] || kept[later] ? null : draws.relation(trial, earlier, later);
-        if (relation == null) {
-          continue;
-        }
-        if (checked++ == MOST) {
-          return said;
-        }
-        var random = new SplittableRandom(Runner.mixed(seed ^ RELATIONS) + earlier * count + later);
-        var pair = new Pair(earlier, later, relation, fields.get(earlier));
-        if (holds(trial, draws.shrunk(), pair, random)) {
-          said.set(later, relation.said(draws.name(earlier)));
-          break;
-        }
+    var check = new Check(trial, draws, fields, seed);
+    for (int later = 1; later < count && check.checked < MOST; later++) {
+      if (!kept[later]) {
+        said.set(later, check.said(later, kept));
       }
     }
     return said;
+  }
+
+  /// The check of each later draw against the earlier ones, and how many relations it has checked.
+  private static final class Check {
+    private final Trial trial;
+    private final Draws draws;
+    private final List<Field> fields;
+    private final long seed;
+    private int checked;
+
+    Check(Trial trial, Draws draws, List<Field> fields, long seed) {
+      this.trial = trial;
+      this.draws = draws;
+      this.fields = fields;
+      this.seed = seed;
+    }
+
+    /// The draw at `later` as the first earlier one it follows says it, none `kept`; null if none
+    /// does, or the relations checked reach [#MOST].
+    @Nullable String said(int later, boolean[] kept) {
+      int count = draws.values().length;
+      for (int earlier = 0; earlier < later && checked < MOST; earlier++) {
+        var relation = kept[earlier] ? null : draws.relation(trial, earlier, later);
+        if (relation != null) {
+          checked++;
+          var random =
+              new SplittableRandom(Runner.mixed(seed ^ RELATIONS) + (long) earlier * count + later);
+          var pair = new Pair(earlier, later, relation, fields.get(earlier));
+          if (holds(trial, draws.shrunk(), pair, random)) {
+            return relation.said(draws.name(earlier));
+          }
+        }
+      }
+      return null;
+    }
   }
 
   /// What the check of relations knows of the draws: the shrunk input's choices, the values they
@@ -129,8 +153,8 @@ final class Relations {
   // Never compared or hashed.
   @SuppressWarnings("ArrayRecordComponent")
   record Draws(TypedChoices shrunk, Object[] values, List<@Nullable String> names) {
-    /// The relation the draw at `later` holds to the one at `earlier`, if both have names and
-    /// share a type.
+    /// The relation the draw at `later` holds to the one at `earlier`, if both have names and share
+    /// a type.
     @Nullable Relation relation(Trial trial, int earlier, int later) {
       if (names.get(earlier) == null || names.get(later) == null) {
         return null;
@@ -146,12 +170,12 @@ final class Relations {
 
     /// The name of the draw at `place`, which has one.
     String name(int place) {
-      return java.util.Objects.requireNonNull(names.get(place));
+      return Objects.requireNonNull(names.get(place));
     }
   }
 
-  /// A value's type as the relations compare them: a collection by its kind, as `List.of` and
-  /// `new ArrayList<>()` are both lists; null for a null.
+  /// A value's type as the relations compare them: a collection by its kind, as `List.of` and `new
+  /// ArrayList<>()` are both lists; null for a null.
   static @Nullable String kind(@Nullable Object value) {
     if (value == null) {
       return null;
@@ -174,7 +198,12 @@ final class Relations {
   }
 
   /// Where a draw's choices are: from its first to the place past its last.
-  record Field(int from, int to) {}
+  record Field(int from, int to) {
+    /// Whether the span `span` is inside this draw.
+    boolean holds(Spans spans, int span) {
+      return from <= spans.from(span) && spans.to(span) <= to;
+    }
+  }
 
   /// The property's draws' spans, each `[from, to)`, as `choices` draw them; none if they can't be
   /// drawn.
@@ -198,7 +227,7 @@ final class Relations {
   }
 
   /// A relation to check: the later draw following the earlier one, whose field is drawn afresh.
-  private record Pair(int earlier, int later, Relation relation, Field field) {}
+  record Pair(int earlier, int later, Relation relation, Field field) {}
 
   /// Whether the property fails as the shrunk input did every counted time the earlier draw of
   /// `pair` is drawn as its simplest value, then afresh as often as the trial says, and the later
@@ -224,8 +253,8 @@ final class Relations {
 
   /// The choices of `shrunk` with `pair`'s earlier draw drawn afresh from `seed`, or as its
   /// simplest value where that's null, and its later one made to follow it: a copy of the earlier
-  /// draw's new choices, its last moved by a few, the first that draws the value the relation
-  /// asks; null if none does.
+  /// draw's new choices, its last moved by a few, the first that draws the value the relation asks;
+  /// null if none does.
   static @Nullable TypedChoices following(
       Trial trial, TypedChoices shrunk, Pair pair, @Nullable Long seed) {
     var hole = new Choices.Hole(pair.field().from(), pair.field().to(), Spans.Label.DRAW, 0, seed);
@@ -236,21 +265,32 @@ final class Relations {
     if (values == null || fields.size() != values.length) {
       return null;
     }
-    var raw = trial.show().raw();
-    var earlier = raw.value(values[pair.earlier()]);
+    var earlier = trial.show().raw().value(values[pair.earlier()]);
     var wanted = pair.relation().applied(earlier);
+    return wanted == null ? null : nudging(trial, drawn, fields, new Wanted(pair, earlier, wanted));
+  }
+
+  /// A relation to make: `pair`'s earlier draw written `earlier`, and its later written `later`.
+  private record Wanted(Pair pair, String earlier, String later) {}
+
+  /// `drawn`, its draws at `fields`, with the wanted pair's later draw a copy of its earlier one's
+  /// choices, the last nudged until the two draw the values `wanted` writes; null if no nudge does.
+  private static @Nullable TypedChoices nudging(
+      Trial trial, TypedChoices drawn, List<Field> fields, Wanted wanted) {
+    var pair = wanted.pair();
+    var raw = trial.show().raw();
     var fresh = drawn.slice(fields.get(pair.earlier()).from(), fields.get(pair.earlier()).to());
     var later = fields.get(pair.later());
     for (int nudge : NUDGES) {
       var copy = nudged(fresh, nudge);
-      if (copy != null && wanted != null) {
+      if (copy != null) {
         var candidate =
             TypedChoices.joined(
                 drawn.slice(0, later.from()), copy, drawn.slice(later.to(), drawn.size()));
         var made = trial.draw(Choices.replay(candidate));
         if (made != null
-            && wanted.equals(raw.value(made[pair.later()]))
-            && earlier.equals(raw.value(made[pair.earlier()]))) {
+            && wanted.later().equals(raw.value(made[pair.later()]))
+            && wanted.earlier().equals(raw.value(made[pair.earlier()]))) {
           return candidate;
         }
       }

@@ -1,6 +1,7 @@
 package io.proptastic.core;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -8,8 +9,8 @@ import java.util.function.LongPredicate;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A property's draws brought together once shrinking is stuck (decision 193): where two of them
- * are drawn alike, as many choices under the same bounds, the higher of the two made equal to the
+ * A property's draws brought together once shrinking is stuck (decision 193): where two of them are
+ * drawn alike, as many choices under the same bounds, the higher of the two made equal to the
  * lower, or one or two choices above it; then both lowered by the same amount, by twos first, as a
  * whole number's choices step between its signs, then by ones; then the lower set to its simplest
  * and the higher equal to it, or one or two above. A failure that needs {@code b == a + 1} stops,
@@ -18,8 +19,8 @@ import org.jspecify.annotations.Nullable;
  * where it fails and is simpler than the best so far, as every kept candidate is, so it never keeps
  * a larger input to make a relation.
  *
- * <p>The draws are a property's own when it has several, else the fields of the record its one
- * draw is.
+ * <p>The draws are a property's own when it has several, else the fields of the record its one draw
+ * is.
  */
 final class Relate {
   /** How far above the lower of two draws the higher is set: equal, then one or two choices up. */
@@ -110,20 +111,26 @@ final class Relate {
       return false;
     }
     boolean firstLower = first.shortlex(second) < 0;
-    var low = firstLower ? one : two;
-    var high = firstLower ? two : one;
+    return raise(firstLower ? one : two, firstLower ? two : one)
+        || lowerBoth(one.to() - 1, two.to() - 1)
+        || fromZero(one, two)
+        || fromZero(two, one);
+  }
+
+  /** The higher draw, {@code high}, made equal to the lower, {@code low}, or one or two above. */
+  private boolean raise(Draw low, Draw high) {
     for (long above : ABOVE) {
       var raised = raised(segment(low), above);
       if (raised != null && raised.shortlex(segment(high)) < 0 && tryIn(high, raised)) {
         return true;
       }
     }
-    return lowerBoth(one.to() - 1, two.to() - 1) || fromZero(low, high);
+    return false;
   }
 
   /** Whether two draws' choices are as many, each under the same bound. */
   private static boolean alike(TypedChoices one, TypedChoices two) {
-    return java.util.Arrays.equals(one.bounds(), two.bounds());
+    return Arrays.equals(one.bounds(), two.bounds());
   }
 
   /** The best's choices from the draw's first to past its last. */
@@ -142,9 +149,10 @@ final class Relate {
   }
 
   /**
-   * The lower of two draws, {@code low}, its choices all 0, and the higher, {@code high}, equal to
-   * it, then one or two choices above it: where lowering both together can't reach the least pair,
-   * as a number's choices step between its signs.
+   * One of two draws, {@code low}, its choices all 0, and the other, {@code high}, equal to it,
+   * then one or two choices above it: where lowering both together can't reach the least pair, as a
+   * number's choices step between its signs. Tried each way round, as the least pair may have
+   * either draw at 0.
    */
   private boolean fromZero(Draw low, Draw high) {
     var zeroed = segment(low);
@@ -216,8 +224,7 @@ final class Relate {
   }
 
   private static TypedChoices spliced(TypedChoices into, Draw at, TypedChoices by) {
-    return TypedChoices.joined(
-        into.slice(0, at.from()), by, into.slice(at.to(), into.size()));
+    return TypedChoices.joined(into.slice(0, at.from()), by, into.slice(at.to(), into.size()));
   }
 
   /**

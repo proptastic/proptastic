@@ -39,6 +39,7 @@ class PrettyTest {
   void asBefore() {
     System.clearProperty(Settings.REPLAY);
     System.clearProperty(Settings.DIR);
+    System.clearProperty(Settings.REDRAWS);
   }
 
   private static final String THREE_LINES =
@@ -66,6 +67,8 @@ class PrettyTest {
 
   @Test
   void aNestedRecordBreaksOverLines() throws Exception {
+    // every part shown, as with the explain phase off, so the record is too wide for a line
+    System.setProperty(Settings.REDRAWS, "0");
     var failed =
         assertThrows(
             PropertyFailure.class,

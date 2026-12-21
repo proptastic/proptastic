@@ -18,15 +18,15 @@ interface Trial {
     FAILED
   }
 
-  /// The property's values as `choices` draw them, without running the check; null if they can't
-  /// be drawn, as a filter rejected them.
+  /// The property's values as `choices` draw them, without running the check; null if they can't be
+  /// drawn, as a filter rejected them.
   Object @Nullable [] draw(Choices choices);
 
   /// The check run on what `choices` draw: how it went, and the choices drawn.
-  Ran run(Choices choices);
+  Went run(Choices choices);
 
   /// How a try went, and the choices it drew, each draw's span kept where `choices` keep them.
-  record Ran(Tried tried, TypedChoices drawn) {}
+  record Went(Tried tried, TypedChoices drawn) {}
 
   /// How the failure shows each value, and an event writes it.
   Show show();

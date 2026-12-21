@@ -42,36 +42,52 @@ final class Parts {
   }
 
   /// Each draw's parts that didn't matter, as ways into its value, none for a draw whose parts all
-  /// mattered: each part tried at its simplest value, then drawn afresh from a stream keyed on
-  /// `seed`, the rest held at `shrunk`'s, which draw `values`.
-  static List<List<int[]>> parts(Trial trial, TypedChoices shrunk, Object[] values, long seed) {
-    var replay = Choices.spanned(shrunk);
+  /// mattered, nor for the draws at `free`, which didn't matter whole (decision 60): each part
+  /// tried at its simplest value, then drawn afresh from a stream keyed on `seed`, the rest held as
+  /// `draws` were shrunk.
+  static List<List<int[]>> parts(
+      Trial trial, Relations.Draws draws, List<Integer> free, long seed) {
+    var held = new Held(trial, draws.shrunk(), draws.values());
     var ways = new ArrayList<List<int[]>>();
-    for (int each = 0; each < values.length; each++) {
+    for (int each = 0; each < draws.values().length; each++) {
       ways.add(new ArrayList<>());
     }
-    if (trial.draw(replay) == null) {
-      return ways;
+    var found = alone(held, free, seed);
+    if (found.size() > 1 && !together(held, found, seed)) {
+      found.clear();
+    }
+    found.forEach(part -> ways.get(part.draw()).add(part.way()));
+    return ways;
+  }
+
+  /// The parts that each didn't matter alone, outside the draws at `free`, outermost first: a part
+  /// inside one already found isn't tried.
+  private static List<Found> alone(Held held, List<Integer> free, long seed) {
+    var replay = Choices.spanned(held.shrunk());
+    var found = new ArrayList<Found>();
+    if (held.trial().draw(replay) == null) {
+      return found;
     }
     var spans = replay.drawn().spans();
-    var found = new ArrayList<Found>();
+    var draws = Relations.draws(spans);
+    var whole = free.stream().filter(place -> place < draws.size()).map(draws::get).toList();
     for (int span : candidates(spans)) {
-      if (found.stream().noneMatch(part -> part.holds(spans, span))) {
-        var hole =
-            new Choices.Hole(
-                spans.from(span), spans.to(span), spans.label(span), spans.depth(span), null);
+      if (whole.stream().noneMatch(draw -> draw.holds(spans, span))
+          && found.stream().noneMatch(part -> part.holds(spans, span))) {
         var random = new SplittableRandom(Runner.mixed(seed ^ PARTS) + span);
-        var part = free(new Held(trial, shrunk, values), hole, random);
+        var part = didntMatter(held, hole(spans, span), random);
         if (part != null) {
           found.add(part);
         }
       }
     }
-    if (found.size() > 1 && !together(new Held(trial, shrunk, values), found, seed)) {
-      found.clear();
-    }
-    found.forEach(part -> ways.get(part.draw()).add(part.way()));
-    return ways;
+    return found;
+  }
+
+  /// The part at the span `span`, as a hole drawn as its simplest value.
+  private static Choices.Hole hole(Spans spans, int span) {
+    return new Choices.Hole(
+        spans.from(span), spans.to(span), spans.label(span), spans.depth(span), null);
   }
 
   /// The property, the shrunk input's choices and the values they draw.
@@ -103,36 +119,65 @@ final class Parts {
   /// The part at `hole`, if it didn't matter: drawn as its simplest value, then afresh as often as
   /// the trial says, every counted try failed as the shrunk input did, at least half counted, and
   /// each that changed the values changed only the one item, the same in each.
-  private static @Nullable Found free(Held held, Choices.Hole hole, SplittableRandom random) {
+  private static @Nullable Found didntMatter(
+      Held held, Choices.Hole hole, SplittableRandom random) {
     var trial = held.trial();
-    int counted = 0;
-    @Nullable Place place = null;
+    var seen = new Seen(held);
     for (int attempt = 0; attempt <= trial.redraws(); attempt++) {
       // the simplest value first, which shrinking passed by where it could, then fresh ones
       var seed = attempt == 0 ? null : random.nextLong();
-      var redrawn = redrawn(held, List.of(hole.seeded(seed)));
-      if (redrawn == REJECTED) {
-        continue;
-      }
-      if (redrawn == null) {
+      if (!seen.saw(redrawn(held, List.of(hole.seeded(seed))))) {
         return null;
       }
-      counted++;
-      var changed = changed(trial, held.values(), redrawn);
-      if (changed == MORE || (changed != null && place != null && !place.equals(changed))) {
-        return null;
-      }
-      place = changed == null ? place : changed;
     }
-    return place == null || counted < trial.fewest()
+    var place = seen.place;
+    return place == null || seen.counted < trial.fewest()
         ? null
         : new Found(hole, place.draw(), place.way());
+  }
+
+  /// What the tries of one part have seen so far: how many were counted, and the item they changed.
+  private static final class Seen {
+    private final Held held;
+    private int counted;
+    private @Nullable Place place;
+
+    Seen(Held held) {
+      this.held = held;
+    }
+
+    /// Takes in one try: whether the part may still not matter, as it failed the same way, changing
+    /// nothing, or the one item every other try changed.
+    boolean saw(Redrawn redrawn) {
+      if (redrawn.tried() == Trial.Tried.PASSED) {
+        return false;
+      }
+      var values = redrawn.values();
+      if (values == null) {
+        return true;
+      }
+      counted++;
+      var changed = changed(held.trial(), held.values(), values);
+      if (changed == null) {
+        return true;
+      }
+      if (changed.more() || (place != null && !place.equals(changed))) {
+        return false;
+      }
+      place = changed;
+      return true;
+    }
   }
 
   /// One item of one draw's value: the draw's place, and the way into its value.
   // Compared by the way's items, not the array's identity.
   @SuppressWarnings("ArrayRecordComponent")
-  private record Place(int draw, int[] way) {
+  record Place(int draw, int[] way) {
+    /// Whether this says the values changed in more than one item, or in a whole draw.
+    boolean more() {
+      return draw < 0;
+    }
+
     @Override
     public boolean equals(@Nullable Object other) {
       return other instanceof Place place && place.draw == draw && Arrays.equals(place.way, way);
@@ -146,9 +191,6 @@ final class Parts {
 
   /// What [#changed] says of values changed in more than one item, or in a whole draw.
   private static final Place MORE = new Place(-1, new int[0]);
-
-  /// What [#redrawn] says of a try a filter or an assumption rejected.
-  private static final Object[] REJECTED = new Object[0];
 
   /// Where `redrawn` changed `values`, as the failure shows them: null where it didn't; the draw
   /// and the item in it that can be left out when it changed one; else [#MORE].
@@ -174,26 +216,28 @@ final class Parts {
     for (int attempt = 0; attempt < held.trial().redraws(); attempt++) {
       var holes = found.stream().map(part -> part.hole().seeded(random.nextLong())).toList();
       var redrawn = redrawn(held, holes);
-      if (redrawn == null) {
+      if (redrawn.tried() == Trial.Tried.PASSED) {
         return false;
       }
-      counted += redrawn == REJECTED ? 0 : 1;
+      counted += redrawn.values() == null ? 0 : 1;
     }
     return counted >= held.trial().fewest();
   }
 
-  /// The values one try with each of `holes` drawn afresh drew, if it failed as the shrunk input
-  /// did; [#REJECTED] if a filter or an assumption rejected it; null if it passed.
-  private static Object @Nullable [] redrawn(Held held, List<Choices.Hole> holes) {
+  /// How one try went, and the values it drew where it failed as the shrunk input did.
+  // Never compared or hashed.
+  @SuppressWarnings("ArrayRecordComponent")
+  private record Redrawn(Trial.Tried tried, Object @Nullable [] values) {}
+
+  /// One try with each of `holes` drawn afresh: the values it drew if it failed as the shrunk input
+  /// did; none if a filter or an assumption rejected it, or it passed.
+  private static Redrawn redrawn(Held held, List<Choices.Hole> holes) {
     var trial = held.trial();
-    var ran = trial.run(Choices.holed(held.shrunk(), holes));
-    return switch (ran.tried()) {
-      case REJECTED -> REJECTED;
-      case PASSED -> null;
-      case FAILED -> {
-        var values = trial.draw(Choices.replay(ran.drawn()));
-        yield values == null ? REJECTED : values;
-      }
-    };
+    var went = trial.run(Choices.holed(held.shrunk(), holes));
+    if (went.tried() != Trial.Tried.FAILED) {
+      return new Redrawn(went.tried(), null);
+    }
+    var values = trial.draw(Choices.replay(went.drawn()));
+    return new Redrawn(values == null ? Trial.Tried.REJECTED : Trial.Tried.FAILED, values);
   }
 }

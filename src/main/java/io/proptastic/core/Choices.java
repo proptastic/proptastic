@@ -620,10 +620,7 @@ public abstract class Choices {
             && candidate.depth() == depth(span)) {
           holes.remove(each);
           var seed = candidate.seed();
-          fresh =
-              seed == null
-                  ? replay(TypedChoices.empty())
-                  : random(new SplittableRandom(seed));
+          fresh = seed == null ? replay(TypedChoices.empty()) : random(new SplittableRandom(seed));
           hole = span;
           resume = candidate.to();
           return;

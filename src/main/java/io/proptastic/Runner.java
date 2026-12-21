@@ -279,7 +279,7 @@ final class Runner {
 
   /// The property's tries as the explain phase runs them (decisions 192 and 193): a try fails as
   /// the shrunk input did when it fails as `bug`.
-  private record Tries(Run run, Bug bug, int redraws) implements Trial {
+  private record Redraws(Run run, Bug bug, int redraws) implements Trial {
     @Override
     public Object @Nullable [] draw(Choices choices) {
       try {
@@ -290,13 +290,13 @@ final class Runner {
     }
 
     @Override
-    public Ran run(Choices choices) {
+    public Trial.Went run(Choices choices) {
       var attempt = run.attempt(choices);
       var tried =
           attempt.discarded()
               ? Tried.REJECTED
               : run.sameBug(attempt, bug) ? Tried.FAILED : Tried.PASSED;
-      return new Ran(tried, attempt.drawn());
+      return new Trial.Went(tried, attempt.drawn());
     }
 
     @Override
@@ -855,7 +855,7 @@ final class Runner {
               shrunk,
               failure.getClass(),
               seed);
-      var trial = new Tries(this, Bug.of(failure, caller.type()), redraws);
+      var trial = new Redraws(this, Bug.of(failure, caller.type()), redraws);
       var draws = new Relations.Draws(shrunk, shown.values(), names);
       var said = Explain.general(trial, draws, free, seed);
       return shown.explained(
