@@ -71,6 +71,18 @@ class ConformanceTest {
           () -> forAll(integers()).example(5).seed(1).check(number -> assertNotEquals(5, number)),
           "C7",
           () -> forAll(doubles()).seed(1).check(number -> assertFalse(Double.isInfinite(number))),
+          "C8",
+          () ->
+              forAll(lists(doubles()))
+                  .example(List.of(1.0E-5, 1.0E-4, 0.001, 9999999.0, 1.0E7, 0.30000000000000004))
+                  .seed(1)
+                  .check(numbers -> assertTrue(numbers.isEmpty())),
+          "C9",
+          () ->
+              forAll(lists(floats()))
+                  .example(List.of(2.4414062E-4f, 1.0E-5f, 1.4E-45f, 1.6777216E7f))
+                  .seed(1)
+                  .check(numbers -> assertTrue(numbers.isEmpty())),
           "C6",
           () ->
               forAll(lists(integers()))
