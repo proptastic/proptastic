@@ -2,6 +2,7 @@ package io.proptastic.internet;
 
 import static io.proptastic.Proptastic.elements;
 import static io.proptastic.Proptastic.forAll;
+import static io.proptastic.Proptastic.integers;
 import static io.proptastic.internet.Internet.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -107,6 +108,50 @@ class InternetTest {
     assertThat(drawn).allMatch(email -> email.indexOf('@') <= 64);
     assertThat(drawn).anyMatch(email -> email.substring(0, email.indexOf('@')).contains("."));
     assertThat(smallest(emails())).isEqualTo("value = \"a@a.com\"");
+  }
+
+  /**
+   * A host of {@code length} characters, from 193 to 253: three labels of 63, then a top-level
+   * domain of what's left, so an email at it has room for 61 to 0 characters of local part.
+   */
+  private static String hostOf(int length) {
+    return ("a".repeat(63) + ".").repeat(3) + "b".repeat(length - 192);
+  }
+
+  @Test
+  void anEmailCutForALongHostIsStillADotAtom() {
+    var drawn = drawn(emails(integers().atLeast(193).atMost(MOST_HOST).map(InternetTest::hostOf)));
+    assertThat(drawn).allMatch(email -> EMAIL.matcher(email).matches(), "RFC 5322 dot-atom");
+    assertThat(drawn).allMatch(email -> HTML_EMAIL.matcher(email).matches(), "HTML");
+    assertThat(drawn).allMatch(email -> email.length() <= MOST_EMAIL);
+    assertThat(drawn).anyMatch(email -> email.substring(0, email.indexOf('@')).contains("."));
+  }
+
+  @Test
+  void aLocalPartLeavesRoomForItsHost() {
+    var local = "abcdefghij.klmno";
+    assertThat(localWithin(local, "a.com")).isEqualTo(local);
+    assertThat(localWithin(local, "a".repeat(MOST_EMAIL - 1 - local.length())))
+        .as("254 fits")
+        .isEqualTo(local);
+    assertThat(localWithin(local, "a".repeat(MOST_EMAIL - local.length())))
+        .isEqualTo("abcdefghij.klmn");
+    assertThat(localWithin(local, "a".repeat(MOST_EMAIL - 1 - 11)))
+        .as("no dot at the end")
+        .isEqualTo("abcdefghij");
+    assertThat(localWithin(local, "a".repeat(MOST_EMAIL))).as("at least one").isEqualTo("a");
+  }
+
+  @Test
+  void anEmailDropsAHostsLeadingLabelsToFit() {
+    var fits = String.join(".", "a".repeat(63), "b".repeat(63), "c".repeat(63), "d".repeat(60));
+    assertThat(fits).hasSize(MOST_EMAIL - 2);
+    assertThat(hostWithinEmail(fits)).as("252 leaves room for one").isEqualTo(fits);
+    var host = String.join(".", "a".repeat(63), "b".repeat(63), "c".repeat(63), "d".repeat(61));
+    assertThat(host).hasSize(MOST_HOST);
+    assertThat(hostWithinEmail(host)).as("the leading label goes").isEqualTo(host.substring(64));
+    var two = "a".repeat(200) + "." + "b".repeat(60);
+    assertThat(hostWithinEmail(two)).as("a label stays").isEqualTo(two);
   }
 
   @Test

@@ -277,5 +277,8 @@ jobs:
       # The cheatsheet's last-page check's tests: a last page under half full is found, printed
       # by the Chromium installed above. The build itself runs the check.
       - run: node --test docs/src/lib/cheatsheet-pdf.test.mjs
+      # A search hit in an edition tab that isn't showing opens that tab, on the site just built,
+      # and the edition switch leaves it open.
+      - run: node --test docs/scripts/search-tabs.test.mjs
       # Every hand-written snippet fits 80 columns, so no reader scrolls right.
       - run: node docs/scripts/check-widths.mjs

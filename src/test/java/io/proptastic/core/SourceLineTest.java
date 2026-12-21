@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -54,6 +55,55 @@ class SourceLineTest {
     assertEquals(
         Optional.of("assertThat(sort(xs)).hasSameSizeAs(xs)"),
         at(2, "    .check(xs -> assertThat(sort(xs))", "        .hasSameSizeAs(xs));"));
+  }
+
+  @Test
+  void aChainSplitOverTwoLinesIsReadFromItsFirst() {
+    assertEquals(
+        Optional.of("var first = prices.get(0).orElseThrow()"),
+        at(2, "var first = prices.get(0)", "    .orElseThrow();"));
+  }
+
+  @Test
+  void aChainWithATypeArgumentIsReadWhole() {
+    assertEquals(
+        Optional.of("var none = Collections.<Integer>emptyList().get(0)"),
+        at(3, "var none = Collections", "    .<Integer>emptyList()", "    .get(0);"));
+  }
+
+  @Test
+  void aLambdaClosedInAChainsLineIsPartOfTheChain() {
+    assertEquals(
+        Optional.of("var total = Optional.of(price).map(cents -> cents + fee).orElseThrow()"),
+        at(
+            3,
+            "var total = Optional.of(price)",
+            "    .map(cents -> cents + fee)",
+            "    .orElseThrow();"));
+    // a lambda still open at its line's end is where the chain starts, the check's or another's
+    assertEquals(
+        Optional.of("f(ys.map(y -> y + 1)).isTrue()"),
+        at(2, ".check(xs -> f(ys.map(y -> y + 1))", "    .isTrue());"));
+  }
+
+  @Test
+  void aChainWithALambdaFailingAtItsEndShowsTheWholeChain() {
+    var failed = assertThrows(NoSuchElementException.class, SourceLineTest::firstDoubledPositive);
+    var line = failed.getStackTrace()[lineIn(failed)].getLineNumber();
+    assertEquals(
+        Optional.of(
+            "↳ return List.of(-1, -2, -3).stream().filter(number -> number > 0)"
+                + ".map(number -> number * 2).findFirst().orElseThrow()   SourceLineTest.java:"
+                + line),
+        SourceLine.of(failed, SourceLineTest.class, 200));
+  }
+
+  private static int firstDoubledPositive() {
+    return List.of(-1, -2, -3).stream()
+        .filter(number -> number > 0)
+        .map(number -> number * 2)
+        .findFirst()
+        .orElseThrow();
   }
 
   @Test

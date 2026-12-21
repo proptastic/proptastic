@@ -112,11 +112,18 @@ public final class Internet {
         drawn.add("a");
       }
       drawn.add(source.draw(topLevel));
-      while (String.join(".", drawn).length() > MOST_HOST && drawn.size() > 2) {
-        drawn.remove(0);
-      }
-      return String.join(".", drawn);
+      return within(drawn, MOST_HOST);
     });
+  }
+
+  /// `labels` joined by dots, its leading labels dropped while it's longer than `most` and more
+  /// than one label stands before the top-level domain's.
+  static String within(List<String> labels, int most) {
+    var kept = new ArrayList<>(labels);
+    while (String.join(".", kept).length() > most && kept.size() > 2) {
+      kept.remove(0);
+    }
+    return String.join(".", kept);
   }
 
   /// Email addresses that RFC 5322's dot-atom and HTML's valid email address both accept: a local
@@ -137,16 +144,34 @@ public final class Internet {
             "0@a.io");
   }
 
-  /// Email addresses as [#emails()] draws them, at hosts `hosts` draws.
+  /// Email addresses as [#emails()] draws them, at hosts `hosts` draws. A host too long to leave
+  /// room for one character of local part loses leading labels, as [#domains(Domain)] drops them,
+  /// so the email stays within 254 characters.
   public static Domain<String> emails(Domain<String> hosts) {
     Objects.requireNonNull(hosts);
     var local = strings().matching(LOCAL);
     return domain(source -> {
       var name = source.draw(local);
-      var host = source.draw(hosts);
-      int room = Math.max(1, MOST_EMAIL - 1 - host.length());
-      return (name.length() > room ? name.substring(0, room) : name) + "@" + host;
+      var host = hostWithinEmail(source.draw(hosts));
+      return localWithin(name, host) + "@" + host;
     });
+  }
+
+  /// `host`, its leading labels dropped as [#domains(Domain)] drops them, until an email at it has
+  /// room for `@` and one character of local part.
+  static String hostWithinEmail(String host) {
+    return within(List.of(host.split("\\.", -1)), MOST_EMAIL - 2);
+  }
+
+  /// As much of `local` as leaves room for `@` and `host` in an email, but at least its first
+  /// character, and never ending in a dot, which ends no dot-atom.
+  static String localWithin(String local, String host) {
+    int room = Math.max(1, MOST_EMAIL - 1 - host.length());
+    int end = Math.min(room, local.length());
+    while (local.charAt(end - 1) == '.') {
+      end--;
+    }
+    return local.substring(0, end);
   }
 
   /// Absolute `https` and `http` URLs in RFC 3986's form that a WHATWG URL parser leaves as they
