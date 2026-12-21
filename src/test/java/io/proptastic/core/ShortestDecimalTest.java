@@ -52,6 +52,41 @@ class ShortestDecimalTest {
   }
 
   @Test
+  void whatEveryJdkWritesAlikeIsItsToString() {
+    assertEquals("NaN", ShortestDecimal.of(Float.NaN));
+    assertEquals("Infinity", ShortestDecimal.of(Float.POSITIVE_INFINITY));
+    assertEquals("-Infinity", ShortestDecimal.of(Float.NEGATIVE_INFINITY));
+    assertEquals("NaN", ShortestDecimal.of(Double.NaN));
+    assertEquals("-Infinity", ShortestDecimal.of(Double.NEGATIVE_INFINITY));
+    assertEquals("0.0", ShortestDecimal.of(0.0));
+    assertEquals("-0.0", ShortestDecimal.of(-0.0));
+    assertEquals("0.0", ShortestDecimal.of(0.0f));
+    assertEquals("-0.0", ShortestDecimal.of(-0.0f));
+  }
+
+  /// A tie between two shortest decimals takes the even last digit, whichever side it's on.
+  @Test
+  void aTieTakesTheEvenDigit() {
+    assertEquals("2.4414062E-4", ShortestDecimal.of(Float.intBitsToFloat(0x39800000)));
+    var halfwayAboveEven = Float.intBitsToFloat(0x49800006);
+    assertEquals(1048576.75, halfwayAboveEven);
+    assertEquals("1048576.8", ShortestDecimal.of(halfwayAboveEven));
+    assertEquals("-1048576.8", ShortestDecimal.of(-halfwayAboveEven));
+  }
+
+  /// Below a power of two the decimals that round back reach half as far as above it, so the nearer
+  /// of two can be the one that doesn't.
+  @Test
+  void everyPowerOfTwoPrintsByTheRule() {
+    for (int exponent = -1074; exponent <= 1023; exponent++) {
+      printsByTheRule(Math.scalb(1.0, exponent));
+    }
+    for (int exponent = -149; exponent <= 127; exponent++) {
+      floatPrintsByTheRule(Math.scalb(1.0f, exponent));
+    }
+  }
+
+  @Test
   void aPinLineWritesTheSameDigits() {
     assertEquals(Optional.of("1.0E23"), Show.source(1.0E23));
     assertEquals(Optional.of("1.1754944E-38f"), Show.source(Float.MIN_NORMAL));

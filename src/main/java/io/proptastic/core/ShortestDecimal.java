@@ -14,12 +14,6 @@ import java.math.RoundingMode;
  * out from 10^-3 up to, not including, 10^7, else in E notation. The arithmetic is exact.
  */
 final class ShortestDecimal {
-  /** The most digits a shortest decimal of a double needs. */
-  private static final int DOUBLE_DIGITS = 17;
-
-  /** The most digits a shortest decimal of a float needs. */
-  private static final int FLOAT_DIGITS = 9;
-
   /** A half, exactly: {@code BigDecimal.TWO} is from JDK 19, and the library runs on 17. */
   private static final BigDecimal HALF = new BigDecimal("0.5");
 
@@ -32,16 +26,12 @@ final class ShortestDecimal {
       return Double.toString(value);
     }
     var magnitude = Math.abs(value);
-    var upper =
-        magnitude == Double.MAX_VALUE
-            ? exact(magnitude).add(exact(Math.ulp(magnitude)).multiply(HALF))
-            : midpoint(magnitude, Math.nextUp(magnitude));
     var rounding =
         new Rounding(
             midpoint(magnitude, Math.nextDown(magnitude)),
-            upper,
+            exact(magnitude).add(exact(Math.ulp(magnitude)).multiply(HALF)),
             (Double.doubleToRawLongBits(magnitude) & 1) == 0);
-    return sign(value < 0) + laidOut(chosen(exact(magnitude), rounding, DOUBLE_DIGITS));
+    return sign(value < 0) + laidOut(chosen(exact(magnitude), rounding));
   }
 
   /** {@code value} as JDK 19's {@code Float.toString} writes it. */
@@ -51,16 +41,12 @@ final class ShortestDecimal {
       return Float.toString(value);
     }
     var magnitude = Math.abs(value);
-    var upper =
-        magnitude == Float.MAX_VALUE
-            ? exact(magnitude).add(exact(Math.ulp(magnitude)).multiply(HALF))
-            : midpoint(magnitude, Math.nextUp(magnitude));
     var rounding =
         new Rounding(
             midpoint(magnitude, Math.nextDown(magnitude)),
-            upper,
+            exact(magnitude).add(exact(Math.ulp(magnitude)).multiply(HALF)),
             (Float.floatToRawIntBits(magnitude) & 1) == 0);
-    return sign(value < 0) + laidOut(chosen(exact(magnitude), rounding, FLOAT_DIGITS));
+    return sign(value < 0) + laidOut(chosen(exact(magnitude), rounding));
   }
 
   /**
@@ -77,38 +63,31 @@ final class ShortestDecimal {
 
   /**
    * The decimal printed for {@code exact}: the fewest digits that round back, then the closest of
-   * that many, or of one or two digits where one would do. Any decimal near enough to a value
-   * rounds back with {@code most} digits, so the search ends there.
+   * that many, or of one or two digits where one would do. A decimal of 17 digits, 9 for a float,
+   * always rounds back, so the search ends.
    */
-  private static BigDecimal chosen(BigDecimal exact, Rounding rounding, int most) {
-    for (int length = 1; length < most; length++) {
-      if (rounding.holds(toward(exact, length, RoundingMode.FLOOR))
-          || rounding.holds(toward(exact, length, RoundingMode.CEILING))) {
-        return closest(exact, rounding, Math.max(length, 2));
-      }
+  private static BigDecimal chosen(BigDecimal exact, Rounding rounding) {
+    var length = 1;
+    while (!rounding.holds(toward(exact, length, RoundingMode.FLOOR))
+        && !rounding.holds(toward(exact, length, RoundingMode.CEILING))) {
+      length++;
     }
-    return closest(exact, rounding, most);
+    return closest(exact, rounding, Math.max(length, 2));
   }
 
   /**
-   * Of the decimals of {@code length} digits either side of {@code exact}, the closest that rounds
-   * back, the one whose last digit is even on a tie. At least one rounds back: a shorter decimal
-   * that does lies beyond the one on its side.
+   * Of the decimals of {@code length} digits either side of {@code exact}, the nearer, the one
+   * whose last digit is even on a tie, if it rounds back, else the other. One of them does: a
+   * shorter decimal that rounds back lies beyond the one on its side. Only the one below can be
+   * nearer and not round back: the decimals that do reach no further below a value than above it,
+   * and half as far below a power of two.
    */
   private static BigDecimal closest(BigDecimal exact, Rounding rounding, int length) {
     var below = toward(exact, length, RoundingMode.FLOOR);
     var above = toward(exact, length, RoundingMode.CEILING);
-    if (!rounding.holds(above)) {
-      return below;
-    }
-    if (!rounding.holds(below)) {
-      return above;
-    }
     var order = exact.subtract(below).compareTo(above.subtract(exact));
-    if (order != 0) {
-      return order < 0 ? below : above;
-    }
-    return below.unscaledValue().testBit(0) ? above : below;
+    var belowIsNearer = order == 0 ? !below.unscaledValue().testBit(0) : order < 0;
+    return belowIsNearer && rounding.holds(below) ? below : above;
   }
 
   private static BigDecimal toward(BigDecimal exact, int length, RoundingMode mode) {
