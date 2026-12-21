@@ -563,6 +563,21 @@ class ContractTest {
     }
   }
 
+  /**
+   * A line feed, a tab and a carriage return take their short escape in a value, a pin line and an
+   * event alike, never the {@code \\u} form javac reads as a line break (decision 17).
+   */
+  @Test
+  void eachShortEscapeIsTheContracts() {
+    for (var golden : CONTRACT.get("escaping").get("short").values()) {
+      int point = Integer.parseInt(text(golden.get("point")), 16);
+      var character = new String(Character.toChars(point));
+      var quoted = "\"" + text(golden.get("escape")) + "\"";
+      assertThat(io.proptastic.core.Show.quoted(character)).isEqualTo(quoted);
+      assertThat(io.proptastic.core.Events.json(character)).isEqualTo(quoted);
+    }
+  }
+
   /** Each Java type in the scalar table is drawn by {@code any(…)}, as its row says. */
   @Test
   void javasScalarTypesAreDrawnByType() throws ClassNotFoundException {
