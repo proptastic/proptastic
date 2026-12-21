@@ -27,8 +27,8 @@ class TypedDrawsTest {
 
   /**
    * The engine, which seeds the sequence and runs it, or counts through every sequence for {@code
-   * .exhaustively()}, to explain a failure or to climb toward a {@code target}, to search for fuzz,
-   * and the one class domains draw through.
+   * .exhaustively()}, to explain a failure, its parts and its draws' relations, or to climb toward
+   * a {@code target}, to search for fuzz, and the one class domains draw through.
    */
   private static final List<String> ENGINE =
       List.of(
@@ -40,8 +40,11 @@ class TypedDrawsTest {
           "Fuzz.java",
           "Fuzzing.java",
           "Mutations.java",
+          "Parts.java",
+          "Relations.java",
           "Source.java",
-          "Targeting.java");
+          "Targeting.java",
+          "Trial.java");
 
   @Test
   void domainsDrawOnlyThroughTheirSource() throws IOException {

@@ -127,6 +127,15 @@ public final class Spans {
     return places[span * 3 + 2];
   }
 
+  /** How many spans {@code span} is inside: 0 for one at the top. */
+  public int depth(int span) {
+    int depth = 0;
+    for (int outer = parent(span); outer >= 0; outer = parent(outer)) {
+      depth++;
+    }
+    return depth;
+  }
+
   /**
    * The innermost span labelled one of {@code kinds} that holds the choice at {@code at}; -1 if
    * none does.

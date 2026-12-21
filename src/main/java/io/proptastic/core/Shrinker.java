@@ -164,6 +164,35 @@ public final class Shrinker {
         TypedChoices.of(shrinker.best, shrinker.bounds), shrinker.steps, shrinker.runs);
   }
 
+  /**
+   * {@link #shrink}, then, while bringing the property's draws together makes the best simpler
+   * still (decision 193), shrunk again from there, all within {@code budget} runs. It runs after
+   * the shared passes, so their traces are as {@link #shrink}'s.
+   */
+  public static Result shrinkRelated(TypedChoices start, Test test, int budget) {
+    var shrinker = new Shrinker(test, start, budget);
+    shrinker.run();
+    var best = shrinker.current;
+    int runs = shrinker.runs;
+    int steps = shrinker.steps;
+    // each within what's left of the budget, which ends both once it's spent
+    while (true) {
+      var together = Relate.related(best, test, budget - runs);
+      runs += together.runs();
+      steps += together.steps();
+      best = together.current();
+      if (together.steps() == 0) {
+        break;
+      }
+      var again = new Shrinker(test, best, budget - runs);
+      again.run();
+      runs += again.runs;
+      steps += again.steps;
+      best = again.current;
+    }
+    return new Result(TypedChoices.of(best.values(), best.bounds()), steps, runs);
+  }
+
   private void run() {
     boolean progress = true;
     while (progress && runs < budget) {

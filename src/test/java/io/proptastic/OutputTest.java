@@ -587,9 +587,9 @@ class OutputTest {
                 .seed(0x5eed)
                 .check(order -> assertTrue(order.held() + order.quantity() <= order.limit())));
     assertEquals(
-        "  shrunk counterexample: order = new Order(0, 1, 0)  // Order(held, quantity, limit)",
+        "  shrunk counterexample: order = new Order(_, _, 0)  // Order(held, quantity, limit)",
         failed.report().lines().toList().get(1));
-    // the pin is still source, with no note
+    // the components that didn't matter are left out, but the pin is still source, with no note
     assertEquals(
         "                 pin it: .example(new Order(0L, 1L, 0L))",
         failed.report().lines().toList().get(2));

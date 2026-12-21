@@ -5,6 +5,7 @@ import java.math.BigInteger;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.SplittableRandom;
 import org.jspecify.annotations.Nullable;
@@ -290,7 +291,31 @@ public abstract class Choices {
     spanPlaces[spans * 3 + 1] = -1;
     spanPlaces[spans * 3 + 2] = innermost;
     innermost = spans;
+    opened(spans, label, from);
     return spans++;
+  }
+
+  /**
+   * Says that the span {@code span}, labelled {@code label}, opened at the choice {@code from}: a
+   * replay with holes starts drawing afresh there if it's one of them.
+   */
+  void opened(int span, Spans.Label label, int from) {}
+
+  /** Says that a span closed, so a replay drawing a hole afresh goes back to replaying. */
+  void closed() {}
+
+  /** How many spans the span {@code span} is inside. */
+  final int depth(int span) {
+    int depth = 0;
+    for (int outer = spanPlaces[span * 3 + 2]; outer >= 0; outer = spanPlaces[outer * 3 + 2]) {
+      depth++;
+    }
+    return depth;
+  }
+
+  /** Whether the span {@code span} has closed. */
+  final boolean ended(int span) {
+    return spanPlaces[span * 3 + 1] >= 0;
   }
 
   /**
@@ -310,6 +335,7 @@ public abstract class Choices {
     }
     spanPlaces[span * 3 + 1] = size;
     innermost = spanPlaces[span * 3 + 2];
+    closed();
   }
 
   /** The spans drawn so far; one still open ends after the last choice. */
@@ -521,6 +547,127 @@ public abstract class Choices {
         return Long.compareUnsigned(value, max) > 0 ? max : value;
       }
     };
+  }
+
+  /**
+   * Choices replayed from {@code prefix}, as {@link #spanned} replays them, but with each of {@code
+   * holes} drawn afresh where its span opens: its choices drawn at random, or each 0 where it has
+   * no seed, in place of the ones it had, the replay going on after them, however many it took. So
+   * the explain phase can ask whether a part of a value mattered, a list's element or a record's
+   * field, with every other choice held (decision 192).
+   */
+  public static Choices holed(TypedChoices prefix, List<Hole> holes) {
+    return new Holed(prefix, holes);
+  }
+
+  /**
+   * A part of a replay to draw afresh: the span labelled {@code label}, {@code depth} spans deep,
+   * that opens at the replay's choice {@code from} and ends before its choice {@code to}; drawn at
+   * random from {@code seed}, or as its simplest value, every choice 0, where that's null.
+   *
+   * @param from the replay's choice the span opens at
+   * @param to the replay's choice past the span's last
+   * @param label what drew the span
+   * @param depth how many spans it's inside
+   * @param seed the stream it's drawn from, or null for its simplest value
+   */
+  public record Hole(int from, int to, Spans.Label label, int depth, @Nullable Long seed) {
+    /** This hole, drawn from {@code seed}: null for its simplest value. */
+    public Hole seeded(@Nullable Long seed) {
+      return new Hole(from, to, label, depth, seed);
+    }
+  }
+
+  /** A replay with holes: see {@link #holed}. */
+  private static final class Holed extends Choices {
+    private final TypedChoices prefix;
+    private final List<Hole> holes;
+
+    /** The replay's next choice. */
+    private int at;
+
+    /** What the hole being drawn now draws from; null while replaying. */
+    private @Nullable Choices fresh;
+
+    /** The span of the hole being drawn now. */
+    private int hole = -1;
+
+    /** Where the replay goes on once the hole being drawn now ends. */
+    private int resume;
+
+    Holed(TypedChoices prefix, List<Hole> holes) {
+      super(true);
+      this.prefix = prefix;
+      this.holes = new ArrayList<>(holes);
+    }
+
+    @Override
+    void opened(int span, Spans.Label label, int from) {
+      if (fresh != null) {
+        return;
+      }
+      // the replay read `at` next, and the choice `from` is this far back from it
+      int replayed = at - (mark() - from);
+      for (int each = 0; each < holes.size(); each++) {
+        var candidate = holes.get(each);
+        if (candidate.from() == replayed
+            && candidate.label() == label
+            && candidate.depth() == depth(span)) {
+          // drawn once: a hole of no choices ends where the next span may open
+          holes.remove(each);
+          var seed = candidate.seed();
+          fresh = seed == null ? replay(TypedChoices.empty()) : random(new SplittableRandom(seed));
+          hole = span;
+          resume = candidate.to();
+          return;
+        }
+      }
+    }
+
+    @Override
+    void closed() {
+      if (fresh != null && ended(hole)) {
+        fresh = null;
+        at = resume;
+      }
+    }
+
+    @Override
+    protected boolean atRandom() {
+      return fresh != null && fresh.atRandom();
+    }
+
+    @Override
+    protected int leanAtRandom(double p, int count) {
+      return fresh != null ? fresh.leanAtRandom(p, count) : -1;
+    }
+
+    @Override
+    protected long leaning(long max, long[] likely, double p) {
+      return fresh != null ? fresh.leaning(max, likely, p) : raw(max, Double.NaN);
+    }
+
+    @Override
+    protected long evenly(long max, long[] likely, double p) {
+      return fresh != null ? fresh.evenly(max, likely, p) : raw(max, Double.NaN);
+    }
+
+    @Override
+    protected @Nullable BigInteger wideAtRandom(BigInteger max) {
+      return fresh != null ? fresh.wideAtRandom(max) : null;
+    }
+
+    @Override
+    protected long raw(long max, double p) {
+      if (fresh != null) {
+        return fresh.raw(max, p);
+      }
+      if (at >= prefix.size()) {
+        return 0;
+      }
+      long value = prefix.value(at++);
+      return Collections.min(List.of(value, max), Long::compareUnsigned);
+    }
   }
 
   /**

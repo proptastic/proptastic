@@ -108,6 +108,94 @@ public final class Show {
     return render(shown(value), column, 0, width);
   }
 
+  /**
+   * {@link #value(Object, int, int)} with the parts at {@code ways} left out, each as {@code _}, as
+   * a pattern leaves them out: {@code [_, _, 0]}, {@code new Trade(_, _, 2441, 879756)} (decision
+   * 192). A way is the place of an item in each bracket in turn, as {@link #differs} gives it.
+   */
+  public String value(@Nullable Object value, List<int[]> ways, int column, int width) {
+    return render(elided(shown(value), ways, 0), column, 0, width);
+  }
+
+  /** {@code node} with the items at {@code ways}, read from {@code depth} on, as {@code _}. */
+  private static Node elided(Node node, List<int[]> ways, int depth) {
+    if (!(node instanceof Call call)) {
+      return node;
+    }
+    var items = new ArrayList<Node>();
+    for (int place = 0; place < call.items().size(); place++) {
+      var inside = new ArrayList<int[]>();
+      boolean out = false;
+      for (var way : ways) {
+        // every way reaching here goes deeper than `depth`
+        if (way[depth] == place) {
+          out |= way.length == depth + 1;
+          inside.add(way);
+        }
+      }
+      items.add(out ? new Text("_") : elided(call.items().get(place), inside, depth + 1));
+    }
+    return new Call(call.open(), items, call.close());
+  }
+
+  /**
+   * Where {@code other} differs from {@code value}, as people read them: the place of an item in
+   * each bracket in turn, down to the innermost item that holds every difference, none when it's
+   * the whole; null when they read the same.
+   */
+  public int @Nullable [] differs(@Nullable Object value, @Nullable Object other) {
+    var way = differs(shown(value), shown(other));
+    return way == null ? null : way.stream().mapToInt(Integer::intValue).toArray();
+  }
+
+  private static @Nullable List<Integer> differs(Node node, Node other) {
+    if (!(node instanceof Call call && other instanceof Call call2 && alike(call, call2))) {
+      return flat(node).equals(flat(other)) ? null : List.of();
+    }
+    List<Integer> found = null;
+    for (int place = 0; place < call.items().size(); place++) {
+      var inner = differs(call.items().get(place), call2.items().get(place));
+      if (inner != null) {
+        if (found != null) {
+          return List.of();
+        }
+        found = new ArrayList<>();
+        found.add(place);
+        found.addAll(inner);
+      }
+    }
+    return found;
+  }
+
+  /** Whether two calls open and close alike, around as many items. */
+  private static boolean alike(Call call, Call other) {
+    return flat(blank(call)).equals(flat(blank(other)));
+  }
+
+  /** {@code call} with each item as {@code _}, so it reads as how it opens and closes. */
+  private static Node blank(Call call) {
+    return new Call(
+        call.open(), call.items().stream().<Node>map(item -> new Text("_")).toList(), call.close());
+  }
+
+  /**
+   * Whether the part of {@code value} at {@code way}, as {@link #differs} gives it, can be left
+   * out: an item in brackets, but not the whole, nor a map's entry, whose key says which it is.
+   */
+  public boolean elidable(@Nullable Object value, int[] way) {
+    if (way.length == 0) {
+      return false;
+    }
+    Node node = shown(value);
+    for (int place : way) {
+      if (!(node instanceof Call call) || call.close().isEmpty() || place >= call.items().size()) {
+        return false;
+      }
+      node = call.items().get(place);
+    }
+    return !(node instanceof Call entry && entry.close().isEmpty());
+  }
+
   /** {@link #source}, as this test names types. */
   public Optional<String> code(@Nullable Object value) {
     return spelled(value).map(Show::flat);

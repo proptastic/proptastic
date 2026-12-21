@@ -1,0 +1,19 @@
+[1000, 1000] passes
+[1, -1] fails
+[1, 1] passes
+[0, 1] passes
+[0, 0] passes
+[0, -1] passes
+[0, 0] passes
+[-1, 0] passes
+[1, 0] passes
+[0, 0] passes
+[0, -1] passes
+[1, 0] passes
+[1, 1] passes
+[0, 2] passes
+[1, 1] passes
+[0, 1] passes
+[0, 0] passes
+[0, -1] passes
+ends at [1, -1] after 195 runs, 1 steps

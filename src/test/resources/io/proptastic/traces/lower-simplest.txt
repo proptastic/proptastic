@@ -1,0 +1,16 @@
+[2, 2] passes
+[2, -2] passes
+[1, 2] fails
+[1, 1] passes
+[1, -1] passes
+[0, -1] passes
+[0, 0] passes
+[0, 1] fails
+[0, 0] passes
+[1, 0] passes
+[0, 0] passes
+[0, 0] passes
+[0, 0] passes
+[0, 1] fails
+[0, -1] passes
+ends at [0, 1] after 28 runs, 2 steps
