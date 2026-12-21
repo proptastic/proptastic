@@ -295,10 +295,10 @@ aLongOrderStaysUnderAMillion failed after 1 try (seed 0x5eed)
   bound, on the counterexample and in the pin alike, where 18446744073709551615 would hide it. One
   within one of a power of two, from 2^17, reads in hex, its digits in fours. A number of five
   digits or fewer reads as it always has, and an event keeps every number in decimal.
-- **A double, as JDK 19 writes it** <NewIn item="decision:195" />. A finite double or float
-  prints the same in every edition, as Java's `Double.toString` writes it from JDK 19 on: the
-  fewest digits that read back, written out from 0.001 up to 9999999.0 and in E notation past
-  them, `1.0E-5`, `1.0E7`. The pin spells it as your language's literal.
+- **A double, the same everywhere** <NewIn item="decision:195" />. A finite double or float
+  prints the same in every edition and on every runtime: the fewest digits that read back,
+  written out from 0.001 up to 9999999.0 and in E notation past them, `1.0E-5`, `1.0E7`. The pin
+  spells it as your language's literal.
 
 <EditionTabs>
 <div slot="java">
