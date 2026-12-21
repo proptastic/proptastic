@@ -144,9 +144,19 @@ public final class Internet {
     return domain(source -> {
       var name = source.draw(local);
       var host = source.draw(hosts);
-      int room = Math.max(1, MOST_EMAIL - 1 - host.length());
-      return (name.length() > room ? name.substring(0, room) : name) + "@" + host;
+      return localWithin(name, host) + "@" + host;
     });
+  }
+
+  /// As much of `local` as leaves room for `@` and `host` in an email, but at least its first
+  /// character, and never ending in a dot, which ends no dot-atom.
+  static String localWithin(String local, String host) {
+    int room = Math.max(1, MOST_EMAIL - 1 - host.length());
+    int end = Math.min(room, local.length());
+    while (local.charAt(end - 1) == '.') {
+      end--;
+    }
+    return local.substring(0, end);
   }
 
   /// Absolute `https` and `http` URLs in RFC 3986's form that a WHATWG URL parser leaves as they
