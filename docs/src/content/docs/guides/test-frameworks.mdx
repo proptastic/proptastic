@@ -140,8 +140,9 @@ An XCTest class that runs properties inherits `PropertyTestCase`, from proptasti
 
 <SwiftSnippet name="xctest-head, xctest-property" title="Tests/SortTests/SortXCTests.swift" />
 
-`swift test` prints the report in XCTest's line for the failure. XCTest writes that line its own
-way on each system:
+`swift test` prints the report in XCTest's line for the failure. It starts with the line of your
+test the assertion failed on <NewIn item="decision:191" />, then XCTest's own message. XCTest
+writes its line its own way on each system:
 
 <Tabs syncKey="os">
 <TabItem label="macOS">
