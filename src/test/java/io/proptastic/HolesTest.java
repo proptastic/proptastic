@@ -206,4 +206,36 @@ class HolesTest {
     holed.draw(Spans.Label.DRAW, none);
     assertThat(holed.draw(Spans.Label.DRAW, integers())).isEqualTo(second);
   }
+
+  /** A domain that writes 7 for its byte, as a domain writes once it has leant, then draws it. */
+  private static final Domain<Integer> WRITES =
+      domain(source -> {
+        source.write(7);
+        return source.draw(integers().atLeast(0).atMost(255));
+      });
+
+  /**
+   * What a domain writes is drawn only inside a hole drawn at random: a replay, or a hole drawn as
+   * its simplest, draws its own choices.
+   */
+  @Test
+  void onlyAHoleDrawnAtRandomWrites() {
+    var choices = TypedChoices.untyped(3);
+    var replayed = Choices.holed(choices, List.of());
+    assertThat(new Source(replayed).draw(Spans.Label.DRAW, WRITES)).isEqualTo(3);
+    var simplest = Choices.holed(choices, List.of(first(choices, List.of(WRITES), null)));
+    assertThat(new Source(simplest).draw(Spans.Label.DRAW, WRITES)).isZero();
+    var fresh = Choices.holed(choices, List.of(first(choices, List.of(WRITES), 1L)));
+    assertThat(new Source(fresh).draw(Spans.Label.DRAW, WRITES)).isEqualTo(7);
+  }
+
+  /** A number wider than a choice is replayed outside a hole, as a replay does. */
+  @Test
+  void aWideNumberIsReplayed() {
+    var wide =
+        bigIntegers().atLeast(java.math.BigInteger.ZERO).atMost(java.math.BigInteger.TWO.pow(100));
+    var choices = TypedChoices.untyped(0, 5);
+    var holed = new Source(Choices.holed(choices, List.of())).draw(wide);
+    assertThat(holed).isEqualTo(new Source(Choices.replay(choices)).draw(wide));
+  }
 }

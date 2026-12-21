@@ -175,12 +175,13 @@ public final class Shrinker {
     var best = shrinker.current;
     int runs = shrinker.runs;
     int steps = shrinker.steps;
-    while (runs < budget) {
+    // each within what's left of the budget, which ends both once it's spent
+    while (true) {
       var together = Relate.related(best, test, budget - runs);
       runs += together.runs();
       steps += together.steps();
       best = together.current();
-      if (together.steps() == 0 || runs >= budget) {
+      if (together.steps() == 0) {
         break;
       }
       var again = new Shrinker(test, best, budget - runs);

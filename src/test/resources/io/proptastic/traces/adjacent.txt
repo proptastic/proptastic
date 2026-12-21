@@ -6,8 +6,6 @@
 [0, -1] passes
 [0, 0] passes
 [0, 1] fails
-[1, 0] passes
-[-1, 0] fails
 [0, 0] passes
 [1, 0] passes
 [0, 0] passes
@@ -15,6 +13,4 @@
 [0, 0] passes
 [0, 1] fails
 [0, -1] passes
-[1, 0] passes
-[-1, 0] fails
-ends at [0, 1] after 279 runs, 2 steps
+ends at [0, 1] after 275 runs, 2 steps

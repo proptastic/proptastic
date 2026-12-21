@@ -169,8 +169,7 @@ public final class Show {
 
   /** Whether two calls open and close alike, around as many items. */
   private static boolean alike(Call call, Call other) {
-    return call.items().size() == other.items().size()
-        && flat(blank(call)).equals(flat(blank(other)));
+    return flat(blank(call)).equals(flat(blank(other)));
   }
 
   /** {@code call} with each item as {@code _}, so it reads as how it opens and closes. */

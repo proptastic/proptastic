@@ -4,8 +4,6 @@
 [0, 1] passes
 [0, 0] passes
 [0, -1] passes
-[1, 0] passes
-[-1, 0] passes
 [0, 0] passes
 [-1, 0] passes
 [1, 0] passes
@@ -18,6 +16,4 @@
 [0, 1] passes
 [0, 0] passes
 [0, -1] passes
-[1, 0] passes
-[-1, 0] passes
-ends at [1, -1] after 199 runs, 1 steps
+ends at [1, -1] after 195 runs, 1 steps

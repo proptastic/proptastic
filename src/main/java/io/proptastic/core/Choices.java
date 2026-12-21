@@ -5,6 +5,7 @@ import java.math.BigInteger;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.SplittableRandom;
 import org.jspecify.annotations.Nullable;
@@ -665,7 +666,7 @@ public abstract class Choices {
         return 0;
       }
       long value = prefix.value(at++);
-      return Long.compareUnsigned(value, max) > 0 ? max : value;
+      return Collections.min(List.of(value, max), Long::compareUnsigned);
     }
   }
 

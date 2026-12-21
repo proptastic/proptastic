@@ -6,8 +6,6 @@
 [Pair[left=0, right=-1]] passes
 [Pair[left=0, right=0]] passes
 [Pair[left=0, right=1]] fails
-[Pair[left=1, right=0]] passes
-[Pair[left=-1, right=0]] fails
 [Pair[left=0, right=0]] passes
 [Pair[left=1, right=0]] passes
 [Pair[left=0, right=0]] passes
@@ -15,6 +13,4 @@
 [Pair[left=0, right=0]] passes
 [Pair[left=0, right=1]] fails
 [Pair[left=0, right=-1]] passes
-[Pair[left=1, right=0]] passes
-[Pair[left=-1, right=0]] fails
-ends at [Pair[left=0, right=1]] after 279 runs, 2 steps
+ends at [Pair[left=0, right=1]] after 275 runs, 2 steps

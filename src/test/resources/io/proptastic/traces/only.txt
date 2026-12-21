@@ -7,8 +7,6 @@
 [-3, -1] passes
 [-4, -2] passes
 [0, 0] passes
-[0, 1] passes
-[0, -1] passes
 [1, 0] passes
 [-1, 0] passes
-ends at [5, 3] after 33 runs, 0 steps
+ends at [5, 3] after 31 runs, 0 steps

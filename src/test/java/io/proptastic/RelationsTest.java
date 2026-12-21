@@ -80,6 +80,19 @@ class RelationsTest {
     var most = TypedChoices.of(new long[] {-1L}, new long[] {-1L});
     assertThat(Relations.nudged(most, 1)).isNull();
     assertThat(Relations.nudged(most, -1).values()).containsExactly(-2L);
+    var least = TypedChoices.of(new long[] {0}, new long[] {-1L});
+    assertThat(Relations.nudged(least, -1)).isNull();
+  }
+
+  /** One item of one draw is another's where both the draw and the way into it are. */
+  @Test
+  void aPlaceIsItsDrawAndItsWay() {
+    var place = new Parts.Place(1, new int[] {2, 0});
+    assertThat(place).isEqualTo(new Parts.Place(1, new int[] {2, 0}));
+    assertThat(place).hasSameHashCodeAs(new Parts.Place(1, new int[] {2, 0}));
+    assertThat(place).isNotEqualTo(new Parts.Place(0, new int[] {2, 0}));
+    assertThat(place).isNotEqualTo(new Parts.Place(1, new int[] {2, 1}));
+    assertThat(place).isNotEqualTo((Object) List.of(1, 2, 0));
   }
 
   /** The spans `choices` draw from `domain`, as a property's one draw. */

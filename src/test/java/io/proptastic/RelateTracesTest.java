@@ -16,8 +16,8 @@ import org.junit.jupiter.api.Test;
 /**
  * Each candidate shrinking tries once its shared passes are stuck, as it brings two draws together
  * (decision 193), and what it ends with, held to a trace: the higher made equal to the lower, or
- * one or two above; both lowered together, by twos then by ones; either set to its simplest and the
- * other at it or just above; and the shared passes again from whatever it kept.
+ * one or two above; both lowered together, by twos then by ones; the lower set to its simplest and
+ * the higher at it or just above; and the shared passes again from whatever it kept.
  */
 class RelateTracesTest {
   /** A property's draws, failing where `fails` says, each candidate it runs written down. */
@@ -195,5 +195,103 @@ class RelateTracesTest {
           .append(traced.said(Shrinker.shrinkRelated(start, traced.test(), budget)));
     }
     assertTrace("budgets", said.toString());
+  }
+
+  /** Both lowered together as far as still fails, found by halving between none and all. */
+  @Test
+  void bothLoweredPartWay() {
+    var traced = ints(pair -> pair[1] == pair[0] + 1 && pair[0] >= 1000);
+    var start = traced.start(choice(INTS, 5000), choice(INTS, 5001));
+    assertTrace("halved", traced.trace(start, 2_000));
+  }
+
+  /**
+   * From -1 and 0 it stays: the lower, 0, is at its simplest already, and decision 193 never sets
+   * the higher to its simplest, so `a = 0, b = 1` is out of its reach.
+   */
+  @Test
+  void theEarlierDrawAtItsSimplest() {
+    var traced = ints(pair -> pair[1] == pair[0] + 1);
+    assertTrace("simplest", traced.trace(traced.start(choice(INTS, -1), choice(INTS, 0)), 2_000));
+  }
+
+  /** Draws of one choice up to 1, where one or two above the simplest is past the bound. */
+  @Test
+  void twoBooleans() {
+    var traced =
+        new Traced(
+            List.of(booleans(), booleans()), values -> (Boolean) values[0] && !(Boolean) values[1]);
+    assertTrace("booleans", traced.trace(traced.start(1, 0), 2_000));
+  }
+
+  /** A single list's elements aren't draws to bring together. */
+  @Test
+  void aListsElementsStayApart() {
+    var bytes = lists(integers().atLeast(0).atMost(255));
+    var traced =
+        new Traced(
+            List.of(bytes),
+            values -> {
+              var xs = (List<?>) values[0];
+              return xs.size() == 2 && (Integer) xs.get(1) == (Integer) xs.get(0) + 1;
+            });
+    assertTrace("elements", traced.trace(traced.start(1, 200, 1, 201, 0), 2_000));
+  }
+
+  record Outer(Pair pair, int count) {}
+
+  /** A record's fields are brought together, not the fields of a record inside it. */
+  @Test
+  void aRecordInsideARecord() {
+    var outers = domain(domain(INTS, INTS, Pair::new), INTS, Outer::new);
+    var traced =
+        new Traced(
+            List.of(outers),
+            values -> {
+              var pair = ((Outer) values[0]).pair();
+              return pair.right() == pair.left() + 1;
+            });
+    var start =
+        traced.start(
+            choice(INTS, Integer.MAX_VALUE),
+            choice(INTS, Integer.MIN_VALUE),
+            choice(INTS, Integer.MAX_VALUE));
+    assertTrace("inner", traced.trace(start, 2_000));
+  }
+
+  /** Once two draws are brought together, the shared passes shrink a third they held up. */
+  @Test
+  void theSharedPassesAgain() {
+    var longs = longs();
+    var traced =
+        new Traced(
+            List.of(INTS, INTS, longs),
+            values ->
+                (Integer) values[1] == (Integer) values[0] + 1
+                    && (Long) values[2] >= (Integer) values[0]);
+    var start =
+        traced.start(
+            choice(INTS, Integer.MAX_VALUE),
+            choice(INTS, Integer.MIN_VALUE),
+            choice(longs, (long) Integer.MAX_VALUE));
+    assertTrace("again", traced.trace(start, 2_000));
+  }
+
+  /** A candidate that fails without saying what it drew is never kept. */
+  @Test
+  void aFailureThatDrewNothingKnown() {
+    var traced = ints(pair -> pair[1] == pair[0] + 1);
+    var start = traced.start(choice(INTS, Integer.MAX_VALUE), choice(INTS, Integer.MIN_VALUE));
+    var blind = Shrinker.Test.seeing(candidate -> new Shrinker.Ran(null, true));
+    var result = Shrinker.shrinkRelated(start, blind, 2_000);
+    assertTrace("blind", traced.said(result));
+  }
+
+  /** One less than a positive draw: the least pair has the later draw at its simplest. */
+  @Test
+  void theLaterDrawAtItsSimplest() {
+    var traced = ints(pair -> pair[0] > 0 && pair[1] == pair[0] - 1);
+    var start = traced.start(choice(INTS, Integer.MAX_VALUE), choice(INTS, Integer.MAX_VALUE - 1));
+    assertTrace("later-simplest", traced.trace(start, 2_000));
   }
 }

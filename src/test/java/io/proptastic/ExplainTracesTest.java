@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
@@ -31,6 +32,7 @@ class ExplainTracesTest {
     private final Function<Object[], Tried> went;
     private final int redraws;
     private final List<String> lines = new ArrayList<>();
+    private Predicate<Object[]> drawable = values -> true;
 
     Fake(List<Domain<?>> draws, Function<Object[], Tried> went, int redraws) {
       this.draws = draws;
@@ -38,8 +40,19 @@ class ExplainTracesTest {
       this.redraws = redraws;
     }
 
+    /** This, with values `drawable` doesn't hold for rejected, as a filter across draws would. */
+    Fake drawableIf(Predicate<Object[]> drawable) {
+      this.drawable = drawable;
+      return this;
+    }
+
     @Override
     public Object @Nullable [] draw(Choices choices) {
+      var values = drawEach(choices);
+      return values == null || !drawable.test(values) ? null : values;
+    }
+
+    private Object @Nullable [] drawEach(Choices choices) {
       var source = new Source(choices);
       var values = new Object[draws.size()];
       try {
@@ -73,7 +86,7 @@ class ExplainTracesTest {
     /** The draws `choices` give, each with its span, as a shrunk failure keeps them. */
     Relations.Draws drawn(List<@Nullable String> names, long... choices) {
       var replay = Choices.spanned(TypedChoices.untyped(choices));
-      var values = draw(replay);
+      var values = drawEach(replay);
       assertThat(values).isNotNull();
       return new Relations.Draws(replay.drawn(), values, names);
     }
@@ -88,7 +101,7 @@ class ExplainTracesTest {
           .append(said)
           .append('\n')
           .toString()
-          .replaceAll("new \\w+\\.Pair\\(", "new Pair(");
+          .replaceAll("new \\w+\\.(?<record>\\w+)\\(", "new ${record}(");
     }
   }
 
@@ -213,6 +226,18 @@ class ExplainTracesTest {
     assertTrace("parts-free", parts(fake, drawn, List.of(0)));
   }
 
+  /** The parts of a draw before one `fails for any:` names are tried. */
+  @Test
+  void aDrawBeforeAFreeOne() {
+    var fake =
+        new Fake(
+            List.of(lists(BYTE), lists(BYTE)),
+            values -> failsIf(list(values[0]).size() == 2 && list(values[0]).get(1) == 0),
+            4);
+    var drawn = fake.drawn(Arrays.asList("xs", "ys"), 1, 0, 1, 0, 0, 1, 7, 0);
+    assertTrace("parts-before-free", parts(fake, drawn, List.of(1)));
+  }
+
   /** At most 16 parts are tried, the outermost first. */
   @Test
   void atMostSixteenParts() {
@@ -238,6 +263,56 @@ class ExplainTracesTest {
     var replay = Choices.spanned(TypedChoices.untyped(1, 0, 0));
     var drawn = new Relations.Draws(replay.drawn(), new Object[] {List.of(0)}, ONE);
     assertTrace("parts-undrawable", parts(fake, drawn, List.of()));
+  }
+
+  record Outer(Pair pair, int count) {}
+
+  /** A part inside one left out, though it starts where that one does, isn't tried. */
+  @Test
+  void aPartInsideOneLeftOutIsNotTried() {
+    var outers = domain(domain(BYTE, BYTE, Pair::new), BYTE, Outer::new);
+    var fake = new Fake(List.of(outers), values -> failsIf(((Outer) values[0]).count() >= 3), 4);
+    assertTrace("parts-inside", parts(fake, fake.drawn(ONE, 4, 5, 3), List.of()));
+  }
+
+  /** Shrunk choices that can't be drawn again have no parts to try. */
+  @Test
+  void shrunkChoicesThatCantBeDrawnHaveNoParts() {
+    var fake =
+        new Fake(List.of(lists(BYTE)), values -> failsIf(list(values[0]).size() == 3), 4)
+            .drawableIf(values -> list(values[0]).get(0) != 5);
+    assertTrace(
+        "parts-shrunk-undrawable", parts(fake, fake.drawn(ONE, 1, 5, 1, 0, 1, 0, 0), List.of()));
+  }
+
+  /** A part whose only counted try changed it, the rest rejected, isn't one left out. */
+  @Test
+  void onePartsTooFewCountedTries() {
+    var fake =
+        new Fake(
+            List.of(lists(BYTE)),
+            values -> {
+              var xs = list(values[0]);
+              if (xs.get(0) != 0 && xs.get(0) != 5) {
+                return Trial.Tried.REJECTED;
+              }
+              return failsIf(xs.size() >= 3 && xs.get(2) == 0);
+            },
+            4);
+    assertTrace("parts-few", parts(fake, fake.drawn(ONE, 1, 5, 1, 0, 1, 0, 0), List.of()));
+  }
+
+  /** Values changed in one item of one draw are changed there; in two draws, in more. */
+  @Test
+  void whereValuesChanged() {
+    var fake = new Fake(List.of(lists(BYTE), lists(BYTE)), values -> Trial.Tried.FAILED, 4);
+    Object[] values = {List.of(1, 2), List.of(3, 4)};
+    assertThat(Parts.changed(fake, values, new Object[] {List.of(1, 2), List.of(3, 8)}))
+        .isEqualTo(new Parts.Place(1, new int[] {1}));
+    var both = Parts.changed(fake, values, new Object[] {List.of(1, 9), List.of(3, 8)});
+    assertThat(both).isNotNull();
+    assertThat(both.more()).isTrue();
+    assertThat(Parts.changed(fake, values, values)).isNull();
   }
 
   // ---- relations
@@ -393,5 +468,67 @@ class ExplainTracesTest {
     var replay = Choices.spanned(TypedChoices.untyped(0, 0));
     var drawn = new Relations.Draws(replay.drawn(), new Object[] {0, 0}, AB);
     assertTrace("relations-undrawable", related(fake, drawn));
+  }
+
+  /** A draw that drew null has no type to share, so holds no relation, even to another null. */
+  @Test
+  void nullsAreNotRelated() {
+    var fake = pair(Integer::equals);
+    var draws = new Relations.Draws(TypedChoices.empty(), new Object[2], AB);
+    assertThat(draws.relation(fake, 0, 1)).isNull();
+  }
+
+  /** `c` follows `b`, drawn afresh from a stream of the pair's own. */
+  @Test
+  void aLaterPairDrawsItsOwn() {
+    var fake =
+        new Fake(
+            List.of(INTS, INTS, INTS),
+            values -> failsIf(number(values[2]) == number(values[1]) + 1),
+            4);
+    var drawn =
+        fake.drawn(Arrays.asList("a", "b", "c"), choice(INTS, 5), choice(INTS, 0), choice(INTS, 1));
+    assertTrace("relations-later", related(fake, drawn));
+  }
+
+  /** Half the tries counted, the rest rejected, is enough to say a relation. */
+  @Test
+  void halfCountedIsEnough() {
+    var calls = new int[1];
+    var fake =
+        new Fake(
+            List.of(INTS, INTS),
+            values -> calls[0]++ < 2 ? Trial.Tried.FAILED : Trial.Tried.REJECTED,
+            4);
+    var drawn = fake.drawn(AB, choice(INTS, 3), choice(INTS, 3));
+    assertTrace("relations-half", related(fake, drawn));
+  }
+
+  /** Shrunk choices that can't be drawn again relate nothing, though fresh ones could be. */
+  @Test
+  void shrunkChoicesThatCantBeDrawnRelateNothing() {
+    var fake = pair(Integer::equals).drawableIf(values -> number(values[0]) != 5);
+    var drawn = fake.drawn(AB, choice(INTS, 5), choice(INTS, 5));
+    assertTrace("relations-shrunk-undrawable", related(fake, drawn));
+  }
+
+  /**
+   * An earlier draw drawn afresh as values that can't be drawn isn't counted: here its simplest.
+   */
+  @Test
+  void aFreshDrawThatCantBeDrawnIsNotCounted() {
+    var fake = pair(Integer::equals).drawableIf(values -> number(values[0]) != 0);
+    var drawn = fake.drawn(AB, choice(INTS, 3), choice(INTS, 3));
+    assertTrace("relations-fresh-undrawable", related(fake, drawn));
+  }
+
+  /** A later draw made to follow as a value that can't be drawn is nudged on. */
+  @Test
+  void aFollowingDrawThatCantBeDrawnIsNudgedOn() {
+    var fake =
+        pair((earlier, later) -> later == earlier + 1)
+            .drawableIf(values -> !values[0].equals(values[1]));
+    var drawn = fake.drawn(AB, choice(INTS, 0), choice(INTS, 1));
+    assertTrace("relations-following-undrawable", related(fake, drawn));
   }
 }

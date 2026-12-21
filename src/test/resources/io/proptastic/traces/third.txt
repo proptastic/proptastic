@@ -6,17 +6,13 @@
 [1, -1, 1] passes
 [1, -1, 0] passes
 [1, 0, 0] passes
-[1, 0, 1] passes
-[1, 0, -1] passes
 [1, 1, 0] passes
 [0, -1, 1] passes
 [0, 0, 1] passes
 [0, 1, 1] fails
 [0, 1, 0] fails
 [0, 0, 0] passes
-[0, 0, -1] passes
 [0, -1, 0] passes
-[-1, 0, 0] fails
 [0, 0, 0] passes
 [0, 0, 0] passes
 [1, 0, 0] passes
@@ -27,8 +23,4 @@
 [0, 0, 0] passes
 [0, 1, 0] fails
 [0, -1, 0] passes
-[1, 0, 0] passes
-[-1, 0, 0] fails
-[0, 0, 1] passes
-[0, 0, -1] passes
-ends at [0, 1, 0] after 459 runs, 4 steps
+ends at [0, 1, 0] after 451 runs, 4 steps

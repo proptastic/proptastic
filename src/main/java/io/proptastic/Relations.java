@@ -105,7 +105,7 @@ final class Relations {
       return said;
     }
     var check = new Check(trial, draws, fields, seed);
-    for (int later = 1; later < count && check.checked < MOST; later++) {
+    for (int later = 1; later < count; later++) {
       if (!kept[later]) {
         said.set(later, check.said(later, kept));
       }
@@ -219,7 +219,7 @@ final class Relations {
   static List<Field> draws(Spans spans) {
     var fields = new ArrayList<Field>();
     for (int span = 0; span < spans.size(); span++) {
-      if (spans.parent(span) == -1 && spans.label(span) == Spans.Label.DRAW) {
+      if (spans.parent(span) == -1) {
         fields.add(new Field(spans.from(span), spans.to(span)));
       }
     }
@@ -262,19 +262,19 @@ final class Relations {
     var values = trial.draw(holed);
     var drawn = holed.drawn();
     var fields = draws(drawn.spans());
-    if (values == null || fields.size() != values.length) {
+    if (values == null) {
       return null;
     }
     var earlier = trial.show().raw().value(values[pair.earlier()]);
     var wanted = pair.relation().applied(earlier);
-    return wanted == null ? null : nudging(trial, drawn, fields, new Wanted(pair, earlier, wanted));
+    return wanted == null ? null : nudging(trial, drawn, fields, new Wanted(pair, wanted));
   }
 
-  /// A relation to make: `pair`'s earlier draw written `earlier`, and its later written `later`.
-  private record Wanted(Pair pair, String earlier, String later) {}
+  /// A relation to make: `pair`'s later draw written `later`.
+  private record Wanted(Pair pair, String later) {}
 
   /// `drawn`, its draws at `fields`, with the wanted pair's later draw a copy of its earlier one's
-  /// choices, the last nudged until the two draw the values `wanted` writes; null if no nudge does.
+  /// choices, the last nudged until it draws the value `wanted` writes; null if no nudge does.
   private static @Nullable TypedChoices nudging(
       Trial trial, TypedChoices drawn, List<Field> fields, Wanted wanted) {
     var pair = wanted.pair();
@@ -288,9 +288,8 @@ final class Relations {
             TypedChoices.joined(
                 drawn.slice(0, later.from()), copy, drawn.slice(later.to(), drawn.size()));
         var made = trial.draw(Choices.replay(candidate));
-        if (made != null
-            && wanted.later().equals(raw.value(made[pair.later()]))
-            && wanted.earlier().equals(raw.value(made[pair.earlier()]))) {
+        // the earlier draw is drawn as it was, from the same choices
+        if (made != null && wanted.later().equals(raw.value(made[pair.later()]))) {
           return candidate;
         }
       }
@@ -307,8 +306,8 @@ final class Relations {
     }
     long value = choices.value(last);
     long moved = value + nudge;
-    int order = Long.compareUnsigned(moved, value);
-    boolean wrapped = nudge < 0 ? order > 0 : order < 0;
+    // moved the other way from the nudge, or not at all for one, only past the end of a long
+    boolean wrapped = Integer.signum(Long.compareUnsigned(moved, value)) != Integer.signum(nudge);
     boolean within = Long.compareUnsigned(moved, choices.bound(last)) <= 0;
     return wrapped || !within ? null : choices.with(last, moved);
   }

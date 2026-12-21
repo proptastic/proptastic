@@ -2,6 +2,8 @@ package io.proptastic.core;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -52,7 +54,7 @@ final class Relate {
    */
   static Related related(TypedChoices start, Shrinker.Test test, int budget) {
     var relate = new Relate(test, start, budget);
-    while (relate.runs < budget && relate.round()) {
+    while (relate.round()) {
       // again from the simpler best, until a round finds nothing
     }
     return new Related(relate.current, relate.steps, relate.runs);
@@ -63,7 +65,7 @@ final class Relate {
     boolean progress = false;
     int count = draws(current.spans()).size();
     for (int later = 1; later < count; later++) {
-      for (int earlier = 0; earlier < later && runs < budget; earlier++) {
+      for (int earlier = 0; earlier != later; earlier++) {
         progress |= relate(earlier, later);
       }
     }
@@ -89,7 +91,7 @@ final class Relate {
   /** The spans labelled {@code label} straight inside {@code parent}, in order. */
   private static List<Draw> inside(Spans spans, int parent, Spans.Label label) {
     var found = new ArrayList<Draw>();
-    for (int span = parent + 1; span < spans.size(); span++) {
+    for (int span = parent + 1; span != spans.size(); span++) {
       if (spans.parent(span) == parent && spans.label(span) == label) {
         found.add(new Draw(spans.from(span), spans.to(span), span));
       }
@@ -100,8 +102,8 @@ final class Relate {
   /**
    * The draws at {@code earlier} and {@code later}, if they're drawn alike but not the same, by the
    * last choice they differ at: the higher made equal to the lower there, then one or two above it,
-   * else both lowered together there, else either at its simplest there and the other at it or just
-   * above.
+   * else both lowered together there, else the lower at its simplest there and the higher at it or
+   * just above: decision 193's steps, as every edition takes them.
    */
   private boolean relate(int earlier, int later) {
     var draws = draws(current.spans());
@@ -113,11 +115,13 @@ final class Relate {
     if (place < 0) {
       return false;
     }
-    boolean firstLower = first.shortlex(second) < 0;
-    return raise(firstLower ? one : two, firstLower ? two : one, place)
+    var byChoices = Comparator.comparing(this::segment, TypedChoices::shortlex);
+    var pair = List.of(one, two);
+    var low = Collections.min(pair, byChoices);
+    var high = Collections.max(pair, byChoices);
+    return raise(low, high, place)
         || lowerBoth(one.from() + place, two.from() + place)
-        || fromZero(one, two, place)
-        || fromZero(two, one, place);
+        || fromZero(low, high, place);
   }
 
   /**
@@ -164,10 +168,9 @@ final class Relate {
   }
 
   /**
-   * One of two draws, {@code low}, its choice at {@code place} 0, and the other, {@code high}, made
-   * it, then one or two above it there: where lowering both together can't reach the least pair, as
-   * a number's choices step between its signs. Tried each way round, as the least pair may have
-   * either draw at 0.
+   * The lower of two draws, {@code low}, its choice at {@code place} 0, and the higher, {@code
+   * high}, made it, then one or two above it there: where lowering both together can't reach the
+   * least pair, as a number's choices step between its signs.
    */
   private boolean fromZero(Draw low, Draw high, int place) {
     var zeroed = segment(low).with(place, 0);
@@ -188,7 +191,7 @@ final class Relate {
   private boolean lowerBoth(int first, int second) {
     long one = current.value(first);
     long two = current.value(second);
-    long least = Long.compareUnsigned(one, two) < 0 ? one : two;
+    long least = Collections.min(List.of(one, two), Long::compareUnsigned);
     for (long step : new long[] {2, 1}) {
       long most = Long.divideUnsigned(least, step);
       // kept of the most steps kept back: 0 lowers both by every step, most by none
@@ -213,7 +216,7 @@ final class Relate {
     boolean progress = false;
     long low = 0;
     long high = most;
-    while (Long.compareUnsigned(high - low, 1) > 0 && runs < budget) {
+    while (Long.compareUnsigned(high - low, 1) > 0) {
       long mid = low + ((high - low) >>> 1);
       if (fails.test(mid)) {
         progress = true;

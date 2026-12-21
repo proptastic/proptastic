@@ -52,10 +52,8 @@ final class Parts {
     for (int each = 0; each < draws.values().length; each++) {
       ways.add(new ArrayList<>());
     }
-    var found = alone(held, free, seed);
-    if (found.size() > 1 && !together(held, found, seed)) {
-      found.clear();
-    }
+    var alone = alone(held, free, seed);
+    var found = alone.size() > 1 && !together(held, alone, seed) ? List.<Found>of() : alone;
     found.forEach(part -> ways.get(part.draw()).add(part.way()));
     return ways;
   }
@@ -64,13 +62,13 @@ final class Parts {
   /// inside one already found isn't tried.
   private static List<Found> alone(Held held, List<Integer> free, long seed) {
     var replay = Choices.spanned(held.shrunk());
-    var found = new ArrayList<Found>();
     if (held.trial().draw(replay) == null) {
-      return found;
+      return List.of();
     }
+    var found = new ArrayList<Found>();
     var spans = replay.drawn().spans();
     var draws = Relations.draws(spans);
-    var whole = free.stream().filter(place -> place < draws.size()).map(draws::get).toList();
+    var whole = free.stream().map(draws::get).toList();
     for (int span : candidates(spans)) {
       if (whole.stream().noneMatch(draw -> draw.holds(spans, span))
           && found.stream().noneMatch(part -> part.holds(spans, span))) {
@@ -100,9 +98,10 @@ final class Parts {
   /// map's entries or a string's characters, whose order or text isn't theirs alone to change.
   static List<Integer> candidates(Spans spans) {
     var parts = new ArrayList<Integer>();
-    for (int span = 0; span < spans.size(); span++) {
-      int parent = spans.parent(span);
-      if (parent >= 0 && spans.length(span) > 0 && part(spans.label(span), spans.label(parent))) {
+    for (int span = 0; span != spans.size(); span++) {
+      if (spans.depth(span) > 0
+          && spans.length(span) > 0
+          && part(spans.label(span), spans.label(spans.parent(span)))) {
         parts.add(span);
       }
     }
@@ -110,10 +109,10 @@ final class Parts {
     return parts.subList(0, Math.min(MOST, parts.size()));
   }
 
-  /// Whether a span labelled `label` inside one labelled `parent` is a part.
+  /// Whether a span labelled `label` inside one labelled `parent` is a part: a field, which only a
+  /// record has, or what a list has, its elements.
   private static boolean part(Spans.Label label, Spans.Label parent) {
-    return (label == Spans.Label.FIELD && parent == Spans.Label.RECORD)
-        || (label == Spans.Label.ELEMENT && parent == Spans.Label.LIST);
+    return label == Spans.Label.FIELD || parent == Spans.Label.LIST;
   }
 
   /// The part at `hole`, if it didn't matter: drawn as its simplest value, then afresh as often as
@@ -237,7 +236,6 @@ final class Parts {
     if (went.tried() != Trial.Tried.FAILED) {
       return new Redrawn(went.tried(), null);
     }
-    var values = trial.draw(Choices.replay(went.drawn()));
-    return new Redrawn(values == null ? Trial.Tried.REJECTED : Trial.Tried.FAILED, values);
+    return new Redrawn(went.tried(), trial.draw(Choices.replay(went.drawn())));
   }
 }

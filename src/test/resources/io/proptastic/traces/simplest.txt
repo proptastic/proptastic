@@ -1,0 +1,4 @@
+[0, 0] passes
+[1, 0] passes
+[-1, 0] fails
+ends at [-1, 0] after 9 runs, 0 steps
