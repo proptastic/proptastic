@@ -64,7 +64,7 @@ final class Scalars {
     if (number.isInfinite()) {
       return number > 0 ? "Float.POSITIVE_INFINITY" : "Float.NEGATIVE_INFINITY";
     }
-    return number + "f";
+    return ShortestDecimal.of(number) + "f";
   }
 
   /** A primitive array's elements, boxed, in order. */
