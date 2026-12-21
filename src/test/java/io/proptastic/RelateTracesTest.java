@@ -294,4 +294,33 @@ class RelateTracesTest {
     var start = traced.start(choice(INTS, Integer.MAX_VALUE), choice(INTS, Integer.MAX_VALUE - 1));
     assertTrace("later-simplest", traced.trace(start, 2_000));
   }
+
+  /**
+   * From 2 and 3 neither raising nor lowering both reaches 0 and 1, as a number's choices step
+   * between its signs: the lower set to its simplest, and the higher just above it, does.
+   */
+  @Test
+  void theLowerAtItsSimplest() {
+    var traced = ints(pair -> pair[1] == pair[0] + 1);
+    assertTrace(
+        "lower-simplest", traced.trace(traced.start(choice(INTS, 2), choice(INTS, 3)), 2_000));
+  }
+
+  /**
+   * The last two draws brought together from their simplest, the round goes again, and the first is
+   * then brought to the second: what's kept counts as progress.
+   */
+  @Test
+  void anotherRoundAfterTheLowerAtItsSimplest() {
+    var traced =
+        new Traced(
+            List.of(INTS, INTS, INTS),
+            values -> {
+              int first = (Integer) values[0];
+              int second = (Integer) values[1];
+              return (Integer) values[2] == second + 1 && first >= second;
+            });
+    var start = traced.start(choice(INTS, 1), choice(INTS, 1), choice(INTS, 2));
+    assertTrace("another-round", traced.trace(start, 2_000));
+  }
 }
