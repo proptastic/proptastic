@@ -213,14 +213,17 @@ final class Runner {
       String input,
       Optional<String> pin,
       Optional<String> rerun,
-      List<String> anyOf) {
+      List<String> anyOf,
+      List<Explain.Said> said) {
     Shown(Object[] values, Show show, String input, Optional<String> pin, Optional<String> rerun) {
-      this(values, show, input, pin, rerun, List.of());
+      this(values, show, input, pin, rerun, List.of(), List.of());
     }
 
-    /// This, saying which draws fail whatever their value (decision 60).
-    Shown explained(List<String> drawsThatDidntMatter) {
-      return new Shown(values, show, input, pin, rerun, List.copyOf(drawsThatDidntMatter));
+    /// This, saying which draws fail whatever their value (decision 60), and each draw as `said`
+    /// says it, its input written `input` (decisions 192 and 193).
+    Shown explained(List<String> drawsThatDidntMatter, List<Explain.Said> said, String input) {
+      return new Shown(
+          values, show, input, pin, rerun, List.copyOf(drawsThatDidntMatter), List.copyOf(said));
     }
   }
 
@@ -272,6 +275,34 @@ final class Runner {
       names.add(label != null ? label : read.isPresent() ? read.get().get(i) : null);
     }
     return names;
+  }
+
+  /// The property's tries as the explain phase runs them (decisions 192 and 193): a try fails as
+  /// the shrunk input did when it fails as `bug`.
+  private record Tries(Run run, Bug bug, int redraws) implements Trial {
+    @Override
+    public Object @Nullable [] draw(Choices choices) {
+      try {
+        return run.draw(choices);
+      } catch (Source.Rejected | Choices.Overrun rejected) {
+        return null;
+      }
+    }
+
+    @Override
+    public Ran run(Choices choices) {
+      var attempt = run.attempt(choices);
+      var tried =
+          attempt.discarded()
+              ? Tried.REJECTED
+              : run.sameBug(attempt, bug) ? Tried.FAILED : Tried.PASSED;
+      return new Ran(tried, attempt.drawn());
+    }
+
+    @Override
+    public Show show() {
+      return run.show();
+    }
   }
 
   private record Run(
@@ -809,19 +840,26 @@ final class Runner {
     }
 
     /// `shown`, with the draws that fail whatever their value, once shrinking has left the input as
-    /// small as it goes; none for steps, which name their own.
+    /// small as it goes, the parts of each that didn't matter left out and each said by an earlier
+    /// one it follows (decisions 60, 192 and 193); none for steps, which name their own.
     private Shown explained(Shown shown, Shrunk outcome, long seed) {
       var failure = outcome.last().failure();
       if (!outcome.shrunk() || failure == null || failure instanceof Traced) {
         return shown;
       }
+      int redraws = Settings.redraws();
+      var shrunk = outcome.last().drawn();
       var free =
           Explain.free(
-              new Explain.Property(spec.draws(), spec.body(), Settings.redraws()),
-              outcome.last().drawn(),
+              new Explain.Property(spec.draws(), spec.body(), redraws),
+              shrunk,
               failure.getClass(),
               seed);
-      return shown.explained(free.stream().map(this::drawName).toList());
+      var trial = new Tries(this, Bug.of(failure, caller.type()), redraws);
+      var draws = new Relations.Draws(shrunk, shown.values(), names);
+      var said = Explain.general(trial, draws, free, seed);
+      return shown.explained(
+          free.stream().map(this::drawName).toList(), said, input(shown.values(), said));
     }
 
     /// A draw's name, or which of how many when it has none: `value 2 of 3` (decision 187).
@@ -894,7 +932,7 @@ final class Runner {
       var bug = Bug.of(Objects.requireNonNull(found.failure()), caller.type());
       var traced = new AtomicReference<@Nullable Throwable>(found.failure());
       var result =
-          Shrinker.shrink(
+          Shrinker.shrinkRelated(
               sameBug(again, bug) ? again.drawn() : found.drawn(),
               Shrinker.Test.seeing(candidate -> stillFails(candidate, bug, traced, checked)),
               settings.shrinkBudget());
@@ -1062,7 +1100,7 @@ final class Runner {
                   : shown.show().example(shown.values(), drawNames(), width - 4),
               traced,
               noSourceForm);
-      var input = traced != null ? shown.input() : input(shown.values(), width - 4);
+      var input = traced != null ? shown.input() : input(shown.values(), shown.said(), width - 4);
       return facts(key, shown, input, pin);
     }
 
@@ -1215,17 +1253,29 @@ final class Runner {
 
     /// The values by name, `a = 1, b = "x"`, a draw with no name bare.
     private String input(Object[] values) {
-      return input(values, Integer.MAX_VALUE);
+      return input(values, List.of());
     }
 
-    /// [#input(Object\[\])], a value too wide for `width` broken over lines; then each value has a
-    /// line of its own.
-    private String input(Object[] values, int width) {
+    /// [#input(Object\[\])], each draw as `said` says it, where it says one (decisions 192 and
+    /// 193).
+    private String input(Object[] values, List<Explain.Said> said) {
+      return input(values, said, Integer.MAX_VALUE);
+    }
+
+    /// [#input(Object\[\], List)], a value too wide for `width` broken over lines; then each value
+    /// has a line of its own.
+    private String input(Object[] values, List<Explain.Said> said, int width) {
       var parts = new ArrayList<String>();
       for (int i = 0; i < values.length; i++) {
         var drawn = names.get(i);
         var name = drawn == null ? "" : drawn + " = ";
-        parts.add(name + show().value(values[i], name.length(), width));
+        var each = i < said.size() ? said.get(i) : Explain.Said.PLAIN;
+        var relation = each.relation();
+        parts.add(
+            name
+                + (relation != null
+                    ? relation
+                    : show().value(values[i], each.elided(), name.length(), width)));
       }
       var flat = String.join(", ", parts);
       return flat.length() <= width && !flat.contains("\n") ? flat : String.join(",\n", parts);

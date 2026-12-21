@@ -1,0 +1,242 @@
+package io.proptastic.core;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.LongPredicate;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * A property's draws brought together once shrinking is stuck (decision 193): where two of them
+ * are drawn alike, as many choices under the same bounds, the higher of the two made equal to the
+ * lower, or one or two choices above it; then both lowered by the same amount, by twos first, as a
+ * whole number's choices step between its signs, then by ones; then the lower set to its simplest
+ * and the higher equal to it, or one or two above. A failure that needs {@code b == a + 1} stops,
+ * lowering one at a time, wherever the search found it, {@code a = Integer.MAX_VALUE, b =
+ * Integer.MIN_VALUE}; brought together it goes on to {@code a = 0, b = 1}. A candidate is kept only
+ * where it fails and is simpler than the best so far, as every kept candidate is, so it never keeps
+ * a larger input to make a relation.
+ *
+ * <p>The draws are a property's own when it has several, else the fields of the record its one
+ * draw is.
+ */
+final class Relate {
+  /** How far above the lower of two draws the higher is set: equal, then one or two choices up. */
+  private static final long[] ABOVE = {0, 1, 2};
+
+  private final Shrinker.Test test;
+  private final int budget;
+  private final Set<TypedChoices> tried = new HashSet<>();
+
+  /** The best so far, with each draw's span. */
+  private TypedChoices current;
+
+  private int runs;
+  private int steps;
+
+  private Relate(Shrinker.Test test, TypedChoices start, int budget) {
+    this.test = test;
+    this.current = start;
+    this.budget = budget;
+  }
+
+  /** What bringing the draws together found: the best, and what it cost. */
+  record Related(TypedChoices current, int steps, int runs) {}
+
+  /**
+   * The best from {@code start}, which fails, its draws brought together while that makes it
+   * simpler, within {@code budget} runs of {@code test}.
+   */
+  static Related related(TypedChoices start, Shrinker.Test test, int budget) {
+    var relate = new Relate(test, start, budget);
+    while (relate.runs < budget && relate.round()) {
+      // again from the simpler best, until a round finds nothing
+    }
+    return new Related(relate.current, relate.steps, relate.runs);
+  }
+
+  /** Brings each two draws together, the earlier with each later one: whether any was kept. */
+  private boolean round() {
+    boolean progress = false;
+    int count = draws(current.spans()).size();
+    for (int later = 1; later < count; later++) {
+      for (int earlier = 0; earlier < later && runs < budget; earlier++) {
+        progress |= relate(earlier, later);
+      }
+    }
+    return progress;
+  }
+
+  /** Where a draw's choices are, from its first to the place past its last, and its span. */
+  record Draw(int from, int to, int span) {}
+
+  /**
+   * The draws in {@code spans}: the property's own, at the top, when it has several; else the
+   * fields of the record its one draw is, if it is one.
+   */
+  static List<Draw> draws(Spans spans) {
+    var top = inside(spans, -1, Spans.Label.DRAW);
+    if (top.size() != 1) {
+      return top;
+    }
+    var records = inside(spans, top.get(0).span(), Spans.Label.RECORD);
+    return records.isEmpty() ? List.of() : inside(spans, records.get(0).span(), Spans.Label.FIELD);
+  }
+
+  /** The spans labelled {@code label} straight inside {@code parent}, in order. */
+  private static List<Draw> inside(Spans spans, int parent, Spans.Label label) {
+    var found = new ArrayList<Draw>();
+    for (int span = parent + 1; span < spans.size(); span++) {
+      if (spans.parent(span) == parent && spans.label(span) == label) {
+        found.add(new Draw(spans.from(span), spans.to(span), span));
+      }
+    }
+    return found;
+  }
+
+  /**
+   * The draws at {@code earlier} and {@code later}, if they're drawn alike but not the same: the
+   * higher made equal to the lower, then one or two above it, else both lowered together, else the
+   * lower at its simplest and the higher at it or just above.
+   */
+  private boolean relate(int earlier, int later) {
+    var draws = draws(current.spans());
+    var one = draws.get(earlier);
+    var two = draws.get(later);
+    var first = segment(one);
+    var second = segment(two);
+    if (first.size() == 0 || first.equals(second) || !alike(first, second)) {
+      return false;
+    }
+    boolean firstLower = first.shortlex(second) < 0;
+    var low = firstLower ? one : two;
+    var high = firstLower ? two : one;
+    for (long above : ABOVE) {
+      var raised = raised(segment(low), above);
+      if (raised != null && raised.shortlex(segment(high)) < 0 && tryIn(high, raised)) {
+        return true;
+      }
+    }
+    return lowerBoth(one.to() - 1, two.to() - 1) || fromZero(low, high);
+  }
+
+  /** Whether two draws' choices are as many, each under the same bound. */
+  private static boolean alike(TypedChoices one, TypedChoices two) {
+    return java.util.Arrays.equals(one.bounds(), two.bounds());
+  }
+
+  /** The best's choices from the draw's first to past its last. */
+  private TypedChoices segment(Draw draw) {
+    return current.slice(draw.from(), draw.to());
+  }
+
+  /** {@code low} with its last choice {@code above} higher; null past its bound. */
+  static @Nullable TypedChoices raised(TypedChoices low, long above) {
+    int last = low.size() - 1;
+    long value = low.value(last) + above;
+    boolean within =
+        Long.compareUnsigned(value, low.value(last)) >= 0
+            && Long.compareUnsigned(value, low.bound(last)) <= 0;
+    return within ? low.with(last, value) : null;
+  }
+
+  /**
+   * The lower of two draws, {@code low}, its choices all 0, and the higher, {@code high}, equal to
+   * it, then one or two choices above it: where lowering both together can't reach the least pair,
+   * as a number's choices step between its signs.
+   */
+  private boolean fromZero(Draw low, Draw high) {
+    var zeroed = segment(low);
+    for (int at = 0; at < zeroed.size(); at++) {
+      zeroed = zeroed.with(at, 0);
+    }
+    for (long above : ABOVE) {
+      var raised = raised(zeroed, above);
+      if (raised != null && tryIn(low, zeroed, high, raised)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * The choices at {@code first} and {@code second} lowered by the same amount, as far as still
+   * fails: by twos first, which keep a number's sign where its choices step between signs, then by
+   * ones.
+   */
+  private boolean lowerBoth(int first, int second) {
+    long one = current.value(first);
+    long two = current.value(second);
+    long least = Long.compareUnsigned(one, two) < 0 ? one : two;
+    for (long step : new long[] {2, 1}) {
+      long most = Long.divideUnsigned(least, step);
+      // kept of the most steps kept back: 0 lowers both by every step, most by none
+      LongPredicate lowered =
+          kept -> {
+            long by = (most - kept) * step;
+            var candidate = current.with(first, one - by).with(second, two - by);
+            return tryIt(candidate);
+          };
+      if (most != 0 && (lowered.test(0) || halve(most, lowered))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Between 0, which fails, and {@code most}, which passes: the least that {@code fails} says still
+   * fails, each one it tries counted as a run.
+   */
+  private boolean halve(long most, LongPredicate fails) {
+    boolean progress = false;
+    long low = 0;
+    long high = most;
+    while (Long.compareUnsigned(high - low, 1) > 0 && runs < budget) {
+      long mid = low + ((high - low) >>> 1);
+      if (fails.test(mid)) {
+        progress = true;
+        high = mid;
+      } else {
+        low = mid;
+      }
+    }
+    return progress;
+  }
+
+  /** The best with the draw {@code at}'s choices replaced by {@code by}, as many. */
+  private boolean tryIn(Draw at, TypedChoices by) {
+    return tryIt(spliced(current, at, by));
+  }
+
+  /** The best with each draw's choices replaced, as many. */
+  private boolean tryIn(Draw first, TypedChoices one, Draw second, TypedChoices two) {
+    return tryIt(spliced(spliced(current, first, one), second, two));
+  }
+
+  private static TypedChoices spliced(TypedChoices into, Draw at, TypedChoices by) {
+    return TypedChoices.joined(
+        into.slice(0, at.from()), by, into.slice(at.to(), into.size()));
+  }
+
+  /**
+   * Whether {@code candidate} fails and is simpler than the best: then what it drew is the best.
+   * One tried before isn't run again, nor any once the budget is spent.
+   */
+  private boolean tryIt(TypedChoices candidate) {
+    var choices = TypedChoices.of(candidate.values(), candidate.bounds());
+    if (runs >= budget || !tried.add(choices)) {
+      return false;
+    }
+    runs++;
+    var ran = test.run(choices);
+    var drawn = ran.drawn();
+    if (ran.failed() && drawn != null && Shrinker.simpler(drawn, current)) {
+      current = drawn;
+      steps++;
+      return true;
+    }
+    return false;
+  }
+}

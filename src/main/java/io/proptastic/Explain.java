@@ -45,6 +45,39 @@ final class Explain {
     return free;
   }
 
+  /// How the counterexample says a draw, where the explain phase says more than its value: with
+  /// its parts that didn't matter left out, as ways into its value (decision 192), or by an earlier
+  /// draw it follows, `a + 1` (decision 193).
+  ///
+  /// @param elided the ways to the parts left out, as [io.proptastic.core.Show#differs] gives them
+  /// @param relation the earlier draw it follows, as said, or null
+  record Said(List<int[]> elided, @org.jspecify.annotations.Nullable String relation) {
+    /// A draw said as its value.
+    static final Said PLAIN = new Said(List.of(), null);
+  }
+
+  /// Each draw of a shrunk failure as the explain phase says it: its parts that didn't matter left
+  /// out, or by an earlier draw of its type it follows, by `names`; [Said#PLAIN] for the rest. The
+  /// draws at `free` didn't matter (decision 60), so are said as they are. None when the trial
+  /// redraws nothing.
+  static List<Said> general(
+      Trial trial, Relations.Draws draws, List<Integer> free, long seed) {
+    if (trial.redraws() == 0) {
+      return List.of();
+    }
+    var parts = Parts.parts(trial, draws.shrunk(), draws.values(), seed);
+    var kept = new boolean[parts.size()];
+    for (int place = 0; place < parts.size(); place++) {
+      kept[place] = free.contains(place) || !parts.get(place).isEmpty();
+    }
+    var related = Relations.related(trial, draws, kept, seed);
+    var said = new ArrayList<Said>();
+    for (int place = 0; place < parts.size(); place++) {
+      said.add(new Said(parts.get(place), related.get(place)));
+    }
+    return said;
+  }
+
   /// Each draw's own choices in `shrunk`, in order.
   private static List<TypedChoices> segments(List<Domain<?>> draws, TypedChoices shrunk) {
     var choices = Choices.replay(shrunk);
