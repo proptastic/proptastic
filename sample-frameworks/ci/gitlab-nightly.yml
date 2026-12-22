@@ -15,12 +15,15 @@ fuzz:
     - proptastic run
     - proptastic fuzz --for=30m
   # The corpus pull requests start from, and the inputs the last search
-  # kept, which this one starts from, both kept between runs.
+  # kept, which this one starts from, both kept between runs, and when a
+  # find fails the job.
   cache:
     - key: proptastic-corpus
+      when: always
       paths:
         - .proptastic/corpus/
     - key: proptastic-fuzz
+      when: always
       paths:
         - .proptastic/fuzz/
   # What a find left: its counterexample, its event, the report.
