@@ -45,7 +45,7 @@ The chain runs inside each language's own test marker: `@Test`, `#[test]`, or Sw
 | pin one example | `.example(v)`, or `.example(a, b)` with several draws | Rust: a tuple `.example((a, b))`. Examples run first, don't count toward tries, never shrink. |
 | pin many | `.examples(collection)` | The same typed list can feed a test framework's own source (Java: `@FieldSource`). |
 | number of tries | `.tries(n)` | Unless said, 100; a stateful test, 500 for each step it can take and at least 1,000, as a bug needs its steps in an order; steps on threads, 100 (decision 185). |
-| every value | `.exhaustively()` | Every value the draws can take, once each, the simplest first, in place of random tries: a pass prints `<test> passed every value, all 40`. Draws with more than 100,000 values are refused; `require` is exact over them. A random pass over draws with no more values than its tries hints `this draws 40 values: .exhaustively() checks them all` (decision 47). |
+| every value | `.exhaustively()` | Every value the draws can take, once each, the simplest first, in place of random tries: a pass prints `<test> passed every value, all 40`. Draws with more than 100,000 values are refused; `require` is exact over them. A random pass over draws with no more ways to go than its tries hints `this draws 40 ways: .exhaustively() checks them all`, counting the sequences it would run, as two can draw one value (decisions 47 and 196). |
 | seed | `.seed(n)` | Also read from outside: `PROPTASTIC_SEED`. |
 | skip an input | `assume(condition)` inside the closure | Discards the try. |
 | label a try | `classify(condition, "label")` inside the closure | Distribution report. |
