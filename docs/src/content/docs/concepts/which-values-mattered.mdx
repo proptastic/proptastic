@@ -100,18 +100,25 @@ that fails only from 1,000 up stays as it is, as `b = a` would read as true for 
 
 ## How it knows
 
-Once shrinking has made the input as small as it goes, proptastic takes each value in turn and
-draws it afresh 20 times, the others held as shrinking left them. A value that fails the same way
-every time, the same [failure](/concepts/shrinking/#the-same-failure-not-another), didn't matter, and is
-named under `fails for any`. One that passed even once did matter.
+Once shrinking has made the input as small as it goes, proptastic takes each value in turn, tries
+it at its simplest value <NewIn item="decision:197" />, then draws it afresh 20 times, the others
+held as shrinking left them. A value that fails the same way every time, the same
+[failure](/concepts/shrinking/#the-same-failure-not-another), didn't matter, and is named under
+`fails for any`. One that passed even once did matter.
+
+The simplest value goes first because shrinking stopped above it where it mattered. Five waits of
+0 to 100 ms that must add up to less than 9 ms shrink to `[0, 0, 0, 0, 9]`, and hardly any fresh
+list of five adds up to less than 9, so fresh draws alone would say the waits played no part. Five
+waits of 0 pass, so they did, and the failure goes on to their parts, `[_, _, _, _, 9]`: whatever
+the first four are, a last wait of 9 ms fails it.
 
 Parts and relations are checked the same way <NewIn item="decision:192" />
 <NewIn item="decision:193" />: a part, or the earlier of two related draws, is tried at its
-simplest value first, then drawn afresh 20 times, the later draw made to follow it. The simplest
-value goes first because shrinking stopped above it where it mattered: a duration of 9 ms that
-fails only from 9 ms up is kept, where fresh durations, all longer, would have left it out. At most
-16 parts and 4 relations are checked in a failure, outermost first, so the check costs at most a
-few hundred tries after shrinking, and much less when parts matter, as a pass ends a part's check.
+simplest value first, then drawn afresh 20 times, the later draw made to follow it. So a duration
+of 9 ms that fails only from 9 ms up is kept, where fresh durations, all longer, would have left it
+out. At most 16 parts and 4 relations are checked in a failure, outermost first, so the check
+costs at most a few hundred tries after shrinking, and much less when parts matter, as a pass ends
+a part's check.
 
 It's a check of 20 draws, not a proof: a value named there could still matter for some value it
 didn't draw. It's a hint about where the bug is, and is right far more often than not. You can
