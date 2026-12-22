@@ -58,12 +58,15 @@ final class Exhaustive {
     return Optional.empty();
   }
 
-  /// `sideAndSizeAgree passed every value, all 24 · 2 discarded`: what a pass of every value
-  /// checked, the discarded ones those a filter or an assumption rejected.
+  /// `sideAndSizeAgree passed all 24 ways it draws · 2 discarded`: what a pass of every value
+  /// checked, the discarded ones those a filter or an assumption rejected. It counts ways, as the
+  /// hint does, since two can draw one value (decision 198).
   static String passed(String property, int ran, int discarded) {
     return Plain.format(
-        "%s passed every value, all %,d%s",
-        property, ran, discarded == 0 ? "" : Plain.format(" · %,d discarded", discarded));
+        "%s passed %s%s",
+        property,
+        ran == 1 ? "the 1 way it draws" : Plain.format("all %,d ways it draws", ran),
+        discarded == 0 ? "" : Plain.format(" · %,d discarded", discarded));
   }
 
   /// `feeTest passed 100 tries · this draws 40 ways: .exhaustively() checks them all`: the hint a
