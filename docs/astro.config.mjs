@@ -213,7 +213,7 @@ export default defineConfig({
             {
               label: 'CI',
               collapsed: true,
-              items: ['guides/ci', 'guides/with-mutastic'],
+              items: ['guides/ci', 'guides/fuzzing-in-ci', 'guides/with-mutastic'],
             },
           ],
         },
