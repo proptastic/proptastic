@@ -338,11 +338,31 @@ class OutputTest {
   }
 
   @Test
-  void anExhaustivePassSaysItRanEveryValue() {
+  void anExhaustivePassSaysItRanEveryWay() {
     var said =
         printed(() -> forAll(booleans()).exhaustively().check(flag -> assertEquals(flag, flag)));
     // the line ends so; the name before it is the caller's, which a runner's stack can move
-    assertTrue(said.strip().endsWith(" passed every value, all 2"), said);
+    assertTrue(said.strip().endsWith(" passed all 2 ways it draws"), said);
+  }
+
+  /**
+   * A byte or one of its ends is 256 values, drawn 258 ways: a pass of every value counts the ways
+   * it ran, as the hint does, so it never says there are more values than there are.
+   */
+  @Test
+  void anExhaustivePassCountsTheWaysNotTheValues() {
+    var said =
+        printed(() ->
+            forAll(oneOf(integers().atLeast(0).atMost(255), elements(0, 255)))
+                .exhaustively()
+                .check(number -> assertTrue(number <= 255)));
+    assertTrue(said.strip().endsWith(" passed all 258 ways it draws"), said);
+  }
+
+  @Test
+  void anExhaustivePassOfOneWayIsSaidInTheSingular() {
+    assertEquals("p passed the 1 way it draws", Exhaustive.passed("p", 1, 0));
+    assertEquals("p passed all 1,000 ways it draws · 3 discarded", Exhaustive.passed("p", 1000, 3));
   }
 
   /**
