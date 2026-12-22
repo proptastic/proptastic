@@ -115,7 +115,7 @@
         "C7": { "state": "implemented", "prs": ["proptastic/proptastic#260"] },
         "C8": { "state": "implemented", "prs": ["proptastic/proptastic#525"] },
         "C9": { "state": "implemented", "prs": ["proptastic/proptastic#525"] },
-        "C10": { "state": "implemented", "prs": ["proptastic/proptastic#533"] },
+        "C10": { "state": "implemented", "prs": ["proptastic/proptastic#536"] },
         "D1": { "state": "implemented", "since": "1.2.0" },
         "D2": { "state": "implemented", "prs": ["proptastic/proptastic#466"] },
         "D3": { "state": "implemented", "since": "1.0.0" },
