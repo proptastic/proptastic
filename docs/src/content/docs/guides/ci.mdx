@@ -412,12 +412,17 @@ Under XCTest the test passes and prints the line.
 ## Every night: search longer
 
 A pull request's run is quick on purpose. A scheduled job has time: `proptastic fuzz --for=30m`
-[searches longer](/guides/searching-longer/), starting from the corpus the pull requests use, and
-what it finds is saved and replayed as any failure is. Each file below installs the command at one
-commit, so it changes only when you move it, and keeps the corpus in the same cache as the pull
-requests' runs. It also keeps `.proptastic/fuzz/`, the inputs each search kept, so the next
-night's search starts where the last one stopped; Jenkins keeps both in the workspace. `fuzz`
-searches the properties a run has registered, so each file runs `proptastic run` first.
+[searches longer](/guides/searching-longer/), and fails the job when it finds a counterexample.
+
+Each file below:
+
+- **Installs the command at one commit,** so it changes only when you move it.
+- **Runs `proptastic run` first,** as `fuzz` searches the properties a run has registered.
+- **Keeps `.proptastic/fuzz/`,** the inputs each search kept, so the next night's search starts
+  where the last one stopped, even after a night that failed. Jenkins keeps it in the workspace.
+- **Keeps the corpus,** in the same cache pull requests start from.
+- **Uploads what a find left.** The failed job's log has the counterexample and a line that pins it
+  in your test: pin it, and every run replays it from then on.
 
 <EditionTabs>
 <div slot="java">
@@ -454,13 +459,13 @@ jobs:
             --git https://github.com/proptastic/proptastic-rs \
             --rev 0e953a2c8527f3514db8e6c3d2bd9e27be70ef61
       # The corpus pull requests start from, kept between runs. v6.1.0
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: .proptastic/corpus
           key: proptastic-corpus-${{ github.run_id }}
           restore-keys: proptastic-corpus-
       # The inputs the last search kept, which this one starts from. v6.1.0
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: .proptastic/fuzz
           key: proptastic-fuzz-${{ github.run_id }}
@@ -468,6 +473,18 @@ jobs:
       # Runs every test once, which registers the properties fuzz searches.
       - run: proptastic run
       - run: proptastic fuzz --for=30m
+      # Both are saved when a find fails the job too, so tomorrow's search
+      # starts from what tonight's learned. v6.1.0
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        if: always()
+        with:
+          path: .proptastic/corpus
+          key: proptastic-corpus-${{ github.run_id }}
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        if: always()
+        with:
+          path: .proptastic/fuzz
+          key: proptastic-fuzz-${{ github.run_id }}
       # What a find left: its counterexample, its event, the report.
       # v7.0.2
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -499,12 +516,15 @@ fuzz:
     - proptastic run
     - proptastic fuzz --for=30m
   # The corpus pull requests start from, and the inputs the last search
-  # kept, which this one starts from, both kept between runs.
+  # kept, which this one starts from, both kept between runs, and when a
+  # find fails the job.
   cache:
     - key: proptastic-corpus
+      when: always
       paths:
         - .proptastic/corpus/
     - key: proptastic-fuzz
+      when: always
       paths:
         - .proptastic/fuzz/
   # What a find left: its counterexample, its event, the report.
@@ -598,13 +618,13 @@ jobs:
             --git https://github.com/proptastic/proptastic-rs \
             --rev 0e953a2c8527f3514db8e6c3d2bd9e27be70ef61
       # The corpus pull requests start from, kept between runs. v6.1.0
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: .proptastic/corpus
           key: proptastic-corpus-${{ github.run_id }}
           restore-keys: proptastic-corpus-
       # The inputs the last search kept, which this one starts from. v6.1.0
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: .proptastic/fuzz
           key: proptastic-fuzz-${{ github.run_id }}
@@ -612,6 +632,18 @@ jobs:
       # Runs every test once, which registers the properties fuzz searches.
       - run: proptastic run
       - run: proptastic fuzz --for=30m
+      # Both are saved when a find fails the job too, so tomorrow's search
+      # starts from what tonight's learned. v6.1.0
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        if: always()
+        with:
+          path: .proptastic/corpus
+          key: proptastic-corpus-${{ github.run_id }}
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        if: always()
+        with:
+          path: .proptastic/fuzz
+          key: proptastic-fuzz-${{ github.run_id }}
       # What a find left: its counterexample, its event, the report.
       # v7.0.2
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -641,12 +673,15 @@ fuzz:
     - proptastic run
     - proptastic fuzz --for=30m
   # The corpus pull requests start from, and the inputs the last search
-  # kept, which this one starts from, both kept between runs.
+  # kept, which this one starts from, both kept between runs, and when a
+  # find fails the job.
   cache:
     - key: proptastic-corpus
+      when: always
       paths:
         - .proptastic/corpus/
     - key: proptastic-fuzz
+      when: always
       paths:
         - .proptastic/fuzz/
   # What a find left: its counterexample, its event, the report.
@@ -749,13 +784,13 @@ jobs:
             --rev 0e953a2c8527f3514db8e6c3d2bd9e27be70ef61
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       # The corpus pull requests start from, kept between runs. v6.1.0
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: .proptastic/corpus
           key: proptastic-corpus-${{ github.run_id }}
           restore-keys: proptastic-corpus-
       # The inputs the last search kept, which this one starts from. v6.1.0
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: .proptastic/fuzz
           key: proptastic-fuzz-${{ github.run_id }}
@@ -763,6 +798,18 @@ jobs:
       # Runs every test once, which registers the properties fuzz searches.
       - run: proptastic run
       - run: proptastic fuzz --for=30m
+      # Both are saved when a find fails the job too, so tomorrow's search
+      # starts from what tonight's learned. v6.1.0
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        if: always()
+        with:
+          path: .proptastic/corpus
+          key: proptastic-corpus-${{ github.run_id }}
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        if: always()
+        with:
+          path: .proptastic/fuzz
+          key: proptastic-fuzz-${{ github.run_id }}
       # What a find left: its counterexample, its event, the report.
       # v7.0.2
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -796,12 +843,15 @@ fuzz:
     - proptastic run
     - proptastic fuzz --for=30m
   # The corpus pull requests start from, and the inputs the last search
-  # kept, which this one starts from, both kept between runs.
+  # kept, which this one starts from, both kept between runs, and when a
+  # find fails the job.
   cache:
     - key: proptastic-corpus
+      when: always
       paths:
         - .proptastic/corpus/
     - key: proptastic-fuzz
+      when: always
       paths:
         - .proptastic/fuzz/
   # What a find left: its counterexample, its event, the report.
