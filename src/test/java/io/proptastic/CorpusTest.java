@@ -2,6 +2,7 @@ package io.proptastic;
 
 import static io.proptastic.Proptastic.*;
 import static io.proptastic.bounds.Bounds.atMost;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -11,6 +12,7 @@ import io.proptastic.core.FileName;
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Settings;
 import io.proptastic.core.TypedChoices;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -71,6 +73,28 @@ class CorpusTest {
         Corpus.of(corpus, "io.proptastic.CorpusTest#aRecordedFailureIsTriedFirst()")
             .entries()
             .size());
+  }
+
+  /** A search says its find is new, then, with the corpus alone, that it isn't (decision 199). */
+  @Test
+  void aSearchSaysWhenItsFailureWasInTheCorpus() throws IOException {
+    System.setProperty(Settings.RECORD, "true");
+    assertThrows(PropertyFailure.class, this::searchForA7);
+    assertThat(event()).contains("\"fromCorpus\":false");
+    assertThrows(PropertyFailure.class, this::searchForA7);
+    assertThat(event()).contains("\"fromCorpus\":true");
+  }
+
+  private void searchForA7() {
+    Fuzzing.arm(new Fuzzing.Plan(null, 3, Duration.ZERO, 1_000, progress -> {}, List.of()));
+    needsA7();
+  }
+
+  /** The only event under the directory, without its spaces. */
+  private String event() throws IOException {
+    try (var files = Files.list(dir.resolve("events"))) {
+      return Files.readString(files.toList().get(0)).replace(" ", "");
+    }
   }
 
   /**
