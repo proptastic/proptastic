@@ -10,6 +10,7 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -115,7 +116,7 @@ class FuzzReportTest {
           .add(option.length > 1 ? option[1] : "true");
     }
     var said = new Run.Said(given.containsKey("format") ? "jsonl" : "concise", false, Spelling.CLI);
-    return new Fuzz(Options.of(given), args, said);
+    return new Fuzz(Options.of(given), args, said, Map.of());
   }
 
   /** What a search said and answered. */
@@ -182,6 +183,38 @@ class FuzzReportTest {
     assertThat(lines.get(lines.size() - 1))
         .contains("\"reason\":\"run-finished\"")
         .contains("\"exitCode\":1");
+  }
+
+  @Test
+  void aRoundSaysEachPropertysFindAndEachThatAlreadyFailed() throws IOException {
+    var module = project("round");
+    var fuzz = fuzz("--for=5s", "--report=none");
+    var plan = fuzz.plan(List.of(module));
+    var any = "codec.HeaderTest_anyBytesReadAsAHeaderOrNone__-d2ab149e.json";
+    var other = "codec.HeaderTest_aShortHeaderIsNone__-57cc2e7b.json";
+    round(module, any);
+    var events = module.files().resolve("events");
+    var failed = Files.readString(events.resolve(any));
+    Files.writeString(
+        events.resolve(other), failed.replace("anyBytesReadAsAHeaderOrNone", "aShortHeaderIsNone"));
+    var built = new Run.Built(false, "", List.of("BUILD FAILED"));
+    var round = new Rounds.Round("why", 0, "./gradlew test");
+    var both = answered(fuzz, module, plan, Rounds.read(plan, round, built), List.of());
+    assertThat(both.answer().exit()).isEqualTo(1);
+    assertThat(both.answer().stdout()).endsWith(" · found 2 counterexamples\n");
+    // the other failed on its saved counterexample, before any try
+    Files.writeString(
+        events.resolve(other),
+        Files.readString(events.resolve(other)).replaceFirst("\"tries\":[0-9]+", "\"tries\":0"));
+    var known = answered(fuzz, module, plan, Rounds.read(plan, round, built), List.of());
+    assertThat(known.answer().exit()).isEqualTo(1);
+    assertThat(known.answer().stdout())
+        .contains(" ! HeaderTest#aShortHeaderIsNone already fails, so fuzz didn't search it")
+        .endsWith(" · found c657fb13a · 1 property already failing\n");
+    // the find alone is there next time, in the corpus: nothing new
+    Files.writeString(
+        events.resolve(any), failed.replace("\"fromCorpus\":false", "\"fromCorpus\":true"));
+    assertThat(Rounds.read(plan, round, built).exit()).isEqualTo(3);
   }
 
   @Test

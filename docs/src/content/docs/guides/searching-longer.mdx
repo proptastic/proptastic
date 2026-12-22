@@ -5,11 +5,13 @@ description: Search a property for as long as you give it with proptastic fuzz, 
 
 import CliOutput from '../../../components/CliOutput.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
+import NewIn from '../../../components/NewIn.astro';
 
 A run tries each property a hundred times or so, at random. Some bugs need an input random tries
 almost never draw: a header whose first four bytes are a magic number, an option three levels
 deep. `proptastic fuzz` searches for as long as you give it, starting from the
-[corpus](/concepts/corpus/), and stops at the first counterexample.
+[corpus](/concepts/corpus/). Give it a night, and one bug doesn't cost you the rest of it: a
+property that fails is reported, and the search goes on with the others.
 
 Each output here is what the command printed searching a header reader that divides by a count of
 blocks only the magic bytes `CA FE BA BE` reach: the one [Coverage-guided fuzzing](/concepts/fuzzing/)
@@ -52,6 +54,39 @@ it, and reports it as `crashed on try <n> of a search`.
 What it found is saved and shrunk as any failure is, so the next run replays it, and
 [`proptastic example`](/guides/keeping-an-example/) can pin it.
 
+## More than one bug
+
+With `--for` or `--tries` <NewIn item="decision:199" />, a find ends its own property's search, and
+the others go on:
+
+- **The time it left goes to the others**, so `--for=8h` searches for eight hours unless every
+  property has failed.
+- **Each find is printed**, and the last line counts them: `found 2 counterexamples`. `report.json`
+  lists them under `fuzz.found`.
+- **Each find goes into the property's corpus**, which every run replays, so the property fails
+  wherever that corpus is shared until the bug is fixed. `PROPTASTIC_CORPUS_RECORD=false` keeps
+  finds out.
+
+With neither option, you're watching, so the first find ends the search.
+
+## A property that already fails
+
+A search would only find the bug you already know, so a property that fails on a pinned example, its
+saved counterexample or an input in its corpus isn't searched. `fuzz` names it, says how to see it,
+and searches the others. `report.json` lists it under `fuzz.alreadyFailing`.
+
+Once the bug is fixed the property is searched again, with nothing to delete: its input stays in
+the corpus, and passes.
+
+## What the exit says
+
+| Exit | What happened |
+| --- | --- |
+| 0 | It searched, and found nothing |
+| 1 | It found a new counterexample, whatever else it met |
+| 3 | It found nothing new, but a property already fails, or an input hung |
+| 130 | Ctrl-C stopped it, with nothing new found |
+
 ## Nothing found
 
 <CliOutput name="fuzz/nothing" />
@@ -61,7 +96,7 @@ branches reached is over the branches loaded, never a share of code it didn't lo
 
 ## Stopping it
 
-Without `--for`, it searches until you stop it. The first Ctrl-C tells the worker to stop, and
+With neither `--for` nor `--tries`, it searches until its first find, or until you stop it. The first Ctrl-C tells the worker to stop, and
 `fuzz` says what it searched; a second ends it at once:
 
 <CliOutput name="fuzz/ctrl-c" />
@@ -76,6 +111,13 @@ why:
 ## What a search keeps
 
 The inputs a worker keeps go into `.proptastic/fuzz/`, beside the corpus, and the next search of
-the property starts from them, even after a clean; they aren't added to the corpus. Keep the
-directory between nightly searches, as the [CI examples](/guides/ci/) do, and each night's search
-starts where the last one stopped. Rounds add each counterexample they find to the corpus. [`proptastic fuzz`](/reference/fuzz/) has every option.
+the property starts from them, even after a clean. Only what fails goes into the corpus, guided or
+in rounds, as a search keeps far more inputs than a run should replay.
+
+Keep both directories between nightly searches, as the [CI examples](/guides/ci/) do:
+
+- `.proptastic/fuzz/`, so each night's search starts where the last one stopped;
+- `.proptastic/corpus/`, so a bug found one night is replayed by every run after, and isn't searched
+  for again the next.
+
+[`proptastic fuzz`](/reference/fuzz/) has every option.

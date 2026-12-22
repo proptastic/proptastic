@@ -84,19 +84,18 @@ public abstract class ProptasticFuzz extends DefaultTask {
   private void prepare(Project project) {
     var options = Asked.of("fuzz", project.getProviders());
     var spelling = ProptasticRun.spelling(project);
-    var fuzz =
-        new Fuzz(options, Asked.args("fuzz", options), ProptasticRun.Said.of(options, spelling));
+    var said = ProptasticRun.Said.of(options, spelling);
+    var environment = ProptasticCorpus.environment(project);
+    var fuzz = new Fuzz(options, Asked.args("fuzz", options), said, environment);
     try {
       var plan = fuzz.plan(List.of(ProptasticRun.module(project)));
       io.proptastic.commands.Reports.asked(options);
-      var why = why(project, plan);
+      var groups = groups(project, fuzz, plan);
+      var why = why(plan, groups);
       var tests = tests(project, fuzz, plan, why);
-      var place =
-          new Place(
-              ProptasticRun.where(project),
-              project.getProjectDir().getPath(),
-              (module, task) -> group(project, module, task, plan),
-              spelling.command("fuzz", ProptasticRun.words(fuzz.args())));
+      var ran = spelling.command("fuzz", ProptasticRun.words(fuzz.args()));
+      var dir = project.getProjectDir().getPath();
+      var place = new Place(ProptasticRun.where(project), dir, groups, ran);
       var stopping = Stopping.of(project);
       prepared = new Prepared(fuzz, plan, why, tests, System.currentTimeMillis(), place, stopping);
       var rounds = prepared;
@@ -126,18 +125,29 @@ public abstract class ProptasticFuzz extends DefaultTask {
   }
 
   /** Why the worker can't search here, as its first line said: none when it's ready. */
-  private static Optional<String> why(Project project, Fuzz.Plan plan) {
+  private static Optional<String> why(
+      Fuzz.Plan plan, BiFunction<Module, Optional<String>, Guided.Group> groups) {
     try {
-      Guided.ready(plan, (module, task) -> group(project, module, task, plan)).halt();
+      Guided.ready(plan, groups).halt();
       return Optional.empty();
     } catch (Guided.NotReady notReady) {
       return Optional.of(notReady.why());
     }
   }
 
+  /** The worker command for each module's test task, its tests run with the tests' own settings. */
+  private static BiFunction<Module, Optional<String>, Guided.Group> groups(
+      Project project, Fuzz fuzz, Fuzz.Plan plan) {
+    var variables = fuzz.variables(plan, commands(project));
+    return (module, task) -> {
+      var jars = Guided.Jars.of(module.files().resolve("fuzz"));
+      return group(project, module, task, new Guided.Setup(jars, plan.cover(), variables));
+    };
+  }
+
   /** The worker command for {@code task}, on its JDK and class path. */
   private static Guided.Group group(
-      Project project, Module module, Optional<String> task, Fuzz.Plan plan) {
+      Project project, Module module, Optional<String> task, Guided.Setup setup) {
     var name = task.orElse(Forced.TASK);
     var test = (Test) project.getTasks().findByName(name);
     if (test == null) {
@@ -149,9 +159,7 @@ public abstract class ProptasticFuzz extends DefaultTask {
             launcher.getExecutablePath().getAsFile().toPath(),
             Optional.of(launcher.getMetadata().getLanguageVersion().asInt()),
             test.getClasspath().getFiles().stream().map(java.io.File::toPath).toList());
-    var jars = Guided.Jars.of(module.files().resolve("fuzz"));
-    return Guided.group(
-        module, task, tests, new Guided.Setup(jars, plan.cover(), commands(project)));
+    return Guided.group(module, task, tests, setup);
   }
 
   /** {@code PROPTASTIC_COMMANDS}: the plugin's run, so a rerun line is its. */
@@ -182,11 +190,17 @@ public abstract class ProptasticFuzz extends DefaultTask {
     }
     getLogger().quiet(answer.stdout().stripTrailing());
     if (answer.exit() != 0) {
-      throw new GradleException(
-          answer.exit() == 1
-              ? "proptastic: the search found a counterexample, as the summary says"
-              : "proptastic: the search was stopped, as the summary says");
+      throw new GradleException("proptastic: " + ended(answer.exit()) + ", as the summary says");
     }
+  }
+
+  /** Why the task fails, by the answer's exit. */
+  private static String ended(int exit) {
+    return switch (exit) {
+      case 1 -> "the search found a counterexample";
+      case 3 -> "the search found nothing new, but a property already fails or an input hung";
+      default -> "the search was stopped";
+    };
   }
 
   /** The report begun: the project, and when the search was set up. */

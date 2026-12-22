@@ -5,12 +5,13 @@ description: See what each property's corpus holds, merge another machine's in, 
 
 import CliOutput from '../../../components/CliOutput.astro';
 
-The [corpus](/concepts/corpus/) is the inputs worth trying first, kept from earlier
-counterexamples, so a pull request checks what a nightly run found. A run adds its failing inputs
-to it where `PROPTASTIC_CORPUS_RECORD` is `true`, as it is in the `nightly` profile. It's a cache, so it isn't
-committed, and machines each grow their own: CI's, yours. The `.gitignore` proptastic writes
-leaves it out; a team that wants it in git removes that line. `proptastic corpus` shows what's
-kept, merges in another machine's, and prunes what's no longer worth running.
+The [corpus](/concepts/corpus/) is the inputs worth trying first, kept from earlier counterexamples,
+so a pull request checks what a nightly search found. `proptastic fuzz` adds what it finds, unless
+`PROPTASTIC_CORPUS_RECORD` is `false`; a run adds its failing inputs where it's `true`, as it is in
+the `nightly` profile. The corpus is a cache, so it isn't committed, and machines each grow their
+own: CI's, yours. The `.gitignore` proptastic writes leaves it out; a team that wants it in git
+removes that line. `proptastic corpus` shows what's kept, merges in another machine's, and prunes
+what's no longer worth running.
 
 Each output here is what the command printed on a calendar sample.
 

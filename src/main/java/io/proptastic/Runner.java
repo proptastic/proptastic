@@ -431,11 +431,12 @@ final class Runner {
       if (failed != null) {
         long tried = outcome.progress().tries();
         var how = Plain.format("failed after %,d tries of a search", tried);
+        boolean known = plan.known(entries, tried, failed.drawn());
         try {
           fail(
               store,
               corpus,
-              new Found(failed, plan.seed(), how, (int) tried, 0, new LinkedHashMap<>(), false));
+              new Found(failed, plan.seed(), how, (int) tried, 0, new LinkedHashMap<>(), known));
         } finally {
           // the id the store made, read back from it: the worker names the counterexample by it
           var saved = store.load(caller.id()).map(Store.Saved::id).orElse(null);

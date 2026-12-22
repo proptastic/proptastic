@@ -85,11 +85,13 @@ class WorkerTest {
       command.add("io.proptastic.fuzz.Worker");
       command.add("--dir=" + build());
       command.add("--input-limit=500");
-      var process =
+      var builder =
           new ProcessBuilder(command)
               .directory(dir.toFile())
-              .redirectError(ProcessBuilder.Redirect.DISCARD)
-              .start();
+              .redirectError(ProcessBuilder.Redirect.DISCARD);
+      // as fuzz starts its worker, whatever this build's own environment says
+      builder.environment().put("PROPTASTIC_CORPUS_RECORD", "true");
+      var process = builder.start();
       STARTED.add(process);
       return new Worker(
           process,
@@ -186,6 +188,61 @@ class WorkerTest {
     next.send("CORPUS", id("aHeaderHasCodes"));
     var startedFrom = next.next().split("\t", -1);
     assertThat(Long.parseLong(startedFrom[1])).isGreaterThanOrEqualTo(Long.parseLong(entries[1]));
+  }
+
+  /** A nightly's fresh machine restores the corpus and nothing else of the night before. */
+  @Test
+  void aFindGoesIntoTheCorpusWhichAloneTellsTheNextSearchItAlreadyFails() throws Exception {
+    assertThat(search("aHeaderReads")).startsWith("FOUND\t");
+    assertThat(event("aHeaderReads")).contains("\"fromCorpus\":false");
+    assertThat(entries("aHeaderReads")).hasSize(1);
+    clean();
+    assertThat(search("aHeaderReads")).startsWith("FOUND\t");
+    assertThat(event("aHeaderReads")).contains("\"fromCorpus\":true");
+    assertThat(entries("aHeaderReads")).hasSize(1);
+  }
+
+  /** What a fix leaves behind: an entry that passes is kept, and the search goes on past it. */
+  @Test
+  void anEntryThatPassesNowIsKeptAndThePropertySearched() throws Exception {
+    search("aHeaderReads");
+    search("aHeaderHasCodes");
+    var entry = entries("aHeaderReads").get(0);
+    var fixed = corpus("aHeaderHasCodes").resolve(entry.getFileName());
+    Files.copy(entry, fixed);
+    clean();
+    var searched = search("aHeaderHasCodes").split("\t", -1);
+    assertThat(searched[0]).isEqualTo("SEARCHED");
+    assertThat(Long.parseLong(searched[1])).isGreaterThan(1);
+    assertThat(fixed).exists();
+  }
+
+  /** A fresh worker's search of {@code method}, at most a minute for a find: what it said. */
+  private static String search(String method) throws Exception {
+    var worker = Worker.start();
+    worker.next();
+    var millis = method.equals("aHeaderReads") ? "60000" : "500";
+    worker.send("FUZZ", id(method), test(method), "0x1", millis);
+    worker.next();
+    var said = worker.outcome();
+    worker.send("HALT");
+    assertThat(worker.process().waitFor(30, TimeUnit.SECONDS)).isTrue();
+    return said;
+  }
+
+  private static String event(String method) throws IOException {
+    return Files.readString(build().resolve("events").resolve(FileName.of(id(method)) + ".json"));
+  }
+
+  private static Path corpus(String method) {
+    return dir.resolve(".proptastic/corpus").resolve(FileName.of(id(method)));
+  }
+
+  /** The inputs in {@code method}'s corpus. */
+  private static List<Path> entries(String method) throws IOException {
+    try (var files = Files.list(corpus(method))) {
+      return files.filter(file -> !file.endsWith("property.txt")).toList();
+    }
   }
 
   @Test

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.proptastic.core.Choices;
+import io.proptastic.core.Corpus;
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.TypedChoices;
 import java.time.Duration;
@@ -89,6 +90,31 @@ class FuzzingTest {
                     .check(number -> assertThat(number).isNotEqualTo(777_777)));
     assertThat(failure.getMessage()).contains("777777");
     assertThat(Fuzzing.result().orElseThrow().progress().tries()).isEqualTo(2);
+  }
+
+  /**
+   * A search runs what the last one kept, then the corpus: here tries 1 and 2, then 3 and 4. A
+   * failure on tries 3 or 4 is known, whatever it drew, and so is an entry's input on any other.
+   */
+  @Test
+  void aFailureTheCorpusHeldIsKnown() {
+    var kept = choice(1);
+    var plan = new Fuzzing.Plan(null, 5, Duration.ZERO, 9, progress -> {}, List.of(kept, kept));
+    var entries = List.of(entry(7), entry(8));
+    var other = choice(5);
+    assertThat(List.of(1, 2, 3, 4, 5, 6).stream().map(tried -> plan.known(entries, tried, other)))
+        .containsExactly(false, false, true, true, false, false);
+    assertThat(plan.known(entries, 1, choice(8))).isTrue();
+    assertThat(plan.known(entries, 9, choice(7))).isTrue();
+    assertThat(plan.known(List.of(), 3, other)).isFalse();
+  }
+
+  private static TypedChoices choice(long value) {
+    return TypedChoices.of(new long[] {value}, new long[] {9});
+  }
+
+  private static Corpus.Entry entry(long value) {
+    return new Corpus.Entry("x" + value, choice(value), "d");
   }
 
   @Test

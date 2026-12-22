@@ -1,6 +1,7 @@
 package io.proptastic;
 
 import io.proptastic.core.Choices;
+import io.proptastic.core.Corpus;
 import io.proptastic.core.TypedChoices;
 import java.time.Duration;
 import java.util.List;
@@ -46,6 +47,15 @@ public final class Fuzzing {
     /// Whether `tried` tries reach the count, if there is one.
     boolean counted(long tried) {
       return tries > 0 && tried >= tries;
+    }
+
+    /// Whether the input a search failed on, `drawn` on its try `tried`, is one of the corpus's
+    /// `entries`, so fuzz says a failure it recorded before isn't new: the entries run right after
+    /// `from`, the inputs the last search kept, which may hold the same one.
+    boolean known(List<Corpus.Entry> entries, long tried, TypedChoices drawn) {
+      long before = from.size();
+      return (tried > before && tried <= before + entries.size())
+          || entries.stream().anyMatch(entry -> entry.choices().equals(drawn));
     }
   }
 

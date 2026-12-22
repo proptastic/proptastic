@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
@@ -88,7 +89,7 @@ public final class Guided {
    * @param command the worker's command
    * @param shown the same as a person reads it
    * @param on what it runs on, as the first line says it: {@code proptastic-fuzz 0.1.0 on JDK 25}
-   * @param commands the {@code PROPTASTIC_COMMANDS} the worker's tests run with
+   * @param variables the variables the worker's tests run with
    */
   public record Group(
       Module module,
@@ -96,7 +97,7 @@ public final class Guided {
       List<String> command,
       String shown,
       String on,
-      String commands) {}
+      Map<String, String> variables) {}
 
   /**
    * The worker command for {@code module}'s test task {@code task}, on {@code tests}, counting
@@ -120,7 +121,7 @@ public final class Guided {
             + " io.proptastic.fuzz.Worker";
     var on =
         "proptastic-fuzz " + jars.version() + jdk.map(feature -> " on JDK " + feature).orElse("");
-    return new Group(module, task, command(module, tests, setup), shown, on, setup.commands());
+    return new Group(module, task, command(module, tests, setup), shown, on, setup.variables());
   }
 
   private static List<String> command(Module module, Tests tests, Setup setup) {
@@ -138,9 +139,9 @@ public final class Guided {
 
   /**
    * What every group's worker is started with: the jars, the packages it counts branches in, and
-   * the {@code PROPTASTIC_COMMANDS} its tests run with.
+   * the variables its tests run with, as {@link Fuzz#variables} gives them.
    */
-  public record Setup(Jars jars, String cover, String commands) {}
+  public record Setup(Jars jars, String cover, Map<String, String> variables) {}
 
   /** The workers fuzz can start, and the first, started, which said it's ready. */
   public static final class Ready {

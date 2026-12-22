@@ -41,7 +41,12 @@ final class FuzzCommand extends Command {
   FuzzCommand(Build build) {
     super(build);
     var options = build.options("fuzz");
-    fuzz = new Fuzz(options, Options.args("fuzz", options), build.said(options));
+    fuzz =
+        new Fuzz(
+            options,
+            Options.args("fuzz", options),
+            build.said(options),
+            CorpusCommand.environment(build));
     plan = fuzz.plan(List.of(build.module()));
     Reports.asked(options);
     ran = build.spelling().command("fuzz", Build.words(fuzz.args()));
@@ -60,7 +65,7 @@ final class FuzzCommand extends Command {
 
   private Guided.Setup setup() {
     var jars = Guided.Jars.of(build.module().files().resolve("fuzz"));
-    return new Guided.Setup(jars, plan.cover(), build.commands());
+    return new Guided.Setup(jars, plan.cover(), fuzz.variables(plan, build.commands()));
   }
 
   /** Why the worker can't search on Maven's JDK, as its first line says it: none when it can. */

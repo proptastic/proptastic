@@ -30,6 +30,8 @@ class FuzzTest {
       #!/bin/sh
       FAKE_WORKER=$(cat fake-worker 2>/dev/null)
       FAKE_FILES=$(cat fake-files)
+      # how the search of the short header goes, where it isn't as the other's does
+      FAKE_SHORT=$(cat fake-short 2>/dev/null)
       printf '%s\\n' "$@" > worker-args.txt
       for arg in "$@"; do case $arg in --dir=*) dir=${arg#--dir=};; esac; done
       case "$FAKE_WORKER" in
@@ -45,14 +47,17 @@ class FuzzTest {
           FUZZ)
             printf '%s %s %s%s\\n' "$id" "$test" "$millis" "${tries:+ $tries}" >> fuzzed.txt
             printf '%s\\n' "$seed" >> seeds.txt
+            printf '%s %s\\n' "${PROPTASTIC_CORPUS_RECORD:-unset}" "${PROPTASTIC_CORPUS:-unset}" >> recorded.txt
             printf 'STARTED\\t%s\\t0\\n' "$id"
-            case "$FAKE_WORKER:$test" in
+            went=$FAKE_WORKER
+            case "$test" in *aShortHeaderIsNone) went=${FAKE_SHORT:-$FAKE_WORKER};; esac
+            case "$went:$test" in
               found:*) ;;
               stop:*) printf 'PROGRESS\\t25087\\t25087\\t1\\t3\\t3\\t43\\n';;
               *aShortHeaderIsNone) printf 'PROGRESS\\t22447\\t22447\\t2\\t5\\t5\\t37\\n';;
               *) printf 'PROGRESS\\t17263\\t17263\\t6\\t20\\t11\\t43\\n';;
             esac
-            case "$FAKE_WORKER" in
+            case "$went" in
               found)
                 mkdir -p "$dir/events" "$dir/counterexamples"
                 for event in "$FAKE_FILES"/events/*.json; do
@@ -60,7 +65,10 @@ class FuzzTest {
                     > "$dir/events/$(basename "$event")"
                 done
                 cp "$FAKE_FILES"/counterexamples/* "$dir/counterexamples/"
-                printf 'FOUND\\tc657fb13a\\t3112\\n';;
+                case "$test" in
+                  *aShortHeaderIsNone) printf 'FOUND\\tcb01dface\\t271\\n';;
+                  *) printf 'FOUND\\tc657fb13a\\t3112\\n';;
+                esac;;
               hang) mkdir -p "$dir/fuzz"; echo "202/255 254/255" > "$dir/fuzz/hang-1a2b3c4d"; exit 3;;
               crash) mkdir -p "$dir/fuzz"; echo "1/255" > "$dir/fuzz/crash-9f8e7d6c"; exit 1;;
               before) printf 'ERROR\\t%s failed before its search: / by zero\\n' "$test";;
@@ -109,6 +117,11 @@ class FuzzTest {
 
   /** What {@code fuzz} was asked, as the CLI's words. */
   private static Fuzz fuzz(String... words) {
+    return fuzz(Map.of(), words);
+  }
+
+  /** What {@code fuzz} was asked, with {@code environment}'s settings. */
+  private static Fuzz fuzz(Map<String, String> environment, String... words) {
     var given = new LinkedHashMap<String, List<String>>();
     var args = new ArrayList<String>(List.of("fuzz"));
     for (var word : words) {
@@ -118,8 +131,9 @@ class FuzzTest {
           .computeIfAbsent(option[0], name -> new ArrayList<>())
           .add(option.length > 1 ? option[1] : "true");
     }
-    var said = new Run.Said(given.containsKey("format") ? "jsonl" : "concise", false, Spelling.CLI);
-    return new Fuzz(Options.of(given), args, said);
+    var format = given.getOrDefault("format", List.of("concise")).get(0);
+    var said = new Run.Said(format, false, Spelling.CLI);
+    return new Fuzz(Options.of(given), args, said, environment);
   }
 
   /** What a search said and answered. */
@@ -129,24 +143,30 @@ class FuzzTest {
   private static Answered guided(Fuzz fuzz, Module module, int jdk) {
     var plan = fuzz.plan(List.of(module));
     var said = new ArrayList<String>();
-    var ready = Guided.ready(plan, (each, task) -> group(each, task, plan, jdk));
+    var variables = fuzz.variables(plan, "proptastic");
+    var ready = Guided.ready(plan, (each, task) -> group(each, task, setup(plan, variables), jdk));
     var live = Live.asked(Optional.of("none"), Map.of(), said::add);
     var searched = Guided.search(plan, ready, live, said::add);
     return answered(fuzz, module, plan, searched, said);
   }
 
-  private static Guided.Group group(Module module, Optional<String> task, Fuzz.Plan plan, int jdk) {
-    var tests =
-        new Guided.Tests(
-            module.dir().resolve("jdk/bin/java"),
-            Optional.of(jdk),
-            List.of(module.dir().resolve("build/classes")));
+  private static Guided.Setup setup(Fuzz.Plan plan, Map<String, String> variables) {
     var jars =
         new Guided.Jars(
             Path.of("m2/proptastic-agent-0.1.0.jar"),
             Path.of("m2/proptastic-fuzz-0.1.0.jar"),
             "0.1.0");
-    return Guided.group(module, task, tests, new Guided.Setup(jars, plan.cover(), "proptastic"));
+    return new Guided.Setup(jars, plan.cover(), variables);
+  }
+
+  private static Guided.Group group(
+      Module module, Optional<String> task, Guided.Setup setup, int jdk) {
+    var tests =
+        new Guided.Tests(
+            module.dir().resolve("jdk/bin/java"),
+            Optional.of(jdk),
+            List.of(module.dir().resolve("build/classes")));
+    return Guided.group(module, task, tests, setup);
   }
 
   private static Answered answered(
@@ -246,10 +266,11 @@ class FuzzTest {
     var module = project("notready");
     var fuzz = fuzz("--for=1500ms", "--only=aShortHeaderIsNone", "--seed=0x5eed");
     var plan = fuzz.plan(List.of(module));
-    assertThatThrownBy(() -> group(module, Optional.empty(), plan, 17))
+    var setup = setup(plan, fuzz.variables(plan, "proptastic"));
+    assertThatThrownBy(() -> group(module, Optional.empty(), setup, 17))
         .isInstanceOf(Guided.NotReady.class)
         .hasMessage("the test JDK is 17, and the agent needs 24");
-    assertThatThrownBy(() -> Guided.ready(plan, (each, task) -> group(each, task, plan, 25)))
+    assertThatThrownBy(() -> Guided.ready(plan, (each, task) -> group(each, task, setup, 25)))
         .isInstanceOf(Guided.NotReady.class)
         .hasMessageContaining("the agent adds no coverage");
     assertThat(Rounds.variables(plan, "proptastic"))
@@ -309,6 +330,159 @@ class FuzzTest {
               assertThat(failure.code().exit()).isEqualTo(3);
               assertThat(failure.said()).contains("failed before its search began");
             });
+  }
+
+  /**
+   * The files a search of both properties leaves when it finds a counterexample for each: the real
+   * one of any bytes, and one like it of a short header.
+   */
+  private static void twoFinds(Module module) throws IOException {
+    var files = module.dir().resolve("two");
+    for (var file : List.of("events/%s.json", "counterexamples/%s.txt")) {
+      var any = file.formatted("codec.HeaderTest_anyBytesReadAsAHeaderOrNone__-d2ab149e");
+      var text = Files.readString(Fixtures.dir("cli/magic").resolve(any));
+      Files.createDirectories(files.resolve(any).getParent());
+      Files.writeString(files.resolve(any), text);
+      var other =
+          text.replace("anyBytesReadAsAHeaderOrNone", "aShortHeaderIsNone")
+              .replace("c657fb13a", "cb01dface")
+              .replace("3,112", "271")
+              .replace("3112", "271")
+              .replace("cafebabe0000", "cafebabe")
+              .replace("254/255 186/255 190/255 0/255 0/255", "254/255 186/255 190/255");
+      Files.writeString(
+          files.resolve(file.formatted("codec.HeaderTest_aShortHeaderIsNone__-57cc2e7b")), other);
+    }
+    Files.writeString(module.dir().resolve("fake-files"), files.toString());
+  }
+
+  @Test
+  void aFindEndsItsPropertysSearchAndTheOthersGoOnToFindTheirs() throws IOException {
+    var module = project("found");
+    twoFinds(module);
+    var found = guided(fuzz("--seed=0x5eed", "--for=20s"), module, 25);
+    assertThat(found.answer().exit()).isEqualTo(1);
+    assertThat(steady(found.answer().stdout())).isEqualTo(documented("two-finds"));
+    var millis =
+        lines(module.dir().resolve("fuzzed.txt"))
+            .lines()
+            .map(line -> Long.parseLong(line.substring(line.lastIndexOf(' ') + 1)))
+            .toList();
+    // the second has all the time the first left it
+    assertThat(millis.get(0)).isEqualTo(10_000);
+    assertThat(millis.get(1)).isBetween(15_000L, 20_000L);
+    assertThat(lines(module.dir().resolve("recorded.txt"))).isEqualTo("true unset\ntrue unset\n");
+    assertThat(found.report().fuzz.orElseThrow())
+        .containsEntry("found", List.of(SHORT, ANY))
+        .containsEntry("alreadyFailing", List.of());
+    assertThat(lines(module.files().resolve("report/index.html")))
+        .contains("c657fb13a", "cb01dface");
+  }
+
+  @Test
+  void eachFormatSaysBothFinds() throws IOException {
+    var module = project("found");
+    twoFinds(module);
+    var jsonl = guided(fuzz("--for=20s", "--format=jsonl", "--report=none"), module, 25);
+    var lines = jsonl.answer().stdout().lines().toList();
+    assertThat(lines.stream().filter(line -> line.contains("\"reason\":\"property-failed\"")))
+        .satisfiesExactly(
+            line -> assertThat(line).contains("\"id\":\"cb01dface\""),
+            line -> assertThat(line).contains("\"id\":\"c657fb13a\""));
+    assertThat(lines.get(lines.size() - 1)).contains("\"failed\":2", "\"exitCode\":1");
+    var agent = guided(fuzz("--for=20s", "--format=agent", "--report=none"), module, 25);
+    assertThat(agent.answer().stdout()).contains("c657fb13a", "cb01dface");
+  }
+
+  @Test
+  void aPropertyThatAlreadyFailsIsSaidAndTheOthersAreSearched() throws IOException {
+    var module = project("searched");
+    var worker = module.dir().resolve("fake-worker");
+    var shorts = module.dir().resolve("fake-short");
+    Files.writeString(shorts, "before");
+    var known = guided(fuzz("--seed=0x5eed", "--for=4s"), module, 25);
+    assertThat(known.answer().exit()).isEqualTo(3);
+    assertThat(steady(known.answer().stdout())).isEqualTo(documented("known"));
+    assertThat(known.report().fuzz.orElseThrow()).containsEntry("alreadyFailing", List.of(SHORT));
+    // one that finds something new beside it exits 1
+    Files.writeString(worker, "found");
+    var beside = guided(fuzz("--for=4s", "--report=none"), module, 25);
+    assertThat(beside.answer().exit()).isEqualTo(1);
+    assertThat(beside.answer().stdout())
+        .endsWith(" · found c657fb13a · 1 property already failing\n");
+    // with no end, a failure already there doesn't end the search: a find does
+    assertThat(guided(fuzz("--report=none"), module, 25).answer().exit()).isEqualTo(1);
+    Files.writeString(worker, "before");
+    assertThatThrownBy(() -> guided(fuzz("--for=4s"), module, 25))
+        .hasMessageContaining(
+            "HeaderTest#aShortHeaderIsNone failed before its search began, on a pinned example, its"
+                + " saved counterexample or an input in its corpus: / by zero\n")
+        .hasMessageContaining(
+            "To see them:\n  proptastic run --only='HeaderTest#aShortHeaderIsNone'\n  proptastic"
+                + " run --only='HeaderTest#anyBytesReadAsAHeaderOrNone'");
+  }
+
+  /**
+   * On a fresh machine an earlier find is in the corpus alone, and an event that doesn't say its
+   * input came from there is told by the entry the corpus had.
+   */
+  @Test
+  void aFindTheCorpusHadBeforeTheSearchIsntNew() throws IOException {
+    var module = project("found");
+    Files.writeString(module.dir().resolve("fake-short"), "searched");
+    var saved =
+        Files.readString(
+            Fixtures.dir("cli/magic/counterexamples")
+                .resolve("codec.HeaderTest_anyBytesReadAsAHeaderOrNone__-d2ab149e.txt"));
+    var choices = saved.lines().filter(line -> line.startsWith("choices=")).findFirst();
+    var hash = CorpusFiles.hash(Choices.parse(choices.orElseThrow().substring(8)));
+    var elsewhere = Map.of("PROPTASTIC_CORPUS", "kept");
+    var entry = CorpusFiles.dir(module.dir().resolve("kept"), ANY).resolve(hash + ".txt");
+    Files.createDirectories(entry.getParent());
+    Files.writeString(entry, choices.orElseThrow() + "\n");
+    var known = guided(fuzz(elsewhere, "--for=2s", "--report=none"), module, 25);
+    assertThat(known.answer().exit()).isEqualTo(3);
+    assertThat(known.answer().stdout())
+        .endsWith(" · nothing new found · 1 property already failing\n");
+    assertThat(lines(module.dir().resolve("recorded.txt"))).startsWith("true kept\n");
+    Files.delete(entry);
+    var found = guided(fuzz(elsewhere, "--for=2s", "--report=none"), module, 25);
+    assertThat(found.answer().exit()).isEqualTo(1);
+  }
+
+  @Test
+  void aHangEndsItsPropertysSearchAndTheOthersGoOn() throws IOException {
+    var module = project("searched");
+    Files.writeString(module.dir().resolve("fake-short"), "hang");
+    var hung = guided(fuzz("--for=4s", "--report=none"), module, 25);
+    assertThat(hung.answer().exit()).isEqualTo(3);
+    assertThat(hung.answer().stdout())
+        .contains(
+            " ! an input of "
+                + SHORT
+                + " ran past its limit, so its search ended there; it's in"
+                + " build/proptastic/fuzz/hang-1a2b3c4d, its choices in the corpus's form\n");
+    assertThat(lines(module.dir().resolve("fuzzed.txt"))).contains(ANY);
+  }
+
+  @Test
+  void withoutAnEndTheFirstFindEndsTheSearch() throws IOException {
+    var module = project("found");
+    twoFinds(module);
+    var found = guided(fuzz("--report=none"), module, 25);
+    assertThat(found.answer().exit()).isEqualTo(1);
+    assertThat(found.answer().stdout()).endsWith(" · found cb01dface\n");
+    assertThat(lines(module.dir().resolve("fuzzed.txt")).lines()).hasSize(1);
+  }
+
+  @Test
+  void whetherToRecordAFindIsASettingsToSay() throws IOException {
+    var module = project("found");
+    var off = Map.of("PROPTASTIC_CORPUS_RECORD", "false");
+    guided(fuzz(off, "--for=2s", "--only=anyBytesReadAsAHeaderOrNone"), module, 25);
+    assertThat(lines(module.dir().resolve("recorded.txt"))).isEqualTo("false unset\n");
+    var plan = fuzz(off, "--for=2s").plan(List.of(module));
+    assertThat(Rounds.variables(plan, "proptastic")).doesNotContainKey("PROPTASTIC_CORPUS_RECORD");
   }
 
   @Test

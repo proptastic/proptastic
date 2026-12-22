@@ -97,8 +97,12 @@ abstract class ProptasticMojo extends AbstractMojo {
 
   /** Why the build fails, as the answer said it: its exit. */
   private static String failed(int exit) {
-    return exit == 130
-        ? "it was stopped, as the summary says"
-        : "a property has a counterexample, as the answer says";
+    return switch (exit) {
+      case 3 ->
+          "nothing new was found, but a property already fails or an input hung, as the"
+              + " answer says";
+      case 130 -> "it was stopped, as the summary says";
+      default -> "a property has a counterexample, as the answer says";
+    };
   }
 }
