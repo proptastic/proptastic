@@ -1142,7 +1142,7 @@
     { "name": "corpus", "synopsis": "proptastic corpus [DIR] [OPTIONS]", "summary": "Show the inputs kept for each property; --merge or --prune them", "exits": { "0": "Done", "2": "A mistake in the command, the environment or a file", "4": "proptastic itself went wrong" }, "options": ["--merge", "--prune", "--only", "--format", "--color", "--edition", "--host"] }
   ],
   "options": [
-    { "name": "--profile", "kind": "value", "value": "PROFILE", "choices": ["local", "pr", "nightly"], "default": "pr when CI is set, local otherwise", "sets": "PROPTASTIC_PROFILE", "concept": "how hard to search" },
+    { "name": "--profile", "kind": "value", "value": "PROFILE", "choices": ["local", "pr", "nightly"], "default": "local", "sets": "PROPTASTIC_PROFILE", "concept": "how hard to search" },
     { "name": "--seed", "kind": "value", "value": "SEED", "sets": "PROPTASTIC_SEED", "concept": "start from this seed, 0x and hex digits, as a failure prints it; for fuzz, the seed every search's seed is drawn from" },
     { "name": "--tries", "kind": "value", "value": "N", "sets": "PROPTASTIC_TRIES", "concept": "tries per property, in place of the profile's; fuzz stops searching a property after that many" },
     { "name": "--for", "kind": "value", "value": "DURATION", "default": "until Ctrl-C", "concept": "how long fuzz searches, a duration such as 30m, 2h or ISO-8601's PT30M, split into each property's PROPTASTIC_BUDGET round by round" },
@@ -1173,7 +1173,7 @@
     { "variable": "NO_COLOR", "takes": "anything not empty", "concept": "no colour, unless --color says otherwise" },
     { "variable": "FORCE_COLOR", "takes": "anything not empty", "concept": "colour where `auto` wouldn't" },
     { "variable": "TERM", "takes": "`dumb` means no colour and no live block", "concept": "the terminal" },
-    { "variable": "CI", "takes": "anything not empty", "concept": "makes `pr` the default profile; `example` refuses to pin or accept" },
+    { "variable": "CI", "takes": "anything not empty", "concept": "a model that can't start fails the run; `example` refuses to pin or accept; it doesn't choose a profile, so CI sets `PROPTASTIC_PROFILE`" },
     { "variable": "PROPTASTIC_TERM_PROGRESS", "takes": "`true` or `false`", "concept": "whether fuzz shows its progress in the terminal's tab, over what the terminal says of itself; `CARGO_TERM_PROGRESS_TERM_INTEGRATION` after it" }
   ],
   "exitCodes": {
