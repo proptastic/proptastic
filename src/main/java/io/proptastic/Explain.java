@@ -9,7 +9,7 @@ import java.util.SplittableRandom;
 import java.util.function.Supplier;
 
 /// Which of a shrunk counterexample's values mattered (decision 60). Each draw in turn is drawn as
-/// its simplest value (decision 196), then afresh, `PROPTASTIC_REDRAWS` times, 20 unless it says,
+/// its simplest value (decision 197), then afresh, `PROPTASTIC_REDRAWS` times, 20 unless it says,
 /// the others held as shrinking left them; a draw for which every one of those tries still fails
 /// the same way didn't matter, and the failure says so: `fails for any: people`. The rest did. A
 /// try a filter or an assumption rejects isn't counted, and fewer than half counted say nothing.

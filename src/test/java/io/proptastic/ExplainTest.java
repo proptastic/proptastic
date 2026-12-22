@@ -58,7 +58,7 @@ class ExplainTest {
   /**
    * Five waits that must add up to less than 9 ms shrink to {@code [0, 0, 0, 0, 9]}, and hardly a
    * fresh five adds up to less, so fresh draws alone said the waits didn't matter. Their simplest
-   * value, five 0s, passes, and is tried first (decision 196): they mattered, and their parts are
+   * value, five 0s, passes, and is tried first (decision 197): they mattered, and their parts are
    * checked instead, the last wait the one that does.
    */
   @Test
