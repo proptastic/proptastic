@@ -469,9 +469,30 @@ public final class Show {
           .map(items -> new Call("new " + constructor(record) + "(", items, ")"));
     }
     if (value.getClass().isArray()) {
-      return Scalars.arraySource(value).map(Text::new);
+      return Scalars.arraySource(value).<Node>map(Text::new).or(() -> referenceArray(value));
     }
     return scalar(value).map(Text::new);
+  }
+
+  /**
+   * {@code new String[] {null, "a"}}: an array of objects, each element as source, a null and a
+   * nested array included; none if an element, or the type, has no source form.
+   */
+  private Optional<Node> referenceArray(Object array) {
+    return arrayType(array.getClass())
+        .flatMap(type -> all(Scalars.elements(array)).map(items -> arrayOf(type, items)));
+  }
+
+  private static Node arrayOf(String type, List<Node> items) {
+    return new Call("new " + type + " {", items, "}");
+  }
+
+  /** {@code String[][]}, as source names an array type; none for a type with no name. */
+  private Optional<String> arrayType(Class<?> type) {
+    if (type.isArray()) {
+      return arrayType(type.getComponentType()).map(component -> component + "[]");
+    }
+    return type.isAnonymousClass() || type.isHidden() ? Optional.empty() : Optional.of(name(type));
   }
 
   /**

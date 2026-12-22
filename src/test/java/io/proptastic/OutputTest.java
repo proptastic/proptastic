@@ -345,6 +345,30 @@ class OutputTest {
     assertTrue(said.strip().endsWith(" passed every value, all 2"), said);
   }
 
+  /**
+   * A byte or one of its ends is 256 values, drawn 258 ways: the hint counts the ways, each a try
+   * {@code .exhaustively()} runs, so it never says there are more values than there are.
+   */
+  @Test
+  void theHintCountsTheWaysTheDrawsGoNotTheirValues() {
+    var said =
+        printed(() ->
+            forAll(oneOf(integers().atLeast(0).atMost(255), elements(0, 255)))
+                .tries(300)
+                .check(number -> assertTrue(number <= 255)));
+    assertTrue(
+        said.strip()
+            .endsWith(" passed 300 tries · this draws 258 ways: .exhaustively() checks them all"),
+        said);
+  }
+
+  @Test
+  void oneWayIsSaidInTheSingular() {
+    assertEquals(
+        "p passed 1 try · this draws 1 way: .exhaustively() checks them all",
+        Exhaustive.hint("p", 1, 1));
+  }
+
   private static String printed(Executable property) {
     var out = new ByteArrayOutputStream();
     var was = System.out;
