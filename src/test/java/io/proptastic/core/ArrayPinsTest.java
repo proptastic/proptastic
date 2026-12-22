@@ -22,15 +22,6 @@ import org.junit.jupiter.api.io.TempDir;
 class ArrayPinsTest {
   @TempDir Path dir;
 
-  /// A record holding an array, as a domain of records draws one.
-  // a test's record may hold an array, and its pin line is what's tested here
-  @SuppressWarnings("ArrayRecordComponent")
-  record Names(String[] names) {}
-
-  enum Side {
-    BUY
-  }
-
   private static final Show HERE = Show.in(ArrayPinsTest.class);
 
   private static Optional<String> pin(Object value) {
@@ -40,8 +31,8 @@ class ArrayPinsTest {
   @Test
   void aRecordHoldingAnArrayOfNullsPinsAsALiteral() {
     assertEquals(
-        Optional.of(".example(new Names(new String[] {null, null}))"),
-        pin(new Names(new String[] {null, null})));
+        Optional.of(".example(new Tagged(new String[] {null, null}))"),
+        pin(new Tagged(new String[] {null, null})));
   }
 
   @Test
@@ -56,14 +47,13 @@ class ArrayPinsTest {
         Optional.of(".example(new int[][] {new int[] {1, -1}, new int[] {}})"),
         pin(new int[][] {{1, -1}, {}}));
     assertEquals(Optional.of(".example(new Object[] {})"), pin(new Object[] {}));
-    assertEquals(Optional.of(".example(new Side[] {Side.BUY})"), pin(new Side[] {Side.BUY}));
   }
 
   @Test
-  void anArrayNestedInATypeIsNamedFromItsTopLevelClass() {
+  void anArrayOfANestedTypeIsNamedFromItsTopLevelClass() {
     assertEquals(
-        Optional.of("new ArrayPinsTest.Side[] {ArrayPinsTest.Side.BUY}"),
-        Show.source(new Side[] {Side.BUY}));
+        Optional.of("new Thread.State[] {Thread.State.NEW}"),
+        Show.source(new Thread.State[] {Thread.State.NEW}));
   }
 
   @Test
@@ -102,7 +92,7 @@ class ArrayPinsTest {
           new Long[] {4_294_967_295L},
           new int[][] {{1, -1}, {}},
           new Object[] {"a", 1, List.of(2), new byte[] {1, -1}, Optional.empty()},
-          new Side[] {Side.BUY, null},
+          new Thread.State[] {Thread.State.NEW, null},
         };
     var pinned = pasted("PastedArrays", Arrays.asList(values));
     assertTrue(Arrays.deepEquals(values, pinned), () -> Arrays.deepToString(pinned));
@@ -110,9 +100,9 @@ class ArrayPinsTest {
 
   @Test
   void aRecordsPinnedArrayCompilesToAnEqualArray() throws Exception {
-    var pinned = pasted("PastedRecord", List.of(new Names(new String[] {null, null})));
-    var names = ((Names) pinned[0]).names();
-    assertTrue(Arrays.deepEquals(new String[] {null, null}, names), Arrays.toString(names));
+    var pinned = pasted("PastedRecord", List.of(new Tagged(new String[] {null, null})));
+    var tags = ((Tagged) pinned[0]).tags();
+    assertTrue(Arrays.deepEquals(new String[] {null, null}, tags), Arrays.toString(tags));
   }
 
   /// Each of `values` pinned, pasted into an array initializer of a class `name` in this package,
@@ -134,20 +124,19 @@ class ArrayPinsTest {
     var errors = new ByteArrayOutputStream();
     int status =
         ToolProvider.getSystemJavaCompiler()
-            .run(
-                null,
-                null,
-                errors,
-                "-d",
-                dir.toString(),
-                "-cp",
-                System.getProperty("java.class.path"),
-                file.toString());
+            .run(null, null, errors, "-d", dir.toString(), "-cp", classPath(), file.toString());
     assertEquals(0, status, () -> source + errors.toString(StandardCharsets.UTF_8));
     // defined beside this class, so the package-private types it names are the ones it reaches
     var bytes = Files.readAllBytes(dir.resolve("io/proptastic/core/" + name + ".class"));
     var pasted = MethodHandles.lookup().defineClass(bytes).getConstructor().newInstance();
     return supplied(pasted);
+  }
+
+  /// The test's class path, and wherever `Tagged` was loaded from, as a test runner may load it
+  /// from a folder of its own.
+  private static String classPath() throws Exception {
+    var tagged = Path.of(Tagged.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+    return System.getProperty("java.class.path") + java.io.File.pathSeparator + tagged;
   }
 
   @SuppressWarnings("unchecked") // the class compiled above is a Supplier of exactly that
