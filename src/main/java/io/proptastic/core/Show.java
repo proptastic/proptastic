@@ -402,13 +402,15 @@ public final class Show {
     return Optional.empty();
   }
 
-  /** A number as written, {@code 50} for {@code 50L}, {@code NaN}: none for the rest. */
+  /**
+   * A number as written, {@code 50} for {@code 50L}, {@code NaN}, a double or float as JDK 19
+   * writes it on every JDK (decision 195): none for the rest.
+   */
   private static Optional<String> decimal(Object value) {
     if (value instanceof Integer
         || value instanceof Long
         || value instanceof Short
         || value instanceof Byte
-        || value instanceof Float
         || value instanceof java.math.BigInteger) {
       return Optional.of(value.toString());
     }
@@ -416,7 +418,10 @@ public final class Show {
       return Optional.of(decimal.toPlainString());
     }
     if (value instanceof Double number) {
-      return Optional.of(number.toString());
+      return Optional.of(ShortestDecimal.of(number));
+    }
+    if (value instanceof Float number) {
+      return Optional.of(ShortestDecimal.of(number));
     }
     return Optional.empty();
   }
@@ -562,7 +567,7 @@ public final class Show {
     if (number.isInfinite()) {
       return number > 0 ? "Double.POSITIVE_INFINITY" : "Double.NEGATIVE_INFINITY";
     }
-    return number.toString();
+    return ShortestDecimal.of(number);
   }
 
   /** Whether {@code values} holds a null, asked of each, since {@code List.of}'s throws. */
