@@ -82,9 +82,14 @@ public final class OwnFolders implements BeforeEachCallback, AfterEachCallback {
    * corpus is off.
    */
   public static void startFresh(Path folder) {
+    startFresh(folder, System.getenv());
+  }
+
+  /** {@link #startFresh(Path)}, with {@code environment} in place of the process's. */
+  public static void startFresh(Path folder, Map<String, String> environment) {
     asAtStart();
     System.setProperty(DIR, folder.resolve("run").toString());
-    if (!corpusOff()) {
+    if (!corpusOff(environment)) {
       System.setProperty(CORPUS, folder.resolve("corpus").toString());
     }
   }
@@ -123,10 +128,10 @@ public final class OwnFolders implements BeforeEachCallback, AfterEachCallback {
   }
 
   /** Whether the corpus is off at the start: a system property, else the environment variable. */
-  private static boolean corpusOff() {
+  private static boolean corpusOff(Map<String, String> environment) {
     var said = AT_START.get(CORPUS);
     if (said == null || said.isBlank()) {
-      said = System.getenv("PROPTASTIC_CORPUS");
+      said = environment.get(Setting.CORPUS.env());
     }
     return said != null && OFF.contains(said.strip().toLowerCase(Locale.ROOT));
   }
