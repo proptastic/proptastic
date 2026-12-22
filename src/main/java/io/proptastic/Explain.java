@@ -6,12 +6,13 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.SplittableRandom;
+import java.util.function.Supplier;
 
-/// Which of a shrunk counterexample's values mattered (decision 60). Each draw in turn is drawn
-/// afresh, `PROPTASTIC_REDRAWS` times, 20 unless it says, the others held as shrinking left them; a
-/// draw for which every one of those tries still fails the same way didn't matter, and the failure
-/// says so: `fails for any: people`. The rest did. A try a filter or an assumption rejects isn't
-/// counted, and fewer than half counted say nothing.
+/// Which of a shrunk counterexample's values mattered (decision 60). Each draw in turn is drawn as
+/// its simplest value (decision 196), then afresh, `PROPTASTIC_REDRAWS` times, 20 unless it says,
+/// the others held as shrinking left them; a draw for which every one of those tries still fails
+/// the same way didn't matter, and the failure says so: `fails for any: people`. The rest did. A
+/// try a filter or an assumption rejects isn't counted, and fewer than half counted say nothing.
 final class Explain {
   private Explain() {}
 
@@ -99,8 +100,13 @@ final class Explain {
   private static boolean alwaysFails(
       Held held, int place, Class<?> failure, SplittableRandom random) {
     int counted = 0;
-    for (int attempt = 0; attempt < held.property().redraws(); attempt++) {
-      var values = values(held, place, random);
+    for (int attempt = 0; attempt <= held.property().redraws(); attempt++) {
+      // the simplest value first, which shrinking passed by where it could, then fresh ones
+      Supplier<Choices> fresh =
+          attempt == 0
+              ? () -> Choices.replay(TypedChoices.empty())
+              : () -> Choices.random(random.split());
+      var values = values(held, place, fresh);
       if (values == null) {
         continue;
       }
@@ -116,18 +122,16 @@ final class Explain {
     return counted >= held.property().fewest();
   }
 
-  /// The values with the draw at `place` drawn afresh, or null if a filter rejected it.
+  /// The values with the draw at `place` drawn afresh from `fresh`, or null if a filter rejected
+  /// it.
   private static Object @org.jspecify.annotations.Nullable [] values(
-      Held held, int place, SplittableRandom random) {
+      Held held, int place, Supplier<Choices> fresh) {
     var draws = held.property().draws();
     var values = new Object[draws.size()];
     try {
       @org.jspecify.annotations.Nullable Source before = null;
       for (int each = 0; each < values.length; each++) {
-        var choices =
-            each == place
-                ? Choices.random(random.split())
-                : Choices.replay(held.segments().get(each));
+        var choices = each == place ? fresh.get() : Choices.replay(held.segments().get(each));
         var source = new Source(choices);
         // a law's draw can draw the one before it again, from its choices (decision 150)
         if (before != null) {

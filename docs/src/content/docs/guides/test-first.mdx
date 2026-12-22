@@ -104,7 +104,7 @@ to be greater than or equal to:
 
 everyItemHasAPlace failed after 1 try (seed 0x5eed)
   shrunk counterexample: items = 1, perPage = 1
-          fails for any: items, perPage
+          fails for any: perPage
                  pin it: .example(/* items */ 1, /* perPage */ 1)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PagesTest.everyItemHasAPlace'
 ```
@@ -292,7 +292,6 @@ to be less than:
 
 theLastPageIsNeverEmpty failed after 2 tries (seed 0x5eed)
   shrunk counterexample: items = 2, perPage = 2
-          fails for any: perPage
                  pin it: .example(/* items */ 2, /* perPage */ 2)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PagesTest.theLastPageIsNeverEmpty'
 ```
@@ -362,7 +361,6 @@ to be greater than or equal to:
 
 everyItemHasAPlace failed after 1 try (seed 0x5eed)
   shrunk counterexample: items = 1, perPage = 2
-          fails for any: perPage
                  pin it: .example(/* items */ 1, /* perPage */ 2)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PagesTest.everyItemHasAPlace'
 ```

@@ -208,8 +208,8 @@ aTransferWithAFeeKeepsTheTotal failed after 2 tries (seed 0x4f1c2a9e7b3d5f60)
 </EditionTabs>
 
 A value still too wide for its line breaks as a code formatter breaks a call: each element on a
-line of its own, four spaces further in. The pin breaks the same way, and still compiles where
-it's pasted:
+line of its own, four spaces further in. The pin, which keeps every value, breaks the same way,
+and still compiles where it's pasted:
 
 <EditionTabs>
 <div slot="java">
@@ -237,19 +237,7 @@ to be less than:
 
 aLongOrderStaysUnderAMillion failed after 1 try (seed 0x5eed)
   shrunk counterexample:
-    prices = [
-        50000,
-        50000,
-        50000,
-        50000,
-        50000,
-        50000,
-        50000,
-        50000,
-        50000,
-        550000]
-  fails for any:
-    prices
+    prices = [_, _, _, _, _, _, _, _, _, 550000]
   pin it:
     .example(
         List.of(

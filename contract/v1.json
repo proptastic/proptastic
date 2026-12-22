@@ -115,6 +115,7 @@
         "C7": { "state": "implemented", "prs": ["proptastic/proptastic#260"] },
         "C8": { "state": "implemented", "prs": ["proptastic/proptastic#525"] },
         "C9": { "state": "implemented", "prs": ["proptastic/proptastic#525"] },
+        "C10": { "state": "implemented", "prs": ["proptastic/proptastic#533"] },
         "D1": { "state": "implemented", "since": "1.2.0" },
         "D2": { "state": "implemented", "prs": ["proptastic/proptastic#466"] },
         "D3": { "state": "implemented", "since": "1.0.0" },
@@ -283,6 +284,7 @@
         "C7": { "state": "implemented", "prs": ["proptastic/proptastic-rs#45"] },
         "C8": { "state": "implemented", "prs": ["proptastic/proptastic-rs#278"] },
         "C9": { "state": "implemented", "prs": ["proptastic/proptastic-rs#278"] },
+        "C10": { "state": "pending", "cards": ["RP7"], "target": "1.4.0" },
         "D1": { "state": "implemented", "since": "1.2.0" },
         "D2": { "state": "implemented", "prs": ["proptastic/proptastic-rs#258"] },
         "D3": { "state": "implemented", "prs": ["proptastic/proptastic-rs#258"] },
@@ -416,6 +418,7 @@
         "C7": { "state": "implemented", "prs": ["proptastic/proptastic-swift#31"] },
         "C8": { "state": "implemented", "prs": ["proptastic/proptastic-swift#159"] },
         "C9": { "state": "implemented", "prs": ["proptastic/proptastic-swift#159"] },
+        "C10": { "state": "pending", "cards": ["RP7"], "target": "1.4.0" },
         "D1": { "state": "implemented", "prs": ["proptastic/proptastic-swift#136"] },
         "D2": { "state": "implemented", "prs": ["proptastic/proptastic-swift#140"] },
         "D3": { "state": "implemented", "prs": ["proptastic/proptastic-swift#135"] },
@@ -1445,7 +1448,8 @@
       {"id": "C6", "summary": "a list whose sum is too big shrinks to one element", "draws": "lists(integers())", "check": "the elements add up to less than 100", "report": ["<test> failed after <tries> (seed <seed>)", "  shrunk counterexample: [100]", "                 pin it: <pin>"]},
       {"id": "C7", "summary": "an infinite double", "draws": "doubles()", "check": "the double isn't infinite", "report": ["<test> failed after <tries> (seed <seed>)", "  shrunk counterexample: Infinity", "                 pin it: <pin>"]},
       {"id": "C8", "summary": "finite doubles print as Java 19 prints them", "draws": "lists(doubles()), with one example, [1.0E-5, 1.0E-4, 0.001, 9999999.0, 1.0E7, 0.30000000000000004]", "check": "the list is empty", "report": ["<test> failed on example 1 of 1", "  counterexample: [1.0E-5, 1.0E-4, 0.001, 9999999.0, 1.0E7, 0.30000000000000004]"]},
-      {"id": "C9", "summary": "finite floats print as Java 19 prints them, the even digit on a tie", "draws": "lists(floats()), with one example, [2.4414062E-4, 1.0E-5, 1.4E-45, 1.6777216E7]", "check": "the list is empty", "report": ["<test> failed on example 1 of 1", "  counterexample: [2.4414062E-4, 1.0E-5, 1.4E-45, 1.6777216E7]"]}
+      {"id": "C9", "summary": "finite floats print as Java 19 prints them, the even digit on a tie", "draws": "lists(floats()), with one example, [2.4414062E-4, 1.0E-5, 1.4E-45, 1.6777216E7]", "check": "the list is empty", "report": ["<test> failed on example 1 of 1", "  counterexample: [2.4414062E-4, 1.0E-5, 1.4E-45, 1.6777216E7]"]},
+      {"id": "C10", "summary": "five waits that fail from a total of 9 up are tried at their simplest first, so they mattered and only the last is kept (decision 196)", "draws": "lists(integers().atLeast(0).atMost(100)).ofSize(5)", "check": "the elements add up to less than 9", "report": ["<test> failed after <tries> (seed <seed>)", "  shrunk counterexample: [_, _, _, _, 9]", "                 pin it: <pin>"]}
     ]
   },
   "docs": {
