@@ -126,6 +126,17 @@ class MavenPluginTest {
         mvn(project, "proptastic:run", "-Dproptastic.only=reversesTwice", "-Dproptastic.tries=9");
     assertThat(beaten.exit()).as(beaten.output()).isZero();
     assertThat(Files.readString(report)).contains("\"tries\": 9");
+    var skipped =
+        mvn(
+            project,
+            "proptastic:run",
+            "-Dproptastic.only=reverses*,sorts*",
+            "-Dproptastic.skip=sorts*");
+    assertThat(skipped.exit()).as(skipped.output()).isZero();
+    assertThat(skipped.output())
+        .contains(
+            "Ran  ./mvnw proptastic:run -Dproptastic.only='reverses*,sorts*' -Dproptastic.skip='sorts*'")
+        .doesNotContain("sortsAsTheJdkDoes");
   }
 
   @Test
@@ -205,6 +216,7 @@ class MavenPluginTest {
     assertThat(guided.output())
         .contains(
             "fuzz: coverage-guided, counting branches in com/example/: 1 worker, proptastic-fuzz")
+        .contains("fuzz: searching 1 of 5 properties, for 3s")
         .contains("nothing found");
     var rounds =
         mvnOn(

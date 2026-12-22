@@ -121,6 +121,7 @@ plugin, `io.proptastic`, or the Maven plugin, `io.proptastic:proptastic-maven-pl
 On Maven the goals are `proptastic:run`, `proptastic:explain`, `proptastic:example`,
 `proptastic:fuzz` and `proptastic:corpus`. Each setting goes in the plugin's block, and each option
 is a property: `--only=X` is `-Pproptastic.only=X` on Gradle and `-Dproptastic.only=X` on Maven.
+`only='*RoundTrip*'` runs the properties whose names match, and `skip` leaves some out.
 [Build plugins](https://docs.proptastic.io/guides/build-plugins/) has the rest.
 
 ## One library, one command

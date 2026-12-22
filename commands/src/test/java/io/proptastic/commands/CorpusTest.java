@@ -181,6 +181,37 @@ class CorpusTest {
   }
 
   @Test
+  void aPropertyLeftOutIsNeitherShownNorMerged() throws IOException {
+    var project = ExplainTest.project(dir);
+    keptAsRun(project);
+    assertThat(corpus(project, "--skip=november*").stdout())
+        .contains("followsTheLeapYearRule")
+        .doesNotContain("novemberHas30Days");
+    var ci = project.resolve("ci-corpus");
+    kept(ci, NOVEMBER, "1234/2999", today());
+    kept(ci, LEAP, "3/2999", today());
+    kept(ci, "calendar.Elsewhere#holds()", "1/2999", today());
+    var before = names(project, NOVEMBER);
+    assertThat(corpus(project, "--merge=ci-corpus", "--skip=november*").stdout())
+        .startsWith("merged 2 new inputs from ci-corpus");
+    assertThat(names(project, NOVEMBER)).isEqualTo(before);
+    assertThat(names(project, LEAP)).hasSize(1);
+  }
+
+  @Test
+  void aCorpusSharedWithAPropertyLeftOutIsMerged() throws IOException {
+    var project = ExplainTest.project(dir);
+    var manifest = project.resolve("build/proptastic/properties.json");
+    Files.writeString(
+        manifest,
+        Files.readString(manifest)
+            .replace("\"key\":\"" + NOVEMBER + "\"", "\"key\":\"" + LEAP + "\""));
+    kept(project.resolve("ci-corpus"), LEAP, "3/2999", today());
+    assertThat(corpus(project, "--merge=ci-corpus", "--only=novemberHas30Days").stdout())
+        .startsWith("merged 1 new input");
+  }
+
+  @Test
   void pruneDropsOrphansRekeysWhatDecodesAndKeepsTheCover() throws IOException {
     var project = ExplainTest.project(dir);
     keptAsRun(project);

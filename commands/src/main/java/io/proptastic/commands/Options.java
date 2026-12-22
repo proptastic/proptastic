@@ -31,6 +31,7 @@ public final class Options {
               "tries",
               "only",
               "at",
+              "skip",
               "replay",
               "no-shrink",
               "statistics",
@@ -44,6 +45,7 @@ public final class Options {
               "seed",
               "only",
               "at",
+              "skip",
               "cover",
               "workers",
               "progress",
@@ -55,7 +57,7 @@ public final class Options {
           "example",
           List.of("propose", "reason", "accept", "remove", "prune", "format", "color"),
           "corpus",
-          List.of("merge", "prune", "only", "format", "color"));
+          List.of("merge", "prune", "only", "skip", "format", "color"));
 
   /** The words each command takes beside its options, as the CLI's synopsis has them. */
   public static final Map<String, List<String>> WORDS =
@@ -79,7 +81,7 @@ public final class Options {
       List.of("replay", "no-shrink", "statistics", "propose", "accept", "remove", "prune");
 
   /** The options given more than once, each value its own. */
-  public static final List<String> REPEATED = List.of("only", "at", "report");
+  public static final List<String> REPEATED = List.of("only", "at", "skip", "report");
 
   private final Map<String, List<String>> given;
 

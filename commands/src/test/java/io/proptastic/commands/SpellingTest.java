@@ -24,6 +24,16 @@ class SpellingTest {
   }
 
   @Test
+  void anOptionGivenTwiceIsOnePropertyAsABuildKeepsOnlyOneOfAName() {
+    var words = new String[] {"--only='a*'", "--only=b", "--only='c*'", "--only='d*'", "--replay"};
+    var maven = new Spelling("./mvnw proptastic", Spelling.Style.GOAL, "");
+    assertThat(maven.command("run", words))
+        .isEqualTo("./mvnw proptastic:run -Dproptastic.only='a*',b,'c*,d*' -Dproptastic.replay");
+    assertThat(Spelling.CLI.command("run", words))
+        .isEqualTo("proptastic run --only='a*' --only=b --only='c*' --only='d*' --replay");
+  }
+
+  @Test
   void mavensIsAGoalWithUserPropertiesAndWhatFollowsEveryCommand() {
     var maven = new Spelling("./mvnw proptastic", Spelling.Style.GOAL, "-pl core");
     assertThat(maven.command("explain", "--property=sorts", "--at=A.java:3"))

@@ -179,7 +179,7 @@ public final class Reports {
     if (options.flag("no-shrink")) {
       asked.put("noShrink", true);
     }
-    for (var option : List.of("only", "at")) {
+    for (var option : List.of("only", "at", "skip")) {
       if (!options.values(option).isEmpty()) {
         asked.put(option, options.values(option));
       }

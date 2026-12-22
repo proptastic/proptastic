@@ -141,9 +141,8 @@ public record Run(Options asked, List<String> args, Said said) {
   /** The properties the manifests in {@code modules} have, and those the options choose. */
   public Plan plan(List<Module> modules) {
     var known = Module.known(modules);
-    var select = new Select(known, args, said.spelling());
-    var chosen = select.chosen(asked.values("only"), asked.values("at"));
-    boolean bare = asked.values("only").isEmpty() && asked.values("at").isEmpty();
+    var chosen = new Select(known, args, said.spelling()).selected(asked);
+    boolean bare = !Select.chooses(asked);
     var gradle = said.spelling().style() == Spelling.Style.TASK;
     var whole = bare && !known.isEmpty() ? Whole.added(modules, known, gradle) : List.<Whole>of();
     return new Plan(known, chosen, whole);

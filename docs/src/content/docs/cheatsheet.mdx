@@ -611,6 +611,7 @@ under `#if PROPTASTIC`, in a build that asks for it: `swift test -Xswiftc -DPROP
 ```sh
 proptastic run                          # every property
 proptastic run --only=SortTest#sortKeepsSize
+proptastic run --only='*Sort*'          # * is any run of characters
 proptastic run --seed=0x5eed            # the same tries again
 proptastic run --replay                 # no new tries
 proptastic run --profile=nightly        # search harder
@@ -623,7 +624,8 @@ proptastic fuzz --for=30m               # search for longer
 proptastic corpus --merge=ci-corpus     # take in CI's corpus
 ```
 
-Exit 0 is a pass, 1 a counterexample. [`proptastic run`](/reference/run/),
+A `*` in `--only` chooses by pattern, and `--skip='*Slow*'` leaves properties out
+<NewIn item="decision:200" />; quote both, as a shell reads `*` itself. Exit 0 is a pass, 1 a counterexample. [`proptastic run`](/reference/run/),
 [exit codes](/reference/environment/)
 
 ## Coding agents

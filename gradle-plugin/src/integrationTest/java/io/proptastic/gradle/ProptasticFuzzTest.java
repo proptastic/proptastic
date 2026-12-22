@@ -190,9 +190,11 @@ class ProptasticFuzzTest {
                 project,
                 "proptasticFuzz",
                 "-Pproptastic.for=2s",
-                "-Pproptastic.only=aShortHeaderIsNone")
+                "-Pproptastic.only=*Header*",
+                "-Pproptastic.skip=any*")
             .build();
     assertThat(rounds.getOutput())
+        .contains("fuzz: searching 1 of 2 properties, for 2s")
         .contains(
             "fuzz: host rounds, not coverage-guided: the test JDK is 17, and the agent needs 24")
         .contains(" ! host rounds, not coverage-guided: the test JDK is 17, and the agent needs 24")

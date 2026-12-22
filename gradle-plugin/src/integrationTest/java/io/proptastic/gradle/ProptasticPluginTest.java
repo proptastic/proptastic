@@ -152,6 +152,21 @@ class ProptasticPluginTest {
   }
 
   @Test
+  void aPatternAndASkipChooseWhatTheTestTaskRuns() throws IOException {
+    var project = project("patterns", "");
+    gradle(project, "proptasticRun", "-Pproptastic.seed=0x5eed").buildAndFail();
+    var built =
+        gradle(project, "proptasticRun", "-Pproptastic.only=sort*", "-Pproptastic.skip=*Keeps*")
+            .build();
+    assertThat(built.getOutput())
+        .contains(" Properties  ✓ 1 passed (1)")
+        .contains(
+            "Ran  gradle proptasticRun -Pproptastic.only='sort*' -Pproptastic.skip='*Keeps*'");
+    var nothing = gradle(project, "proptasticRun", "-Pproptastic.skip=*").buildAndFail();
+    assertThat(nothing.getOutput()).contains("--skip leaves out every property here, ");
+  }
+
+  @Test
   void aSettingChangedRunsTheTestTaskAgain() throws IOException {
     // a failure found on one seed or another mustn't decide whether the task ran
     var project = project("settings", "tasks.test { ignoreFailures = true }\n");
