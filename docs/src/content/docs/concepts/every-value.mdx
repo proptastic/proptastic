@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Word from '../../../components/Word.astro';
 
 A random pass has checked the inputs it drew. When the draws have only a few values, a side, a
 count from 1 to 10, a flag, it can check every one of them instead, and then a pass says the
@@ -142,7 +143,7 @@ aFeeIsNeverMoreThanALot passed 100 tries · this draws 20 ways: .exhaustively() 
 </EditionTabs>
 
 A way is one try of `.exhaustively()`, the choices that draw a value. Two ways can draw the
-same value, as `oneOf` a byte or one of its ends can, so the hint counts ways, not values. It
+same value, as <Word name="oneOf" /> a byte or one of its ends can, so the hint counts ways, not values. It
 never changes what runs: `.exhaustively()` is yours to add.
 
 ## Too many to run
