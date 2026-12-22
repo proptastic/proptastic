@@ -138,12 +138,12 @@ final class Shapes {
   private static final Pattern WARNING = Pattern.compile("^(?<warning>! .*)$");
 
   /**
-   * {@code feeTest passed 100 tries · this draws 40 values: .exhaustively() checks them all}: a
-   * pass whose draws have no more values than its tries, and the word that runs them all.
+   * {@code feeTest passed 100 tries · this draws 40 ways: .exhaustively() checks them all}: a pass
+   * whose draws have no more ways to go than its tries, and the word that runs them all.
    */
   private static final Pattern EXHAUSTIBLE =
       Pattern.compile(
-          "^(?<test>\\S+) (?<passed>passed) [\\d,]+ tr(?:y|ies) · (?<hint>this draws [\\d,]+ values?:)"
+          "^(?<test>\\S+) (?<passed>passed) [\\d,]+ tr(?:y|ies) · (?<hint>this draws [\\d,]+ ways?:)"
               + " (?<word>\\.exhaustively\\(\\)) (?<rest>checks them all)$");
 
   /** {@code 2. reserve("B") ← position 80, …}: a shrunk step, and the state after the last. */
