@@ -53,9 +53,14 @@ before its random tries, in the same order on every machine: fewer choices first
 ones. The [`pr` profile](/concepts/profiles-and-budgets/) runs every entry and only 10 random
 tries, so a pull request always checks what was found before.
 
-A counterexample is added when `PROPTASTIC_CORPUS_RECORD` is on, as it is in the `nightly`
-profile. `PROPTASTIC_CORPUS` moves the corpus, or
-with `off` runs none.
+A counterexample is added when:
+
+- [`proptastic fuzz`](/guides/searching-longer/) finds it, unless `PROPTASTIC_CORPUS_RECORD` is
+  `false`;
+- a run finds it with `PROPTASTIC_CORPUS_RECORD` on, as it is in the `nightly` profile.
+
+An entry stays once its bug is fixed, and passes. `PROPTASTIC_CORPUS` moves the corpus, or with
+`off` runs none.
 
 ## A property's corpus, after a rename
 

@@ -207,6 +207,11 @@ public sealed interface Event {
       return fields.flag("shrunk");
     }
 
+    /** Whether the failing input was an entry of the property's corpus. */
+    public boolean fromCorpus() {
+      return fields.raw("fromCorpus") != null && fields.flag("fromCorpus");
+    }
+
     /** Whether the input failed once and then passed when run again. */
     public boolean flaky() {
       return fields.flag("flaky");

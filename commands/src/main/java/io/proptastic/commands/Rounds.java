@@ -9,10 +9,10 @@ import java.util.Optional;
  * The search when no worker can run, as proptastic-rs's {@code fuzz/rounds.rs} has it: the build
  * runs the properties as {@code run} runs them, with a fresh {@code PROPTASTIC_SEED}, {@code
  * PROPTASTIC_TRIES} past any round's reach (or {@code --tries}), each property's {@code
- * PROPTASTIC_BUDGET} its share of the round, and {@code PROPTASTIC_CORPUS_RECORD=true}; then the
- * events it wrote say what it found. It isn't coverage-guided, and says so on its first line, and
- * why. A plugin's build runs one round, as long as {@code --for}, or a minute without it: a task
- * runs once in a build.
+ * PROPTASTIC_BUDGET} its share of the round, and {@code PROPTASTIC_CORPUS_RECORD=true} unless a
+ * setting says whether to record; then the events it wrote say what each property found. It isn't
+ * coverage-guided, and says so on its first line, and why. A plugin's build runs one round, as long
+ * as {@code --for}, or a minute without it: a task runs once in a build.
  */
 public final class Rounds {
   private Rounds() {}
@@ -44,7 +44,7 @@ public final class Rounds {
   /**
    * A round's variables: {@code commands} for the rerun lines, a seed, worker 0's first draw of the
    * plan's (decision 169), the tries, each property's share of the round unless a count alone ends
-   * it, and the corpus recorded.
+   * it, and the corpus recorded, unless a setting says whether to.
    */
   public static Map<String, String> variables(Fuzz.Plan plan, String commands) {
     var share = round(plan).dividedBy(Math.max(1, plan.chosen().size()));
@@ -55,13 +55,15 @@ public final class Rounds {
     if (!plan.counted()) {
       variables.put("PROPTASTIC_BUDGET", Math.max(share.toMillis(), 100) + "ms");
     }
-    variables.put("PROPTASTIC_CORPUS_RECORD", "true");
+    if (plan.records()) {
+      variables.put(Fuzz.RECORD, "true");
+    }
     return variables;
   }
 
   /**
    * What the round found, from the events its build {@code built}, which started at {@code start},
-   * wrote: a counterexample, a failure before the search, or a build that failed.
+   * wrote: each property's counterexample, or the failure it already had, or a build that failed.
    */
   public static Searched read(Fuzz.Plan plan, Round round, Run.Built built) {
     var searched = new Searched();
@@ -78,8 +80,8 @@ public final class Rounds {
         any = true;
         searched.tries += passed.tries();
       } else if (event.orElse(null) instanceof Event.Failed failed) {
-        failed(searched, failed, each);
-        return searched;
+        any = true;
+        failed(searched, failed, each, plan.before());
       }
     }
     if (!any && !built.passed()) {
@@ -88,13 +90,15 @@ public final class Rounds {
     return searched;
   }
 
-  private static void failed(Searched searched, Event.Failed failed, Module.Known each) {
-    if (failed.example().isPresent() || failed.tries().filter(tries -> tries == 0).isPresent()) {
+  private static void failed(
+      Searched searched, Event.Failed failed, Module.Known each, Before before) {
+    var property = each.property();
+    searched.tries += failed.tries().orElse(0L);
+    if (before.had(property.id(), failed)) {
       var said = failed.assertion().orElse("");
-      searched.before = Optional.of(new Searched.Before(Module.shown(each.property()), said));
+      searched.already.add(new Searched.Already(property.id(), Module.shown(property), said));
     } else {
-      searched.tries += failed.tries().orElse(0L);
-      searched.found = Optional.of(new Searched.Found(each.property().id(), failed.id()));
+      searched.found.add(new Searched.Found(property.id(), failed.id()));
     }
   }
 }

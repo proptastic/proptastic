@@ -64,7 +64,7 @@ final class Worker {
           new ProcessBuilder(group.command())
               .directory(group.module().dir().toFile())
               .redirectError(ProcessBuilder.Redirect.appendTo(log.resolve("worker.log").toFile()));
-      builder.environment().put("PROPTASTIC_COMMANDS", group.commands());
+      builder.environment().putAll(group.variables());
       process = builder.start();
     } catch (IOException e) {
       throw new Guided.NotReady("the worker couldn't start: " + e.getMessage());

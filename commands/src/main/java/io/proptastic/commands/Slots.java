@@ -11,14 +11,15 @@ import java.util.List;
 import java.util.Optional;
 import java.util.SplittableRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The workers' shares of a guided search, each on a thread of its own: each of a slot's properties
- * searched in turn for its share of {@code --for}, or once for {@code --tries} alone, or a minute
- * at a time round and round until stopped, and what they all found so far. Each slot draws its
- * searches' seeds from a stream of the plan's seed of its own (decision 169).
+ * The workers' shares of a guided search, each on a thread of its own, its properties searched in
+ * {@link Turns}, and what they all found so far: with {@code --for} or {@code --tries} the others
+ * go on past a property's find, and without an end the first find stops every search. Each slot
+ * draws its searches' seeds from a stream of the plan's seed of its own (decision 169).
  */
 final class Slots {
   /**
@@ -26,6 +27,9 @@ final class Slots {
    * days, as it reads 0 as no time at all (decision 169).
    */
   static final long OLDER_UNTIMED = 4_294_967_295L;
+
+  /** What a worker says before why, of a property that failed before its search. */
+  private static final String BEFORE = " failed before its search";
 
   /** One property to search: its manifest id, its test, its name, and which group's worker. */
   private record Job(String id, String test, String name, int group) {}
@@ -40,7 +44,7 @@ final class Slots {
 
   private final Searched searched = new Searched();
 
-  /** A counterexample was found, or a failure before the search: every search stops. */
+  /** Something was found, and the others don't go on past it: every search stops. */
   private final AtomicBoolean stop = new AtomicBoolean();
 
   /** The person stopped it, as the build tool interrupted the task. */
@@ -136,31 +140,27 @@ final class Slots {
     return new Live.Now(tries, reached, kept, String.join(", ", searching));
   }
 
-  /**
-   * One slot's properties, searched in turn, round and round when neither {@code --for} nor {@code
-   * --tries} ends it.
-   */
+  /** One slot's properties, searched in turn. */
   private void runSlot(int slot, List<Job> mine, @Nullable Worker first) {
-    var share = plan.budget().map(budget -> budget.dividedBy(Math.max(1, mine.size())));
-    long millis = plan.counted() ? 0 : Math.max(share.orElse(Fuzz.SLICE).toMillis(), 1_000);
-    Worker worker = first;
-    boolean again = true;
-    while (again && !stopping()) {
-      boolean any = false;
-      for (var job : mine) {
-        if (stopping()) {
-          break;
-        }
-        worker = workerFor(worker, job);
-        if (worker != null) {
-          any = true;
-          worker = searchedOne(worker, job, slot, millis) ? worker : null;
-        }
-      }
-      // a slot none of whose workers would start has nothing to search again
-      again = share.isEmpty() && plan.tries().isEmpty() && any;
-    }
-    halted(worker);
+    var running = new AtomicReference<@Nullable Worker>(first);
+    Turns.turns(
+        mine,
+        Turns.Time.of(plan),
+        this::stopping,
+        (job, share) -> {
+          var worker = workerFor(running.get(), job);
+          running.set(worker);
+          if (worker == null) {
+            return Turns.Went.OVER;
+          }
+          long millis = share.map(time -> Math.max(time.toMillis(), 1_000)).orElse(0L);
+          var went = searchedOne(worker, job, slot, millis);
+          if (went.isEmpty()) {
+            running.set(null);
+          }
+          return went.orElse(Turns.Went.OVER);
+        });
+    halted(running.get());
   }
 
   private static void halted(@Nullable Worker worker) {
@@ -187,8 +187,8 @@ final class Slots {
     searched.notes.add(said);
   }
 
-  /** One {@code FUZZ}, read to its end: whether the worker is still there. */
-  private boolean searchedOne(Worker worker, Job job, int slot, long millis) {
+  /** One {@code FUZZ}, read to its end: how it went; none when the worker is no longer there. */
+  private Optional<Turns.Went> searchedOne(Worker worker, Job job, int slot, long millis) {
     if (!worker.send(fuzz(worker, job, slot, millis))) {
       return ended(worker, job);
     }
@@ -197,9 +197,10 @@ final class Slots {
     while (true) {
       var line = worker.next(Duration.ofMillis(250));
       if (line.isPresent()) {
-        if (answered(line.get().split("\t", -1), job, slot)) {
+        var went = answered(line.get().split("\t", -1), job, slot);
+        if (went.isPresent()) {
           setNow(slot, Live.Now.NONE);
-          return true;
+          return went;
         }
         stopSent = stopSent || stoppedAtCount(worker, slot);
       } else if (worker.ended()) {
@@ -238,14 +239,14 @@ final class Slots {
     now[slot] = said;
   }
 
-  /** What one line of the worker's says of the search: whether it's over. */
-  private synchronized boolean answered(String[] fields, Job job, int slot) {
+  /** What one line of the worker's says of the search: none while it goes on, else how it went. */
+  private synchronized Optional<Turns.Went> answered(String[] fields, Job job, int slot) {
     switch (fields[0]) {
       case "PROGRESS" -> {
         var branches = new long[] {number(fields, 5), number(fields, 6)};
         now[slot] =
             new Live.Now(number(fields, 1), Optional.of(branches), number(fields, 3), job.name());
-        return false;
+        return Optional.empty();
       }
       case "FOUND" -> found(fields, job, now[slot].branches());
       case "SEARCHED" -> {
@@ -253,14 +254,15 @@ final class Slots {
         searched.valid = Optional.of(searched.valid.orElse(0L) + number(fields, 2));
         searched.kept += number(fields, 3);
         reached(new long[] {number(fields, 4), number(fields, 5)});
+        return Optional.of(Turns.Went.TO_ITS_END);
       }
       case "NOT-A-PROPERTY", "UNSTARTED", "ERROR" ->
           notSearched(fields[0], fields.length > 1 ? fields[1] : "", job);
       default -> {
-        return false;
+        return Optional.empty();
       }
     }
-    return true;
+    return Optional.of(Turns.Went.OVER);
   }
 
   private static long number(String[] fields, int at) {
@@ -271,13 +273,28 @@ final class Slots {
     }
   }
 
-  /** A counterexample {@code FOUND}: its id, the tries it took, and the branches reached. */
+  /**
+   * A counterexample {@code FOUND}: its id, the tries it took, and the branches reached; or a
+   * failure the property already had, which stops no other search.
+   */
   private void found(String[] fields, Job job, Optional<long[]> last) {
     searched.tries += number(fields, 2);
     last.ifPresent(this::reached);
     var id = Optional.of(fields.length > 1 ? fields[1] : "-").filter(said -> !said.equals("-"));
-    searched.found = Optional.of(new Searched.Found(job.id(), id));
-    stop.set(true);
+    var had = plan.before().met(job.id(), id);
+    if (had.isPresent()) {
+      searched.already.add(new Searched.Already(job.id(), job.name(), had.get()));
+    } else {
+      searched.found.add(new Searched.Found(job.id(), id));
+      stopUnlessGoingOn();
+    }
+  }
+
+  /** Stops every search at a find or a hang, unless the others go on past one. */
+  private void stopUnlessGoingOn() {
+    if (!plan.goesOn()) {
+      stop.set(true);
+    }
   }
 
   /** The most branches any search reached, of the most loaded. */
@@ -286,31 +303,28 @@ final class Slots {
     searched.loaded = Optional.of(Math.max(searched.loaded.orElse(0L), said[1]));
   }
 
-  /** A search that didn't run, said as a note; a failure before it began ends every search. */
+  /** A search that didn't run, said as a note; or a property that already failed. */
   private void notSearched(String said, String why, Job job) {
     if (said.equals("NOT-A-PROPERTY")) {
       searched.notes.add(job.name() + " isn't a property: it never called forAll");
     } else if (said.equals("UNSTARTED")) {
       searched.notes.add(job.name() + " didn't start: " + why);
-    } else if (why.contains("failed before its search")) {
-      searched.before = Optional.of(new Searched.Before(job.name(), why));
-      stop.set(true);
+    } else if (why.contains(BEFORE)) {
+      var failure = why.substring(why.indexOf(BEFORE) + BEFORE.length()).replaceFirst("^: ", "");
+      searched.already.add(new Searched.Already(job.id(), job.name(), failure));
     } else {
       searched.notes.add("the search of " + job.name() + " went wrong: " + why);
     }
   }
 
   /** The worker ended in the middle of a search: a hang, with its input written, or a crash. */
-  private boolean ended(Worker worker, Job job) {
+  private Optional<Turns.Went> ended(Worker worker, Job job) {
     var kind = worker.exit().filter(status -> status == 3).isPresent() ? "hang" : "crash";
     var written = newest(worker.files.resolve("fuzz"), kind);
     synchronized (this) {
       if (written.isPresent() && kind.equals("hang")) {
-        searched.hangs.add(written.get());
-        if (searched.found.isEmpty()) {
-          searched.found = Optional.of(new Searched.Found(job.id(), Optional.empty()));
-        }
-        stop.set(true);
+        searched.hangs.add(new Searched.Hang(job.id(), written.get()));
+        stopUnlessGoingOn();
       } else if (written.isPresent()) {
         searched.crashes.add(written.get());
         searched.notes.add("the worker ended in the middle of " + job.name());
@@ -319,7 +333,7 @@ final class Slots {
             "the worker ended in the middle of " + job.name() + ", and left no input behind");
       }
     }
-    return false;
+    return Optional.empty();
   }
 
   /** The newest file in {@code dir} named {@code <kind>-…}. */

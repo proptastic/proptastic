@@ -5,7 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -73,12 +76,12 @@ class ProptasticFuzzTest {
     return project;
   }
 
-  @Test
-  void onJdk25TheWorkerFindsTheMagicBytesCoverageGuided() throws IOException {
+  /** A project whose tests run on JDK 25, where the worker can search. */
+  private static Path guided(String name) throws IOException {
     var home = System.getProperty("jdk25.home").replace("\\", "/");
     var project =
         project(
-            "guided",
+            name,
             """
             tasks.test {
                 javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
@@ -89,6 +92,70 @@ class ProptasticFuzzTest {
         "org.gradle.java.installations.paths="
             + home
             + "\norg.gradle.java.installations.auto-download=false\n");
+    return project;
+  }
+
+  /** The inputs in the project's corpus. */
+  private static List<Path> corpus(Path project) throws IOException {
+    var corpus = project.resolve(".proptastic/corpus");
+    if (!Files.exists(corpus)) {
+      return List.of();
+    }
+    try (Stream<Path> files = Files.walk(corpus)) {
+      return files
+          .filter(Files::isRegularFile)
+          .filter(file -> !file.endsWith("property.txt"))
+          .toList();
+    }
+  }
+
+  /** Two nights on fresh machines, which keep the corpus alone, then the fix. */
+  @Test
+  void aNightsFindIsInTheCorpusTheNextNightSearchesTheRestAndAFixSearchesAll() throws IOException {
+    var project = guided("nights");
+    var search = new String[] {"proptasticFuzz", "-Pproptastic.for=8s"};
+    var unrecorded =
+        ProptasticPluginTest.gradle(
+                project, search[0], search[1], "-Pproptastic.corpusRecord=false")
+            .buildAndFail();
+    assertThat(unrecorded.getOutput()).contains("the search found a counterexample");
+    assertThat(corpus(project)).isEmpty();
+    ProptasticPluginTest.gradle(project, "clean").build();
+    ProptasticPluginTest.gradle(project, "proptasticRun").build();
+    var first = ProptasticPluginTest.gradle(project, search).buildAndFail();
+    assertThat(first.getOutput()).contains("the search found a counterexample");
+    assertThat(corpus(project)).hasSize(1);
+    ProptasticPluginTest.gradle(project, "clean").build();
+    // the night's run fails on the find, and registers every property all the same
+    ProptasticPluginTest.gradle(project, "proptasticRun").buildAndFail();
+    delete(project.resolve("build/proptastic/counterexamples"));
+    var second =
+        ProptasticPluginTest.gradle(project, search[0], "-Pproptastic.for=4s").buildAndFail();
+    assertThat(second.getOutput())
+        .contains(" ! HeaderTest#anyBytesReadAsAHeaderOrNone already fails, so fuzz didn't search")
+        .containsPattern(" · nothing new found · 1 property already failing")
+        .contains("the search found nothing new, but a property already fails or an input hung");
+    var reader = project.resolve("src/test/java/codec/HeaderReader.java");
+    var broken = Files.readString(reader);
+    Files.writeString(
+        reader, broken.replace("(bytes[4]))", "(bytes[4] == 0 ? (byte) 1 : bytes[4]))"));
+    assertThat(Files.readString(reader)).isNotEqualTo(broken);
+    var fixed = ProptasticPluginTest.gradle(project, search[0], "-Pproptastic.for=4s").build();
+    assertThat(fixed.getOutput()).contains(" · nothing found");
+    assertThat(corpus(project)).hasSize(1);
+  }
+
+  private static void delete(Path root) throws IOException {
+    try (Stream<Path> files = Files.walk(root)) {
+      for (var file : files.sorted(Comparator.reverseOrder()).toList()) {
+        Files.delete(file);
+      }
+    }
+  }
+
+  @Test
+  void onJdk25TheWorkerFindsTheMagicBytesCoverageGuided() throws IOException {
+    var project = guided("guided");
     var found =
         ProptasticPluginTest.gradle(
                 project,

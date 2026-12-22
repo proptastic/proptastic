@@ -431,11 +431,12 @@ final class Runner {
       if (failed != null) {
         long tried = outcome.progress().tries();
         var how = Plain.format("failed after %,d tries of a search", tried);
+        boolean kept = kept(plan, entries, tried, failed.drawn());
         try {
           fail(
               store,
               corpus,
-              new Found(failed, plan.seed(), how, (int) tried, 0, new LinkedHashMap<>(), false));
+              new Found(failed, plan.seed(), how, (int) tried, 0, new LinkedHashMap<>(), kept));
         } finally {
           // the id the store made, read back from it: the worker names the counterexample by it
           var saved = store.load(caller.id()).map(Store.Saved::id).orElse(null);
@@ -444,6 +445,16 @@ final class Runner {
         }
       }
       return new Passed(0, 0, null, this, null);
+    }
+
+    /// Whether the input a search failed on, `drawn` on its try `tried`, is one of the corpus's
+    /// `entries`, so fuzz says a failure it recorded before isn't new: the entries run right after
+    /// the inputs the last search kept, which may hold the same one.
+    private static boolean kept(
+        Fuzzing.Plan plan, List<Corpus.Entry> entries, long tried, TypedChoices drawn) {
+      long before = plan.from().size();
+      return (tried > before && tried <= before + entries.size())
+          || entries.stream().anyMatch(entry -> entry.choices().equals(drawn));
     }
 
     /// The property's line in the run's manifest, its fields in [Manifest#FIELDS]' order.

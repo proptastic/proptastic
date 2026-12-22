@@ -11,8 +11,14 @@ public final class Searched {
   /** The property a counterexample was found for, by the manifest's id, and the counterexample. */
   record Found(String property, Optional<String> counterexample) {}
 
-  /** A failure before the search began: the property, and what it said. */
-  record Before(String property, String said) {}
+  /**
+   * A property that already failed, on a pinned example, its saved counterexample or an entry of
+   * its corpus, so it wasn't searched on: its id, its name, and what it said.
+   */
+  record Already(String id, String name, String said) {}
+
+  /** An input of {@code property}'s, by the manifest's id, that hung, as written. */
+  record Hang(String property, Path file) {}
 
   long tries;
 
@@ -26,12 +32,14 @@ public final class Searched {
 
   Optional<Long> loaded = Optional.empty();
 
-  Optional<Found> found = Optional.empty();
-  Optional<Before> before = Optional.empty();
+  /** Each property's counterexample, and each property that already failed, in the order met. */
+  final List<Found> found = new ArrayList<>();
 
-  /** The inputs that hung, and those running when a worker ended, as written. */
-  final List<Path> hangs = new ArrayList<>();
+  final List<Already> already = new ArrayList<>();
 
+  final List<Hang> hangs = new ArrayList<>();
+
+  /** The inputs running when a worker ended, as written. */
   final List<Path> crashes = new ArrayList<>();
 
   /** What else the person should know: a test that isn't a property, one that didn't start. */
@@ -56,8 +64,8 @@ public final class Searched {
     copy.kept = kept;
     copy.reached = reached;
     copy.loaded = loaded;
-    copy.found = found;
-    copy.before = before;
+    copy.found.addAll(found);
+    copy.already.addAll(already);
     copy.hangs.addAll(hangs);
     copy.crashes.addAll(crashes);
     copy.notes.addAll(notes);
@@ -77,6 +85,21 @@ public final class Searched {
     if (stopped) {
       hostFailed = Optional.empty();
     }
+  }
+
+  /**
+   * The status fuzz exits with: 1 when it found something new, whatever else it met; 130 when it
+   * was stopped; 3 when all it met was a failure a property already had, or an input that hung;
+   * else 0.
+   */
+  int exit() {
+    if (!found.isEmpty()) {
+      return 1;
+    }
+    if (stopped) {
+      return 130;
+    }
+    return already.isEmpty() && hangs.isEmpty() ? 0 : 3;
   }
 
   /** How long it searched. */

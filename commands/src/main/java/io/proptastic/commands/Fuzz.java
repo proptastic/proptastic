@@ -4,7 +4,9 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
@@ -14,15 +16,26 @@ import java.util.regex.Pattern;
  * 56), as proptastic-rs's {@code fuzz.rs} answers it. The search is the plugin's: {@link Guided},
  * fuzz's worker on the tests' own class path and JDK with the agent, or, when that can't run,
  * {@link Rounds} of the build. Either way it never says a property passed: {@code searched 31m ·
- * 2.1M tries · 1,204 of 3,977 branches in com/example · nothing found}. It exits 1 for a
- * counterexample, 130 when stopped, and 3 when a pinned example or saved counterexample fails
- * before the search, or an input hangs.
+ * 2.1M tries · 1,204 of 3,977 branches in com/example · nothing found}. A find ends its own
+ * property's search and the others go on ({@link Turns}); with neither {@code --for} nor {@code
+ * --tries}, someone is watching, and the first find ends them all. What it finds goes into the
+ * property's corpus, which every run replays, unless {@code PROPTASTIC_CORPUS_RECORD} says
+ * otherwise. A property that already fails, on a pinned example, its saved counterexample or an
+ * entry of its corpus, is said and not searched ({@link Before}). It exits 1 for a counterexample
+ * it found, 130 when stopped, and 3 when all it met was a failure a property already had, or an
+ * input that hung.
  *
  * @param asked what was asked, by the CLI's names
  * @param args the line as typed, the CLI's words, the command first
  * @param said how the answer is written
+ * @param environment the {@code PROPTASTIC_*} variables the tests run with: the build's own, the
+ *     plugin's settings over them
  */
-public record Fuzz(Options asked, List<String> args, Run.Said said) {
+public record Fuzz(
+    Options asked, List<String> args, Run.Said said, Map<String, String> environment) {
+  /** Whether a counterexample goes into the corpus, as the tests' own setting says. */
+  static final String RECORD = "PROPTASTIC_CORPUS_RECORD";
+
   /** How long a search of one property lasts before the next, when {@code --for} doesn't say. */
   public static final Duration SLICE = Duration.ofSeconds(60);
 
@@ -43,6 +56,9 @@ public record Fuzz(Options asked, List<String> args, Run.Said said) {
    * @param workers {@code --workers}
    * @param cover {@code --cover}, or the chosen test classes' packages, as the agent takes them
    * @param seed {@code --seed}, or one drawn: every search's seed is drawn from it (decision 169)
+   * @param records whether to have the library add what a search finds to the property's corpus:
+   *     unless a setting already says whether to, which the tests then read themselves
+   * @param before what the properties had before the search
    */
   public record Plan(
       List<Module.Known> chosen,
@@ -50,10 +66,20 @@ public record Fuzz(Options asked, List<String> args, Run.Said said) {
       Optional<Long> tries,
       int workers,
       String cover,
-      long seed) {
+      long seed,
+      boolean records,
+      Before before) {
     /** The seed as the first line and the summary print it: {@code 0x5eed}. */
     public String seedShown() {
       return Split.hex(seed);
+    }
+
+    /**
+     * Whether the others are searched on past a property's find: with an end, {@code --for} or
+     * {@code --tries}. Without one, someone is watching, and the first find ends the search.
+     */
+    boolean goesOn() {
+      return budget.isPresent() || tries.isPresent();
     }
 
     /** Whether a count of tries, and no time, ends each search: it searches each property once. */
@@ -80,7 +106,22 @@ public record Fuzz(Options asked, List<String> args, Run.Said said) {
     var budget = asked.value("for").map(Fuzz::checkedDuration);
     var tries = asked.value("tries").map(Fuzz::checkedTries);
     var cover = asked.value("cover").map(Fuzz::covered).orElseGet(() -> packages(chosen));
-    return new Plan(chosen, budget, tries, workers(), cover, seed);
+    boolean records = environment.getOrDefault(RECORD, "").isBlank();
+    var before = Before.of(chosen, environment);
+    return new Plan(chosen, budget, tries, workers(), cover, seed, records, before);
+  }
+
+  /**
+   * What a worker's tests run with: the settings the build's tests have, {@code commands} for the
+   * rerun lines, and each find recorded in the corpus, unless a setting says whether to.
+   */
+  public Map<String, String> variables(Plan plan, String commands) {
+    var variables = new HashMap<>(environment);
+    variables.put("PROPTASTIC_COMMANDS", commands);
+    if (plan.records()) {
+      variables.put(RECORD, "true");
+    }
+    return variables;
   }
 
   /** {@code --seed}, or one drawn at random. */
@@ -237,41 +278,62 @@ public record Fuzz(Options asked, List<String> args, Run.Said said) {
   }
 
   /**
-   * The answer to a search: a failure before it, a build that failed, a hang, a counterexample or
-   * nothing found; the reports written. {@code report} has the run's command, project and start.
+   * The answer to a search: what it found, the failures the properties already had, a hang, or
+   * nothing found; the reports written. It's an error when no property could be searched to an
+   * answer: each already failed, or the one chosen hung. {@code report} has the run's command,
+   * project and start.
    */
   public Run.Answer answer(Searched searched, Plan plan, Report report, Run.Where where) {
-    searched.before.ifPresent(before -> failedBefore(before));
     searched.hostFailed.ifPresent(tail -> hostFailed(tail, searched));
-    int exit = searched.found.isPresent() ? 1 : searched.stopped ? 130 : 0;
-    FuzzAnswer.fill(report, searched, plan, where.cwd());
+    int exit = searched.exit();
+    var answer = new FuzzAnswer(said, again(plan), where.cwd());
+    answer.fill(report, searched, plan);
     var sources =
         new Reports.Sources(
             "fuzz", asked, plan.chosen(), where.files(), where.cwd(), where.version());
     Reports.write(Reports.asked(asked), report, sources, exit);
-    if (!searched.hangs.isEmpty()) {
-      throw hung(searched, where);
+    if (searched.already.size() == plan.chosen().size()) {
+      throw failedBefore(searched.already);
     }
-    var stdout =
-        switch (said.format()) {
-          case "jsonl" -> Formats.jsonl(report, exit);
-          case "agent" -> {
-            var data = new StringBuilder();
-            report.failed.forEach(fail -> data.append(fail.event().rendered()));
-            yield new Formats(said.spelling()).agent(report, Formats.token(data.toString()));
-          }
-          default -> new FuzzAnswer(said, again(plan)).summary(searched, plan, report);
-        };
-    return new Run.Answer(stdout, "", exit);
+    if (plan.chosen().size() == 1 && !searched.hangs.isEmpty()) {
+      throw hung(searched.hangs.get(0), where);
+    }
+    return new Run.Answer(written(report, answer, searched, plan), "", exit);
   }
 
-  private void failedBefore(Searched.Before before) {
-    throw Failure.Code.FAILED_BEFORE_SEARCH.with(
-        before.property()
-            + " failed before its search began, on a pinned example or its saved counterexample: "
-            + before.said()
-            + "\nFix that first, then fuzz. To see it:\n  "
-            + said.spelling().command("run", "--only=" + Text.quoted(before.property())));
+  /** The answer in the format asked. */
+  private String written(Report report, FuzzAnswer answer, Searched searched, Plan plan) {
+    return switch (said.format()) {
+      case "jsonl" -> Formats.jsonl(report, searched.exit());
+      case "agent" -> {
+        var data = new StringBuilder();
+        report.failed.forEach(fail -> data.append(fail.event().rendered()));
+        yield new Formats(said.spelling()).agent(report, Formats.token(data.toString()));
+      }
+      default -> answer.summary(searched, plan, report);
+    };
+  }
+
+  /**
+   * Every property chosen {@code already} failed, so there was nothing to search: each with what it
+   * said and how to see it.
+   */
+  private Failure failedBefore(List<Searched.Already> already) {
+    var text = new StringBuilder();
+    for (var each : already) {
+      text.append(each.name())
+          .append(
+              " failed before its search began, on a pinned example, its saved counterexample or"
+                  + " an input in its corpus")
+          .append(FuzzAnswer.colon(each.said()))
+          .append('\n');
+    }
+    text.append("Fix that first, then fuzz. To see ").append(already.size() == 1 ? "it:" : "them:");
+    for (var each : already) {
+      text.append("\n  ")
+          .append(said.spelling().command("run", "--only=" + Text.quoted(each.name())));
+    }
+    return Failure.Code.FAILED_BEFORE_SEARCH.with(text.toString());
   }
 
   private static void hostFailed(List<String> tail, Searched searched) {
@@ -284,12 +346,11 @@ public record Fuzz(Options asked, List<String> args, Run.Said said) {
   }
 
   /** An input ran past its limit: the file the worker wrote it to, and how to search again. */
-  private Failure hung(Searched searched, Run.Where where) {
-    var file = Reports.shown(searched.hangs.get(0), where.cwd());
-    var property = searched.found.map(found -> " of " + found.property()).orElse("");
+  private Failure hung(Searched.Hang hang, Run.Where where) {
+    var file = Reports.shown(hang.file(), where.cwd());
     return Failure.Code.INPUT_HUNG.with(
-        "an input"
-            + property
+        "an input of "
+            + hang.property()
             + " ran past its limit, so the worker stopped; it's in "
             + file
             + ", its choices in the corpus's form. To search again, the hang aside:\n  "

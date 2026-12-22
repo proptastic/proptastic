@@ -528,8 +528,8 @@ at a time, signed or unsigned, lets it in.
 
 ## What a search claims
 
-A search stops at the first counterexample, or when its time is up. If it found none, it says what
-it searched, and never that the property passed:
+A property's search stops at its first counterexample, or when its time is up. If it found none, it
+says what it searched, and never that the property passed:
 
 <EditionTabs>
 <div slot="java">
@@ -685,7 +685,8 @@ guesses only the values a single choice can hold.
 
 A counterexample a search finds is a failure like any other. It's shrunk, here to
 `cafebabe0000`, saved, and replayed first by every run after, so the next `proptastic run` fails on
-it until the bug is fixed, with no search. From there:
+it until the bug is fixed, with no search. It goes into the property's
+[corpus](/concepts/corpus/) too, so any machine that shares the corpus replays it. From there:
 
 - [`proptastic explain`](/reference/explain/) puts it on one card: the input, where it failed, and
   how to pin it.
@@ -693,7 +694,7 @@ it until the bug is fixed, with no search. From there:
   it's tried on every run even after the saved file is gone.
 
 The inputs a search kept go into `.proptastic/fuzz/`, beside the corpus, and the next search of the
-property starts from them. They aren't added to the corpus: a search keeps far more inputs than a
+property starts from them. Only what fails is added to the corpus: a search keeps far more inputs than a
 run should replay. Cache the folder between nightly searches, as the [CI examples](/guides/ci/) do,
 and each night's search starts where the last one stopped. [Searching longer](/guides/searching-longer/)
 shows the command's outputs, and [`proptastic fuzz`](/reference/fuzz/) has every option.
