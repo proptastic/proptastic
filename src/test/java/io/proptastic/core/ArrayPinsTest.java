@@ -70,15 +70,16 @@ class ArrayPinsTest {
           public void run() {}
         };
     Runnable lambda = () -> {};
-    assertEquals(Optional.empty(), pin(arrayOf(anonymous)));
-    assertEquals(Optional.empty(), pin(arrayOf(lambda)));
+    // each holds a null, which has a source form, so only the type's name is wanting
+    assertEquals(Optional.empty(), pin(nullsOf(anonymous.getClass())));
+    assertEquals(Optional.empty(), pin(nullsOf(lambda.getClass())));
+    assertEquals(Optional.empty(), pin(nullsOf(nullsOf(lambda.getClass()).getClass())));
+    assertEquals(Optional.of(".example(new Runnable[] {null})"), pin(nullsOf(Runnable.class)));
   }
 
-  /// An array whose component type is `element`'s own class, as `new X[] {element}` would be.
-  private static Object arrayOf(Object element) {
-    var array = java.lang.reflect.Array.newInstance(element.getClass(), 1);
-    java.lang.reflect.Array.set(array, 0, element);
-    return array;
+  /// An array of `type` holding one null.
+  private static Object nullsOf(Class<?> type) {
+    return java.lang.reflect.Array.newInstance(type, 1);
   }
 
   @Test
