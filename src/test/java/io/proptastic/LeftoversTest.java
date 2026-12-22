@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.proptastic.core.Corpus;
 import io.proptastic.core.PropertyFailure;
+import io.proptastic.core.Setting;
 import io.proptastic.core.Settings;
 import io.proptastic.core.Store;
 import io.proptastic.core.TypedChoices;
@@ -18,6 +19,9 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalLong;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -150,11 +154,17 @@ class LeftoversTest {
         .containsExactly(entry("proptastic.seed", "0x1"), entry("proptastic.shrink", ""));
   }
 
-  /** Each test starts with nothing in its folders, and none of them is a folder once shared. */
+  /**
+   * Each test starts with nothing in the folders the library reads, and none of them is a folder
+   * once shared. With the corpus off, as mutastic's runs have it, there is no corpus to read.
+   */
   @Test
   void eachTestsFoldersAreItsOwnAndEmpty() {
-    for (var setting : List.of(OwnFolders.DIR, OwnFolders.CORPUS)) {
-      var folder = Path.of(System.getProperty(setting)).toAbsolutePath();
+    var settings = Settings.fromSystem(1, OptionalLong.empty(), Optional.empty());
+    var folders = new ArrayList<>(List.of(settings.dir()));
+    settings.corpus().ifPresent(folders::add);
+    for (var read : folders) {
+      var folder = read.toAbsolutePath();
       assertThat(folder).doesNotExist();
       for (var shared : List.of(SHARED_DIRS.get(0), SHARED_DIRS.get(1), SHARED_CORPUS)) {
         assertThat(folder.startsWith(shared.toAbsolutePath())).as("%s", folder).isFalse();
@@ -171,12 +181,26 @@ class LeftoversTest {
   void aSettingLeftBehindIsGoneForTheNextTest() {
     System.setProperty(Settings.SHRINK, "false");
     System.setProperty(Settings.CORPUS, elsewhere.toString());
-    OwnFolders.startFresh(elsewhere.resolve("next"));
+    OwnFolders.startFresh(elsewhere.resolve("next"), Map.of());
     assertThat(System.getProperty(Settings.SHRINK))
         .isEqualTo(OwnFolders.atStart().get(Settings.SHRINK));
     assertThat(System.getProperty(OwnFolders.DIR))
         .isEqualTo(elsewhere.resolve("next").resolve("run").toString());
     assertThat(System.getProperty(OwnFolders.CORPUS))
         .isEqualTo(elsewhere.resolve("next").resolve("corpus").toString());
+  }
+
+  /**
+   * With the corpus turned off from the environment, as mutastic's runs turn it off, the next test
+   * gets no corpus folder, and a corpus a test left behind is gone all the same.
+   */
+  @Test
+  void aCorpusLeftBehindIsGoneWithTheCorpusOff() {
+    System.setProperty(Settings.CORPUS, elsewhere.toString());
+    OwnFolders.startFresh(elsewhere.resolve("next"), Map.of(Setting.CORPUS.env(), "off"));
+    assertThat(System.getProperty(OwnFolders.DIR))
+        .isEqualTo(elsewhere.resolve("next").resolve("run").toString());
+    assertThat(System.getProperty(OwnFolders.CORPUS))
+        .isEqualTo(OwnFolders.atStart().get(Settings.CORPUS));
   }
 }

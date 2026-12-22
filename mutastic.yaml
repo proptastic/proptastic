@@ -1,14 +1,9 @@
 # yaml-language-server: $schema=https://docs.mutastic.io/schemas/mutastic-yaml/v1.json
 #
-# proptastic's own mutastic run (.github/workflows/mutants.yml). Of the tests left out, two are
-# proptastic's own and fail under Gradle too with the corpus off, and two fail only in mutastic's
-# worker, which shows the name of its own copy of a test's nested type. Each comes back once it's
-# fixed; the score can only rise then, as a test left out can't make a mutant look caught.
+# proptastic's own mutastic run (.github/workflows/mutants.yml). The tests left out fail only in
+# mutastic's worker, which shows the name of its own copy of a test's nested type. Each comes back
+# once it's fixed; the score can only rise then, as a test left out can't make a mutant look caught.
 exclude-tests:
-  - test: LeftoversTest#aSettingLeftBehindIsGoneForTheNextTest
-    reason: proptastic's own (#250); fails under Gradle too with the corpus off, as here
-  - test: LeftoversTest#eachTestsFoldersAreItsOwnAndEmpty
-    reason: proptastic's own (#250); fails under Gradle too with the corpus off, as here
   - test: StoreAndShowTest#valuesReadAsJava
     reason: mutastic's renamed copy, StoreAndShowTest__m1, shows in the value printed
   - test: WrittenAsTest#aValueKeepsItsFormInsideARecordAndAList
