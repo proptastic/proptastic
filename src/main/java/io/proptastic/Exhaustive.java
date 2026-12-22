@@ -66,12 +66,14 @@ final class Exhaustive {
         property, ran, discarded == 0 ? "" : Plain.format(" · %,d discarded", discarded));
   }
 
-  /// `feeTest passed 100 tries · this draws 40 values: .exhaustively() checks them all`: the hint a
-  /// random pass gives when its draws have no more values than it tried.
-  static String hint(String property, int tried, int values) {
+  /// `feeTest passed 100 tries · this draws 40 ways: .exhaustively() checks them all`: the hint a
+  /// random pass gives when its draws have no more ways to go than it tried. A way is a sequence of
+  /// choices, one try of `.exhaustively()`, and two can draw one value, so it never says values
+  /// (decision 196).
+  static String hint(String property, int tried, int ways) {
     return Plain.format(
         "%s passed %,d %s · this draws %,d %s: .exhaustively() checks them all",
-        property, tried, tried == 1 ? "try" : "tries", values, values == 1 ? "value" : "values");
+        property, tried, tried == 1 ? "try" : "tries", ways, ways == 1 ? "way" : "ways");
   }
 
   /// The sequence after `drawn`: its last choice below its bound raised by 1.

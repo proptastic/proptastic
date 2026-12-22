@@ -105,7 +105,7 @@ strict one makes a domain too large.
 
 ## When a random pass could check them all
 
-A random pass whose draws have no more values than it tried says so, as a hint:
+A random pass whose draws have no more ways to go than it tried says so, as a hint:
 
 <EditionTabs>
 <div slot="java">
@@ -121,7 +121,7 @@ void aFeeIsNeverMoreThanALot() {
 
 {/* passes: drawing.ExhaustivelyTest#aFeeIsNeverMoreThanALot */}
 ```text
-aFeeIsNeverMoreThanALot passed 100 tries · this draws 20 values: .exhaustively() checks them all
+aFeeIsNeverMoreThanALot passed 100 tries · this draws 20 ways: .exhaustively() checks them all
 ```
 
 </div>
@@ -141,7 +141,9 @@ aFeeIsNeverMoreThanALot passed 100 tries · this draws 20 values: .exhaustively(
 </div>
 </EditionTabs>
 
-The hint never changes what runs: `.exhaustively()` is yours to add.
+A way is one try of `.exhaustively()`, the choices that draw a value. Two ways can draw the
+same value, as `oneOf` a byte or one of its ends can, so the hint counts ways, not values. It
+never changes what runs: `.exhaustively()` is yours to add.
 
 ## Too many to run
 
