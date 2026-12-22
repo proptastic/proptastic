@@ -87,7 +87,13 @@ class ConformanceTest {
           () ->
               forAll(lists(integers()))
                   .seed(1)
-                  .check(xs -> assertTrue(xs.stream().mapToInt(Integer::intValue).sum() < 100)));
+                  .check(xs -> assertTrue(xs.stream().mapToInt(Integer::intValue).sum() < 100)),
+          "C10",
+          () ->
+              forAll(lists(integers().atLeast(0).atMost(100)).ofSize(5))
+                  .seed(1)
+                  .check(
+                      waits -> assertTrue(waits.stream().mapToInt(Integer::intValue).sum() < 9)));
 
   @TempDir Path dir;
 

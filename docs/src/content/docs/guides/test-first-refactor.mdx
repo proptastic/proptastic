@@ -120,7 +120,6 @@ to be less than:
 
 theLastPageIsNeverEmpty failed after 1 try (seed 0x5eed)
   shrunk counterexample: items = 0, perPage = 2
-          fails for any: perPage
                  pin it: .example(/* items */ 0, /* perPage */ 2)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PagesTest.theLastPageIsNeverEmpty'
 ```
@@ -267,7 +266,6 @@ expected: 0
 
 agreesWithTheCodeItReplaces failed after 15 tries (seed 0x5eed)
   shrunk counterexample: items = 0, perPage = 2
-          fails for any: perPage
                  pin it: .example(/* items */ 0, /* perPage */ 2)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ReferenceTest.agreesWithTheCodeItReplaces'
 ```

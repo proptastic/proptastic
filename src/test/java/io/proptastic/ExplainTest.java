@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Settings;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** After shrinking, a failure names the draws that fail whatever their value (decision 60). */
@@ -52,6 +53,46 @@ class ExplainTest {
                   assertTrue(cents < 0);
                 }));
     assertThat(said).contains("fails for any: cents\n");
+  }
+
+  /**
+   * Five waits that must add up to less than 9 ms shrink to {@code [0, 0, 0, 0, 9]}, and hardly a
+   * fresh five adds up to less, so fresh draws alone said the waits didn't matter. Their simplest
+   * value, five 0s, passes, and is tried first (decision 197): they mattered, and their parts are
+   * checked instead, the last wait the one that does.
+   */
+  @Test
+  void aDrawThatFailsFromAThresholdUpMattered() {
+    var said =
+        failure(() ->
+            forAll(lists(integers().atLeast(0).atMost(100)).ofSize(5), integers())
+                .seed(0x5eedL)
+                .check((waits, retries) -> assertTrue(total(waits) < 9)));
+    assertThat(said).contains("waits = [_, _, _, _, 9]").contains("fails for any: retries\n");
+  }
+
+  /**
+   * The simplest value's try comes before the fresh ones, not in place of one: with one fresh try,
+   * a draw that fails at its simplest value and passes at its fresh one mattered.
+   */
+  @Test
+  void theSimplestValueIsATryMore() {
+    var property = Settings.REDRAWS;
+    try {
+      System.setProperty(property, "1");
+      var said =
+          failure(() ->
+              forAll(integers().atLeast(0).atMost(1_000), integers().atLeast(0).atMost(1_000))
+                  .seed(0x5eedL)
+                  .check((low, high) -> assertTrue(low < 1 || high > 0)));
+      assertThat(said).contains("low = 1, high = 0").doesNotContain("fails for any");
+    } finally {
+      System.clearProperty(property);
+    }
+  }
+
+  private static int total(List<Integer> waits) {
+    return waits.stream().mapToInt(Integer::intValue).sum();
   }
 
   /**

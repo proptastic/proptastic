@@ -81,7 +81,7 @@ to be greater than or equal to:
 
 everyItemHasAPlace failed after 1 try (seed 0x5eed)
   shrunk counterexample: items = 1, perPage = 1
-          fails for any: items, perPage
+          fails for any: perPage
                  pin it: .example(/* items */ 1, /* perPage */ 1)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PagesTest.everyItemHasAPlace'
 <<end proptastic-data 0badc0de>>
