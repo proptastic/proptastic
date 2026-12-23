@@ -40,8 +40,6 @@ public record Fuzz(
 
   private static final Pattern DURATION = Pattern.compile("(?<amount>[0-9]+)(?<unit>ms|s|m|h)");
 
-  private static final Pattern SEED = Pattern.compile("0x(?<hex>[0-9a-fA-F]{1,16})");
-
   /** The options that shape a search, as {@code Next:} gives them back to search again. */
   private static final List<String> SHAPING =
       List.of("tries", "for", "workers", "only", "at", "skip", "cover");
@@ -94,7 +92,8 @@ public record Fuzz(
    * checked first, as the CLI checks it reading its line, before any manifest.
    */
   public Plan plan(List<Module> modules) {
-    long seed = seed();
+    long seed =
+        Seed.asked(asked, args, said.spelling()).orElseGet(() -> new SecureRandom().nextLong());
     var known = Module.known(modules);
     if (known.isEmpty()) {
       throw Failure.Code.OTHER.with(
@@ -122,28 +121,6 @@ public record Fuzz(
       variables.put(RECORD, "true");
     }
     return variables;
-  }
-
-  /** {@code --seed}, or one drawn at random. */
-  private long seed() {
-    var given = asked.value("seed");
-    if (given.isEmpty()) {
-      return new SecureRandom().nextLong();
-    }
-    var value = given.get();
-    var matched = SEED.matcher(value);
-    if (matched.matches()) {
-      return Long.parseUnsignedLong(matched.group("hex"), 16);
-    }
-    var wrong =
-        "--seed takes 0x and up to 16 hex digits, as a failure prints the seed, not " + value;
-    if (SEED.matcher("0x" + value).matches()) {
-      // a seed copied without its 0x: the line again, with it
-      var typed = "--seed=" + value;
-      var line = args.stream().skip(1).map(word -> word.equals(typed) ? "--seed=0x" + value : word);
-      wrong += ".\n  " + said.spelling().command("fuzz", line.toArray(String[]::new));
-    }
-    throw Failure.Code.OPTION_VALUE.with(wrong);
   }
 
   /** What searches again as {@code plan} searched: its seed, then the options that shaped it. */

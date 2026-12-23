@@ -70,6 +70,23 @@ class RunTest {
   }
 
   @Test
+  void aSeedWithoutItsHexIsRefusedBeforeAnyManifest() {
+    var given = Map.of("seed", List.of("5eed"), "tries", List.of("5"));
+    assertThatThrownBy(() -> run("run --seed=5eed --tries=5", given).plan(List.of()))
+        .isInstanceOfSatisfying(
+            Failure.class,
+            failure -> {
+              assertThat(failure.code()).isEqualTo(Failure.Code.OPTION_VALUE);
+              assertThat(failure.said())
+                  .isEqualTo(
+                      "--seed takes 0x and up to 16 hex digits, as a failure prints the seed, not"
+                          + " 5eed.\n  proptastic run --seed=0x5eed --tries=5");
+            });
+    var whole = Map.of("seed", List.of("0x5eed"));
+    assertThat(run("run --seed=0x5eed", whole).plan(List.of()).chosen()).isEmpty();
+  }
+
+  @Test
   void aFirstRunRunsEveryTestAndRegistersThePropertiesItFinds(@TempDir Path project)
       throws IOException {
     var files = project.resolve("build/proptastic");
