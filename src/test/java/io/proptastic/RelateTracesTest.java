@@ -266,6 +266,39 @@ class RelateTracesTest {
     assertTrace("booleans", traced.trace(traced.start(1, 0), 2_000));
   }
 
+  /** From [1] and [2], lists all 0 are empty, so the element alone is zeroed: [0] and [1]. */
+  @Test
+  void aListsElementAtItsSimplest() {
+    var lists = lists(integers());
+    var traced =
+        new Traced(
+            List.of(lists, lists),
+            values -> {
+              var xs = (List<?>) values[0];
+              var ys = (List<?>) values[1];
+              return xs.size() == 1
+                  && ys.size() == 1
+                  && (Integer) ys.get(0) == (Integer) xs.get(0) + 1;
+            });
+    assertTrace("list-simplest", traced.trace(traced.start(1, 1, 0, 1, 3, 0), 2_000));
+  }
+
+  /** From (4, 4) and (4, 5) all four numbers must drop at once: a record's are, to (0, 0). */
+  @Test
+  void aRecordAtItsSimplest() {
+    var numbers = integers().atLeast(0).atMost(255);
+    var pairs = domain(numbers, numbers, Pair::new);
+    var traced =
+        new Traced(
+            List.of(pairs, pairs),
+            values -> {
+              var one = (Pair) values[0];
+              int number = one.right();
+              return one.left() == number && values[1].equals(new Pair(number, number + 1));
+            });
+    assertTrace("record-simplest", traced.trace(traced.start(4, 4, 4, 5), 2_000));
+  }
+
   /** A single list's elements aren't draws to bring together. */
   @Test
   void aListsElementsStayApart() {
