@@ -1,1 +1,10 @@
-ends at [Pair[left=0, right=0], Pair[left=0, right=1]] after 40 runs, 2 steps
+[Pair[left=0, right=0], Pair[left=0, right=0]] passes
+[Pair[left=0, right=0], Pair[left=0, right=0]] passes
+[Pair[left=0, right=0], Pair[left=0, right=0]] passes
+[Pair[left=2, right=0], Pair[left=0, right=0]] passes
+[Pair[left=1, right=1], Pair[left=0, right=0]] passes
+[Pair[left=0, right=2], Pair[left=0, right=0]] passes
+[Pair[left=1, right=0], Pair[left=1, right=0]] passes
+[Pair[left=0, right=1], Pair[left=1, right=0]] passes
+[Pair[left=0, right=0], Pair[left=2, right=0]] passes
+ends at [Pair[left=0, right=0], Pair[left=0, right=1]] after 49 runs, 2 steps

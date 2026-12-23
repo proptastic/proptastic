@@ -1,4 +1,5 @@
 [false, false] passes
 [true, false] fails
 [false, true] passes
-ends at [true, false] after 8 runs, 0 steps
+[true, false] fails
+ends at [true, false] after 9 runs, 0 steps

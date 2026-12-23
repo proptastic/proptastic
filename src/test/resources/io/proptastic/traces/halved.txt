@@ -246,4 +246,6 @@
 [-999, -1001] passes
 [0, -1001] passes
 [-999, 1002] passes
-ends at [1000, 1001] after 437 runs, 6 steps
+[-1000, 0] passes
+[-1001, 0] passes
+ends at [1000, 1001] after 439 runs, 6 steps

@@ -107,8 +107,8 @@ class TogetherTest {
     // one number past the two before it, and the last two alone
     assertThat(from(threes, 100, fails, 5, 9, 2)).isEqualTo(new Ended(least, 13, 1));
     assertThat(from(threes, 100, fails, 2, 9, 5)).isEqualTo(new Ended(least, 5, 1));
-    // nothing to swap: its last seven runs lower one and raise another
-    assertThat(from(threes, 100, fails, 2, 5, 9)).isEqualTo(new Ended(least, 14, 0));
+    // nothing to swap: its last fifteen runs trade one for one, or delete one and move another
+    assertThat(from(threes, 100, fails, 2, 5, 9)).isEqualTo(new Ended(least, 22, 0));
   }
 
   private static final Domain<Pair> UNLIKE =
@@ -134,16 +134,64 @@ class TogetherTest {
     assertThat(unlike(7, 3, new Pair(6, 5))).isEqualTo(new Ended(new Pair(6, 5), 3, 1));
     assertThat(unlike(2, 3, new Pair(1, 5))).isEqualTo(new Ended(new Pair(1, 5), 3, 1));
     // one lower than 1 is 0, which goes with one more alone, and nothing is lower than 0
-    assertThat(unlike(1, 3, new Pair(0, 5))).isEqualTo(new Ended(new Pair(1, 3), 1, 0));
-    assertThat(unlike(0, 3, new Pair(0, 4))).isEqualTo(new Ended(new Pair(0, 3), 0, 0));
+    assertThat(unlike(1, 3, new Pair(0, 5))).isEqualTo(new Ended(new Pair(1, 3), 3, 0));
+    assertThat(unlike(0, 3, new Pair(0, 4))).isEqualTo(new Ended(new Pair(0, 3), 2, 0));
   }
 
   @Test
   void aChoiceIsRaisedNoFurtherThanItsBound() {
     // one from its bound: by one, never by two
-    assertThat(unlike(7, 998, new Pair(9, 9))).isEqualTo(new Ended(new Pair(7, 998), 2, 0));
-    assertThat(unlike(7, 999, new Pair(9, 9))).isEqualTo(new Ended(new Pair(7, 999), 0, 0));
+    assertThat(unlike(7, 998, new Pair(9, 9))).isEqualTo(new Ended(new Pair(7, 998), 4, 0));
+    assertThat(unlike(7, 999, new Pair(9, 9))).isEqualTo(new Ended(new Pair(7, 999), 2, 0));
     assertThat(unlike(7, 997, new Pair(6, 999))).isEqualTo(new Ended(new Pair(6, 999), 3, 1));
+  }
+
+  /** A run of choices goes as one after it moves by one, down before up. */
+  @Test
+  void aRunGoesAsAChoiceAfterItMovesByOne() {
+    // the first number deleted, the next is the first, and the last is drawn at its simplest
+    assertThat(unlike(50, 40, new Pair(39, 0))).isEqualTo(new Ended(new Pair(39, 0), 4, 1));
+    assertThat(unlike(50, 40, new Pair(41, 0))).isEqualTo(new Ended(new Pair(41, 0), 5, 1));
+    // an element with its flag, where the number left goes up
+    assertThat(listed(List.of(5, 7), List.of(8)))
+        .extracting(Ended::value, Ended::steps)
+        .containsExactly(List.of(8), 1);
+  }
+
+  @Test
+  void theLongestRunGoesFirst() {
+    var fives = lists(integers().atLeast(1).atMost(255)).ofSize(5);
+    // four numbers go as the last goes up, or one as the next does: the four go
+    var fails = List.of(List.of(9, 2, 3, 4, 5), List.of(6, 1, 1, 1, 1), List.of(3, 3, 4, 5, 1));
+    assertThat(from(fives, 400, fails::contains, 8, 1, 2, 3, 4))
+        .extracting(Ended::value, Ended::steps)
+        .containsExactly(List.of(6, 1, 1, 1, 1), 1);
+  }
+
+  @Test
+  void aChoiceAfterADeletedRunMayPassItsOldBound() {
+    // its bound was 255, and is 999 once the number before it goes
+    var pairs = domain(integers().atLeast(0).atMost(999), BYTES, Pair::new);
+    var fails = List.of(new Pair(300, 255), new Pair(256, 0));
+    assertThat(from(pairs, 100, fails::contains, 300, 255))
+        .extracting(Ended::value, Ended::steps)
+        .containsExactly(new Pair(256, 0), 1);
+  }
+
+  @Test
+  void noEdgeIsDrawnWhereAChoiceIsDeleted() {
+    // any text fails, and "-" takes fewer choices than "0", as it's an edge
+    assertThat(from(numerals(), 400, text -> true, 0, 0, 0))
+        .extracting(Ended::value, Ended::steps)
+        .containsExactly("0", 0);
+  }
+
+  @Test
+  void aChoiceAfterADeletedRunNeverWraps() {
+    // the largest choice, the least long, has none higher, and 0 none lower
+    var pairs = domain(longs(), longs(), Longs::new);
+    assertThat(from(pairs, 100, new Longs(0, Long.MIN_VALUE)::equals, 0, -1).runs()).isEqualTo(1);
+    assertThat(from(pairs, 100, new Longs(0, 0)::equals, 0, 0).runs()).isEqualTo(1);
   }
 
   @Test
@@ -186,9 +234,9 @@ class TogetherTest {
 
   @Test
   void anElementAloneIsNotDeletedWithNothingToLower() {
-    // every pass before these tried that: its four runs are swaps
+    // every pass before these tried that: its first four runs are swaps
     var zeros = List.of(0, 0);
-    assertThat(from(LISTS, 100, zeros::equals, list(zeros))).isEqualTo(new Ended(zeros, 4, 0));
+    assertThat(from(LISTS, 100, zeros::equals, list(zeros))).isEqualTo(new Ended(zeros, 24, 0));
   }
 
   @Test
