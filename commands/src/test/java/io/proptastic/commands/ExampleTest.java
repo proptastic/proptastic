@@ -227,6 +227,46 @@ class ExampleTest {
     assertThat(file).doesNotExist();
   }
 
+  /** {@code project}'s test with a pin put in the property above {@code novemberHas30Days}. */
+  private static String pinnedAbove(Path project) throws IOException {
+    var first = "integers().atLeast(1).atMost(12), integers().atLeast(1).atMost(3_000))\n";
+    var pin = "        .example(2, 1).via(\"proptastic: c00000001\")\n";
+    var pinned = source(project).replace(first, first + pin);
+    assertThat(pinned).contains(pin);
+    Files.writeString(project.resolve("src/test/java/calendar/CalendarTest.java"), pinned);
+    return pinned;
+  }
+
+  /**
+   * The manifest has each {@code forAll}'s line as its last run found it, and a pin put in above
+   * moves the ones below down before they run again.
+   */
+  @Test
+  void aProposalBelowOneJustPinnedIsFoundWhereThePinMovedIt() throws IOException {
+    var project = ExplainTest.project(dir);
+    example(project, ID, "--propose", "--reason=r");
+    var pinned = pinnedAbove(project);
+    // Its line moved, but its code didn't change, so a prune keeps it.
+    assertThat(example(project, "--prune").stdout()).contains("and 0 proposals");
+    assertThat(example(project, ID, "--accept").stdout())
+        .contains("CalendarTest.java:31, CalendarTest#novemberHas30Days");
+    assertThat(source(project))
+        .isEqualTo(pinned.replace("        .check(year", PINNED + "        .check(year"));
+  }
+
+  @Test
+  void aCounterexampleBelowAPinIsProposedAndPinnedOnItsLineNow() throws IOException {
+    var project = ExplainTest.project(dir);
+    var pinned = pinnedAbove(project);
+    example(project, ID, "--propose", "--reason=r");
+    assertThat(proposals(project).orElseThrow())
+        .contains("    at: 'calendar/CalendarTest.java:30'\n")
+        .contains("    code: 'forAll(integers().atLeast(1).atMost(3_000))'\n");
+    example(project, ID);
+    assertThat(source(project))
+        .isEqualTo(pinned.replace("        .check(year", PINNED + "        .check(year"));
+  }
+
   @Test
   void anIdItDoesntKnowOrThatIsntProposedIsSaid() throws IOException {
     var project = ExplainTest.project(dir);

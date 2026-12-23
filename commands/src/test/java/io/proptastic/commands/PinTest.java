@@ -187,4 +187,44 @@ class PinTest {
     var noTrailing = TEST.stripTrailing();
     assertThat(Pin.insert(noTrailing, 4, ".example(1)", "c1").text()).doesNotEndWith("\n");
   }
+
+  private static final String VIA = "    .example(1).via(\"proptastic: c1\")";
+
+  /** Where the {@code forAll(} on line {@code at} of {@code lines} is now. */
+  private static int now(int at, String... lines) {
+    return Pin.nowAt(String.join("\n", lines), at, line -> line.contains("forAll("));
+  }
+
+  @Test
+  void aLineIsFoundBelowThePinsPutInAboveIt() {
+    String[] pinned = {"forAll(a)", VIA, "    .check(f)", "", "forAll(b)", "    .check(g)"};
+    assertThat(now(4, pinned)).isEqualTo(5);
+    // still there, or run again since: its line is right
+    assertThat(now(5, pinned)).isEqualTo(5);
+    assertThat(now(1, pinned)).isEqualTo(1);
+    // still there, though a pin in its own chain could have moved it to the next one
+    assertThat(now(1, "forAll(a)", VIA, "forAll(b)")).isEqualTo(1);
+    // a pin that broke a chain kept on one line added two lines
+    assertThat(now(3, "forAll(a)", VIA, "    .check(f)", "", "forAll(b)")).isEqualTo(5);
+    // a pin on two lines, and one more for the chain it may have broken
+    var via = "    .via(\"proptastic: c1\")";
+    String[] wide = {"forAll(a)", "    .example(1)", via, "    .check(f)", "", "", "forAll(b)"};
+    assertThat(now(4, wide)).isEqualTo(7);
+    assertThat(now(3, wide)).as("further than its pins can have moved it").isEqualTo(3);
+  }
+
+  @Test
+  void aLineMovedAnyOtherWayIsntLookedFor() {
+    String[] moved = {"forAll(a)", "    .check(f)", "// new", "", "forAll(b)", "    .check(g)"};
+    assertThat(now(4, moved)).isEqualTo(4);
+    // a pin below it didn't move it, nor did an example a person wrote
+    assertThat(now(1, "// new", "forAll(a)", VIA, "    .check(f)")).isEqualTo(1);
+    var itsOwn = "forAll(b).example(1).via(\"proptastic: c2\").check(g)";
+    assertThat(now(1, "// new", itsOwn)).isEqualTo(1);
+    var byHand = "    .example(1).via(\"a ticket\")";
+    assertThat(now(3, "forAll(a)", byHand, "", "forAll(b)")).isEqualTo(3);
+    // no such line, or past the file's end
+    assertThat(now(0, moved)).isEqualTo(0);
+    assertThat(now(9, moved)).isEqualTo(9);
+  }
 }
