@@ -70,15 +70,29 @@ final class Reshape extends Stage {
     return Stream.concat(lowered, Stream.of(start)).flatMap(Reshape::changed);
   }
 
-  /** {@code shape} as it is, then each branch's flag turned, then each branch cut short. */
+  /** {@code shape} as it is, then each branch's flag turned, cut short, or its number lowered. */
   private static Stream<Branches> changed(Branches shape) {
     return Stream.of(
             Stream.of(shape),
             branches(shape).flatMap(branch -> turned(shape, branch)),
             branches(shape)
                 .flatMap(outer ->
-                    shape.inside(outer).stream().map(inner -> shape.replaced(outer, inner))))
+                    shape.inside(outer).stream().map(inner -> shape.replaced(outer, inner))),
+            branches(shape).flatMap(branch -> lowered(shape, branch)))
         .flatMap(each -> each);
+  }
+
+  /**
+   * {@code shape} with the first number of {@code branch} one lower: a key the failure looks for
+   * and the branch that has it go down together, each lowered alone passing.
+   */
+  private static Stream<Branches> lowered(Branches shape, int branch) {
+    var own = shape.parts().get(branch).own();
+    return shape
+        .numbers(branch)
+        .limit(1)
+        .filter(at -> own.value(at) != 0)
+        .mapToObj(at -> shape.with(branch, at, value -> value - 1));
   }
 
   private static Stream<Integer> branches(Branches shape) {

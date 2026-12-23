@@ -172,7 +172,15 @@ class BranchesTest {
             List.of("", "0/1 3/9 0/1 4/9", "1/1"),
             List.of("", "0/1 4/9 0/1 4/9", "1/1"),
             // the outer branch replaced by the one in it, the parts themselves the same
-            List.of("", "0/1 3/9 0/1 4/9", "0/1"));
+            List.of("", "0/1 3/9 0/1 4/9", "0/1"),
+            List.of("", "0/1 2/9 0/1 4/9", "0/1"));
+  }
+
+  @Test
+  void aBranchsNumberAt0GoesNoLower() {
+    var start = drawn("0/1 0/9 0/1 4/9 0/1", BranchesTest::twice);
+
+    assertThat(looked(Branches.of(start), start, 5_000)).hasSize(5);
   }
 
   @Test
