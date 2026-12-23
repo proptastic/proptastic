@@ -57,6 +57,20 @@ class FollowedTest {
     assertEquals(java.util.List.of("Reserve", "Execute", "Audit"), written.actions());
   }
 
+  /** A Next that runs to the end of a module with no closing line is all of the rest. */
+  @Test
+  void aNextThatEndsTheModuleIsReadToItsEnd() {
+    var unclosed =
+        """
+        ---- MODULE Desk ----
+        VARIABLES position, status
+        Init == position = 80 /\\ status = [o \\in Orders |-> "new"]
+        Audit == UNCHANGED <<position, status>>
+        Next == Audit
+        """;
+    assertEquals(java.util.List.of("Audit"), Followed.of(unclosed, CONFIG).actions());
+  }
+
   @Test
   void theGraphsModuleStopsTlcPastTenThousandStates() {
     var graph = Followed.graph(Followed.of(DESK, CONFIG));

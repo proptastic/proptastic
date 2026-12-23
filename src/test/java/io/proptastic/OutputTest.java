@@ -56,7 +56,8 @@ class OutputTest {
             Settings.SEED,
             Statistics.SETTING,
             Agent.SETTING,
-            Events.SETTING)) {
+            Events.SETTING,
+            Settings.BUDGET)) {
       System.clearProperty(key);
     }
   }
@@ -417,6 +418,51 @@ class OutputTest {
                     + "#aPassingEventNamesNothingIncompleteWhenNothingWas()"));
     assertTrue(event.contains("\"reason\":\"property-passed\""), event);
     assertFalse(event.contains("\"incomplete\""), event);
+  }
+
+  /** A pass's event counts the tries it discarded, and names no budget it didn't run out of. */
+  @Test
+  void aPassingEventCountsItsDiscardsAndNamesNoBudgetItKept() throws Exception {
+    System.setProperty(Events.SETTING, "true");
+    forAll(integers().atLeast(0).atMost(1))
+        .seed(0x5eedL)
+        .tries(10)
+        .check(number -> assume(number == 1));
+    var event =
+        Files.readString(
+            Events.file(
+                dir,
+                OutputTest.class.getName()
+                    + "#aPassingEventCountsItsDiscardsAndNamesNoBudgetItKept()"));
+    assertThat(event).containsPattern("\"discarded\":[1-9]").doesNotContain("\"budget\"");
+  }
+
+  /** A pass that targeted a score names the best it reached, by label, in its event. */
+  @Test
+  void aPassingEventNamesTheBestScoreItTargeted() throws Exception {
+    System.setProperty(Events.SETTING, "true");
+    forAll(integers().atLeast(0).atMost(9))
+        .seed(0x5eedL)
+        .tries(20)
+        .check(number -> target(number, "size"));
+    var event =
+        Files.readString(
+            Events.file(
+                dir, OutputTest.class.getName() + "#aPassingEventNamesTheBestScoreItTargeted()"));
+    assertThat(event).contains("\"targets\":{\"size\":");
+  }
+
+  /** A pass whose budget ran out names the budget in its event. */
+  @Test
+  void aPassingEventNamesTheBudgetThatRanOut() throws Exception {
+    System.setProperty(Events.SETTING, "true");
+    System.setProperty(Settings.BUDGET, "PT0.000000001S");
+    forAll(integers()).seed(0x5eedL).tries(10).check(number -> {});
+    var event =
+        Files.readString(
+            Events.file(
+                dir, OutputTest.class.getName() + "#aPassingEventNamesTheBudgetThatRanOut()"));
+    assertThat(event).contains("\"budget\":\"0s\"");
   }
 
   /**
