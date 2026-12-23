@@ -288,9 +288,12 @@ command to run instead; [Command errors](/reference/command-errors/#codes) has e
 
 **3: something failed before any property ran.** The build, or a test that isn't a property,
 failed first, so nothing was checked: run your build's own command to see why
-([`host-failed`](/reference/command-errors/#host-failed)). For `fuzz`, a pinned example or a saved
-counterexample failed before the search began, which a plain run shows first, or an input hung, its
-input written to `fuzz/hang-…` in proptastic's directory.
+([`host-failed`](/reference/command-errors/#host-failed)). For `fuzz`, it found nothing new, but one of two
+things needs you:
+
+- a property already fails, on a pinned example, its saved counterexample or an input in its corpus.
+  `fuzz` names it, and searches the others;
+- an input hung. It's written to `fuzz/hang-…` in proptastic's directory.
 
 **4: proptastic itself went wrong.** That's a bug in proptastic, not your tests: please
 [report it](https://github.com/proptastic/proptastic-rs/issues), with what the command printed.

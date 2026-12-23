@@ -15,13 +15,16 @@ pipeline {
             steps {
                 sh '''cargo install --locked proptastic-cli \\
                     --git https://github.com/proptastic/proptastic-rs \\
-                    --rev 0e953a2c8527f3514db8e6c3d2bd9e27be70ef61'''
+                    --rev 8cb4fdc641f9adf657bf7f05660367754c80c21f'''
             }
         }
         // Runs every test once, which registers the properties fuzz searches.
+        // A bug still open from another night fails it: the search goes on.
         stage('Register') {
             steps {
-                sh 'proptastic run'
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                    sh 'proptastic run'
+                }
             }
         }
         stage('Search') {

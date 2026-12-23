@@ -133,6 +133,10 @@ the others go on:
   wherever that corpus is shared until the bug is fixed. `PROPTASTIC_CORPUS_RECORD=false` keeps
   finds out.
 
+Here two properties of one header reader fail, on inputs that differ by two bytes:
+
+<CliOutput name="fuzz/two-finds" />
+
 With neither option, you're watching, so the first find ends the search.
 
 ## A property that already fails
@@ -140,6 +144,8 @@ With neither option, you're watching, so the first find ends the search.
 A search would only find the bug you already know, so a property that fails on a pinned example, its
 saved counterexample or an input in its corpus isn't searched. `fuzz` names it, says how to see it,
 and searches the others. `report.json` lists it under `fuzz.alreadyFailing`.
+
+<CliOutput name="fuzz/known" />
 
 Once the bug is fixed the property is searched again, with nothing to delete: its input stays in
 the corpus, and passes.

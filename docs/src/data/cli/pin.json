@@ -1,19 +1,19 @@
 {
   "repository": "https://github.com/proptastic/proptastic-rs",
   "path": "docs/commands.json",
-  "commit": "0e953a2c8527f3514db8e6c3d2bd9e27be70ef61",
-  "date": "2026-12-18T23:47:50Z",
-  "sha256": "877a11605a4bb93a09d82be341fad367c7664493d976aaa65b191df84d4987d1",
+  "commit": "8cb4fdc641f9adf657bf7f05660367754c80c21f",
+  "date": "2026-12-23T09:46:54Z",
+  "sha256": "0c3aef0da14e0784995104e2e061b9279ece165a4a74a36ecfa71100680f3423",
   "files": [
-    { "path": "docs/run.md", "sha256": "5165abb4e48925728d90d851c3242f56dc4ae45167c60999e459474dff560286" },
+    { "path": "docs/run.md", "sha256": "2d3fd35d8643803360945a6ea3e16f2e0a88f68ee43047f075576ea6648fd07d" },
     { "path": "docs/example.md", "sha256": "63cb32ea27e18f0d0480c76b81079923f06871dcc25dbbde15a9d1f44babdd97" },
     { "path": "docs/explain.md", "sha256": "0fc6eb59c39f57cd4c0483a4133ffa3d46211d78840238fa58f1c7ac690392af" },
-    { "path": "docs/corpus.md", "sha256": "e4ea86bab76c5c444d83a3ff632e6111f00ccfc07b824bc8a2aa97980d8aa710" },
-    { "path": "docs/fuzz.md", "sha256": "25db2340b96142693ddb2aed07d702b4d194151ecb5261a97c6979bfb123a9b5" }
+    { "path": "docs/corpus.md", "sha256": "d3f102b8f37e72f8442064194a1ee806c032d3bc0b8f43a53e1c77184d55259e" },
+    { "path": "docs/fuzz.md", "sha256": "c3e8c1e91a106714f2d901518bf0ab42a45f01ef10aa115dad8b703c8ffb6838" }
   ],
   "served": [
-    { "path": "scripts/install.sh", "at": "install.sh", "sha256": "e6263d86eec4fa0140b9e5aca7b71320bed756c65a74783496de43510ad8119e" },
-    { "path": "scripts/install.ps1", "at": "install.ps1", "sha256": "935f5918e1d95a262a20f480f2712f25ef59880f04dc9256d1deda8345f63c5f" }
+    { "path": "scripts/install.sh", "at": "install.sh", "sha256": "4a7ac21c5bba991bfe361c989ac46754b2dde8711a697c53427a9819e92b67a9" },
+    { "path": "scripts/install.ps1", "at": "install.ps1", "sha256": "f06e7f99a301381203a88902133c8becd9a088b54b087265b59edeb739813134" }
   ],
   "captures": [
     "run/first",
@@ -40,6 +40,8 @@
     "corpus/merge",
     "corpus/prune",
     "fuzz/found",
+    "fuzz/two-finds",
+    "fuzz/known",
     "fuzz/nothing",
     "fuzz/ctrl-c",
     "fuzz/rounds"

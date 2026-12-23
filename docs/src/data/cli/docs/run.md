@@ -187,6 +187,10 @@ How it selects them, checked on Surefire 3.5's JUnit Platform provider:
   `verify` too, and nothing skips it alone (`skipTests` skips Failsafe as well), so when only
   Failsafe's properties are chosen, `-Dtest='!*'` runs none of the unit tests.
 
+In a build of several modules, Maven is told `--fail-at-end`, so the modules after one that fails
+still run. A module that depends on the one that failed doesn't, as Maven never builds it: fix the
+failure, or run that module alone, `proptastic run <its directory>`.
+
 Surefire runs only classes named as tests, `*Test`, `Test*`, `*Tests` and `*TestCase`, unless the
 pom includes others, so a `*Properties` class doesn't run by default. When a class calls `forAll`,
 no run has registered it, and no `<include>` takes it, `run` says so beside its summary, with the
@@ -347,7 +351,7 @@ go to the build as they are: `proptastic run -- --offline`.
 ## A property added later
 
 Once the manifest exists, a run runs only the properties it names, so a property written after it
-wouldn't run. So when `proptastic run` is given no `--only` or `--at`, it also runs, whole, each
+wouldn't run. So when `proptastic run` is given no `--only`, `--at` or `--skip`, it also runs, whole, each
 test class whose source calls `forAll` and has changed since its module's manifest was written:
 under the task of a property it has, or, on Gradle, the task its source set is named for
 (`src/docsTest` runs under `docsTest`). Whatever properties they add are registered, and the
@@ -363,7 +367,7 @@ sources. Captured after adding `holdsAgain` to `SortTest` and a new `NewProperti
  ✓ SortTest#holdsAgain      100 tries · seed 0x55285bacf9393c52
 
  Properties  ✓ 5 passed (5)
-        Ran  ./gradlew :app:test --rerun --tests app.AppTest.appHolds :core:docsTest --rerun --tests core.DocsProperties.docsHold :core:test --rerun --tests core.SortTest.holds --tests core.NewProperties --tests core.SortTest
+        Ran  ./gradlew :app:test --rerun --tests app.AppTest.appHolds :core:docsTest --rerun --tests core.DocsProperties.docsHold :core:test --rerun --tests core.SortTest.holds --tests core.NewProperties --tests core.SortTest --continue
     Reports  build/proptastic/report/report.json · build/proptastic/report/index.html
 
 registered 2 new properties: core.NewProperties#added(), core.SortTest#holdsAgain()
@@ -389,16 +393,39 @@ gone or renamed.
 - `--only=sortKeepsSize` runs one property: by its id as the manifest has it,
   `SortTest#sortKeepsSize()`; by the name a failure prints, `SortTest#sortKeepsSize`; or by its
   method's name, when only one property has it.
+- `--only='*RoundTrip*'` runs every property with an id or a name the pattern matches. `*` is any
+  run of characters, or none, and it's the only wildcard: a `.`, `(`, `$` or `::` is itself.
 - `--at=src/test/java/SortTest.java:19` runs the property whose `forAll` is on that line.
+- `--skip='*Slow*'` leaves properties out, named or matched as `--only` takes them, whatever
+  `--only` and `--at` choose. With `--skip` alone, every other property runs.
 
-Both can be given more than once. A name or line that matches nothing is an error, with the close
-name or the lines that have a `forAll`: it never runs nothing and calls that a pass.
+Quote a pattern, as a shell reads `*` itself: zsh stops at one that matches no file.
+
+| To choose | Java | Rust | Swift |
+| --- | --- | --- | --- |
+| A package, crate or test target | `'codec.*'` | `'codec *'` | `'CodecTests.*'` |
+| A class, a module or a suite | `'HeaderTest#*'` | `'header::tests::*'` | `'HeaderTests/*'` |
+| A naming convention | `'*RoundTrip*'` | `'*round_trip*'` | `'*roundTrip*'` |
+
+In Rust, `'codec *'` is the unit tests of the crate `codec`, `'codec::*'` the files under its `tests/`
+or a module called `codec`, and `'codec*'` both.
+
+- **A pattern matches a whole name**, so `RoundTrip*` is a name that starts with `RoundTrip`, and
+  `*RoundTrip*` one with it anywhere. Upper and lower case differ.
+- **A property called exactly what you typed wins**, even where its display name has a `*`.
+- **Each can be given more than once**, and a property chosen twice runs once.
+- **A name, pattern, line or `--skip` that matches nothing is an error**, with the close name, a
+  wider pattern or the lines that have a `forAll`; so is a `--skip` that leaves nothing. It never
+  runs nothing and calls that a pass.
+- **A property written since the last run without them isn't run**, even one the pattern would
+  match: run `proptastic run` alone first, to register it.
 
 In a Gradle build of several modules, each module's test task runs only its own properties,
 under the task that ran each one, by the project's path as Gradle says it. A first run asks Gradle
 for the build's projects and their test tasks, and runs every test task, so a property under
 `docsTest` is registered too; later runs ask again only for a build of several modules, where a
-project's directory needn't be its path. Captured on a build whose `:app` is in
+project's directory needn't be its path. Where several test tasks run, Gradle is told `--continue`,
+so a failure in one module leaves none of the others unrun. Captured on a build whose `:app` is in
 `applications/app` and whose `:core` has a `docsTest` task:
 
 <!-- output: gradle-multi -->
@@ -408,7 +435,7 @@ project's directory needn't be its path. Captured on a build whose `:app` is in
  ✓ SortTest#holds           100 tries · seed 0x6523936d5df12694
 
  Properties  ✓ 3 passed (3)
-        Ran  ./gradlew :app:test --rerun --tests app.AppTest.appHolds :core:docsTest --rerun --tests core.DocsProperties.docsHold :core:test --rerun --tests core.SortTest.holds
+        Ran  ./gradlew :app:test --rerun --tests app.AppTest.appHolds :core:docsTest --rerun --tests core.DocsProperties.docsHold :core:test --rerun --tests core.SortTest.holds --continue
     Reports  build/proptastic/report/report.json · build/proptastic/report/index.html
 ```
 
