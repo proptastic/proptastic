@@ -81,7 +81,6 @@ class SettingsPageTest {
         limit(
             "The fewest tries a stateful property makes, unless it says",
             Settings.STATEFUL_TRIES_AT_LEAST));
-    limits.add(limit("Random tries in the `pr` profile, after the corpus", Settings.PR_TRIES));
     limits.add(
         limit("Times each property's tries, in the `nightly` profile", Settings.NIGHTLY_FACTOR));
     limits.add(

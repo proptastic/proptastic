@@ -68,9 +68,7 @@ public enum Setting {
       "`local`, `pr` or `nightly`",
       "`local`",
       "How much a run spends. `local` makes each property's tries. `pr` runs every corpus entry,"
-          + " then "
-          + Settings.PR_TRIES
-          + " random tries, whatever the property says. `nightly` makes "
+          + " then each property's tries. `nightly` makes "
           + Settings.NIGHTLY_FACTOR
           + " times each property's tries, and adds each counterexample to the corpus."),
   /** {@code PROPTASTIC_BUDGET}: the most time a property may spend trying. */

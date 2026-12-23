@@ -40,8 +40,8 @@ public record Settings(
    * <ul>
    *   <li>{@code local}: the chain's tries ({@code PROPTASTIC_TRIES} over it), corpus entries first
    *       and counted among them;
-   *   <li>{@code pr}: every corpus entry, then {@code PROPTASTIC_TRIES} random tries, else {@value
-   *       #PR_TRIES}, whatever the chain says: cheap, and it still finds what was found before;
+   *   <li>{@code pr}: every corpus entry, then the chain's tries ({@code PROPTASTIC_TRIES} over
+   *       it), so what was found before never takes the place of a new input;
    *   <li>{@code nightly}: {@value #NIGHTLY_FACTOR} times the chain's tries ({@code
    *       PROPTASTIC_TRIES} over it), corpus first, and each counterexample is added to the corpus,
    *       so a long run's finds make the short runs better.
@@ -51,9 +51,7 @@ public record Settings(
   public enum Profile {
     /** Each property's own tries, corpus entries first and counted among them. */
     LOCAL,
-    /**
-     * Every corpus entry, then {@link Settings#PR_TRIES} random tries, whatever the property says.
-     */
+    /** Every corpus entry, then each property's own tries. */
     PR,
     /**
      * {@link Settings#NIGHTLY_FACTOR} times each property's tries, each counterexample added to the
@@ -88,11 +86,6 @@ public record Settings(
 
   /** The corpus directory unless {@code PROPTASTIC_CORPUS} says otherwise. */
   public static final Path CORPUS_BY_DEFAULT = Path.of(".proptastic", "corpus");
-
-  /**
-   * Random tries after the corpus in the {@code pr} profile, unless {@code PROPTASTIC_TRIES} says.
-   */
-  public static final int PR_TRIES = 10;
 
   /** How many times the chain's tries the {@code nightly} profile makes. */
   public static final int NIGHTLY_FACTOR = 10;
@@ -375,8 +368,7 @@ public record Settings(
     var outside = outsideTries(environment);
     int counted =
         switch (profile) {
-          case LOCAL -> outside.orElse(tries);
-          case PR -> outside.orElse(PR_TRIES);
+          case LOCAL, PR -> outside.orElse(tries);
           case NIGHTLY -> outside.orElse(tries * NIGHTLY_FACTOR);
         };
     return new Settings(

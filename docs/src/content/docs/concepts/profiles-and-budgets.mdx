@@ -13,14 +13,18 @@ Set one with `PROPTASTIC_PROFILE`:
 
 | Profile | What a run does |
 |---|---|
-| `local`, the default | each property's own tries: `.tries(…)`, else 100 |
-| `pr` | every corpus entry, then 10 random tries, whatever the property says |
+| `local`, the default | each property's own tries, corpus entries among them |
+| `pr` | every corpus entry, then each property's own tries |
 | `nightly` | 10 times each property's tries, and adds each counterexample to the corpus |
 
-`pr` is for a pull request's checks: the inputs that found bugs before always run, and a few new
-ones, so it stays fast. `nightly` is for a scheduled run with time to spend, and keeps what it
-finds for every run after it. `PROPTASTIC_TRIES` wins over any profile, and over every property's
-`.tries(…)`.
+A property's own tries are what it says with `.tries(…)`. One that doesn't say makes 100, and a
+[stateful](/guides/stateful-testing/) one 500 for each step it can take, and at least 1,000.
+
+- **`pr` is for a pull request's checks.** The inputs that found bugs before always run, and none
+  of them takes the place of a new one.
+- **`nightly` is for a scheduled run with time to spend.** It keeps what it finds for every run
+  after it.
+- **`PROPTASTIC_TRIES` wins over any profile,** and over every property's `.tries(…)`.
 
 ## A budget of time
 
@@ -30,7 +34,8 @@ of its tries it made, so a pass that checked fewer than it meant to says so. A f
 before then is a failure as any other.
 
 A budget suits a run with a deadline, such as a pull request with a time limit, where a slow
-property shouldn't hold up the rest.
+property shouldn't hold up the rest. It's a better way to a faster run than fewer tries: only the
+slow properties make fewer.
 
 [Settings](/reference/settings/) has every setting a run reads, and how your build passes each to
 the tests.
