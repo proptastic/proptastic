@@ -10,11 +10,10 @@ import org.jspecify.annotations.Nullable;
 
 /// Times of day, `LocalTime`s: `times().atLeast(LocalTime.of(9, 0)).every(
 /// Duration.ofMinutes(15))`. Whole seconds most tries, a fraction of a second one try in 8; a
-/// counterexample shrinks toward midnight, or the bound nearest it, its fraction first (decision
-/// 81). About one try in five it's an edge within its bounds and on its grid, where 12- and 24-hour
-/// clocks and rounding break: 00:00, half a microsecond and half a millisecond after it, 00:59:59,
-/// 11:59:59, 12:00, 12:59:59, 13:00, 23:59:59, 23:59:59.9995, 23:59:59.9999995 and the day's last
-/// nanosecond (decision 146).
+/// counterexample shrinks toward midnight, or the bound nearest it, its fraction first. About one
+/// try in five it's an edge within its bounds and on its grid, where 12- and 24-hour clocks and
+/// rounding break: 00:00, half a microsecond and half a millisecond after it, 00:59:59, 11:59:59,
+/// 12:00, 12:59:59, 13:00, 23:59:59, 23:59:59.9995, 23:59:59.9999995 and the day's last nanosecond.
 public final class TimeDomain extends Domain<LocalTime> {
   /// Nanoseconds in a day: a step must divide it.
   static final long DAY = 86_400L * Fractional.NANOS;

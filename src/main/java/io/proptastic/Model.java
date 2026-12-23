@@ -94,7 +94,7 @@ public final class Model {
   public record Outcome(String name, String about) {}
 
   /// A model's answer to one try: which of its outcomes it is, and what the code should answer,
-  /// written as the code's answer is (decision 33): `answer("leap", true)`.
+  /// written as the code's answer is: `answer("leap", true)`.
   public record Answer(String outcome, @Nullable Object value) {}
 
   /// One of a model's outcomes, and what it means.

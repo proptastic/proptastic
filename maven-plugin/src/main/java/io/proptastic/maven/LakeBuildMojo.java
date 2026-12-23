@@ -11,7 +11,7 @@ import org.apache.maven.plugins.annotations.Mojo;
  * {@code proptastic:lake-build}: {@code lake build} in {@code models/lean}, which checks the proofs
  * and builds the programs {@code lean(…)} runs, once for each change to the sources. Without Lean
  * it says how to install it and builds nothing; a property that follows a model that isn't built
- * still fails, naming how to build it (decision 103).
+ * still fails, naming how to build it.
  */
 @Mojo(name = "lake-build", defaultPhase = LifecyclePhase.PROCESS_TEST_CLASSES, threadSafe = true)
 public class LakeBuildMojo extends ModelsMojo {

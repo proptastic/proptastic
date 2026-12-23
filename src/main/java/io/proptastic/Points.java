@@ -23,13 +23,13 @@ import java.util.function.LongSupplier;
 import org.jspecify.annotations.Nullable;
 
 /// What code rewritten by proptastic's agent calls, so that `.threads(n)` can switch threads at the
-/// code's own synchronisation and shared fields, not only at its steps and `lock(…)`s (decision
-/// 65). Each method does the plain thing off a schedule; on one, it's a point where another thread
-/// may run, and a lock or monitor another thread holds makes this thread wait while another runs.
-/// What blocks but has a call that only tries, a blocking queue's `put` and `take`, a
-/// `StampedLock`, a lock held through another of its views, is tried, and tried again each time
-/// another thread has moved; a park waits for its unpark. This is the one interface between the
-/// scheduler and any rewriter: a rewriter for another JDK calls the same methods.
+/// code's own synchronisation and shared fields, not only at its steps and `lock(…)`s. Each method
+/// does the plain thing off a schedule; on one, it's a point where another thread may run, and a
+/// lock or monitor another thread holds makes this thread wait while another runs. What blocks but
+/// has a call that only tries, a blocking queue's `put` and `take`, a `StampedLock`, a lock held
+/// through another of its views, is tried, and tried again each time another thread has moved; a
+/// park waits for its unpark. This is the one interface between the scheduler and any rewriter: a
+/// rewriter for another JDK calls the same methods.
 @Internal
 public final class Points {
   private static final Map<Condition, Lock> CONDITIONS =

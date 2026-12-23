@@ -22,7 +22,7 @@ import org.jspecify.annotations.Nullable;
  * seed. When the CLI started the build, {@code PROPTASTIC_COMMANDS=proptastic}, the line is the
  * CLI's, whatever the host; when a build plugin did, {@code PROPTASTIC_COMMANDS} is its command
  * that runs properties, ending in its option prefix, {@code ./gradlew proptasticRun -Pproptastic.},
- * and the line is the plugin's (decision 102).
+ * and the line is the plugin's.
  */
 @Internal
 public final class Host {
@@ -59,7 +59,7 @@ public final class Host {
   /**
    * The rerun line: {@code command} with {@code seed}, {@code 0x} and hex digits, as an option of
    * the CLI's or a plugin's, else before the host's command in the seed's variable; and the
-   * settings that shaped the run, as the process's environment set them (decision 142).
+   * settings that shaped the run, as the process's environment set them.
    */
   public static String rerun(String command, String seed) {
     return rerun(command, seed, System.getenv());

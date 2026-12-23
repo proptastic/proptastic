@@ -1,0 +1,7 @@
+/* The system's own fonts, as the jar ships none (`--no-fonts`) and the stylesheet's own fallback for
+   a description is a serif. */
+:root {
+    --body-font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --block-font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --code-font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}

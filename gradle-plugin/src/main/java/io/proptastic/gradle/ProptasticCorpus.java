@@ -18,11 +18,11 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * {@code proptasticCorpus}: the inputs kept, {@code .proptastic/corpus/}, as {@code proptastic
- * corpus} shows, merges and prunes them (decisions 58 and 102). A prune whose properties have stale
- * entries runs them first, through their test task, with {@code PROPTASTIC_CORPUS_REKEY=true} and
- * no tries, so the library re-keys those that still decode; otherwise no test runs. It reads the
- * corpus settings, {@code corpus} and {@code corpusMatrix}, from the extension as the tests would,
- * a {@code PROPTASTIC_*} variable of the build's environment beneath it.
+ * corpus} shows, merges and prunes them. A prune whose properties have stale entries runs them
+ * first, through their test task, with {@code PROPTASTIC_CORPUS_REKEY=true} and no tries, so the
+ * library re-keys those that still decode; otherwise no test runs. It reads the corpus settings,
+ * {@code corpus} and {@code corpusMatrix}, from the extension as the tests would, a {@code
+ * PROPTASTIC_*} variable of the build's environment beneath it.
  */
 @DisableCachingByDefault(because = "it reads and prunes the corpus, which the tests write")
 public abstract class ProptasticCorpus extends DefaultTask {

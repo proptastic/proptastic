@@ -1,8 +1,8 @@
 package io.proptastic.paths;
 
-/// Whose rules a path is drawn under, for `paths(PathProfile.WINDOWS)` (decision 120): the
-/// separator it's joined with, and which hostile names it draws. Provisional, as which system's
-/// rules count is contested.
+/// Whose rules a path is drawn under, for `paths(PathProfile.WINDOWS)`: the separator it's joined
+/// with, and which hostile names it draws. Provisional: which system's rules count is contested, so
+/// a minor release may change what's drawn.
 public enum PathProfile {
   /// POSIX's: joined with `/`, a backslash an ordinary character; `..`, `.git` in other cases and
   /// with code points macOS's HFS+ ignores, NFC and NFD, a backslash inside a name, and names past

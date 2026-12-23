@@ -8,8 +8,8 @@ import java.util.List;
  * How a command a person can type is written: the CLI's {@code proptastic run
  * --only='SortTest#sorts()'}, a Gradle task's {@code ./gradlew proptasticRun
  * -Pproptastic.only='SortTest#sorts()'}, or a Maven goal's {@code ./mvnw proptastic:run
- * -Dproptastic.only='SortTest#sorts()'} (decision 102). Every command the commands offer is written
- * this way, so a plugin's output names its own tasks.
+ * -Dproptastic.only='SortTest#sorts()'}. Every command the commands offer is written this way, so a
+ * plugin's output names its own tasks.
  *
  * @param prefix what comes before a command's name: {@code proptastic}, {@code ./gradlew
  *     :core:proptastic} or {@code ./mvnw proptastic}

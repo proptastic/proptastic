@@ -52,7 +52,7 @@ public record Module(Path dir, Path files, String path) {
   /**
    * The name events give {@code property}: its class from the outermost, without the package, and
    * its method, {@code SortTest#sortKeepsSize}, or {@code NestedTest$Inner#keepsSize} for a class
-   * nested in another (decision 180).
+   * nested in another.
    */
   public static String header(Manifest.Property property) {
     var className = property.className();
@@ -62,8 +62,8 @@ public record Module(Path dir, Path files, String path) {
   }
 
   /**
-   * The name of the class {@code property} is in alone, and its method, {@code Inner#keepsSize}: as
-   * proptastic named it before decision 180, which {@code --only} still takes.
+   * The name of the class {@code property} is in alone, and its method, {@code Inner#keepsSize}:
+   * the name proptastic first gave it, which {@code --only} still takes.
    */
   public static String innermost(Manifest.Property property) {
     var className = property.className();

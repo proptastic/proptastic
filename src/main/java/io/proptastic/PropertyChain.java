@@ -76,7 +76,7 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
   }
 
   /// Random tries after the examples; unless said, 100, or for a stateful property 500 for each
-  /// step and at least 1,000 (decision 185). `PROPTASTIC_TRIES` wins.
+  /// step and at least 1,000. `PROPTASTIC_TRIES` wins.
   ///
   /// ```java
   /// forAll(integers())
@@ -110,7 +110,7 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
 
   /// Runs every value the draws can take, once each, in place of random tries, so a pass has
   /// checked them all: `forAll(sides(), booleans()).exhaustively()`. Draws with more than 100,000
-  /// values, such as a list, a string or an unbounded number, are refused (decision 47).
+  /// values, such as a list, a string or an unbounded number, are refused.
   ///
   /// ```java
   /// forAll(booleans(), booleans())
@@ -128,7 +128,7 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
   /// it needs. Code that formats, parses or upper-cases with the JVM's defaults then fails here,
   /// not only on a machine set so. The defaults are the JVM's, so every `.ambient()` property takes
   /// one lock, and code on other threads sees them while a try runs: run such tests apart. A pinned
-  /// example runs under `Locale.ROOT` and UTC (decision 162).
+  /// example runs under `Locale.ROOT` and UTC.
   ///
   /// ```java
   /// forAll(doubles().finite())
@@ -181,7 +181,7 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
   }
 
   /// A health check that's fine for this property, and why: `.allow("filter", "most strings aren't
-  /// dates")`. The check isn't made. The checks are `filter`, `large` and `slow` (decision 46).
+  /// dates")`. The check isn't made. The checks are `filter`, `large` and `slow`.
   ///
   /// ```java
   /// forAll(strings().filter(text -> text.length() > 3))

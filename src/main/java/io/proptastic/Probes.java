@@ -1,9 +1,9 @@
 package io.proptastic;
 
-/// The coverage map code rewritten for fuzz bumps (decision 66): `hit(id)` at each probe the agent
-/// added. A pair of probes in a row, an edge, is one of 65,536 counters, as AFL counts edges; a
-/// counter saturates rather than wraps, so a hit count's bucket stays true. Off a search, the
-/// counts are kept and never read. This is the coverage side's one interface, beside [Points].
+/// The coverage map code rewritten for fuzz bumps: `hit(id)` at each probe the agent added. A pair
+/// of probes in a row, an edge, is one of 65,536 counters, as AFL counts edges; a counter saturates
+/// rather than wraps, so a hit count's bucket stays true. Off a search, the counts are kept and
+/// never read. This is the coverage side's one interface, beside [Points].
 @Internal
 public final class Probes {
   /// How many counters: an edge's place is its two probes' ids, mixed, modulo this.

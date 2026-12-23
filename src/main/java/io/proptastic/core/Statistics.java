@@ -60,8 +60,8 @@ public final class Statistics {
   }
 
   /**
-   * The sizes table (decision 100), each line indented two spaces: each sized draw, or the values
-   * of a kind inside one, and the 50th, 90th and 99th percentiles of the sizes drawn.
+   * The sizes table, each line indented two spaces: each sized draw, or the values of a kind inside
+   * one, and the 50th, 90th and 99th percentiles of the sizes drawn.
    *
    * <pre>
    *   sizes            p50   p90   p99

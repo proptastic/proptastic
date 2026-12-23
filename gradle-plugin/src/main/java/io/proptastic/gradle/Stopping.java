@@ -15,10 +15,10 @@ import org.gradle.api.tasks.Input;
 
 /**
  * What a command says when the build is cancelled, Ctrl-C or the daemon cancelled, before it could
- * answer (decision 102): what the CLI prints for its exit 130, from whatever events were written.
- * And what it undoes, and says, when the build fails before it could answer, as {@code example}
- * takes out a pin whose line didn't compile. A task sets them as it's set up, and clears them once
- * it answers itself; a flow action says them after the build.
+ * answer: what the CLI prints for its exit 130, from whatever events were written. And what it
+ * undoes, and says, when the build fails before it could answer, as {@code example} takes out a pin
+ * whose line didn't compile. A task sets them as it's set up, and clears them once it answers
+ * itself; a flow action says them after the build.
  */
 public final class Stopping {
   private static final String KEY = "proptastic.stopping";

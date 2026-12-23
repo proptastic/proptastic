@@ -1,4 +1,5 @@
-/** Fuzz's worker: searches a project's properties for the CLI, over protocol 1. */
+/// Fuzz's worker: it searches a project's properties for `proptastic fuzz`, which starts it. A test
+/// calls nothing here.
 @NullMarked
 package io.proptastic.fuzz;
 

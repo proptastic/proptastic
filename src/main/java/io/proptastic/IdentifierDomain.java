@@ -1,9 +1,8 @@
 package io.proptastic;
 
-/// Identifiers with a check (decision 98): a body drawn by construction, then its check, so every
-/// value passes; `.mistyped()` changes one character so the check catches it, for a validator's
-/// other side. A counterexample shrinks toward the body of zeros, or the first letters, and the
-/// first country.
+/// Identifiers with a check: a body drawn by construction, then its check, so every value passes;
+/// `.mistyped()` changes one character so the check catches it, for a validator's other side. A
+/// counterexample shrinks toward the body of zeros, or the first letters, and the first country.
 public final class IdentifierDomain extends Domain<String> {
   private final Identifier identifier;
   private final boolean mistyped;

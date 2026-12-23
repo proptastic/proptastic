@@ -122,17 +122,15 @@ public record Settings(
    */
   public static final String REDRAWS = Setting.REDRAWS.property();
 
-  /**
-   * How many times each value is drawn afresh to tell which mattered, unless said (decision 60).
-   */
+  /** How many times each value is drawn afresh to tell which mattered, unless said. */
   public static final int REDRAWS_BY_DEFAULT = 20;
 
-  /** The most inputs a search keeps for a property unless said (decision 99). */
+  /** The most inputs a search keeps for a property unless said. */
   public static final int FUZZ_KEEP_BY_DEFAULT = 1_000;
 
   /**
    * The most inputs a coverage-guided search keeps for a property, {@code PROPTASTIC_FUZZ_KEEP}: 0
-   * keeps none (decision 99).
+   * keeps none.
    */
   public static int fuzzKeep() {
     return fuzzKeep(System.getenv());
@@ -189,8 +187,8 @@ public record Settings(
   }
 
   /**
-   * How often a {@code require} call may be wrong, about each label in a run, unless said (decision
-   * 107): one in a billion.
+   * How often a {@code require} call may be wrong, about each label in a run, unless said: one in a
+   * billion.
    */
   public static final double CERTAINTY_BY_DEFAULT = 1e-9;
 
@@ -259,9 +257,9 @@ public record Settings(
   public static final Path MODELS_BY_DEFAULT = Path.of("models");
 
   /**
-   * Whether a property whose Lean model can't start is skipped rather than failed (decision 179):
-   * as {@code PROPTASTIC_MODEL_UNAVAILABLE_SKIP} says, {@code on} or {@code off}, else on, but off
-   * where {@code CI} is set, so a pipeline can't go green with a model unchecked.
+   * Whether a property whose Lean model can't start is skipped rather than failed: as {@code
+   * PROPTASTIC_MODEL_UNAVAILABLE_SKIP} says, {@code on} or {@code off}, else on, but off where
+   * {@code CI} is set, so a pipeline can't go green with a model unchecked.
    */
   public static boolean modelUnavailableSkips() {
     return modelUnavailableSkips(System.getenv());
@@ -317,8 +315,8 @@ public record Settings(
 
   /**
    * A stateful property's tries for each step it can take, unless the chain or {@code
-   * PROPTASTIC_TRIES} says otherwise (decision 185): a bug needs its steps in an order, and the
-   * tries that takes grow with the steps there are to pick from.
+   * PROPTASTIC_TRIES} says otherwise: a bug needs its steps in an order, and the tries that takes
+   * grow with the steps there are to pick from.
    */
   public static final int TRIES_FOR_EACH_STEP = 500;
 
@@ -327,7 +325,7 @@ public record Settings(
 
   /**
    * The tries a stateful property with {@code steps} steps to pick from makes unless it says: 500
-   * for each, and at least 1,000 (decision 185).
+   * for each, and at least 1,000.
    */
   public static int statefulTries(int steps) {
     return Math.max(STATEFUL_TRIES_AT_LEAST, TRIES_FOR_EACH_STEP * steps);

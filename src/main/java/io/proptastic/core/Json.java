@@ -17,11 +17,11 @@ import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
 
 /**
- * JSON for a model's protocol (decision 33): a line read into Java's own values (objects as maps,
- * arrays as lists, whole numbers as {@code Long}, or {@code BigInteger} past 64 bits, others as
- * {@code Double}), and a value made comparable with one ({@link #plain}): ints as longs, records as
- * maps of their components, a sealed interface's record tagged by its name, enums by name, sets as
- * sets. {@link #same} compares a model's answer with the code's.
+ * JSON for a model's protocol: a line read into Java's own values (objects as maps, arrays as
+ * lists, whole numbers as {@code Long}, or {@code BigInteger} past 64 bits, others as {@code
+ * Double}), and a value made comparable with one ({@link #plain}): ints as longs, records as maps
+ * of their components, a sealed interface's record tagged by its name, enums by name, sets as sets.
+ * {@link #same} compares a model's answer with the code's.
  */
 @Internal
 public final class Json {

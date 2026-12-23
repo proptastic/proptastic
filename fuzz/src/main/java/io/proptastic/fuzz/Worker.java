@@ -16,10 +16,10 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Fuzz's worker (decision 70): searches a project's properties for the CLI. It speaks protocol 1,
- * mutastic's line protocol: one command a line on stdin, its fields tab-separated, answers on
- * stdout, and the tests' own output on stderr, so a test that prints can't break a line. It halts
- * when stdin closes.
+ * Fuzz's worker: searches a project's properties for the CLI. It speaks protocol 1, mutastic's line
+ * protocol: one command a line on stdin, its fields tab-separated, answers on stdout, and the
+ * tests' own output on stderr, so a test that prints can't break a line. It halts when stdin
+ * closes.
  *
  * <p>Arguments: {@code --dir=<dir>}, where proptastic keeps its files (the library's own default
  * otherwise), though what a search keeps goes beside the corpus ({@link Kept}), and {@code

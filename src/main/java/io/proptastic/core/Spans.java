@@ -5,10 +5,10 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Where each draw starts and ends in a choice sequence, nested as the draws were (decision 108): a
- * list's span holds its elements' spans, a record's its fields', a step's its flag, its pick and
- * its arguments. So a shrinker can work on a whole element or step, wherever its choices are, not
- * only on runs of choices it guesses at.
+ * Where each draw starts and ends in a choice sequence, nested as the draws were: a list's span
+ * holds its elements' spans, a record's its fields', a step's its flag, its pick and its arguments.
+ * So a shrinker can work on a whole element or step, wherever its choices are, not only on runs of
+ * choices it guesses at.
  *
  * <p>Spans are kept in the order they open, so a span comes before every span inside it. Each is a
  * label, the choices {@code [from, to)} it holds and the span it's inside. A shrinker's replay

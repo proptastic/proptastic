@@ -23,13 +23,13 @@ import org.jspecify.annotations.Nullable;
 
 /// Calendar dates, `LocalDate`s: `dates().atLeast(LocalDate.of(2026, 1, 1)) .excluding(SATURDAY,
 /// SUNDAY).excluding(holidays)`. Unbounded, a date is in 1 January 1900 to 31 December 2100. About
-/// one try in five is a calendar edge (decision 80): a leap day, a month end, the ISO week-year's
-/// seam, a quarter end, and after `.excluding` or `.on` the days a business calendar turns on. A
-/// counterexample shrinks toward Monday 1 January 2001, or the allowed day nearest it.
+/// one try in five is a calendar edge: a leap day, a month end, the ISO week-year's seam, a quarter
+/// end, and after `.excluding` or `.on` the days a business calendar turns on. A counterexample
+/// shrinks toward Monday 1 January 2001, or the allowed day nearest it.
 ///
-/// `.excluding` and `.on` are drawn by construction, never by filter (decision 79): the days they
-/// allow are listed once, the first time the domain draws, and each draw picks one by its index. So
-/// no try is discarded, and no shrink lands on a day left out.
+/// `.excluding` and `.on` are drawn by construction, never by filter: the days they allow are
+/// listed once, the first time the domain draws, and each draw picks one by its index. So no try is
+/// discarded, and no shrink lands on a day left out.
 public final class DateDomain extends Domain<LocalDate> {
   /// What a counterexample shrinks toward: a Monday, ISO week 2001-W01-1, in no leap year.
   static final LocalDate ANCHOR = LocalDate.of(2001, 1, 1);
@@ -165,8 +165,7 @@ public final class DateDomain extends Domain<LocalDate> {
   /// The dates drawn as serial numbers in `system`, the spreadsheet's `double`s:
   /// `dates().inSerials(Serial.EXCEL_1900)`. Each is a date's serial, but also, about as often as
   /// one calendar edge, a serial no real date gives, such as Excel 1900's 0 and fictitious 60,
-  /// where the range reaches them (decision 85). An unsaid lower end starts at the system's first
-  /// day.
+  /// where the range reaches them. An unsaid lower end starts at the system's first day.
   ///
   /// ```java
   /// forAll(dates().inSerials(Serial.EXCEL_1900)).check(serial -> assertTrue(serial >= 0));

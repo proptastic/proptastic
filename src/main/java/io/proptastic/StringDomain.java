@@ -282,8 +282,7 @@ public final class StringDomain extends Domain<String> {
   /// At least one character that isn't whitespace, so `text.isBlank()` is false in every language:
   /// built so, never filtered. A string drawn all whitespace has one of its characters, at a drawn
   /// place, drawn again from those that aren't, so no try is discarded and a counterexample shrinks
-  /// to `"a"`. Whitespace is Unicode's White_Space and the separators below the space (decision
-  /// 96).
+  /// to `"a"`. Whitespace is Unicode's White_Space and the separators below the space.
   ///
   /// ```java
   /// forAll(strings().nonBlank()).check(text -> assertFalse(text.isBlank()));
@@ -301,8 +300,8 @@ public final class StringDomain extends Domain<String> {
   }
 
   /// No line breaks: line feed, carriage return, the vertical tab, form feed, next line, and the
-  /// line and paragraph separators are never drawn, left out by index rather than filtered
-  /// (decision 96). Other awkward characters stay.
+  /// line and paragraph separators are never drawn, left out by index rather than filtered. Other
+  /// awkward characters stay.
   ///
   /// ```java
   /// forAll(strings().singleLine()).check(line -> assertFalse(line.contains("\n")));
@@ -393,8 +392,8 @@ public final class StringDomain extends Domain<String> {
   /// strings' order at its end, after every code point, so they're the least simple characters, and
   /// U+D800, U+DBFF, U+DC00 and U+DFFF join the edge characters, after every other. A lone
   /// surrogate counts one toward a string's length, shrinks toward `a` as any character does, and
-  /// prints escaped, as a character that can't be seen does. Without it, a string never holds one
-  /// (decisions 84 and 163). Java's alone: other languages' strings can't hold one.
+  /// prints escaped, as a character that can't be seen does. Without it, a string never holds one.
+  /// Java's alone: other languages' strings can't hold one.
   ///
   /// ```java
   /// forAll(strings().loneSurrogates())

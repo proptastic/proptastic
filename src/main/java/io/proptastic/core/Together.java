@@ -9,15 +9,14 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /**
- * Two places changed in one step, tried once no pass and no relation between draws makes progress
- * (decision 202): an element deleted and the numbers past it lowered, as an index into a list is
- * one less once an element before it goes; an amount moved from a number to the next, as where only
- * their sum matters; and two neighbouring runs of choices swapped, as a tree's branches are.
- * Changing either place alone passes, so every other pass stops short of these. Last, a number
- * lowered while a later choice, under any bound, is raised (decision 203), as where a tree's key
- * can go to its simplest only if another takes its place; and a run of choices deleted while one
- * after it moves by one (decision 204), as a term's variable counts one binder fewer once the
- * binder goes.
+ * Two places changed in one step, tried once no pass and no relation between draws makes progress:
+ * an element deleted and the numbers past it lowered, as an index into a list is one less once an
+ * element before it goes; an amount moved from a number to the next, as where only their sum
+ * matters; and two neighbouring runs of choices swapped, as a tree's branches are. Changing either
+ * place alone passes, so every other pass stops short of these. Last, a number lowered while a
+ * later choice, under any bound, is raised, as where a tree's key can go to its simplest only if
+ * another takes its place; and a run of choices deleted while one after it moves by one, as a
+ * term's variable counts one binder fewer once the binder goes.
  */
 @Internal
 public final class Together extends Stage {

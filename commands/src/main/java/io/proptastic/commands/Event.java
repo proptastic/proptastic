@@ -15,8 +15,8 @@ import java.util.Optional;
  * A property's last event, {@code events/<name>.json} in proptastic's directory, {@code
  * proptastic.events/v1}: a pass, a failure, or a reason this doesn't know, as within v1 events gain
  * reasons. Each of the library's events is stamped with its run and when its property started, so
- * an event is a command's run's when it started at or after the command started the build (decision
- * 61), never by a file's time.
+ * an event is a command's run's when it started at or after the command started the build, never by
+ * a file's time.
  */
 public sealed interface Event {
   /** The directory the library writes events into, in proptastic's directory. */
@@ -55,7 +55,7 @@ public sealed interface Event {
     }
   }
 
-  /** What the {@code how sure:} line is worked from (decision 41). */
+  /** What the {@code how sure:} line is worked from. */
   record HowSure(long passed, String unit, double bound) {}
 
   /** The model or spec a pass followed. */
@@ -70,8 +70,8 @@ public sealed interface Event {
       Optional<String> smallest) {}
 
   /**
-   * A {@code require} label a pass couldn't tell at the cap (decision 107): its count, the percent
-   * asked, which way it leans, the chance the lean is wrong and the chance a call needed.
+   * A {@code require} label a pass couldn't tell at the cap: its count, the percent asked, which
+   * way it leans, the chance the lean is wrong and the chance a call needed.
    */
   record Incomplete(
       String label,
@@ -172,7 +172,7 @@ public sealed interface Event {
       return Optional.of(fixed);
     }
 
-    /** The counterexample's id, {@code c} and 8 hex digits, when it found one (decision 52). */
+    /** The counterexample's id, {@code c} and 8 hex digits, when it found one. */
     public Optional<String> id() {
       return fields.text("id");
     }

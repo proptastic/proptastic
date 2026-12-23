@@ -19,53 +19,51 @@ import org.jspecify.annotations.Nullable;
  * Shrinks a failing choice sequence, knowing nothing of the domains that read it but each choice's
  * bound. A candidate is kept when the property still fails on it and the choices it actually drew
  * are simpler: fewer characters past printable ASCII, which a character's bound tells, then
- * shortlex order, fewer choices, then lower (decision 43). A draw that found an edge is ordered by
- * the choices its domain's plain path draws the same value from, so an edge is no simpler than its
- * value; between two ways to draw the same values, no edge is simpler, then shortlex (decision 80).
- * Passes repeat until none makes progress or the budget is spent, and a candidate tried once isn't
- * run again, as it can't come out simpler than it did:
+ * shortlex order, fewer choices, then lower. A draw that found an edge is ordered by the choices
+ * its domain's plain path draws the same value from, so an edge is no simpler than its value;
+ * between two ways to draw the same values, no edge is simpler, then shortlex. Passes repeat until
+ * none makes progress or the budget is spent, and a candidate tried once isn't run again, as it
+ * can't come out simpler than it did:
  *
  * <ol>
  *   <li>delete a run of choices, of each length from 8 to 1 (a list's element goes as its flag and
  *       its own choices, two for a list of numbers, three for a map's entry), then each draw's span
- *       longer than that, as the draws that read the choices say (decision 108);
+ *       longer than that, as the draws that read the choices say;
  *   <li>spread a choice's value over the room the others of its bound have, deleting the element,
  *       entry or step that holds it, whatever sits between its flag and the value: a sum of items
  *       up to a bound shrinks to the fewest full ones, and a stateful test's steps to the fewest;
  *   <li>set a run to 0, then each draw's span longer than 8;
  *   <li>put a list's elements, a map's entries or a stateful test's steps in order, the lowest
  *       first: all at once, or, where that passes, each two side by side; and so a record's fields
- *       and a property's draws (decision 176);
+ *       and a property's draws;
  *   <li>lower each choice: to 0, by binary search, then by halving it again while that still fails,
  *       as a failure can come and go along the way (1 to 9 cents in every hundred), where a binary
  *       search lands wherever the last pass in its path was; and, once the other passes are stuck,
  *       by stepping down a few at a time, past values a filter rejects;
  *   <li>move as much of a choice as fits into the next of its bound, {@code [700, 800]} to {@code
- *       [500, 1000]}: lowering either alone drops their sum (decision 176);
+ *       [500, 1000]}: lowering either alone drops their sum;
  *   <li>swap two nearby choices of one bound when the later is lower, {@code [1, 0]} to {@code [0,
  *       1]}: no lowering of one choice gets there;
- *   <li>swap a character past printable ASCII for as many {@code a}s as its length counts (decision
- *       43);
+ *   <li>swap a character past printable ASCII for as many {@code a}s as its length counts;
  *   <li>once the others are stuck, lower two equal choices of one bound together, as {@code [x, x]}
  *       needs both to stay equal: a list of full items has a pair for every two of them, so this
  *       waits until there are fewest;
  *   <li>once that is stuck too, lower each choice a filter drew by a binary search whose every
  *       candidate draws the filter's attempt again after it, the choice one higher each time, up to
  *       99 times: a value the filter rejects reads as a pass to the other passes, so under a filter
- *       that keeps few, a search stops where the values below it are rejected (decision 183);
+ *       that keeps few, a search stops where the values below it are rejected;
  *   <li>then try each choice divided by 8 down to 3, the lowest first, then at 1 up to 63, keeping
  *       the first that fails, before stepping it down: a binary search finds a choice's least
  *       failing value only where every value above it fails too, so where only a few fail, a year
- *       every 400th, it stops at a failing value whose neighbour below passes (decision 182);
- *   <li>then lower a wide value as one number: a choice and the 64-bit choices after it (decision
- *       87), where lowering one choice alone can't borrow from the one before, so {@code [1, 0]}
- *       reaches {@code [0, 2]};
+ *       every 400th, it stops at a failing value whose neighbour below passes;
+ *   <li>then lower a wide value as one number: a choice and the 64-bit choices after it, where
+ *       lowering one choice alone can't borrow from the one before, so {@code [1, 0]} reaches
+ *       {@code [0, 2]};
  *   <li>with it, delete an element's value together with the flag that starts the next element, the
  *       elements after it moving up by one, as when the element after a long first one is what
- *       fails: deleting either element alone, or lowering the first, gets no shorter failing list
- *       (decision 166);
+ *       fails: deleting either element alone, or lowering the first, gets no shorter failing list;
  *   <li>and lower a list's size, picked just before it, with one of its items deleted: a lower size
- *       alone drops the last item, which may be the one that fails (decision 176);
+ *       alone drops the last item, which may be the one that fails;
  *   <li>once even those are stuck, draw each edge by its domain's plain path, the same values: an
  *       edge shrinks among its kind first, then leaves it for any smaller value that fails;
  *   <li>and last, draw each plain value that is an edge as that edge, and shrink again from there,
@@ -177,11 +175,11 @@ public final class Shrinker {
   }
 
   /**
-   * {@link #shrink}, the property's draws brought together (decision 193) after the round in which
-   * each {@link #RELATED_EVERY} runs have gone by, and once it's stuck; and once that's stuck too,
-   * two places changed at once (decision 202); then shrunk again from there while either makes the
-   * best simpler, all within {@code budget} runs. A shrink stuck before then runs the shared passes
-   * as {@link #shrink} does, so their traces are its.
+   * {@link #shrink}, the property's draws brought together after the round in which each {@link
+   * #RELATED_EVERY} runs have gone by, and once it's stuck; and once that's stuck too, two places
+   * changed at once; then shrunk again from there while either makes the best simpler, all within
+   * {@code budget} runs. A shrink stuck before then runs the shared passes as {@link #shrink} does,
+   * so their traces are its.
    */
   public static Result shrinkRelated(TypedChoices start, Test test, int budget) {
     var best = new Result(start, 0, 0);
@@ -1082,11 +1080,11 @@ public final class Shrinker {
   }
 
   /**
-   * Fewer characters past printable ASCII, then shortlex (decision 43): everyday characters win
-   * before the number of choices, so {@code "aaaaaa"} is simpler than {@code "aa𐀀𐀀"}. Each is
-   * ordered by its plain choices, an edge by the choices its domain's plain path draws it from, so
-   * the smallest value wins however it was found; between the same values drawn two ways, the one
-   * with no edge, then shortlex (decision 80).
+   * Fewer characters past printable ASCII, then shortlex: everyday characters win before the number
+   * of choices, so {@code "aaaaaa"} is simpler than {@code "aa𐀀𐀀"}. Each is ordered by its plain
+   * choices, an edge by the choices its domain's plain path draws it from, so the smallest value
+   * wins however it was found; between the same values drawn two ways, the one with no edge, then
+   * shortlex.
    */
   public static boolean simpler(TypedChoices a, TypedChoices b) {
     int byValue = order(a.plain(), b.plain());

@@ -11,13 +11,13 @@ import java.util.function.Function;
  * The properties {@code --only} and {@code --at} choose among those the manifests have, in the
  * order they're named, each once: by exact id; by its name from the outermost class, {@code
  * NestedTest$Inner#keepsSize}, the innermost class's alone, {@code Inner#keepsSize}, the method's,
- * or the name its framework shows (decision 180), when one property has it; or by the line its
- * {@code forAll} is on. A name that's no property's offers the close one with the line again, as
- * the CLI does, written as {@code spelling} writes commands.
+ * or the name its framework shows, when one property has it; or by the line its {@code forAll} is
+ * on. A name that's no property's offers the close one with the line again, as the CLI does,
+ * written as {@code spelling} writes commands.
  *
  * <p>Where no property is called what {@code --only} or {@code --skip} gives, a {@code *} in it is
  * a {@link Wildcard}, which chooses every property with an id or a name it matches. {@code --skip}
- * leaves out what it names, whatever the others chose (decision 200).
+ * leaves out what it names, whatever the others chose.
  *
  * @param known the properties the manifests have
  * @param args the line as typed, the CLI's words: the command, then its words and options

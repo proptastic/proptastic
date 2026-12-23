@@ -27,10 +27,10 @@ import org.jspecify.annotations.Nullable;
  * People read numbers as written: {@code 50}, {@code NaN}; source spells them as Java does, {@code
  * 50L}, {@code Double.NaN}. An {@code int} or a {@code long} at or near its type's bound is named
  * by it in both, {@code Integer.MIN_VALUE}, and one within one of a power of two is in hex, {@code
- * 0xFFFF_FFFF} (decision 188); {@link #raw} writes each in decimal, as it is. Both quote and escape
- * strings, {@code "a\n"}. A nested record or enum is named from its top-level class, {@code
- * Trade.Side.BUY}, so the source compiles wherever that class is imported; {@link #in} names those
- * nested in the test's own class as the test itself would, {@code Side.BUY}.
+ * 0xFFFF_FFFF}; {@link #raw} writes each in decimal, as it is. Both quote and escape strings,
+ * {@code "a\n"}. A nested record or enum is named from its top-level class, {@code Trade.Side.BUY},
+ * so the source compiles wherever that class is imported; {@link #in} names those nested in the
+ * test's own class as the test itself would, {@code Side.BUY}.
  *
  * <p>Given a width, a value too wide for it breaks as google-java-format breaks a call: each
  * argument or element on a line of its own, four spaces further in, the closing bracket after the
@@ -70,7 +70,7 @@ public final class Show {
 
   /**
    * This, showing every whole number in decimal, as it is, {@code 2147483647} where people read
-   * {@code Integer.MAX_VALUE}: for what a program reads, an event's values (decision 188).
+   * {@code Integer.MAX_VALUE}: for what a program reads, an event's values.
    */
   public Show raw() {
     return new Show(home, written, true);
@@ -110,8 +110,8 @@ public final class Show {
 
   /**
    * {@link #value(Object, int, int)} with the parts at {@code ways} left out, each as {@code _}, as
-   * a pattern leaves them out: {@code [_, _, 0]}, {@code new Trade(_, _, 2441, 879756)} (decision
-   * 192). A way is the place of an item in each bracket in turn, as {@link #differs} gives it.
+   * a pattern leaves them out: {@code [_, _, 0]}, {@code new Trade(_, _, 2441, 879756)}. A way is
+   * the place of an item in each bracket in turn, as {@link #differs} gives it.
    */
   public String value(@Nullable Object value, List<int[]> ways, int column, int width) {
     return render(elided(shown(value), ways, 0), column, 0, width);

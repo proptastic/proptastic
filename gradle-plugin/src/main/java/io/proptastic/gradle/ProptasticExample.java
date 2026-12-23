@@ -18,13 +18,12 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * {@code proptasticExample}: a counterexample kept as an {@code .example(…)} in the property's
- * code, as {@code proptastic example} keeps it (decisions 51, 54, 55 and 102). Bare, it lists
- * what's waiting; {@code -Pproptastic.id} pins one, {@code -Pproptastic.accept} a proposal, before
- * the build compiles the tests, then the test task that runs the property replays its examples
- * alone, and the task says how the example did. A build that fails before that, as a pinned line
- * that doesn't compile fails it, takes the line out again and says so after the build's own
- * failure. {@code -Pproptastic.propose}, {@code -Pproptastic.remove} and {@code -Pproptastic.prune}
- * run no test.
+ * code, as {@code proptastic example} keeps it. Bare, it lists what's waiting; {@code
+ * -Pproptastic.id} pins one, {@code -Pproptastic.accept} a proposal, before the build compiles the
+ * tests, then the test task that runs the property replays its examples alone, and the task says
+ * how the example did. A build that fails before that, as a pinned line that doesn't compile fails
+ * it, takes the line out again and says so after the build's own failure. {@code
+ * -Pproptastic.propose}, {@code -Pproptastic.remove} and {@code -Pproptastic.prune} run no test.
  */
 @DisableCachingByDefault(because = "it edits the tests' source and reads what they left")
 public abstract class ProptasticExample extends DefaultTask {

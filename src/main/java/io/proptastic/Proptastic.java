@@ -497,7 +497,7 @@ public final class Proptastic {
   /// Counts this try under `label` if `condition` holds, as [#classify] does, and fails the run
   /// when fewer than `percent` of its tries hold it: `require(10, basket.size() >= 20, "a full
   /// basket")`. It fails only when the tries make sure the share is lower, and draws more tries, up
-  /// to 16 times as many, while they don't (decision 45).
+  /// to 16 times as many, while they don't.
   ///
   /// ```java
   /// forAll(lists(integers())).check(xs -> {
@@ -526,7 +526,7 @@ public final class Proptastic {
   /// Scores this try, for the run to climb toward higher scores: `target(basket.total())`. After
   /// the first quarter of the tries, each changes the best-scoring try so far, one to three choices
   /// at a time, keeping what scores higher, so a failure that random tries rarely reach, at the
-  /// high end of a score, can be found (decision 62).
+  /// high end of a score, can be found.
   ///
   /// ```java
   /// forAll(lists(doubles().atLeast(0).atMost(100))).check(prices -> {
@@ -650,10 +650,10 @@ public final class Proptastic {
     return new OffsetDomain();
   }
 
-  /// Region zones from a list the contract pins, UTC first: zones with summer time, ones that
-  /// aren't a whole hour from UTC, and ones whose rules changed lately. In `.inZones(zones())`, a
-  /// zone's transitions are edges, and a failure names the tz database's version. A counterexample
-  /// shrinks toward UTC.
+  /// Region zones from a fixed list, UTC first: zones with summer time, ones that aren't a whole
+  /// hour from UTC, and ones whose rules changed lately. In `.inZones(zones())`, a zone's
+  /// transitions are edges, and a failure names the tz database's version. A counterexample shrinks
+  /// toward UTC.
   ///
   /// ```java
   /// forAll(zones()).check(zone -> assertEquals(zone, ZoneId.of(zone.getId())));
@@ -667,7 +667,7 @@ public final class Proptastic {
   /// instead, where parsers disagree: `-`, `+`, `.`, `1.`, `.5`, `-0`, `00`, `1e5`, `0x1F`,
   /// `0X80000000`, `1L`, `NaN`, `Infinity`, `" 1 "`, `1_000`, Arabic-Indic digits, a fullwidth
   /// digit and `²`. A counterexample shrinks toward `0`, and an edge no plain path draws toward
-  /// `-`. Provisional: the edges may grow (decision 154).
+  /// `-`. Provisional: the edges may grow.
   ///
   /// ```java
   /// forAll(numerals().filter(text -> text.matches("0|-?[1-9][0-9]{0,17}")))
@@ -678,7 +678,7 @@ public final class Proptastic {
   }
 
   /// Path text that must be safe on every system, [PathProfile#PORTABLE]'s: see
-  /// [#paths(PathProfile)]. Provisional.
+  /// [#paths(PathProfile)]. Provisional: a minor release may change what's drawn.
   ///
   /// ```java
   /// forAll(paths()).check(path -> assertFalse(path.isBlank()));
@@ -819,7 +819,7 @@ public final class Proptastic {
     return new StringDomain(0, StringDomain.MAX);
   }
 
-  /// The digits `0` to `9`, an alphabet for `strings().from(…)` (decision 96).
+  /// The digits `0` to `9`, an alphabet for `strings().from(…)`.
   public static final String DIGITS = "0123456789";
 
   /// The digits, then `a` to `f`, then `A` to `F`: hex in either case.

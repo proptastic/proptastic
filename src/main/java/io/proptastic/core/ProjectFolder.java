@@ -14,8 +14,7 @@ import org.jspecify.annotations.Nullable;
  * go. The first time proptastic makes it, it writes a {@code .gitignore} there that leaves out
  * {@code fuzz/}, a search's working inputs, and {@code corpus/}, a cache, so nobody commits them by
  * accident; the proposals stay where git sees them. A {@code .gitignore} already there is never
- * touched, and once the folder exists, none is written again: a person who deleted it meant to
- * (decisions 97, 175).
+ * touched, and once the folder exists, none is written again: a person who deleted it meant to.
  */
 @Internal
 public final class ProjectFolder {

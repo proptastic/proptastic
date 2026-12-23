@@ -101,9 +101,9 @@ public abstract class Choices {
 
   /**
    * At random, makes the next draws {@code values}, in order, each within its bound, so a domain
-   * can write a value of several choices at once, a grapheme cluster's characters (decision 155):
-   * they're recorded as any choices are, so a replay reads them as it would had each been drawn so.
-   * A replay or a byte buffer draws its own, so this does nothing there.
+   * can write a value of several choices at once, a grapheme cluster's characters: they're recorded
+   * as any choices are, so a replay reads them as it would had each been drawn so. A replay or a
+   * byte buffer draws its own, so this does nothing there.
    */
   public final void write(long... values) {
     if (atRandom()) {
@@ -176,7 +176,7 @@ public abstract class Choices {
 
   /**
    * As {@link #choice(long, long[], double)}, for a domain whose value {@code encoding} turns into
-   * the choice: so fuzz puts a number the code compared with into it as that number (decision 71).
+   * the choice: so fuzz puts a number the code compared with into it as that number.
    */
   public final long choice(long max, long[] likely, double p, TypedChoices.Encoding encoding) {
     long value = choice(max, likely, p);
@@ -209,11 +209,11 @@ public abstract class Choices {
 
   /**
    * A choice in {@code [0, max]}, {@code max} as wide as it needs, written as 64-bit choices, the
-   * most significant first (decision 87). Each choice's bound is {@code max}'s own 64 bits at that
-   * place while every choice before it equals {@code max}'s, else 2^64-1, so the choices' order is
-   * the index's, and a replay, a shrinker or {@code .exhaustively()} works on them as on any. At
-   * random the index is drawn as a whole, by the law a single choice follows, so a small index is
-   * as likely as a small single choice: drawn limb by limb, the first would almost never be 0.
+   * most significant first. Each choice's bound is {@code max}'s own 64 bits at that place while
+   * every choice before it equals {@code max}'s, else 2^64-1, so the choices' order is the index's,
+   * and a replay, a shrinker or {@code .exhaustively()} works on them as on any. At random the
+   * index is drawn as a whole, by the law a single choice follows, so a small index is as likely as
+   * a small single choice: drawn limb by limb, the first would almost never be 0.
    */
   public final BigInteger wide(BigInteger max) {
     var maxLimbs = limbs(max, count(max));
@@ -267,7 +267,7 @@ public abstract class Choices {
 
   /**
    * Opens a span labelled {@code label} at the next choice, inside the span open now: what {@link
-   * #close} ends (decision 108). Choices that keep no spans give -1, which closes as nothing.
+   * #close} ends. Choices that keep no spans give -1, which closes as nothing.
    */
   public final int open(Spans.Label label) {
     return open(label, size);
@@ -356,8 +356,8 @@ public abstract class Choices {
   /**
    * Says that the choices drawn from {@code from} on drew an edge, and that {@code plain} draws the
    * same value by the domain's plain path: so a shrinker can order a counterexample by its value,
-   * not by the way it was found, and go on from the plain choices (decision 80). An edge drawn
-   * inside this one is this one's to say.
+   * not by the way it was found, and go on from the plain choices. An edge drawn inside this one is
+   * this one's to say.
    */
   public final void plainly(int from, TypedChoices plain) {
     plainly.removeIf(inner -> inner.from() >= from);
@@ -367,7 +367,7 @@ public abstract class Choices {
   /**
    * Says that the choices drawn from {@code from} on drew, by the domain's plain path, a value that
    * is one of its edges, and that {@code edge} draws it as that edge: so a shrinker can go on from
-   * there among the edges, as it would had the edge been found (decision 80).
+   * there among the edges, as it would had the edge been found.
    */
   public final void asEdge(int from, TypedChoices edge) {
     asEdges.removeIf(inner -> inner.from() >= from);
@@ -528,7 +528,7 @@ public abstract class Choices {
   /**
    * Choices replayed from {@code prefix}, as {@link #replay} replays them, that keep each draw's
    * span: what a shrinker's candidates are drawn from, so it can work on whole elements, records
-   * and steps (decision 108).
+   * and steps.
    */
   public static Choices spanned(TypedChoices prefix) {
     return replay(prefix, true);
@@ -554,7 +554,7 @@ public abstract class Choices {
    * holes} drawn afresh where its span opens: its choices drawn at random, or each 0 where it has
    * no seed, in place of the ones it had, the replay going on after them, however many it took. So
    * the explain phase can ask whether a part of a value mattered, a list's element or a record's
-   * field, with every other choice held (decision 192).
+   * field, with every other choice held.
    */
   public static Choices holed(TypedChoices prefix, List<Hole> holes) {
     return new Holed(prefix, holes);
