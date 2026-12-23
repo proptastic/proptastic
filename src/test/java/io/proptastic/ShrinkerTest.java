@@ -15,9 +15,12 @@ import io.proptastic.core.Settings;
 import io.proptastic.core.Shrinker;
 import io.proptastic.core.Spans;
 import io.proptastic.core.TypedChoices;
+import java.math.BigInteger;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -313,6 +316,121 @@ class ShrinkerTest {
           traced(lists(tens), start, over100, true, budget).candidates(),
           "within " + budget);
     }
+  }
+
+  /**
+   * A number from 3 * 2^64 - 5 up fails: its high 64 bits, 3, can't go lower alone, nor its low
+   * ones, 0, so only lowering it as one number gets to 2 and 2^64 - 5, from seeds 1 to 3. Pinned,
+   * as the binary search's candidates and the round after the pass that found it are what a change
+   * to either would move.
+   */
+  @Test
+  void aWideNumberJustPastAMultipleOf2To64ShrinksToItsBound() {
+    var bound =
+        BigInteger.TWO.pow(64).multiply(BigInteger.valueOf(3)).subtract(BigInteger.valueOf(5));
+    var wide =
+        bigIntegers()
+            .atLeast(BigInteger.ZERO)
+            .atMost(BigInteger.TWO.pow(128).subtract(BigInteger.ONE));
+    Predicate<BigInteger> pastTheBound = number -> number.compareTo(bound) >= 0;
+    var summaries = new ArrayList<String>();
+    for (long seed = 1; seed <= 3; seed++) {
+      assertEquals(bound, shrunk(wide, seed, pastTheBound));
+      summaries.add(pinned(wide, seed, pastTheBound));
+    }
+    var twoAndAlmost2To64 = "2/18446744073709551615 18446744073709551611/18446744073709551615";
+    assertEquals(
+        List.of(
+            "390 runs, 65 steps, " + twoAndAlmost2To64 + ", 648a4a26",
+            "387 runs, 61 steps, " + twoAndAlmost2To64 + ", 9eabbec3",
+            "386 runs, 61 steps, " + twoAndAlmost2To64 + ", c1c1e6b1"),
+        summaries);
+  }
+
+  /**
+   * Text where more than five of Java's chars fail, from {@code "aa𐀀𐀀"} and {@code "𐀀𐀀𐀀"}, the
+   * latter with a least length of three too: no character past the Basic Multilingual Plane can be
+   * lowered or deleted, as either leaves five chars, so each is made two everyday ones, and a round
+   * after that finds nothing more. Pinned, so a round that ends before that next one says so.
+   */
+  @Test
+  void textPastThePlaneIsMadeEverydayThenARoundFindsNoMore() {
+    long point = StringDomain.choiceOf(0x10000);
+    // each character's flag and choice, then the end
+    var twoPast = Choices.spanned(untyped(1, 0, 1, 0, 1, point, 1, point, 0));
+    var threePast = Choices.spanned(untyped(1, point, 1, point, 1, point, 0));
+    assertEquals("aa\uD800\uDC00\uD800\uDC00", new Source(twoPast).draw(strings()));
+    assertEquals("\uD800\uDC00".repeat(3), new Source(threePast).draw(strings()));
+    Predicate<String> longerThanFive = text -> text.length() > 5;
+    var sixEveryday =
+        "1/1 0/1112063 1/1 0/1112063 1/1 0/1112063 1/1 0/1112063 1/1 0/1112063 1/1 0/1112063 0/1";
+    assertEquals(
+        "207 runs, 2 steps, " + sixEveryday + ", 380e6d0b",
+        traced(strings(), twoPast.drawn(), longerThanFive, true, 1_000).summary());
+    assertEquals(
+        "225 runs, 3 steps, " + sixEveryday + ", 3b435c66",
+        traced(strings(), threePast.drawn(), longerThanFive, true, 1_000).summary());
+    // three drawn with no flag, as a least length of three draws them, then the end
+    var leastThree = strings().ofLength(atLeast(3));
+    var flagless = Choices.spanned(untyped(point, point, point, 0));
+    assertEquals("\uD800\uDC00".repeat(3), new Source(flagless).draw(leastThree));
+    assertEquals(
+        "243 runs, 4 steps, 0/1112063 0/1112063 0/1112063 1/1 0/1112063 1/1 0/1112063 1/1"
+            + " 0/1112063 0/1, eea73a7d",
+        traced(leastThree, flagless.drawn(), longerThanFive, true, 1_000).summary());
+  }
+
+  /**
+   * Groups of names where a group ending in a name six long fails, from seeds 1 to 3: the merge
+   * pass deletes an element with the flag of the next only where the next is one, not where the
+   * name ends inside its group. Pinned, so a merge tried where no element starts says so.
+   */
+  @Test
+  void aNameEndingInsideItsGroupMergesWithNothing() {
+    Predicate<List<List<String>>> endsLong =
+        groups ->
+            groups.stream()
+                .anyMatch(names -> !names.isEmpty() && names.get(names.size() - 1).length() >= 6);
+    var summaries = new ArrayList<String>();
+    for (long seed = 1; seed <= 3; seed++) {
+      summaries.add(pinned(lists(lists(strings())), seed, endsLong));
+    }
+    var oneGroupOfSix = "1/1 1/1" + " 1/1 0/1112063".repeat(6) + " 0/1 0/1 0/1";
+    assertEquals(
+        List.of(
+            "371 runs, 49 steps, " + oneGroupOfSix + ", 77ddd4a5",
+            "501 runs, 178 steps, " + oneGroupOfSix + ", 4beed9ce",
+            "350 runs, 44 steps, " + oneGroupOfSix + ", 1547c024"),
+        summaries);
+  }
+
+  /**
+   * A count, then that many numbers, where five or more fail, from forty sevens: halving the count
+   * to 5 draws five numbers, not forty, and shifting it down stops at 5 >>> 2, as 5 >>> 3 is the 0
+   * already tried. Pinned, so a shift tried past the last nonzero one says so.
+   */
+  @Test
+  void shiftingDownStopsAtTheLastNonzeroShift() {
+    var counted =
+        Domain.<List<Long>>of(
+            "counted",
+            source -> {
+              long count = source.choice(100);
+              var numbers = new ArrayList<Long>();
+              for (long each = 0; each < count; each++) {
+                numbers.add(source.choice(1000));
+              }
+              return numbers;
+            });
+    var start = new long[41];
+    start[0] = 40;
+    Arrays.fill(start, 1, start.length, 7);
+    var fortySevens = Choices.spanned(untyped(start));
+    assertEquals(Collections.nCopies(40, 7L), new Source(fortySevens).draw(counted));
+    assertEquals(
+        "30 runs, 3 steps, 5/100 0/1000 0/1000 0/1000 0/1000 0/1000, 58404e75",
+        traced(counted, fortySevens.drawn(), numbers -> numbers.size() >= 5, true, 1_000)
+            .summary());
   }
 
   /** A test that says a candidate failed but not what it drew leaves the start as it is. */
