@@ -383,7 +383,7 @@
         "E38": { "state": "implemented", "prs": ["proptastic/proptastic-swift#4"] },
         "E39": { "state": "implemented", "prs": ["proptastic/proptastic#471"] },
         "R5": { "state": "implemented", "prs": ["proptastic/proptastic-swift#20"] },
-        "R27": { "state": "implemented", "prs": ["proptastic/proptastic-swift#SWPR"] },
+        "R27": { "state": "implemented", "prs": ["proptastic/proptastic-swift#173"] },
         "S1": { "state": "implemented", "prs": ["proptastic/proptastic-swift#8"] },
         "S2": { "state": "implemented", "prs": ["proptastic/proptastic-swift#5"] },
         "S3": { "state": "implemented", "prs": ["proptastic/proptastic-swift#9"] },

@@ -184,7 +184,8 @@ Features `jiff`, `zones` and `serials`; `in_zones` is provisional. [Dates and ti
 <SwiftSnippet name="cheatsheet-dates" />
 
 Each is a `Date` read in UTC, but `durations()`, a `Duration`. Dates aim a share of their tries at
-the calendar's edges; `inSerials` is in `ProptasticSerials`, and `inZones` is provisional. [Dates and times](/guides/dates/)
+the calendar's edges; `zones()` <NewIn item="word:zones" /> draws region zones, and `inZones` is
+provisional. `inSerials` is in `ProptasticSerials`. [Dates and times](/guides/dates/)
 
 </div>
 </EditionTabs>
@@ -223,7 +224,8 @@ for a regular expression; `uuids()` needs proptastic's `uuid` feature.
 <SwiftSnippet name="cheatsheet-formats" />
 
 Identifiers, from `ProptasticIdentifiers`, have valid check digits; `.mistyped()` has one digit
-wrong. `matching` draws text for a regular expression. There's no `bigIntegers()`, as the standard
+wrong. `inBase64` <NewIn item="word:inBase64" /> draws the bytes as text. `matching` draws text for a
+regular expression. There's no `bigIntegers()`, as the standard
 library has no big integer type: `integers(Int128.self)` draws that range.
 [Formats](/guides/formats/)
 

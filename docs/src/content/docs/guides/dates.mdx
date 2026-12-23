@@ -188,8 +188,8 @@ Bound a domain as you bound numbers, `dates().atLeast(day(2026, 1, 1))`, with `a
 so `dates()`, `times()`, `dateTimes()` and `instants()` each draw a `Date`, read in UTC, and
 `offsets()` a fixed-offset `TimeZone`; `durations()` draws Swift's `Duration`. A time of day is a
 `Date` on 1 January 2001, so its `timeIntervalSinceReferenceDate` is its seconds since midnight,
-and `.every(.seconds(15 * 60))` keeps it on a grid. Region zones, `zones()` <NewIn item="word:zones" />, aren't in Swift yet
-([Time zones](#time-zones)).
+and `.every(.seconds(15 * 60))` keeps it on a grid. `zones()` <NewIn item="word:zones" /> draws region zones, each
+a `TimeZone` ([Time zones](#time-zones)).
 
 </div>
 </EditionTabs>
