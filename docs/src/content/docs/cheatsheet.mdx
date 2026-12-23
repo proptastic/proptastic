@@ -472,7 +472,9 @@ void eachNextIsNew() {
 ```
 
 `.threads(2)` runs the steps on two threads, every schedule with a few preemptions. What each
-`record(…)`s must fit some order of the steps; `lock(…)` is a lock it switches at.
+`record(…)`s must fit some order of the steps; `lock(…)` is a lock it switches at. To check
+the answers against a plain version of the class too, end with `.follows(…)` in place of
+`.check()`.
 
 <div class="cheatsheet-wide">
 
@@ -514,7 +516,9 @@ Pin with `.example(first(…), thread(…), thread(…))`; to switch at plain fi
 <RustSnippet name="cheatsheet-threads, cheatsheet-threads-check" />
 
 `.threads(2)` runs the steps on two threads, every schedule with a few preemptions. What each
-`record(…)`s must fit some order of the steps; `lock(…)` is a lock it switches at.
+`record(…)`s must fit some order of the steps; `lock(…)` is a lock it switches at. To check
+the answers against a plain version of the class too, end with `.follows(…)` in place of
+`.check()`.
 
 <div class="cheatsheet-wide">
 
@@ -531,7 +535,9 @@ Pin with `.example([first(…), thread(…), thread(…)])`; to switch at your o
 <SwiftSnippet name="cheatsheet-threads, cheatsheet-threads-check" />
 
 `.threads(2)` runs the steps on two threads, every schedule with a few preemptions. What each
-`record(…)`s must fit some order of the steps; `lock(…)` is a lock it switches at.
+`record(…)`s must fit some order of the steps; `lock(…)` is a lock it switches at. To check
+the answers against a plain version of the class too, end with `.follows(…)` in place of
+`.check()`.
 
 <div class="cheatsheet-wide">
 

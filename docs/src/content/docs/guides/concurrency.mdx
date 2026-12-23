@@ -529,6 +529,215 @@ more than 1,000 schedules within the bound stops there, and the line then claims
 searched in full: `up to 1 on 3 runs`. The second line is over the runs, whose steps are drawn: with
 no failure in 100, fewer than 3% of runs drawn this way would fail.
 
+## Check it against a model
+
+So far the account has been compared only with itself: the same steps, one at a time, on the same
+code. That finds what *sharing* breaks. It can't find a step that's wrong on one thread as well.
+Say someone loses the check from the withdrawal:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: concurrency-trusting */}
+```java
+@Override
+public boolean withdraw(long amount) {
+  lock.lock();
+  try {
+    balance -= amount;
+    return true;
+  } finally {
+    lock.unlock();
+  }
+}
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="concurrency-trusting" title="src/shared_account.rs" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="concurrency-trusting" title="Sources/SharedAccount/SharedAccount.swift" />
+
+</div>
+</EditionTabs>
+
+It holds the lock throughout, so there's no race, and `.check()` passes. The threads saw every
+withdrawal paid, and one at a time every withdrawal is paid too.
+
+What's missing is something that knows what an account *should* do. That's a **model**: the
+simplest account that gets the answers right, with no thread to worry about.
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: concurrency-model */}
+```java
+/** What an account should do, for one thread at a time. */
+final class PlainAccount implements Account {
+  private long balance;
+
+  PlainAccount(long balance) {
+    this.balance = balance;
+  }
+
+  @Override
+  public void deposit(long amount) {
+    balance += amount;
+  }
+
+  @Override
+  public boolean withdraw(long amount) {
+    if (balance < amount) {
+      return false;
+    }
+    balance -= amount;
+    return true;
+  }
+
+  @Override
+  public long balance() {
+    return balance;
+  }
+}
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="concurrency-model" title="tests/concurrency.rs" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="concurrency-model" title="Tests/StepsTests/ConcurrencyTests.swift" />
+
+The state the threads share is one class, so `Opened` holds either the account or its model.
+
+</div>
+</EditionTabs>
+
+Give it to `.follows` in place of `.check()`:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: concurrency-follows */}
+```java
+@Test
+@Tag("failing")
+void withdrawalsAtOnceFollowAPlainAccount() {
+  forAll(anAccount(lock -> new TrustingAccount(100, lock)))
+      .threads(2)
+      .follows(() -> new PlainAccount(100));
+}
+```
+
+{/* output: concurrency.SharedAccountTest#withdrawalsAtOnceFollowAPlainAccount */}
+```text
+no order of the steps, one at a time on the model, gives what they saw
+  they saw:       first: withdraw(1) → true, withdraw(100) → true
+  on the model:   withdraw(1) → true, then withdraw(100) → false
+  not a race: one at a time, the code gives these answers too, and the model doesn't
+
+withdrawalsAtOnceFollowAPlainAccount failed after 3 tries (seed 0x90)
+  shrunk steps:
+    first
+    1. withdraw(1)
+    2. withdraw(100)
+  pin it:
+    .example(
+        first(step("withdraw", 1L), step("withdraw", 100L)),
+        thread(),
+        thread())
+    // typed pins come from @StepBuilder
+  rerun:
+    PROPTASTIC_SEED=0x90 ./gradlew test --tests 'SharedAccountTest.withdrawalsAtOnceFollowAPlainAccount'
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="concurrency-follows" title="tests/concurrency.rs" />
+
+<RustOutput name="concurrency/follows" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="concurrency-follows" title="Tests/StepsTests/ConcurrencyTests.swift" />
+
+<SwiftOutput name="concurrency/follows" />
+
+</div>
+</EditionTabs>
+
+How to read it:
+
+- **`first:`** The bug needs no second thread, so shrinking moved both steps to before the threads
+  start.
+- **`on the model:`** The plain account pays the 1, and then refuses the 100, as only 99 is left.
+- **`not a race`** The code gives these answers one at a time as well. Look at what the step does,
+  not at its locks.
+
+The fixed account passes, and the pass says it was held to both:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: concurrency-follows-fixed */}
+```java
+@Test
+void theFixFollowsAPlainAccount() {
+  forAll(anAccount(lock -> new HeldAccount(100, lock)))
+      .threads(2)
+      .follows(() -> new PlainAccount(100));
+}
+```
+
+{/* passes: concurrency.SharedAccountTest#theFixFollowsAPlainAccount */}
+```text
+passed on 2 threads, 100 runs (every schedule with up to 2 preemptions: 3,326) · no deadlock · each fits an order of its steps, one at a time, on the code and on the model
+  how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
+       why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="concurrency-follows-fixed" title="tests/concurrency.rs" />
+
+<RustOutput name="concurrency-passes/follows" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="concurrency-follows-fixed" title="Tests/StepsTests/ConcurrencyTests.swift" />
+
+<SwiftOutput name="concurrency-passes/follows" />
+
+</div>
+</EditionTabs>
+
+`.follows` does everything `.check()` does, then asks one more question:
+
+| | `.check()` | `.follows(…)` |
+| --- | --- | --- |
+| A race between two steps | found | found, and said the same way |
+| A deadlock, or a broken invariant | found | found, and said the same way |
+| A step that's wrong on one thread too | missed | found, as `not a race` |
+
+Three things to know when you write the model:
+
+- **It needs no locks.** Only one thread ever uses it.
+- **Only answers are compared.** A step has to `record(…)` what it saw. A step that records
+  nothing, such as the deposit here, is checked through the answers of the steps after it.
+- **It's a second account, not a copy.** If the model shares the account's code, it shares its
+  bugs.
+
 ## What it sees, and what it doesn't
 
 proptastic switches threads only at the points it sees, so it finds a bug that needs another
@@ -546,13 +755,12 @@ does. Between two lines that nothing separates, it doesn't:
 - **Steps that start threads of their own** or depend on the time run differently on the same
   schedule, and the run fails saying so.
 
-It also checks only that sharing the account changes nothing. The steps taken one at a time are
-the model, so a withdrawal that's wrong on one thread, such as one that always pays, is wrong the
-same way one at a time, and this test passes on it. Keep the one-thread tests, or a stateful test
-with a model, for what the account should do; an invariant, such as "never overdrawn", checks
-both. [mutastic](https://mutastic.io) shows the split: on the fixed account, it finds that this
-test catches a removed `unlock()`, as a deadlock, every run, and that it misses a withdrawal that
-always pays, which only the one-thread tests can catch.
+`.check()` also finds only what sharing the account breaks. For a step that's wrong on one thread
+as well, [check it against a model](#check-it-against-a-model), or keep the one-thread tests.
+[mutastic](https://mutastic.io) shows the split on the fixed account:
+
+- **A removed `unlock()`** is caught by `.check()`, as a deadlock, every run.
+- **A withdrawal that always pays** is missed by `.check()`, and caught by `.follows`.
 
 A deadlock is found and named, lock by lock, as two threads that each hold one lock and wait for
 the other's: [Finding a deadlock](/guides/finding-a-deadlock/) finds one in a real desk's moves. For races that only
@@ -615,6 +823,6 @@ The two answer different questions, and a concurrent class can need both:
 
 <Aside title="A model in the state">
 The [stateful guide](/guides/stateful-testing/) keeps a model beside the bank in its state, updated by
-each step. On threads, don't: the threads would update it at once. The steps taken one at a time
-are the model here, and `record(…)` says what to compare.
+each step. On threads, don't: the threads would update it at once. Give the model to
+[`.follows`](#check-it-against-a-model) instead, which takes the steps on it one at a time.
 </Aside>

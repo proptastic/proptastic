@@ -66,6 +66,27 @@ class SharedAccountTest {
 
   // end snippet
 
+  // snippet: concurrency-follows
+  @Test
+  @Tag("failing")
+  void withdrawalsAtOnceFollowAPlainAccount() {
+    forAll(anAccount(lock -> new TrustingAccount(100, lock)))
+        .threads(2)
+        .follows(() -> new PlainAccount(100));
+  }
+
+  // end snippet
+
+  // snippet: concurrency-follows-fixed
+  @Test
+  void theFixFollowsAPlainAccount() {
+    forAll(anAccount(lock -> new HeldAccount(100, lock)))
+        .threads(2)
+        .follows(() -> new PlainAccount(100));
+  }
+
+  // end snippet
+
   // snippet: concurrency-fixed
   @Test
   void theFixKeepsTheBooks() {
