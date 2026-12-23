@@ -33,6 +33,13 @@ final class NoOrder {
   private static final String THEY_SAW = "they saw:";
   private static final String ONE_AT_A_TIME = "one at a time:";
   private static final String THREADS_LEFT = "the threads left:";
+  private static final String ON_THE_MODEL = "on the model:";
+
+  /// Why a failure on the model is no race: the threads' answers fit an order of the steps on the
+  /// code, and no order on the model gives them, so that order differs from the model with no
+  /// thread but one.
+  private static final String NOT_A_RACE =
+      "not a race: one at a time, the code gives these answers too, and the model doesn't";
 
   private final Linearizer<?> linearizer;
   private final List<Linearizer.Tried> tried;
@@ -67,13 +74,17 @@ final class NoOrder {
     boolean ended = shown().stream().anyMatch(Linearizer.Tried::ended);
     int key = (ended ? THREADS_LEFT : ONE_AT_A_TIME).length() + 2;
     var lines = new ArrayList<String>();
-    lines.add("no order of the threads' steps, one at a time, gives what they saw");
+    boolean onModel = linearizer.onModel();
+    lines.add(
+        onModel
+            ? "no order of the steps, one at a time on the model, gives what they saw"
+            : "no order of the threads' steps, one at a time, gives what they saw");
     lines.addAll(keyed(THEY_SAW, sawByThread(), key));
-    lines.addAll(keyed(ONE_AT_A_TIME, orders(width - 2 - key), key));
+    lines.addAll(keyed(onModel ? ON_THE_MODEL : ONE_AT_A_TIME, orders(width - 2 - key), key));
     if (ended) {
       lines.addAll(keyed(THREADS_LEFT, List.of(linearizer.shared().orElse("")), key));
     }
-    lines.addAll(wrapped(overlap(focus), width));
+    lines.addAll(onModel ? List.of("  " + NOT_A_RACE) : wrapped(overlap(focus), width));
     return String.join("\n", lines);
   }
 
@@ -98,8 +109,13 @@ final class NoOrder {
                 Collectors.mapping(linearizer::said, Collectors.joining(", "))))
         .entrySet()
         .stream()
-        .map(saw -> Plain.format("thread %d: %s", saw.getKey() + 1, saw.getValue()))
+        .map(saw -> took(saw.getKey()) + saw.getValue())
         .toList();
+  }
+
+  /// `thread 1: `, or `first: ` for the steps before the threads.
+  private static String took(int thread) {
+    return thread == Schedule.Call.FIRST ? "first: " : Plain.format("thread %d: ", thread + 1);
   }
 
   /// The orders shown: those that got furthest first, as the search tried them among equals.

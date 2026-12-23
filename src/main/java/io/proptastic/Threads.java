@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
@@ -40,6 +41,9 @@ final class Threads<S> {
   private final Script<S> script;
   private final int count;
 
+  /// The steps on the model they follow, when they follow one.
+  private final @Nullable Script<S> model;
+
   Threads(Script<S> script, int count) {
     if (count < 1 || count > MOST) {
       throw new IllegalArgumentException(
@@ -47,6 +51,18 @@ final class Threads<S> {
     }
     this.script = script;
     this.count = count;
+    this.model = null;
+  }
+
+  private Threads(Script<S> script, int count, Script<S> model) {
+    this.script = script;
+    this.count = count;
+    this.model = model;
+  }
+
+  /// These, whose answers some order of the steps on `start`'s state must give too.
+  Threads<S> following(Supplier<? extends S> start) {
+    return new Threads<>(script, count, script.on(start));
   }
 
   /// A try's steps, as drawn: the value steps on threads draw. The first are taken on one thread
@@ -223,7 +239,8 @@ final class Threads<S> {
                   .map(invariant -> Show.quoted(invariant.name()))
                   .collect(Collectors.joining(", ")));
     }
-    checks.add("each fits an order of its steps, one at a time");
+    var fits = "each fits an order of its steps, one at a time";
+    checks.add(model == null ? fits : fits + ", on the code and on the model");
     var claim =
         Plain.format(
             "passed on %,d %s, %,d %s (%s) · %s",
@@ -254,7 +271,37 @@ final class Threads<S> {
         var bug = invariant != null ? "invariant " + invariant : "no order";
         throw new Interleaved(noOrder(linearizer, closest.get()), bug, trace);
       }
+      if (model != null) {
+        follows(model, run, result.calls(), trace);
+      }
     }
+  }
+
+  /// Whether some order of the steps on `model`, the first ones first, ends each as it ended on the
+  /// code. The threads' answers fit an order on the code by now, so where none on the model does,
+  /// that order is where the two differ, on one thread.
+  private void follows(Script<S> model, Run run, List<Schedule.Call> threads, Interleaving trace)
+      throws Throwable {
+    var calls = firstCalls(run.first());
+    calls.addAll(threads);
+    var linearizer = Linearizer.onModel(model, calls);
+    var closest = linearizer.check();
+    if (closest.isPresent()) {
+      throw new Interleaved(noOrder(linearizer, closest.get()), "not the model's", trace);
+    }
+  }
+
+  /// The steps before the threads as calls that ended before any thread's began, taken again on a
+  /// new state for how each ended.
+  private List<Schedule.Call> firstCalls(List<Script.Drawn> first) throws Throwable {
+    var drawing = script.drawing();
+    var calls = new ArrayList<Schedule.Call>();
+    int clock = -2 * first.size();
+    for (var drawn : first) {
+      var outcome = Outcome.take(script, drawn, drawing.state(), drawing.pool());
+      calls.add(new Schedule.Call(Schedule.Call.FIRST, drawn, clock++, clock++, outcome));
+    }
+    return calls;
   }
 
   /// The failure for a schedule that ended before every thread was done.

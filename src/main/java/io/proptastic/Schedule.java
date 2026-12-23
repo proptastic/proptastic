@@ -126,7 +126,10 @@ final class Schedule<S> {
 
   /// One step as a thread took it: which thread, which of its steps, when it started and returned
   /// on the schedule's clock, and how it ended.
-  record Call(int thread, Script.Drawn drawn, int start, int end, Outcome outcome) {}
+  record Call(int thread, Script.Drawn drawn, int start, int end, Outcome outcome) {
+    /// The `thread` of a step taken before the threads.
+    static final int FIRST = -1;
+  }
 
   /// How a schedule ended other than with every thread done: what to say, and the bug's key.
   record Ended(String message, @Nullable String bug, @Nullable Throwable cause) {}
