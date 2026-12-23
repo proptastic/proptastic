@@ -239,4 +239,13 @@ class HostTest {
         "PROPTASTIC_SEED=0x5eed PROPTASTIC_CERTAINTY='1e-3 $x'\\''' " + gradle,
         Host.rerun(gradle, "0x5eed", Map.of("PROPTASTIC_CERTAINTY", " 1e-3 $x' ")));
   }
+
+  /** Only the profile is read in any case: another setting goes on the line as it was given. */
+  @Test
+  void aSettingButTheProfileKeepsTheCaseItWasGivenIn() {
+    var gradle = "./gradlew test --tests 'HostTest.it'";
+    assertEquals(
+        "PROPTASTIC_SEED=0x5eed PROPTASTIC_CERTAINTY=1E-3 " + gradle,
+        Host.rerun(gradle, "0x5eed", Map.of("PROPTASTIC_CERTAINTY", "1E-3")));
+  }
 }

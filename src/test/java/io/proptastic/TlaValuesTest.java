@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.proptastic.core.Settings;
+import io.proptastic.core.TlaValue;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -69,5 +70,11 @@ class TlaValuesTest {
     assertEquals("{FALSE}", text.of(Set.of(false)));
     assertEquals("[key \\in {} |-> 0]", text.of(Map.of()));
     assertThrows(IllegalArgumentException.class, () -> text.of(2.5));
+  }
+
+  /** A string TLC prints with its quotes and backslashes escaped reads back as it was. */
+  @Test
+  void aStringReadsBackItsEscapedQuotesAndBackslashes() {
+    assertEquals("say \"hi\" \\ bye", TlaValue.read("\"say \\\"hi\\\" \\\\ bye\""));
   }
 }
