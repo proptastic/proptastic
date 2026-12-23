@@ -209,10 +209,15 @@ public final class Shrinker {
     }
   }
 
-  /** {@link #run}, the draws brought together each {@link #RELATED_EVERY} runs. */
+  /**
+   * {@link #run}, the numbers ranked before the first round and after each (decision 203), and the
+   * draws brought together each {@link #RELATED_EVERY} runs.
+   */
   private void runRelating() {
     int next = RELATED_EVERY;
+    renumber();
     while (roundOfAll()) {
+      renumber();
       if (runs >= next) {
         var together = Relate.related(current, test, budget - runs);
         runs += together.runs();
@@ -221,6 +226,15 @@ public final class Shrinker {
         best = current.values();
         bounds = current.bounds();
         next = runs + RELATED_EVERY;
+      }
+    }
+  }
+
+  /** Every number made its rank among those of its bound, where that still fails. */
+  private void renumber() {
+    for (var ranked : Renumber.renumbered(TypedChoices.of(best, bounds))) {
+      if (tryIt(ranked.values(), ranked.bounds())) {
+        return;
       }
     }
   }

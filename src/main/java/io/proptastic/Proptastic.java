@@ -716,8 +716,8 @@ public final class Proptastic {
   /// IBANs from countries whose account numbers carry no check of their own, their two check digits
   /// by ISO 13616's mod 97, with no spaces. `.mistyped()` gives ones a character off. A
   /// counterexample shrinks to the country with the fewest characters to draw,
-  /// `NL54AAAA0000000000`, unless it lowers to German first: shrinking never raises a choice, so
-  /// that one stops at `DE36000000000000000000`.
+  /// `NL54AAAA0000000000`, unless it lowers to German first: shrinking raises a choice only as one
+  /// before it drops, and the country comes first, so that one stops at `DE36000000000000000000`.
   ///
   /// ```java
   /// forAll(ibans()).check(iban -> assertTrue(iban.matches("[A-Z]{2}[0-9]{2}[A-Z0-9]+")));

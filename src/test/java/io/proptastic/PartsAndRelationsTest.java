@@ -105,14 +105,15 @@ class PartsAndRelationsTest {
             forAll(integers(), integers())
                 .seed(0x5eedL)
                 .check((first, second) -> assertTrue(second != first + 1)));
-    // decision 193 sets only the lower draw, here `second = 0`, to its simplest, so stops here
-    assertThat(counterexample(next)).isEqualTo("first = -1, second = first + 1");
+    // decision 193 sets only the lower draw to its simplest, so stops at -1 and 0; decision 203
+    // lowers one as it raises the other
+    assertThat(counterexample(next)).isEqualTo("first = 0, second = first + 1");
     var previous =
         report(() ->
             forAll(integers(), integers())
                 .seed(0x5eedL)
                 .check((first, second) -> assertTrue(second != first - 1)));
-    // and here `second = 0`, the lower too, leaving `first = 1`
+    // here `second = 0`, at its simplest, leaving `first = 1`
     assertThat(counterexample(previous)).isEqualTo("first = 1, second = first - 1");
     var negated =
         report(() ->

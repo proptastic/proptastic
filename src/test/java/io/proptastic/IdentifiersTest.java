@@ -130,7 +130,9 @@ class IdentifiersTest {
 
   @Test
   void anIbanStopsAtGermanyWhenItLowersThereFirst() {
-    // shrinking never raises a choice, so a failure that reaches Germany's 0s stays German
+    // a choice is raised only as one before it drops, and the country comes first, so a failure
+    // that
+    // reaches Germany's 0s stays German
     var stops = new java.util.TreeSet<String>();
     for (long seed = 1; seed <= 120; seed++) {
       stops.add(smallest(ibans(), seed));

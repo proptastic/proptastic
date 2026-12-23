@@ -1,3 +1,4 @@
+[6, 4] passes
 [1, 11] passes
 [3, 9] passes
 [4, 8] passes
@@ -5,4 +6,6 @@
 [0, -11] passes
 [-4, -7] passes
 [-5, -6] passes
-ends at [6, 6] after 465 runs, 48 steps
+[0, -6] passes
+[-5, 7] passes
+ends at [6, 6] after 468 runs, 48 steps

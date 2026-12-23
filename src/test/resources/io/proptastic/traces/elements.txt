@@ -1,18 +1,1 @@
-[[200]] passes
-[[199]] passes
-[[0, 255]] passes
-[[100, 255]] passes
-[[150, 251]] passes
-[[174, 227]] passes
-[[186, 215]] passes
-[[192, 209]] passes
-[[196, 205]] passes
-[[198, 203]] passes
-[[175, 226]] passes
-[[187, 214]] passes
-[[193, 208]] passes
-[[199, 202]] passes
-[[1, 201]] passes
-[[]] passes
-[[200]] passes
-ends at [[200, 201]] after 197 runs, 0 steps
+ends at [[1, 2]] after 41 runs, 1 steps

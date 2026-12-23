@@ -560,7 +560,8 @@ class CatalogueTest {
         "ibans()",
         "an IBAN, its check digits by mod 97, from countries whose accounts have no check of their own",
         "the shortest country's, `\"NL54AAAA0000000000\"`, unless it lowers to German first:"
-            + " shrinking never raises a choice, so that one stops at"
+            + " shrinking raises a choice only as one before it drops, and the country comes first,"
+            + " so that one stops at"
             + " `\"DE36000000000000000000\"`",
         ibans(),
         List.<Measure<?>>of(

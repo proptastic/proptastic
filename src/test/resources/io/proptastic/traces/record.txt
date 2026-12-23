@@ -1,16 +1,1 @@
-[Pair[left=2147483647, right=2147483647]] passes
-[Pair[left=2147483647, right=-2147483647]] passes
-[Pair[left=1, right=2]] fails
-[Pair[left=1, right=1]] passes
-[Pair[left=1, right=-1]] passes
-[Pair[left=0, right=-1]] passes
-[Pair[left=0, right=0]] passes
-[Pair[left=0, right=1]] fails
-[Pair[left=0, right=0]] passes
-[Pair[left=1, right=0]] passes
-[Pair[left=0, right=0]] passes
-[Pair[left=0, right=0]] passes
-[Pair[left=0, right=0]] passes
-[Pair[left=0, right=1]] fails
-[Pair[left=0, right=-1]] passes
-ends at [Pair[left=0, right=1]] after 275 runs, 2 steps
+ends at [Pair[left=0, right=1]] after 22 runs, 2 steps

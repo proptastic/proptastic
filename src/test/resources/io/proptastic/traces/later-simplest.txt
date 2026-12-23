@@ -1,18 +1,1 @@
-[2147483646, 2147483646] passes
-[-2147483646, 2147483646] passes
-[2, 1] fails
-[1, 1] passes
-[-1, 1] passes
-[-1, 0] passes
-[0, 0] passes
-[1, 0] fails
-[0, 0] passes
-[0, 0] passes
-[1, 0] fails
-[0, 0] passes
-[0, 1] passes
-[0, 0] passes
-[1, 0] fails
-[-1, 0] passes
-[0, 1] passes
-ends at [1, 0] after 279 runs, 2 steps
+ends at [1, 0] after 10 runs, 2 steps

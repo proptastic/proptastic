@@ -13,7 +13,9 @@ import java.util.stream.Stream;
  * (decision 202): an element deleted and the numbers past it lowered, as an index into a list is
  * one less once an element before it goes; an amount moved from a number to the next, as where only
  * their sum matters; and two neighbouring runs of choices swapped, as a tree's branches are.
- * Changing either place alone passes, so every other pass stops short of these.
+ * Changing either place alone passes, so every other pass stops short of these. Last, a number
+ * lowered while a later choice, under any bound, is raised (decision 203), as where a tree's key
+ * can go to its simplest only if another takes its place.
  */
 @Internal
 public final class Together extends Stage {
@@ -36,8 +38,10 @@ public final class Together extends Stage {
    */
   public static Shrinker.Result together(TypedChoices start, Shrinker.Test test, int budget) {
     var together = new Together(test, start, Math.min(budget, MOST_RUNS));
-    if (!together.deleteAndLower() && !together.moveToNext()) {
-      together.swapNeighbours();
+    boolean progress =
+        together.deleteAndLower() || together.moveToNext() || together.swapNeighbours();
+    if (!progress) {
+      together.lowerAndRaise();
     }
     return together.found();
   }
@@ -130,10 +134,10 @@ public final class Together extends Stage {
    * Each two neighbouring runs of choices swapped, where they start under one bound, as two draws
    * of one kind do, and that puts the smaller first. A date's day and its zone don't mean alike.
    */
-  private void swapNeighbours() {
+  private boolean swapNeighbours() {
     var best = current;
     int count = best.size();
-    first(
+    return first(
         IntStream.range(0, count)
             .boxed()
             .flatMap(from ->
@@ -146,6 +150,43 @@ public final class Together extends Stage {
             .map(at ->
                 TypedChoices.joined(
                     best.slice(0, at.from()), swapped(best, at), best.slice(at.to(), count))));
+  }
+
+  /** How far a number is lowered, and a later choice raised, in one step. */
+  private record Trade(boolean toZero, long up) {
+    /** What {@code value} is lowered to, itself where this leaves it: one lower than 1 is 0. */
+    long lowered(long value) {
+      return toZero ? 0 : value == 1 ? 1 : value - 1;
+    }
+  }
+
+  private static final List<Trade> TRADES =
+      List.of(new Trade(true, 1), new Trade(false, 1), new Trade(false, 2));
+
+  /** Each number that isn't 0 lowered, with each choice after it raised, within its bound. */
+  private void lowerAndRaise() {
+    var best = current;
+    int[] numbers = numbers(best).filter(at -> best.value(at) != 0).toArray();
+    first(
+        TRADES.stream()
+            .flatMap(trade ->
+                Arrays.stream(numbers)
+                    .filter(at -> trade.lowered(best.value(at)) != best.value(at))
+                    .boxed()
+                    .flatMap(at -> raisedLater(best, at, trade))));
+  }
+
+  /** {@code best} with the number at {@code at} lowered, and one choice after it raised. */
+  private static Stream<TypedChoices> raisedLater(TypedChoices best, int at, Trade trade) {
+    var lowered = best.with(at, trade.lowered(best.value(at)));
+    return IntStream.range(at + 1, best.size())
+        .filter(later -> fits(best, later, trade.up()))
+        .mapToObj(later -> lowered.with(later, best.value(later) + trade.up()));
+  }
+
+  /** Whether the choice at {@code at} raised {@code by} is within its bound. */
+  private static boolean fits(TypedChoices choices, int at, long by) {
+    return Long.compareUnsigned(by, choices.bound(at) - choices.value(at)) <= 0;
   }
 
   /** Each place a run from {@code from} can end at, of {@code count} choices. */
