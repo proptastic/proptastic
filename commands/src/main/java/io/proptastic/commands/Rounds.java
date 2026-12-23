@@ -31,6 +31,11 @@ public final class Rounds {
     return "fuzz: " + note(why) + " · seed " + plan.seedShown();
   }
 
+  /** The second line: how many properties the round searches, and for how long. */
+  public static String searching(Fuzz.Plan plan) {
+    return Searching.round(plan).line();
+  }
+
   /** The first line's words, and the report's note: {@code host rounds, not …: why}. */
   public static String note(String why) {
     return "host rounds, not coverage-guided: " + why;

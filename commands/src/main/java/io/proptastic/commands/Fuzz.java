@@ -45,12 +45,13 @@ public record Fuzz(
 
   /** The options that shape a search, as {@code Next:} gives them back to search again. */
   private static final List<String> SHAPING =
-      List.of("tries", "for", "workers", "only", "at", "cover");
+      List.of("tries", "for", "workers", "only", "at", "skip", "cover");
 
   /**
    * What to search, for how long, and how.
    *
    * @param chosen the properties chosen
+   * @param known how many properties they were chosen from: every one the manifests have
    * @param budget {@code --for}; none searches until stopped
    * @param tries {@code --tries}: a property's search stops after this many
    * @param workers {@code --workers}
@@ -62,6 +63,7 @@ public record Fuzz(
    */
   public record Plan(
       List<Module.Known> chosen,
+      int known,
       Optional<Duration> budget,
       Optional<Long> tries,
       int workers,
@@ -101,14 +103,13 @@ public record Fuzz(
               + " every test once, and register them:\n  "
               + said.spelling().command("run"));
     }
-    var chosen =
-        new Select(known, args, said.spelling()).chosen(asked.values("only"), asked.values("at"));
+    var chosen = new Select(known, args, said.spelling()).selected(asked);
     var budget = asked.value("for").map(Fuzz::checkedDuration);
     var tries = asked.value("tries").map(Fuzz::checkedTries);
     var cover = asked.value("cover").map(Fuzz::covered).orElseGet(() -> packages(chosen));
     boolean records = environment.getOrDefault(RECORD, "").isBlank();
     var before = Before.of(chosen, environment);
-    return new Plan(chosen, budget, tries, workers(), cover, seed, records, before);
+    return new Plan(chosen, known.size(), budget, tries, workers(), cover, seed, records, before);
   }
 
   /**

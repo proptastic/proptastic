@@ -180,7 +180,7 @@ public final class Guided {
   }
 
   /**
-   * Searches {@code plan}'s properties with {@code ready}'s workers, saying its first line and how
+   * Searches {@code plan}'s properties with {@code ready}'s workers, saying its first lines and how
    * it goes to {@code say}, until done, or until the thread is interrupted, as a build tool stops a
    * task; then each worker is told to stop, and says what it searched.
    */
@@ -195,6 +195,7 @@ public final class Guided {
             + ready.groups.get(0).on()
             + " · seed "
             + plan.seedShown());
+    say.accept(Searching.guided(plan, workers).line());
     return new Slots(plan, ready, workers).search(live);
   }
 }

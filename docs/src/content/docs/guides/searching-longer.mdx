@@ -54,6 +54,72 @@ it, and reports it as `crashed on try <n> of a search`.
 What it found is saved and shrunk as any failure is, so the next run replays it, and
 [`proptastic example`](/guides/keeping-an-example/) can pin it.
 
+## Choosing what to search
+
+A search shares its time among your properties, so fewer of them go deeper. `--only` takes a name,
+or a pattern <NewIn item="decision:200" />, where `*` is any run of characters:
+
+```sh
+proptastic fuzz --for=30m --only='*Header*'
+```
+
+`--skip` takes the same and leaves properties out: add `--skip='*Slow*'`, and none with `Slow` in its
+name is searched.
+
+A pattern keeps up as you write properties, where a list of names has to be kept by hand. Quote it:
+a shell reads `*` itself, as file names, and some stop when no file matches.
+
+`fuzz` starts by saying which search it runs, then what it chose, so you can see that a pattern
+matched what you meant:
+
+```text
+fuzz: searching 6 of 214 properties, 5m each
+```
+
+The time is what each property starts with, as one that ends early leaves the rest to the others.
+With `--workers`, each worker has the whole of `--for` for its own properties, so each property has
+longer.
+
+A pattern matches a property's whole name, so put a `*` at each end to match a word anywhere in it:
+
+<EditionOnly edition="java" difference="E36">
+
+| To choose | Write |
+| --- | --- |
+| A package | `--only='com.example.codec.*'` |
+| A class | `--only='HeaderTest#*'` |
+| A word in a name | `--only='*RoundTrip*'` |
+
+</EditionOnly>
+
+<EditionOnly edition="rust" difference="E36">
+
+| To choose | Write |
+| --- | --- |
+| A crate's unit tests | `--only='codec *'`, as an id is the crate, a space and the test's path |
+| A module | `--only='header::tests::*'` |
+| A word in a name | `--only='*round_trip*'` |
+
+</EditionOnly>
+
+<EditionOnly edition="swift" difference="E36">
+
+| To choose | Write |
+| --- | --- |
+| A test target | `--only='CodecTests.*'` |
+| A suite | `--only='HeaderTests/*'` |
+| A word in a name | `--only='*roundTrip*'` |
+
+</EditionOnly>
+
+- **Each can be given more than once**, and `--skip` wins over `--only`.
+- **A pattern that matches nothing is an error**, and so is a `--skip` that leaves nothing, so a
+  renamed class can't turn a nightly search into a search of nothing.
+- **`fuzz` searches the properties a run has registered**, so run `proptastic run` once after
+  adding one.
+
+`run` and `corpus` choose the same way.
+
 ## More than one bug
 
 With `--for` or `--tries` <NewIn item="decision:199" />, a find ends its own property's search, and

@@ -145,6 +145,20 @@ outcome are `proptastic.property` and `proptastic.outcome`, and `example`'s id i
 A property beats the build file, as an option beats a setting. A repeated option takes its values
 a comma apart: `-Pproptastic.only=sortKeepsSize,sortIsOrdered`.
 
+`only` takes a pattern too, and `skip` leaves properties out <NewIn item="decision:200" />, as
+[Searching longer](/guides/searching-longer/#choosing-what-to-search) describes. Quote a pattern, as
+a shell reads `*` itself:
+
+```sh
+./gradlew proptasticFuzz -Pproptastic.for=30m \
+  -Pproptastic.only='*RoundTrip*' -Pproptastic.skip='*Slow*'
+./mvnw proptastic:fuzz -Dproptastic.for=30m \
+  -Dproptastic.only='*RoundTrip*' -Dproptastic.skip='*Slow*'
+```
+
+`skip` names properties, so `-Dproptastic.skip=true`, which on other Maven plugins turns the plugin
+off, is an error that says there's no property `true`.
+
 ## Running the properties
 
 The first run runs every test and registers the properties; later runs run only those, through

@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
@@ -202,6 +204,92 @@ class SelectTest {
             "there's no property sortKeepsSize yet: proptastic learns which tests are properties on"
                 + " a first run, which runs every test. To run them all, and register them:\n"
                 + "  proptastic run shop --seed=0x1");
+  }
+
+  /** What {@code line}, its words a {@code |} apart, chooses among {@code known}. */
+  private static List<String> selected(List<Module.Known> known, String line) {
+    var args = Arrays.asList(line.split("\\|"));
+    var given = new HashMap<String, List<String>>();
+    for (var word : args.subList(1, args.size())) {
+      var option = word.substring(2).split("=", 2);
+      given.computeIfAbsent(option[0], name -> new ArrayList<>()).add(option[1]);
+    }
+    return ids(new Select(known, args, Spelling.CLI).selected(Options.of(given)));
+  }
+
+  @Test
+  void aPatternChoosesEveryPropertyItMatches() {
+    var nested =
+        property("codec.TextTest$WhenLong", "readsRoundTrip", null, "a * survives a round trip");
+    var known = List.of(property("codec.HeaderTest", "roundTrip", null), nested, known().get(0));
+    var header = "codec.HeaderTest#roundTrip()";
+    var text = "codec.TextTest$WhenLong#readsRoundTrip()";
+    assertThat(selected(known, "run|--only=codec.*")).containsExactly(header, text);
+    assertThat(selected(known, "run|--only=*RoundTrip*")).containsExactly(text);
+    assertThat(selected(known, "run|--only=*Trip()")).containsExactly(header, text);
+    assertThat(selected(known, "run|--only=TextTest$*")).containsExactly(text);
+    assertThat(selected(known, "run|--only=* round trip")).containsExactly(text);
+    assertThat(selected(known, "run|--only=round*|--only=*")).startsWith(header).hasSize(3);
+  }
+
+  @Test
+  void aNameThatIsExactlyOneWinsOverThePatternItWouldBe() {
+    var starred = property("codec.StarTest", "stars", null, "a * b");
+    var known = List.of(property("codec.StarTest", "sums", null, "a and b"), starred);
+    assertThat(selected(known, "run|--only=a * b")).containsExactly("codec.StarTest#stars()");
+    assertThat(selected(known, "run|--only=a *")).hasSize(2);
+    var twins = List.of(starred, property("codec.OtherTest", "stars", null, "a * b"));
+    assertThatThrownBy(() -> selected(twins, "run|--only=a * b"))
+        .hasMessageStartingWith("a * b is the name of 2 properties: ");
+  }
+
+  @Test
+  void aPatternThatMatchesNothingOffersAWiderOneOrThePropertiesThereAre() {
+    assertThatThrownBy(() -> selected(known(), "fuzz|--for=30m|--only=Keeps*"))
+        .hasMessage(
+            "no property matches Keeps*, which has to match a whole name. *Keeps* matches 2:\n"
+                + "  proptastic fuzz --for=30m --only='*Keeps*'")
+        .extracting(failure -> ((Failure) failure).code())
+        .isEqualTo(Failure.Code.UNKNOWN_PROPERTY);
+    assertThatThrownBy(() -> selected(known(), "run|--skip=*Parser*"))
+        .hasMessage(
+            "no property matches *Parser*. The properties proptastic knows here:"
+                + " com.example.SortTest#sortKeepsSize(), com.example.SortTest#sortIsOrdered(),"
+                + " com.example.BankTest#sortKeepsSize() and com.example.Outer$Inner#balances().");
+  }
+
+  @Test
+  void skipTakesTheSameFormsAndWinsOverOnlyAndAt() {
+    var ordered = "com.example.SortTest#sortIsOrdered()";
+    var inner = "com.example.Outer$Inner#balances()";
+    assertThat(selected(known(), "run|--skip=balances|--skip=*Keeps*")).containsExactly(ordered);
+    assertThat(selected(known(), "run|--only=*sort*|--skip=*Keeps*")).containsExactly(ordered);
+    assertThat(selected(known(), "run|--at=SortTest.java:44|--only=balances|--skip=Inner#balances"))
+        .containsExactly(ordered);
+    assertThat(selected(known(), "run|--only=balances|--skip=*Keeps*")).containsExactly(inner);
+    assertThatThrownBy(() -> selected(known(), "run|--skip=sortKeepsSize"))
+        .hasMessageEndingWith("\n  proptastic run --skip='com.example.SortTest#sortKeepsSize()'");
+  }
+
+  @Test
+  void aSkipThatLeavesNothingSaysSoAndTheLineWithoutIt() {
+    assertThatThrownBy(() -> selected(known(), "fuzz|--for=30m|--only=*Keeps*|--skip=*sort*"))
+        .hasMessage(
+            "--skip leaves out every property --only chose, so there's none left:"
+                + " com.example.SortTest#sortKeepsSize() and com.example.BankTest#sortKeepsSize()."
+                + " Without it:\n  proptastic fuzz --for=30m --only='*Keeps*'");
+    assertThatThrownBy(() -> selected(known(), "run|--skip=*"))
+        .hasMessageStartingWith("--skip leaves out every property here, ")
+        .hasMessageEndingWith(". Without it:\n  proptastic run");
+  }
+
+  @Test
+  void beforeAFirstRunASkipWaitsForItAndExplainNeverTakesAPattern() {
+    assertThatThrownBy(() -> selected(List.of(), "run|--skip=*Slow*|--seed=0x1"))
+        .hasMessageStartingWith("there's no property *Slow* yet: ")
+        .hasMessageEndingWith("\n  proptastic run --seed=0x1");
+    assertThatThrownBy(() -> select("explain").chosen(List.of("*Keeps*"), List.of()))
+        .hasMessageStartingWith("there's no property *Keeps*. ");
   }
 
   @Test

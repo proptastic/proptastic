@@ -1,6 +1,7 @@
 package io.proptastic.commands;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 
 /**
@@ -32,18 +33,35 @@ public record Spelling(String prefix, Style style, String after) {
   /**
    * {@code command} with {@code words}, each as the CLI writes it after the command's name: an
    * option {@code --only=X} or {@code --propose}, its value already quoted for a shell, or a word
-   * the command takes, such as {@code example}'s id, as the option of its name, {@code --id=X}.
+   * the command takes, such as {@code example}'s id, as the option of its name, {@code --id=X}. An
+   * option given more than once is one property, its values a comma apart, as a build keeps only
+   * one of two properties with the same name.
    */
   public String command(String command, String... words) {
     var written = new ArrayList<String>();
     written.add(name(command));
-    for (var word : words) {
+    for (var word : style == Style.CLI ? List.of(words) : joined(words)) {
       written.add(word(command, word));
     }
     if (!after.isEmpty()) {
       written.add(after);
     }
     return String.join(" ", written);
+  }
+
+  /** {@code words}, the values of each repeated option in its first one, a comma apart. */
+  private static List<String> joined(String... words) {
+    var joined = new LinkedHashMap<String, String>();
+    for (var word : words) {
+      int equals = word.indexOf('=');
+      var name = equals < 0 ? word : word.substring(0, equals);
+      joined.merge(
+          name,
+          word,
+          // two quoted values become one: the first's closing quote and the next's opening one go
+          (had, next) -> (had + "," + next.substring(equals + 1)).replace("','", ","));
+    }
+    return List.copyOf(joined.values());
   }
 
   private String name(String command) {

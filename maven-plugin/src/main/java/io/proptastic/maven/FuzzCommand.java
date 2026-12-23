@@ -55,6 +55,7 @@ final class FuzzCommand extends Command {
       fuzz.refuseFixedSeed(plan);
       if (!fuzz.said().streams()) {
         say(Rounds.first(plan, why.get()));
+        say(Rounds.searching(plan));
       }
     }
   }

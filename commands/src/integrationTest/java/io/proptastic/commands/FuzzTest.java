@@ -202,7 +202,8 @@ class FuzzTest {
     assertThat(found.said())
         .containsExactly(
             "fuzz: coverage-guided, counting branches in codec/: 1 worker, proptastic-fuzz 0.1.0"
-                + " on JDK 25 · seed 0x5eed");
+                + " on JDK 25 · seed 0x5eed",
+            "fuzz: searching 1 of 2 properties, for 20s");
     var args = lines(module.dir().resolve("worker-args.txt"));
     assertThat(args)
         .startsWith("-javaagent:")
@@ -280,6 +281,7 @@ class FuzzTest {
         .containsEntry("PROPTASTIC_SEED", WORKER_0[0]);
     assertThat(Rounds.first(plan, "why"))
         .isEqualTo("fuzz: host rounds, not coverage-guided: why · seed 0x5eed");
+    assertThat(Rounds.searching(plan)).isEqualTo("fuzz: searching 1 of 2 properties, for 1.5s");
     var why = "the test JDK is 17, and the agent needs 24";
     round(module, "codec.HeaderTest_aShortHeaderIsNone__-57cc2e7b.json");
     var searched =

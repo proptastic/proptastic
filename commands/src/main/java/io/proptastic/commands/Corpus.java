@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -30,7 +31,8 @@ import java.util.stream.Stream;
  *
  * <p>It ends with {@code the corpus is a cache; a fuzz run rebuilds it}.
  *
- * @param asked what was asked: {@code only}, {@code merge}, {@code prune} and the format
+ * @param asked what was asked: {@code only}, {@code skip}, {@code merge}, {@code prune} and the
+ *     format
  * @param args the line as typed, the CLI's words, the command first
  * @param said how the answer is written
  * @param environment the build's {@code PROPTASTIC_*} variables and settings
@@ -52,6 +54,9 @@ public record Corpus(
     final List<Owned> kept = new ArrayList<>();
     final List<CorpusFiles.Kept> orphans = new ArrayList<>();
     final List<Path> roots = new ArrayList<>();
+
+    /** The names of the directories of the properties not chosen, which a merge leaves out. */
+    final Set<String> unchosen = new HashSet<>();
   }
 
   /** What's known before the build: the properties, those chosen, and the corpus as it is. */
@@ -97,7 +102,7 @@ public record Corpus(
     if (off() || known.isEmpty()) {
       return new Plan(known, held);
     }
-    var chosen = new Select(known, args, said.spelling()).chosen(asked.values("only"), List.of());
+    var chosen = new Select(known, args, said.spelling()).selected(asked);
     var roots = new TreeSet<Path>();
     known.forEach(each -> roots.add(root(each.module())));
     held.roots.addAll(roots);
@@ -110,7 +115,20 @@ public record Corpus(
             new Owned(each, root, new CorpusFiles.Kept(dir, Optional.empty(), List.of())));
       }
     }
+    leaveOut(known, chosen, held);
     return new Plan(known, held);
+  }
+
+  /**
+   * The names of the directories a merge leaves out: those of the properties not chosen, but any a
+   * chosen one's directory has too, as two modules' properties can share a name.
+   */
+  private void leaveOut(List<Module.Known> known, List<Module.Known> chosen, Held held) {
+    known.stream()
+        .filter(each -> !chosen.contains(each))
+        .map(each -> CorpusFiles.dir(root(each.module()), each.property().key()).getFileName())
+        .forEach(name -> held.unchosen.add(name.toString()));
+    held.kept.forEach(owned -> held.unchosen.remove(owned.kept().dir().getFileName().toString()));
   }
 
   /** Each directory under {@code held}'s roots: a chosen property's, or an orphan. */
@@ -309,7 +327,8 @@ public record Corpus(
 
   /**
    * Copies another corpus's entries in: each into the directory of the property with its key, or as
-   * it's named under the project's corpus; an entry already kept, by its name, is left.
+   * it's named under the project's corpus; an entry already kept, by its name, is left, and so are
+   * those of a property {@code --only} or {@code --skip} leaves out.
    */
   private String merge(String dir, Held held, Path project) {
     var from = cwd.resolve(dir);
@@ -325,7 +344,7 @@ public record Corpus(
     long added = 0;
     long had = 0;
     var into = new TreeSet<Path>();
-    for (var theirs : CorpusFiles.read(from)) {
+    for (var theirs : chosen(held, from)) {
       var target = target(held, theirs.dir().getFileName().toString(), fallback);
       var copied = copied(theirs, target);
       if (copied[0] > 0) {
@@ -335,6 +354,13 @@ public record Corpus(
       had += copied[1];
     }
     return merged(dir, added, into.size(), had);
+  }
+
+  /** The directories of the corpus {@code from}, but those of the properties not chosen. */
+  private static List<CorpusFiles.Kept> chosen(Held held, Path from) {
+    return CorpusFiles.read(from).stream()
+        .filter(each -> !held.unchosen.contains(each.dir().getFileName().toString()))
+        .toList();
   }
 
   /** The directory a corpus's directory {@code name} merges into. */

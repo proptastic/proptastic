@@ -1,9 +1,11 @@
 package io.proptastic.commands;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.TreeSet;
+import java.util.function.Function;
 
 /**
  * The properties {@code --only} and {@code --at} choose among those the manifests have, in the
@@ -13,27 +15,136 @@ import java.util.TreeSet;
  * {@code forAll} is on. A name that's no property's offers the close one with the line again, as
  * the CLI does, written as {@code spelling} writes commands.
  *
+ * <p>Where no property is called what {@code --only} or {@code --skip} gives, a {@code *} in it is
+ * a {@link Wildcard}, which chooses every property with an id or a name it matches. {@code --skip}
+ * leaves out what it names, whatever the others chose (decision 200).
+ *
  * @param known the properties the manifests have
  * @param args the line as typed, the CLI's words: the command, then its words and options
  * @param spelling how the line again is written
  */
 public record Select(List<Module.Known> known, List<String> args, Spelling spelling) {
-  /** The properties {@code only} and {@code at} name; every one known when neither names any. */
+  /** The options that choose among the properties. */
+  private static final List<String> CHOOSING = List.of("only", "at", "skip");
+
+  /** Whether {@code asked} chooses among the properties at all. */
+  static boolean chooses(Options asked) {
+    return CHOOSING.stream().anyMatch(option -> !asked.values(option).isEmpty());
+  }
+
+  /**
+   * The properties {@code asked} chooses: those its {@code only} and {@code at} name, or every one
+   * known, but those its {@code skip} names.
+   */
+  public List<Module.Known> selected(Options asked) {
+    var chosen = chosen(asked.values("only"), asked.values("at"), this::namedOrMatching);
+    var skip = asked.values("skip");
+    if (skip.isEmpty()) {
+      return chosen;
+    }
+    if (known.isEmpty()) {
+      throw noneRegistered(skip.get(0));
+    }
+    var skipped = skip.stream().flatMap(name -> namedOrMatching(name).stream()).toList();
+    var left = chosen.stream().filter(each -> !skipped.contains(each)).toList();
+    if (left.isEmpty()) {
+      throw allSkipped(chosen, asked);
+    }
+    return left;
+  }
+
+  /**
+   * The properties {@code only} and {@code at} name, {@code only} by name alone, never a pattern,
+   * as {@code explain} takes them; every one known when neither names any.
+   */
   public List<Module.Known> chosen(List<String> only, List<String> at) {
+    return chosen(only, at, this::named);
+  }
+
+  private List<Module.Known> chosen(
+      List<String> only, List<String> at, Function<String, List<Module.Known>> names) {
     if (only.isEmpty() && at.isEmpty()) {
       return known;
     }
     if (known.isEmpty()) {
-      throw noneRegistered(only, at);
+      throw noneRegistered(only.isEmpty() ? at.get(0) : only.get(0));
     }
-    var chosen = new ArrayList<Module.Known>();
-    for (var name : only) {
-      named(name).stream().filter(found -> !chosen.contains(found)).forEach(chosen::add);
+    var chosen = new LinkedHashSet<Module.Known>();
+    only.forEach(name -> chosen.addAll(names.apply(name)));
+    at.forEach(line -> chosen.addAll(atLine(line)));
+    return List.copyOf(chosen);
+  }
+
+  /**
+   * The properties {@code typed} names, or, when no property is called that and it has a {@code *},
+   * those it matches: a display name may have a {@code *} of its own, so the name is tried first.
+   */
+  private List<Module.Known> namedOrMatching(String typed) {
+    boolean called =
+        known.stream()
+            .map(Module.Known::property)
+            .anyMatch(each -> each.id().equals(typed) || names(each).contains(typed));
+    if (called || !Wildcard.in(typed)) {
+      return named(typed);
     }
-    for (var line : at) {
-      atLine(line).stream().filter(found -> !chosen.contains(found)).forEach(chosen::add);
+    var pattern = new Wildcard(typed);
+    var matching = matching(pattern);
+    if (matching.isEmpty()) {
+      throw unmatched(pattern);
     }
-    return chosen;
+    return matching;
+  }
+
+  /** The properties {@code pattern} matches, by id or by one of their {@link #names}. */
+  private List<Module.Known> matching(Wildcard pattern) {
+    return known.stream()
+        .filter(each ->
+            pattern.matches(each.property().id())
+                || names(each.property()).stream().anyMatch(pattern::matches))
+        .toList();
+  }
+
+  /**
+   * No property matches {@code pattern}: the line again with a {@code *} at each end, when that
+   * matches some, as a pattern is a whole name's; else the ids.
+   */
+  private Failure unmatched(Wildcard pattern) {
+    var said = "no property matches " + pattern.pattern();
+    var wider = pattern.wider();
+    int wide = matching(wider).size();
+    return again(pattern.pattern(), wider.pattern())
+        .filter(line -> wide > 0)
+        .map(line ->
+            said
+                + ", which has to match a whole name. "
+                + wider.pattern()
+                + " matches "
+                + wide
+                + ":\n"
+                + line)
+        .map(Failure.Code.UNKNOWN_PROPERTY::with)
+        .orElseGet(() -> Failure.Code.UNKNOWN_PROPERTY.with(said + ". " + knownHere()));
+  }
+
+  private String knownHere() {
+    return "The properties proptastic knows here: " + Text.listed(ids(known)) + ".";
+  }
+
+  /** {@code --skip} leaves out every property {@code chosen}: which, and the line without it. */
+  private Failure allSkipped(List<Module.Known> chosen, Options asked) {
+    var given =
+        List.of("only", "at").stream()
+            .filter(option -> !asked.values(option).isEmpty())
+            .map(option -> "--" + option)
+            .toList();
+    var chose = given.isEmpty() ? "here" : String.join(" and ", given) + " chose";
+    return Failure.Code.UNKNOWN_PROPERTY.with(
+        "--skip leaves out every property "
+            + chose
+            + ", so there's none left: "
+            + Text.listed(ids(chosen))
+            + ". Without it:\n"
+            + written(without(List.of("skip"))));
   }
 
   /** The properties {@code name} names: by exact id, else by one of its {@link #names}. */
@@ -65,8 +176,7 @@ public record Select(List<Module.Known> known, List<String> args, Spelling spell
       return Failure.Code.UNKNOWN_PROPERTY.with(
           said + " There's one called " + close.get() + ".\n" + line.get());
     }
-    return Failure.Code.UNKNOWN_PROPERTY.with(
-        said + " The properties proptastic knows here: " + Text.listed(ids(known)) + ".");
+    return Failure.Code.UNKNOWN_PROPERTY.with(said + " " + knownHere());
   }
 
   private Failure severalCalled(List<Module.Known> several, String name) {
@@ -170,25 +280,29 @@ public record Select(List<Module.Known> known, List<String> args, Spelling spell
     return nearest;
   }
 
-  /** {@code --only} or {@code --at} before any manifest: a first run learns the properties. */
-  private Failure noneRegistered(List<String> only, List<String> at) {
-    var named = !only.isEmpty() ? only.get(0) : at.get(0);
-    var bare = new ArrayList<String>();
-    boolean skip = false;
-    for (var arg : args) {
-      boolean option = arg.startsWith("--only") || arg.startsWith("--at");
-      if (skip || option) {
-        skip = option && !arg.contains("=");
-        continue;
-      }
-      bare.add(word(arg));
-    }
+  /** A property {@code named} before any manifest: a first run learns the properties. */
+  private Failure noneRegistered(String named) {
     return Failure.Code.UNKNOWN_PROPERTY.with(
         "there's no property "
             + named
             + " yet: proptastic learns which tests are properties on a first run, which runs"
             + " every test. To run them all, and register them:\n"
-            + written(bare));
+            + written(without(CHOOSING)));
+  }
+
+  /** The line's words without {@code options}, each of which takes a value. */
+  private List<String> without(List<String> options) {
+    var words = new ArrayList<String>();
+    boolean value = false;
+    for (var arg : args) {
+      boolean bare = options.stream().anyMatch(name -> arg.equals("--" + name));
+      boolean joined = options.stream().anyMatch(name -> arg.startsWith("--" + name + "="));
+      if (!value && !bare && !joined) {
+        words.add(word(arg));
+      }
+      value = !value && bare;
+    }
+    return words;
   }
 
   /**
