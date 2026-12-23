@@ -24,27 +24,37 @@ import org.junit.jupiter.api.Test;
 /**
  * The public shrinking challenge, github.com/jlink/shrinking-challenge: eleven failures that are
  * hard to shrink, each written here from its description alone, shrunk from many seeds as the
- * runner shrinks one. {@code PROPTASTIC_CHALLENGE_SEEDS=300} takes that many seeds and prints what
- * each check's failures shrank to, as our docs' results are measured.
+ * runner shrinks one. {@code PROPTASTIC_CHALLENGE_SEEDS=1000} takes that many seeds, from {@code
+ * PROPTASTIC_CHALLENGE_FROM} on, and prints what each check's failures shrank to and what that
+ * cost, as our docs' results are measured. Rust's test of the same checks looks for anything
+ * simpler that fails.
  */
 class ShrinkingChallengeTest {
   private static final @Nullable String MEASURING = System.getenv("PROPTASTIC_CHALLENGE_SEEDS");
 
   private static final int SEEDS = MEASURING == null ? 50 : Integer.parseInt(MEASURING);
 
-  /** How many seeds' failures ended at each value, where `body` draws a try and `fails` says. */
-  private static <T> Map<String, Integer> shrunk(Function<Source, T> body, Predicate<T> fails) {
-    var counts = new TreeMap<String, Integer>();
-    for (long seed = 1; seed <= SEEDS; seed++) {
+  private static final long FROM =
+      Long.parseLong(System.getenv().getOrDefault("PROPTASTIC_CHALLENGE_FROM", "1"));
+
+  /** One seed's failure, shrunk: the value it ended at, its choices before and after, the runs. */
+  private record Ended(String value, int before, int after, int runs) {}
+
+  /** What each seed's failure ended at, where `body` draws a try and `fails` says. */
+  private static <T> List<Ended> shrunk(Function<Source, T> body, Predicate<T> fails) {
+    var ends = new ArrayList<Ended>();
+    for (long seed = FROM; seed < FROM + SEEDS; seed++) {
       var start = start(body, seed, fails);
       if (start != null) {
         var test = Shrinker.Test.seeing(candidate -> ran(body, fails, candidate));
         var result = Shrinker.shrinkRelated(start, test, Settings.SHRINK_BUDGET);
         var smallest = body.apply(new Source(Choices.replay(result.choices())));
-        counts.merge(String.valueOf(smallest), 1, Integer::sum);
+        ends.add(
+            new Ended(
+                String.valueOf(smallest), start.size(), result.choices().size(), result.runs()));
       }
     }
-    return counts;
+    return ends;
   }
 
   private static <T> Shrinker.Ran ran(
@@ -83,12 +93,22 @@ class ShrinkingChallengeTest {
    * Holds that every seed's failure ended at {@code smallest}, or, where a person measures, prints
    * what they ended at.
    */
-  private static void every(String name, String smallest, Map<String, Integer> counts) {
+  private static void every(String name, String smallest, List<Ended> ends) {
+    var counts = new TreeMap<String, Integer>();
+    ends.forEach(end -> counts.merge(end.value(), 1, Integer::sum));
     if (MEASURING == null) {
       assertThat(counts).isEqualTo(Map.of(smallest, SEEDS));
       return;
     }
-    System.out.println(name + ": " + counts.size() + " ways to end");
+    System.out.printf(
+        "%s: %d failures, %d ways to end, %.1f choices to %.1f, %.0f runs, %d at most%n",
+        name,
+        ends.size(),
+        counts.size(),
+        ends.stream().mapToInt(Ended::before).average().orElse(0),
+        ends.stream().mapToInt(Ended::after).average().orElse(0),
+        ends.stream().mapToInt(Ended::runs).average().orElse(0),
+        ends.stream().mapToInt(Ended::runs).max().orElse(0));
     counts.entrySet().stream()
         .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
         .limit(5)
