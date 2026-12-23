@@ -36,10 +36,10 @@ class ExpressionsTest {
   }
 
   // snippet: nested-drawn
-  static final Domain<Expr> NUMBERS = integers().atLeast(0).atMost(99).map(Num::new);
+  static final Domain<Expr> LEAF = integers().atLeast(0).atMost(99).map(Num::new);
 
   static final Domain<Expr> EXPRESSIONS =
-      recursive(NUMBERS, inner -> domain(inner, inner, Minus::new));
+      recursive(LEAF, inner -> domain(inner, inner, Minus::new));
 
   // end snippet
 

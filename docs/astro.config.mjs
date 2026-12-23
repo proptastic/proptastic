@@ -157,6 +157,7 @@ export default defineConfig({
               collapsed: true,
               items: [
                 'guides/domains',
+                'guides/recursive',
                 'guides/dates',
                 'guides/language-types',
                 'guides/formats',

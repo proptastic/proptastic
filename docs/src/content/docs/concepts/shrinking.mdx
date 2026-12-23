@@ -10,6 +10,7 @@ import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import { Aside } from '@astrojs/starlight/components';
+import NewIn from '../../../components/NewIn.astro';
 import Word from '../../../components/Word.astro';
 
 A random input that fails is rarely a good bug report. It's a list of five prices in the
@@ -149,6 +150,10 @@ Other failures only need their numbers in the right order, such as the keys of a
 proptastic also tries every number at its place in that order, all at once: keys `40, 900, 7`
 become `2, 3, 1`.
 
+A tree drawn with `recursive(…)` <NewIn item="word:recursive" /> can also change shape. A branch
+becomes a leaf, or gives its place to one inside it, and the rest of the tree stays as it was:
+[how a failing tree gets small](/guides/recursive/#how-a-failure-gets-small) draws it.
+
 So a counterexample shrinks toward these:
 
 | Domain | Shrinks toward |
@@ -160,6 +165,7 @@ So a counterexample shrinks toward these:
 | a list, set or map | as few elements as allowed, each shrunk too, the smallest first unless the order matters |
 | a string | as short as allowed, each character toward `a`, or toward an alphabet's first |
 | `optionals(…)` | `Optional.empty()` |
+| `recursive(…)` | a leaf, or one of its own branches |
 
 ## How small it gets
 

@@ -4,7 +4,6 @@ import static io.proptastic.Proptastic.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.proptastic.Domain;
-import io.proptastic.Source;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -30,14 +29,14 @@ class SearchTreeTest {
     if (tree.isEmpty()) {
       return tree;
     }
-    var at = tree.get();
-    if (key < at.key()) {
-      return Optional.of(new Tree(remove(at.left(), key), at.key(), at.right()));
+    var t = tree.get();
+    if (key < t.key()) {
+      return Optional.of(new Tree(remove(t.left(), key), t.key(), t.right()));
     }
-    if (key > at.key()) {
-      return Optional.of(new Tree(at.left(), at.key(), remove(at.right(), key)));
+    if (key > t.key()) {
+      return Optional.of(new Tree(t.left(), t.key(), remove(t.right(), key)));
     }
-    return at.left().isPresent() ? at.left() : at.right(); // loses the right branch
+    return t.left().isPresent() ? t.left() : t.right(); // loses the right branch
   }
 
   // end snippet
@@ -46,17 +45,20 @@ class SearchTreeTest {
   record Keys(int low, int high) {}
 
   static final Domain<Optional<Tree>> TREES =
-      recursive(new Keys(0, 99), (keys, inner) -> domain(source -> tree(source, keys, inner)));
+      recursive(new Keys(0, 9), SearchTreeTest::tree); // the top may hold any
 
-  static Optional<Tree> tree(
-      Source source, Keys keys, Function<Keys, Domain<Optional<Tree>>> inner) {
-    if (keys.low() > keys.high() || !source.draw(booleans())) {
-      return Optional.empty();
-    }
-    int key = source.draw(integers().atLeast(keys.low()).atMost(keys.high()));
-    var left = source.draw(inner.apply(new Keys(keys.low(), key - 1)));
-    var right = source.draw(inner.apply(new Keys(key + 1, keys.high())));
-    return Optional.of(new Tree(left, key, right));
+  static Domain<Optional<Tree>> tree(
+      Keys keys, // the ones left for this branch
+      Function<Keys, Domain<Optional<Tree>>> inner) {
+    return domain(source -> {
+      if (keys.low() > keys.high() || !source.draw(booleans())) {
+        return Optional.empty();
+      }
+      int key = source.draw(integers().atLeast(keys.low()).atMost(keys.high()));
+      var left = source.draw(inner.apply(new Keys(keys.low(), key - 1)));
+      var right = source.draw(inner.apply(new Keys(key + 1, keys.high())));
+      return Optional.of(new Tree(left, key, right));
+    });
   }
 
   // end snippet
@@ -65,7 +67,8 @@ class SearchTreeTest {
   // snippet: nested-only-that-key
   @Test
   void removingAKeyKeepsTheOthers() {
-    forAll(TREES, integers().atLeast(0).atMost(99))
+    forAll(TREES, integers().atLeast(0).atMost(9))
+        .tries(1_000)
         .check((tree, key) -> {
           var others = keys(tree).filter(each -> !each.equals(key)).toList();
           assertEquals(others, keys(remove(tree, key)).toList());

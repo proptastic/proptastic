@@ -10,6 +10,7 @@ import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import { Aside } from '@astrojs/starlight/components';
+import NewIn from '../../../components/NewIn.astro';
 import Word from '../../../components/Word.astro';
 
 A property checks a rule for every value it draws, so it's only as good as what it draws. Draw
@@ -1048,6 +1049,9 @@ A type can hold itself: `record Add(Expr left, Expr right) implements Expr`, or 
 type draws only the subtypes that don't hold it again, and a list of it draws a quarter as many at
 each level. A record that holds itself with no way to stop, `record Loop(Loop next)`, is refused
 with what to change.
+
+To choose the leaves yourself, or to give the tree a rule, such as keys in order, use `recursive(…)`
+<NewIn item="word:recursive" />: [Values that hold their own kind](/guides/recursive/).
 
 ## A type from another library
 

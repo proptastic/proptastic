@@ -3,6 +3,80 @@ title: Values that hold their own kind
 description: Draw JSON, folders, expressions and trees, whose values hold more of the same, and get a failure small enough to read.
 ---
 
+import Branches from '../../../components/Branches.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+import NewIn from '../../../components/NewIn.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
+import Word from '../../../components/Word.astro';
+
+A folder holds folders. A JSON object holds JSON. In a formula, each side of a minus sign can be a
+formula of its own. Code that walks values like these tends to work on the ones people write in
+tests, which are one or two levels deep, and break on a shape nobody wrote down.
+
+`recursive(…)` <NewIn item="word:recursive" /> draws those shapes for you, and makes the one that
+fails small enough to read. This page shows:
+
+- [a bug that needs a nested value to show](#a-bug-one-level-down)
+- [how to draw one](#draw-a-value-that-holds-others), with JSON and folders to copy
+- [how a big failing tree becomes a small one](#how-a-failure-gets-small)
+- [what to do when a branch depends on where it sits](#when-a-branch-depends-on-where-it-is), as in
+  a search tree
+
+## A bug one level down
+
+Here's a formula, a number or a subtraction, and a function that prints it:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: nested-expressions, nested-print */}
+```java title="ExpressionsTest.java"
+sealed interface Expr {}
+
+record Num(int value) implements Expr {}
+
+record Minus(Expr left, Expr right) implements Expr {}
+
+static String print(Expr expr) {
+  return expr instanceof Minus minus
+      ? print(minus.left()) + " - " + print(minus.right())
+      : "" + ((Num) expr).value();
+}
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="nested-expressions" title="tests/recursive.rs" />
+
+<RustSnippet name="nested-print" title="tests/recursive.rs" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="nested-expressions" title="Tests/DomainsTests/RecursiveTests.swift" />
+
+<SwiftSnippet name="nested-print" title="Tests/DomainsTests/RecursiveTests.swift" />
+
+</div>
+</EditionTabs>
+
+It looks right, and on `10 - 3 - 2` it is. But subtraction isn't the same from both ends:
+
+| The formula | Its value | Printed | What the text is worth |
+|---|---|---|---|
+| (10 − 3) − 2 | 5 | `10 - 3 - 2` | 5 |
+| 10 − (3 − 2) | 9 | `10 - 3 - 2` | 5 |
+
+The second needs brackets, and the printer never writes any. A test has to nest a subtraction on
+the *right* to notice. So check a rule instead: what's printed reads back as the same formula.
+
+<EditionTabs>
+<div slot="java">
+
 {/* snippet: nested-reads-back */}
 ```java title="ExpressionsTest.java"
 @Test
@@ -10,6 +84,24 @@ void whatIsPrintedReadsBack() {
   forAll(EXPRESSIONS).check(expr -> assertEquals(expr, parse(print(expr))));
 }
 ```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="nested-reads-back" title="tests/recursive.rs" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="nested-reads-back" title="Tests/DomainsTests/RecursiveTests.swift" />
+
+</div>
+</EditionTabs>
+
+It fails within a few tries, and shows the smallest formula there is that needs brackets, 0 − (0 − 0):
+
+<EditionTabs>
+<div slot="java">
 
 {/* output: nested.ExpressionsTest#whatIsPrintedReadsBack */}
 ```text
@@ -26,12 +118,281 @@ whatIsPrintedReadsBack failed after 1 try (seed 0x5eed)
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ExpressionsTest.whatIsPrintedReadsBack'
 ```
 
+</div>
+<div slot="rust">
+
+<RustOutput name="recursive/reads-back" />
+
+</div>
+<div slot="swift">
+
+<SwiftOutput name="recursive/reads-back" />
+
+</div>
+</EditionTabs>
+
+## Draw a value that holds others
+
+Tell `recursive` two things:
+
+1. **What a leaf is:** a value that holds no others. Here, a number.
+2. **What a branch is made of:** you're handed a domain, `inner`, for whatever goes inside. Use it
+   wherever the type holds itself. Here, twice.
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: nested-drawn */}
+```java title="ExpressionsTest.java"
+static final Domain<Expr> LEAF = integers().atLeast(0).atMost(99).map(Num::new);
+
+static final Domain<Expr> EXPRESSIONS =
+    recursive(LEAF, inner -> domain(inner, inner, Minus::new));
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="nested-drawn" title="tests/recursive.rs" />
+
+`inner` is a domain like any other: clone it to use it twice.
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="nested-drawn" title="Tests/DomainsTests/RecursiveTests.swift" />
+
+</div>
+</EditionTabs>
+
+You don't write when to stop. `recursive` does that, by holding others less often the deeper it
+goes:
+
+| Level | How often it holds others |
+|---|---|
+| the top | 3 times in 4 |
+| 1 down | 1 in 2 |
+| 2 down | 1 in 4 |
+| 3 down | 1 in 8 |
+| 4 down | never: always a leaf |
+
+So every draw ends, small ones are common, and deep ones still turn up. These formulas have three
+numbers on average, and never more than 16.
+
+### JSON and folders
+
+The same two parts draw other shapes. JSON has several kinds of leaf and two kinds of branch, so
+<Word name="oneOf" /> picks among them:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: nested-json */}
+```java title="ShapesTest.java"
+static final Domain<Object> PLAIN = oneOf(booleans(), longs(), strings());
+
+static final Domain<Object> JSON =
+    recursive(PLAIN, inner -> oneOf(lists(inner), maps(strings(), inner)));
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="nested-json" title="tests/recursive.rs" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="nested-json" title="Tests/DomainsTests/RecursiveTests.swift" />
+
+</div>
+</EditionTabs>
+
+A folder has a name at every level, so the leaf is a folder with nothing inside:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: nested-folders */}
+```java title="ShapesTest.java"
+record Folder(String name, List<Folder> inside) {}
+
+static final Domain<String> NAMES = elements("docs", "old", "src", "tmp");
+
+static final Domain<Folder> FOLDERS =
+    recursive(
+        NAMES.map(name -> new Folder(name, List.of())),
+        inner -> domain(NAMES, lists(inner), Folder::new));
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="nested-folders" title="tests/recursive.rs" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="nested-folders" title="Tests/DomainsTests/RecursiveTests.swift" />
+
+</div>
+</EditionTabs>
+
+## How a failure gets small
+
+A failing tree is hard to read, because most of it has nothing to do with the bug. Think of pruning
+a plant: you can cut a branch off, or cut just below a fork and let one shoot take over. Either way
+the rest of the plant stays as it was.
+
+proptastic prunes like that. It knows where each branch starts and ends, so it can swap one for
+something smaller without disturbing its neighbours:
+
+<Branches show="shrinking" />
+
+After each change it runs your property again, and keeps the change only if it still fails. A tree
+you draw by hand, with <Word name="flatMap" /> or a function that calls itself, isn't marked this
+way, so its failures often stay bigger. [Shrinking](/concepts/shrinking/) has the rest of what it
+tries.
+
+## When a branch depends on where it is
+
+Some trees have a rule about what goes where. In a search tree, everything left of a key is smaller
+and everything right of it is larger. Draw the branches without saying so and nearly every tree is
+broken before your code touches it.
+
+So tell each branch what it may be. Here's a search tree, and a `remove` with a bug: when the key it
+takes out has a branch on both sides, one of them is lost.
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: nested-tree, nested-remove */}
+```java title="SearchTreeTest.java"
+record Tree(Optional<Tree> left, int key, Optional<Tree> right) {}
+
+static Optional<Tree> remove(Optional<Tree> tree, int key) {
+  if (tree.isEmpty()) {
+    return tree;
+  }
+  var t = tree.get();
+  if (key < t.key()) {
+    return Optional.of(new Tree(remove(t.left(), key), t.key(), t.right()));
+  }
+  if (key > t.key()) {
+    return Optional.of(new Tree(t.left(), t.key(), remove(t.right(), key)));
+  }
+  return t.left().isPresent() ? t.left() : t.right(); // loses the right branch
+}
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="nested-tree" title="tests/recursive.rs" />
+
+<RustSnippet name="nested-remove" title="tests/recursive.rs" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="nested-tree" title="Tests/DomainsTests/RecursiveTests.swift" />
+
+<SwiftSnippet name="nested-remove" title="Tests/DomainsTests/RecursiveTests.swift" />
+
+</div>
+</EditionTabs>
+
+This time there's no leaf to give. Start with what the top is told, here the keys 0 to 9. Your
+function gets that and `inner`, and says what each branch is told in turn:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: nested-told */}
+```java title="SearchTreeTest.java"
+record Keys(int low, int high) {}
+
+static final Domain<Optional<Tree>> TREES =
+    recursive(new Keys(0, 9), SearchTreeTest::tree); // the top may hold any
+
+static Domain<Optional<Tree>> tree(
+    Keys keys, // the ones left for this branch
+    Function<Keys, Domain<Optional<Tree>>> inner) {
+  return domain(source -> {
+    if (keys.low() > keys.high() || !source.draw(booleans())) {
+      return Optional.empty();
+    }
+    int key = source.draw(integers().atLeast(keys.low()).atMost(keys.high()));
+    var left = source.draw(inner.apply(new Keys(keys.low(), key - 1)));
+    var right = source.draw(inner.apply(new Keys(key + 1, keys.high())));
+    return Optional.of(new Tree(left, key, right));
+  });
+}
+```
+
+</div>
+<div slot="rust">
+
+This form is `recursive_from`.
+
+<RustSnippet name="nested-told" title="tests/recursive.rs" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="nested-told" title="Tests/DomainsTests/RecursiveTests.swift" />
+
+</div>
+</EditionTabs>
+
+<Branches show="told" />
+
+Every tree it draws is a real search tree, so a failure is always a bug in your code. Two choices
+help it find this one:
+
+- **Few keys, 0 to 9,** so the key it removes is often in the tree. With 0 to 99 it seldom would be.
+- **1,000 tries,** as the key also has to sit where there's a branch on both sides.
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: nested-only-that-key */}
+```java title="SearchTreeTest.java"
+@Test
+void removingAKeyKeepsTheOthers() {
+  forAll(TREES, integers().atLeast(0).atMost(9))
+      .tries(1_000)
+      .check((tree, key) -> {
+        var others = keys(tree).filter(each -> !each.equals(key)).toList();
+        assertEquals(others, keys(remove(tree, key)).toList());
+      });
+}
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="nested-only-that-key" title="tests/recursive.rs" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="nested-only-that-key" title="Tests/DomainsTests/RecursiveTests.swift" />
+
+</div>
+</EditionTabs>
+
+Three keys, and the middle one removed: the smallest tree where a key has a branch on both sides.
+
+<EditionTabs>
+<div slot="java">
+
 {/* output: nested.SearchTreeTest#removingAKeyKeepsTheOthers */}
 ```text
-↳ assertEquals(others, keys(remove(tree, key)).toList(…   SearchTreeTest.java:71
+↳ assertEquals(others, keys(remove(tree, key)).toList(…   SearchTreeTest.java:74
 expected: <[0, 2]> but was: <[0]>
 
-removingAKeyKeepsTheOthers failed after 48 tries (seed 0x5eed)
+removingAKeyKeepsTheOthers failed after 43 tries (seed 0x5eed)
   shrunk counterexample:
     tree = Optional.of(
         new Tree(
@@ -51,3 +412,44 @@ removingAKeyKeepsTheOthers failed after 48 tries (seed 0x5eed)
   rerun:
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SearchTreeTest.removingAKeyKeepsTheOthers'
 ```
+
+</div>
+<div slot="rust">
+
+<RustOutput name="recursive/only-that-key" />
+
+</div>
+<div slot="swift">
+
+<SwiftOutput name="recursive/only-that-key" />
+
+</div>
+</EditionTabs>
+
+The same form fits any rule that runs down a tree:
+
+| The value | What to tell a branch |
+|---|---|
+| a balanced tree | the height it has left |
+| a search tree | the lowest and highest key it may hold |
+| a program | the variables in scope, and the type it must have |
+| a page's elements | which elements may go here |
+
+**Make sure it ends.** You decide when to stop here, so what a branch is told has to run out: a height
+that reaches 0, or no keys left. A rule that never ends is stopped 100 branches down, with a message
+that shows what the branch there was told.
+
+## Which one to use
+
+| Your value | Use |
+|---|---|
+| Any shape its type allows is fine, and so is any value in it | [`any(…)`](/guides/domains/#one-of-several-kinds), which reads the type and needs nothing from you |
+| Any shape is fine, but you choose the leaves or the names | `recursive(leaf, …)` |
+| What a branch may be depends on where it is | the form that [tells each branch](#when-a-branch-depends-on-where-it-is) |
+| It's easiest to describe as steps, such as keys added one at a time | a list of the steps, then build it: see [on larger inputs](/concepts/shrinking/#on-larger-inputs) |
+
+## Next
+
+- [Shrinking](/concepts/shrinking/): what else it tries, and how small failures get
+- [Draw the values you need](/guides/domains/): the words for the leaves
+- [How values are drawn](/concepts/how-values-are-drawn/): why edges turn up so often
