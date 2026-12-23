@@ -417,7 +417,7 @@ Some rules every edition keeps in its own form: how a test is named, the rerun l
 - Rust `Source`'s `choice`, `even` and `flag`, `Source::random` and `Source::replay`, and `.choices()` with `Choice` and `Choices` (R24): what a `Domain` written by hand draws, as `Domain` is a trait a crate can implement.
 - Rust `Property`, `Run` with `len` and `is_empty`, and `CheckResult` with `failure` (R25): the types a Rust signature names, what `for_all(…)` returns, the steps a stateful try drew, and what a check returns.
 - Rust's search keeps only a compared constant in its dictionary (R26): a Rust build traces every integer comparison, and loop counters swamped both sides.
-- Rust `.in_base64()` with `.url_safe()` and `.unpadded()` (R27): std has no base64 encoder to pass, as Java passes a `Base64.Encoder`.
+- Rust `.in_base64()` with `.url_safe()` and `.unpadded()`, Swift `.inBase64()` with `.urlSafe()` and `.unpadded()` (R27): neither std nor Foundation has a base64 encoder to pass, as Java passes a `Base64.Encoder`.
 - Rust `domains_under(top_level)`, `emails_at(hosts)` and `urls_at(hosts)` (R28): no overloads, as `domain_of`.
 - Rust `paths_under(profile)` for `paths(profile)` (R43): no overloads, as `domains_under`.
 - Rust `zones::zone(name)` and `zones::zoned(text)` in pins (R44): read the bundled tz database the values came from, where jiff's `TimeZone::get` and `.parse()` read the system's first.
@@ -463,7 +463,7 @@ Some rules every edition keeps in its own form: how a test is named, the rerun l
 - Swift's crash in a search is a find (S18, decision 181): a try that traps ends the armed test binary with no `FOUND`, so `fuzz` runs it once more for that test alone, unarmed, and the library replays the try its running file names, `crashed on try <n> of a search (seed 0x…)`, in child processes, shrinks it and saves it. `fuzz` reports it as its find, with a `!` line saying the signal that killed the binary, on which try, and what the runtime said.
 - Swift has no `ambient` (S19): Swift has no default locale that formatting reads, so there's none to draw (decision 162); take a `Locale` and a `TimeZone` and test over the ones a property draws.
 - Swift has no `loneSurrogates` (S20): a `String` or `Character` can't hold a lone surrogate; EC9's invalid UTF-8 from `bytes()` reaches the code that decodes it (decision 163).
-- Swift's `zones()` (S21, pending) and `bytes()`' `inBase64`, `inHex` and `nonCanonical` (S22, pending): not in Swift's 1.2.0, built later under the shared words.
+- Swift's `zones()` (S21, retired) and `bytes()`' `inBase64`, `inHex` and `nonCanonical` (S22, retired): not in Swift's 1.2.0, built since under the shared words.
 - ~~Swift's settings `PROPTASTIC_LOG`, `PROPTASTIC_CORPUS_MATRIX` and `PROPTASTIC_CORPUS_REKEY` (S23)~~, retired 17 Dec 2026: the Swift edition reads all three, as Java's and Rust's do. The id stays, never reused.
 - Swift's `Bound`, `Probes` and `Compares` (S24, pending): internal in Swift's 1.2.0, where `.ofSize(atLeast: 1, atMost: 50)` takes labelled numbers (S3) and a search's coverage is the library's own; public under the contract's names, or registered otherwise, in a later release.
 - ~~Swift's shrink of a sparse failure (S25)~~, retired 17 Dec 2026: the Swift edition's shrinker runs decision 182's two probes and follows the traces they make, as Java's and Rust's do. The id stays, never reused.

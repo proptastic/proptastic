@@ -8,8 +8,6 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import EditionOnly from '../../../components/EditionOnly.astro';
-import Coming from '../../../components/Coming.astro';
 
 import { Aside } from '@astrojs/starlight/components';
 import NewIn from '../../../components/NewIn.astro';
@@ -58,21 +56,34 @@ void aBase64TextDecodesAndEncodesBack() {
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SW7" release="1.3.0" />
+<SwiftSnippet name="base64-round-trip" title="Tests/FormatsTests/FormatsTests.swift" />
 
-This property needs `inBase64`, text drawn as a byte string's base64, which Swift's first release
-leaves out.
+`.inBase64()` draws base64 text, and `.inHex()` draws hex.
 
 </div>
 </EditionTabs>
 
 Base64 comes in the standard alphabet, padded, and hex in lower and upper case.
 
-<EditionOnly edition="java" difference="R27 S22">
+For the alphabet URLs and JSON Web Tokens use, without padding:
 
-Pass the encoder your code speaks for another, `.inBase64(Base64.getUrlEncoder().withoutPadding())`.
+<EditionTabs>
+<div slot="java">
 
-</EditionOnly>
+Pass the encoder your code speaks, `.inBase64(Base64.getUrlEncoder().withoutPadding())`.
+
+</div>
+<div slot="rust">
+
+`.in_base64().url_safe().unpadded()`, either word alone if your code does one without the other.
+
+</div>
+<div slot="swift">
+
+`.inBase64().urlSafe().unpadded()`, either word alone if your code does one without the other.
+
+</div>
+</EditionTabs>
 
 Another word <NewIn item="word:nonCanonical" /> draws instead the text a strict decoder must refuse.
 In hex that's a digit too many. In base64 it's one of three things:
@@ -130,9 +141,13 @@ included, so the property passes.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SW7" release="1.3.0" />
+<SwiftSnippet name="base64-non-canonical" title="Tests/FormatsTests/FormatsTests.swift" />
 
-This property needs `inBase64` and `nonCanonical`, which Swift's first release leaves out.
+`.nonCanonical()`, after `.inBase64()`, draws the text a strict decoder must refuse.
+
+<SwiftOutput name="formats/base64-non-canonical" />
+
+Foundation's own decoder, `Data(base64Encoded:)`, reads it.
 
 </div>
 </EditionTabs>

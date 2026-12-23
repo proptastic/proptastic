@@ -9,7 +9,6 @@ import EditionTabs from '../../../components/EditionTabs.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
-import Coming from '../../../components/Coming.astro';
 
 import { Aside } from '@astrojs/starlight/components';
 import NewIn from '../../../components/NewIn.astro';
@@ -744,10 +743,11 @@ hour on the wall clock from 23:15 the evening before was 45 minutes by the watch
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SW7" release="1.3.0" />
+<SwiftSnippet name="an-hour-later" title="Tests/DatesTests/DatesTests.swift" />
 
-This property needs `zones()`, the time zones and their offsets, which Swift's first release
-leaves out.
+<SwiftSnippet name="an-hour-later-test" title="Tests/DatesTests/DatesTests.swift" />
+
+<SwiftOutput name="dates/an-hour-later" />
 
 </div>
 </EditionTabs>
@@ -775,9 +775,10 @@ own copy, which an update replaces.
 </div>
 <div slot="swift">
 
-<Coming edition="swift" slice="SW7" release="1.3.0" />
+`start.date.addingTimeInterval(60 * 60)`, or the calendar's `date(byAdding: .hour, value: 1, to:)`.
 
-The `tzdb` line comes with `zones()`.
+`tzdb` is the version of the time zone database the zone's rules came from. It's the system's copy,
+which an update to macOS or to a Linux image replaces.
 
 </div>
 </EditionTabs>
