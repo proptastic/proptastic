@@ -138,8 +138,12 @@ public record Run(Options asked, List<String> args, Said said) {
   /** The answer: what goes to stdout and to stderr, and the exit it means. */
   public record Answer(String stdout, String stderr, int exit) {}
 
-  /** The properties the manifests in {@code modules} have, and those the options choose. */
+  /**
+   * The properties the manifests in {@code modules} have, and those the options choose. {@code
+   * --seed} is checked first, before any manifest, as the tests would each refuse a wrong one.
+   */
   public Plan plan(List<Module> modules) {
+    Seed.asked(asked, args, said.spelling());
     var known = Module.known(modules);
     var chosen = new Select(known, args, said.spelling()).selected(asked);
     boolean bare = !Select.chooses(asked);
