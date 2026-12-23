@@ -3,6 +3,9 @@ package io.proptastic.commands;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.networknt.schema.InputFormat;
+import com.networknt.schema.SchemaRegistry;
+import com.networknt.schema.SpecificationVersion;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -226,7 +229,9 @@ class ExplainTest {
     var at = "--at=src/test/java/calendar/CalendarTest.java:13";
     var lines = explain(project, at, "--format=jsonl").stdout();
     var read = JsonMapper.builder().build().readTree(lines.stripTrailing());
+    assertThat(read.get("schema").asString()).isEqualTo("proptastic.explain/v1");
     assertThat(read.get("id").asString()).isEqualTo(FOLLOWS);
+    assertThat(read.get("replacedBy").isNull()).isTrue();
     assertThat(read.get("source").asString()).isEqualTo("src/test/java/calendar/CalendarTest.java");
     assertThat(read.at("/event/outcomes/0/smallest").asString()).isEqualTo("4");
     assertThat(read.at("/corpus/entries").asInt()).isEqualTo(2);
@@ -236,6 +241,93 @@ class ExplainTest {
     JsonNode failing = JsonMapper.builder().build().readTree(all.get(2));
     assertThat(failing.at("/counterexample/id").asString()).isEqualTo("c890c8808");
     assertThat(failing.get("proposals").toString()).isEqualTo("[\"c890c8808\"]");
+  }
+
+  /**
+   * What a run before {@code followsTheLeapYearRule} was renamed from {@code
+   * leapYearsFollowTheRule}, at the same line, left: the old name's manifest line, and its pass,
+   * started {@code started}.
+   */
+  private static void renamedFrom(Path project, String started) throws IOException {
+    var files = project.resolve("build/proptastic");
+    var manifest = files.resolve("properties.json");
+    var lines = Files.readString(manifest);
+    var now =
+        lines.lines().filter(line -> line.contains("#followsTheLeapYearRule()\"")).toList().get(0);
+    var old = now.replace("followsTheLeapYearRule", "leapYearsFollowTheRule");
+    Files.writeString(manifest, lines.replace(now, now + "\n" + old));
+    var passed =
+        Files.readString(Event.file(files, FOLLOWS))
+            .replace("followsTheLeapYearRule", "leapYearsFollowTheRule")
+            .replace("2026-12-03T07:02:19.397Z", started);
+    Files.writeString(Event.file(files, "calendar.CalendarTest#leapYearsFollowTheRule()"), passed);
+  }
+
+  @Test
+  void aPropertyRenamedSinceItsLastRunIsSaidNotToHaveRun() throws IOException {
+    var project = project(dir);
+    renamedFrom(project, "2026-12-01T09:00:00.000Z");
+    assertThat(explain(project).stdout())
+        .contains(
+            " CalendarTest#leapYearsFollowTheRule      didn't run:"
+                + " CalendarTest#followsTheLeapYearRule is at its line now ·"
+                + " calendar/CalendarTest.java:13\n");
+    assertThat(explain(project, "leapYearsFollowTheRule").stdout())
+        .contains(
+            "NOT RUN",
+            "last run: none since CalendarTest#followsTheLeapYearRule took its line, and this test"
+                + " is named nowhere in its file\n",
+            "its last event, from 2026-12-01T09:00:00.000Z, is from before\n",
+            " Next: proptastic explain 'CalendarTest#followsTheLeapYearRule'\n");
+    var line = explain(project, "leapYearsFollowTheRule", "--format=jsonl").stdout();
+    var read = JsonMapper.builder().build().readTree(line.stripTrailing());
+    assertThat(read.get("event").isNull()).isTrue();
+    assertThat(read.get("replacedBy").asString()).isEqualTo("CalendarTest#followsTheLeapYearRule");
+  }
+
+  /** Each line is what its schema describes, and has no field the schema doesn't name. */
+  @Test
+  void eachLineIsTheContractsSchema() throws IOException {
+    var project = project(dir);
+    keptAndProposed(project);
+    renamedFrom(project, "2026-12-01T09:00:00.000Z");
+    var json = JsonMapper.builder().build();
+    var described = json.readTree(Path.of("../contract/schemas/explain/v1.json").toFile());
+    var schema =
+        SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12).getSchema(described);
+    var lines = explain(project, "--format=jsonl").stdout().lines().toList();
+    assertThat(lines).hasSize(4);
+    for (var line : lines) {
+      assertThat(schema.validate(line, InputFormat.JSON)).isEmpty();
+      assertThat(json.readTree(line).propertyNames())
+          .containsExactlyElementsOf(described.get("properties").propertyNames());
+    }
+  }
+
+  @Test
+  void aPropertyThatRanAfterTheOneAtItsLineKeepsItsLastRun() throws IOException {
+    var project = project(dir);
+    renamedFrom(project, "2026-12-04T09:00:00.000Z");
+    assertThat(explain(project).stdout())
+        .contains(" CalendarTest#leapYearsFollowTheRule      passed 100 tries");
+  }
+
+  @Test
+  void aPropertyStillNamedInItsFileKeepsItsLastRun() throws IOException {
+    var project = project(dir);
+    renamedFrom(project, "2026-12-01T09:00:00.000Z");
+    var source = project.resolve("src/test/java/calendar/CalendarTest.java");
+    Files.writeString(source, Files.readString(source) + "// leapYearsFollowTheRule\n");
+    assertThat(explain(project).stdout())
+        .contains(" CalendarTest#leapYearsFollowTheRule      passed 100 tries");
+  }
+
+  @Test
+  void aTestIsNamedAsAWordOfItsSourceNotWithinALongerOne() {
+    assertThat(Replaced.namedIn("void sorts() {}", "sorts")).isTrue();
+    assertThat(Replaced.namedIn("sorts", "sorts")).isTrue();
+    assertThat(Replaced.namedIn("void sortsTwice() {}", "sorts")).isFalse();
+    assertThat(Replaced.namedIn("void resorts() {}", "sorts")).isFalse();
   }
 
   @Test

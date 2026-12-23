@@ -61,6 +61,7 @@ dependencies {
     testCompileOnly("org.jspecify:jspecify:1.0.1")
     testImplementation(libs.assertj)
     testImplementation(libs.jackson.databind)
+    testImplementation(libs.json.schema.validator)
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
