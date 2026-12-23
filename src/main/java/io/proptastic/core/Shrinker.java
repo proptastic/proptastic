@@ -77,6 +77,7 @@ import org.jspecify.annotations.Nullable;
 @Internal
 public final class Shrinker {
   /** Runs the property on a candidate: the choices it drew if it failed, empty if it passed. */
+  @Internal
   @FunctionalInterface
   public interface Test {
     /** The choices {@code candidate} drew if it failed, empty if it passed. */
@@ -109,6 +110,7 @@ public final class Shrinker {
   }
 
   /** What a candidate drew, if known, and whether it failed. */
+  @Internal
   public record Ran(@Nullable TypedChoices drawn, boolean failed) {}
 
   /** Every span from 8 to 1: an element of any shape up to 8 choices goes in one deletion. */
@@ -159,6 +161,7 @@ public final class Shrinker {
   }
 
   /** What shrinking found, and what it cost. */
+  @Internal
   public record Result(TypedChoices choices, int steps, int runs) {
     /** What {@code next} found from here, and what both cost. */
     Result then(Result next) {

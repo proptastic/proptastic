@@ -134,6 +134,22 @@ To assert with AssertJ, as the Quickstart's AssertJ tabs do, add it beside JUnit
 </TabItem>
 </Tabs>
 
+If your tests have a `module-info.java` of their own, name proptastic's module in it, and open to
+it any package whose records your properties draw:
+
+```java title="module-info.java"
+module com.example.shop.tests {
+    requires io.proptastic;
+    opens com.example.shop to io.proptastic;
+}
+```
+
+- **Most projects need none of this.** Tests with no `module-info.java` of their own have
+  proptastic on the class path.
+- **In 1.2.0 and earlier,** the module had the name Java makes from the jar's: `requires proptastic;`.
+- **For addresses and URLs,** `requires io.proptastic.internet;` brings both modules.
+- **`proptastic-kotlin` works on the class path only,** as it adds to the library's own package.
+
 </div>
 <div slot="rust">
 

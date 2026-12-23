@@ -47,6 +47,7 @@ public record Settings(
    *       so a long run's finds make the short runs better.
    * </ul>
    */
+  @Internal
   public enum Profile {
     /** Each property's own tries, corpus entries first and counted among them. */
     LOCAL,

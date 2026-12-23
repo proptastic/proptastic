@@ -67,6 +67,9 @@ dependencies {
 tasks.withType<JavaCompile>().configureEach {
     options.compilerArgs.addAll(listOf("-Werror", "-Xlint:all"))
 }
+// Two modules, and what javac says of a module's exports is only that a caller may not have JSpecify's
+// or Error Prone's annotations. That's meant: they're in no POM, and nothing needs them to run.
+tasks.compileJava { options.compilerArgs.add("-Xlint:-exports") }
 // Javadoc too, for the jar a release will publish beside the code. Except doclint's "missing"
 // group, which wants @param and @return on everything public, and a sentence that repeats the
 // signature is noise (AGENTS.md). That every public declaration has a comment at all is
@@ -84,7 +87,41 @@ tasks.withType<Javadoc>().configureEach {
     }
     inputs.file(javadocFonts)
 }
-tasks.javadoc { options.overview("src/javadoc/overview.html") }
+
+// Public isn't always promised: what @Internal marks is for proptastic's own jars, and most of the
+// exported io.proptastic.core is. Javadoc leaves out what its own @hidden tag marks, so it reads a
+// copy of the sources that has the tag wherever they have the annotation, and one mark does.
+val javadocSources by tasks.registering(Sync::class) {
+    description = "Copies the sources for javadoc, with what's @Internal marked @hidden."
+    val copies = layout.buildDirectory.dir("javadocSources")
+    from(sourceSets.main.get().java)
+    into(copies)
+    val marked = Regex("(?m)^ *@Internal\\b")
+    val commented = Regex("(?m)^( *)(///.*|.*\\*/)\\n(?= *@Internal\\b)")
+    doLast {
+        copies.get().asFile.walk().filter { it.extension == "java" }.forEach { file ->
+            val source = file.readText()
+            val hidden =
+                commented.replace(source) { comment ->
+                    val (indent, end) = comment.destructured
+                    if (end.startsWith("///")) {
+                        "$indent$end\n$indent///\n$indent/// @hidden\n"
+                    } else {
+                        "$indent${end.removeSuffix("*/")}\n$indent * @hidden */\n"
+                    }
+                }
+            if (marked.findAll(source).count() != commented.findAll(source).count()) {
+                throw GradleException("$file: @Internal goes straight after the doc comment, so javadoc can hide it")
+            }
+            file.writeText(hidden)
+        }
+    }
+}
+tasks.javadoc {
+    setSource(javadocSources)
+    include("**/*.java")
+    options.overview("src/javadoc/overview.html")
+}
 // A doc comment that breaks the javadoc jar fails here, not at a release.
 tasks.check { dependsOn(tasks.javadoc) }
 

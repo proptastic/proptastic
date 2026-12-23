@@ -26,6 +26,9 @@ java {
 tasks.withType<JavaCompile>().configureEach {
     options.release = 17
     options.compilerArgs.addAll(listOf("-Werror", "-Xlint:all"))
+    if (name == "compileJava") {
+        options.compilerArgs.add("-Xlint:-exports") // as the library's: JSpecify is in no POM
+    }
     (options as ExtensionAware).extensions.configure<net.ltgt.gradle.errorprone.ErrorProneOptions> {
         error("Varifier", "IdentifierName", "MissingDefault", "RedundantOverride")
         if (name.contains("Test")) {

@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import io.proptastic.core.Opened;
 import io.proptastic.core.Spans;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
@@ -319,7 +320,7 @@ final class ByType {
   private static <R extends Record> Constructor<R> canonical(Class<R> type, Class<?>[] types) {
     try {
       var constructor = type.getDeclaredConstructor(types);
-      constructor.setAccessible(true);
+      Opened.open(constructor, type);
       return constructor;
     } catch (NoSuchMethodException e) {
       throw new IllegalStateException("no canonical constructor for " + type.getName(), e);

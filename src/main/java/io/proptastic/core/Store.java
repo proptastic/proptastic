@@ -49,6 +49,7 @@ public final class Store {
    * A saved counterexample: its id, as the file holds it, its seed, the choices to replay, and the
    * tz database's version when it drew a value in a region zone.
    */
+  @Internal
   public record Saved(
       String id, long seed, TypedChoices choices, Path file, @Nullable String tzdb) {}
 

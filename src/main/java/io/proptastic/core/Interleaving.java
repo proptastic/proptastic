@@ -64,6 +64,7 @@ public record Interleaving(
    * @param text the detail or answer, or empty for a step
    * @param held for a lock taken or let go, which and how; else none
    */
+  @Internal
   public record Event(
       int thread, int number, @Nullable Step step, String text, @Nullable Held held) {
     /** The thread started its {@code number}th step. */
@@ -91,6 +92,7 @@ public record Interleaving(
    * A lock taken or let go: {@code verb} says which, "locks" or "unlocks", and {@code lock} is its
    * name as the schedule shows it.
    */
+  @Internal
   public record Held(String verb, String lock) {}
 
   @Override

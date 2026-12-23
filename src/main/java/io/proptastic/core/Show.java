@@ -306,7 +306,7 @@ public final class Show {
           .<Node>map(inner -> new Call("Optional.of(", List.of(shown(inner)), ")"))
           .orElse(new Text("Optional.empty()"));
     }
-    if (value instanceof Record record) {
+    if (value instanceof Record record && opened(record)) {
       return shownRecord(record);
     }
     return new Text(plain(value));
@@ -642,7 +642,7 @@ public final class Show {
     if (value instanceof Handle) {
       return; // printed by its name, account1, not as a record
     }
-    if (value instanceof Record record) {
+    if (value instanceof Record record && opened(record)) {
       types.add(record.getClass());
       components(record).forEach(component -> collectRecords(component, types));
     } else if (value instanceof Collection<?> items) {
@@ -679,6 +679,15 @@ public final class Show {
     return outer == null ? type : topLevel(outer);
   }
 
+  /**
+   * Whether {@code record}'s components can be read: not when a test's module doesn't open its
+   * package to proptastic, and then it's shown by its {@code toString}.
+   */
+  private static boolean opened(Record record) {
+    return Arrays.stream(record.getClass().getRecordComponents())
+        .allMatch(component -> component.getAccessor().trySetAccessible());
+  }
+
   private static List<@Nullable Object> components(Record record) {
     return Arrays.stream(record.getClass().getRecordComponents())
         .<@Nullable Object>map(component -> read(component, record))
@@ -688,7 +697,7 @@ public final class Show {
   private static @Nullable Object read(RecordComponent component, Record record) {
     try {
       var accessor = component.getAccessor();
-      accessor.setAccessible(true);
+      accessor.trySetAccessible();
       return accessor.invoke(record);
     } catch (ReflectiveOperationException e) {
       return new Object(); // which has no source form

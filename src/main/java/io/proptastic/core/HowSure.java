@@ -32,6 +32,7 @@ public final class HowSure {
    * What a pass counted: a property's tries, a stateful test's runs, or runs on threads; {@code
    * json} is its name in an event's {@code howSure}.
    */
+  @Internal
   public enum Unit {
     /** A property's tries, each drawn input counted once. */
     TRIES("try", "tries", "inputs", "tries"),

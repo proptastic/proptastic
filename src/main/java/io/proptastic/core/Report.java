@@ -30,6 +30,7 @@ public final class Report {
    * {@code // Order(held, quantity, limit)}, or empty. The note is for reading, not pasting, so it
    * doesn't count toward the width: the value alone decides whether the block stacks.
    */
+  @Internal
   public record Fact(String key, String value, String note) {
     /** A fact with no note. */
     public Fact(String key, String value) {

@@ -177,7 +177,7 @@ public final class Json {
     for (RecordComponent component : record.getClass().getRecordComponents()) {
       try {
         var accessor = component.getAccessor();
-        accessor.setAccessible(true);
+        Opened.open(accessor, record.getClass());
         out.put(component.getName(), plain(accessor.invoke(record), tagged));
       } catch (ReflectiveOperationException e) {
         throw new IllegalStateException("couldn't read " + component.getName(), e);

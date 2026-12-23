@@ -281,6 +281,7 @@ public enum Setting {
           + " it, so you can see which saved inputs find which bugs. mutastic sets it.");
 
   /** The section of the Settings page a setting is listed in. */
+  @Internal
   public enum Group {
     /** How a property runs: its seed, tries, shrinking, profile and budget. */
     RUN,

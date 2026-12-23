@@ -10,6 +10,7 @@ import io.proptastic.core.Step;
 import io.proptastic.core.ThreadSteps;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.lang.module.ModuleDescriptor;
 import java.lang.reflect.Modifier;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
@@ -69,6 +70,34 @@ class InternalTest {
     assertThat(notMarked)
         .as("io.proptastic.core's public types a test may hold: mark any other @Internal")
         .isEqualTo(expected);
+  }
+
+  @Test
+  void whatIsNestedInAnInternalTypeIsInternalToo() {
+    var notMarked = new TreeSet<String>();
+    for (var type : publicTypes("core")) {
+      if (type.isAnnotationPresent(Internal.class)) {
+        for (var nested : type.getClasses()) {
+          if (nested.getDeclaringClass() == type && !nested.isAnnotationPresent(Internal.class)) {
+            notMarked.add(nested.getName());
+          }
+        }
+      }
+    }
+    assertThat(notMarked).as("shown in the javadoc, which hides one type at a time").isEmpty();
+  }
+
+  @Test
+  void theModuleExportsThePackagesATestIsWrittenAgainstAndCore() throws IOException {
+    try (var in = Files.newInputStream(compiled().resolve("module-info.class"))) {
+      var module = ModuleDescriptor.read(in);
+      var exported = new TreeSet<String>();
+      module.exports().forEach(export -> exported.add(export.source()));
+      var expected = new TreeSet<>(Set.of("io.proptastic", "io.proptastic.core"));
+      API.stream().skip(1).forEach(pkg -> expected.add("io.proptastic." + pkg));
+      assertThat(module.name()).isEqualTo("io.proptastic");
+      assertThat(exported).isEqualTo(expected);
+    }
   }
 
   @Test

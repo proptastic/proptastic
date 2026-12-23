@@ -39,6 +39,7 @@ public final class TypedChoices {
    * code compared with into a choice as that value: an int's 1000 is choice 1999, as its choices go
    * 0, 1, -1, 2…
    */
+  @Internal
   @FunctionalInterface
   public interface Encoding {
     /** The choice that draws {@code value}, or null where none does. */
