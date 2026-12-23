@@ -112,6 +112,51 @@ class ExplainTest {
     }
   }
 
+  /**
+   * A note no greater than what the cents pass 100 by: at the counterexample, 100 cents, every
+   * fresh note but 0 is assumed away. Only its simplest value, 0, is a try that counts.
+   */
+  private static void aNoteWithinWhatTheCentsPassBy() {
+    forAll(integers().atLeast(0).atMost(1_000), integers().atLeast(0).atMost(1_000))
+        .seed(0x5eedL)
+        .check((cents, note) -> {
+          assume(note <= cents - 100);
+          assertTrue(cents < 100);
+        });
+  }
+
+  /**
+   * A fresh value assumed away is no try, not a try that passed: with one fresh draw, rejected, the
+   * note's simplest value is the one try counted, and half of two, rounded up, is enough.
+   */
+  @Test
+  void aFreshValueAssumedAwayIsLeftOutNotCountedAgainst() {
+    var property = Settings.REDRAWS;
+    try {
+      System.setProperty(property, "1");
+      var said = failure(ExplainTest::aNoteWithinWhatTheCentsPassBy);
+      assertThat(said).contains("cents = 100, note = 0").contains("fails for any: cents, note\n");
+    } finally {
+      System.clearProperty(property);
+    }
+  }
+
+  /**
+   * With twenty fresh draws, each assumed away, the one try counted is fewer than half of them: too
+   * few to say the note played no part.
+   */
+  @Test
+  void tooFewCountedTriesDontNameADraw() {
+    var property = Settings.REDRAWS;
+    try {
+      System.setProperty(property, "20");
+      var said = failure(ExplainTest::aNoteWithinWhatTheCentsPassBy);
+      assertThat(said).contains("cents = 100, note = 0").contains("fails for any: cents\n");
+    } finally {
+      System.clearProperty(property);
+    }
+  }
+
   private static void centsUnderAHundred() {
     forAll(integers().atLeast(0).atMost(1_000), strings())
         .seed(0x5eedL)
