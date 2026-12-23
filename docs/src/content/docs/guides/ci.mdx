@@ -16,10 +16,12 @@ the machine has gone. And the inputs a run finds are worth keeping for the next 
 
 ## On every pull request: the pr profile
 
-`PROPTASTIC_PROFILE=pr` runs every corpus entry, the inputs earlier runs found, then 10 random
-tries a property, whatever the property asks for. So a pull request always checks what was found
-before, stays fast, and still tries something new each time.
-[Profiles and budgets](/concepts/profiles-and-budgets/) has the profiles.
+`PROPTASTIC_PROFILE=pr` runs every corpus entry, the inputs earlier runs found, then each
+property's own tries. So a pull request always checks what was found before, and still searches
+for something new as hard as your own machine does.
+
+If a few slow properties hold up the job, `PROPTASTIC_BUDGET=2s` stops each after two seconds.
+[Profiles and budgets](/concepts/profiles-and-budgets/) has the profiles, and the budget.
 
 Each run picks a new seed, so each tries different inputs. A failure prints its seed and a
 `rerun:` line, which runs it again exactly, on your own machine.

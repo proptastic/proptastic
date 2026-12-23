@@ -182,7 +182,7 @@ class SettingTest {
   void profile() {
     var settings = in(Map.of("PROPTASTIC_PROFILE", "pr"));
     assertThat(settings.profile()).isEqualTo(Settings.Profile.PR);
-    assertThat(settings.tries()).isEqualTo(Settings.PR_TRIES);
+    assertThat(settings.tries()).isEqualTo(in(Map.of()).tries());
   }
 
   @Test

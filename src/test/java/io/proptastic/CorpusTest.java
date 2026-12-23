@@ -327,11 +327,12 @@ class CorpusTest {
     assertEquals(List.of(random.get(1), random.get(0), random.get(2)), seen);
   }
 
-  /** In the pr profile every entry runs, then the random tries; the chain's tries don't apply. */
+  /** In the pr profile every entry runs, then the chain's tries, or PROPTASTIC_TRIES. */
   @Test
-  void thePrProfileRunsTheCorpusThenAFewTries() {
+  void thePrProfileRunsTheCorpusThenThePropertysTries() {
     var kept =
-        Corpus.of(corpus, "io.proptastic.CorpusTest#thePrProfileRunsTheCorpusThenAFewTries()");
+        Corpus.of(
+            corpus, "io.proptastic.CorpusTest#thePrProfileRunsTheCorpusThenThePropertysTries()");
     for (int i = 0; i < 4; i++) {
       kept.add(TypedChoices.parse("1/1 " + (1000 + i) + "/4294967295 0/1"), "x", "d");
     }
@@ -341,7 +342,7 @@ class CorpusTest {
         .tries(500)
         .allow("nondeterministic", "counts its checks")
         .check(xs -> count[0]++);
-    assertEquals(4 + Settings.PR_TRIES, count[0]);
+    assertEquals(4 + 500, count[0]);
     System.setProperty(Settings.TRIES, "2");
     count[0] = 0;
     forAll(lists(integers()))

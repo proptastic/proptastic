@@ -50,8 +50,9 @@ machines, is one file. A `property.txt` in the folder names the property it's fo
 
 A run tries a property's corpus entries after its pinned examples and saved counterexample, and
 before its random tries, in the same order on every machine: fewer choices first, then smaller
-ones. The [`pr` profile](/concepts/profiles-and-budgets/) runs every entry and only 10 random
-tries, so a pull request always checks what was found before.
+ones. The entries count among the property's tries, but in the
+[`pr` profile](/concepts/profiles-and-budgets/) every entry runs and then all the tries, so a
+pull request always checks what was found before, however large the corpus grows.
 
 A counterexample is added when:
 
