@@ -165,9 +165,10 @@ So a counterexample shrinks toward these:
 
 You want the same small input whichever seed found the bug. The public
 [shrinking challenge](https://github.com/jlink/shrinking-challenge) collects failures that are hard
-to shrink, so we run it on every change. Each failure is found from 300 seeds and shrunk:
+to shrink, so we run it on every change. To measure it, we find each failure from 1,000 seeds, none
+of them used while we built the shrinker, and shrink it:
 
-| Challenge | Every seed should end at |
+| Challenge | The smallest failure |
 |---|---|
 | Bound 5: five lists whose sum overflows | `[], [], [], [-1], [-32768]` |
 | Calculator: a division by zero, but not by a plain 0 | `0 / (0 + 0)` |
@@ -183,7 +184,8 @@ to shrink, so we run it on every change. Each failure is found from 300 seeds an
 | Reverse: a list that isn't its own reverse | `[0, 1]` |
 | Wrong heap: a tree whose branches are out of order | four nodes |
 
-Every seed ends at these.
+Every seed ends at these, in Java, Rust and Swift alike. We also run every simpler input whose numbers
+are small, or as large as they go, and none of those fails.
 
 ### On larger inputs
 
