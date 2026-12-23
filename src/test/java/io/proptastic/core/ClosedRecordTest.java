@@ -80,6 +80,7 @@ class ClosedRecordTest {
 
   @Test
   void aRecordWithNoComponentsHasNoneToOpen() {
-    assertThat(SHOW.value(new Nothing())).isEqualTo("new ClosedRecordTest.Nothing()");
+    // mutastic runs a renamed copy of this class, whose name is in the middle
+    assertThat(SHOW.value(new Nothing())).startsWith("new ").endsWith(".Nothing()");
   }
 }
