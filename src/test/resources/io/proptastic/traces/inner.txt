@@ -1,1 +1,1 @@
-ends at [Outer[pair=Pair[left=0, right=1], count=0]] after 18 runs, 4 steps
+ends at [Outer[pair=Pair[left=0, right=1], count=0]] after 23 runs, 4 steps

@@ -20,4 +20,6 @@
 [-4, -3] passes
 [0, -3] passes
 [-4, 4] passes
-ends at [5, 3] after 42 runs, 0 steps
+[-2, 0] passes
+[-3, 0] passes
+ends at [5, 3] after 44 runs, 0 steps

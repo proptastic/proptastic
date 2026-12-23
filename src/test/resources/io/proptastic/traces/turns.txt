@@ -25,4 +25,4 @@
 610: ends at [10, 9] after 610 runs, 12 steps
 615: ends at [10, 9] after 615 runs, 12 steps
 620: ends at [10, 9] after 620 runs, 12 steps
-ends at [10, 9] after 634 runs, 12 steps
+ends at [10, 9] after 636 runs, 12 steps

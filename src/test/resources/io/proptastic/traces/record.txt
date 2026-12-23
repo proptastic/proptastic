@@ -1,1 +1,1 @@
-ends at [Pair[left=0, right=1]] after 22 runs, 2 steps
+ends at [Pair[left=0, right=1]] after 24 runs, 2 steps

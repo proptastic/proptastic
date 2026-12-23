@@ -15,7 +15,9 @@ import java.util.stream.Stream;
  * their sum matters; and two neighbouring runs of choices swapped, as a tree's branches are.
  * Changing either place alone passes, so every other pass stops short of these. Last, a number
  * lowered while a later choice, under any bound, is raised (decision 203), as where a tree's key
- * can go to its simplest only if another takes its place.
+ * can go to its simplest only if another takes its place; and a run of choices deleted while one
+ * after it moves by one (decision 204), as a term's variable counts one binder fewer once the
+ * binder goes.
  */
 @Internal
 public final class Together extends Stage {
@@ -25,7 +27,7 @@ public final class Together extends Stage {
    */
   private static final int MOST_RUNS = 400;
 
-  /** The longest run of choices swapped, as long as the longest a pass deletes. */
+  /** The longest run of choices swapped or deleted, as long as the longest a pass deletes. */
   private static final int LONGEST = 8;
 
   private Together(Shrinker.Test test, TypedChoices start, int budget) {
@@ -39,9 +41,12 @@ public final class Together extends Stage {
   public static Shrinker.Result together(TypedChoices start, Shrinker.Test test, int budget) {
     var together = new Together(test, start, Math.min(budget, MOST_RUNS));
     boolean progress =
-        together.deleteAndLower() || together.moveToNext() || together.swapNeighbours();
+        together.deleteAndLower()
+            || together.moveToNext()
+            || together.swapNeighbours()
+            || together.lowerAndRaise();
     if (!progress) {
-      together.lowerAndRaise();
+      together.deleteAndMove();
     }
     return together.found();
   }
@@ -164,10 +169,10 @@ public final class Together extends Stage {
       List.of(new Trade(true, 1), new Trade(false, 1), new Trade(false, 2));
 
   /** Each number that isn't 0 lowered, with each choice after it raised, within its bound. */
-  private void lowerAndRaise() {
+  private boolean lowerAndRaise() {
     var best = current;
     int[] numbers = numbers(best).filter(at -> best.value(at) != 0).toArray();
-    first(
+    return first(
         TRADES.stream()
             .flatMap(trade ->
                 Arrays.stream(numbers)
@@ -187,6 +192,56 @@ public final class Together extends Stage {
   /** Whether the choice at {@code at} raised {@code by} is within its bound. */
   private static boolean fits(TypedChoices choices, int at, long by) {
     return Long.compareUnsigned(by, choices.bound(at) - choices.value(at)) <= 0;
+  }
+
+  /**
+   * Each run of choices deleted, the longest first, with one choice after it one lower; then each
+   * with one after it one higher.
+   */
+  private void deleteAndMove() {
+    var best = current;
+    if (!first(deletedAnd(best, -1))) {
+      first(deletedAnd(best, 1));
+    }
+  }
+
+  /**
+   * {@code best} less each run of choices, the longest first, with each choice after it in turn
+   * moved {@code by}; none that would wrap.
+   */
+  private static Stream<TypedChoices> deletedAnd(TypedChoices best, int by) {
+    int count = best.size();
+    long last = by < 0 ? 0 : -1;
+    return IntStream.iterate(Math.min(LONGEST, count), length -> length > 0, length -> length - 1)
+        .boxed()
+        .flatMap(length ->
+            IntStream.rangeClosed(length, count)
+                .boxed()
+                .flatMap(to ->
+                    IntStream.range(to, count)
+                        .filter(at -> best.value(at) != last)
+                        .mapToObj(at -> without(moved(best, at, by), to - length, to))
+                        .filter(left -> !findsAnEdge(left, best))));
+  }
+
+  /**
+   * Whether the first choice {@code left} changes of {@code best} was {@code 0/0}, which nothing
+   * but an edge changes: a draw that found none. An edge takes fewer choices, but reads no simpler.
+   */
+  private static boolean findsAnEdge(TypedChoices left, TypedChoices best) {
+    int first = Arrays.mismatch(left.values(), best.values());
+    return first < left.size() && best.bound(first) == 0;
+  }
+
+  /**
+   * {@code best} with the choice at {@code at} moved {@code by}, past its bound too, which what's
+   * deleted may have held down: a draw holds it to its own.
+   */
+  private static TypedChoices moved(TypedChoices best, int at, int by) {
+    long value = best.value(at) + by;
+    var bounds = best.bounds();
+    bounds[at] = Collections.max(List.of(bounds[at], value), Long::compareUnsigned);
+    return TypedChoices.of(best.with(at, value).values(), bounds);
   }
 
   /** Each place a run from {@code from} can end at, of {@code count} choices. */
