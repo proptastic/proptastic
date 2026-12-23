@@ -151,12 +151,18 @@ final class Relate extends Stage {
   }
 
   /**
-   * The lower of two draws, {@code low}, its choice at {@code place} 0, and the higher, {@code
-   * high}, made it, then one or two above it there: where lowering both together can't reach the
-   * least pair, as a number's choices step between its signs.
+   * The lower of two draws, {@code low}, its choices all 0, else its one at {@code place}, as a
+   * list all 0 is empty; and the higher, {@code high}, made it, then one or two above it there:
+   * where lowering both together can't reach the least pair, as a number's choices step between its
+   * signs.
    */
   private boolean fromZero(Draw low, Draw high, int place) {
-    var zeroed = segment(low).with(place, 0);
+    var lower = segment(low);
+    var simplest = TypedChoices.of(new long[lower.size()], lower.bounds());
+    return fromZero(low, simplest, high, place) || fromZero(low, lower.with(place, 0), high, place);
+  }
+
+  private boolean fromZero(Draw low, TypedChoices zeroed, Draw high, int place) {
     for (long above : ABOVE) {
       var raised = raised(zeroed, place, above);
       if (raised != null && tryIn(low, zeroed, high, raised)) {

@@ -1,0 +1,111 @@
+[[1], [1], [1]] passes
+[[1], [1], [-1]] passes
+[[0], [1], [-1]] passes
+[[], [], []] passes
+[[], [], []] passes
+[[], [], []] passes
+[[0], [1], [0]] passes
+[[0], [1], [1]] passes
+[[1], [0], [-1]] passes
+[[1], [], []] passes
+[[1], [], []] passes
+[[1], [], []] passes
+[[1], [0], [0]] passes
+[[1], [0], [1]] fails
+[[0], [0], [1]] fails
+[[0], [0], [0]] passes
+[[], [], []] passes
+[[], [], []] passes
+[[], [], []] passes
+[[0], [0], [-1]] passes
+[[0], [], []] passes
+[[0], [], []] passes
+[[0], [], []] passes
+[[], [], []] passes
+[[0], [], []] passes
+[[0], [], []] passes
+[[0], [], []] passes
+[[0], [], []] passes
+[[1], [], []] passes
+[[0], [], []] passes
+[[], [1], []] passes
+[[1, 0], [], []] passes
+[[0, 0], [], []] passes
+[[0], [], []] passes
+[[0], [0], []] passes
+[[], [], [1]] passes
+[[0, 1], [], []] passes
+[[0, 1], [], []] passes
+[[0], [0], []] passes
+[[0], [0], []] passes
+[[0], [0], []] passes
+[[0], [1], []] passes
+[[0], [0], []] passes
+[[], [0], [1]] passes
+[[1], [], [1]] passes
+[[0], [], [1]] passes
+[[0], [], [1]] passes
+[[0], [1, 0], []] passes
+[[0], [0, 0], []] passes
+[[0], [0], []] passes
+[[0], [0], [0]] passes
+[[], [], [0]] passes
+[[0, 0], [1], []] passes
+[[0, 0], [1], []] passes
+[[0], [], []] passes
+[[0], [0, 1], []] passes
+[[0], [0, 1], []] passes
+[[0], [0], [0]] passes
+[[0], [0], [0]] passes
+[[0], [0], [1]] fails
+[[1], [0], []] passes
+[[-1], [0], []] passes
+[[1], [], [1]] passes
+[[], [1], [1]] passes
+[[], [], []] passes
+[[0], [], []] passes
+[[], [], []] passes
+[[], [], []] passes
+[[0], [], []] passes
+[[0], [], []] passes
+[[0], [0], []] passes
+[[], [], []] passes
+[[0], [0], []] passes
+[[0], [0], [0]] passes
+[[], [], [1]] passes
+[[], [], []] passes
+[[], [], []] passes
+[[0], [], []] passes
+[[0], [], []] passes
+[[0], [0], []] passes
+[[], [], []] passes
+[[0], [0], [0]] passes
+[[], [], []] passes
+[[], [], []] passes
+[[], [], []] passes
+[[0], [0], [1]] fails
+[[0], [0], [-1]] passes
+[[0], [], []] passes
+[[0], [], []] passes
+[[0], [], []] passes
+[[], [0], [0]] passes
+[[0], [], [0]] passes
+[[], [0, 0], [1]] passes
+[[], [1], []] passes
+[[], [0], [0, 1]] passes
+[[], [0], [1]] passes
+[[], [0], [1, 0]] passes
+[[], [0], [1]] passes
+[[], [1], []] passes
+[[], [1, 0], [0]] passes
+[[], [1], [0]] passes
+[[], [0], [0]] passes
+[[0], [], [0, 1]] passes
+[[0], [], []] passes
+[[0], [], [0, 1]] passes
+[[0], [], [0]] passes
+[[0], [], [1]] passes
+[[0], [], [1, 0]] passes
+[[0], [], [1]] passes
+[[0], [0], []] passes
+ends at [[0], [0], [1]] after 188 runs, 2 steps
