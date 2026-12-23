@@ -115,6 +115,44 @@ class SpecTest {
     assertTrue(Integer.parseInt(share) <= 100, said);
   }
 
+  /** What a shelf holds: how many of each good. */
+  static final class Shelf {
+    final Map<String, Integer> held = new java.util.HashMap<>();
+  }
+
+  /**
+   * TLC prints a function with nothing in it as an empty sequence, {@code <<>>}, so a state whose
+   * map starts empty is the spec's.
+   */
+  @Test
+  void aMapThatStartsEmptyIsTheFunctionTlcPrintsAsAnEmptySequence() throws IOException {
+    var graph =
+        Files.write(
+            dir.resolve("shelf.dot"),
+            List.of(
+                "strict digraph DiskGraph {",
+                "1 [label=\"/\\\\ held = <<>>\\n/\\\\ last = <<\\\"Init\\\">>\",style = filled]",
+                "1 -> 2 [label=\"Stock\",color=\"black\",fontcolor=\"black\"];",
+                "2 [label=\"/\\\\ held = (A :> 1)\\n/\\\\ last = <<\\\"Stock\\\", (A :> 1)>>\"];",
+                "2 -> 3 [label=\"Clear\",color=\"black\",fontcolor=\"black\"];",
+                "3 [label=\"/\\\\ held = <<>>\\n/\\\\ last = <<\\\"Clear\\\", <<>>>>\"];",
+                "3 -> 2 [label=\"Stock\",color=\"black\",fontcolor=\"black\"];",
+                "}"));
+    Spec<Shelf> spec = spec("Shelf", graph, shelf -> Map.of("held", shelf.held), shelf -> true);
+    var steps =
+        steps(Shelf::new)
+            .step("stock", elements(Map.of("A", 1)), (shelf, goods) -> shelf.held.putAll(goods))
+            .step(
+                "clear",
+                elements(Map.<String, Integer>of()),
+                (shelf, goods) -> {
+                  shelf.held.clear();
+                  shelf.held.putAll(goods);
+                });
+    var said = printed(() -> forAll(steps).seed(1).follows(spec));
+    assertTrue(said.contains("3 of 3 edges reached"), said);
+  }
+
   /**
    * The run the corpus kept from an earlier failure is replayed first, and isn't claimed: the claim
    * is of the 100 tries asked for, not 101.

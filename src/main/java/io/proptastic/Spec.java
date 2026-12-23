@@ -173,12 +173,16 @@ public final class Spec<S> {
     return out;
   }
 
-  /// A value as both sides compare it: numbers as longs, keys as strings, records as maps.
+  /// A value as both sides compare it: numbers as longs, keys as strings, records as maps; and an
+  /// empty map as an empty list, as TLC prints a function with nothing in it as `<<>>`.
   static @Nullable Object plain(@Nullable Object value) {
     if (value instanceof Set<?> set) {
       return set.stream().map(Spec::plain).collect(Collectors.toSet());
     }
     if (value instanceof Map<?, ?> map) {
+      if (map.isEmpty()) {
+        return List.of();
+      }
       var out = new TreeMap<String, @Nullable Object>();
       map.forEach((key, entry) -> out.put(String.valueOf(key), plain(entry)));
       return out;
