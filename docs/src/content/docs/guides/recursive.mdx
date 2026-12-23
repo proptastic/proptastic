@@ -274,14 +274,14 @@ static Optional<Tree> remove(Optional<Tree> tree, int key) {
   if (tree.isEmpty()) {
     return tree;
   }
-  var t = tree.get();
-  if (key < t.key()) {
-    return Optional.of(new Tree(remove(t.left(), key), t.key(), t.right()));
+  var at = tree.get();
+  if (key < at.key()) {
+    return Optional.of(new Tree(remove(at.left(), key), at.key(), at.right()));
   }
-  if (key > t.key()) {
-    return Optional.of(new Tree(t.left(), t.key(), remove(t.right(), key)));
+  if (key > at.key()) {
+    return Optional.of(new Tree(at.left(), at.key(), remove(at.right(), key)));
   }
-  return t.left().isPresent() ? t.left() : t.right(); // loses the right branch
+  return at.left().isPresent() ? at.left() : at.right(); // loses the right
 }
 ```
 
