@@ -387,6 +387,41 @@ class CorpusTest {
     assertEquals("budget", List.of(Files.readString(log).split("\t", -1)).get(3));
   }
 
+  @Test
+  void aBudgetSpentBeforeAPropertysOneTrySaysTry() {
+    System.setProperty(Settings.BUDGET, "PT0.000000001S");
+    var said = stderr(() -> forAll(integers()).tries(1).check(number -> {}));
+    assertThat(said).endsWith(" passed 0 of 1 try before its budget of 0s ran out\n");
+  }
+
+  @Test
+  void aPassWithinItsBudgetIsLoggedAsPassed() throws IOException {
+    var log = dir.resolve("runs.tsv");
+    System.setProperty(Settings.LOG, log.toString());
+    forAll(integers()).tries(10).check(number -> {});
+    assertEquals("passed", List.of(Files.readString(log).split("\t", -1)).get(3));
+  }
+
+  /** Every way an exhaustive property draws wasn't tried when its budget ran out first. */
+  @Test
+  void anExhaustivePropertyWhoseBudgetRanOutDoesntSayItTriedEveryWay() {
+    System.setProperty(Settings.BUDGET, "PT0.000000001S");
+    var printed = stdout(() -> forAll(booleans()).exhaustively().check(flag -> {}));
+    assertThat(printed).doesNotContain("ways it draws");
+  }
+
+  private static String stdout(Runnable run) {
+    var out = new ByteArrayOutputStream();
+    var was = System.out;
+    System.setOut(new PrintStream(out, true, StandardCharsets.UTF_8));
+    try {
+      run.run();
+    } finally {
+      System.setOut(was);
+    }
+    return out.toString(StandardCharsets.UTF_8);
+  }
+
   private static String stderr(Runnable run) {
     var err = new ByteArrayOutputStream();
     var was = System.err;

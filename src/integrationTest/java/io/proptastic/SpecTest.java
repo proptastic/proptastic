@@ -130,6 +130,7 @@ class SpecTest {
       var said = printed(() -> following(spec, counter -> counter.value++));
       assertTrue(said.startsWith("followed spec Counter graph sha256:"), said);
       assertTrue(said.contains(" on 100 runs "), said);
+      assertTrue(said.contains("how sure: 0 of 99 runs failed"), said);
     } finally {
       System.clearProperty(Settings.CORPUS);
       System.clearProperty(Settings.RECORD);

@@ -67,6 +67,17 @@ class FuzzingTest {
     assertThat(Fuzzing.result().orElseThrow().progress().tries()).isEqualTo(300);
   }
 
+  /**
+   * Progress comes about once a second, the first a second in: a search of a few tries has none.
+   */
+  @Test
+  void aSearchOverInLessThanASecondReportsNoProgress() {
+    var progress = new ArrayList<Fuzzing.Progress>();
+    Fuzzing.arm(new Fuzzing.Plan(null, 5, Duration.ZERO, 20, progress::add, List.of()));
+    forAll(integers()).check(number -> {});
+    assertThat(progress).isEmpty();
+  }
+
   @Test
   void theInputsASearchStartsFromCountTowardItsTries() {
     var kept = TypedChoices.of(new long[] {3}, new long[] {9});
