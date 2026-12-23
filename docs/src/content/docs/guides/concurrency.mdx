@@ -728,7 +728,7 @@ passed on 2 threads, 100 runs (every schedule with up to 2 preemptions: 3,326) Â
 | --- | --- | --- |
 | A race between two steps | found | found, and said the same way |
 | A deadlock, or a broken invariant | found | found, and said the same way |
-| A step that's wrong on one thread too | missed | found, as `not a race` |
+| A step that's wrong on one thread too | missed, unless an invariant catches it | found, as `not a race` |
 
 Three things to know when you write the model:
 
@@ -760,7 +760,8 @@ as well, [check it against a model](#check-it-against-a-model), or keep the one-
 [mutastic](https://mutastic.io) shows the split on the fixed account:
 
 - **A removed `unlock()`** is caught by `.check()`, as a deadlock, every run.
-- **A withdrawal that always pays** is missed by `.check()`, and caught by `.follows`.
+- **A withdrawal that always pays** is missed by `.check()`. That's the account the model caught
+  above.
 
 A deadlock is found and named, lock by lock, as two threads that each hold one lock and wait for
 the other's: [Finding a deadlock](/guides/finding-a-deadlock/) finds one in a real desk's moves. For races that only
