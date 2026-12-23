@@ -398,4 +398,24 @@ class RelateTracesTest {
     var start = traced.start(choice(INTS, 1), choice(INTS, 1), choice(INTS, 2));
     assertTrace("another-round", traced.trace(start, 2_000));
   }
+
+  /** The same where a list's element alone is what was set to its simplest. */
+  @Test
+  void anotherRoundAfterAListsElementAtItsSimplest() {
+    var lists = lists(integers());
+    var traced =
+        new Traced(
+            List.of(lists, lists, lists),
+            values -> {
+              var all = Arrays.stream(values).map(value -> (List<?>) value).toList();
+              if (all.stream().anyMatch(list -> list.size() != 1)) {
+                return false;
+              }
+              int first = (Integer) all.get(0).get(0);
+              int second = (Integer) all.get(1).get(0);
+              return (Integer) all.get(2).get(0) == second + 1 && first >= second;
+            });
+    var start = traced.start(1, 1, 0, 1, 1, 0, 1, 3, 0);
+    assertTrace("list-another-round", traced.trace(start, 2_000));
+  }
 }
