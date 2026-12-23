@@ -1667,11 +1667,6 @@ final class Runner {
       return new Again(Plain.format(" (seed %s)", Settings.hex(seed)), rerun);
     }
 
-    /// The random tries it passed: what a pass may claim about the inputs drawn.
-    int passed() {
-      return drawn;
-    }
-
     /// How sure the pass is, counted in `unit`: `howSure`, the numbers the `how sure:` line is
     /// worked from, when a try was drawn at random.
     Passed counted(HowSure.Unit unit) {
@@ -1693,7 +1688,8 @@ final class Runner {
       return this;
     }
 
-    /// Writes the event; then the random tries it passed.
+    /// Writes the event; then the random tries it passed, what a pass may claim of the inputs
+    /// drawn.
     int write() {
       if (event != null) {
         Events.write(run.settings().dir(), run.caller().id(), event);
