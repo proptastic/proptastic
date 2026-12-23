@@ -7,12 +7,12 @@
 520: ends at [297, 298] after 520 runs, 5 steps
 525: ends at [297, 298] after 525 runs, 5 steps
 530: ends at [297, 298] after 530 runs, 5 steps
-535: ends at [297, 296] after 535 runs, 6 steps
+535: ends at [297, 298] after 535 runs, 5 steps
 540: ends at [297, 296] after 540 runs, 6 steps
 545: ends at [297, 296] after 545 runs, 6 steps
-550: ends at [75, 74] after 550 runs, 8 steps
-555: ends at [11, 10] after 555 runs, 11 steps
-560: ends at [10, 9] after 560 runs, 12 steps
+550: ends at [297, 296] after 550 runs, 6 steps
+555: ends at [38, 37] after 555 runs, 9 steps
+560: ends at [11, 10] after 560 runs, 11 steps
 565: ends at [10, 9] after 565 runs, 12 steps
 570: ends at [10, 9] after 570 runs, 12 steps
 575: ends at [10, 9] after 575 runs, 12 steps
@@ -25,4 +25,4 @@
 610: ends at [10, 9] after 610 runs, 12 steps
 615: ends at [10, 9] after 615 runs, 12 steps
 620: ends at [10, 9] after 620 runs, 12 steps
-ends at [10, 9] after 628 runs, 12 steps
+ends at [10, 9] after 634 runs, 12 steps

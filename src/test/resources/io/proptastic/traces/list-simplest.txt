@@ -50,4 +50,5 @@
 [[], [1]] passes
 [[], [0]] passes
 [[0], []] passes
-ends at [[0], [1]] after 92 runs, 1 steps
+[[0], [0, 0]] passes
+ends at [[0], [1]] after 93 runs, 1 steps

@@ -248,8 +248,9 @@ class RelateTracesTest {
   }
 
   /**
-   * From -1 and 0 it stays: the lower, 0, is at its simplest already, and decision 193 never sets
-   * the higher to its simplest, so `a = 0, b = 1` is out of its reach.
+   * From -1 and 0 bringing the two together gets nowhere: the lower, 0, is at its simplest already,
+   * and decision 193 never sets the higher to it. Lowering one while the other is raised, by one
+   * then by two, does (decision 203).
    */
   @Test
   void theEarlierDrawAtItsSimplest() {
@@ -299,9 +300,9 @@ class RelateTracesTest {
     assertTrace("record-simplest", traced.trace(traced.start(4, 4, 4, 5), 2_000));
   }
 
-  /** A single list's elements aren't draws to bring together. */
+  /** A single list's elements aren't draws to bring together, but are ranked together. */
   @Test
-  void aListsElementsStayApart() {
+  void aListsElementsAreOnlyRanked() {
     var bytes = lists(integers().atLeast(0).atMost(255));
     var traced =
         new Traced(
@@ -315,7 +316,10 @@ class RelateTracesTest {
 
   record Outer(Pair pair, int count) {}
 
-  /** A record's fields are brought together, not the fields of a record inside it. */
+  /**
+   * A record's fields are brought together, not the fields of a record inside it: ranking them
+   * brings those near enough for the moves past them.
+   */
   @Test
   void aRecordInsideARecord() {
     var outers = domain(domain(INTS, INTS, Pair::new), INTS, Outer::new);

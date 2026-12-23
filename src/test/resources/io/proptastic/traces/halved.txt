@@ -1,3 +1,5 @@
+[5000, -4997] passes
+[5000, 4997] passes
 [5000, 5000] passes
 [5000, -5000] passes
 [1, 2] passes
@@ -29,6 +31,8 @@
 [-999, -1000] passes
 [0, 0] passes
 [0, 1] passes
+[1, 2] passes
+[1, -1] passes
 [0, 0] passes
 [1001, 0] passes
 [1000, 0] passes
@@ -240,4 +244,6 @@
 [-937, -1063] passes
 [-968, -1032] passes
 [-999, -1001] passes
-ends at [1000, 1001] after 431 runs, 6 steps
+[0, -1001] passes
+[-999, 1002] passes
+ends at [1000, 1001] after 437 runs, 6 steps

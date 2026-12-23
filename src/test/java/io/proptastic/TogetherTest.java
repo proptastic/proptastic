@@ -107,15 +107,43 @@ class TogetherTest {
     // one number past the two before it, and the last two alone
     assertThat(from(threes, 100, fails, 5, 9, 2)).isEqualTo(new Ended(least, 13, 1));
     assertThat(from(threes, 100, fails, 2, 9, 5)).isEqualTo(new Ended(least, 5, 1));
-    assertThat(from(threes, 100, fails, 2, 5, 9)).isEqualTo(new Ended(least, 7, 0));
+    // nothing to swap: its last seven runs lower one and raise another
+    assertThat(from(threes, 100, fails, 2, 5, 9)).isEqualTo(new Ended(least, 14, 0));
+  }
+
+  private static final Domain<Pair> UNLIKE =
+      domain(BYTES, integers().atLeast(0).atMost(999), Pair::new);
+
+  @Test
+  void numbersUnderUnlikeBoundsTradeOneNotAnAmount() {
+    // as a date's day and its zone do: no more than one or two moves, and no place is swapped
+    assertThat(from(UNLIKE, 2, Pair::sumsTo100, 60, 40))
+        .isEqualTo(new Ended(new Pair(59, 41), 2, 1));
+  }
+
+  private static Ended unlike(int left, int right, Pair other) {
+    var start = new Pair(left, right);
+    return from(UNLIKE, 100, pair -> pair.equals(start) || pair.equals(other), left, right);
+  }
+
+  /** A number goes to 0 as a later one goes up by one; else down by one, that up by one or two. */
+  @Test
+  void aNumberIsLoweredAsALaterOneIsRaised() {
+    assertThat(unlike(7, 3, new Pair(0, 4))).isEqualTo(new Ended(new Pair(0, 4), 1, 1));
+    assertThat(unlike(7, 3, new Pair(6, 4))).isEqualTo(new Ended(new Pair(6, 4), 2, 1));
+    assertThat(unlike(7, 3, new Pair(6, 5))).isEqualTo(new Ended(new Pair(6, 5), 3, 1));
+    assertThat(unlike(2, 3, new Pair(1, 5))).isEqualTo(new Ended(new Pair(1, 5), 3, 1));
+    // one lower than 1 is 0, which goes with one more alone, and nothing is lower than 0
+    assertThat(unlike(1, 3, new Pair(0, 5))).isEqualTo(new Ended(new Pair(1, 3), 1, 0));
+    assertThat(unlike(0, 3, new Pair(0, 4))).isEqualTo(new Ended(new Pair(0, 3), 0, 0));
   }
 
   @Test
-  void numbersUnderUnlikeBoundsStayApart() {
-    // as a date's day and its zone do: neither an amount nor a place is traded
-    var unlike = domain(BYTES, integers().atLeast(0).atMost(999), Pair::new);
-    assertThat(from(unlike, 100, Pair::sumsTo100, 60, 40))
-        .isEqualTo(new Ended(new Pair(60, 40), 0, 0));
+  void aChoiceIsRaisedNoFurtherThanItsBound() {
+    // one from its bound: by one, never by two
+    assertThat(unlike(7, 998, new Pair(9, 9))).isEqualTo(new Ended(new Pair(7, 998), 2, 0));
+    assertThat(unlike(7, 999, new Pair(9, 9))).isEqualTo(new Ended(new Pair(7, 999), 0, 0));
+    assertThat(unlike(7, 997, new Pair(6, 999))).isEqualTo(new Ended(new Pair(6, 999), 3, 1));
   }
 
   @Test
