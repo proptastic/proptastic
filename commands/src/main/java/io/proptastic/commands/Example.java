@@ -340,8 +340,8 @@ public record Example(Options asked, Run.Said said, boolean ci) {
     var shown = Reports.shown(file.get(), plan.cwd);
     var before =
         text(file.get()).orElseThrow(() -> Failure.Code.DISK.with("couldn't read " + shown));
-    var line = (int) pending.at().line();
-    unchanged(pending, before, shown);
+    int line = lineNow(before, pending.at(), pending.code());
+    unchanged(pending, before, line, shown);
     Pin.Pinned made;
     try {
       made = Pin.insert(before, line, pending.pin(), pending.id());
@@ -353,17 +353,17 @@ public record Example(Options asked, Run.Said said, boolean ci) {
   }
 
   /** Refuses a proposal whose line isn't the code it was proposed on. */
-  private void unchanged(Pending pending, String source, String shown) {
+  private void unchanged(Pending pending, String source, int line, String shown) {
     if (pending.code().isEmpty()) {
       return;
     }
     var code = pending.code().get().strip();
-    var now = lineOf(source, pending.at().line()).map(String::strip);
+    var now = lineOf(source, line);
     if (!now.filter(code::equals).isPresent()) {
       throw refused(
           pending,
           "line "
-              + pending.at().line()
+              + line
               + " of "
               + shown
               + " isn't what was proposed now, which was `"
@@ -530,19 +530,18 @@ public record Example(Options asked, Run.Said said, boolean ci) {
 
   /** The proposal of {@code saved}: all it takes to pin it after a clean. */
   private static Proposals.Proposal proposal(Saved saved, Pending pending, String reason) {
-    var code =
+    var text =
         Explain.source(saved.known().module().dir(), pending.at().path())
             .flatMap(Example::text)
-            .flatMap(text -> lineOf(text, pending.at().line()))
-            .map(String::strip)
             .orElse("");
+    int line = lineNow(text, pending.at(), Optional.empty());
     var failed = saved.failed();
     boolean searched = failed.filter(each -> each.rendered().contains("of a search")).isPresent();
     return new Proposals.Proposal(
         pending.id(),
         saved.known().property().id(),
-        Optional.of(pending.at()),
-        code,
+        Optional.of(new Manifest.At(pending.at().path(), line)),
+        lineOf(text, line).orElse(""),
         pending.pin(),
         pending.counterexample(),
         searched ? "fuzz" : "run",
@@ -559,11 +558,25 @@ public record Example(Options asked, Run.Said said, boolean ci) {
     }
   }
 
-  private static Optional<String> lineOf(String text, long line) {
+  /** The code on line {@code line} of {@code text}, from 1. */
+  private static Optional<String> lineOf(String text, int line) {
     var lines = text.lines().toList();
     return line >= 1 && line <= lines.size()
-        ? Optional.of(lines.get((int) line - 1))
+        ? Optional.of(lines.get(line - 1).strip())
         : Optional.empty();
+  }
+
+  /**
+   * The line of {@code text} that {@code at}'s chain starts on now: {@code at}'s own, unless pins
+   * put in above it since moved it down, as the manifest has each line as its property's last run
+   * found it. The line is known by {@code code}, what was on it when it was proposed, else by the
+   * call a chain starts with.
+   */
+  private static int lineNow(String text, Manifest.At at, Optional<String> code) {
+    return Pin.nowAt(
+        text,
+        (int) at.line(),
+        now -> code.map(was -> now.strip().equals(was.strip())).orElse(now.contains("forAll(")));
   }
 
   /** Takes back the proposal {@code id}, or the line proptastic pinned for it, if unchanged. */
@@ -682,8 +695,8 @@ public record Example(Options asked, Run.Said said, boolean ci) {
     var at = proposal.at().get();
     return Explain.source(owner.get().module().dir(), at.path())
         .flatMap(Example::text)
-        .flatMap(text -> lineOf(text, at.line()))
-        .filter(code -> code.strip().equals(proposal.code().strip()))
+        .flatMap(text -> lineOf(text, lineNow(text, at, Optional.of(proposal.code()))))
+        .filter(proposal.code().strip()::equals)
         .isPresent();
   }
 

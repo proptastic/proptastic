@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /**
  * Pinning a counterexample in a property's source, as text, never as a parse (decision 54, Java's
@@ -258,6 +259,39 @@ final class Pin {
       }
     }
     return line;
+  }
+
+  /**
+   * The line, from 1, that what was on line {@code at} of {@code source} is on now, when only pins
+   * proptastic put in above it since have moved it: {@code at} when {@code isIt} holds of that
+   * line, else the first line below it that {@code isIt} holds of, no further down than the pins
+   * above it can have moved it. A line moved any other way isn't looked for: {@code at} again.
+   */
+  static int nowAt(String source, int at, Predicate<String> isIt) {
+    var lines = lines(source);
+    if (at >= 1 && at <= lines.size() && isIt.test(lines.get(at - 1))) {
+      return at;
+    }
+    for (int line = at + 1; line <= lines.size(); line++) {
+      if (isIt.test(lines.get(line - 1)) && line - at <= pinnedAbove(lines.subList(0, line - 1))) {
+        return line;
+      }
+    }
+    return at;
+  }
+
+  /**
+   * The most lines the pins in {@code lines} can have added: each its own, from its {@code
+   * .example} to its {@code .via}, and one more for a chain kept on one line, which a pin breaks.
+   */
+  private static int pinnedAbove(List<String> lines) {
+    int added = 0;
+    int example = 0;
+    for (int at = 0; at < lines.size(); at++) {
+      example = lines.get(at).contains(".example") ? at : example;
+      added += lines.get(at).contains(".via(\"proptastic: ") ? at - example + 2 : 0;
+    }
+    return added;
   }
 
   /** Whether {@code source} mentions {@code id} in a {@code proptastic:} {@code .via} at all. */
