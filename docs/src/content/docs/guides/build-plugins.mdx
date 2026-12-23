@@ -150,8 +150,10 @@ a comma apart: `-Pproptastic.only=sortKeepsSize,sortIsOrdered`.
 a shell reads `*` itself:
 
 ```sh
-./gradlew proptasticFuzz -Pproptastic.for=30m -Pproptastic.only='*RoundTrip*' -Pproptastic.skip='*Slow*'
-./mvnw proptastic:fuzz -Dproptastic.for=30m -Dproptastic.only='*RoundTrip*' -Dproptastic.skip='*Slow*'
+./gradlew proptasticFuzz -Pproptastic.for=30m \
+  -Pproptastic.only='*RoundTrip*' -Pproptastic.skip='*Slow*'
+./mvnw proptastic:fuzz -Dproptastic.for=30m \
+  -Dproptastic.only='*RoundTrip*' -Dproptastic.skip='*Slow*'
 ```
 
 `skip` names properties, so `-Dproptastic.skip=true`, which on other Maven plugins turns the plugin
