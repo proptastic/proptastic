@@ -67,6 +67,9 @@ public abstract class ProptasticExtension {
   /** {@code PROPTASTIC_COLOR}. */
   public abstract Property<String> getColor();
 
+  /** {@code PROPTASTIC_NUMBERS}. */
+  public abstract Property<String> getNumbers();
+
   /** {@code PROPTASTIC_EXPLAIN}. */
   public abstract Property<String> getExplain();
 
@@ -122,6 +125,7 @@ public abstract class ProptasticExtension {
         Map.entry("modelUnavailableSkip", getModelUnavailableSkip()),
         Map.entry("statistics", getStatistics()),
         Map.entry("color", getColor()),
+        Map.entry("numbers", getNumbers()),
         Map.entry("explain", getExplain()),
         Map.entry("agent", getAgent()),
         Map.entry("commands", getCommands()),

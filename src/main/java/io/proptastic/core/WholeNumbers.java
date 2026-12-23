@@ -8,7 +8,8 @@ import java.util.Optional;
 /// in hex, `0x7FFF_FFFF`, `0x1_0000_0000L`; any other in decimal. A number of five digits or fewer
 /// is always decimal, as it's below the least such power and far from an `int`'s bound, so a
 /// `byte`'s, a `short`'s and a `char`'s never change. Each form is source Java reads as the same
-/// number, so the pin line still compiles to the value that failed.
+/// number, so the pin line still compiles to the value that failed. `PROPTASTIC_NUMBERS=decimal`
+/// writes every one in decimal.
 final class WholeNumbers {
   private WholeNumbers() {}
 
@@ -52,6 +53,9 @@ final class WholeNumbers {
   /// `Integer.MAX_VALUE`, `Long.MAX_VALUE - 1` or `Integer.MIN_VALUE + 2`, for a number within
   /// [#NEAR] of its type's bound; none for any other.
   private static Optional<String> bound(long number, Width width) {
+    if (!Settings.namesNumbers()) {
+      return Optional.empty();
+    }
     // a difference past a long overflows to a negative one, so is never within NEAR
     long belowMax = width.max - number;
     long aboveMin = number - width.min;
@@ -69,7 +73,7 @@ final class WholeNumbers {
   private static Optional<String> hex(long number) {
     // Long.MIN_VALUE's magnitude overflows to itself, below the least: it's named as a bound
     long magnitude = Math.abs(number);
-    if (magnitude < LEAST_POWER - 1 || !nearPower(magnitude)) {
+    if (magnitude < LEAST_POWER - 1 || !nearPower(magnitude) || !Settings.namesNumbers()) {
       return Optional.empty();
     }
     var sign = magnitude == number ? "" : "-";

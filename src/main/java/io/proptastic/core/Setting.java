@@ -209,6 +209,16 @@ public enum Setting {
           + " agent or mutastic. Gradle and Maven write a test's output into their reports too,"
           + " where colour shows as `?[1;31m`, so `auto` leaves them plain: `always` colours"
           + " their console, and their reports with it."),
+  /** {@code PROPTASTIC_NUMBERS}: whether a number at its type's bound reads as the bound's name. */
+  NUMBERS(
+      "PROPTASTIC_NUMBERS",
+      Group.OUTPUT,
+      "`named` or `decimal`",
+      "`named`",
+      "How a failure writes a whole number at its type's bound or near a power of two. `named`"
+          + " writes the bound's name, or hex; `decimal` writes every number in decimal, on the"
+          + " counterexample and in the pin, to compare with another tool's output. What a run"
+          + " draws and finds is the same either way."),
   /** {@code PROPTASTIC_EXPLAIN}: the long form under each {@code how sure:} line. */
   EXPLAIN(
       "PROPTASTIC_EXPLAIN",

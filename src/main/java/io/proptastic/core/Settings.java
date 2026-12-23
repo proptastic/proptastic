@@ -248,6 +248,30 @@ public record Settings(
             Setting.INCOMPLETE.where(), said));
   }
 
+  /**
+   * Whether a whole number at its type's bound or near a power of two is written by name or in hex,
+   * {@code PROPTASTIC_NUMBERS=named}, the default, or in decimal as any other, {@code decimal}.
+   */
+  public static boolean namesNumbers() {
+    return namesNumbers(System.getenv());
+  }
+
+  /** {@link #namesNumbers()}, with {@code environment} in place of the process's. */
+  static boolean namesNumbers(Map<String, String> environment) {
+    var said = Setting.NUMBERS.value(environment);
+    if (said == null || said.equals("named")) {
+      return true;
+    }
+    if (said.equals("decimal")) {
+      return false;
+    }
+    throw new IllegalArgumentException(
+        Plain.format(
+            "proptastic: %s is %s, and takes named or decimal: how a failure writes a whole number"
+                + " at its type's bound or near a power of two",
+            Setting.NUMBERS.where(), said));
+  }
+
   /** The mutant {@link #MUTANT} names, if it names one. */
   public static Optional<String> mutant() {
     return Optional.ofNullable(Setting.MUTANT.value());
@@ -345,6 +369,7 @@ public record Settings(
   /** {@link #fromSystem}, with {@code environment} in place of the process's. */
   static Settings from(
       int tries, OptionalLong seed, Optional<String> command, Map<String, String> environment) {
+    namesNumbers(environment); // a value it doesn't take is said now, not in place of a failure
     var profile = outsideProfile(environment);
     var outside = outsideTries(environment);
     int counted =
