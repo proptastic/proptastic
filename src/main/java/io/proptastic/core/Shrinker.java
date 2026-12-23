@@ -92,13 +92,42 @@ public final class Shrinker {
       return new Ran(drawn.orElse(null), drawn.isPresent());
     }
 
+    /**
+     * What a candidate tree drew, each branch from its own choices, and whether it failed: a test
+     * that can't replay one says it passed.
+     */
+    default Ran run(Branches candidate) {
+      return new Ran(null, false);
+    }
+
+    /** A test that runs each candidate's replay as {@code run} does, a tree's too. */
+    static Test replaying(Function<Choices, Ran> run) {
+      return new Test() {
+        @Override
+        public Optional<TypedChoices> failing(TypedChoices candidate) {
+          var ran = run(candidate);
+          return ran.failing();
+        }
+
+        @Override
+        public Ran run(TypedChoices candidate) {
+          return run.apply(Choices.spanned(candidate));
+        }
+
+        @Override
+        public Ran run(Branches candidate) {
+          return run.apply(candidate.replay());
+        }
+      };
+    }
+
     /** A test that says what each candidate drew, passing or failing, as {@code run} does. */
     static Test seeing(Function<TypedChoices, Ran> run) {
       return new Test() {
         @Override
         public Optional<TypedChoices> failing(TypedChoices candidate) {
           var ran = run(candidate);
-          return ran.failed() ? Optional.ofNullable(ran.drawn()) : Optional.empty();
+          return ran.failing();
         }
 
         @Override
@@ -111,7 +140,12 @@ public final class Shrinker {
 
   /** What a candidate drew, if known, and whether it failed. */
   @Internal
-  public record Ran(@Nullable TypedChoices drawn, boolean failed) {}
+  public record Ran(@Nullable TypedChoices drawn, boolean failed) {
+    /** What it drew if it failed, where that's known. */
+    Optional<TypedChoices> failing() {
+      return failed ? Optional.ofNullable(drawn) : Optional.empty();
+    }
+  }
 
   /** Every span from 8 to 1: an element of any shape up to 8 choices goes in one deletion. */
   private static final int[] SPANS = {8, 7, 6, 5, 4, 3, 2, 1};
@@ -134,6 +168,9 @@ public final class Shrinker {
    * round each, and spent the whole budget on the way, where bringing them together takes some 20.
    */
   private static final int RELATED_EVERY = 500;
+
+  /** How many times the budget a recursive value's shrink takes, as {@link Reshape} needs more. */
+  private static final int BRANCHING = 2;
 
   private final Test test;
   private final int budget;
@@ -180,11 +217,12 @@ public final class Shrinker {
   /**
    * {@link #shrink}, the property's draws brought together after the round in which each {@link
    * #RELATED_EVERY} runs have gone by, and once it's stuck; and once that's stuck too, two places
-   * changed at once; then shrunk again from there while either makes the best simpler, all within
-   * {@code budget} runs. A shrink stuck before then runs the shared passes as {@link #shrink} does,
-   * so their traces are its.
+   * changed at once, then a recursive value's shape; then shrunk again from there while any makes
+   * the best simpler, all within {@code most} runs, or twice that for a recursive value. A shrink
+   * stuck before then runs the shared passes as {@link #shrink} does, so their traces are its.
    */
-  public static Result shrinkRelated(TypedChoices start, Test test, int budget) {
+  public static Result shrinkRelated(TypedChoices start, Test test, int most) {
+    int budget = Reshape.applies(start) ? most * BRANCHING : most;
     var best = new Result(start, 0, 0);
     int steps = -1;
     // each within what's left of the budget, which ends them all once it's spent
@@ -196,6 +234,9 @@ public final class Shrinker {
       best = best.then(Relate.related(best.choices(), test, budget - best.runs()));
       if (best.steps() == steps) {
         best = best.then(Together.together(best.choices(), test, budget - best.runs()));
+      }
+      if (best.steps() == steps) {
+        best = best.then(Reshape.reshaped(best.choices(), test, budget - best.runs()));
       }
     }
     var choices = best.choices();

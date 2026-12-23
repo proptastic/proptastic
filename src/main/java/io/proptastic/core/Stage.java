@@ -3,6 +3,8 @@ package io.proptastic.core;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.function.LongPredicate;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /**
  * What each stage that shrinking goes to once its passes are stuck keeps: the best so far, what it
@@ -11,7 +13,7 @@ import java.util.function.LongPredicate;
 abstract class Stage {
   private final Shrinker.Test test;
   private final int budget;
-  private final Set<TypedChoices> tried = new HashSet<>();
+  private final Set<Object> tried = new HashSet<>();
 
   /** The best so far, with each draw's span. */
   protected TypedChoices current;
@@ -56,11 +58,29 @@ abstract class Stage {
    */
   protected boolean tryIt(TypedChoices candidate) {
     var choices = TypedChoices.of(candidate.values(), candidate.bounds());
-    if (runs >= budget || !tried.add(choices)) {
+    return tryIt(choices, () -> test.run(choices));
+  }
+
+  /** Whether the tree {@code candidate} fails and is simpler, as {@link #tryIt(TypedChoices)}. */
+  private boolean tryIt(Branches candidate) {
+    return tryIt(candidate, () -> test.run(candidate));
+  }
+
+  /** The first of {@code candidates} that fails and is simpler made the best, if one is. */
+  protected void firstTree(Stream<Branches> candidates) {
+    var each = candidates.iterator();
+    boolean found = false;
+    while (!found && each.hasNext()) {
+      found = tryIt(each.next());
+    }
+  }
+
+  private boolean tryIt(Object candidate, Supplier<Shrinker.Ran> run) {
+    if (runs >= budget || !tried.add(candidate)) {
       return false;
     }
     runs++;
-    var ran = test.run(choices);
+    var ran = run.get();
     var drawn = ran.drawn();
     if (ran.failed() && drawn != null && Shrinker.simpler(drawn, current)) {
       current = drawn;

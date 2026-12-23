@@ -935,7 +935,7 @@ final class Runner {
       var result =
           Shrinker.shrinkRelated(
               sameBug(again, bug) ? again.drawn() : found.drawn(),
-              Shrinker.Test.seeing(candidate -> stillFails(candidate, bug, traced, checked)),
+              Shrinker.Test.replaying(candidate -> stillFails(candidate, bug, traced, checked)),
               settings.shrinkBudget());
       var smallest = attempt(Choices.replay(result.choices()));
       return sameBug(smallest, bug)
@@ -943,14 +943,14 @@ final class Runner {
           : new Shrunk(found, false, false, 0);
     }
 
-    /// What `candidate` drew, if it fails as `bug`, its failure kept in `traced` when it has a
-    /// message or a stack.
+    /// What the replay `candidate` drew, if it fails as `bug`, its failure kept in `traced` when it
+    /// has a message or a stack.
     private Shrinker.Ran stillFails(
-        TypedChoices candidate,
+        Choices candidate,
         Bug bug,
         AtomicReference<@Nullable Throwable> traced,
         Determinism.Again checked) {
-      var attempt = attempt(Choices.spanned(candidate));
+      var attempt = attempt(candidate);
       ran.determinism.candidate(attempt.drawn(), attempt, checked);
       if (!sameBug(attempt, bug)) {
         return new Shrinker.Ran(attempt.drawn(), false);

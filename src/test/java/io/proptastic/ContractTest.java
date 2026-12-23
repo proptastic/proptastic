@@ -964,6 +964,14 @@ class ContractTest {
           java.util.Map.entry(
               "integers().filter(even)", Proptastic.integers().filter(number -> number % 2 == 0)),
           java.util.Map.entry(
+              "recursive(integers(), inner -> domain(inner, inner, sum))",
+              Proptastic.recursive(
+                  Proptastic.integers(), inner -> Proptastic.domain(inner, inner, Integer::sum))),
+          java.util.Map.entry(
+              "recursive(1, (left, inner) -> left == 0 ? integers() : inner(left - 1))",
+              Proptastic.<Integer, Integer>recursive(
+                  1, (left, inner) -> left == 0 ? Proptastic.integers() : inner.apply(left - 1))),
+          java.util.Map.entry(
               "steps(start).step(\"add\", integers(), add).step(\"clear\", clear)",
               Proptastic.steps(StringBuilder::new)
                   .step("add", Proptastic.integers(), (text, number) -> text.append(number))
