@@ -49,6 +49,22 @@ class WholeNumbersTest {
   }
 
   @Test
+  void everyNumberIsInDecimalWhenAsked() {
+    System.setProperty(Setting.NUMBERS.property(), "decimal");
+    try {
+      reads(Integer.MAX_VALUE, "2147483647", "2147483647");
+      reads(Integer.MIN_VALUE, "-2147483648", "-2147483648");
+      reads(Long.MAX_VALUE - 1, "9223372036854775806", "9223372036854775806L");
+      reads(Long.MIN_VALUE, "-9223372036854775808", "-9223372036854775808L");
+      reads(4_294_967_295L, "4294967295", "4294967295L");
+      reads(-2_147_483_649L, "-2147483649", "-2147483649L");
+      reads(50L, "50", "50L");
+    } finally {
+      System.clearProperty(Setting.NUMBERS.property());
+    }
+  }
+
+  @Test
   void aNumberWithinOneOfAPowerOfTwoIsInHex() {
     reads(4_294_967_295L, "0xFFFF_FFFF", "0xFFFF_FFFFL");
     reads(4_294_967_296L, "0x1_0000_0000", "0x1_0000_0000L");

@@ -221,6 +221,21 @@ class SettingTest {
   }
 
   @Test
+  void numbers() {
+    assertThat(Settings.namesNumbers(Map.of())).isTrue();
+    assertThat(Settings.namesNumbers(Map.of("PROPTASTIC_NUMBERS", "named"))).isTrue();
+    assertThat(Settings.namesNumbers(Map.of("PROPTASTIC_NUMBERS", "decimal"))).isFalse();
+  }
+
+  @Test
+  void numbersNoOtherWayAreRefusedAsThePropertyStarts() {
+    assertThatThrownBy(() -> in(Map.of("PROPTASTIC_NUMBERS", "hex")))
+        .hasMessage(
+            "proptastic: PROPTASTIC_NUMBERS is hex, and takes named or decimal: how a failure"
+                + " writes a whole number at its type's bound or near a power of two");
+  }
+
+  @Test
   void aLeanModelThatCantStartIsSkippedUnlessItsOffOrUnderCi() {
     var skip = "PROPTASTIC_MODEL_UNAVAILABLE_SKIP";
     assertThat(Settings.modelUnavailableSkips(Map.of())).isTrue();

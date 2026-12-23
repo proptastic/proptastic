@@ -134,6 +134,13 @@
     "default" : "`auto`",
     "meaning" : "Whether what proptastic prints is in colour. `auto` colours it where colour is rendered and kept out of files: the test's own terminal and IntelliJ IDEA's test runner, and anywhere `FORCE_COLOR` is set. Never with `NO_COLOR` set or `TERM=dumb`, nor for an agent or mutastic. Gradle and Maven write a test's output into their reports too, where colour shows as `?[1;31m`, so `auto` leaves them plain: `always` colours their console, and their reports with it."
   }, {
+    "env" : "PROPTASTIC_NUMBERS",
+    "property" : "proptastic.numbers",
+    "group" : "OUTPUT",
+    "takes" : "`named` or `decimal`",
+    "default" : "`named`",
+    "meaning" : "How a failure writes a whole number at its type's bound or near a power of two. `named` writes the bound's name, or hex; `decimal` writes every number in decimal, on the counterexample and in the pin, to compare with another tool's output. What a run draws and finds is the same either way."
+  }, {
     "env" : "PROPTASTIC_EXPLAIN",
     "property" : "proptastic.explain",
     "group" : "OUTPUT",
