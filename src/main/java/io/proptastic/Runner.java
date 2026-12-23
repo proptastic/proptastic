@@ -444,7 +444,7 @@ final class Runner {
               new Fuzzing.Result(outcome.progress(), true, saved, fuzz.kept(), fuzz.reached()));
         }
       }
-      return new Passed(0, 0, null, this, null);
+      return new Passed(0, null, this, null);
     }
 
     /// The property's line in the run's manifest, its fields in [Manifest#FIELDS]' order.
@@ -620,7 +620,7 @@ final class Runner {
       if (!incomplete.isEmpty()) {
         event.put("incomplete", Coverage.recorded(incomplete, Settings.certainty()));
       }
-      return new Passed(tries.drawn(), ran - tries.fromCorpus, event, this, seed);
+      return new Passed(tries.drawn(), event, this, seed);
     }
 
     /// A pass's statistics, when asked for and there are any: the header, the classify table and
@@ -1643,17 +1643,14 @@ final class Runner {
   /// is and of what, and any model it followed, then writes it.
   static final class Passed {
     private final int drawn;
-    private final int passed;
     private final @Nullable Map<String, Object> event;
     private final Run run;
 
     /// The seed the random tries were drawn from; none for a fuzz search's, which claims no pass.
     private final @Nullable Long seed;
 
-    private Passed(
-        int drawn, int passed, @Nullable Map<String, Object> event, Run run, @Nullable Long seed) {
+    private Passed(int drawn, @Nullable Map<String, Object> event, Run run, @Nullable Long seed) {
       this.drawn = drawn;
-      this.passed = passed;
       this.event = event;
       this.run = run;
       this.seed = seed;
@@ -1672,7 +1669,7 @@ final class Runner {
 
     /// The random tries it passed: what a pass may claim about the inputs drawn.
     int passed() {
-      return passed;
+      return drawn;
     }
 
     /// How sure the pass is, counted in `unit`: `howSure`, the numbers the `how sure:` line is
@@ -1701,7 +1698,7 @@ final class Runner {
       if (event != null) {
         Events.write(run.settings().dir(), run.caller().id(), event);
       }
-      return passed;
+      return drawn;
     }
   }
 

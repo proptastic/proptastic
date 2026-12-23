@@ -95,6 +95,27 @@ class FollowsTest {
         said);
   }
 
+  /** A targeted try changes the best one so far, so says nothing of inputs drawn at random. */
+  @Test
+  void howSureCountsNoTargetedTry() {
+    var said =
+        printed(() ->
+            forAll(
+                    longs().atLeast(0).atMost(100),
+                    longs().atLeast(1).atMost(20),
+                    longs().atLeast(0).atMost(120))
+                .seed(0x5eed)
+                .follows(
+                    ReserveModel.started(),
+                    (held, quantity, limit) -> {
+                      target(held, "held");
+                      return held + quantity <= limit;
+                    }));
+    var random = Pattern.compile("on 100 tries .*\\n  how sure: 0 of (\\d+) tries").matcher(said);
+    assertTrue(random.find(), said);
+    assertTrue(Integer.parseInt(random.group(1)) < 100, said);
+  }
+
   @Test
   void aLeanModelNamedWithoutAPathIsTheProgramLakeBuiltWhereModelsGo() {
     System.setProperty(Setting.MODELS.property(), dir.resolve("models").toString());
