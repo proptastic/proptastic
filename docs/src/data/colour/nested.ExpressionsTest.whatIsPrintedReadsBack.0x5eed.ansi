@@ -1,0 +1,11 @@
+↳ assertEquals(expr, parse(print(expr)))   ExpressionsTest.java:50
+expected: <Minus[left=Num[value=0], right=Minus[left=Num[value=0], right=Num[value=0]]]> but was: <Minus[left=Minus[left=Num[value=0], right=Num[value=0]], right=Num[value=0]]>
+
+[1mwhatIsPrintedReadsBack[0m [1;31mfailed[0m after 1 try (seed [36m0x5eed[0m)
+  [2mshrunk counterexample:[0m
+    [1mexpr = new Minus(new Num(0), new Minus(new Num(0), new Num(0)))[0m
+    [2m// Minus(left, right), Num(value)[0m
+  [2mpin it:[0m
+    [36m.example(new Minus(new Num(0), new Minus(new Num(0), new Num(0))))[0m
+  [2mrerun:[0m
+    [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ExpressionsTest.whatIsPrintedReadsBack'[0m

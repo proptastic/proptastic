@@ -1,0 +1,207 @@
+---
+// The recursive guide's pictures of a tree. `shrinking`: a subtraction that prints without its
+// brackets, made smaller by the changes the shrinker tries, one a panel, what changed in the
+// accent colour. `told`: a search tree, each branch beside the keys it was told are left.
+import { randomUUID } from 'node:crypto';
+
+interface Props {
+  show: 'shrinking' | 'told';
+}
+
+type Tree = { label: string; note?: string; lit?: boolean; left?: Tree; right?: Tree };
+type Panel = { title: string; caption: string; desc: string; tree: Tree };
+
+const { show } = Astro.props;
+const id = `branches-${randomUUID().slice(0, 8)}`;
+
+const num = (value: number, lit = false): Tree => ({ label: `${value}`, lit });
+const minus = (left: Tree, right: Tree, lit = false): Tree => ({ label: '−', left, right, lit });
+
+const SHRINKING: Panel[] = [
+  {
+    title: '1. As found',
+    caption: '(7 − 42) − ((3 − 8) − 99). Nine nodes to read.',
+    desc: 'A subtraction of two subtractions, the right one holding a third.',
+    tree: minus(minus(num(7), num(42)), minus(minus(num(3), num(8)), num(99))),
+  },
+  {
+    title: '2. A branch becomes a leaf',
+    caption: 'the left side didn’t matter, so a number takes its place.',
+    desc: 'The left subtraction is now the number 0; the right side is as it was.',
+    tree: minus(num(0, true), minus(minus(num(3), num(8)), num(99))),
+  },
+  {
+    title: '3. A branch takes its parent’s place',
+    caption: '3\u00a0−\u00a08 becomes the 3 inside it. The 99 beside it stays put.',
+    desc: 'The subtraction 3 − 8 is replaced by the 3 it held.',
+    tree: minus(num(0), minus(num(3, true), num(99))),
+  },
+  {
+    title: '4. The numbers go down',
+    caption: '0 − (0 − 0). Take anything more away and it prints correctly.',
+    desc: 'Zero minus the subtraction of zero from zero, the smallest that fails.',
+    tree: minus(num(0), minus(num(0, true), num(0, true))),
+  },
+];
+
+const TOLD: Panel[] = [
+  {
+    title: 'Each branch is told which keys are left',
+    caption: 'whatever is drawn, smaller keys end up on the left and larger ones on the right.',
+    desc: 'The top, told 0 to 9, draws 4. Its left branch is told 0 to 3 and draws 1, its right 5 to 9 and draws 7. Below them the branches are told 0, 2 to 3, 5 to 6 and 8 to 9.',
+    tree: {
+      label: '4',
+      note: 'told 0 to 9',
+      left: {
+        label: '1',
+        note: 'told 0 to 3',
+        left: { label: '', note: 'only 0' },
+        right: { label: '', note: '2 to 3' },
+      },
+      right: {
+        label: '7',
+        note: 'told 5 to 9',
+        left: { label: '', note: '5 to 6' },
+        right: { label: '', note: '8 to 9' },
+      },
+    },
+  },
+];
+
+const wide = show === 'told';
+const panels = wide ? TOLD : SHRINKING;
+const WIDTH = wide ? 460 : 200;
+const HEIGHT = wide ? 186 : 170;
+const DROP = wide ? 62 : 44;
+const TOP = wide ? 32 : 22;
+const RADIUS = wide ? 15 : 13;
+
+type Placed = { x: number; y: number; from?: { x: number; y: number }; tree: Tree; depth: number };
+
+/** Each node's place: a branch sits a quarter, then an eighth, of the picture to its side, clear of its sibling. */
+function placed(tree: Tree, x = WIDTH / 2, depth = 0, from?: Placed['from']): Placed[] {
+  const y = TOP + depth * DROP;
+  const aside = Math.max(WIDTH / 2 ** (depth + 2), RADIUS + 3);
+  const here = { x, y };
+  return [
+    { ...here, from, tree, depth },
+    ...(tree.left ? placed(tree.left, x - aside, depth + 1, here) : []),
+    ...(tree.right ? placed(tree.right, x + aside, depth + 1, here) : []),
+  ];
+}
+---
+
+<figure class:list={['branches', wide && 'wide']}>
+  {
+    panels.map((panel, at) => {
+      const nodes = placed(panel.tree);
+      return (
+        <div class="panel">
+          <svg
+            viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+            role="img"
+            aria-labelledby={`${id}-${at}-title ${id}-${at}-desc`}
+          >
+            <title id={`${id}-${at}-title`}>{panel.title}</title>
+            <desc id={`${id}-${at}-desc`}>{panel.desc}</desc>
+            <rect class="frame" x="0.5" y="0.5" width={WIDTH - 1} height={HEIGHT - 1} rx="4" />
+            {nodes.map(({ x, y, from }) => from && <line x1={from.x} y1={from.y} x2={x} y2={y} />)}
+            {nodes.map(({ x, y, tree }) => (
+              <g class:list={[tree.lit && 'lit', !tree.label && 'open']}>
+                {tree.label ? (
+                  <>
+                    <circle cx={x} cy={y} r={RADIUS} />
+                    <text x={x} y={y}>
+                      {tree.label}
+                    </text>
+                    {tree.note && (
+                      <text class="note" x={x + RADIUS + 6} y={y} text-anchor="start">
+                        {tree.note}
+                      </text>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <rect x={x - 32} y={y - 11} width="64" height="22" rx="11" />
+                    <text class="note" x={x} y={y}>
+                      {tree.note}
+                    </text>
+                  </>
+                )}
+              </g>
+            ))}
+          </svg>
+          <p class="caption">
+            <strong>{panel.title}:</strong> {panel.caption}
+          </p>
+        </div>
+      );
+    })
+  }
+</figure>
+
+<style>
+  .branches {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+    margin: 2rem 0;
+  }
+  .wide {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 34rem;
+  }
+  @media (max-width: 40rem) {
+    .branches {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .panel {
+    margin: 0;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    color: var(--sl-color-gray-2);
+  }
+  .frame {
+    fill: none;
+    stroke: var(--sl-color-gray-5);
+  }
+  line {
+    stroke: var(--sl-color-gray-4);
+    stroke-width: 1.4;
+  }
+  circle,
+  .open rect {
+    fill: var(--sl-color-bg);
+    stroke: currentColor;
+    stroke-width: 1.4;
+  }
+  .open rect {
+    stroke: var(--sl-color-gray-4);
+    stroke-dasharray: 3 3;
+  }
+  text {
+    fill: currentColor;
+    font-size: 13px;
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+  .note {
+    font-size: 11px;
+  }
+  .note[text-anchor='start'] {
+    text-anchor: start;
+  }
+  .lit {
+    color: var(--sl-color-text-accent);
+    font-weight: 600;
+  }
+  .caption {
+    margin-top: 0.5rem;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-2);
+  }
+</style>

@@ -120,6 +120,7 @@ var sized = lengths.flatMap(size -> lists(sides).ofSize(size));
   throws draws away.
 - **Combine** with `domain(…, Trade::new)`, or field by field with `domain(source -> …)`;
   `any(Trade.class)` draws by type. `.flatMap` only when one value decides another's domain.
+- **JSON, folders, trees**: [`recursive(leaf, …)`](/guides/recursive/) <NewIn item="word:recursive" />.
 - Every domain, and what it draws: [the catalogue](/reference/domains/).
 
 </div>
@@ -134,6 +135,7 @@ var sized = lengths.flatMap(size -> lists(sides).ofSize(size));
 - **Combine** with `domain_of((…), |(…)| Trade { … })` or `domain(|source| …)`;
   `any::<Trade>()` draws a type that derives `Arbitrary`. `.flat_map` only when one value
   decides another's domain.
+- **JSON, folders, trees**: [`recursive(leaf, …)`](/guides/recursive/) <NewIn item="word:recursive" />.
 - Every domain, and what it draws: [the catalogue](/reference/domains/).
 
 </div>
@@ -147,6 +149,7 @@ var sized = lengths.flatMap(size -> lists(sides).ofSize(size));
   too. Then `.excluding(…)` or `.edges(…)`; prefer a bound to `.filter`, which throws draws away.
 - **Combine** with `domain(…, into: Trade.init)`; `any(Order.self)` draws a type marked
   `@Arbitrary`, from `ProptasticMacros`. `.flatMap` only when one value decides another's domain.
+- **JSON, folders, trees**: [`recursive(leaf, …)`](/guides/recursive/) <NewIn item="word:recursive" />.
 - Every domain, and what it draws: [the catalogue](/reference/domains/).
 
 </div>

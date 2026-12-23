@@ -4,6 +4,7 @@ description: Each domain proptastic has, what it draws, what it shrinks toward, 
 ---
 
 import DomainsCatalogue from '../../../components/DomainsCatalogue.astro';
+import NewIn from '../../../components/NewIn.astro';
 import Word from '../../../components/Word.astro';
 
 A pass is only as good as what was drawn. This catalogue lists each domain with what it draws,
@@ -24,4 +25,6 @@ does, and how to change it: bounds, `.edges(…)`, `weighted(…)`, sizes.
 ## Your own
 
 `domain(…)`, `map`, `filter`, <Word name="flatMap" />, records and `any(…)` draw from these, so they draw what
-their parts do. [Domains](/guides/domains/) shows how to build them.
+their parts do. [Domains](/guides/domains/) shows how to build them. `recursive(…)`
+<NewIn item="word:recursive" /> draws from its leaves and its branches the same way:
+[Values that hold their own kind](/guides/recursive/).

@@ -10,6 +10,7 @@ import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import { Aside } from '@astrojs/starlight/components';
+import NewIn from '../../../components/NewIn.astro';
 import Word from '../../../components/Word.astro';
 
 A random input that fails is rarely a good bug report. It's a list of five prices in the
@@ -149,6 +150,10 @@ Other failures only need their numbers in the right order, such as the keys of a
 proptastic also tries every number at its place in that order, all at once: keys `40, 900, 7`
 become `2, 3, 1`.
 
+A tree drawn with `recursive(…)` <NewIn item="word:recursive" /> can also change shape. A branch
+becomes a leaf, or gives its place to one inside it, and the rest of the tree stays as it was:
+[how a failing tree gets small](/guides/recursive/#how-a-failure-gets-small) draws it.
+
 So a counterexample shrinks toward these:
 
 | Domain | Shrinks toward |
@@ -160,6 +165,7 @@ So a counterexample shrinks toward these:
 | a list, set or map | as few elements as allowed, each shrunk too, the smallest first unless the order matters |
 | a string | as short as allowed, each character toward `a`, or toward an alphabet's first |
 | `optionals(…)` | `Optional.empty()` |
+| `recursive(…)` | a leaf, or one of its own branches |
 
 ## How small it gets
 
@@ -195,7 +201,8 @@ always reached, so it's fair to ask how close you'll get.
 To find out, we built the benchmark from
 [Keles, Miao and Lampropoulos, 2026](/further-reading/#keles-miao-and-lampropoulos-2026): four
 programs with 167 bugs planted in them, one at a time. Each failure is shrunk from 20 seeds and
-compared with the smallest there is. The distance between two inputs is how many nodes and values
+compared with the smallest there is. The trees drawn whole, and the terms, are drawn with
+[`recursive`](/guides/recursive/#when-a-branch-depends-on-where-it-is). The distance between two inputs is how many nodes and values
 to add, remove or change to turn one into the other.
 
 | Failing input | Shrinks that end at a smallest failure | Typical distance, before | and after |
@@ -203,21 +210,21 @@ to add, remove or change to turn one into the other.
 | Search trees, built by inserts | 91% | 41 | 0 |
 | Search trees, drawn whole | 84% | 50 | 0 |
 | Red-black trees, built by inserts | 57% | 35 | 0 |
-| Red-black trees, drawn whole | 47% | 53 | 4 |
+| Red-black trees, drawn whole | 52% | 53 | 0 |
 | Lambda terms, well typed | 59% | 51 | 0 |
-| Terms of System F, a small typed language | 31% | 68 | 4.5 |
+| Terms of System F, a small typed language | 32% | 68 | 4 |
 
 What to take from it:
 
-- **Expect something small,** even when it isn't the smallest. A red-black tree 53 changes away
+- **Expect something small,** even when it isn't the smallest. A System F term 68 changes away
   typically ends 4 away.
 - **Rules make it harder.** A red-black tree has to stay balanced and a term has to stay well typed,
   so a simpler input often breaks a rule, and no small change gets past it.
 - **How you draw it matters.** The same trees shrink further when they're built by a list of
   inserts, as any shorter list still makes a valid tree. If you can draw an input as the steps that
   build it, do.
-- **It rarely runs out of tries.** Trees and terms this size take a few hundred to a thousand on
-  average, of the 2,000 a shrink may use.
+- **It rarely runs out of tries.** Trees and terms this size take from a few hundred to 1,800 on
+  average. A shrink may use 2,000, or 4,000 where there are branches to reshape.
 
 We measured one of proptastic's three editions. All three try the same changes in the same order.
 
