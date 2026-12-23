@@ -36,7 +36,9 @@ jobs:
           restore-keys: proptastic-fuzz-
       # Runs every test once, which registers the properties fuzz searches.
       - run: proptastic run
+      # A bug still open from another night fails that step: search anyway.
       - run: proptastic fuzz --for=30m
+        if: ${{ !cancelled() }}
       # Both are saved when a find fails the job too, so tomorrow's search
       # starts from what tonight's learned. v6.1.0
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9

@@ -12,8 +12,11 @@ fuzz:
         --rev 0e953a2c8527f3514db8e6c3d2bd9e27be70ef61
   script:
     # Runs every test once, which registers the properties fuzz searches.
-    - proptastic run
+    # A bug still open from another night fails it: the search goes on, and
+    # the job fails at the end.
+    - proptastic run || failed=$?
     - proptastic fuzz --for=30m
+    - exit "${failed:-0}"
   # The corpus pull requests start from, and the inputs the last search
   # kept, which this one starts from, both kept between runs, and when a
   # find fails the job.

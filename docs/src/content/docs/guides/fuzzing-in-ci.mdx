@@ -3,8 +3,10 @@ title: Fuzzing in CI
 description: Which of your properties are worth fuzzing, how to search only those, how long to give them each night, and what to do the morning after a search finds something, or finds nothing.
 ---
 
+import { Tabs, TabItem } from '@astrojs/starlight/components';
 import CliOutput from '../../../components/CliOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import NewIn from '../../../components/NewIn.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import Word from '../../../components/Word.astro';
 
@@ -236,7 +238,23 @@ proptastic fuzz --for=30m \
   the job fails and tells you.
 - **`--at=PATH:LINE`** picks the property whose <Word name="forAll" /> is on that line.
 
-{/* after FC4: patterns */}
+To search a whole part of your project, give a pattern <NewIn item="decision:200" /> instead of a
+list:
+
+```sh
+proptastic fuzz --for=30m --only='*Header*'
+```
+
+- **`*` is any run of characters,** and the pattern has to match a property's whole name. So put a
+  `*` at each end to match a word anywhere in it.
+- **`--skip` leaves properties out,** by name or pattern, whatever `--only` chose.
+- **It keeps up with your code.** A new property that matches is searched the night after you write
+  it. That also means more properties sharing the same time.
+- **The log says what it chose:** `fuzz: searching 6 of 214 properties, 5m each`. Read that line the
+  first time.
+
+[Searching longer](/guides/searching-longer/#choosing-what-to-search) has the patterns for a package,
+a class or a module.
 
 ### When one job isn't enough
 
@@ -264,7 +282,7 @@ Each job then runs `proptastic fuzz --for=30m ${{ matrix.only }}`. Three things 
   get in each other's way.
 - **One corpus at the end.** The [corpus](/concepts/corpus/) is the inputs that have failed before,
   which every run tries first. Each job adds what it finds to its own copy, so they need putting
-  together: [`proptastic corpus --merge`](/guides/corpus/#merging-another-corpus) does that. {/* after FC3 */}
+  together: [`proptastic corpus --merge`](/guides/corpus/#merging-another-corpus) does that.
 
 That's a fair amount to look after, so stay with one job while it's enough.
 
@@ -312,7 +330,6 @@ session.
 
 Each night goes one of two ways:
 
-{/* after FC3 */}
 ```text
 search ──┬──▶ nothing found ──▶ keep its inputs ──▶ search on tomorrow
          │
@@ -329,10 +346,19 @@ The job has four parts:
 3. **Search** the ones you chose, with `proptastic fuzz --for=30m` and your `--only` names.
 4. **Save both folders, and upload what a find left,** even when the search fails the job.
 
-Don't skip that "even when". A night with a find is a failed job, and
-[GitHub's cache action](https://github.com/actions/cache/blob/55cc8345863c7cc4c66a329aec7e433d2d1c52a9/action.yml)
-and [GitLab's cache](https://docs.gitlab.com/ci/yaml/#cachewhen) both save only after a job that
-passed, unless you say otherwise.
+Two things in the files below look like mistakes, and aren't:
+
+- **Saving after a failure.** A night with a find is a failed job, and
+  [GitHub's cache action](https://github.com/actions/cache/blob/55cc8345863c7cc4c66a329aec7e433d2d1c52a9/action.yml)
+  and [GitLab's cache](https://docs.gitlab.com/ci/yaml/#cachewhen) both save only after a job that
+  passed, unless you say otherwise.
+- **Searching after `proptastic run` fails.** It fails every night until the last find is fixed.
+  Your other properties still deserve their search, and the job still fails at the end.
+
+### The job to copy
+
+Put your own `--only` names on its `fuzz` line. It installs the command at one commit, so it changes
+only when you move it.
 
 <EditionTabs>
 <div slot="java">
@@ -340,11 +366,331 @@ passed, unless you say otherwise.
 Run it on a JDK of 24 or later, so the search can steer by coverage. The files to upload are in
 `build/proptastic/` under Gradle, and `target/proptastic/` under Maven.
 
+<Tabs syncKey="ci">
+<TabItem label="GitHub Actions">
+
+{/* capture: sample-frameworks/ci/github-nightly.yml */}
+```yaml title=".github/workflows/search-longer.yml"
+name: Search longer
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The agent that guides the search needs a test JDK of 24 or later. v6.1.0
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
+        with:
+          distribution: temurin
+          java-version: 25
+      # The proptastic command, at the commit these docs describe.
+      - run: |
+          rustup toolchain install 1.100.0 --profile minimal
+          cargo +1.100.0 install --locked proptastic-cli \
+            --git https://github.com/proptastic/proptastic-rs \
+            --rev 0e953a2c8527f3514db8e6c3d2bd9e27be70ef61
+      # The corpus pull requests start from, kept between runs. v6.1.0
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .proptastic/corpus
+          key: proptastic-corpus-${{ github.run_id }}
+          restore-keys: proptastic-corpus-
+      # The inputs the last search kept, which this one starts from. v6.1.0
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .proptastic/fuzz
+          key: proptastic-fuzz-${{ github.run_id }}
+          restore-keys: proptastic-fuzz-
+      # Runs every test once, which registers the properties fuzz searches.
+      - run: proptastic run
+      # A bug still open from another night fails that step: search anyway.
+      - run: proptastic fuzz --for=30m
+        if: ${{ !cancelled() }}
+      # Both are saved when a find fails the job too, so tomorrow's search
+      # starts from what tonight's learned. v6.1.0
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        if: always()
+        with:
+          path: .proptastic/corpus
+          key: proptastic-corpus-${{ github.run_id }}
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        if: always()
+        with:
+          path: .proptastic/fuzz
+          key: proptastic-fuzz-${{ github.run_id }}
+      # What a find left: its counterexample, its event, the report.
+      # v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: failure()
+        with:
+          name: proptastic
+          path: build/proptastic/
+```
+
+</TabItem>
+<TabItem label="GitLab CI">
+
+{/* capture: sample-frameworks/ci/gitlab-nightly.yml */}
+```yaml title=".gitlab-ci.yml"
+fuzz:
+  # The agent that guides the search needs a test JDK of 24 or later.
+  image: eclipse-temurin:25
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+  # The proptastic command, at the commit these docs describe.
+  before_script:
+    - curl -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain 1.100.0
+    - . "$HOME/.cargo/env"
+    - cargo install --locked proptastic-cli
+        --git https://github.com/proptastic/proptastic-rs
+        --rev 0e953a2c8527f3514db8e6c3d2bd9e27be70ef61
+  script:
+    # Runs every test once, which registers the properties fuzz searches.
+    # A bug still open from another night fails it: the search goes on, and
+    # the job fails at the end.
+    - proptastic run || failed=$?
+    - proptastic fuzz --for=30m
+    - exit "${failed:-0}"
+  # The corpus pull requests start from, and the inputs the last search
+  # kept, which this one starts from, both kept between runs, and when a
+  # find fails the job.
+  cache:
+    - key: proptastic-corpus
+      when: always
+      paths:
+        - .proptastic/corpus/
+    - key: proptastic-fuzz
+      when: always
+      paths:
+        - .proptastic/fuzz/
+  # What a find left: its counterexample, its event, the report.
+  artifacts:
+    when: on_failure
+    paths:
+      - build/proptastic/
+```
+
+Run it from a pipeline schedule.
+
+</TabItem>
+<TabItem label="Jenkins">
+
+{/* capture: sample-frameworks/ci/Jenkinsfile.nightly */}
+```groovy title="Jenkinsfile"
+pipeline {
+    agent any
+    // Every night, on an agent with a JDK of 24 or later and Rust 1.100.
+    triggers {
+        cron('H 3 * * *')
+    }
+    // Jenkins doesn't set CI, as GitHub Actions and GitLab do: proptastic
+    // reads it, so a model that can't start fails the run.
+    environment {
+        CI = 'true'
+    }
+    stages {
+        // The proptastic command, at the commit these docs describe.
+        stage('Install') {
+            steps {
+                sh '''cargo install --locked proptastic-cli \\
+                    --git https://github.com/proptastic/proptastic-rs \\
+                    --rev 0e953a2c8527f3514db8e6c3d2bd9e27be70ef61'''
+            }
+        }
+        // Runs every test once, which registers the properties fuzz searches.
+        // A bug still open from another night fails it: the search goes on.
+        stage('Register') {
+            steps {
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                    sh 'proptastic run'
+                }
+            }
+        }
+        stage('Search') {
+            steps {
+                sh 'proptastic fuzz --for=30m'
+            }
+        }
+    }
+    post {
+        // What a find left: its counterexample, its event, the report.
+        failure {
+            archiveArtifacts artifacts: 'build/proptastic/**',
+                allowEmptyArchive: true
+        }
+    }
+}
+```
+
+</TabItem>
+</Tabs>
+
 </div>
 <div slot="rust">
 
 The files to upload are in `target/proptastic/`. In a workspace, each package has a `.proptastic/`
 of its own, so save every package's two folders.
+
+<Tabs syncKey="ci">
+<TabItem label="GitHub Actions">
+
+{/* capture: sample-frameworks/ci/rust-github-nightly.yml */}
+```yaml title=".github/workflows/search-longer.yml"
+name: Search longer
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup update stable
+      # The proptastic command, at the commit these docs describe.
+      - run: |
+          rustup toolchain install 1.100.0 --profile minimal
+          cargo +1.100.0 install --locked proptastic-cli \
+            --git https://github.com/proptastic/proptastic-rs \
+            --rev 0e953a2c8527f3514db8e6c3d2bd9e27be70ef61
+      # The corpus pull requests start from, kept between runs. v6.1.0
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .proptastic/corpus
+          key: proptastic-corpus-${{ github.run_id }}
+          restore-keys: proptastic-corpus-
+      # The inputs the last search kept, which this one starts from. v6.1.0
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .proptastic/fuzz
+          key: proptastic-fuzz-${{ github.run_id }}
+          restore-keys: proptastic-fuzz-
+      # Runs every test once, which registers the properties fuzz searches.
+      - run: proptastic run
+      # A bug still open from another night fails that step: search anyway.
+      - run: proptastic fuzz --for=30m
+        if: ${{ !cancelled() }}
+      # Both are saved when a find fails the job too, so tomorrow's search
+      # starts from what tonight's learned. v6.1.0
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        if: always()
+        with:
+          path: .proptastic/corpus
+          key: proptastic-corpus-${{ github.run_id }}
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        if: always()
+        with:
+          path: .proptastic/fuzz
+          key: proptastic-fuzz-${{ github.run_id }}
+      # What a find left: its counterexample, its event, the report.
+      # v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: failure()
+        with:
+          name: proptastic
+          path: target/proptastic/
+```
+
+</TabItem>
+<TabItem label="GitLab CI">
+
+{/* capture: sample-frameworks/ci/rust-gitlab-nightly.yml */}
+```yaml title=".gitlab-ci.yml"
+fuzz:
+  image: rust:1
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+  # The proptastic command, at the commit these docs describe.
+  before_script:
+    - rustup toolchain install 1.100.0 --profile minimal
+    - cargo +1.100.0 install --locked proptastic-cli
+        --git https://github.com/proptastic/proptastic-rs
+        --rev 0e953a2c8527f3514db8e6c3d2bd9e27be70ef61
+  script:
+    # Runs every test once, which registers the properties fuzz searches.
+    # A bug still open from another night fails it: the search goes on, and
+    # the job fails at the end.
+    - proptastic run || failed=$?
+    - proptastic fuzz --for=30m
+    - exit "${failed:-0}"
+  # The corpus pull requests start from, and the inputs the last search
+  # kept, which this one starts from, both kept between runs, and when a
+  # find fails the job.
+  cache:
+    - key: proptastic-corpus
+      when: always
+      paths:
+        - .proptastic/corpus/
+    - key: proptastic-fuzz
+      when: always
+      paths:
+        - .proptastic/fuzz/
+  # What a find left: its counterexample, its event, the report.
+  artifacts:
+    when: on_failure
+    paths:
+      - target/proptastic/
+```
+
+Run it from a pipeline schedule.
+
+</TabItem>
+<TabItem label="Jenkins">
+
+{/* capture: sample-frameworks/ci/rust-Jenkinsfile.nightly */}
+```groovy title="Jenkinsfile"
+pipeline {
+    agent any
+    // Every night, on an agent with Rust 1.100 or later.
+    triggers {
+        cron('H 3 * * *')
+    }
+    // Jenkins doesn't set CI, as GitHub Actions and GitLab do: proptastic
+    // reads it, so a model that can't start fails the run.
+    environment {
+        CI = 'true'
+    }
+    stages {
+        // The proptastic command, at the commit these docs describe.
+        stage('Install') {
+            steps {
+                sh '''cargo install --locked proptastic-cli \\
+                    --git https://github.com/proptastic/proptastic-rs \\
+                    --rev 0e953a2c8527f3514db8e6c3d2bd9e27be70ef61'''
+            }
+        }
+        // Runs every test once, which registers the properties fuzz searches.
+        // A bug still open from another night fails it: the search goes on.
+        stage('Register') {
+            steps {
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                    sh 'proptastic run'
+                }
+            }
+        }
+        stage('Search') {
+            steps {
+                sh 'proptastic fuzz --for=30m'
+            }
+        }
+    }
+    post {
+        // What a find left: its counterexample, its event, the report.
+        failure {
+            archiveArtifacts artifacts: 'target/proptastic/**',
+                allowEmptyArchive: true
+        }
+    }
+}
+```
+
+</TabItem>
+</Tabs>
 
 </div>
 <div slot="swift">
@@ -352,17 +698,176 @@ of its own, so save every package's two folders.
 Run it on Linux, so the search can steer by coverage. The files to upload are in
 `.build/proptastic/`.
 
+<Tabs syncKey="ci">
+<TabItem label="GitHub Actions">
+
+{/* capture: sample-frameworks/ci/swift-github-nightly.yml */}
+```yaml title=".github/workflows/search-longer.yml"
+name: Search longer
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    # Linux, where fuzz searches a Swift package coverage-guided.
+    container: swift:6.2-noble
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The proptastic command, at the commit these docs describe.
+      - run: |
+          apt-get update && apt-get install -y --no-install-recommends curl
+          ln -s /usr/bin/clang /usr/local/bin/cc
+          curl -sSf https://sh.rustup.rs \
+            | sh -s -- -y --profile minimal --default-toolchain 1.100.0
+          . "$HOME/.cargo/env"
+          cargo install --locked proptastic-cli \
+            --git https://github.com/proptastic/proptastic-rs \
+            --rev 0e953a2c8527f3514db8e6c3d2bd9e27be70ef61
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      # The corpus pull requests start from, kept between runs. v6.1.0
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .proptastic/corpus
+          key: proptastic-corpus-${{ github.run_id }}
+          restore-keys: proptastic-corpus-
+      # The inputs the last search kept, which this one starts from. v6.1.0
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .proptastic/fuzz
+          key: proptastic-fuzz-${{ github.run_id }}
+          restore-keys: proptastic-fuzz-
+      # Runs every test once, which registers the properties fuzz searches.
+      - run: proptastic run
+      # A bug still open from another night fails that step: search anyway.
+      - run: proptastic fuzz --for=30m
+        if: ${{ !cancelled() }}
+      # Both are saved when a find fails the job too, so tomorrow's search
+      # starts from what tonight's learned. v6.1.0
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        if: always()
+        with:
+          path: .proptastic/corpus
+          key: proptastic-corpus-${{ github.run_id }}
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        if: always()
+        with:
+          path: .proptastic/fuzz
+          key: proptastic-fuzz-${{ github.run_id }}
+      # What a find left: its counterexample, its event, the report.
+      # v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: failure()
+        with:
+          name: proptastic
+          path: .build/proptastic/
+```
+
+</TabItem>
+<TabItem label="GitLab CI">
+
+{/* capture: sample-frameworks/ci/swift-gitlab-nightly.yml */}
+```yaml title=".gitlab-ci.yml"
+fuzz:
+  # Linux, where fuzz searches a Swift package coverage-guided.
+  image: swift:6.2-noble
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+  # The proptastic command, at the commit these docs describe.
+  before_script:
+    - apt-get update && apt-get install -y --no-install-recommends curl
+    - ln -s /usr/bin/clang /usr/local/bin/cc
+    - curl -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain 1.100.0
+    - . "$HOME/.cargo/env"
+    - cargo install --locked proptastic-cli
+        --git https://github.com/proptastic/proptastic-rs
+        --rev 0e953a2c8527f3514db8e6c3d2bd9e27be70ef61
+  script:
+    # Runs every test once, which registers the properties fuzz searches.
+    # A bug still open from another night fails it: the search goes on, and
+    # the job fails at the end.
+    - proptastic run || failed=$?
+    - proptastic fuzz --for=30m
+    - exit "${failed:-0}"
+  # The corpus pull requests start from, and the inputs the last search
+  # kept, which this one starts from, both kept between runs, and when a
+  # find fails the job.
+  cache:
+    - key: proptastic-corpus
+      when: always
+      paths:
+        - .proptastic/corpus/
+    - key: proptastic-fuzz
+      when: always
+      paths:
+        - .proptastic/fuzz/
+  # What a find left: its counterexample, its event, the report.
+  artifacts:
+    when: on_failure
+    paths:
+      - .build/proptastic/
+```
+
+Run it from a pipeline schedule.
+
+</TabItem>
+<TabItem label="Jenkins">
+
+{/* capture: sample-frameworks/ci/swift-Jenkinsfile.nightly */}
+```groovy title="Jenkinsfile"
+pipeline {
+    agent any
+    // Every night, on a Linux agent, where fuzz searches a Swift package
+    // coverage-guided, with Swift 6.2 and Rust 1.100 or later.
+    triggers {
+        cron('H 3 * * *')
+    }
+    // Jenkins doesn't set CI, as GitHub Actions and GitLab do: proptastic
+    // reads it, so a model that can't start fails the run.
+    environment {
+        CI = 'true'
+    }
+    stages {
+        // The proptastic command, at the commit these docs describe.
+        stage('Install') {
+            steps {
+                sh '''cargo install --locked proptastic-cli \\
+                    --git https://github.com/proptastic/proptastic-rs \\
+                    --rev 0e953a2c8527f3514db8e6c3d2bd9e27be70ef61'''
+            }
+        }
+        // Runs every test once, which registers the properties fuzz searches.
+        // A bug still open from another night fails it: the search goes on.
+        stage('Register') {
+            steps {
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                    sh 'proptastic run'
+                }
+            }
+        }
+        stage('Search') {
+            steps {
+                sh 'proptastic fuzz --for=30m'
+            }
+        }
+    }
+    post {
+        // What a find left: its counterexample, its event, the report.
+        failure {
+            archiveArtifacts artifacts: '.build/proptastic/**',
+                allowEmptyArchive: true
+        }
+    }
+}
+```
+
+</TabItem>
+</Tabs>
+
 </div>
 </EditionTabs>
-
-{/* after FC3: the nightly files move here from guides/ci.mdx, "Every night: search longer": its
-three edition tabs, each with GitHub Actions, GitLab CI and Jenkins, and the captures of
-sample-frameworks/ci/*nightly*. They need the caches saved after a failed job, and an order of
-steps in which a known find failing `proptastic run` doesn't stop `proptastic fuzz` from starting.
-Then the sentence below goes, and guides/ci.mdx keeps two sentences and a link here. */}
-
-[Running in CI](/guides/ci/#every-night-search-longer) has a file to copy for GitHub Actions, GitLab
-CI and Jenkins. Add your `--only` names to its `fuzz` line.
 
 Two settings to check:
 
@@ -374,16 +879,17 @@ Two settings to check:
 
 A **find** is an input that makes a property fail. A search that has one:
 
-- **adds it to the corpus,** which your other runs share; {/* after FC3 */}
-- **carries on,** so one bug doesn't cost the other properties their night; {/* after FC3 */}
-- **still fails the job at the end,** with exit code 1. {/* after FC3 */}
+- **adds it to the corpus,** which your other runs share;
+- **carries on** <NewIn item="decision:199" />, so one bug doesn't cost the other properties their
+  night;
+- **still fails the job at the end,** with exit code 1.
 
-So a find fails every pull request that restores that corpus, until the bug is fixed. {/* after FC3 */}
-That includes pull requests that have nothing to do with it. {/* after FC3 */} It's on purpose: the
-bug is real, and now you know. But it's a poor way to start, with old bugs still turning up.
+So a find fails every pull request that restores that corpus, until the bug is fixed. That includes
+pull requests that have nothing to do with it. It's on purpose: the bug is real, and now you know.
+But it's a poor way to start, with old bugs still turning up.
 
 For the first week or so, leave the corpus out of your pull requests' job. Add it once the old bugs
-are cleared. {/* after FC3 */}
+are cleared.
 
 ## The morning after a find
 
@@ -394,7 +900,7 @@ Start with the exit code, which the job's log ends with:
 | 0 | The time ran out, and nothing was found | Read the last line. [It isn't a pass](#what-nothing-found-means) |
 | 1 | It found a counterexample: an input that fails | Follow the steps below |
 | 2 | A mistake in the command or the setup, such as a test that was renamed | Fix the job |
-| 3 | A pinned example or a saved counterexample already failed, or an input never finished | Fix that bug first {/* after FC3 */} |
+| 3 | Nothing new, but a property still fails on an input you already have, or an input never finished | Fix that bug. The other properties were searched |
 | 4 | proptastic itself went wrong | [Report it](https://github.com/proptastic/proptastic-rs/issues) |
 
 Then, for a find:
@@ -409,15 +915,14 @@ Then, for a find:
 4. **Fix the bug,** and commit the pinned example with the fix.
 5. **Search that property again.** The first bug may have been hiding another.
 
-Pin it even though the corpus has it too. {/* after FC3 */} The corpus lives in a cache, which can
-vanish: GitHub [drops one nobody has used for a week](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching).
+Pin it even though the corpus has it too. The corpus lives in a cache, which can vanish: GitHub [drops one nobody has used for a week](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching).
 A pinned example is in your repository.
 
 ### If you can't fix it today
 
 The next search notices that the property's saved counterexample still fails. It reports the
-property, skips it, and searches the others. {/* after FC3 */} So a bug you know about doesn't use up
-the night, but pull requests keep failing until it's fixed. {/* after FC3 */}
+property, skips it, and searches the others. So a bug you know about doesn't use up the night, but pull
+requests keep failing until it's fixed.
 
 ### If it doesn't happen again
 
@@ -477,7 +982,7 @@ looks for something this change has just broken, and leaves the exploring to the
 - **Run your tests first,** so the search doesn't spend its time on what they'd catch.
 
 A find that's already in the corpus fails the ordinary tests, so it stops a pull request before the
-search begins. {/* after FC3 */} What the search itself adds is new bugs.
+search begins. What the search itself adds is new bugs.
 
 If ten minutes is too long to wait for, leave this out. The night will catch it a day later.
 

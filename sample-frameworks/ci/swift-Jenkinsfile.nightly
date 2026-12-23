@@ -20,9 +20,12 @@ pipeline {
             }
         }
         // Runs every test once, which registers the properties fuzz searches.
+        // A bug still open from another night fails it: the search goes on.
         stage('Register') {
             steps {
-                sh 'proptastic run'
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                    sh 'proptastic run'
+                }
             }
         }
         stage('Search') {
