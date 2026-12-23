@@ -25,6 +25,7 @@ final class Linearizer<S> {
   private final List<Script.Drawn> first;
   private final List<Schedule.Call> calls;
   private final Optional<String> shared;
+  private final boolean onModel;
   private final Set<String> seen = new HashSet<>();
   private int taken;
   private Closest closest = new Closest(List.of(), null, "", null);
@@ -52,6 +53,28 @@ final class Linearizer<S> {
     this.first = first;
     this.calls = calls;
     this.shared = Trace.stateOf(state);
+    this.onModel = false;
+  }
+
+  /// Whether `calls`, the first steps' among them, could have happened one at a time on the model
+  /// `script` starts from. Only how each step ended is compared: a model is a type of its own, and
+  /// says its state its own way.
+  private Linearizer(Script<S> script, List<Schedule.Call> calls) {
+    this.script = script;
+    this.first = List.of();
+    this.calls = calls;
+    this.shared = Optional.empty();
+    this.onModel = true;
+  }
+
+  /// The search of `calls` on the model `script` starts from.
+  static <S> Linearizer<S> onModel(Script<S> script, List<Schedule.Call> calls) {
+    return new Linearizer<>(script, calls);
+  }
+
+  /// Whether the steps are taken on a model, not on the code.
+  boolean onModel() {
+    return onModel;
   }
 
   /// The calls the threads made, in the order they returned.

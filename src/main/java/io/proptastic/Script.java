@@ -43,6 +43,11 @@ final class Script<S> {
     this.pins = pins;
   }
 
+  /// These steps, on the state `model` gives in place of the one they were written for.
+  Script<S> on(Supplier<? extends S> model) {
+    return new Script<>(model, kinds, invariants, records, pins);
+  }
+
   /// One step as drawn: which step, its arguments, and whether it was drawn at all: a step drawn as
   /// the run goes whose precondition didn't hold has none.
   record Drawn(int kind, List<Object> arguments, boolean taken) {
