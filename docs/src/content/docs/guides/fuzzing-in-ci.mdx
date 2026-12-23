@@ -353,7 +353,9 @@ Two things in the files below look like mistakes, and aren't:
   and [GitLab's cache](https://docs.gitlab.com/ci/yaml/#cachewhen) both save only after a job that
   passed, unless you say otherwise.
 - **Searching after `proptastic run` fails.** It fails every night until the last find is fixed.
-  Your other properties still deserve their search, and the job still fails at the end.
+  Your other properties still deserve their search, and the job still fails at the end. In a build
+  of several modules, a failing one doesn't stop the rest from running either
+  <NewIn item="decision:201" />.
 
 ### The job to copy
 
@@ -392,7 +394,7 @@ jobs:
           rustup toolchain install 1.100.0 --profile minimal
           cargo +1.100.0 install --locked proptastic-cli \
             --git https://github.com/proptastic/proptastic-rs \
-            --rev 0e953a2c8527f3514db8e6c3d2bd9e27be70ef61
+            --rev 8cb4fdc641f9adf657bf7f05660367754c80c21f
       # The corpus pull requests start from, kept between runs. v6.1.0
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
@@ -447,7 +449,7 @@ fuzz:
     - . "$HOME/.cargo/env"
     - cargo install --locked proptastic-cli
         --git https://github.com/proptastic/proptastic-rs
-        --rev 0e953a2c8527f3514db8e6c3d2bd9e27be70ef61
+        --rev 8cb4fdc641f9adf657bf7f05660367754c80c21f
   script:
     # Runs every test once, which registers the properties fuzz searches.
     # A bug still open from another night fails it: the search goes on, and
@@ -498,7 +500,7 @@ pipeline {
             steps {
                 sh '''cargo install --locked proptastic-cli \\
                     --git https://github.com/proptastic/proptastic-rs \\
-                    --rev 0e953a2c8527f3514db8e6c3d2bd9e27be70ef61'''
+                    --rev 8cb4fdc641f9adf657bf7f05660367754c80c21f'''
             }
         }
         // Runs every test once, which registers the properties fuzz searches.
@@ -557,7 +559,7 @@ jobs:
           rustup toolchain install 1.100.0 --profile minimal
           cargo +1.100.0 install --locked proptastic-cli \
             --git https://github.com/proptastic/proptastic-rs \
-            --rev 0e953a2c8527f3514db8e6c3d2bd9e27be70ef61
+            --rev 8cb4fdc641f9adf657bf7f05660367754c80c21f
       # The corpus pull requests start from, kept between runs. v6.1.0
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
@@ -610,7 +612,7 @@ fuzz:
     - rustup toolchain install 1.100.0 --profile minimal
     - cargo +1.100.0 install --locked proptastic-cli
         --git https://github.com/proptastic/proptastic-rs
-        --rev 0e953a2c8527f3514db8e6c3d2bd9e27be70ef61
+        --rev 8cb4fdc641f9adf657bf7f05660367754c80c21f
   script:
     # Runs every test once, which registers the properties fuzz searches.
     # A bug still open from another night fails it: the search goes on, and
@@ -661,7 +663,7 @@ pipeline {
             steps {
                 sh '''cargo install --locked proptastic-cli \\
                     --git https://github.com/proptastic/proptastic-rs \\
-                    --rev 0e953a2c8527f3514db8e6c3d2bd9e27be70ef61'''
+                    --rev 8cb4fdc641f9adf657bf7f05660367754c80c21f'''
             }
         }
         // Runs every test once, which registers the properties fuzz searches.
@@ -725,7 +727,7 @@ jobs:
           . "$HOME/.cargo/env"
           cargo install --locked proptastic-cli \
             --git https://github.com/proptastic/proptastic-rs \
-            --rev 0e953a2c8527f3514db8e6c3d2bd9e27be70ef61
+            --rev 8cb4fdc641f9adf657bf7f05660367754c80c21f
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       # The corpus pull requests start from, kept between runs. v6.1.0
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -783,7 +785,7 @@ fuzz:
     - . "$HOME/.cargo/env"
     - cargo install --locked proptastic-cli
         --git https://github.com/proptastic/proptastic-rs
-        --rev 0e953a2c8527f3514db8e6c3d2bd9e27be70ef61
+        --rev 8cb4fdc641f9adf657bf7f05660367754c80c21f
   script:
     # Runs every test once, which registers the properties fuzz searches.
     # A bug still open from another night fails it: the search goes on, and
@@ -835,7 +837,7 @@ pipeline {
             steps {
                 sh '''cargo install --locked proptastic-cli \\
                     --git https://github.com/proptastic/proptastic-rs \\
-                    --rev 0e953a2c8527f3514db8e6c3d2bd9e27be70ef61'''
+                    --rev 8cb4fdc641f9adf657bf7f05660367754c80c21f'''
             }
         }
         // Runs every test once, which registers the properties fuzz searches.
