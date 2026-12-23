@@ -1948,7 +1948,7 @@
               "name": "ibans",
               "anchor": "ibans",
               "signature": "static IdentifierDomain ibans()",
-              "doc": "IBANs from countries whose account numbers carry no check of their own, their two check digits\nby ISO 13616's mod 97, with no spaces. `.mistyped()` gives ones a character off. A\ncounterexample shrinks to the country with the fewest characters to draw,\n`NL54AAAA0000000000`, unless it lowers to German first: shrinking never raises a choice, so\nthat one stops at `DE36000000000000000000`.\n\n```java\nforAll(ibans()).check(iban -> assertTrue(iban.matches(\"[A-Z]{2}[0-9]{2}[A-Z0-9]+\")));\n```",
+              "doc": "IBANs from countries whose account numbers carry no check of their own, their two check digits\nby ISO 13616's mod 97, with no spaces. `.mistyped()` gives ones a character off. A\ncounterexample shrinks to the country with the fewest characters to draw,\n`NL54AAAA0000000000`, unless it lowers to German first: shrinking raises a choice only as one\nbefore it drops, and the country comes first, so that one stops at `DE36000000000000000000`.\n\n```java\nforAll(ibans()).check(iban -> assertTrue(iban.matches(\"[A-Z]{2}[0-9]{2}[A-Z0-9]+\")));\n```",
               "params": [],
               "returns": "",
               "throws": []
