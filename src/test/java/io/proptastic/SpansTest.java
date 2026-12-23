@@ -201,4 +201,13 @@ class SpansTest {
     assertThat(replay.drawn().spans().text())
         .isEqualTo("draw[0,12){list[1,11){element[1,5) element[5,10)}}");
   }
+
+  @Test
+  void aStringsSpanEndsBeforeTheDrawThatFollowsIt() {
+    var replay = Choices.spanned(TypedChoices.untyped(1, 1, 5));
+    new Source(replay)
+        .draw(Spans.Label.DRAW, strings().from("ab").ofLength(2).flatMap(text -> integers()));
+    assertThat(replay.drawn().spans().text())
+        .isEqualTo("draw[0,3){string[0,2){element[0,1) element[1,2)}}");
+  }
 }

@@ -292,4 +292,25 @@ class DatesTest {
       assertThat(replayed(year, 1, kind, 0)).as("class %d", kind).isEqualTo(nearest);
     }
   }
+
+  /**
+   * The ISO week-year's seam is around the years with a week 53, and around every year only when
+   * the range has none: 2020 has one, 2021 and 2022 don't.
+   */
+  @Test
+  void theWeekYearsSeamIsAroundEveryYearOnlyWhenNoneHasAWeek53() {
+    var newYear2022 = LocalDate.of(2022, 1, 2);
+    var noWeek53 =
+        CalendarEdges.of(
+            AllowedDays.every(LocalDate.of(2021, 12, 20), LocalDate.of(2022, 1, 10)),
+            DateDomain.ANCHOR);
+    var with2020 =
+        CalendarEdges.of(
+            AllowedDays.every(LocalDate.of(2020, 12, 20), LocalDate.of(2022, 1, 10)),
+            DateDomain.ANCHOR);
+    assertThat(noWeek53).anySatisfy(members -> assertThat(members).contains(newYear2022));
+    assertThat(with2020)
+        .anySatisfy(members -> assertThat(members).contains(LocalDate.of(2021, 1, 2)))
+        .allSatisfy(members -> assertThat(members).doesNotContain(newYear2022));
+  }
 }

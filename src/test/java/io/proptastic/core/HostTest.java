@@ -8,6 +8,8 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -247,5 +249,26 @@ class HostTest {
     assertEquals(
         "PROPTASTIC_SEED=0x5eed PROPTASTIC_CERTAINTY=1E-3 " + gradle,
         Host.rerun(gradle, "0x5eed", Map.of("PROPTASTIC_CERTAINTY", "1E-3")));
+  }
+
+  /** Under Surefire, outside Gradle's worker, the rerun is Maven's, the test by its method. */
+  @Test
+  void surefiresRerunRunsTheTestByItsMethod() {
+    var caller = new Caller(HostTest.class, "it", "it()", Optional.of("it"));
+    var classPath =
+        String.join(File.pathSeparator, "target/test-classes", "target/classes", "x.jar");
+    var before = new LinkedHashMap<String, Optional<String>>();
+    for (var property : List.of(GradleWorker.WORKER, "surefire.test.class.path")) {
+      before.put(property, Optional.ofNullable(System.getProperty(property)));
+    }
+    System.clearProperty(GradleWorker.WORKER);
+    System.setProperty("surefire.test.class.path", classPath);
+    try {
+      assertEquals(Optional.of("mvn test -Dtest='HostTest#it'"), Host.command(caller, null));
+    } finally {
+      before.forEach((property, value) ->
+          value.ifPresentOrElse(
+              was -> System.setProperty(property, was), () -> System.clearProperty(property)));
+    }
   }
 }

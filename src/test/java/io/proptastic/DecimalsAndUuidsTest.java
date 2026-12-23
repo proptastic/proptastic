@@ -152,4 +152,11 @@ class DecimalsAndUuidsTest {
     assertThat(decimals().atLeast(one).holds(new BigDecimal("0.9"))).isFalse();
     assertThat(decimals().atMost(one).holds(new BigDecimal("1.1"))).isFalse();
   }
+
+  @Test
+  void aValueInsideAnExclusiveBoundHolds() {
+    var one = BigDecimal.ONE;
+    assertThat(decimals().greaterThan(one).holds(new BigDecimal("1.1"))).isTrue();
+    assertThat(decimals().lessThan(one).holds(new BigDecimal("0.9"))).isTrue();
+  }
 }
