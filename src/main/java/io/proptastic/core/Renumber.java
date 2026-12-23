@@ -46,25 +46,20 @@ final class Renumber {
     return new Kind(best.bound(at), best.value(at) & (parities - 1));
   }
 
-  /** Each different number of {@code kind} in {@code best} but 0, the lowest first. */
+  /** Each different number of {@code kind} in {@code best}, the lowest first: 0 among the even. */
   private static List<Long> alike(TypedChoices best, Kind kind, int parities) {
-    return IntStream.range(0, best.size())
-        .filter(at -> best.value(at) != 0 && kind(best, at, parities).equals(kind))
-        .mapToObj(best::value)
-        .distinct()
-        .sorted(Long::compareUnsigned)
-        .toList();
+    var those =
+        IntStream.range(0, best.size())
+            .filter(at -> kind(best, at, parities).equals(kind))
+            .mapToObj(best::value);
+    var least = kind.parity() == 0 ? Stream.of(0L) : Stream.<Long>empty();
+    return Stream.concat(least, those).distinct().sorted(Long::compareUnsigned).toList();
   }
 
-  /** The rank of the number at {@code at}: 0 and a flag stay as they are. */
+  /** The rank of the number at {@code at} among its kind: 0 stays 0, and a flag as it is. */
   private static long rank(TypedChoices best, int at, int parities, Map<Kind, List<Long>> kinds) {
-    long value = best.value(at);
-    if (value == 0 || best.bound(at) == 1) {
-      return value;
-    }
     var kind = kind(best, at, parities);
-    long below = Collections.binarySearch(kinds.get(kind), value, Long::compareUnsigned);
-    // the lowest odd number is 1; the lowest even one, and of both together, is as many as parities
-    return below * parities + (kind.parity() == 1 ? 1 : parities);
+    long below = Collections.binarySearch(kinds.get(kind), best.value(at), Long::compareUnsigned);
+    return below * parities + kind.parity();
   }
 }
