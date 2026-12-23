@@ -10,6 +10,7 @@ import io.proptastic.core.Settings;
 import io.proptastic.core.TypedChoices;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -176,5 +177,22 @@ class DateEdgesTest {
         .anyMatch(members ->
             Arrays.asList(members)
                 .equals(List.of(LocalDate.of(2019, 4, 6), LocalDate.of(2019, 4, 7))));
+  }
+
+  @Test
+  void aGridFromAnHourPastMidnightDrawsEachPointFromItsOwnChoices() {
+    var hourly = times().atLeast(LocalTime.of(1, 0)).every(Duration.ofHours(1));
+    for (var time : List.of(LocalTime.of(1, 0), LocalTime.of(7, 0), LocalTime.of(23, 0))) {
+      assertThat(
+              new Source(Choices.replay(TypedChoices.untyped(hourly.plainChoices(time))))
+                  .draw(hourly))
+          .isEqualTo(time);
+    }
+  }
+
+  @Test
+  void aDateTimeOnADayBeforeItsRangeHasNoChoices() {
+    var fromNewYear = dateTimes().atLeast(LocalDateTime.of(2026, 1, 1, 0, 0));
+    assertThat(fromNewYear.plainChoices(LocalDateTime.of(2025, 6, 1, 12, 0))).isNull();
   }
 }

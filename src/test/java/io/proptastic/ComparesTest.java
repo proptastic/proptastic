@@ -94,4 +94,12 @@ class ComparesTest {
     assertThat(into).startsWith(1, StringDomain.choiceOf('a'), 1, StringDomain.choiceOf('b'), 0);
     assertThat(new Dictionary().into(new SplittableRandom(2), from)).isEqualTo(from);
   }
+
+  @Test
+  void twoComputedValuesThatDifferAreKeptOnlyWhileASearchRuns() {
+    Compares.keep(false);
+    assertThat(Compares.icmp(3, 70)).isNegative();
+    assertThat(Compares.lcmp(9L, 1_000L)).isNegative();
+    assertThat(Compares.numbers()).isEmpty();
+  }
 }

@@ -262,4 +262,34 @@ class DatesTest {
     }
     return next;
   }
+
+  @Test
+  void onlyALeapYearAndACenturyYearHaveTheirFebruaryEndsAsEdges() {
+    var days = AllowedDays.every(LocalDate.of(1898, 1, 1), LocalDate.of(1905, 12, 31));
+    var leapDays = CalendarEdges.of(days, DateDomain.ANCHOR).get(1);
+    assertThat(leapDays)
+        .containsExactlyInAnyOrder(
+            LocalDate.of(1900, 2, 28),
+            LocalDate.of(1900, 3, 1),
+            LocalDate.of(1904, 2, 28),
+            LocalDate.of(1904, 2, 29),
+            LocalDate.of(1904, 3, 1));
+  }
+
+  /** The day {@code choices} draw from {@code domain}, the rest of them 0. */
+  private static LocalDate replayed(DateDomain domain, long... choices) {
+    return domain.drawFrom(
+        new Source(Choices.replay(io.proptastic.core.TypedChoices.untyped(choices))));
+  }
+
+  @Test
+  void aRangeThatLeavesNoDayOutHasTheCalendarsEdgesAndNoBusinessOnes() {
+    var year = dates().atLeast(JAN_1).atMost(DEC_31);
+    var classes = CalendarEdges.of(AllowedDays.every(JAN_1, DEC_31), DateDomain.ANCHOR);
+    // a choice of class past the last is the last
+    for (int kind = 0; kind <= classes.size(); kind++) {
+      var nearest = classes.get(Math.min(kind, classes.size() - 1))[0];
+      assertThat(replayed(year, 1, kind, 0)).as("class %d", kind).isEqualTo(nearest);
+    }
+  }
 }

@@ -6,8 +6,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import io.proptastic.core.Choices;
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Settings;
+import io.proptastic.core.TypedChoices;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -144,5 +146,12 @@ class AlphabetsTest {
         .hasMessageContaining("singleLine() leaves no characters");
     assertThatThrownBy(() -> strings().nonBlank().matching("a+"))
         .hasMessageContaining("matching()");
+  }
+
+  @Test
+  void aNonBlankStringWithALetterInItIsDrawnAsItsChoicesSay() {
+    var letters = strings().from("ab").nonBlank().ofLength(2);
+    var replayed = new Source(Choices.replay(TypedChoices.untyped(1, 1)));
+    assertThat(replayed.draw(letters)).isEqualTo("bb");
   }
 }

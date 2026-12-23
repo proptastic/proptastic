@@ -1,6 +1,7 @@
 package io.proptastic;
 
 import static io.proptastic.Proptastic.*;
+import static io.proptastic.bounds.Bounds.atLeast;
 import static io.proptastic.bounds.Bounds.atMost;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -159,5 +160,19 @@ class BytesTest {
   void javasDecoderTakesNonZeroPadBits() {
     // what makes .nonCanonical() worth drawing: the same bytes from two texts
     assertArrayEquals(Base64.getDecoder().decode("AA=="), Base64.getDecoder().decode("AB=="));
+  }
+
+  /** The bytes {@code domain} draws from {@code choices}, the rest of them 0. */
+  private static byte[] replayedBytes(Domain<byte[]> domain, long... choices) {
+    return new Source(Choices.replay(TypedChoices.untyped(choices))).draw(domain);
+  }
+
+  /** An edge's flag, which edge, then for the drawn sizes a flag for each byte past the least. */
+  @Test
+  void theFirstEdgeIsTheLeastSizesZeroBytesAndTheDrawnOnesGrowOnlyByAFlag() {
+    var pairs = bytes().ofSize(atLeast(2), atMost(16));
+    assertThat(replayedBytes(pairs, 1, 0)).containsExactly(0, 0);
+    assertThat(replayedBytes(pairs, 1, 1, 0)).containsExactly(0, 0);
+    assertThat(replayedBytes(pairs, 1, 2, 1, 0)).containsExactly(0xFF, 0xFF, 0xFF);
   }
 }
