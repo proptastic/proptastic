@@ -113,6 +113,7 @@ public final class Corpus {
    * One entry: its typed choices, its file's name (the hash), and the fingerprint of the domains it
    * was found under, empty in an entry from before fingerprints.
    */
+  @Internal
   public record Entry(String hash, TypedChoices choices, String domain) {
     /** Whether the property's domains have changed since this entry was found or last caught. */
     public boolean staleUnder(String fingerprint) {

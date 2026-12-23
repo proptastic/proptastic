@@ -243,6 +243,7 @@ public record Caller(
    * A place in the test's source: {@code path}, the file under its source root as the class's
    * package names it, {@code com/example/SortTest.java}, and {@code line}.
    */
+  @Internal
   public record Place(String path, int line) {}
 
   /**

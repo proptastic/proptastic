@@ -18,6 +18,7 @@ import java.util.Set;
 @Internal
 public final class Spans {
   /** What a span holds: one kind of draw. The contract's {@code spans.labels}, in order. */
+  @Internal
   public enum Label {
     /** One of a property's draws. */
     DRAW,

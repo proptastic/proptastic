@@ -81,6 +81,7 @@ public abstract class Choices {
   private record Form(int from, int to, TypedChoices other) {}
 
   /** The input can't be drawn from what's left: a byte buffer ran out. The try is discarded. */
+  @Internal
   public static final class Overrun extends RuntimeException {
     private static final long serialVersionUID = 1L;
 
@@ -571,6 +572,7 @@ public abstract class Choices {
    * @param depth how many spans it's inside
    * @param seed the stream it's drawn from, or null for its simplest value
    */
+  @Internal
   public record Hole(int from, int to, Spans.Label label, int depth, @Nullable Long seed) {
     /** This hole, drawn from {@code seed}: null for its simplest value. */
     public Hole seeded(@Nullable Long seed) {
