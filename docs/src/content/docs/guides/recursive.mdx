@@ -1,0 +1,53 @@
+---
+title: Values that hold their own kind
+description: Draw JSON, folders, expressions and trees, whose values hold more of the same, and get a failure small enough to read.
+---
+
+{/* snippet: nested-reads-back */}
+```java title="ExpressionsTest.java"
+@Test
+void whatIsPrintedReadsBack() {
+  forAll(EXPRESSIONS).check(expr -> assertEquals(expr, parse(print(expr))));
+}
+```
+
+{/* output: nested.ExpressionsTest#whatIsPrintedReadsBack */}
+```text
+↳ assertEquals(expr, parse(print(expr)))   ExpressionsTest.java:50
+expected: <Minus[left=Num[value=0], right=Minus[left=Num[value=0], right=Num[value=0]]]> but was: <Minus[left=Minus[left=Num[value=0], right=Num[value=0]], right=Num[value=0]]>
+
+whatIsPrintedReadsBack failed after 1 try (seed 0x5eed)
+  shrunk counterexample:
+    expr = new Minus(new Num(0), new Minus(new Num(0), new Num(0)))
+    // Minus(left, right), Num(value)
+  pin it:
+    .example(new Minus(new Num(0), new Minus(new Num(0), new Num(0))))
+  rerun:
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ExpressionsTest.whatIsPrintedReadsBack'
+```
+
+{/* output: nested.SearchTreeTest#removingAKeyKeepsTheOthers */}
+```text
+↳ assertEquals(others, keys(remove(tree, key)).toList(…   SearchTreeTest.java:71
+expected: <[0, 2]> but was: <[0]>
+
+removingAKeyKeepsTheOthers failed after 48 tries (seed 0x5eed)
+  shrunk counterexample:
+    tree = Optional.of(
+        new Tree(
+            Optional.of(new Tree(Optional.empty(), 0, Optional.empty())),
+            1,
+            Optional.of(new Tree(Optional.empty(), 2, Optional.empty())))),
+    key = 1
+    // Tree(left, key, right)
+  pin it:
+    .example(
+        /* tree */ Optional.of(
+            new Tree(
+                Optional.of(new Tree(Optional.empty(), 0, Optional.empty())),
+                1,
+                Optional.of(new Tree(Optional.empty(), 2, Optional.empty())))),
+        /* key */ 1)
+  rerun:
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SearchTreeTest.removingAKeyKeepsTheOthers'
+```

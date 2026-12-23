@@ -1,0 +1,22 @@
+↳ assertEquals(others, keys(remove(tree, key)).toList(…   SearchTreeTest.java:71
+expected: <[0, 2]> but was: <[0]>
+
+[1mremovingAKeyKeepsTheOthers[0m [1;31mfailed[0m after 48 tries (seed [36m0x5eed[0m)
+  [2mshrunk counterexample:[0m
+    [1mtree = Optional.of([0m
+        [1mnew Tree([0m
+            [1mOptional.of(new Tree(Optional.empty(), 0, Optional.empty())),[0m
+            [1m1,[0m
+            [1mOptional.of(new Tree(Optional.empty(), 2, Optional.empty())))),[0m
+    [1mkey = 1[0m
+    [2m// Tree(left, key, right)[0m
+  [2mpin it:[0m
+    [36m.example([0m
+        [36m/* tree */ Optional.of([0m
+            [36mnew Tree([0m
+                [36mOptional.of(new Tree(Optional.empty(), 0, Optional.empty())),[0m
+                [36m1,[0m
+                [36mOptional.of(new Tree(Optional.empty(), 2, Optional.empty())))),[0m
+        [36m/* key */ 1)[0m
+  [2mrerun:[0m
+    [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SearchTreeTest.removingAKeyKeepsTheOthers'[0m
