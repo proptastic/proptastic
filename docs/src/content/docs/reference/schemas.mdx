@@ -1,6 +1,6 @@
 ---
 title: Schemas
-description: The JSON Schemas proptastic's files follow, the events, the manifest, the proposals and the report, each field and what it means.
+description: The JSON Schemas proptastic's files follow, the events, the manifest, explain, the proposals and the report, each field and what it means.
 ---
 
 import SchemaFields from '../../../components/SchemaFields.astro';
@@ -40,6 +40,16 @@ The proptastic command writes these, around the properties' own:
 <SchemaFields name="events" def="runFinished" />
 
 <SchemaFields name="events" def="runFailed" />
+
+## explain
+
+<a href="/schemas/explain/v1.json"><code>/schemas/explain/v1.json</code></a>. A line of
+`explain --format=jsonl`, one JSON object for each property:
+
+<SchemaFields name="explain" />
+
+A renamed test leaves its old name behind until the next clean. Its line has no `event`, so a tool
+never reads an old pass as a last run, and `replacedBy` names the test at its line now.
 
 ## The manifest
 

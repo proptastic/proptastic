@@ -6,7 +6,7 @@ import { join } from 'node:path';
 // so neither can drift from what the editions check.
 
 /** The schemas, by the name their folder in contract/schemas has. */
-export const SCHEMAS = ['events', 'manifest', 'proposals', 'report'] as const;
+export const SCHEMAS = ['events', 'explain', 'manifest', 'proposals', 'report'] as const;
 
 export type SchemaName = (typeof SCHEMAS)[number];
 

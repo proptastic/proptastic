@@ -83,7 +83,7 @@ public record Explain(
     var out = new StringBuilder();
     boolean jsonl = said.format().equals("jsonl");
     for (int index = 0; index < plan.chosen().size(); index++) {
-      var found = Found.of(plan.chosen().get(index), project, environment);
+      var found = Found.of(plan.chosen().get(index), plan.known(), project, environment);
       if (index > 0 && !jsonl) {
         out.append('\n');
       }
@@ -107,33 +107,39 @@ public record Explain(
   private record Kept(int entries, int stale) {}
 
   /**
-   * What's known of one property: the manifest's record, its last event, its saved counterexample,
-   * its proposals, its corpus and where its source is.
+   * What's known of one property: the manifest's record, its last event, the property that has
+   * taken its place since, its saved counterexample, its proposals, its corpus and where its source
+   * is.
    */
   private record Found(
       Module module,
       Manifest.Property property,
       Optional<Event> event,
+      Optional<String> replacedBy,
       Optional<Counterexamples.Saved> saved,
       List<Proposals.Proposal> proposals,
       Kept kept,
       Optional<Path> source,
       Path project) {
-    static Found of(Module.Known known, Path project, Map<String, String> environment) {
+    static Found of(
+        Module.Known known, List<Module.Known> all, Path project, Map<String, String> environment) {
       var module = known.module();
       var property = known.property();
       var proposals =
           Proposals.read(project).stream()
               .filter(proposal -> proposal.property().equals(property.id()))
               .toList();
+      var event = Event.read(module.files(), property.id());
+      var source = property.at().flatMap(at -> Explain.source(module.dir(), at.path()));
       return new Found(
           module,
           property,
-          Event.read(module.files(), property.id()),
+          event,
+          Replaced.by(all, known, event, source).map(Module::header),
           saved(module, property),
           proposals,
           Explain.kept(module, property, environment),
-          property.at().flatMap(at -> Explain.source(module.dir(), at.path())),
+          source,
           project);
     }
 
@@ -147,34 +153,55 @@ public record Explain(
       }
     }
 
+    /**
+     * Its last run's event: none when another property has taken its place since, as its event is
+     * from before.
+     */
+    Optional<Event> lastRun() {
+      return replacedBy.isPresent() ? Optional.empty() : event;
+    }
+
     Optional<Event.Passed> passed() {
-      return event.filter(Event.Passed.class::isInstance).map(Event.Passed.class::cast);
+      return lastRun().filter(Event.Passed.class::isInstance).map(Event.Passed.class::cast);
     }
 
     Optional<Event.Failed> failed() {
-      return event.filter(Event.Failed.class::isInstance).map(Event.Failed.class::cast);
+      return lastRun().filter(Event.Failed.class::isInstance).map(Event.Failed.class::cast);
     }
 
     /**
-     * The property as one JSON object, for a tool: who and where it is, its last event as the
-     * library wrote it, its counterexample, its proposals and its corpus.
+     * The property as one JSON object, for a tool, {@code proptastic.explain/v1}: who and where it
+     * is, its last run's event as the library wrote it, or what has taken its place since, its
+     * counterexample, its proposals and its corpus.
      */
     Object json() {
+      var line =
+          JsonOut.object(
+              "schema",
+              "proptastic.explain/v1",
+              "id",
+              property.id(),
+              "name",
+              Module.header(property),
+              "displayName",
+              property.displayName(),
+              "at",
+              atJson(),
+              "source",
+              source.map(file -> Reports.shown(file, project)),
+              "task",
+              property.task());
+      line.putAll(knownJson());
+      return line;
+    }
+
+    /** What's known of the property, for a tool: its last run, and what's kept of it. */
+    private Map<String, @Nullable Object> knownJson() {
       return JsonOut.object(
-          "id",
-          property.id(),
-          "name",
-          Module.header(property),
-          "displayName",
-          property.displayName(),
-          "at",
-          property.at().map(at -> JsonOut.object("path", at.path(), "line", at.line())),
-          "source",
-          source.map(file -> Reports.shown(file, project)),
-          "task",
-          property.task(),
           "event",
           lastLine(),
+          "replacedBy",
+          replacedBy,
           "counterexample",
           savedJson(),
           "proposals",
@@ -183,14 +210,21 @@ public record Explain(
           JsonOut.object("entries", kept.entries(), "stale", kept.stale()));
     }
 
+    private Optional<Map<String, @Nullable Object>> atJson() {
+      return property.at().map(at -> JsonOut.object("path", at.path(), "line", at.line()));
+    }
+
     private Optional<Map<String, @Nullable Object>> savedJson() {
       return saved.map(each ->
           JsonOut.object(
               "id", each.idFor(property.id()), "file", Reports.shown(each.file(), project)));
     }
 
-    /** The last event as the library wrote it; none when there's none it can read. */
+    /** The last run's event as the library wrote it; none when there's none it can read. */
     private @Nullable Object lastLine() {
+      if (replacedBy.isPresent()) {
+        return null;
+      }
       try {
         var text =
             Files.readString(Event.file(module.files(), property.id()), StandardCharsets.UTF_8);
@@ -274,7 +308,7 @@ public record Explain(
     var found = new ArrayList<Found>();
     for (var each : known) {
       try {
-        found.add(Found.of(each, project, environment));
+        found.add(Found.of(each, known, project, environment));
       } catch (Failure unreadable) {
         // as the CLI: a property whose files it can't read is left out of the list
       }
@@ -308,7 +342,7 @@ public record Explain(
 
   /** The glyph for how a property's last run went. */
   private String verdict(Found found) {
-    var event = found.event().orElse(null);
+    var event = found.lastRun().orElse(null);
     if (event instanceof Event.Passed) {
       return Text.paint(said.color(), Text.GREEN, Text.PASS);
     }
@@ -323,7 +357,9 @@ public record Explain(
     var words = new ArrayList<String>();
     var passed = found.passed();
     var failed = found.failed();
-    if (passed.isPresent()) {
+    if (found.replacedBy().isPresent()) {
+      words.add("didn't run: " + found.replacedBy().get() + " is at its line now");
+    } else if (passed.isPresent()) {
       words.add(passedSaid(passed.get()));
       passed.get().model().ifPresent(model -> words.add("followed " + model.name()));
     } else if (failed.isPresent()) {
@@ -359,7 +395,7 @@ public record Explain(
 
   /** {@code ✓ PASSED SortTest#sorts}: how its last run went, and the property. */
   private String headline(Found found) {
-    var event = found.event().orElse(null);
+    var event = found.lastRun().orElse(null);
     String label;
     String code;
     if (event instanceof Event.Passed) {
@@ -428,7 +464,9 @@ public record Explain(
   /** The facts of a property's last run. */
   private static List<Fact> facts(Found found) {
     var facts = new ArrayList<Fact>();
-    if (found.passed().isPresent()) {
+    if (found.replacedBy().isPresent()) {
+      facts.add(new Fact("last run", replacedSaid(found, found.replacedBy().get())));
+    } else if (found.passed().isPresent()) {
       facts.addAll(passedFacts(found.passed().get()));
     } else if (found.failed().isPresent()) {
       facts.addAll(failedFacts(found.failed().get()));
@@ -436,20 +474,28 @@ public record Explain(
       facts.add(new Fact("last run", "none: it didn't run, so nothing is known of it"));
     }
     facts.add(new Fact("counterexample", savedSaid(found)));
-    var kept = found.kept();
-    String corpus;
-    if (kept.entries() == 0) {
-      corpus = "no inputs kept";
-    } else if (kept.stale() == 0) {
-      corpus = inputs(kept.entries()) + " kept";
-    } else {
-      corpus = inputs(kept.entries()) + " kept, " + Text.thousands(kept.stale()) + " stale";
-    }
-    facts.add(new Fact("corpus", corpus));
+    facts.add(new Fact("corpus", corpusSaid(found.kept())));
     var proposed =
         found.proposals().stream().map(each -> each.id() + ": " + each.reason()).toList();
     facts.add(new Fact("proposals", proposed.isEmpty() ? List.of("none") : proposed));
     return facts;
+  }
+
+  /** The inputs kept, and how many are stale. */
+  private static String corpusSaid(Kept kept) {
+    if (kept.entries() == 0) {
+      return "no inputs kept";
+    }
+    var said = inputs(kept.entries()) + " kept";
+    return kept.stale() == 0 ? said : said + ", " + Text.thousands(kept.stale()) + " stale";
+  }
+
+  /** Why a property {@code other} took the place of has no last run. */
+  private static List<String> replacedSaid(Found found, String other) {
+    var started = found.event().flatMap(Event::stamp).map(Event.Stamp::started).orElse("");
+    return List.of(
+        "none since " + other + " took its line, and this test is named nowhere in its file",
+        "its last event, from " + started + ", is from before");
   }
 
   private static String inputs(long count) {
@@ -644,31 +690,38 @@ public record Explain(
         + rest.substring(colon + 1);
   }
 
-  /** What to run next: pin or propose a counterexample; else explain an outcome; else run it. */
+  /** The {@code Next:} line. */
   private String next(Found found) {
-    var spelling = said.spelling();
-    var id = Module.header(found.property());
-    String command;
-    var outcomes = found.passed().flatMap(Event.Passed::outcomes);
-    if (found.saved().isPresent()) {
-      var saved = "--id=" + found.saved().get().idFor(found.property().id());
-      command =
-          spelling.command("example", saved)
-              + " · "
-              + spelling.command("example", saved, "--propose", "--reason=\"<why>\"");
-    } else if (outcomes.isPresent()) {
-      var first = outcomes.get().stream().findFirst().map(Event.Outcome::name).orElse("<outcome>");
-      command =
-          spelling.command(
-              "explain", "--property=" + Text.quoted(id), "--outcome=" + Text.quoted(first));
-    } else {
-      command = spelling.command("run", "--only=" + Text.quoted(id));
-    }
     return " "
         + Text.paint(said.color(), Text.BLUE, "Next:")
         + " "
-        + Text.paint(said.color(), Text.CYAN, command)
+        + Text.paint(said.color(), Text.CYAN, nextCommand(found))
         + "\n\n";
+  }
+
+  /**
+   * What to run next: explain the property that took its place; else pin or propose a
+   * counterexample; else explain an outcome; else run it.
+   */
+  private String nextCommand(Found found) {
+    var spelling = said.spelling();
+    if (found.replacedBy().isPresent()) {
+      return spelling.command("explain", "--property=" + Text.quoted(found.replacedBy().get()));
+    }
+    if (found.saved().isPresent()) {
+      var saved = "--id=" + found.saved().get().idFor(found.property().id());
+      return spelling.command("example", saved)
+          + " · "
+          + spelling.command("example", saved, "--propose", "--reason=\"<why>\"");
+    }
+    var id = Module.header(found.property());
+    var outcomes = found.passed().flatMap(Event.Passed::outcomes);
+    if (outcomes.isPresent()) {
+      var first = outcomes.get().stream().findFirst().map(Event.Outcome::name).orElse("<outcome>");
+      return spelling.command(
+          "explain", "--property=" + Text.quoted(id), "--outcome=" + Text.quoted(first));
+    }
+    return spelling.command("run", "--only=" + Text.quoted(id));
   }
 
   /** About this property: its id, its domains, where its corpus is kept, and what runs it. */
