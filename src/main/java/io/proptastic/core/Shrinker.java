@@ -128,6 +128,13 @@ public final class Shrinker {
   /** One past the highest value {@link #scanEachUp} tries a choice at. */
   private static final long SCANNED = 64;
 
+  /**
+   * How many runs go by between rounds of passes before the property's draws are brought together,
+   * though the passes aren't stuck: two draws that must stay one apart go down a step at a time, a
+   * round each, and spent the whole budget on the way, where bringing them together takes some 20.
+   */
+  private static final int RELATED_EVERY = 500;
+
   private final Test test;
   private final int budget;
   private long[] best;
@@ -154,7 +161,12 @@ public final class Shrinker {
   }
 
   /** What shrinking found, and what it cost. */
-  public record Result(TypedChoices choices, int steps, int runs) {}
+  public record Result(TypedChoices choices, int steps, int runs) {
+    /** What {@code next} found from here, and what both cost. */
+    Result then(Result next) {
+      return new Result(next.choices, steps + next.steps, runs + next.runs);
+    }
+  }
 
   /** The smallest failing sequence found from {@code start}, within {@code budget} runs. */
   public static Result shrink(TypedChoices start, Test test, int budget) {
@@ -165,44 +177,62 @@ public final class Shrinker {
   }
 
   /**
-   * {@link #shrink}, then, while bringing the property's draws together makes the best simpler
-   * still (decision 193), shrunk again from there, all within {@code budget} runs. It runs after
-   * the shared passes, so their traces are as {@link #shrink}'s.
+   * {@link #shrink}, the property's draws brought together (decision 193) after the round in which
+   * each {@link #RELATED_EVERY} runs have gone by, and once it's stuck; and once that's stuck too,
+   * two places changed at once (decision 202); then shrunk again from there while either makes the
+   * best simpler, all within {@code budget} runs. A shrink stuck before then runs the shared passes
+   * as {@link #shrink} does, so their traces are its.
    */
   public static Result shrinkRelated(TypedChoices start, Test test, int budget) {
-    var shrinker = new Shrinker(test, start, budget);
-    shrinker.run();
-    var best = shrinker.current;
-    int runs = shrinker.runs;
-    int steps = shrinker.steps;
-    // each within what's left of the budget, which ends both once it's spent
-    while (true) {
-      var together = Relate.related(best, test, budget - runs);
-      runs += together.runs();
-      steps += together.steps();
-      best = together.current();
-      if (together.steps() == 0) {
-        break;
+    var best = new Result(start, 0, 0);
+    int steps = -1;
+    // each within what's left of the budget, which ends them all once it's spent
+    while (best.steps() != steps) {
+      var alone = new Shrinker(test, best.choices(), budget - best.runs());
+      alone.runRelating();
+      best = best.then(new Result(alone.current, alone.steps, alone.runs));
+      steps = best.steps();
+      best = best.then(Relate.related(best.choices(), test, budget - best.runs()));
+      if (best.steps() == steps) {
+        best = best.then(Together.together(best.choices(), test, budget - best.runs()));
       }
-      var again = new Shrinker(test, best, budget - runs);
-      again.run();
-      runs += again.runs;
-      steps += again.steps;
-      best = again.current;
     }
-    return new Result(TypedChoices.of(best.values(), best.bounds()), steps, runs);
+    var choices = best.choices();
+    return new Result(
+        TypedChoices.of(choices.values(), choices.bounds()), best.steps(), best.runs());
   }
 
   private void run() {
     boolean progress = true;
     while (progress && runs < budget) {
-      progress = round();
-      // The dearest passes, and rarely needed: only once the others are stuck.
-      progress = progress || lowerTogether();
-      progress = progress || rarer();
-      progress = progress || plainer();
-      progress = progress || amongEdges();
+      progress = roundOfAll();
     }
+  }
+
+  /** {@link #run}, the draws brought together each {@link #RELATED_EVERY} runs. */
+  private void runRelating() {
+    int next = RELATED_EVERY;
+    while (roundOfAll()) {
+      if (runs >= next) {
+        var together = Relate.related(current, test, budget - runs);
+        runs += together.runs();
+        steps += together.steps();
+        current = together.choices();
+        best = current.values();
+        bounds = current.bounds();
+        next = runs + RELATED_EVERY;
+      }
+    }
+  }
+
+  /** A round of every pass, then, where none made progress, the dearer ones: whether any did. */
+  private boolean roundOfAll() {
+    boolean progress = round();
+    // The dearest passes, and rarely needed: only once the others are stuck.
+    progress = progress || lowerTogether();
+    progress = progress || rarer();
+    progress = progress || plainer();
+    return progress || amongEdges();
   }
 
   /** Every pass of a round runs, whether or not one before it made progress. */

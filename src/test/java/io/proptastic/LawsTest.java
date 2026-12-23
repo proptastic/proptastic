@@ -462,8 +462,9 @@ class LawsTest {
     var failed = equality(forAll(ADDRESSES));
     assertThat(failed.input())
         // the record shows by its class's name, which mutastic's copy of this class changes
-        .containsPattern("a = new [\\w.]*CaseBlind\\(\"a\"\\)")
-        .containsPattern("b = new [\\w.]*CaseBlind\\(\"A\"\\)");
+        .containsPattern("a = new [\\w.]*CaseBlind\\(\"\"\\)")
+        .containsPattern("b = new [\\w.]*CaseBlind\\(\"a\"\\)")
+        .containsPattern("c = new [\\w.]*CaseBlind\\(\"A\"\\)");
     // and a seed draws the same failure again
     var again = equality(forAll(ADDRESSES));
     assertThat(again.input()).isEqualTo(failed.input());

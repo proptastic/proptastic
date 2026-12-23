@@ -2,6 +2,7 @@ package io.proptastic;
 
 import static io.proptastic.Proptastic.*;
 import static io.proptastic.Traces.assertTrace;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import io.proptastic.core.Choices;
 import io.proptastic.core.Shrinker;
@@ -195,6 +196,47 @@ class RelateTracesTest {
           .append(traced.said(Shrinker.shrinkRelated(start, traced.test(), budget)));
     }
     assertTrace("budgets", said.toString());
+  }
+
+  /**
+   * Draws that must stay one apart, but no lower than 10, going down a step a round: brought
+   * together after the round in which 500 runs have gone by, though the passes aren't stuck, at
+   * budgets that end before that turn, in it and after it.
+   */
+  @Test
+  void aTurnAfterEach500Runs() {
+    var traced = ints(pair -> pair[0] >= 10 && Math.abs(pair[0] - pair[1]) == 1);
+    var start = traced.start(choice(INTS, 300), choice(INTS, 299));
+    var said = new StringBuilder();
+    for (int budget = 490; budget <= 620; budget += 5) {
+      said.append(budget)
+          .append(": ")
+          .append(traced.said(Shrinker.shrinkRelated(start, traced.test(), budget)));
+    }
+    said.append(traced.said(Shrinker.shrinkRelated(start, traced.test(), 2_000)));
+    assertTrace("turns", said.toString());
+  }
+
+  /**
+   * The first two draws, under unlike bounds, go down a step a round whatever the turns do, and the
+   * third gives each turn something to try, so the runs count the turns. A round ends on 500 runs
+   * exactly here, and has its turn; the next comes 500 runs after that one ends.
+   */
+  @Test
+  void eachTurnComes500RunsAfterTheLast() {
+    var lower = integers().atLeast(0).atMost(1000);
+    var higher = integers().atLeast(0).atMost(1001);
+    var traced =
+        new Traced(
+            List.of(lower, higher, lower),
+            values ->
+                Math.abs((Integer) values[0] - (Integer) values[1]) == 1
+                    && (Integer) values[2] >= 16);
+    var start = traced.start(choice(lower, 130), choice(higher, 131), choice(lower, 64));
+    assertThat(traced.said(Shrinker.shrinkRelated(start, traced.test(), 511)))
+        .isEqualTo("ends at [120, 119, 16] after 511 runs, 23 steps\n");
+    assertThat(traced.said(Shrinker.shrinkRelated(start, traced.test(), 2_000)))
+        .isEqualTo("ends at [86, 87, 16] after 2000 runs, 90 steps\n");
   }
 
   /** Both lowered together as far as still fails, found by halving between none and all. */

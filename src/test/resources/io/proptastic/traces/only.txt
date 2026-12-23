@@ -9,4 +9,11 @@
 [0, 0] passes
 [1, 0] passes
 [-1, 0] passes
-ends at [5, 3] after 31 runs, 0 steps
+[1, 7] passes
+[3, 5] passes
+[4, 4] passes
+[0, -7] passes
+[-2, -5] passes
+[-3, -4] passes
+[-4, -3] passes
+ends at [5, 3] after 38 runs, 0 steps
