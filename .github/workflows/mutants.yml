@@ -3,9 +3,12 @@
 # baseline of the mutants its tests missed when it was taken, in .mutastic/baseline.yaml, and the
 # gate is that no miss is new:
 #
-# - A pull request, or a merge queue entry, mutates only the lines it changed, and fails on a miss
-#   that isn't in the baseline (`--since` with `--fail-on-new`). A change with no mutant on its
-#   lines runs no test and passes.
+# - A pull request, or a merge queue entry, mutates the lines it changed, and fails on a miss that
+#   isn't in the baseline (`--since` with `--fail-on-new`). A change with no mutant on its lines
+#   runs no test and passes. Then it runs the rest of the methods it touched, and fails the same
+#   way (scripts/mutants-touched.sh): a mutant's id counts its site's place in its method, so a
+#   change there gives a miss in the baseline on a line it didn't change a new id, which only
+#   the night's share would otherwise meet.
 # - Every night, two of 32 shares of every mutant run, side by side, chosen by the day, so the
 #   whole library is run every 16 nights; each fails on a miss in it that isn't in the baseline.
 #   A whole run is 50 to 100 hours of GitHub's runners, so a 32nd fits a job's 6 hours. Each share
@@ -82,6 +85,10 @@ jobs:
       - run: ./gradlew fetchTlaTools
       # ":" is the root project, the library.
       - run: mutastic run . ":" --suite=allTests --since="$BASE" --fail-on-new
+        env:
+          BASE: ${{ github.event.merge_group.base_sha || format('origin/{0}', github.base_ref) }}
+      # The rest of the methods it touched: the baseline's misses there that it gave new ids.
+      - run: sh scripts/mutants-touched.sh "$BASE"
         env:
           BASE: ${{ github.event.merge_group.base_sha || format('origin/{0}', github.base_ref) }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
