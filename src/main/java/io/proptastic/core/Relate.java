@@ -4,9 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.function.LongPredicate;
 import org.jspecify.annotations.Nullable;
 
@@ -25,39 +23,24 @@ import org.jspecify.annotations.Nullable;
  * <p>The draws are a property's own when it has several, else the fields of the record its one draw
  * is.
  */
-final class Relate {
+final class Relate extends Stage {
   /** How far above the lower of two draws the higher is set: equal, then one or two choices up. */
   private static final long[] ABOVE = {0, 1, 2};
 
-  private final Shrinker.Test test;
-  private final int budget;
-  private final Set<TypedChoices> tried = new HashSet<>();
-
-  /** The best so far, with each draw's span. */
-  private TypedChoices current;
-
-  private int runs;
-  private int steps;
-
   private Relate(Shrinker.Test test, TypedChoices start, int budget) {
-    this.test = test;
-    this.current = start;
-    this.budget = budget;
+    super(test, start, budget);
   }
-
-  /** What bringing the draws together found: the best, and what it cost. */
-  record Related(TypedChoices current, int steps, int runs) {}
 
   /**
    * The best from {@code start}, which fails, its draws brought together while that makes it
    * simpler, within {@code budget} runs of {@code test}.
    */
-  static Related related(TypedChoices start, Shrinker.Test test, int budget) {
+  static Shrinker.Result related(TypedChoices start, Shrinker.Test test, int budget) {
     var relate = new Relate(test, start, budget);
     while (relate.round()) {
       // again from the simpler best, until a round finds nothing
     }
-    return new Related(relate.current, relate.steps, relate.runs);
+    return relate.found();
   }
 
   /** Brings each two draws together, the earlier with each later one: whether any was kept. */
@@ -208,26 +191,6 @@ final class Relate {
     return false;
   }
 
-  /**
-   * Between 0, which fails, and {@code most}, which passes: the least that {@code fails} says still
-   * fails, each one it tries counted as a run.
-   */
-  private boolean halve(long most, LongPredicate fails) {
-    boolean progress = false;
-    long low = 0;
-    long high = most;
-    while (Long.compareUnsigned(high - low, 1) > 0) {
-      long mid = low + ((high - low) >>> 1);
-      if (fails.test(mid)) {
-        progress = true;
-        high = mid;
-      } else {
-        low = mid;
-      }
-    }
-    return progress;
-  }
-
   /** The best with the draw {@code at}'s choices replaced by {@code by}, as many. */
   private boolean tryIn(Draw at, TypedChoices by) {
     return tryIt(spliced(current, at, by));
@@ -240,25 +203,5 @@ final class Relate {
 
   private static TypedChoices spliced(TypedChoices into, Draw at, TypedChoices by) {
     return TypedChoices.joined(into.slice(0, at.from()), by, into.slice(at.to(), into.size()));
-  }
-
-  /**
-   * Whether {@code candidate} fails and is simpler than the best: then what it drew is the best.
-   * One tried before isn't run again, nor any once the budget is spent.
-   */
-  private boolean tryIt(TypedChoices candidate) {
-    var choices = TypedChoices.of(candidate.values(), candidate.bounds());
-    if (runs >= budget || !tried.add(choices)) {
-      return false;
-    }
-    runs++;
-    var ran = test.run(choices);
-    var drawn = ran.drawn();
-    if (ran.failed() && drawn != null && Shrinker.simpler(drawn, current)) {
-      current = drawn;
-      steps++;
-      return true;
-    }
-    return false;
   }
 }

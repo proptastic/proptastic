@@ -36,4 +36,11 @@
 [[0], [0]] passes
 [[0], [1]] fails
 [[0], [2]] passes
-ends at [[0], [1]] after 224 runs, 1 steps
+[[], [0]] passes
+[[], [0, 1]] passes
+[[], [1]] passes
+[[], [1, 0]] passes
+[[], [1]] passes
+[[], [0]] passes
+[[0], []] passes
+ends at [[0], [1]] after 231 runs, 1 steps

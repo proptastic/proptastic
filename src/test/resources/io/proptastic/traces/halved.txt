@@ -225,4 +225,19 @@
 [-999, -1000] passes
 [0, 0] passes
 [0, 1] passes
-ends at [1000, 1001] after 416 runs, 6 steps
+[1, 2000] passes
+[500, 1501] passes
+[750, 1251] passes
+[875, 1126] passes
+[937, 1064] passes
+[968, 1033] passes
+[984, 1017] passes
+[992, 1009] passes
+[996, 1005] passes
+[998, 1003] passes
+[999, 1002] passes
+[0, -2000] passes
+[-937, -1063] passes
+[-968, -1032] passes
+[-999, -1001] passes
+ends at [1000, 1001] after 431 runs, 6 steps

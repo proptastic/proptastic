@@ -14,4 +14,5 @@
 [0, 0] passes
 [1, 0] fails
 [-1, 0] passes
-ends at [1, 0] after 278 runs, 2 steps
+[0, 1] passes
+ends at [1, 0] after 279 runs, 2 steps
