@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Predicate;
@@ -293,5 +294,41 @@ class PathsTest {
       shapes.add(new PathDomain(profile).shape());
     }
     assertThat(shapes).containsExactly("paths(portable)", "paths(posix)", "paths(windows)");
+  }
+
+  @Test
+  void thePlainDrawSaysNothingOfANameThatIsAlmostAHazard() {
+    var portable = new PathDomain(PathProfile.PORTABLE);
+    // a device whose extension isn't one, a separator between a name and none, a long name with a
+    // character no name has
+    assertThat(List.of("CON.TXT", "A\\a", "A" + "a".repeat(PathHazard.LONGEST)))
+        .noneMatch(path -> portable.plainChoices(path) != null);
+  }
+
+  @Test
+  void aTrailingDotAndAnAccentFollowTheOrdinaryNameTheyreDrawnFrom() {
+    assertThat(reaches(new PathDomain(PathProfile.WINDOWS), "a.")).isTrue();
+    assertThat(reaches(new PathDomain(PathProfile.POSIX), "a" + PathHazard.COMPOSED.get(0)))
+        .isTrue();
+  }
+
+  @Test
+  void aMaskCapitalisesTheLettersItNamesAndSkipsWhatIsntALetter() {
+    assertThat(PathHazard.cased(".git", 0b001)).isEqualTo(".Git");
+    assertThat(PathHazard.cased(".git", 0b100)).isEqualTo(".giT");
+    assertThat(PathHazard.cased("git~1", 0b111)).isEqualTo("GIT~1");
+    assertThat(PathHazard.caseOf(".git", ".giT")).isEqualTo(4);
+  }
+
+  @Test
+  void aPathWithRoomForAnotherNameEndsOnTheFlagThatSaysNoMore() {
+    var portable = new PathDomain(PathProfile.PORTABLE);
+    var one = Objects.requireNonNull(portable.plainChoices("a"));
+    var five = Objects.requireNonNull(portable.plainChoices("a/a/a/a/a"));
+    // no edge, the name, then no more; with the most names, a flag before each past the first and
+    // none at the end
+    int name = one.length - 2;
+    assertThat(one[one.length - 1]).isZero();
+    assertThat(five).hasSize(1 + 5 * name + 4);
   }
 }

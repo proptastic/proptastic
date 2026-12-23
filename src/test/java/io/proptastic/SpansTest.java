@@ -7,7 +7,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.proptastic.core.Choices;
 import io.proptastic.core.Spans;
 import io.proptastic.core.TypedChoices;
+import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.Objects;
 import java.util.SplittableRandom;
 import org.junit.jupiter.api.Test;
 
@@ -187,5 +189,16 @@ class SpansTest {
         }
       }
     }
+  }
+
+  @Test
+  void aPathsNamesAreElementsOfAListThatEndsWithThePathThoughADrawFollows() {
+    var path = Objects.requireNonNull(paths().plainChoices("a/b"));
+    var choices = Arrays.copyOf(path, path.length + 1);
+    choices[path.length] = 5;
+    var replay = Choices.spanned(TypedChoices.untyped(choices));
+    new Source(replay).draw(Spans.Label.DRAW, paths().flatMap(drawn -> integers()));
+    assertThat(replay.drawn().spans().text())
+        .isEqualTo("draw[0,12){list[1,11){element[1,5) element[5,10)}}");
   }
 }

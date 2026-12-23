@@ -141,4 +141,15 @@ class DecimalsAndUuidsTest {
       assertThat(shrunk).as("seed %d", seed).contains("id = 00000000-0000-4000-8000-000000000000");
     }
   }
+
+  @Test
+  void aBoundsOwnValueHoldsOnlyWhereTheBoundIsInclusive() {
+    var one = BigDecimal.ONE;
+    assertThat(decimals().atLeast(one).holds(one)).isTrue();
+    assertThat(decimals().atMost(one).holds(one)).isTrue();
+    assertThat(decimals().greaterThan(one).holds(one)).isFalse();
+    assertThat(decimals().lessThan(one).holds(one)).isFalse();
+    assertThat(decimals().atLeast(one).holds(new BigDecimal("0.9"))).isFalse();
+    assertThat(decimals().atMost(one).holds(new BigDecimal("1.1"))).isFalse();
+  }
 }
