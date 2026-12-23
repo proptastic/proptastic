@@ -53,7 +53,9 @@ public final class Spans {
     /** A filter, or {@code excluding} by rejection: every value it drew. */
     FILTER,
     /** One value a filter drew, kept or not. */
-    ATTEMPT;
+    ATTEMPT,
+    /** A recursive value, or a branch of one: all it draws, its own branches among it. */
+    BRANCH;
 
     /** The label as the contract and the span text write it: {@code element}. */
     public String word() {

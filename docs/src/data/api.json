@@ -2205,6 +2205,26 @@
             },
             {
               "kind": "method",
+              "name": "recursive",
+              "anchor": "recursive",
+              "signature": "static <T> Domain<T> recursive(Domain<T> leaf, Function<Domain<T>, ? extends Domain<T>> inner)",
+              "doc": "A value that may hold others like it, as JSON, folders and expressions do: one from `leaf`, or\none from the domain `inner` makes out of the branches it's handed. It shrinks toward a leaf,\nand a branch toward one inside it. At most four branches are nested, so every draw ends.\n\n`inner` is called as the domain is made, not for each value drawn.\n\n```java\ninterface Expr {}\nrecord Num(int value) implements Expr {}\nrecord Add(Expr left, Expr right) implements Expr {}\n\nDomain<Expr> numbers = integers().map(Num::new);\nforAll(recursive(numbers, inner -> domain(inner, inner, Add::new)))\n    .check(expr -> assertFalse(expr.toString().isEmpty()));\n```",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "recursive",
+              "anchor": "recursive-2",
+              "signature": "static <S, T> Domain<T> recursive(S top, BiFunction<S, Function<S, Domain<T>>, ? extends Domain<T>> branch)",
+              "doc": "A value whose branches are each told what they may be: how high a balanced tree still is, or\nwhich keys are left. `branch` makes the domain for what it's told, `top` first, and draws each\nbranch inside from `inner.apply(next)`. What it's told has to end it, as a height of 0 does.\n\n```java\nrecord Tree(int height, List<Tree> branches) {}\n\nDomain<Tree> trees = recursive(3, (height, inner) -> domain(source -> {\n  var branch = inner.apply(height - 1);\n  var branches = height == 0 ? List.<Tree>of() : source.draw(lists(branch).ofSize(2));\n  return new Tree(height, branches);\n}));\nforAll(trees)\n    .check(tree -> assertTrue(tree.branches().size() == (tree.height() == 0 ? 0 : 2)));\n```",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
               "name": "domain",
               "anchor": "domain",
               "signature": "static <T> Domain<T> domain(Function<Source, ? extends T> body)",

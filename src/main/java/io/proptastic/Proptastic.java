@@ -13,6 +13,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
@@ -976,6 +977,48 @@ public final class Proptastic {
   /// ```
   public static <T> Domain<T> weighted(int weight, Domain<T> domain) {
     return new Weighted<>(weight, Objects.requireNonNull(domain));
+  }
+
+  // ---- values that hold values like themselves
+
+  /// A value that may hold others like it, as JSON, folders and expressions do: one from `leaf`, or
+  /// one from the domain `inner` makes out of the branches it's handed. It shrinks toward a leaf,
+  /// and a branch toward one inside it. At most four branches are nested, so every draw ends.
+  ///
+  /// `inner` is called as the domain is made, not for each value drawn.
+  ///
+  /// ```java
+  /// interface Expr {}
+  /// record Num(int value) implements Expr {}
+  /// record Add(Expr left, Expr right) implements Expr {}
+  ///
+  /// Domain<Expr> numbers = integers().map(Num::new);
+  /// forAll(recursive(numbers, inner -> domain(inner, inner, Add::new)))
+  ///     .check(expr -> assertFalse(expr.toString().isEmpty()));
+  /// ```
+  public static <T> Domain<T> recursive(
+      Domain<T> leaf, Function<Domain<T>, ? extends Domain<T>> inner) {
+    return Recursive.of(leaf, inner);
+  }
+
+  /// A value whose branches are each told what they may be: how high a balanced tree still is, or
+  /// which keys are left. `branch` makes the domain for what it's told, `top` first, and draws each
+  /// branch inside from `inner.apply(next)`. What it's told has to end it, as a height of 0 does.
+  ///
+  /// ```java
+  /// record Tree(int height, List<Tree> branches) {}
+  ///
+  /// Domain<Tree> trees = recursive(3, (height, inner) -> domain(source -> {
+  ///   var branch = inner.apply(height - 1);
+  ///   var branches = height == 0 ? List.<Tree>of() : source.draw(lists(branch).ofSize(2));
+  ///   return new Tree(height, branches);
+  /// }));
+  /// forAll(trees)
+  ///     .check(tree -> assertTrue(tree.branches().size() == (tree.height() == 0 ? 0 : 2)));
+  /// ```
+  public static <S, T> Domain<T> recursive(
+      S top, BiFunction<S, Function<S, Domain<T>>, ? extends Domain<T>> branch) {
+    return Recursive.from(top, branch);
   }
 
   // ---- your own domains, named: draw each value from the source
