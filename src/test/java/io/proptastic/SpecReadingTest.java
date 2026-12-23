@@ -121,6 +121,16 @@ class SpecReadingTest {
     assertTrue(missing.getMessage().contains(graph.toString()), missing.getMessage());
   }
 
+  /** TLC prints a function with nothing in it as it does an empty sequence. */
+  @Test
+  void anEmptyMapIsWhatTlcPrintsForAnEmptyFunction() {
+    assertEquals(Spec.plain(TlaValue.read("<<>>")), Spec.plain(Map.of()));
+    assertEquals(
+        Spec.plain(TlaValue.read("(A :> <<>> @@ B :> <<1>>)")),
+        Spec.plain(Map.of("A", Map.of(), "B", List.of(1))));
+    assertEquals(Map.of("1", 1L), Spec.plain(Map.of(1, 1)));
+  }
+
   @Test
   void tlcsValuesAreReadAsJavasOwn() {
     assertEquals(Map.of("A", "new", "B", 15L), TlaValue.read("(A :> \"new\" @@ B :> 15)"));
