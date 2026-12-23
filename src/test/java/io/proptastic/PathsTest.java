@@ -331,4 +331,10 @@ class PathsTest {
     assertThat(one[one.length - 1]).isZero();
     assertThat(five).hasSize(1 + 5 * name + 4);
   }
+
+  /** `A.` trails a dot, but after a name no draw makes: Windows's draw says nothing of it. */
+  @Test
+  void aTrailingDotAfterANameNoDrawMakesIsntReached() {
+    assertThat(new PathDomain(PathProfile.WINDOWS).plainChoices("A.")).isNull();
+  }
 }
