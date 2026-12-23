@@ -202,6 +202,8 @@ class PinTest {
     // still there, or run again since: its line is right
     assertThat(now(5, pinned)).isEqualTo(5);
     assertThat(now(1, pinned)).isEqualTo(1);
+    // still there, though a pin in its own chain could have moved it to the next one
+    assertThat(now(1, "forAll(a)", VIA, "forAll(b)")).isEqualTo(1);
     // a pin that broke a chain kept on one line added two lines
     assertThat(now(3, "forAll(a)", VIA, "    .check(f)", "", "forAll(b)")).isEqualTo(5);
     // a pin on two lines, and one more for the chain it may have broken
@@ -217,6 +219,8 @@ class PinTest {
     assertThat(now(4, moved)).isEqualTo(4);
     // a pin below it didn't move it, nor did an example a person wrote
     assertThat(now(1, "// new", "forAll(a)", VIA, "    .check(f)")).isEqualTo(1);
+    var itsOwn = "forAll(b).example(1).via(\"proptastic: c2\").check(g)";
+    assertThat(now(1, "// new", itsOwn)).isEqualTo(1);
     var byHand = "    .example(1).via(\"a ticket\")";
     assertThat(now(3, "forAll(a)", byHand, "", "forAll(b)")).isEqualTo(3);
     // no such line, or past the file's end
