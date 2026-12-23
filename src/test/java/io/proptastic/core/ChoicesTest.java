@@ -135,4 +135,16 @@ class ChoicesTest {
     assertEquals(index, source.wide(max));
     assertTrue(source.lean(1.0, 3) >= 0, "nothing pending once drawn");
   }
+
+  /**
+   * A wide index drawn limb by limb is held under the max's limb only while every limb before it
+   * was the max's: once one is smaller, the rest may be anything.
+   */
+  @Test
+  void aWideIndexUnderTheMaxInAnEarlierLimbTakesAnyLaterOne() {
+    var max = java.math.BigInteger.TWO.pow(64).add(java.math.BigInteger.valueOf(5));
+    assertEquals(
+        java.math.BigInteger.valueOf(100), Choices.replay(TypedChoices.untyped(0, 100)).wide(max));
+    assertEquals(max, Choices.replay(TypedChoices.untyped(1, 100)).wide(max));
+  }
 }
