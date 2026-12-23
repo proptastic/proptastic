@@ -145,6 +145,7 @@ class EdgesTest {
             decimals().places(2),
             bytes(),
             integers().edges(7, 1_000),
+            integers().named("count").edges(7, 1_000),
             dateTimes().inZones(zones()),
             dates().inSerials(Serial.EXCEL_1900),
             dateTimes().inSerials(Serial.OLE_AUTOMATION));

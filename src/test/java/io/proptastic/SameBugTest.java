@@ -4,6 +4,8 @@ import static io.proptastic.Proptastic.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -13,6 +15,7 @@ import io.proptastic.core.Settings;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Objects;
 import java.util.function.IntUnaryOperator;
 import org.junit.jupiter.api.AfterEach;
@@ -213,6 +216,59 @@ class SameBugTest {
     assertEquals(
         "SameBugTest$Hot", cause.getStackTrace()[0].getClassName().replaceAll(".*\\.", ""));
     assertEquals("  shrunk counterexample: index = 10", failed.report().lines().toList().get(1));
+  }
+
+  /**
+   * Shrinking keeps the latest failure of the bug that had a message and a stack: when the smallest
+   * input's failure comes bare, the report is that one, not the first failure found.
+   */
+  @Test
+  void aBareSmallestFailureIsReportedAsTheLatestThatHadATrace() {
+    var messages = new ArrayList<String>();
+    var failed =
+        assertThrows(
+            PropertyFailure.class,
+            () ->
+                forAll(integers().atLeast(0).atMost(1_000_000))
+                    .seed(1)
+                    .check(index -> {
+                      if (index == 10) {
+                        throw traceless(new ArithmeticException());
+                      }
+                      if (index > 10) {
+                        var message = "past the end: " + index;
+                        messages.add(message);
+                        throw new ArithmeticException(message);
+                      }
+                    }));
+    assertEquals("  shrunk counterexample: index = 10", failed.report().lines().toList().get(1));
+    var reported = failed.getCause().getMessage();
+    assertTrue(messages.contains(reported), reported);
+    assertNotEquals(messages.get(0), reported);
+  }
+
+  /** Only a failure with neither a message nor a stack is bare: one with a stack is shown as is. */
+  @Test
+  void aSmallestFailureWithAStackButNoMessageIsReportedAsItIs() {
+    var failed =
+        assertThrows(
+            PropertyFailure.class,
+            () ->
+                forAll(integers().atLeast(0).atMost(1_000_000))
+                    .seed(1)
+                    .check(index -> {
+                      if (index >= 10) {
+                        throw pastTheEnd(index);
+                      }
+                    }));
+    assertEquals("  shrunk counterexample: index = 10", failed.report().lines().toList().get(1));
+    assertNull(failed.getCause().getMessage());
+    assertTrue(failed.getCause().getStackTrace().length > 0);
+  }
+
+  /** The same bug from the same place: at the end itself, without a message. */
+  private static ArithmeticException pastTheEnd(int index) {
+    return new ArithmeticException(index == 10 ? null : "past the end: " + index);
   }
 
   /** Throws from {@code site} until the JIT throws there without the trace. */

@@ -91,6 +91,36 @@ class SpecReadingTest {
         missing.getMessage());
   }
 
+  /**
+   * A spec and its config with no graph are followed by TLC traces, but an empty config names
+   * nothing to check: the spec is read by its graph, so the missing graph is what's said.
+   */
+  @Test
+  void aSpecBesideAnEmptyConfigIsReadByItsGraph() throws IOException {
+    Files.writeString(
+        dir.resolve("Counter.tla"),
+        """
+        ---- MODULE Counter ----
+        EXTENDS Naturals
+        VARIABLE x
+        Init == x = 0
+        Next == x' = x + 1
+        ====
+        """);
+    Files.writeString(dir.resolve("Counter.cfg"), "");
+    var graph = dir.resolve("Counter.dot");
+    var missing =
+        assertThrows(
+            java.io.UncheckedIOException.class,
+            () ->
+                spec(
+                    "Counter",
+                    graph,
+                    (Counter counter) -> Map.of("x", counter.value),
+                    counter -> true));
+    assertTrue(missing.getMessage().contains(graph.toString()), missing.getMessage());
+  }
+
   @Test
   void tlcsValuesAreReadAsJavasOwn() {
     assertEquals(Map.of("A", "new", "B", 15L), TlaValue.read("(A :> \"new\" @@ B :> 15)"));

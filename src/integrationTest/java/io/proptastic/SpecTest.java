@@ -115,6 +115,35 @@ class SpecTest {
     assertTrue(Integer.parseInt(share) <= 100, said);
   }
 
+  /**
+   * The run the corpus kept from an earlier failure is replayed first, and isn't claimed: the claim
+   * is of the 100 tries asked for, not 101.
+   */
+  @Test
+  void theClaimLeavesOutTheRunTheCorpusReplayed() throws IOException {
+    var spec = counter();
+    System.setProperty(Settings.CORPUS, dir.resolve("corpus").toString());
+    System.setProperty(Settings.RECORD, "true");
+    try {
+      assertThrows(PropertyFailure.class, () -> following(spec, counter -> {}));
+      System.clearProperty(Settings.RECORD);
+      var said = printed(() -> following(spec, counter -> counter.value++));
+      assertTrue(said.startsWith("followed spec Counter graph sha256:"), said);
+      assertTrue(said.contains(" on 100 runs "), said);
+    } finally {
+      System.clearProperty(Settings.CORPUS);
+      System.clearProperty(Settings.RECORD);
+    }
+  }
+
+  private static void following(Spec<Counter> spec, Steps.Step0<Counter> inc) {
+    forAll(raising(inc))
+        .unreachable("Reset", "no step resets the counter")
+        .seed(1)
+        .tries(100)
+        .follows(spec);
+  }
+
   @Test
   void aStepThatSilentlyDoesNothingIsCaught() throws IOException {
     var spec = counter();
