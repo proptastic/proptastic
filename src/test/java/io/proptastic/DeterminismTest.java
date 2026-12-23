@@ -5,7 +5,9 @@ import static io.proptastic.core.TypedChoices.untyped;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.TypedChoices;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
@@ -58,6 +60,23 @@ class DeterminismTest {
       System.setErr(was);
     }
     return err.toString(StandardCharsets.UTF_8);
+  }
+
+  /**
+   * A failure that fails as the same bug each time it runs again, as shrinking's candidates do
+   * here, says nothing ran differently: its runs are compared as bugs, not as their values.
+   */
+  @Test
+  void aFailureThatShrinksAlikeEachTimeWarnsOfNothing() {
+    var said =
+        stderr(() ->
+            assertThrows(
+                PropertyFailure.class,
+                () ->
+                    forAll(lists(integers()))
+                        .seed(0x5eedL)
+                        .check(xs -> assertTrue(xs.size() < 5, "too long: " + xs))));
+    assertEquals("", said);
   }
 
   @Test

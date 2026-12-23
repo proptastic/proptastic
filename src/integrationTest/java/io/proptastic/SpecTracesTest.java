@@ -16,6 +16,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -87,6 +88,60 @@ class SpecTracesTest {
       System.setOut(was);
     }
     return bytes.toString(StandardCharsets.UTF_8);
+  }
+
+  /** A counter that only resets once it's past 2, where the model it's held to ends. */
+  private static final String PAST_TWO =
+      """
+      ---- MODULE PastTwo ----
+      EXTENDS Naturals
+      VARIABLE x
+      Init == x = 0
+      Inc == x' = x + 1
+      Reset == x > 2 /\\ x' = 0
+      Next == Inc \\/ Reset
+      ====
+      """;
+
+  private Spec<Counter> pastTwo(Function<Counter, Map<String, ?>> projection) throws IOException {
+    var tla = Files.createDirectories(dir.resolve("models/tla"));
+    Files.writeString(tla.resolve("PastTwo.tla"), PAST_TWO);
+    Files.writeString(tla.resolve("PastTwo.cfg"), "INIT Init\nNEXT Next\n");
+    return spec("PastTwo", tla.resolve("PastTwo.dot"), projection, counter -> counter.value <= 2);
+  }
+
+  /**
+   * Once a run leaves the model, the rest of it isn't checked, even where it comes back: its reset,
+   * from past 2, would be judged from the last state the model saw, 2, where no reset is.
+   */
+  @Test
+  void aRunThatLeftTheModelIsntCheckedWhenItComesBack() throws IOException {
+    var spec = pastTwo(counter -> Map.of("x", counter.value));
+    var said =
+        printed(() ->
+            forAll(
+                    steps(Counter::new)
+                        .step("inc", counter -> counter.value++)
+                        .step("reset", counter -> counter.value = 0)
+                        .when(counter -> counter.value > 2))
+                .unreachable("Reset", "a reset comes only past 2, outside the model")
+                .seed(1)
+                .follows(spec));
+    assertTrue(said.startsWith("followed spec PastTwo sha256:"), said);
+  }
+
+  /** A state that gives a variable the spec doesn't declare is refused, naming it. */
+  @Test
+  void aStateGivingAVariableTheSpecDoesntDeclareIsRefused() throws IOException {
+    var spec = pastTwo(counter -> Map.of("x", counter.value, "y", 0L));
+    var refused =
+        assertThrows(
+            PropertyFailure.class,
+            () ->
+                forAll(steps(Counter::new).step("inc", counter -> counter.value++))
+                    .seed(1)
+                    .follows(spec));
+    assertTrue(refused.getMessage().contains("y isn't one of its variables"), refused.getMessage());
   }
 
   @Test

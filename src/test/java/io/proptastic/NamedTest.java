@@ -2,6 +2,7 @@ package io.proptastic;
 
 import static io.proptastic.Proptastic.*;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.proptastic.core.PropertyFailure;
@@ -119,9 +120,19 @@ class NamedTest {
 
   @Test
   void aLabelThatWouldBreakTheCommentOrTheLineIsRefused() {
-    for (var label : new String[] {"", "a */ b", "two\nlines", "a\rb", "a\u2028b", "\\u002a/"}) {
+    for (var label :
+        new String[] {
+          "", "a */ b", "two\nlines", "a\rb", "a\u0085b", "a\u2028b", "a\u2029b", "\\u002a/"
+        }) {
       assertThrows(IllegalArgumentException.class, () -> integers().named(label), label);
     }
+  }
+
+  /** A name is for people: a corpus entry drawn before it was named still fits the draw after. */
+  @Test
+  void namingADrawKeepsItsFingerprint() {
+    var cents = integers().atLeast(0).atMost(1_000);
+    assertEquals(cents.shape(), cents.named("amount in cents").shape());
   }
 
   @Test

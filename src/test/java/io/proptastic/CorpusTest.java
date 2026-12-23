@@ -12,7 +12,10 @@ import io.proptastic.core.FileName;
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Settings;
 import io.proptastic.core.TypedChoices;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -50,6 +53,7 @@ class CorpusTest {
             Settings.REKEY,
             Settings.TRIES,
             Settings.BUDGET,
+            Settings.LOG,
             Settings.PROFILE)) {
       System.clearProperty(key);
     }
@@ -367,6 +371,54 @@ class CorpusTest {
 
   private void nightlyFind() {
     forAll(integers().atLeast(0).atMost(999)).seed(5).check(number -> assertTrue(number != 999));
+  }
+
+  /**
+   * A budget spent before the first try passes, says on stderr how few of how many tries it ran,
+   * and logs the run as one the budget ended. A nanosecond is gone before any try starts.
+   */
+  @Test
+  void aBudgetSpentBeforeTheFirstTrySaysSoAndLogsIt() throws IOException {
+    System.setProperty(Settings.BUDGET, "PT0.000000001S");
+    var log = dir.resolve("runs.tsv");
+    System.setProperty(Settings.LOG, log.toString());
+    var said = stderr(() -> forAll(integers()).tries(1_000).check(number -> {}));
+    assertThat(said).endsWith(" passed 0 of 1,000 tries before its budget of 0s ran out\n");
+    assertEquals("budget", List.of(Files.readString(log).split("\t", -1)).get(3));
+  }
+
+  private static String stderr(Runnable run) {
+    var err = new ByteArrayOutputStream();
+    var was = System.err;
+    System.setErr(new PrintStream(err, true, StandardCharsets.UTF_8));
+    try {
+      run.run();
+    } finally {
+      System.setErr(was);
+    }
+    return err.toString(StandardCharsets.UTF_8);
+  }
+
+  /**
+   * A domain of one value, already a corpus entry: every random try would run it again, so after as
+   * many of those as the discards allowed the tries end, the entry run once.
+   */
+  @Test
+  void aDomainWithNothingLeftButItsEntryEndsItsTries() {
+    System.setProperty(Settings.RECORD, "true");
+    assertThrows(PropertyFailure.class, () -> onlyFive(number -> assertTrue(number < 5)));
+    System.clearProperty(Settings.RECORD);
+    var checked = new int[1];
+    onlyFive(number -> checked[0]++);
+    assertEquals(1, checked[0]);
+  }
+
+  private static void onlyFive(Property1.Check<Integer> check) {
+    forAll(integers().atLeast(5).atMost(5))
+        .seed(3)
+        .tries(100)
+        .allow("nondeterministic", "counts its checks")
+        .check(check);
   }
 
   @Test

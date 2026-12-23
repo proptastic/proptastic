@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import io.proptastic.core.Agent;
 import io.proptastic.core.Events;
 import io.proptastic.core.PropertyFailure;
+import io.proptastic.core.Report;
 import io.proptastic.core.Setting;
 import io.proptastic.core.Settings;
 import io.proptastic.core.Statistics;
@@ -401,6 +402,44 @@ class OutputTest {
       System.setOut(was);
     }
     return out.toString(StandardCharsets.UTF_8);
+  }
+
+  /** A pass with nothing it had to cover says nothing of what it covered too little. */
+  @Test
+  void aPassingEventNamesNothingIncompleteWhenNothingWas() throws Exception {
+    System.setProperty(Events.SETTING, "true");
+    forAll(integers()).seed(0x5eedL).tries(10).check(number -> {});
+    var event =
+        Files.readString(
+            Events.file(
+                dir,
+                OutputTest.class.getName()
+                    + "#aPassingEventNamesNothingIncompleteWhenNothingWas()"));
+    assertTrue(event.contains("\"reason\":\"property-passed\""), event);
+    assertFalse(event.contains("\"incomplete\""), event);
+  }
+
+  /**
+   * Inputs too wide for the line beside their key stack under it, four columns in: there, inputs
+   * that together fill the rest of the report's width exactly stay on one line, and one more column
+   * breaks them, a line each.
+   */
+  @Test
+  void stackedInputsExactlyAsWideAsTheReportStayOnOneLine() {
+    // `a = "…", b = "…"`, four columns in from the report's edge
+    int room = Report.width() - 4 - "a = \"\", b = \"\"".length();
+    var first = "x".repeat(room / 2);
+    var second = "y".repeat(room - room / 2);
+    var fits = failure(() -> namedPair(first, second)).getMessage().lines().toList();
+    assertThat(fits).contains("    a = \"" + first + "\", b = \"" + second + "\"");
+    var over = failure(() -> namedPair(first, second + "y")).getMessage().lines().toList();
+    assertThat(over).containsSequence("    a = \"" + first + "\",", "    b = \"" + second + "y\"");
+  }
+
+  private static void namedPair(String first, String second) {
+    forAll(elements(first).named("a"), elements(second).named("b"))
+        .seed(0x5eedL)
+        .check((left, right) -> assertTrue(left.isEmpty()));
   }
 
   @Test
