@@ -211,8 +211,8 @@ public final class Together extends Stage {
    */
   private static Stream<TypedChoices> deletedAnd(TypedChoices best, int by) {
     int count = best.size();
-    long last = by < 0 ? 0 : -1;
-    return IntStream.iterate(Math.min(LONGEST, count), length -> length > 0, length -> length - 1)
+    long last = by == 1 ? -1 : 0;
+    return IntStream.iterate(LONGEST, length -> length > 0, length -> length - 1)
         .boxed()
         .flatMap(length ->
             IntStream.rangeClosed(length, count)
@@ -229,8 +229,8 @@ public final class Together extends Stage {
    * but an edge changes: a draw that found none. An edge takes fewer choices, but reads no simpler.
    */
   private static boolean findsAnEdge(TypedChoices left, TypedChoices best) {
-    int first = Arrays.mismatch(left.values(), best.values());
-    return first < left.size() && best.bound(first) == 0;
+    // left is the shorter, so they differ within best
+    return best.bound(Arrays.mismatch(left.values(), best.values())) == 0;
   }
 
   /**
