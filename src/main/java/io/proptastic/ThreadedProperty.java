@@ -52,6 +52,7 @@ public final class ThreadedProperty<S> extends PropertyChain<ThreadedProperty<S>
   /// class Booth implements Tickets {
   ///   private long sold;
   ///
+  ///   @Override
   ///   public synchronized long sell() {
   ///     return ++sold;
   ///   }
@@ -60,6 +61,7 @@ public final class ThreadedProperty<S> extends PropertyChain<ThreadedProperty<S>
   /// class Tally implements Tickets {
   ///   private long sold;
   ///
+  ///   @Override
   ///   public long sell() {
   ///     return ++sold;
   ///   }
