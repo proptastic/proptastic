@@ -4,9 +4,9 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 /**
- * The words every command writes the same way, as the CLI writes them: counts grouped by commas
- * (decision 72), a word quoted for a shell, a list in English, and the family's glyphs and colours
- * (mutastic's {@code tastic-output}).
+ * The words every command writes the same way, as the CLI writes them: counts grouped by commas, a
+ * word quoted for a shell, a list in English, and the family's glyphs and colours (mutastic's
+ * {@code tastic-output}).
  */
 public final class Text {
   private Text() {}
@@ -61,7 +61,7 @@ public final class Text {
     return color ? "\u001b[" + code + "m" + text + "\u001b[0m" : text;
   }
 
-  /** {@code 1,204}, as every count in output is (decision 72). */
+  /** {@code 1,204}, as every count in output is. */
   public static String thousands(long count) {
     var digits = Long.toUnsignedString(count);
     var out = new StringBuilder();

@@ -18,7 +18,7 @@ import org.gradle.api.tasks.testing.Test;
 /**
  * {@code io.proptastic}: the {@code proptastic { }} extension, each setting set as its variable on
  * every test task, a {@code -Pproptastic.<name>} beating the build file, and the commands as tasks,
- * {@code proptasticRun} first (decision 102).
+ * {@code proptasticRun} first.
  */
 public final class ProptasticPlugin implements Plugin<Project> {
   private final FlowScope flows;

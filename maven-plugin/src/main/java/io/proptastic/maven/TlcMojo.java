@@ -15,8 +15,8 @@ import org.apache.maven.plugins.annotations.Mojo;
 /**
  * {@code proptastic:tlc}: model-checks each spec a stateful test follows, a {@code
  * models/tla/<M>.tla} with a {@code <M>.cfg} beside it, and writes its state graph beside it,
- * {@code models/tla/<M>.dot}, to commit (decision 103). A spec with more states than a graph worth
- * committing has none, and says so.
+ * {@code models/tla/<M>.dot}, to commit. A spec with more states than a graph worth committing has
+ * none, and says so.
  */
 @Mojo(name = "tlc", threadSafe = true)
 public class TlcMojo extends ModelsMojo {

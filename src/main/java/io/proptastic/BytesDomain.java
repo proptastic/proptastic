@@ -10,8 +10,8 @@ import org.jspecify.annotations.Nullable;
 /// 0xFF, its ends drawn often; one try in 8 an edge: empty, all zero or all 0xFF, or the invalid
 /// UTF-8 a decoder must refuse, an overlong `/`, an encoded surrogate, a cut sequence, a stray
 /// continuation byte, the byte-order mark and a code point past U+10FFFF. A counterexample shrinks
-/// toward the empty array, each byte toward 0 (decision 88). `.inBase64()` and `.inHex()` draw them
-/// as text, encoded from the bytes, so a shrink stays canonical.
+/// toward the empty array, each byte toward 0. `.inBase64()` and `.inHex()` draw them as text,
+/// encoded from the bytes, so a shrink stays canonical.
 public final class BytesDomain extends SizedDomain<byte[], BytesDomain> {
   /// How often a byte string is one of its edges.
   private static final double EDGE = 1.0 / 8;

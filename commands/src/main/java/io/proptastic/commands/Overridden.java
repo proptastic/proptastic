@@ -8,8 +8,8 @@ import java.util.Optional;
 
 /**
  * A setting asked for that the property ran without: the build's own setting beat it, or the
- * chain's {@code .seed(…)} did (decision 49). Said as a note under the summary, and in {@code
- * run-finished}'s {@code overridden}.
+ * chain's {@code .seed(…)} did. Said as a note under the summary, and in {@code run-finished}'s
+ * {@code overridden}.
  *
  * @param setting {@code seed}, {@code profile} or {@code tries}
  * @param option the option as given: {@code --seed=0x1}, {@code --replay}

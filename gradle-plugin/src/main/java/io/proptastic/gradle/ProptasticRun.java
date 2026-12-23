@@ -23,7 +23,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * {@code proptasticRun}: the project's properties through its own test tasks, forced to run with
  * the settings asked for, failures kept from stopping the build, then {@code run}'s answer from the
- * events they wrote, as the CLI gives it (decisions 50 and 102).
+ * events they wrote, as the CLI gives it.
  */
 @DisableCachingByDefault(because = "it runs the tests again and reads what they left")
 public abstract class ProptasticRun extends DefaultTask {

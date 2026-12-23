@@ -10,7 +10,7 @@ import org.jspecify.annotations.Nullable;
 /// Signed lengths of time, `Duration`s, between any two instants of the dates' window unless
 /// bounded: whole seconds most tries, a fraction of a second one try in 8, and about one try in
 /// five an edge, zero, a nanosecond, a second, 23 hours, a day or 25 hours, either way. A
-/// counterexample shrinks toward zero, or the bound nearest it (decision 81).
+/// counterexample shrinks toward zero, or the bound nearest it.
 public final class DurationDomain extends Domain<Duration> {
   /// The longest an unbounded duration is: the window's length, less a nanosecond.
   static final Duration LONGEST = Duration.ofDays(73_414).minusNanos(1);

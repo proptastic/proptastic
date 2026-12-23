@@ -14,10 +14,10 @@ import java.util.TreeMap;
 import org.jspecify.annotations.Nullable;
 
 /**
- * proptastic's own report of a run, beside the build's test report (decision 76): {@code
- * report.json}, {@code proptastic.report/v1}, and the pages made from it, {@code index.html} and
- * {@code report.sarif}, each into {@code report/} in proptastic's directory unless a path follows
- * the kind. A report that can't be written is a warning, never a failed run.
+ * proptastic's own report of a run, beside the build's test report: {@code report.json}, {@code
+ * proptastic.report/v1}, and the pages made from it, {@code index.html} and {@code report.sarif},
+ * each into {@code report/} in proptastic's directory unless a path follows the kind. A report that
+ * can't be written is a warning, never a failed run.
  */
 public final class Reports {
   private Reports() {}

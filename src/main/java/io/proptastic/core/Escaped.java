@@ -16,8 +16,8 @@ import java.util.Objects;
  * hide or reorder what a person or an agent reads: controls, format characters (U+202E among them),
  * surrogates, private use, unassigned code points, and the line and paragraph separators, Unicode
  * 16.0.0's Cc, Cf, Cs, Co, Cn, Zl and Zp. The version is the contract's, not the JDK's, so a
- * counterexample prints the same on every JDK and in every edition (decision 101): the table,
- * {@code escaped.txt}, is written from Unicode 16.0's data by the build.
+ * counterexample prints the same on every JDK and in every edition: the table, {@code escaped.txt},
+ * is written from Unicode 16.0's data by the build.
  */
 @Internal
 public final class Escaped {

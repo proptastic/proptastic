@@ -17,9 +17,9 @@ import org.jspecify.annotations.Nullable;
 /**
  * Counterexamples saved under the build directory, one file per property: the counterexample's id,
  * the seed that found it and the shrunk choice sequence, each choice as its value and its bound,
- * then, when it drew a value in a region zone, the tz database's version its rules came from
- * (decision 91). The next run replays the choices first, then deletes the file once the property
- * passes on them. Each line ends with a line feed, on every platform.
+ * then, when it drew a value in a region zone, the tz database's version its rules came from. The
+ * next run replays the choices first, then deletes the file once the property passes on them. Each
+ * line ends with a line feed, on every platform.
  *
  * <pre>
  * id=c4f1a2b9e
@@ -27,10 +27,9 @@ import org.jspecify.annotations.Nullable;
  * choices=1/1 0/4294967295 1/1 0/4294967295 0/1
  * </pre>
  *
- * <p>This is the one place ids are made (decision 67): an id is hashed when a counterexample is
- * first saved, and kept from then on. Whatever saves a counterexample, a run or a fuzz worker,
- * saves it through {@link #save}, which keeps the id of the file it replaces when that file holds
- * the same choices.
+ * <p>This is the one place ids are made: an id is hashed when a counterexample is first saved, and
+ * kept from then on. Whatever saves a counterexample, a run or a fuzz worker, saves it through
+ * {@link #save}, which keeps the id of the file it replaces when that file holds the same choices.
  */
 @Internal
 public final class Store {
@@ -67,8 +66,8 @@ public final class Store {
   /**
    * A new counterexample's id, {@code c} for counterexample and 8 hex digits: the first 8 of the
    * SHA-256 of the property's id, a newline, and the choices as the file writes them, so the same
-   * counterexample has the same id on every machine (decision 52). Only for a counterexample not
-   * yet saved: once saved, its id is what its file says ({@link #id}).
+   * counterexample has the same id on every machine. Only for a counterexample not yet saved: once
+   * saved, its id is what its file says ({@link #id}).
    */
   public static String hash(String property, String choices) {
     try {

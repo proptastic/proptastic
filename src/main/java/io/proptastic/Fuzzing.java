@@ -9,18 +9,18 @@ import java.util.Optional;
 import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
 
-/// Where a coverage-guided search is armed, for fuzz's worker (decision 69): the worker arms one
-/// for a property, then runs the property's test; when its `check` runs, it searches in place of
-/// its random tries, until its time is up, it finds a counterexample, or it's stopped. Nothing else
-/// arms one, so a run is as it always was.
+/// Where a coverage-guided search is armed, for fuzz's worker: the worker arms one for a property,
+/// then runs the property's test; when its `check` runs, it searches in place of its random tries,
+/// until its time is up, it finds a counterexample, or it's stopped. Nothing else arms one, so a
+/// run is as it always was.
 @Internal
 public final class Fuzzing {
   private Fuzzing() {}
 
   /// A search to run: for `property`, the manifest's id (`class#signature`), or the next property
   /// to run when null; from `seed`; for `budget`, and at most `tries` tries when that's above 0, a
-  /// budget of zero beside them no time limit (decision 169); telling `progress` how it's going
-  /// about once a second; starting from the inputs `from`.
+  /// budget of zero beside them no time limit; telling `progress` how it's going about once a
+  /// second; starting from the inputs `from`.
   public record Plan(
       @Nullable String property,
       long seed,
@@ -67,7 +67,7 @@ public final class Fuzzing {
 
   /// How a search ended: its last progress, whether it found a counterexample, the id the store
   /// saved it under, when it was saved, the inputs it kept, and how many features each was the
-  /// first to reach, which says which to drop first past the cap (decision 99).
+  /// first to reach, which says which to drop first past the cap.
   public record Result(
       Progress progress,
       boolean found,

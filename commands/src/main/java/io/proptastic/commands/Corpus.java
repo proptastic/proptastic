@@ -15,9 +15,9 @@ import java.util.TreeSet;
 import java.util.stream.Stream;
 
 /**
- * {@code corpus}: the inputs kept, {@code .proptastic/corpus/} (decision 58), as proptastic-rs's
- * {@code corpus.rs} keeps them. It says {@code inputs kept}, never coverage: a count of inputs is
- * no measure of what they reach.
+ * {@code corpus}: the inputs kept, {@code .proptastic/corpus/}, as proptastic-rs's {@code
+ * corpus.rs} keeps them. It says {@code inputs kept}, never coverage: a count of inputs is no
+ * measure of what they reach.
  *
  * <ul>
  *   <li>Bare, each property's entries, how many are stale, and the orphans, directories no property

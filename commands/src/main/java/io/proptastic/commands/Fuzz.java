@@ -12,18 +12,17 @@ import java.util.TreeSet;
 import java.util.regex.Pattern;
 
 /**
- * {@code fuzz}: a search for a counterexample for as long as it's given, the corpus first (decision
- * 56), as proptastic-rs's {@code fuzz.rs} answers it. The search is the plugin's: {@link Guided},
- * fuzz's worker on the tests' own class path and JDK with the agent, or, when that can't run,
- * {@link Rounds} of the build. Either way it never says a property passed: {@code searched 31m ·
- * 2.1M tries · 1,204 of 3,977 branches in com/example · nothing found}. A find ends its own
- * property's search and the others go on ({@link Turns}); with neither {@code --for} nor {@code
- * --tries}, someone is watching, and the first find ends them all. What it finds goes into the
- * property's corpus, which every run replays, unless {@code PROPTASTIC_CORPUS_RECORD} says
- * otherwise. A property that already fails, on a pinned example, its saved counterexample or an
- * entry of its corpus, is said and not searched ({@link Before}). It exits 1 for a counterexample
- * it found, 130 when stopped, and 3 when all it met was a failure a property already had, or an
- * input that hung.
+ * {@code fuzz}: a search for a counterexample for as long as it's given, the corpus first, as
+ * proptastic-rs's {@code fuzz.rs} answers it. The search is the plugin's: {@link Guided}, fuzz's
+ * worker on the tests' own class path and JDK with the agent, or, when that can't run, {@link
+ * Rounds} of the build. Either way it never says a property passed: {@code searched 31m · 2.1M
+ * tries · 1,204 of 3,977 branches in com/example · nothing found}. A find ends its own property's
+ * search and the others go on ({@link Turns}); with neither {@code --for} nor {@code --tries},
+ * someone is watching, and the first find ends them all. What it finds goes into the property's
+ * corpus, which every run replays, unless {@code PROPTASTIC_CORPUS_RECORD} says otherwise. A
+ * property that already fails, on a pinned example, its saved counterexample or an entry of its
+ * corpus, is said and not searched ({@link Before}). It exits 1 for a counterexample it found, 130
+ * when stopped, and 3 when all it met was a failure a property already had, or an input that hung.
  *
  * @param asked what was asked, by the CLI's names
  * @param args the line as typed, the CLI's words, the command first
@@ -56,7 +55,7 @@ public record Fuzz(
    * @param tries {@code --tries}: a property's search stops after this many
    * @param workers {@code --workers}
    * @param cover {@code --cover}, or the chosen test classes' packages, as the agent takes them
-   * @param seed {@code --seed}, or one drawn: every search's seed is drawn from it (decision 169)
+   * @param seed {@code --seed}, or one drawn: every search's seed is drawn from it
    * @param records whether to have the library add what a search finds to the property's corpus:
    *     unless a setting already says whether to, which the tests then read themselves
    * @param before what the properties had before the search

@@ -71,16 +71,20 @@ tasks.withType<JavaCompile>().configureEach {
 // group, which wants @param and @return on everything public, and a sentence that repeats the
 // signature is noise (AGENTS.md). That every public declaration has a comment at all is
 // checkDocComments' to hold (below, the contract's D6).
+val javadocFonts = file("src/javadoc/fonts.css")
 tasks.withType<Javadoc>().configureEach {
     (options as StandardJavadocDocletOptions).apply {
         addBooleanOption("Xdoclint:all,-missing", true)
         addBooleanOption("Xwerror", true)
         addBooleanOption("quiet", true)
         // Since JDK 23 javadoc copies 4 MB of web fonts into every jar. Without them, browsers use
-        // their own fonts.
+        // their own fonts: the system's, by a stylesheet, as the default falls back to a serif.
         addBooleanOption("-no-fonts", true)
+        addFileOption("-add-stylesheet", javadocFonts)
     }
+    inputs.file(javadocFonts)
 }
+tasks.javadoc { options.overview("src/javadoc/overview.html") }
 // A doc comment that breaks the javadoc jar fails here, not at a release.
 tasks.check { dependsOn(tasks.javadoc) }
 
@@ -1116,7 +1120,9 @@ allprojects {
                 addBooleanOption("Xwerror", true)
                 addBooleanOption("quiet", true)
                 addBooleanOption("-no-fonts", true)
+                addFileOption("-add-stylesheet", javadocFonts)
             }
+            inputs.file(javadocFonts)
         }
     }
 }

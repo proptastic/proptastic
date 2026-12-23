@@ -10,8 +10,8 @@ import java.util.Optional;
 
 /**
  * {@code run}'s answer for a tool or an agent, as the CLI writes it: {@code jsonl}, the run's
- * events between {@code run-started} and {@code run-finished}; and {@code agent} (decision 73), the
- * verdict, then each failure fenced as data with what to run.
+ * events between {@code run-started} and {@code run-finished}; and {@code agent}, the verdict, then
+ * each failure fenced as data with what to run.
  *
  * @param spelling how a command it offers is written
  */

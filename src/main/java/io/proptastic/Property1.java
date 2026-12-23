@@ -75,7 +75,7 @@ public final class Property1<A> extends PropertyChain<Property1<A>> {
   /// pairwise holds from `a` to `c`, fail the property, each named in the failure. `consistent with
   /// equals`, comparing gives 0 exactly when the two are equal, only warns: `Comparator` only
   /// recommends it, and `BigDecimal`'s order breaks it on purpose. A failure shrinks the three
-  /// together, and is pinned as `.example(a, b, c)` (decisions 150, 171 and 172).
+  /// together, and is pinned as `.example(a, b, c)`.
   ///
   /// ```java
   /// forAll(strings()).checkOrdering(Comparator.naturalOrder());
@@ -87,8 +87,7 @@ public final class Property1<A> extends PropertyChain<Property1<A>> {
   /// Runs the property now as equality's laws over three values the domain draws, as
   /// [#checkOrdering] draws them: `forAll(any(Order.class)).checkEquals()`. `reflexive`,
   /// `symmetric`, `transitive`, `hash`, equal values have equal `hashCode`s, and `null`,
-  /// `a.equals(null)` is false and doesn't throw: each fails the property, named in the failure
-  /// (decisions 151, 171 and 172).
+  /// `a.equals(null)` is false and doesn't throw: each fails the property, named in the failure.
   ///
   /// ```java
   /// forAll(lists(integers())).checkEquals();

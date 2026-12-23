@@ -1,7 +1,7 @@
 package io.proptastic.serials;
 
 /// A system of spreadsheet serial dates, a date and time as a number of days, for
-/// `dates().inSerials(Serial.EXCEL_1900)` (decision 85).
+/// `dates().inSerials(Serial.EXCEL_1900)`.
 public enum Serial {
   /// Excel's default: serial 1 is 1 January 1900, and serial 60 is 29 February 1900, a day that
   /// never was, kept from Lotus 1-2-3; from 1 March 1900, serial 61, a serial is the days since 30

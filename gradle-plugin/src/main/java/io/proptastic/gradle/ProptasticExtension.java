@@ -7,7 +7,7 @@ import org.gradle.api.provider.Property;
 /**
  * {@code proptastic { }}: an entry for each of the library's settings, named in camel case without
  * {@code PROPTASTIC_}, {@code corpusRecord} for {@code PROPTASTIC_CORPUS_RECORD}, each set as its
- * variable on every test task (decision 102). {@code -Pproptastic.<name>} beats it.
+ * variable on every test task. {@code -Pproptastic.<name>} beats it.
  */
 public abstract class ProptasticExtension {
   /** {@code PROPTASTIC_SEED}. */

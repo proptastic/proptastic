@@ -1,7 +1,5 @@
-/**
- * {@code io.proptastic:proptastic-maven-plugin}: proptastic's commands as Maven goals, and, as a
- * lifecycle extension, its settings on Surefire and Failsafe (decision 102).
- */
+/// The Maven plugin, `io.proptastic:proptastic-maven-plugin`: proptastic's commands as goals, and
+/// its settings on Surefire and Failsafe.
 @NullMarked
 package io.proptastic.maven;
 

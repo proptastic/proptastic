@@ -1,5 +1,5 @@
-/// The `paths` module (decision 120, provisional): path text with the names that have broken real
-/// tools, under the rules of the system the text is for, `paths(PathProfile.WINDOWS)`.
+/// Path text with the names that have broken real tools, under the rules of the system the text is
+/// for: `paths(PathProfile.WINDOWS)`. Provisional: a minor release may change what's drawn.
 @NullMarked
 package io.proptastic.paths;
 

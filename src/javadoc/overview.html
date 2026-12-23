@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><title>proptastic</title></head>
+<body>
+<p>A test checks the inputs you thought of. proptastic looks for the one you didn't: say what must
+hold for every input, inside a plain test, and it finds one where it doesn't, shrunk to the
+smallest.</p>
+<pre><code>@Test
+void sortKeepsSize() {
+  forAll(lists(integers()))
+      .check(xs -&gt; assertEquals(xs.size(), sort(xs).size()));
+}</code></pre>
+<ul>
+<li>Start from {@link io.proptastic.Proptastic}: {@code forAll}, and the domains it draws from.</li>
+<li>The <a href="https://docs.proptastic.io/getting-started/quickstart/">quickstart</a> goes from
+adding the dependency to a first failure.</li>
+<li><a href="https://docs.proptastic.io">docs.proptastic.io</a> has the guides.</li>
+</ul>
+</body>
+</html>

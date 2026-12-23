@@ -5,12 +5,11 @@ import org.jspecify.annotations.Nullable;
 /// `float`s, all of them unless bounded: `floats().atLeast(0).lessThan(1)`. Drawn by `doubles()`'s
 /// laws in `float`'s own range, so `Float.MAX_VALUE` is an end, not an infinity a rounded `double`
 /// lands on: a whole number first, then one with a short fraction, then anything in range,
-/// shrinking to `0.0f` if it can (decision 88).
+/// shrinking to `0.0f` if it can.
 ///
 /// Unbounded, it also draws `NaN`, the infinities, `-0.0f` and the smallest subnormal,
 /// `Float.MIN_VALUE`, one try in 16 among them; `.finite()` or any bound leaves them out. Any
-/// domain whose range holds one draws `doubles()`' finite edges as floats, one try in 16 (decisions
-/// 145 and 157).
+/// domain whose range holds one draws `doubles()`' finite edges as floats, one try in 16.
 public final class FloatDomain extends RangeDomain<Float, FloatDomain> {
   /// The unbounded edges, in this order, as `doubles()` has its own.
   private static final float[] SPECIALS = {

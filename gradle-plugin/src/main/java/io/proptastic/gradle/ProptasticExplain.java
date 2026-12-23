@@ -19,8 +19,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * {@code proptasticExplain}: what proptastic knows of a property from its last run, {@code
  * -Pproptastic.property} and {@code -Pproptastic.outcome} naming it, as {@code proptastic explain}
- * says it (decisions 57 and 102). A property with no last run runs once first, through the test
- * task that runs it; otherwise no test runs.
+ * says it. A property with no last run runs once first, through the test task that runs it;
+ * otherwise no test runs.
  */
 @DisableCachingByDefault(because = "it reads what the last run left")
 public abstract class ProptasticExplain extends DefaultTask {

@@ -8,7 +8,7 @@ import java.time.ZoneOffset;
 import org.jspecify.annotations.Nullable;
 
 /// Moments, `Instant`s: a date and a time in UTC, as `dateTimes()` draws them, in the same window,
-/// so a counterexample shrinks toward 2001-01-01T00:00:00Z, or the bound nearest it (decision 81).
+/// so a counterexample shrinks toward 2001-01-01T00:00:00Z, or the bound nearest it.
 public final class InstantDomain extends Domain<Instant> {
   private final String said;
   private final DateTimeDomain utc;

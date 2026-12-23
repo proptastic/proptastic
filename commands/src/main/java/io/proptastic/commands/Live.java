@@ -10,7 +10,7 @@ import java.util.function.Consumer;
  * How {@code fuzz} shows it's searching, as proptastic-rs's {@code fuzz/live.rs} does where there's
  * no terminal, as there isn't under a build tool: a heartbeat line now and then, {@code fuzz:
  * searching 31m · 2.1M tries · …}, so a CI log shows the job is alive; or nothing, with {@code
- * --progress=none}. A plugin decides once (decision 102), so it never draws the CLI's bar.
+ * --progress=none}. A plugin decides once, so it never draws the CLI's bar.
  */
 public final class Live {
   /** How often a heartbeat line is said when {@code PROPTASTIC_HEARTBEAT} doesn't say. */

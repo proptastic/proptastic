@@ -16,7 +16,7 @@ import org.jspecify.annotations.Nullable;
 /// the amounts of money binary can't hold, `0.1`, `0.2`, `0.3`, `1.15`, `0.29` and `4.35`, each
 /// either way; then the rounding ties `0.5`, `1.5` and `2.5`, the largest double below a half, 2^53
 /// and the double after it, `Double.MIN_NORMAL`, and `1.0E7` and `0.001`, where `toString` turns to
-/// scientific notation and back (decisions 145 and 157).
+/// scientific notation and back.
 public final class DoubleDomain extends RangeDomain<Double, DoubleDomain> {
   /// Fractions in sixteenths: short to print, exact in binary.
   private static final int SIXTEENTHS = 16;

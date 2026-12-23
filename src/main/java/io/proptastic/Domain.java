@@ -95,7 +95,7 @@ public abstract non-sealed class Domain<T> implements Argument<Object, T> {
   /// `integers().atLeast(1).atMost(3000).edges(1900, 2000, 2100)` for a leap-year rule. The rest of
   /// the tries draw from this domain as before. A counterexample found at an edge value shrinks
   /// among the edges, toward the first given, then, where this domain draws that value too, to the
-  /// smallest value that fails, edge or not (decision 80).
+  /// smallest value that fails, edge or not.
   ///
   /// ```java
   /// forAll(integers().atLeast(1).atMost(3000).edges(1900, 2000, 2100))
@@ -137,7 +137,7 @@ public abstract non-sealed class Domain<T> implements Argument<Object, T> {
   /// wherever it ends up, in a list, a record or a value [#map] returns unchanged; a value `map`
   /// makes anew has none, unless that domain says how to write it too. It draws as this domain
   /// does, so no seed or corpus entry changes, and `form` is called only when a pin line is
-  /// written. A `form` that throws leaves the value with no source form (decision 95).
+  /// written. A `form` that throws leaves the value with no source form.
   ///
   /// ```java
   /// forAll(elements("en-GB", "tr-TR")
@@ -157,7 +157,7 @@ public abstract non-sealed class Domain<T> implements Argument<Object, T> {
   /// none. Say it last, as a domain made from this one, by [#map] or [#filter], has no name. It
   /// draws as this domain does, so no seed or corpus entry changes. Refused if it's empty, holds
   /// the two characters that end a block comment or a line break, or holds a backslash and a `u`, a
-  /// Unicode escape javac reads even in a comment (decision 141).
+  /// Unicode escape javac reads even in a comment.
   ///
   /// ```java
   /// forAll(integers().named("low"), integers().named("high"))
@@ -183,8 +183,8 @@ public abstract non-sealed class Domain<T> implements Argument<Object, T> {
   /// `elements("buy", "sell", "hold").excluding("hold")`. A value the domain can't draw is no
   /// matter. Whole numbers, `elements(…)` and dates step over the values by their index, so none is
   /// ever drawn and a shrink never lands on one; any other domain rejects one as [#filter] does,
-  /// and the discard health check counts it (decision 92). Say a domain's bounds first: what this
-  /// returns is a plain domain.
+  /// and the discard health check counts it. Say a domain's bounds first: what this returns is a
+  /// plain domain.
   ///
   /// ```java
   /// forAll(integers().excluding(0)).check(divisor -> assertDoesNotThrow(() -> 100 / divisor));

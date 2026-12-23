@@ -25,11 +25,11 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * {@code proptasticFuzz}: a search for a counterexample for as long as {@code -Pproptastic.for}
- * gives, the corpus first, as {@code proptastic fuzz} searches (decisions 56, 70 and 102). On a
- * test JDK of 24 or later it starts fuzz's worker, the plugin's own version, on the test task's
- * class path and JDK with the agent, and the test tasks don't run; below it, the test tasks run the
- * properties in a round with a fresh seed, and the search says it isn't coverage-guided, and why.
- * What a search keeps, {@code .proptastic/fuzz/}, is the task's output.
+ * gives, the corpus first, as {@code proptastic fuzz} searches. On a test JDK of 24 or later it
+ * starts fuzz's worker, the plugin's own version, on the test task's class path and JDK with the
+ * agent, and the test tasks don't run; below it, the test tasks run the properties in a round with
+ * a fresh seed, and the search says it isn't coverage-guided, and why. What a search keeps, {@code
+ * .proptastic/fuzz/}, is the task's output.
  */
 @DisableCachingByDefault(because = "it searches for as long as it's given")
 public abstract class ProptasticFuzz extends DefaultTask {

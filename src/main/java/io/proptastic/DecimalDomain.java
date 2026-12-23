@@ -12,7 +12,7 @@ import org.jspecify.annotations.Nullable;
 /// number in one 64-bit choice, zigzagged from zero as integers are; so a counterexample shrinks
 /// toward fewer places, then toward zero, or the bound nearest it. About one try in five is an
 /// edge: zero at the most places, a tie halfway between two values, a value at the most places, or
-/// the drawn value at one place more, equal but not the same (decision 82).
+/// the drawn value at one place more, equal but not the same.
 public final class DecimalDomain extends Domain<BigDecimal> {
   /// The most places after the point unless `.places(n)` says.
   static final int PLACES = 10;

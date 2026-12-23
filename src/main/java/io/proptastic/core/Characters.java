@@ -7,7 +7,7 @@ import io.proptastic.Internal;
  * it can tell one from any other choice, and how many everyday characters come first in their order
  * (the 95 of printable ASCII, from {@code a}). A failure with fewer characters past them is
  * simpler, however many choices it takes: {@code "aaaaaa"} rather than {@code "aa𐀀𐀀"}, which
- * Java's {@code length()} counts as six too (decision 43).
+ * Java's {@code length()} counts as six too.
  */
 @Internal
 public final class Characters {
@@ -30,7 +30,7 @@ public final class Characters {
 
   /**
    * The bound a character's choice is drawn under with {@code .loneSurrogates()}: the surrogates
-   * after every code point (decision 163).
+   * after every code point.
    */
   public static final long BOUND_WITH_SURROGATES = BOUND + SURROGATES;
 

@@ -15,12 +15,12 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 /**
- * {@code explain}: what proptastic knows of a property from its last run (decision 57), in
- * mutastic's shape, as proptastic-rs's {@code explain.rs} says it: a headline with the file and
- * line, the facts aligned on their colons, then About. Its {@code how sure} fact is decision 41's
- * long form, worked from the numbers the event holds; with an outcome, where the outcome sits in
- * the model, its share of the last run and the smallest input that reached it. Bare, every property
- * the manifests have, a line each.
+ * {@code explain}: what proptastic knows of a property from its last run, in mutastic's shape, as
+ * proptastic-rs's {@code explain.rs} says it: a headline with the file and line, the facts aligned
+ * on their colons, then About. Its {@code how sure} fact is the run line's in full, worked from the
+ * numbers the event holds; with an outcome, where the outcome sits in the model, its share of the
+ * last run and the smallest input that reached it. Bare, every property the manifests have, a line
+ * each.
  *
  * <p>It reads the manifest, the events, a saved counterexample, the proposals and the corpus. A
  * property with no last run runs once first, which the plugin does as its build ({@link

@@ -11,9 +11,9 @@ import java.util.Set;
 
 /**
  * The manifest, {@code properties.json} in proptastic's directory, {@code proptastic.manifest/v1}:
- * every property a run has started, in order of {@code id} (decision 29). It's how a command knows
- * which tests are properties, and where each {@code forAll} is. A field this doesn't know is
- * ignored, as within v1 the manifest only gains fields; one it needs and lacks refuses the file.
+ * every property a run has started, in order of {@code id}. It's how a command knows which tests
+ * are properties, and where each {@code forAll} is. A field this doesn't know is ignored, as within
+ * v1 the manifest only gains fields; one it needs and lacks refuses the file.
  *
  * @param edition which edition wrote it: {@code java}, {@code rust} or {@code swift}
  * @param properties its properties, in order of {@code id}
@@ -50,8 +50,8 @@ public record Manifest(String edition, List<Manifest.Property> properties) {
    * @param tries the tries the run allows
    * @param profile the profile it ran under
    * @param at where its {@code forAll} is, when the edition can tell
-   * @param task the build's task that ran it, {@code test}, when the library said (decision 75)
-   * @param displayName the name the test's framework shows, when the code gives one (decision 180)
+   * @param task the build's task that ran it, {@code test}, when the library said
+   * @param displayName the name the test's framework shows, when the code gives one
    */
   public record Property(
       String id,

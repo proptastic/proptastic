@@ -19,10 +19,10 @@ import java.util.stream.Stream;
 
 /**
  * TLC, the TLA+ model checker, for the build plugins: fetched at a pinned version and checksum, and
- * run on each spec a stateful test follows to dump the state graph {@code spec(…)} reads (decisions
- * 34 and 36). A spec a test follows is a {@code models/tla/<M>.tla} with a {@code <M>.cfg} of its
- * own name beside it; its graph is {@code models/tla/<M>.dot}, committed beside it, unless it has
- * more states than a graph worth committing, when a test follows it by TLC traces.
+ * run on each spec a stateful test follows to dump the state graph {@code spec(…)} reads. A spec a
+ * test follows is a {@code models/tla/<M>.tla} with a {@code <M>.cfg} of its own name beside it;
+ * its graph is {@code models/tla/<M>.dot}, committed beside it, unless it has more states than a
+ * graph worth committing, when a test follows it by TLC traces.
  */
 public final class Tlc {
   private Tlc() {}

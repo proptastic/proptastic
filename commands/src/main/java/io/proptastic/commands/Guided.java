@@ -14,19 +14,19 @@ import java.util.function.BiFunction;
 import java.util.function.Consumer;
 
 /**
- * The coverage-guided search, as proptastic-rs's {@code fuzz/guided.rs} runs it: fuzz's worker
- * (decision 70), started on the tests' own class path and JVM with the agent adding coverage to
- * {@code --cover}'s packages, as Java's {@code search} binding (E21) has it:
+ * The coverage-guided search, as proptastic-rs's {@code fuzz/guided.rs} runs it: fuzz's worker,
+ * started on the tests' own class path and JVM with the agent adding coverage to {@code --cover}'s
+ * packages, as Java's {@code search} binding has it:
  *
  * <pre>{@code
  * <test JDK>/bin/java -javaagent:<agent jar>=<packages>;points,coverage \
  *   -cp <test class path>:<fuzz jar> io.proptastic.fuzz.Worker --dir=<proptastic directory>
  * }</pre>
  *
- * <p>A plugin's worker and agent jars are its own version's (decision 102). The worker speaks
- * protocol 1 ({@link Worker}); {@code --workers=N} runs N workers at once, each on its own share of
- * the properties ({@link Slots}). Anything that keeps the worker from starting is said as why, and
- * the plugin runs the build in rounds instead.
+ * <p>A plugin's worker and agent jars are its own version's. The worker speaks protocol 1 ({@link
+ * Worker}); {@code --workers=N} runs N workers at once, each on its own share of the properties
+ * ({@link Slots}). Anything that keeps the worker from starting is said as why, and the plugin runs
+ * the build in rounds instead.
  */
 public final class Guided {
   private Guided() {}

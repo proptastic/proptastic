@@ -141,8 +141,8 @@ public final class TypedChoices {
   }
 
   /**
-   * These choices, knowing {@code spans}, where each draw that read them starts and ends (decision
-   * 108). Not part of what the files keep, nor of {@link #equals}: a replay works them out again.
+   * These choices, knowing {@code spans}, where each draw that read them starts and ends. Not part
+   * of what the files keep, nor of {@link #equals}: a replay works them out again.
    */
   public TypedChoices withSpans(Spans spans) {
     return new TypedChoices(this, spans);
@@ -213,7 +213,7 @@ public final class TypedChoices {
 
   /**
    * The choices that draw the same values as these, each edge a plain path drew drawn as that edge
-   * instead, so shrinking can go on among the edges (decision 80); null where none was.
+   * instead, so shrinking can go on among the edges; null where none was.
    */
   public @Nullable TypedChoices asEdges() {
     return asEdges;
@@ -221,7 +221,7 @@ public final class TypedChoices {
 
   /**
    * The choices that draw the same values as these with no edge, each by its domain's plain path,
-   * where a draw found an edge that path also draws (decision 80); these, where none did.
+   * where a draw found an edge that path also draws; these, where none did.
    */
   public TypedChoices plain() {
     return plain == null ? this : plain;

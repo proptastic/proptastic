@@ -12,7 +12,7 @@ import java.util.TreeSet;
 
 /**
  * {@code example}: a counterexample kept as an {@code .example(…)} in the property's code, only
- * when a person says so (decisions 51, 54 and 55), as proptastic-rs's {@code example.rs} keeps it.
+ * when a person says so, as proptastic-rs's {@code example.rs} keeps it.
  *
  * <ul>
  *   <li>Bare, it lists what's waiting: each counterexample saved, and each proposal.

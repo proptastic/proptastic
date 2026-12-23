@@ -48,8 +48,8 @@ public final class Rounds {
 
   /**
    * A round's variables: {@code commands} for the rerun lines, a seed, worker 0's first draw of the
-   * plan's (decision 169), the tries, each property's share of the round unless a count alone ends
-   * it, and the corpus recorded, unless a setting says whether to.
+   * plan's, the tries, each property's share of the round unless a count alone ends it, and the
+   * corpus recorded, unless a setting says whether to.
    */
   public static Map<String, String> variables(Fuzz.Plan plan, String commands) {
     var share = round(plan).dividedBy(Math.max(1, plan.chosen().size()));

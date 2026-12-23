@@ -9,8 +9,7 @@ import org.apache.maven.plugins.annotations.Mojo;
 
 /**
  * {@code proptastic:tlc-check}, at {@code verify}: fails until each spec's state graph in {@code
- * models/tla} is the one TLC dumps, so a spec and the graph its tests follow can't drift apart
- * (decision 103).
+ * models/tla} is the one TLC dumps, so a spec and the graph its tests follow can't drift apart.
  */
 @Mojo(name = "tlc-check", defaultPhase = LifecyclePhase.VERIFY, threadSafe = true)
 public class TlcCheckMojo extends TlcMojo {

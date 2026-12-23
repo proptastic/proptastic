@@ -4,6 +4,7 @@ import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.MethodTree;
 import com.sun.source.tree.ModifiersTree;
+import com.sun.source.tree.PackageTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.tree.VariableTree;
 import com.sun.source.util.DocTrees;
@@ -17,6 +18,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import javax.lang.model.element.Modifier;
 import javax.tools.ToolProvider;
@@ -30,9 +32,17 @@ import javax.tools.ToolProvider;
 /// Checkstyle reads only `/** … */`, and the API's comments are Markdown, `///` (decision 186). So
 /// this reads the sources as javac does, which knows both, and asks the same of either.
 ///
+/// And none of them cites the contract by number, `(decision 120)` or `(E27)`: a reader of the
+/// Javadoc can't look one up. It says what was decided instead, and the number belongs in a comment
+/// on the code. Each package has a description too, held to the same.
+///
 /// Run as `DocComments <directory>...`: every `.java` file under each, parsed and never compiled,
-/// so it needs no class path. It fails naming each declaration with none.
+/// so it needs no class path. It fails naming each declaration with none, or that cites one.
 public final class DocComments {
+  /// A decision, or an edition's difference, by its number, wherever a line breaks.
+  private static final Pattern CITED =
+      Pattern.compile("\\bdecisions?\\s+\\d+|\\([EJRS]\\d{1,2}[,)]|, [EJRS]\\d{1,2}\\)");
+
   private DocComments() {}
 
   public static void main(String[] args) throws IOException {
@@ -42,7 +52,8 @@ public final class DocComments {
     }
     if (!missing.isEmpty()) {
       throw new IllegalStateException(
-          "every public declaration has a doc comment (the contract's D6), and these have none:\n  "
+          "every public declaration has a doc comment (the contract's D6) that cites no decision by"
+              + " its number, and these don't:\n  "
               + String.join("\n  ", missing));
     }
   }
@@ -57,7 +68,8 @@ public final class DocComments {
     return files;
   }
 
-  /// Each declaration in `file` the Javadoc shows that has no doc comment, as `file:line name`.
+  /// Each declaration in `file` the Javadoc shows whose doc comment is missing or cites the
+  /// contract, as `file:line name`, and what's wrong.
   static List<String> missing(Path file) {
     var javac = ToolProvider.getSystemJavaCompiler();
     var files = javac.getStandardFileManager(null, Locale.ROOT, null);
@@ -110,6 +122,14 @@ public final class DocComments {
       this.trees = trees;
       this.unit = unit;
       this.found = found;
+    }
+
+    @Override
+    public Void visitPackage(PackageTree named, Void unused) {
+      if (unit.getSourceFile().getName().endsWith("package-info.java")) {
+        need(named.getPackageName().toString(), true);
+      }
+      return null;
     }
 
     @Override
@@ -201,10 +221,22 @@ public final class DocComments {
     }
 
     private void need(CharSequence name, boolean shown) {
-      if (shown && trees.getDocComment(getCurrentPath()) == null) {
+      if (!shown) {
+        return;
+      }
+      var comment = trees.getDocComment(getCurrentPath());
+      var cited = CITED.matcher(comment == null ? "" : comment);
+      boolean cites = cited.find();
+      if (comment == null || cites) {
         var at = trees.getSourcePositions().getStartPosition(unit, getCurrentPath().getLeaf());
         var line = unit.getLineMap().getLineNumber(at);
-        found.add(unit.getSourceFile().getName() + ":" + line + " " + name);
+        found.add(
+            unit.getSourceFile().getName()
+                + ":"
+                + line
+                + " "
+                + name
+                + (cites ? " cites " + cited.group() : " has none"));
       }
     }
   }

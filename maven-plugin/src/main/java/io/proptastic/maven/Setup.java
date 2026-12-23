@@ -19,7 +19,7 @@ import org.jspecify.annotations.Nullable;
  * once the projects are read, each module's settings go on Surefire and Failsafe; and when the
  * build was asked for one of proptastic's goals, the goal is set up as the CLI's command would be,
  * its tests chosen and the phase that runs them put in before it. When the build ends, or is
- * stopped, before a goal answered, what it left to say is said (decision 102).
+ * stopped, before a goal answered, what it left to say is said.
  */
 @Named("proptastic")
 @Singleton

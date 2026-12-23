@@ -9,8 +9,8 @@ import org.jspecify.annotations.Nullable;
 /// same values from the same choices: `bigIntegers().atLeast(BigInteger.ZERO)`. As `integers()`
 /// does, it orders the range from the value nearest 0 outwards, the positive before the negative,
 /// and draws an index into that order; an index past 64 bits is written as several 64-bit choices,
-/// the most significant first, as many as the range needs (decision 87). A counterexample shrinks
-/// toward 0, or the bound nearest it.
+/// the most significant first, as many as the range needs. A counterexample shrinks toward 0, or
+/// the bound nearest it.
 public final class BigIntegerDomain extends Domain<BigInteger> {
   /// The unbounded range's ends: `i128`'s.
   static final BigInteger LEAST = BigInteger.ONE.shiftLeft(127).negate();

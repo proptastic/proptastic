@@ -9,7 +9,7 @@ import java.util.Optional;
 /**
  * {@code run} around a build that runs the tests itself, as a plugin's is: before it, the
  * properties chosen and the variables the tests get; after it, the answer, made from the events the
- * run wrote alone (decisions 49, 50 and 61), as proptastic-rs's {@code run} makes it.
+ * run wrote alone, as proptastic-rs's {@code run} makes it.
  *
  * @param asked what was asked, by the CLI's names
  * @param args the line as typed, the CLI's words, the command first
@@ -30,10 +30,9 @@ public record Run(Options asked, List<String> args, Said said) {
     }
 
     /**
-     * How a plugin writes its answer, decided once where the CLI decides by the terminal (decision
-     * 102): {@code --format}, else {@code PROPTASTIC_FORMAT}, else {@code agent} under {@code
-     * PROPTASTIC_AGENT}, else {@code concise}; colour only when {@code --color=always} or {@code
-     * FORCE_COLOR} asks.
+     * How a plugin writes its answer, decided once where the CLI decides by the terminal: {@code
+     * --format}, else {@code PROPTASTIC_FORMAT}, else {@code agent} under {@code PROPTASTIC_AGENT},
+     * else {@code concise}; colour only when {@code --color=always} or {@code FORCE_COLOR} asks.
      */
     public static Said of(Options options, Spelling spelling, Map<String, String> environment) {
       var format =
@@ -283,7 +282,7 @@ public record Run(Options asked, List<String> args, Said said) {
     };
   }
 
-  /** Stopped as the build tool stops it: nothing it left is reported (decision 102). */
+  /** Stopped as the build tool stops it: nothing it left is reported. */
   public String stopped() {
     var words = args.stream().map(Run::word).toList();
     var shown =

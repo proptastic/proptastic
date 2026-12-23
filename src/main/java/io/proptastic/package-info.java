@@ -1,6 +1,6 @@
-/// proptastic: property-based testing inside a plain test. [io.proptastic.Proptastic] has every
-/// function a property starts from, `forAll` and the domains it draws from, and the types here are
-/// what they return.
+/// Property-based testing inside a plain test: say what must hold for every input, and proptastic
+/// finds one where it doesn't, shrunk to the smallest. Start from [io.proptastic.Proptastic]: it
+/// has `forAll` and the domains it draws from. The other types here are what they return.
 @NullMarked
 package io.proptastic;
 

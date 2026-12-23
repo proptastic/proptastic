@@ -16,9 +16,9 @@ import java.util.stream.Stream;
 
 /**
  * Lean's Lake, for the build plugins: {@code lake build} in the Lake project where models go,
- * {@code models/lean}, which checks its proofs and builds the programs {@code lean(…)} runs
- * (decision 36). A stamp of the sources' hash beside the build skips it when they haven't changed,
- * so a build whose {@code .lake} was restored from a cache needs no Lean.
+ * {@code models/lean}, which checks its proofs and builds the programs {@code lean(…)} runs. A
+ * stamp of the sources' hash beside the build skips it when they haven't changed, so a build whose
+ * {@code .lake} was restored from a cache needs no Lean.
  */
 public final class Lake {
   private Lake() {}

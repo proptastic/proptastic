@@ -3,13 +3,12 @@ package io.proptastic;
 import java.util.Arrays;
 import java.util.Objects;
 
-/// What code rewritten for coverage calls at each comparison (decision 71): each does what the
-/// code's own comparison did, and while a search runs, keeps what the first comparisons of an input
-/// compared with, which the search reads after each input and tries as values: the magic number or
-/// string a branch waits for. A comparison with a constant keeps the constant alone, as the input's
-/// own side changes from one input to the next; one of two values the code computed keeps both. A
-/// comparison whose two sides are equal keeps nothing, as it waits for nothing. Off a search,
-/// nothing is kept.
+/// What code rewritten for coverage calls at each comparison: each does what the code's own
+/// comparison did, and while a search runs, keeps what the first comparisons of an input compared
+/// with, which the search reads after each input and tries as values: the magic number or string a
+/// branch waits for. A comparison with a constant keeps the constant alone, as the input's own side
+/// changes from one input to the next; one of two values the code computed keeps both. A comparison
+/// whose two sides are equal keeps nothing, as it waits for nothing. Off a search, nothing is kept.
 @Internal
 public final class Compares {
   /// How many comparisons one input keeps of each kind, numbers and strings: its first.

@@ -13,7 +13,7 @@ import org.jspecify.annotations.Nullable;
 
 /// Dates with times of day and no zone, `LocalDateTime`s: a date as `dates()` draws it, with its
 /// calendar edges, then a time on that date, so a counterexample shrinks toward 2001-01-01T00:00,
-/// or the bound nearest it (decision 81). A bound holds the time only on the bound's own date.
+/// or the bound nearest it. A bound holds the time only on the bound's own date.
 public final class DateTimeDomain extends Domain<LocalDateTime> {
   private final String said;
   private final @Nullable LocalDateTime low;
@@ -91,7 +91,7 @@ public final class DateTimeDomain extends Domain<LocalDateTime> {
   /// Each date-time placed in a zone drawn from `zones`, after it: `.inZones(offsets())`, the same
   /// on every machine, or `.inZones(zones())`, whose transitions are edges. A wall time the zone
   /// skips moves later by the gap; one it repeats takes the earlier offset, or the later as a
-  /// choice. Provisional (decisions 83 and 91).
+  /// choice. Provisional: a minor release may change what's drawn.
   ///
   /// ```java
   /// forAll(dateTimes().inZones(zones()))
