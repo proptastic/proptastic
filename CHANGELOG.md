@@ -9,6 +9,296 @@ for it in `release-notes/`.
 What's merged since the last release waits in [`changes/`](changes/), one file for each entry,
 until the next release gathers it here.
 
+## 1.3.0 (24 Dec 2026)
+
+### Additions
+
+- **JUnit 6 is supported, and CI holds it there.** proptastic ran in JUnit 6 already, as it runs
+  in any JUnit Jupiter, but the docs named only JUnit 5. They now say both majors are supported,
+  the FAQ answers it, and each pull request runs a JUnit 6 example under Gradle and Maven, whose
+  failure must read exactly as JUnit 5's.
+- **A property whose Lean model isn't built is skipped, not failed, off CI.** Where Lean isn't
+  installed or `lake build` hasn't run, a property following `lean(…)` makes no tries and is
+  skipped as its test framework skips a test, with one line naming the model, its program and
+  `lake build`. Under `CI` it fails as before, so a pipeline can't go green with a model
+  unchecked; `PROPTASTIC_MODEL_UNAVAILABLE_SKIP=on` or `off` chooses either way. A model that
+  starts and then goes wrong, and a `command(…)` or `java(…)` model that can't start, still fail.
+- **A failure shows the name a test is shown by.** A test with JUnit's `@DisplayName`, or a TestNG
+  `@Test` with a `description`, has it after its own name in the header, quoted and escaped:
+  `keepsSizeNamed ("sorting keeps every element") failed after 3 tries (seed 0x5eed)`. `explain`
+  and the reports show it too, and `--only` and `explain` take it as a property's name. The
+  manifest and the events carry it as `displayName`, a field added within v1. What a seed draws,
+  the property's id and its saved files are unchanged (decision 180).
+- **fuzz's `for` and `PROPTASTIC_HEARTBEAT` take ISO-8601's durations, as the budget does.** The
+  Gradle and Maven plugins read `for=PT30M` and `PROPTASTIC_HEARTBEAT=PT30S` as `30m` and `30s`,
+  as `PROPTASTIC_BUDGET` reads them, so one duration works for every edition and every setting
+  that takes one. `for` still refuses no time, and refuses a time below zero.
+- **Examples in the API reference.** Each word of the core vocabulary, `forAll`, the domains, the
+  chain from `.example` to `.check`, steps and `.follows`, has an example in its Javadoc, and the
+  build compiles and runs every one, so an example on javadoc.io passes as it's shown. The doc
+  comments are Markdown (`///`), so the source reads as the page does.
+- **An example for every word.** The rest of the API reference, the bounds, the domains' words
+  from `.atLeast` to `.nonCanonical`, `handles`, `lock`, `spec`, `lean` and the internet module,
+  is in Markdown with an example in each word's Javadoc, run by the build. The build now fails on
+  a word of the vocabulary with no example (the contract's D9).
+- **A failure shows the line it failed on.** AssertJ, JUnit and Truth see only values, so a
+  failure said `Expected size: 2 but was: 1` without saying what was asserted. A failure now leads
+  with the line of your test the assertion is on, read from its source, then the assertion's own
+  message: `↳ assertThat(sorted).hasSameSizeAs(xs)   SortTest.java:20`. A chain over several
+  lines reads as one, and a line too wide for the output is cut with `…`. Where the source can't be
+  found under `src/`, as Gradle and Maven lay it out, nothing is added (decision 191).
+- **A failure leaves out what didn't matter, and says how its draws relate.** A shrunk
+  counterexample is small, but small isn't relevant: `new Trade("AAPL", Side.BUY, 2441, 879756)`
+  doesn't say the symbol and the side played no part. The explain phase now draws each component
+  of a record and each element of a list afresh, as it draws each value, and leaves out those the
+  failure holds for any of: `new Trade(_, _, 2441, 879756)`, `xs = [_, _, 0]` (decision 192). A
+  named draw that follows an earlier one of its type, equal, one more, one less or negated, is said
+  by it where the failure holds whatever the earlier one is: `a = 0, b = a + 1` (decision 193).
+  Shrinking brings two draws drawn alike together where that still fails and is smaller, so
+  `a = Integer.MAX_VALUE, b = Integer.MIN_VALUE` shrinks on to `a = 0, b = 1`; such a failure gets
+  that smaller counterexample, and a new id. What a seed draws is unchanged. The pin line keeps
+  every value, and `PROPTASTIC_REDRAWS=0` turns both checks off, but not the shrinking.
+- **You can see that a search covers what you meant.** After the line that says which search it
+  runs, `proptasticFuzz` and `proptastic:fuzz` say how many of your properties they search and what
+  ends each one's search: `searching 6 of 214 properties, 5m each`.
+- **Search or run some of your properties without listing them.** `only='*RoundTrip*'` chooses every
+  property with an id or a name the pattern matches, where `*` is any run of characters, and
+  `skip='*Slow*'` leaves properties out, whatever `only` and `at` choose: `-Pproptastic.only` and
+  `-Pproptastic.skip` on Gradle, `-Dproptastic.only` and `-Dproptastic.skip` on Maven, for `run`,
+  `fuzz` and `corpus`. A property called exactly what you typed still wins, and a pattern that
+  matches nothing, or a `skip` that leaves nothing, is an error. Quote a pattern, as a shell reads
+  `*` itself.
+- **`explain --format=jsonl` has a [schema](https://docs.proptastic.io/reference/schemas/#explain).**
+  Each line says `proptastic.explain/v1`. For a test renamed since its last run, `event` is `null`
+  and `replacedBy` names the test at its line now, so a tool never reads an old pass as a last run.
+- **`PROPTASTIC_NUMBERS=decimal` writes every number in decimal.** A failure names a number at its
+  type's bound, `Integer.MAX_VALUE`, and writes one near a power of two in hex. To compare a failure
+  with another tool's, or with numbers you've written down, ask for decimal: the counterexample and
+  the pin line both read `2147483647`. The default is `named`, as before (decision 206).
+- **proptastic is a Java module, `io.proptastic`, and the internet module is
+  `io.proptastic.internet`.** A test that's a module says `requires io.proptastic;`, and
+  `opens your.package to io.proptastic;` where a property draws its records. If you wrote
+  `requires proptastic;`, the name Java made up from the jar's, change it to `io.proptastic`. A
+  test on the class path changes nothing. `proptastic-kotlin` stays on the class path, as it shares
+  the library's package.
+- **`recursive(…)` draws values that hold others like them,** such as JSON, folders and expressions.
+  Give it a domain for the leaves and a function that makes a value from its branches:
+  `recursive(numbers, inner -> domain(inner, inner, Add::new))`. Every draw ends, and stays small.
+  Where a branch depends on where it is, tell it: `recursive(height, (left, inner) -> …)` draws
+  each branch from `inner.apply(left - 1)`, so a balanced tree comes out balanced. A failure shrinks
+  further than the same tree drawn by hand: its shape can change, a level lower or a branch in place
+  of another, and the rest of the tree stays as it was (decision 207).
+- **A test on threads can follow a model:** `.threads(2).follows(PlainAccount::new)`. Steps on
+  threads were compared with the same steps taken one at a time on the code, so a step that's wrong
+  on one thread as well passed. Give a plain version of the class, with no locks, and what each
+  step recorded must also fit some order of the steps on it. Races are found and said as before,
+  and a failure that only the model shows says it isn't one (decision 209).
+
+### Changes
+
+- **The `slow` warning names the work that's slow.** Drawing is seldom slow for its sizes: it's
+  usually costly work in a `map`, `filter` or `flatMap`, such as hashing a password, which each try
+  and each shrink candidate pays again. The warning said only to bound the sizes. It's now laid out
+  as `nondeterministic`'s, with the seed and the rerun line, and says to look for that work first:
+  do it once, outside the domain, or in the check. Bounding the sizes comes second. The health
+  checks page shows a `map` that hashes a password, and the fix.
+- **A property in a nested class is named from its outermost class.** An event's `property`, a
+  report's `name` and `explain` named `NestedTest$Inner$Deeper#keepsSizeDeep` as
+  `Deeper#keepsSizeDeep`, so two classes `WhenDup` nested in different classes shared one; they
+  now name it `NestedTest$Inner$Deeper#keepsSizeDeep`. `--only` and `explain` take that form, and
+  still take `Deeper#keepsSizeDeep` when it names one property. Only that text changes: the id,
+  which was the class's full name already, what a seed draws, saved counterexamples and the
+  corpus are as they were (decision 180).
+- **A failure only a few inputs cause shrinks to the nearest one.** `forAll(dates())` failing on
+  the month ends `plusMonths(1)` clamps shrank to 2001-01-29 from about two seeds in three, and
+  stopped at a 31 May from the rest; a year failing every 400th stopped at 1200, 2000 or 2800 about
+  half the time. Both now reach 2001-01-29 and 400 from every seed tried, at about 20% more shrink
+  runs. A seed draws the same inputs as before, but the counterexample it shrinks to, its pin line
+  and the counterexample it saves can differ: a rerun line printed before this release finds the
+  same failure and may report a smaller one.
+- **A failure under a strict filter shrinks to the least value the filter keeps.**
+  `integers().filter(n -> n % 10 == 0)` failing over 100 shrank to `110` from 20 of 300 seeds;
+  it stopped at `150` and the like from some and past 10,000 from about two in three, as a value
+  the filter rejects read to the shrinker as a pass. Once the other passes are stuck, each value a
+  filter drew is now lowered by a binary search whose candidates draw the filter's attempt again
+  after them, one higher each time, so one run finds the least value at or above a candidate the
+  filter keeps. It reaches `110` from all 300, alone or in a list (decision 183). A filter that
+  keeps fewer than one value in a hundred can still stop short. A seed draws the same inputs as
+  before, but under a filter the counterexample it shrinks to, its pin line and the counterexample
+  it saves can differ.
+- **A stateful property makes 500 tries for each step it can take, and at least 1,000.** A bug in
+  a stateful test needs a few steps in an order, and 100 tries seldom drew them: the guides' race
+  of three orders came up once in 307 tries, and 100 tries found it from 29% of seeds; at the
+  2,000 its four steps now make, from every one of 300 (decision 185). A property that says
+  `.tries(n)` and `PROPTASTIC_TRIES` win as before, steps on threads keep 100,
+  and a property of values keeps 100. What a seed draws is unchanged: a stateful property's first
+  100 tries are the ones it drew before, so every printed rerun line still reproduces its failure;
+  the tries after them are new, and a property that calls `target()` begins its targeted tries
+  later, a quarter of the way into its new count. A `.follows(spec(…))` pass now says it followed
+  the spec on its new count of runs.
+- **A draw with no name says which of how many it is, and how to name it.** Where a failure named
+  a draw it has no name for by its place, `value 2`, under `fails for any:`, in the `sizes` table
+  and in events, it now says `value 2 of 3`, so you needn't count the counterexample's values to
+  find it. A failure of two or more draws, one with no name, ends with a line saying how to name
+  it: `! value 2 of 3 has no name: name its domain with .named("…")`. The line names the first
+  such draw `fails for any:` names, the one you're looking at, else the first such draw. A
+  lambda's draws are named by its parameters, so this shows only for a check proptastic can't
+  read the names of, such as an anonymous class. What a seed draws is unchanged (decisions 187
+  and 189).
+- **A number at its type's bound reads as the bound's name.** An `int` or a `long` at its largest
+  or least value, or 99 or fewer from it, prints as Java names it, `Integer.MAX_VALUE`,
+  `Long.MIN_VALUE + 2`, on the counterexample line and the pin line alike, where it printed
+  `2147483647`. One within one of a power of two from 2^17 prints in hex, its digits in fours:
+  a `long` of 2^32 − 1 is `0xFFFF_FFFF`, pinned as `0xFFFF_FFFFL`. A number of five digits or
+  fewer prints as before, and an event's `values` keep every number in decimal. The pin line
+  still compiles to the value that failed. What a seed draws is unchanged (decision 188).
+- **`fails for any` tries each draw's simplest value first.** A draw that fails only from some
+  threshold up was named by `fails for any` though it mattered: five waits of 0 to 100 ms that must
+  add up to less than 9 ms shrank to `[0, 0, 0, 0, 9]` and said `fails for any: waits`, as hardly a
+  fresh five adds up to less. Each draw is now tried at its simplest value, five 0s here, before
+  it's drawn afresh, so the waits mattered, and the failure prints `waits = [_, _, _, _, 9]`
+  (decision 197). It costs one try more for each draw. A seed draws the same inputs and shrinks to
+  the same counterexample as before, and its pin line is unchanged; only the `fails for any` fact,
+  and the parts it no longer hides, can differ.
+- **A night of fuzzing no longer ends at its first bug, and a bug it finds fails every run until
+  it's fixed.** With `--for` or `--tries`, a find ends its own property's search and the others go
+  on, sharing the time it left; `proptastic:fuzz` and `proptasticFuzz` too. Each find goes into the
+  property's corpus, which every run replays, so a pull request with that corpus fails on it too;
+  `PROPTASTIC_CORPUS_RECORD=false`, or `corpusRecord` in the build, keeps finds out. A property that
+  already fails, on a pinned example, its saved counterexample or an input in its corpus, is said
+  and not searched: with nothing new found, `fuzz` exits 3. `report.json` lists both, as
+  `fuzz.found` and `fuzz.alreadyFailing`. With neither `--for` nor `--tries`, the first find still
+  ends the search. The plugins' fuzz worker also takes the build's own `proptastic` settings now, as
+  the tests do.
+- **Failures shrink further where two things must change at once.** Numbers one apart, `(59, 60)`,
+  reach `(10, 9)`; an index into a list drops with the element before it, `[0, 5, 0, 0, 0, 1]` to
+  `[1, 0]`; an amount moves from one number to the next; and a tree's branches swap. The public
+  [shrinking challenge](https://github.com/jlink/shrinking-challenge)'s eleven failures now end at
+  one answer from every seed, but one of 300 in one of them. Such a failure's counterexample
+  changes, and so does its id (decisions 193 and 202).
+- **Two lists or records that depend on each other shrink the same in every edition.** From `[1]` and
+  `[2]`, which must stay one apart, Java reached `[0]` and `[1]` where Rust and Swift stopped; for two
+  records it could be the other way round. Each now tries both ways. Such a failure's counterexample
+  can change, and so its id (decision 193).
+- **More failures shrink to the smallest, in fewer runs.** Numbers that only have to stay in order,
+  such as a search tree's keys, drop to `1`, `2`, `3` in one step, where each went down a notch at a
+  time. A number can also go down as a later one goes up, so a failure that needs `b = a + 1` ends at
+  `a = 0`, not `a = -1`. A failure near a clock change ends at the same date from almost every
+  seed. Such a failure's counterexample changes, and so does its id (decision 203).
+- **Failures in nested structures, such as a parser's terms, shrink further.** Deleting one part can
+  leave a number after it off by one, such as a variable that counts the scopes around it. Shrinking
+  now deletes the part and moves that number by one together, where each alone made the failure go
+  away. Such a failure's counterexample changes, and so does its id (decision 204).
+- **The Javadoc shows only what a test uses.** `io.proptastic.core` listed more than forty public
+  classes that are proptastic's own. It now has the five a test meets: `PropertyFailure`, `Step`,
+  `FirstSteps`, `ThreadSteps` and `Handle`.
+- **The `pr` profile makes each property's own tries.** It ran the corpus and then 10 random tries,
+  whatever the property said, and 10 is too few: over 278 pairs of a property and a planted bug,
+  10 tries found 45% and 100 found 74%. Now it runs every corpus entry and then the property's
+  tries: `.tries(…)`, else 100, and 500 a step for a stateful property (decision 208). To keep a
+  pull request's run as short as it was, set `PROPTASTIC_TRIES=10`; to hold back only the slow
+  properties, set `PROPTASTIC_BUDGET`, `2s` say.
+
+### Fixes
+
+- **Failsafe's rerun line runs no unit test first.** A property in an integration test printed
+  `./mvnw verify -Dit.test='…'`, and `verify` runs every Surefire test before Failsafe's, so a
+  failing unit test stopped the build before the property ran again. It now prints
+  `./mvnw verify -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false -Dit.test='…'`. A pom that
+  sets Surefire's `<failIfNoTests>true</failIfNoTests>` fails that line, as no unit test runs.
+- **A cut email never ends its local part in a dot.** `emails(hosts)` cuts a local part to leave
+  room for a long host, and the cut could leave a dot at the end, such as `abcdefghij.@…`, which is
+  no RFC 5322 dot-atom (decision 94). The cut now drops a trailing dot. A seed that drew such an
+  email now draws it without the dot; every other email a seed draws is unchanged, and `emails()`,
+  whose hosts are never long enough to cut, draws as before.
+- **The agent no longer ends a JDK 17 to 23 test JVM.** It was built for JDK 24 throughout, so an
+  older JVM couldn't load its premain and stopped before any test with an
+  `UnsupportedClassVersionError`. The premain is now built for 17: below 24 the tests run, nothing
+  is rewritten, and the agent says so, as its reference page said it would.
+- **An email at a long host stays within 254 characters.** `emails(hosts)` kept one character of
+  local part however long the host, so at a host of 253 characters, which `domains(topLevel)` and a
+  test's own hosts can give, it drew an email of 255. Such a host now loses its leading labels, as
+  `domains(topLevel)` drops them, until one local character fits (decision 194). It draws
+  nothing more: a seed draws the same choices, and only an email at such a host is drawn
+  differently, at a shorter host under the same domain.
+- **A step on a thread checks its precondition before drawing its arguments.** Under
+  `.threads(n)`, a step that draws from handles or `fromState` is drawn on the state the first
+  steps left. Its precondition was checked there only for a first step, so a thread's step drew its
+  arguments even where its precondition didn't hold, and a domain that relied on it could fail to
+  draw. Now a thread's step whose precondition doesn't hold there draws nothing and isn't placed on
+  its thread; one that is placed still has its precondition checked on each schedule. This changes
+  what a seed draws on threads for such steps, so a rerun line printed before this release may
+  draw a different run.
+- **A double prints the same on Java 17 as on Java 25.** A failure wrote a `double` or `float` with
+  the JDK's own `toString`, which before JDK 19 sometimes kept a digit too many: on 17, 1e23 was
+  `9.999999999999999E22` and the double nearest 1e-322 `1.0E-322`, where 25 writes `1.0E23` and
+  `9.9E-323`. Every JDK now prints JDK 19's shortest form (decision 195), on the counterexample and
+  in the pin, so a printed double can change on a JDK before 19. What a seed draws doesn't change,
+  nor do counterexample ids, which come from the choices.
+- **The `.exhaustively()` hint counts ways, not values.** A random pass over few enough draws
+  hinted `this draws 258 values: .exhaustively() checks them all` for `oneOf` a byte or one of its
+  ends, though a byte has 256 values: it counts the choice sequences `.exhaustively()` would run,
+  and two can draw one value. It now says `this draws 258 ways`, `1 way` for one (decision 196).
+- **An array of objects gets a pin line.** A counterexample holding a `String[]`, such as a record
+  with `new String[] {null, null}` in it, printed `pin it: .seed(0x…)`, as only primitive arrays
+  had a source form. It now prints `.example(new Names(new String[] {null, null}))`, for any array
+  whose elements have a source form, nulls and nested arrays included.
+- **A pass of every value counts ways, as the hint does.** `.exhaustively()` printed
+  `passed every value, all 258` for `oneOf` a byte or one of its ends, though a byte has 256
+  values: it counts the choice sequences it ran, and two can draw one value. It now says
+  `passed all 258 ways it draws`, `the 1 way it draws` for one (decision 198).
+- **A command a plugin prints runs every property it names.** With more than one chosen, the `Ran`
+  line, and the one a prune prints, gave `only` once for each, and a build keeps just one of them.
+  They now give it once, its values a comma apart:
+  `-Pproptastic.only=sortKeepsSize,sortIsOrdered`.
+- **Merging a corpus copies in only the properties chosen.** `corpus` with `merge` and `only` copied
+  every property's inputs. It now leaves out those of the properties `only` or `skip` does.
+- **`how sure:` counts only the tries drawn at random.** A pass that followed a model or a spec, or
+  ran on threads, also counted the tries `target` had steered and every value `.exhaustively()`
+  ran, so its line claimed more than the tries showed. It now says what its event does.
+- **`proptasticExample` and `proptastic:example` pin two counterexamples in one file without a run
+  between.** A pin moves every property below it down a line, and the next was looked for on the
+  line its last run recorded, so it was refused with "that line has no forAll( now". The lines
+  proptastic's own pins added are now allowed for, for a proposal too. Code moved by hand is still
+  refused.
+- **A map that starts empty follows a TLA+ spec.** TLC prints an empty function as `<<>>`, as it
+  prints an empty sequence, so a state or a step's argument holding an empty `Map` never matched the
+  spec's. A run whose map started empty failed at once: "isn't one of spec Shelf's initial states".
+- **The Gradle and Maven plugins' `explain` says when a test was renamed.** It showed the old name's
+  last pass as if the test still ran. It now says the test didn't run, and names the one at its line.
+- **The Gradle and Maven plugins' `run` refuses a seed that isn't one before any test runs.** A seed
+  copied without its `0x` failed each property on its own. It now says so once, with the command to
+  run instead, as `fuzz` did.
+- **A record in a package your module doesn't open says what to add.** `any(Line.class)` failed
+  with Java's own reflection error; it now names the `opens` line for `module-info.java`. A failure
+  that shows such a record prints it by its `toString`, where the report itself used to fail.
+
+### Internal
+
+- **Every public declaration has a doc comment, and Checkstyle fails one without.** The Javadoc
+  each module publishes had 187 public types, methods, constructors, fields and enum constants with
+  no comment, such as the settings' constants and the CLI's exit codes. Each has one now, and
+  `MissingJavadocType`, `MissingJavadocMethod` and `JavadocVariable` fail a new one in `check`, as
+  Rust's `missing_docs` and Swift's lint do. They ask for the comment alone: no `@param` or
+  `@return` that repeats the signature.
+- **`checkDocComments` holds every public declaration to a doc comment.** Checkstyle reads only
+  `/** … */`, so it can't see a Markdown comment: `checkDocComments` reads either form as javac
+  does, and fails a public declaration with none, as Checkstyle's three checks did.
+- **A release's GitHub notes are written for the reader.** They were its section of CHANGELOG.md,
+  every change in the words of someone working on proptastic. Each release now publishes
+  `release-notes/X.Y.Z.md` instead, a few highlights written in the release commit, benefit first
+  and with no pull request or decision numbers, then a link to the changelog's section.
+  `scripts/changelog.sh notes` fails without them, so `release-prepare` and the release workflow
+  stop before anything is made; RELEASING.md's "Release notes" says how to write them.
+- **The tests of each test's own folders pass with the corpus off.** `LeftoversTest` read the
+  corpus folder that `OwnFolders` sets, which it leaves unset when `PROPTASTIC_CORPUS=off`, as
+  mutastic's runs of the library have it; two of its tests failed there and were left out of those
+  runs. They now check the folders the library reads, and the corpus-off branch has a test of its
+  own, so both come back into the mutants run.
+- **The Javadoc says what was decided, not which decision.** It cited proptastic's contract by
+  number, "(decision 120)", which no reader could look up. `checkDocComments` now refuses one, and a
+  package with no description. The pages open with an example, and use the system's fonts.
+
 ## 1.2.0 (12 Dec 2026)
 
 ### Additions

@@ -15,7 +15,7 @@ repositories {
 
 // snippet: gradle-testng-dependencies
 dependencies {
-    testImplementation("io.proptastic:proptastic:1.2.0")
+    testImplementation("io.proptastic:proptastic:1.3.0")
     testImplementation("org.testng:testng:7.11.0")
 }
 

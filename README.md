@@ -33,7 +33,7 @@ This repository holds two things:
 Add the library from Maven Central:
 
 ```kotlin
-testImplementation("io.proptastic:proptastic:1.2.0")
+testImplementation("io.proptastic:proptastic:1.3.0")
 ```
 
 It needs JDK 17 or later. A property is a chain inside a plain `@Test`, so JUnit 5 or 6, JUnit 4,
