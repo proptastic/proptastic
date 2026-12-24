@@ -18,6 +18,7 @@ hero:
 
 import SwiftSnippet from '../../components/SwiftSnippet.astro';
 import EditionTabs from '../../components/EditionTabs.astro';
+import Coming from '../../components/Coming.astro';
 import InputSpace from '../../components/InputSpace.astro';
 import RustSnippet from '../../components/RustSnippet.astro';
 
@@ -51,6 +52,11 @@ void aTransferOf100KeepsTheTotal() {
 <div slot="swift">
 
 <SwiftSnippet name="an-example-test" title="Tests/ConceptsTests/OverviewTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -94,6 +100,11 @@ void sortKeepsSize() {
 <SwiftSnippet name="sort-keeps-size" title="Tests/ConceptsTests/OverviewTests.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 <EditionTabs>
@@ -116,6 +127,11 @@ It all runs inside a plain `#[test]`.
 `forAll(lists(integers()))` says which inputs: arrays of `Int`. `.check { … }` is the rule:
 sorting an array keeps its count. `.example([0, 0])` pins one input, which runs first, every time.
 It all runs inside a plain Swift Testing `@Test`, and as `check` is `async`, the test is too.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

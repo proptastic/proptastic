@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 Fast code is often clever code: a binary search, a cache, a hand-tuned parser. Clever code is
 where the off-by-ones live, and it's hard to say what the right answer is for an input you didn't
@@ -57,6 +58,11 @@ static boolean contains(List<Integer> sorted, int target) {
 <SwiftSnippet name="binary-search" title="Sources/Patterns/Shop.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 `List.contains` looks at every element in turn. It's slow on a long list, and it's obviously right.
@@ -97,6 +103,11 @@ static Domain<Integer> digits() {
 <SwiftSnippet name="reference, sorted-lists" title="Tests/PatternsTests/PatternsTests.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 The lists hold digits, 0 to 9, and so does the target. With so few values, the target is often in
@@ -127,6 +138,11 @@ binarySearchAgreesWithAScan failed after 7 tries (seed 0xae5f9e93dfe082a7)
 <div slot="swift">
 
 <SwiftOutput name="patterns/reference" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

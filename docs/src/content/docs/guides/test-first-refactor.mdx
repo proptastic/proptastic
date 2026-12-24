@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 
 A refactor should change how the code is written and nothing it does. Example tests check that for
@@ -46,6 +47,11 @@ final class Pages {
 <div slot="swift">
 
 <SwiftSnippet name="test-first-green" title="Sources/Paging/Paging.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -103,6 +109,11 @@ final class Pages {
 <SwiftSnippet name="test-first-refactor" title="Sources/Paging/Paging.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 The properties run against the new shape:
@@ -133,6 +144,11 @@ theLastPageIsNeverEmpty failed after 1 try (seed 0x5eed)
 <div slot="swift">
 
 <SwiftOutput name="test-first/refactor" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -187,6 +203,11 @@ void theLastPageIsNeverEmpty() {
 <SwiftSnippet name="test-first-refactored-last-page" title="Tests/PagingTests/TestFirstTests.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 Both properties pass, with all six examples.
@@ -221,6 +242,11 @@ final class PagesBefore {
 <SwiftSnippet name="test-first-pages-before" title="Sources/Paging/Paging.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 and check that they agree on every input, [compared with a reference](/patterns/compare-with-a-reference/):
@@ -251,6 +277,11 @@ void agreesWithTheCodeItReplaces() {
 <SwiftSnippet name="test-first-agrees" title="Tests/PagingTests/TestFirstTests.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 It needs no expected values and no rule, and it catches any change at all. On the broken refactor:
@@ -279,6 +310,11 @@ agreesWithTheCodeItReplaces failed after 15 tries (seed 0x5eed)
 <div slot="swift">
 
 <SwiftOutput name="test-first/agrees" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

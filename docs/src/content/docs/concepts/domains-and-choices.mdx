@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import Word from '../../../components/Word.astro';
 
 Every input proptastic tries comes from a domain, and every domain works the same way underneath.
@@ -70,6 +71,11 @@ digitsAddUpToUnderTen failed after 1 try (seed 0x5eed)
 <SwiftOutput name="choices/digits" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 The run saves the counterexample as the [choices](/concepts/counterexamples/#the-file) that drew
@@ -94,6 +100,11 @@ choices=1/1 1/9 1/1 9/9 0/1
 <div slot="swift">
 
 <SwiftOutput name="choices-files/choices" title="counterexamples/ConceptsTests.ChoicesTests_digitsAddUpToUnderTen__-2a1091ab.txt" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

@@ -5,6 +5,7 @@ description: "A coding agent writes the code and its tests, and both go green to
 
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 
 Ask a coding agent for code and tests and you get both, and they pass. Whether the tests check
@@ -96,6 +97,11 @@ everyItemHasAPlace failed after 1 try (seed 0x5eed)
 <div slot="swift">
 
 <SwiftOutput name="test-first/agent" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

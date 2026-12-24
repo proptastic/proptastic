@@ -5,6 +5,7 @@ description: Draw JSON, folders, expressions and trees, whose values hold more o
 
 import Branches from '../../../components/Branches.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
@@ -61,6 +62,11 @@ static String print(Expr expr) {
 <SwiftSnippet name="nested-print" title="Tests/DomainsTests/RecursiveTests.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 It looks right, and on `10 - 3 - 2` it is. But subtraction isn't the same from both ends:
@@ -93,6 +99,11 @@ void whatIsPrintedReadsBack() {
 <div slot="swift">
 
 <SwiftSnippet name="nested-reads-back" title="Tests/DomainsTests/RecursiveTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -128,6 +139,11 @@ whatIsPrintedReadsBack failed after 1 try (seed 0x5eed)
 <SwiftOutput name="recursive/reads-back" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 ## Draw a value that holds others
@@ -160,6 +176,11 @@ static final Domain<Expr> EXPRESSIONS =
 <div slot="swift">
 
 <SwiftSnippet name="nested-drawn" title="Tests/DomainsTests/RecursiveTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -205,6 +226,11 @@ static final Domain<Object> JSON =
 <SwiftSnippet name="nested-json" title="Tests/DomainsTests/RecursiveTests.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 A folder has a name at every level, so the leaf is a folder with nothing inside:
@@ -233,6 +259,11 @@ static final Domain<Folder> FOLDERS =
 <div slot="swift">
 
 <SwiftSnippet name="nested-folders" title="Tests/DomainsTests/RecursiveTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -299,6 +330,11 @@ static Optional<Tree> remove(Optional<Tree> tree, int key) {
 <SwiftSnippet name="nested-remove" title="Tests/DomainsTests/RecursiveTests.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 This time there's no leaf to give. Start with what the top is told, here the keys 0 to 9. Your
@@ -342,6 +378,11 @@ This form is `recursive_from`.
 <SwiftSnippet name="nested-told" title="Tests/DomainsTests/RecursiveTests.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 <Branches show="told" />
@@ -377,6 +418,11 @@ void removingAKeyKeepsTheOthers() {
 <div slot="swift">
 
 <SwiftSnippet name="nested-only-that-key" title="Tests/DomainsTests/RecursiveTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -421,6 +467,11 @@ removingAKeyKeepsTheOthers failed after 43 tries (seed 0x5eed)
 <div slot="swift">
 
 <SwiftOutput name="recursive/only-that-key" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

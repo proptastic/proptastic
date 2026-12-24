@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import InputSpace from '../../../components/InputSpace.astro';
 import Word from '../../../components/Word.astro';
@@ -67,6 +68,11 @@ same seed: a range is its bounds, so everything below holds for it too.
 
 The range `1...10_000` draws exactly what `quantities()` draws, value for value from the same
 seed: a range is its bounds, so everything below holds for it too.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -129,6 +135,11 @@ Checked against the stream's `max()`, it fails with `numbers = [NaN]`, pinned as
 Checked against `max()` over `lists(doubles()).nonEmpty()`, it fails with `[NaN]`, pinned as
 `.example([Double.nan])`. `doubles()` draws `-0.0` and the smallest subnormal among its specials
 too.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -236,6 +247,11 @@ static Domain<String> sidesMostlyBuying() {
 <SwiftSnippet name="mostly-buying" title="Tests/ConceptsTests/DrawingTests.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 This draws `"BUY"` three times in four.
@@ -261,6 +277,11 @@ static Domain<String> sidesWeighted() {
 <div slot="swift">
 
 <SwiftSnippet name="weighted-sides" title="Tests/ConceptsTests/DrawingTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -294,6 +315,11 @@ static Domain<Integer> years() {
 <SwiftSnippet name="century-edges" title="Tests/ConceptsTests/DrawingTests.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 A counterexample found at an edge value shrinks among the edges, toward the first, then leaves them
@@ -321,6 +347,11 @@ static Domain<Integer> quantitiesNearTheBreak() {
 <div slot="swift">
 
 <SwiftSnippet name="near-the-break" title="Tests/ConceptsTests/DrawingTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -351,6 +382,11 @@ static Domain<String> sequences() {
 <SwiftSnippet name="sequences" title="Tests/ConceptsTests/DrawingTests.swift" />
 
 A string's length counts Unicode scalars.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -388,6 +424,11 @@ It reads the `regex` crate's syntax, and checks every draw with that crate.
 
 It reads the syntax of Swift's `Regex`, and checks every draw with `wholeMatch`, a Unicode scalar
 at a time.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -434,6 +475,11 @@ aSkuReadsBackAsWritten failed after 7 tries (seed 0x5eed)
 <SwiftOutput name="drawing/sku" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 The code it first failed on had a number with a leading zero, after as many tries as that edition's
@@ -465,6 +511,11 @@ static Domain<List<Integer>> longerBaskets() {
 <div slot="swift">
 
 <SwiftSnippet name="longer-baskets" title="Tests/ConceptsTests/DrawingTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -525,6 +576,11 @@ halfTheLongerBasketsHoldTwenty covered too little in 1,600 tries (seed 0x5eed)
 <SwiftOutput name="drawing/half-the-baskets" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 Under two in five of the baskets held 20 items or more, so the run fails as too rare, once the
@@ -555,6 +611,11 @@ millions from others, while `integers().map(|n| n * 10)` reaches `110` from ever
 
 `integers().filter { $0 % 10 == 0 }` reaches `110` from every seed, as
 `integers().map { $0 * 10 }` does.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

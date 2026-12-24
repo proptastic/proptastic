@@ -9,6 +9,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import { Aside } from '@astrojs/starlight/components';
 import Word from '../../../components/Word.astro';
 
@@ -41,6 +42,11 @@ void aSmallBasketCostsUnderAHundred() {
 <div slot="swift">
 
 <SwiftSnippet name="a-small-basket" title="Tests/ConceptsTests/ShrinkingTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -76,6 +82,11 @@ aSmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
 <SwiftOutput name="shrinking/as-found" title="PROPTASTIC_SHRINK=false swift test" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 With shrinking on, as it is unless you turn it off, the same run reports this:
@@ -106,6 +117,11 @@ aSmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
 <div slot="swift">
 
 <SwiftOutput name="shrinking/shrunk" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -307,6 +323,11 @@ such as 😀 is 1, and so is the flag 🇺🇸. The domain draws and counts Unic
 `count` is less than 6.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 <Aside>
@@ -368,6 +389,11 @@ made once before the tries.
 <SwiftOutput name="shrinking/flaky" />
 
 The cache is a class made once, before the tries, so every try asks the same one.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
