@@ -69,6 +69,17 @@ test("D2: the README's headings and links, the edition's label and reference fil
   assert.deepEqual(readmeProblems(contract(), contract().editions.rust.docs, README).slice(0, 1), ['README.md has no heading "A property in Rust"']);
 });
 
+test("D2: a link to the repository's file may be its address there, as a registry's README needs", () => {
+  const repository = 'https://github.com/proptastic/proptastic-swift';
+  const absolute = README.replaceAll('](CHANGELOG.md)', `](${repository}/blob/main/CHANGELOG.md)`).replaceAll('](SECURITY.md)', `](${repository}/blob/main/SECURITY.md)`);
+  assert.notEqual(absolute, README);
+  assert.deepEqual(readmeProblems(contract(), swift(), absolute, repository), []);
+  assert.deepEqual(readmeProblems(contract(), swift(), absolute.replaceAll(repository, 'https://example.com/other'), repository), [
+    "README.md doesn't link CHANGELOG.md",
+    "README.md doesn't link SECURITY.md",
+  ]);
+});
+
 test("D3: a block in the edition's language needs a marker its harness runs", () => {
   const held = '<!-- snippet: sort -->\n```swift\nlet x = 1\n```\n<!-- capture: docs/output/sort.txt -->\n```text\nfailed\n```\n';
   assert.deepEqual(heldProblems(swift(), held), []);
