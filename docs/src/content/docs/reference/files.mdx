@@ -6,6 +6,7 @@ description: What proptastic writes, where, which files to commit, which to igno
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 A run leaves files behind: some to read, some for the next run, one to commit. Knowing which is
 which tells you what to put in `.gitignore`, what to keep between CI runs, and what's safe to
@@ -44,6 +45,11 @@ build's output:
 `.build/proptastic/`, in the package's root, the folder with the `Package.swift`, wherever the
 tests run from. With no `Package.swift` above the test's file, the system's temporary folder's
 `proptastic` stands in.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -111,6 +117,11 @@ the proptastic command and mutastic to read. The bank's property, as one run wro
 <div slot="swift">
 
 <SwiftOutput name="bank-account-files/manifest" title="properties.json" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -181,6 +192,11 @@ prints. The bank's failure, laid out over lines:
 <SwiftOutput name="bank-account-files/event" title="events/BankTests.BankWithAFeeTests_aTransferWithAFeeKeepsTheTotal__-2bf35cab.json" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 `run`, `started` and `durationMs` differ every run; the rest is the same for this seed.
@@ -209,6 +225,11 @@ choices=50/1000000 0/1000000 49/999999
 <div slot="swift">
 
 <SwiftOutput name="bank-account-files/counterexample" title="counterexamples/BankTests.BankWithAFeeTests_aTransferWithAFeeKeepsTheTotal__-2bf35cab.txt" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -251,6 +272,11 @@ input=aliceHas = 50, bobHas = 0, amount = 50
 <div slot="swift">
 
 <SwiftOutput name="bank-account-files/corpus-entry" title="" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

@@ -6,6 +6,7 @@ description: Which of your properties are worth fuzzing, how to search only thos
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 import CliOutput from '../../../components/CliOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import Word from '../../../components/Word.astro';
 
@@ -152,6 +153,11 @@ Where you run it matters:
 - **On macOS** it runs `swift test` in rounds, with random inputs and no steering.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 Where a search can't steer by coverage, it runs **rounds** instead: your tests again and again, with
@@ -177,6 +183,11 @@ A search that found nothing ends like this one, of the header reader the
 <div slot="swift">
 
 <RustOutput name="fuzzing-searches-swift/nothing" title="proptastic fuzz --seed=0x5eed --workers=1 --tries=20000 --only='anyBytesSizeABlockWholeOrNone()'" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -227,6 +238,11 @@ proptastic fuzz --for=30m \
   --only='anyBytesReadAsAHeaderOrNone()' \
   --only='reversesTwice()'
 ```
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -865,6 +881,11 @@ pipeline {
 
 </TabItem>
 </Tabs>
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

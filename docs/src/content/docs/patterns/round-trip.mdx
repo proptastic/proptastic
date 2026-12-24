@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import Word from '../../../components/Word.astro';
 
 You write data out and read it back: to text, to JSON, to a database row, over the wire. The
@@ -44,6 +45,11 @@ static int parse(String text) {
 <SwiftSnippet name="money" title="Sources/Patterns/Money.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 Whatever amount you start with, formatting it and parsing the text should give it back:
@@ -69,6 +75,11 @@ void parsingUndoesFormatting() {
 <div slot="swift">
 
 <SwiftSnippet name="round-trip" title="Tests/PatternsTests/PatternsTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -104,6 +115,11 @@ came back for `Some(1)`.
 
 `parse` answers `nil` for text it can't read, so the check compares optionals: `10` came back for
 `1`.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -161,6 +177,11 @@ Foundation has no time of day or calendar date of its own, so `times()` draws a 
 1 January 2001 in UTC, and `dates()` a `Date` at midnight UTC.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 The time is written to the minute, so the property draws only times it can hold,
@@ -209,6 +230,11 @@ The hour is written as `time.hour() % 12`, the 12-hour clock's, and read with `%
 
 The hour is written as `hour % 12`, the 12-hour clock's, and read as the 24-hour clock's, so noon
 comes back as midnight here too. `.every(.seconds(60))` draws whole minutes only.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -265,6 +291,11 @@ written as 2002-12-31. `%Y` is the one meant.
 The date is written with `YYYY`, the week's year, on the ISO calendar, where weeks start on a
 Monday and the first holds the year's first Thursday: Monday 31 December 2001 was in 2002's
 first week, so it's written as 2002-12-31. `yyyy` is the one meant.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

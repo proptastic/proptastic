@@ -23,6 +23,12 @@ export const EDITIONS = [
     label: 'Swift',
     tools: ['SwiftPM', 'swift test', 'swift build', 'Xcode', 'xcodebuild', 'xcrun', 'XCTest', 'Swift Testing', 'Package.swift', 'DocC'],
   },
+  {
+    id: 'csharp',
+    label: 'C#',
+    first: '1.4.0',
+    tools: ['dotnet test', 'dotnet build', 'MSBuild', 'NuGet', 'xUnit', 'NUnit', 'MSTest', 'VSTest', '.csproj', 'DocFX'],
+  },
 ];
 
 /** The home edition's id. */

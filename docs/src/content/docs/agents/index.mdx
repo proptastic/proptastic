@@ -5,6 +5,7 @@ description: What a coding agent reads when a property fails, how it runs proper
 
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 import CliOutput from '../../../components/CliOutput.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
@@ -46,6 +47,11 @@ sortKeepsSize failed after 1 try (seed 0x5eed)
 <div slot="swift">
 
 <SwiftOutput name="quickstart/agent" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

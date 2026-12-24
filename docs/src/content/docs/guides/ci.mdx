@@ -4,6 +4,7 @@ description: Properties on every pull request with the pr profile, the corpus ca
 ---
 
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 import CliOutput from '../../../components/CliOutput.astro';
@@ -350,6 +351,11 @@ pipeline {
 </Tabs>
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 GitHub Actions and GitLab set `CI` themselves. Jenkins doesn't, so each Jenkinsfile sets it:
@@ -381,6 +387,11 @@ Run `swift run Models` before `swift test`: the package's own `Models` target bu
 ([Build it](/guides/counter-in-lean/#build-it)).
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 With `CI` set, a property whose Lean model can't start fails, saying how to build it, so a pipeline
@@ -406,6 +417,11 @@ stderr, so `cargo test` shows it beside the test's `ok`, and nextest with `--suc
 Under Swift Testing on Swift 6.3 and later, the test is cancelled, and reported skipped. On Swift
 6.2, the image the files above use, the line is recorded as a known issue, and the test passes.
 Under XCTest the test passes and prints the line.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

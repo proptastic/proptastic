@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 Some operations should finish the job in one go: tidy a name, normalize a path, deduplicate a
 list, apply a migration, retry a payment. If the second run still changes something, the first
@@ -38,6 +39,11 @@ static String tidy(String name) {
 <div slot="swift">
 
 <SwiftSnippet name="tidy" title="Sources/Patterns/Tidy.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -72,6 +78,11 @@ void tidyingTwiceIsTidyingOnce() {
 <SwiftSnippet name="idempotence" title="Tests/PatternsTests/PatternsTests.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 The names are built from words and spaces, so runs of spaces come up often. `strings()` would draw
@@ -99,6 +110,11 @@ static Domain<String> names() {
 <div slot="swift">
 
 <SwiftSnippet name="names" title="Tests/PatternsTests/PatternsTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -135,6 +151,11 @@ twice. A fix joins the words with one space each:
 
 `#expect` shows each side's value: here the name tidied once, then twice. A fix joins the words
 with one space each: `name.split(separator: " ").joined(separator: " ")`.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
