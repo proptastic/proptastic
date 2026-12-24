@@ -19,7 +19,9 @@ import java.util.stream.Collectors;
  * name, a Kotlin test lambda (Kotest's) by its spec's file and line, else the nearest method
  * outside proptastic and the Groovy runtime, by its line.
  *
- * @param type the test's class, for the name of a saved counterexample
+ * @param type the class the test is written in, which its source and its stack frames name
+ * @param running the class the test runs in, for its id and the name of a saved counterexample:
+ *     {@code type}, or the one that inherits the test from it ({@link RunningTest})
  * @param name the test's name, {@code sortKeepsSize}, for the failure's first line
  * @param signature the method's name and parameter types, {@code sortKeepsSize()}: the key of the
  *     property's random stream, and with the class the id a counterexample is saved under. It never
@@ -32,6 +34,7 @@ import java.util.stream.Collectors;
 @Internal
 public record Caller(
     Class<?> type,
+    Class<?> running,
     String name,
     String signature,
     Optional<String> selector,
@@ -58,12 +61,12 @@ public record Caller(
 
   /** A test the code gives no other name: shown by its own. */
   public Caller(Class<?> type, String name, String signature, Optional<String> selector) {
-    this(type, name, signature, selector, Optional.empty());
+    this(type, type, name, signature, selector, Optional.empty());
   }
 
   /** The id a saved counterexample goes under: class and signature. */
   public String id() {
-    return type.getName() + "#" + signature;
+    return running.getName() + "#" + signature;
   }
 
   /**
@@ -81,13 +84,13 @@ public record Caller(
    * different outer classes don't share one.
    */
   public String property() {
-    Class<?> outermost = type;
+    Class<?> outermost = running;
     while (outermost.getEnclosingClass() != null) {
       outermost = outermost.getEnclosingClass();
     }
     // the outermost class's package is what its name has before its simple name
     int pkg = outermost.getName().length() - outermost.getSimpleName().length();
-    return type.getName().substring(pkg) + "#" + name;
+    return running.getName().substring(pkg) + "#" + name;
   }
 
   /** The test calling proptastic now, found on the current thread's stack. */
@@ -145,14 +148,18 @@ public record Caller(
 
   /** A marked test: named as its framework names it, and run alone by that name. */
   private static Caller test(StackFrame frame) {
+    var type = frame.getDeclaringClass();
+    var marks = method(frame).map(Method::getAnnotations).orElseGet(() -> new Annotation[0]);
+    var running = RunningTest.of(type, marks);
     var feature = method(frame).flatMap(Caller::featureName);
     if (feature.isPresent()) {
       var name = feature.get();
-      return new Caller(frame.getDeclaringClass(), name, name + "()", Optional.of(name));
+      return new Caller(type, running, name, name + "()", Optional.of(name), Optional.empty());
     }
     var name = frame.getMethodName();
     return new Caller(
-        frame.getDeclaringClass(),
+        type,
+        running,
         name,
         signature(frame),
         Optional.of(name),

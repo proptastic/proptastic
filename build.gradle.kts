@@ -136,6 +136,10 @@ dependencies {
     // @FormatMethod on Plain.format, so Error Prone checks each format string as it checked
     // formatted(…): annotations only, like JSpecify's.
     compileOnly("com.google.errorprone:error_prone_annotations:2.50.0")
+    // RunningTestListener hears which class a test runs in: only a project that runs its tests on
+    // JUnit's Platform has it, and only there is it loaded.
+    compileOnly(platform(libs.junit.bom))
+    compileOnly(libs.junit.platform.launcher)
 }
 tasks.withType<JavaCompile>().configureEach {
     (options as ExtensionAware).extensions.configure<net.ltgt.gradle.errorprone.ErrorProneOptions> {

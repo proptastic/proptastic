@@ -1,0 +1,1 @@
+class VelvetTest extends Purses {}

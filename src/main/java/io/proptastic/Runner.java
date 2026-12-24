@@ -162,7 +162,7 @@ final class Runner {
     var settings = Settings.fromSystem(spec.tries(), spec.seed(), command);
     var names = names(spec, Names.of(spec.check(), spec.draws().size()));
     var shape = String.join(",", spec.draws().stream().map(Domain::shape).toList());
-    var key = Corpus.key(caller.type().getName(), caller.signature(), spec.id());
+    var key = Corpus.key(caller.running().getName(), caller.signature(), spec.id());
     return new Run(
             caller,
             command,
@@ -451,7 +451,7 @@ final class Runner {
     private Map<String, Object> manifested(long seed) {
       var line = new LinkedHashMap<String, Object>();
       line.put("id", caller.id());
-      line.put("class", caller.type().getName());
+      line.put("class", caller.running().getName());
       line.put("method", caller.name());
       line.put("signature", caller.signature());
       line.put("key", key);
@@ -666,7 +666,7 @@ final class Runner {
                   file,
                   String.join(
                           "\t",
-                          caller.type().getName(),
+                          caller.running().getName(),
                           caller.signature(),
                           settings.record() ? "recording" : "-",
                           outcome,

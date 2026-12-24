@@ -8,6 +8,8 @@ module io.proptastic {
   // compile.
   requires static com.google.errorprone.annotations;
   requires static org.jspecify;
+  // JUnit's Platform tells RunningTestListener which class a test runs in, where there is one.
+  requires static org.junit.platform.launcher;
   // The steps generated for a test's module carry its @Generated.
   requires transitive java.compiler;
   requires transitive org.opentest4j;
@@ -20,4 +22,6 @@ module io.proptastic {
 
   provides javax.annotation.processing.Processor with
       io.proptastic.generate.StepBuilderProcessor;
+  provides org.junit.platform.launcher.TestExecutionListener with
+      io.proptastic.core.RunningTestListener;
 }
