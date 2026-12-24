@@ -508,7 +508,7 @@
         "E25": { "state": "pending", "cards": ["CS2"], "target": "1.4.0" },
         "E26": { "state": "pending", "cards": ["CS2"], "target": "1.4.0" },
         "E27": { "state": "pending", "cards": ["CS2"], "target": "1.4.0" },
-        "E28": { "state": "pending", "cards": ["CS2"], "target": "1.4.0", "left": "`Optionals()`: the rest holds.", "prs": ["proptastic/proptastic-dotnet#2"] },
+        "E28": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#2", "proptastic/proptastic-dotnet#7", "proptastic/proptastic-dotnet#27"] },
         "E29": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#4"] },
         "E30": { "state": "pending", "cards": ["CS4"], "target": "1.4.0" },
         "E31": { "state": "pending", "cards": ["CS4"], "target": "1.4.0" },
@@ -531,7 +531,7 @@
         "N9": { "state": "implemented", "prs": ["proptastic/proptastic#589"] },
         "N10": { "state": "pending", "cards": ["CS2"], "target": "1.4.0" },
         "N11": { "state": "pending", "cards": ["CS1"], "target": "1.4.0" },
-        "J11": { "state": "pending", "cards": ["CS2"], "target": "1.4.0" },
+        "J11": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#44"] },
         "R27": { "state": "pending", "cards": ["CS2"], "target": "1.4.0" },
         "C1": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#4"] },
         "C2": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#4"] },
@@ -543,16 +543,16 @@
         "C8": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#7"] },
         "C9": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#7"] },
         "C10": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#7", "proptastic/proptastic-dotnet#8"] },
-        "D1": { "state": "pending", "cards": ["CS6"], "target": "1.4.0" },
-        "D2": { "state": "pending", "cards": ["CS6"], "target": "1.4.0" },
+        "D1": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#18"] },
+        "D2": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#18"] },
         "D3": { "state": "pending", "cards": ["CS6"], "target": "1.4.0" },
-        "D4": { "state": "pending", "cards": ["CS6"], "target": "1.4.0" },
+        "D4": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#18"] },
         "D5": { "state": "pending", "cards": ["CS6"], "target": "1.4.0" },
         "D6": { "state": "pending", "cards": ["CS6"], "target": "1.4.0" },
         "D7": { "state": "pending", "cards": ["CS6"], "target": "1.4.0" },
         "D8": { "state": "pending", "cards": ["CS6"], "target": "1.4.0" },
         "D9": { "state": "pending", "cards": ["CS6"], "target": "1.4.0" },
-        "D10": { "state": "pending", "cards": ["CS6"], "target": "1.4.0" }
+        "D10": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#20"] }
       }
     }
   },
