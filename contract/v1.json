@@ -550,7 +550,7 @@
         "D5": { "state": "pending", "cards": ["CS6"], "target": "1.4.0" },
         "D6": { "state": "pending", "cards": ["CS6"], "target": "1.4.0" },
         "D7": { "state": "pending", "cards": ["CS6"], "target": "1.4.0" },
-        "D8": { "state": "pending", "cards": ["CS6"], "target": "1.4.0" },
+        "D8": { "state": "implemented", "prs": ["proptastic/proptastic#592"] },
         "D9": { "state": "pending", "cards": ["CS6"], "target": "1.4.0" },
         "D10": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#20"] }
       }
