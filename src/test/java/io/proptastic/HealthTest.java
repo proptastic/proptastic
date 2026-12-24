@@ -43,6 +43,19 @@ class HealthTest {
     mostlyRejected(19);
   }
 
+  /** Judged when the window fills, a run isn't judged again as it ends: it would warn twice. */
+  @Test
+  void aRunIsJudgedOnce() {
+    var health = new Health(Map.of());
+    for (int draw = 0; draw < Health.WINDOW; draw++) {
+      health.count(1, false, new long[3]);
+    }
+    assertThat(health.waiting()).isTrue();
+    assertThat(health.judge()).isEmpty();
+    assertThat(health.waiting()).isFalse();
+    assertThat(health.full()).isFalse();
+  }
+
   private static void mostlyRejected(int tries) {
     forAll(integers().atLeast(1).atMost(1_000).filter(number -> number % 10 == 0))
         .seed(0x5eedL)
