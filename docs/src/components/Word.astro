@@ -4,10 +4,11 @@
 // `checkEquals`). Shared prose that spells such a word one edition's way fails the build
 // (scripts/check-editions.mjs, D8), so a sentence every reader sees names it with this:
 // <Word name="atMost" />, or <Word name="ofSize" before="." after="(…)" /> for `.ofSize(…)`.
-// A word one edition lacks fails the build: what that sentence says isn't true for every reader,
-// so it goes in the tabs.
+// A word a kept edition lacks fails the build: what that sentence says isn't true for every
+// reader, so it goes in the tabs. An edition not released yet, being built word by word, shows
+// the word as it will spell it and says when it comes, as the vocabulary page's cell does.
 import { EDITIONS } from '../editions.mjs';
-import { cell, contract } from './contract';
+import { cased, cell, contract } from './contract';
 import EditionChoice from './EditionChoice.astro';
 
 interface Props {
@@ -22,7 +23,11 @@ const { name, before = '', after = '' } = Astro.props;
 if (!contract.words.some(({ word }) => word === name)) {
   throw new Error(`<Word name="${name}" />: the contract has no such word`);
 }
-const spelled = EDITIONS.map(({ id }) => ({ id, names: cell(name, id).names }));
+const unreleased = (id: string) => contract.editions[id]?.status !== 'kept';
+const spelled = EDITIONS.map(({ id }) => {
+  const { names, note } = cell(name, id);
+  return names.length === 0 && unreleased(id) ? { id, names: [cased(name, id)], note } : { id, names, note: undefined };
+});
 const lacking = spelled.filter(({ names }) => names.length === 0).map(({ id }) => id);
 if (lacking.length > 0) {
   throw new Error(`<Word name="${name}" />: ${lacking.join(' and ')} has no such word, so say it in the tabs`);
@@ -30,7 +35,7 @@ if (lacking.length > 0) {
 ---
 
 <EditionChoice />{
-  spelled.map(({ id, names }) => (
-    <span class="edition-only word" data-edition-only={id}>{names.map((spelling, index) => [index > 0 ? ' or ' : '', <code>{`${before}${spelling}${after}`}</code>])}</span>
+  spelled.map(({ id, names, note }) => (
+    <span class="edition-only word" data-edition-only={id}>{names.map((spelling, index) => [index > 0 ? ' or ' : '', <code>{`${before}${spelling}${after}`}</code>])}{note ? ` (${note})` : ''}</span>
   ))
 }

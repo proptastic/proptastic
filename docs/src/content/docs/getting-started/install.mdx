@@ -4,6 +4,7 @@ description: Add proptastic to a Gradle or Maven build from Maven Central, or to
 ---
 
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import { Aside, Code, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -45,6 +46,11 @@ failures as it reports any other.
 - **Swift Testing or XCTest**, run by `swift test`, `xcodebuild test` or Xcode.
   [With your test framework](/guides/test-frameworks/) shows each, and how a failure looks in
   it.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -187,6 +193,11 @@ and add `Proptastic` to your test target, not to the app.
 
 A property is a plain `@Test`, or a method of an XCTest class, so `swift test`, `xcodebuild test`
 and Xcode run it. There's nothing else to set up.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

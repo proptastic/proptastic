@@ -6,6 +6,7 @@ description: Draw dates, times and business days, test calendar code where it br
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
@@ -43,6 +44,11 @@ Each property is a Swift Testing `@Test` on Foundation's `Date`, read in UTC as 
 dates are, with these helpers beside it:
 
 <SwiftSnippet name="utc" title="Sources/Desk/UTC.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -110,6 +116,11 @@ jiff's `date(…)` panics on a day that doesn't exist: `invalid date`.
 Foundation's calendar doesn't refuse 29 February 2001: it rolls on to 1 March.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 `dates()` draws a date from 1 January 1900 to 31 December 2100. About one try in five it
@@ -135,6 +146,11 @@ calendar, `issued + 1.year()`, which gives 28 February.
 
 The date is a `Date` at midnight UTC. The fix is a year on by the calendar,
 `issued.plus(1, .year)`, which gives 28 February.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -191,6 +207,11 @@ and `.every(.seconds(15 * 60))` keeps it on a grid. `zones()` draws region zones
 a `TimeZone` ([Time zones](#time-zones)).
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 [Domains](/reference/domains/) measures how often each draws what.
@@ -239,6 +260,11 @@ aMonthOnAndBackIsTheSameDay failed after 1 try (seed 0x5eed)
 <SwiftOutput name="dates/plus-months" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 ## Business days, by construction
@@ -282,6 +308,11 @@ static final BusinessCalendar DESK =
 <SwiftSnippet name="holidays" title="Tests/DatesTests/DatesTests.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 `.excluding(…)` leaves days out: days of the week, a set of dates, or a predicate. `.on(…)` keeps only
@@ -314,6 +345,11 @@ static DateDomain businessDays() {
 <SwiftSnippet name="days-in-2025" title="Tests/DatesTests/DatesTests.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 A calendar library you already trust works the same way, through its own question.
@@ -333,6 +369,11 @@ With Jollyday, `.excluding(day -> holidays.isHoliday(day))`, where `holidays` is
 <div slot="swift">
 
 `.excluding(…)` takes a closure too: `.excluding { day in calendar.isHoliday(day) }`.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -422,6 +463,11 @@ record BusinessCalendar(Set<DayOfWeek> weekend, Set<LocalDate> holidays) {
 <SwiftSnippet name="business-calendar" title="Sources/Desk/BusinessCalendar.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 ### The properties a calendar keeps
@@ -455,6 +501,11 @@ void anAdjustedDayIsABusinessDayInItsMonth() {
 <div slot="swift">
 
 <SwiftSnippet name="adjusting" title="Tests/DatesTests/DatesTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -499,6 +550,11 @@ void steppingFurtherNeverLandsSooner() {
 <div slot="swift">
 
 <SwiftSnippet name="counting" title="Tests/DatesTests/DatesTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -554,6 +610,11 @@ steppingThereAndBackReturns failed after 1 try (seed 0x5eed)
 <SwiftOutput name="dates/there-and-back" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 ### Settling a trade
@@ -592,6 +653,11 @@ void aTradeSettlesOnTheNextBusinessDay() {
 <div slot="swift">
 
 <SwiftSnippet name="settlement" title="Tests/DatesTests/DatesTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -669,6 +735,11 @@ jiff's `SignedDuration` is a length either way, which `durations::<SignedDuratio
 <SwiftOutput name="dates/clock-backwards" />
 
 Swift's `Duration` is a length either way, which `durations()` draws.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -749,6 +820,11 @@ hour on the wall clock from 23:15 the evening before was 45 minutes by the watch
 <SwiftOutput name="dates/an-hour-later" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 It shrank to this start: the clocks went back at 02:00 on 29 October 2000 in
@@ -778,6 +854,15 @@ own copy, which an update replaces.
 
 `tzdb` is the version of the time zone database the zone's rules came from. It's the system's copy,
 which an update to macOS or to a Linux image replaces.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS2">
+`Zones()` will be in the `Proptastic.Zones` package, on NodaTime. `tzdb` will be the version of
+the time zone database that package bundles, never the system's, so it moves only when the
+package does.
+</Coming>
 
 </div>
 </EditionTabs>
@@ -824,6 +909,14 @@ draws.
 
 </EditionOnly>
 
+<EditionOnly edition="csharp" difference="N9">
+
+There's no `.Ambient()`: a thread's culture could be drawn, but the local time zone is the whole
+process's, shared with every test running at once. Write code that takes a `CultureInfo` and a
+`TimeZoneInfo` rather than reading the current ones, and test it over the ones a property draws.
+
+</EditionOnly>
+
 ## Spreadsheet dates
 
 Code that imports or exports spreadsheet cells meets serial dates: a date as a number of days.
@@ -850,6 +943,11 @@ and goes negative before it.
 
 `.inSerials(…)` draws dates as serials in any of the three, `.excel1900`, `.excel1904` or
 `.oleAutomation`, from the `ProptasticSerials` product.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -925,6 +1023,11 @@ anImportedCellExportsAsItWas failed after 75 tries (seed 0x5eed)
 <SwiftOutput name="dates/importing-cells" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 Serial 60 imports as 1 March 1900, which exports as 61. The importer has to refuse 60, or say what
@@ -968,6 +1071,11 @@ void aCellsDateRoundTrips() {
 
 A `Date` is a `Double` of seconds itself, so `fromSerial` rounds to the millisecond counted from
 Foundation's reference date, 1 January 2001, and builds the `Date` from that count.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -1017,6 +1125,11 @@ aCellsDateRoundTripsToTheNanosecond failed after 50 tries (seed 0x5eed)
 
 Swift Testing's expectation prints each `Date` to the second, so its two sides read alike; the
 counterexample line prints it to the nanosecond, and shows the stray one.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import { Aside } from '@astrojs/starlight/components';
 import Word from '../../../components/Word.astro';
 
@@ -58,6 +59,11 @@ int size() {
 <SwiftSnippet name="playlist" title="Sources/Patterns/Playlist.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 A listener adds songs and removes them, in any order. Each change is a record that applies itself:
@@ -102,6 +108,11 @@ record RemoveSong(String song) implements PlaylistChange {
 <div slot="swift">
 
 <SwiftSnippet name="playlist-change" title="Sources/Patterns/Playlist.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -150,6 +161,11 @@ static Domain<String> songs() {
 <div slot="swift">
 
 <SwiftSnippet name="invariant, changes" title="Tests/PatternsTests/PatternsTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -204,6 +220,11 @@ aPlaylistNeverHoldsMoreThanFiveSongs failed after 1 try (seed 0x57b677fd5a08f80c
 
 `add` checks `count <= Playlist.limit`, and it should be `<`. The counterexample lists the changes
 as Swift prints them, and the `pin it:` line writes each as you'd type it, `.add("Blackbird")`.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import { Aside } from '@astrojs/starlight/components';
 
 A trading desk decides whether an order fits: what it holds, plus the order, must stay within its
@@ -50,6 +51,11 @@ The order derives `Serialize`, so `.follows` can send it to the model as JSON, a
 `Order` is `Codable`: a model is sent it as an object of its fields.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 The desk has a bug at the edge. An order that exactly fills the limit should fit; this desk refuses
@@ -80,6 +86,11 @@ final class Desk {
 <div slot="swift">
 
 <SwiftSnippet name="follows-desk" title="Sources/Trading/Desk.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -157,6 +168,11 @@ The model here is a binary of the docs crate's own, `src/bin/desk-model.rs`, and
 The model here is an executable target of the docs package, `desk-model`, and a test names it with `command(".build/debug/desk-model")`, a path from the package's root; `swift test` builds it with the tests. It speaks the protocol itself, with Foundation's `JSONSerialization`: the order arrives as an object of its fields. It writes each line through `FileHandle.standardOutput`, which isn't buffered, so no answer waits in a pipe.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 The model can be any executable that speaks those lines: `command(…)` runs one with its arguments,
@@ -225,6 +241,11 @@ static Domain<Order> orders() {
 <SwiftSnippet name="follows-orders" title="Tests/ModelsTests/FollowsTests.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 `.follows(model, answer)` takes the place of `.check`. For each try it asks the model, asks the code
@@ -276,6 +297,11 @@ theDeskFollowsTheModel failed after 2 tries (seed 0x5eed)
 The order prints with its labels, `Order(held: 0, quantity: 1, limit: 1)`, so the pin is code to paste as it is.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 The first line is the verdict: the desk does not follow the model, named as the model names
@@ -321,6 +347,11 @@ void smallOrdersAllFit() {
 <SwiftSnippet name="follows-unreachable" title="Tests/ModelsTests/FollowsTests.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 A pass prints what it followed, how many tries each outcome got, why one was left out, and how sure
@@ -345,6 +376,11 @@ followed model Desk.canExecute on 100 tries (Java) · outcomes fits 100 · breac
 <div slot="swift">
 
 <SwiftOutput name="follows-passes/small-orders" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -509,6 +545,11 @@ one time. To plant a bug, a desk swaps one of two closures, `held` or `within`. 
 <SwiftSnippet name="within" title="Sources/Reservation/Reservation.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 The spec has two steps the desk has no code for: `Crash`, a worker dying while it holds a
@@ -556,6 +597,11 @@ interface Reserve {
 <SwiftSnippet name="spec-actions" title="Tests/StepsTests/ReserveTests.swift" />
 
 `@StepBuilder` writes `ReserveSteps` and `ReserveStep` from the protocol.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -620,6 +666,11 @@ boolean noLiveLease() {
 <div slot="swift">
 
 <SwiftSnippet name="trading-floor" title="Tests/StepsTests/ReserveTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -726,6 +777,11 @@ The state goes to `spec(…)` as any `Encodable` value that encodes as an object
 the spec's three variables.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 The spec is named with its version, `sha256:` and the start of a hash of `Reserve.tla`, the
@@ -816,6 +872,11 @@ The run finds it on its first try, and its pin is `reserve_step`'s, typed.
 The run finds it on its first try, and its pin is `ReserveStep`'s, typed.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 From A approved and B new, the spec allows only B rejected, with 15 reserved; the desk approved B
@@ -834,7 +895,7 @@ a module that extends the spec, with the desk's state as its only initial state 
 from the config, so any invariant TLC can check is checked as TLC means it. That needs TLC, the
 `tla2tools.jar` that dumps the graph, where the tests run: `PROPTASTIC_TLC` set to its path, as
 Gradle's `environment("PROPTASTIC_TLC", …)` on the test task sets it, or as you set it for `cargo
-test` or `swift test`. Without it, the failure says the invariants weren't checked, and why. It
+test`, `swift test` or `dotnet test`. Without it, the failure says the invariants weren't checked, and why. It
 runs once, for the failure that's shown, never while shrinking, and not at all while mutastic runs
 your tests against a mutant.
 

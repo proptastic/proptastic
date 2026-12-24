@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import Word from '../../../components/Word.astro';
 
 Sorting and hash tables trust the code you hand them, and when that code breaks its contract,
@@ -52,6 +53,11 @@ static final Comparator<Integer> BY_PRIORITY = (one, other) -> one - other;
 A comparator is a `SortComparator`, whose `compare` gives `.orderedAscending`, `.orderedSame` or
 `.orderedDescending` where the table below says a sign or 0. `&-` subtracts with wrapping, round
 past the ends.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -109,6 +115,11 @@ three values for the three draws, as there are no overloads for a second `.examp
 `forAll(domain).checkOrdering(comparator)` checks a `SortComparator`'s laws, and
 `.checkOrdering()` a type's own `<` and `==`. The pin line is `.example(a, b, c)`, three values
 for the three draws. Comparing `one < other`, not the difference, is the fix.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -219,6 +230,11 @@ run, as Swift seeds its hashing afresh in each process: this run fixed the seed 
 `SWIFT_DETERMINISTIC_HASHING=1`, so the page stays the same.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 <Word name="forAll" after="(…)" /> with <Word name="checkEquals" before="." after="()" /> draws as <Word name="checkOrdering" /> does, and checks
@@ -261,6 +277,11 @@ Compare and hash one form, in both.
 
 The run found it after 3 tries, and the pair shrinks to `"a"` and `"A"`, `b` and `c`, with `a`
 shrunk to `""`: one letter's case swapped, which drawing `c` near `b` gives.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

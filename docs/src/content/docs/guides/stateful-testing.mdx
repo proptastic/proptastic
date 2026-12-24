@@ -69,6 +69,11 @@ final class LeakyBank {
 <SwiftSnippet name="stateful-leaky-bank" title="Sources/Stateful/LeakyBank.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 ## The state, and its model
@@ -145,6 +150,11 @@ The model is the plain `Bank` of [A bank account](/guides/a-bank-account/). What
 The model is the plain `Bank` of [A bank account](/guides/a-bank-account/). What a failure prints after its last step is the state's `description`, here written by hand: a state that isn't `CustomStringConvertible` isn't shown.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 `Accounts` does each step on the bank and its model alike, so a step is one call. Its three steps
@@ -187,6 +197,11 @@ A step's domains are a tuple, and its closure takes the state, `&mut Accounts`, 
 A step's closure takes the state, `inout`, then a value from each of its domains, in order. `people()` and `amounts()` here draw `String` and `Int`.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 - **`steps(…)`** gives the state each try starts from: here, a new `Accounts`.
@@ -221,6 +236,11 @@ void theBankKeepsItsBooks() {
 <div slot="swift">
 
 <SwiftSnippet name="stateful-check" title="Tests/StepsTests/StatefulTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -289,6 +309,11 @@ The run shrinks to the same three steps with the accounts the other way round: a
 The run shrinks to the same three steps, after 20 tries.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 Read it:
@@ -336,6 +361,11 @@ void theBankKeepsItsBooksPinned() {
 <SwiftSnippet name="stateful-pinned" title="Tests/StepsTests/StatefulTests.swift" />
 
 `step(name, arguments…)` takes the arguments one by one, as the step's closure does.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -423,6 +453,11 @@ static void withdraw(Purse purse, long amount) {
 `fromState { (purse: Purse) in … }` spells the state's type, as Swift can't infer it from the step it goes to. A step taken by a function of its own passes it as `take:`.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 The precondition is checked before the arguments are drawn, so the domain can rely on it: here, a
@@ -470,6 +505,11 @@ aWithdrawalThePurseCoversIsPaid failed after 4 tries (seed 0x1)
 <SwiftSnippet name="stateful-from-state-check" title="Tests/StepsTests/StatefulTests.swift" />
 
 <SwiftOutput name="stateful/from-state" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -568,6 +608,11 @@ The operations are an enum, and `steps_of(start, domain, apply)` takes them. Its
 The operations are an enum, and `steps(start, domain, apply)` takes them. Its domain here is built with `domain` and `oneOf`.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 A failure prints each step as its record, and the pin replays the records, so it compiles and
@@ -604,6 +649,11 @@ everyOperationKeepsTheBooks failed after 12 tries (seed 0x5eed)
 <div slot="swift">
 
 <SwiftOutput name="stateful/as-values" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -650,6 +700,11 @@ interface Banking {
 `@StepBuilder` on a protocol, a macro of `ProptasticMacros`, writes `BankingSteps` and `BankingStep` beside it as the test compiles: the test target depends on `.product(name: "ProptasticMacros", package: "proptastic-swift")` as well as `Proptastic`.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 Two types are written beside it as the test code compiles. `BankingSteps` is the steps, with a
@@ -683,6 +738,11 @@ static BankingSteps<Accounts> theBank() {
 <SwiftSnippet name="stateful-built" title="Tests/StepsTests/StatefulTests.swift" />
 
 Each typed method takes a domain per argument, with the argument's label.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -754,6 +814,11 @@ With `use docs::stateful::banking_step::*`, as the note says, the pin pastes as 
 
 The macro's steps draw differently from the hand-written ones, so this run is another: after 9
 tries, alice deposits, transfers out, then withdraws, and the same invariant breaks.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -893,6 +958,11 @@ final class NumberedBank {
 <SwiftSnippet name="stateful-numbered-bank" title="Sources/Stateful/NumberedBank.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 The state is the bank and what it should hold, money paid in less money paid out:
@@ -953,6 +1023,11 @@ final class Branch implements Branching {
 `Branch` conforms to `Branching`, the protocol of its steps from [Handles from an interface](#handles-from-an-interface) below, and the steps written by hand call it.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 `handles("account")` names the values steps keep. The open step keeps the number the bank gave
@@ -994,6 +1069,11 @@ static Steps<Branch> theBank() {
 <SwiftSnippet name="stateful-handles" title="Tests/StepsTests/StatefulTests.swift" />
 
 `handles("account", of: Int.self)` is a value each step that keeps, drops or draws one captures. A step that draws nothing takes only the state.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -1052,6 +1132,11 @@ accountsOpenedAsNeededKeepTheBooks failed after 10 tries (seed 0x1)
 <SwiftOutput name="stateful/handles" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 The step that made a value says so, `var account1 = open()`, and the steps after it name it. The
@@ -1090,6 +1175,11 @@ void accountsOpenedAsNeededKeepTheBooksPinned() {
 <SwiftSnippet name="stateful-handles-pinned" title="Tests/StepsTests/StatefulTests.swift" />
 
 <SwiftOutput name="stateful/handles-pinned" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -1138,6 +1228,11 @@ interface Branching {
 <SwiftSnippet name="stateful-branching" title="Tests/StepsTests/Stateful.swift" />
 
 `@Handle("account")` on a method keeps what it returns, and `@Handle("account", on: "from", "to")` names the parameters drawn from the handles.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -1201,6 +1296,11 @@ accountsOpenedAsNeededKeepTheBooks failed after 10 tries (seed 0x1)
 <SwiftOutput name="stateful/handles-built" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 `BranchingStep` has a reference for each name, `account(1)`, the first account the run kept, and
@@ -1238,6 +1338,11 @@ void accountsOpenedAsNeededKeepTheBooksPinned() {
 <SwiftSnippet name="stateful-handles-built-pinned" title="Tests/StepsTests/StatefulTests.swift" />
 
 <SwiftOutput name="stateful/handles-built-pinned" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -1278,6 +1383,11 @@ void aStepByNameTakesTheSameReference() {
 <SwiftSnippet name="stateful-handles-by-name" title="Tests/StepsTests/StatefulTests.swift" />
 
 <SwiftOutput name="stateful/handles-by-name" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

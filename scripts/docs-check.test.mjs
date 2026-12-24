@@ -41,6 +41,10 @@ test('a heading inside fenced code is code', () => {
   assert.deepEqual(headings('## One\n```rust\n## not a heading\n#[test]\n```\n### Two ##\n'), ['One', 'Two']);
 });
 
+test('a closing run of #s follows a space, so a heading may end in one', () => {
+  assert.deepEqual(headings('## A property in C#\n## Install ##\n## C# #\n'), ['A property in C#', 'Install', 'C#']);
+});
+
 test("a fence's language, and the marker line above it, blank lines between", () => {
   const text = '<!-- snippet: sort -->\n\n```swift title="Sort.swift"\nlet x = 1\n```\n\n```sh\nswift test\n```\n';
   assert.deepEqual(fences(text), [

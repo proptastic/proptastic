@@ -372,7 +372,7 @@ final class Runner {
       }
       var tries = new Tries(this, entries, random, spec.exhaustively() ? every() : null);
       tries.targeting = new Targeting(new SplittableRandom(seed ^ TARGETING));
-      tries.run(store, corpus, seed);
+      tries.start(store, corpus, seed);
       var incomplete = covered(tries, store, corpus, seed);
       after(tries, store, corpus, seed);
       return passed(tries, seed, incomplete);
@@ -608,12 +608,8 @@ final class Runner {
       if (tries.ranOut) {
         System.err.print(
             Plain.format(
-                "proptastic: %s passed %,d of %,d %s before its budget of %s ran out%n",
-                caller.shown(),
-                ran,
-                tries.limit,
-                tries.limit == 1 ? "try" : "tries",
-                Settings.said(settings.budget().orElseThrow())));
+                "proptastic: %s passed %,d of %,d tries before its budget of %s ran out%n",
+                caller.shown(), ran, tries.limit, Settings.said(settings.budget().orElseThrow())));
       }
       printStatistics(tries, ran);
       var event = passedEvent(tries, seed, ran);
@@ -1377,6 +1373,12 @@ final class Runner {
     }
   }
 
+  /// Whether `now` is past `deadline`, both as [System#nanoTime] reads them, which may wrap round:
+  /// not at it.
+  static boolean past(long deadline, long now) {
+    return now - deadline > 0;
+  }
+
   /// The corpus entries and random tries of one run, in turn, and what they have counted so far: up
   /// to `limit` counted tries, or until the budget runs out.
   private static final class Tries {
@@ -1537,8 +1539,10 @@ final class Runner {
       return every == null && run.settings().tries() == 0 && next >= entries.size();
     }
 
+    /// Whether the budget has run out: never before a try has run, as a pass must have checked
+    /// something (decision 213).
     private boolean outOfTime() {
-      ranOut = System.nanoTime() - deadline > 0;
+      ranOut = tried > 1 && past(deadline, System.nanoTime());
       return ranOut;
     }
 
@@ -1555,6 +1559,15 @@ final class Runner {
       }
       health.count(attempt.drawn().values().length, attempt.discarded(), drawing);
       if (health.full()) {
+        healthy(seed);
+      }
+    }
+
+    /// The tries the property asks for. Where they end before the health checks' window is full,
+    /// the checks are judged on the draws there were.
+    void start(Store store, Optional<Corpus> corpus, long seed) {
+      run(store, corpus, seed);
+      if (health.waiting()) {
         healthy(seed);
       }
     }
