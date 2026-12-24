@@ -4,7 +4,6 @@ description: See what each property's corpus holds, merge another machine's in, 
 ---
 
 import CliOutput from '../../../components/CliOutput.astro';
-import NewIn from '../../../components/NewIn.astro';
 
 The [corpus](/concepts/corpus/) is the inputs worth trying first, kept from earlier counterexamples,
 so a pull request checks what a nightly search found. `proptastic fuzz` adds what it finds, unless
@@ -31,7 +30,7 @@ input found on two machines is one file:
 
 <CliOutput name="corpus/merge" />
 
-`--only` and `--skip` choose whose inputs to show, copy or prune <NewIn item="decision:200" />, by
+`--only` and `--skip` choose whose inputs to show, copy or prune, by
 name or by a quoted pattern: `--merge=ci-corpus --only='*Calendar*'`.
 
 ## Pruning

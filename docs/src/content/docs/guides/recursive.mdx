@@ -5,7 +5,6 @@ description: Draw JSON, folders, expressions and trees, whose values hold more o
 
 import Branches from '../../../components/Branches.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import NewIn from '../../../components/NewIn.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
@@ -16,7 +15,7 @@ A folder holds folders. A JSON object holds JSON. In a formula, each side of a m
 formula of its own. Code that walks values like these tends to work on the ones people write in
 tests, which are one or two levels deep, and break on a shape nobody wrote down.
 
-`recursive(…)` <NewIn item="word:recursive" /> draws those shapes for you, and makes the one that
+`recursive(…)` draws those shapes for you, and makes the one that
 fails small enough to read. This page shows:
 
 - [a bug that needs a nested value to show](#a-bug-one-level-down)

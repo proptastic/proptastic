@@ -3,7 +3,6 @@ title: How a run works
 description: Everything a property does when its test runs, in order, from its pinned examples to the files a run leaves.
 ---
 
-import NewIn from '../../../components/NewIn.astro';
 import Word from '../../../components/Word.astro';
 
 The other concept pages each take one part of a run. This page puts them in order, so you can see
@@ -43,7 +42,7 @@ If any input fails, from step 1 to 5, proptastic:
 A property that follows a [Lean model](/guides/counter-in-lean/#build-it) that can't start, as
 Lean isn't installed or `lake build` hasn't run, neither passes nor fails: it's skipped, with a
 line naming the model and how to build it, and runs no tries. Under `CI` it fails instead, and
-`PROPTASTIC_MODEL_UNAVAILABLE_SKIP` <NewIn item="setting:PROPTASTIC_MODEL_UNAVAILABLE_SKIP" /> chooses either way. Each test framework skips a test its own
+`PROPTASTIC_MODEL_UNAVAILABLE_SKIP` chooses either way. Each test framework skips a test its own
 way, and one that can't skip a test once it has started shows it passed, with the line printed
 beside it.
 

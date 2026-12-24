@@ -6,7 +6,6 @@ description: Which of your properties are worth fuzzing, how to search only thos
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 import CliOutput from '../../../components/CliOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import NewIn from '../../../components/NewIn.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import Word from '../../../components/Word.astro';
 
@@ -238,7 +237,7 @@ proptastic fuzz --for=30m \
   the job fails and tells you.
 - **`--at=PATH:LINE`** picks the property whose <Word name="forAll" /> is on that line.
 
-To search a whole part of your project, give a pattern <NewIn item="decision:200" /> instead of a
+To search a whole part of your project, give a pattern instead of a
 list:
 
 ```sh
@@ -354,8 +353,7 @@ Two things in the files below look like mistakes, and aren't:
   passed, unless you say otherwise.
 - **Searching after `proptastic run` fails.** It fails every night until the last find is fixed.
   Your other properties still deserve their search, and the job still fails at the end. In a build
-  of several modules, a failing one doesn't stop the rest from running either
-  <NewIn item="decision:201" />.
+  of several modules, a failing one doesn't stop the rest from running either.
 
 ### The job to copy
 
@@ -882,7 +880,7 @@ Two settings to check:
 A **find** is an input that makes a property fail. A search that has one:
 
 - **adds it to the corpus,** which your other runs share;
-- **carries on** <NewIn item="decision:199" />, so one bug doesn't cost the other properties their
+- **carries on**, so one bug doesn't cost the other properties their
   night;
 - **still fails the job at the end,** with exit code 1.
 

@@ -10,7 +10,6 @@ import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 
 import { Aside } from '@astrojs/starlight/components';
-import NewIn from '../../../components/NewIn.astro';
 
 Bugs in formats hide in the text a decoder accepts but shouldn't. In 2014, Git, libgit2 and JGit
 could be made to overwrite `.git/config` through a path spelled `.Git/config`, or `git~1` on
@@ -25,8 +24,8 @@ record, such as the paths that broke Git.
 
 ## Base64 and hex
 
-`bytes()` draws byte arrays, and a word on the domain draws them as base64 <NewIn item="word:inBase64" />
-or hex <NewIn item="word:inHex" /> text. The text is always the bytes' encoding, so when a property
+`bytes()` draws byte arrays, and a word on the domain draws them as base64
+or hex text. The text is always the bytes' encoding, so when a property
 fails it shrinks over the bytes, and every text it tries is valid:
 
 <EditionTabs>
@@ -85,7 +84,7 @@ Pass the encoder your code speaks, `.inBase64(Base64.getUrlEncoder().withoutPadd
 </div>
 </EditionTabs>
 
-Another word <NewIn item="word:nonCanonical" /> draws instead the text a strict decoder must refuse.
+Another word draws instead the text a strict decoder must refuse.
 In hex that's a digit too many. In base64 it's one of three things:
 
 - **Pad bits that aren't zero:** `AI==`, which carries the same byte as `AA==`.

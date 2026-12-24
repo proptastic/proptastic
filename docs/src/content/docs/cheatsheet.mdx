@@ -11,7 +11,6 @@ import RustOutput from '../../components/RustOutput.astro';
 import RustSnippet from '../../components/RustSnippet.astro';
 import CheatsheetDownloads from '../../components/CheatsheetDownloads.astro';
 import CheatsheetSettings from '../../components/CheatsheetSettings.astro';
-import NewIn from '../../components/NewIn.astro';
 import '../../styles/cheatsheet-print.css';
 
 What you reach for most while writing properties, on one page to keep open beside your editor, or
@@ -120,7 +119,7 @@ var sized = lengths.flatMap(size -> lists(sides).ofSize(size));
   throws draws away.
 - **Combine** with `domain(…, Trade::new)`, or field by field with `domain(source -> …)`;
   `any(Trade.class)` draws by type. `.flatMap` only when one value decides another's domain.
-- **JSON, folders, trees**: [`recursive(leaf, …)`](/guides/recursive/) <NewIn item="word:recursive" />.
+- **JSON, folders, trees**: [`recursive(leaf, …)`](/guides/recursive/).
 - Every domain, and what it draws: [the catalogue](/reference/domains/).
 
 </div>
@@ -135,7 +134,7 @@ var sized = lengths.flatMap(size -> lists(sides).ofSize(size));
 - **Combine** with `domain_of((…), |(…)| Trade { … })` or `domain(|source| …)`;
   `any::<Trade>()` draws a type that derives `Arbitrary`. `.flat_map` only when one value
   decides another's domain.
-- **JSON, folders, trees**: [`recursive(leaf, …)`](/guides/recursive/) <NewIn item="word:recursive" />.
+- **JSON, folders, trees**: [`recursive(leaf, …)`](/guides/recursive/).
 - Every domain, and what it draws: [the catalogue](/reference/domains/).
 
 </div>
@@ -149,7 +148,7 @@ var sized = lengths.flatMap(size -> lists(sides).ofSize(size));
   too. Then `.excluding(…)` or `.edges(…)`; prefer a bound to `.filter`, which throws draws away.
 - **Combine** with `domain(…, into: Trade.init)`; `any(Order.self)` draws a type marked
   `@Arbitrary`, from `ProptasticMacros`. `.flatMap` only when one value decides another's domain.
-- **JSON, folders, trees**: [`recursive(leaf, …)`](/guides/recursive/) <NewIn item="word:recursive" />.
+- **JSON, folders, trees**: [`recursive(leaf, …)`](/guides/recursive/).
 - Every domain, and what it draws: [the catalogue](/reference/domains/).
 
 </div>
@@ -187,7 +186,7 @@ Features `jiff`, `zones` and `serials`; `in_zones` is provisional. [Dates and ti
 <SwiftSnippet name="cheatsheet-dates" />
 
 Each is a `Date` read in UTC, but `durations()`, a `Duration`. Dates aim a share of their tries at
-the calendar's edges; `zones()` <NewIn item="word:zones" /> draws region zones, and `inZones` is
+the calendar's edges; `zones()` draws region zones, and `inZones` is
 provisional. `inSerials` is in `ProptasticSerials`. [Dates and times](/guides/dates/)
 
 </div>
@@ -227,7 +226,7 @@ for a regular expression; `uuids()` needs proptastic's `uuid` feature.
 <SwiftSnippet name="cheatsheet-formats" />
 
 Identifiers, from `ProptasticIdentifiers`, have valid check digits; `.mistyped()` has one digit
-wrong. `inBase64` <NewIn item="word:inBase64" /> draws the bytes as text. `matching` draws text for a
+wrong. `inBase64` draws the bytes as text. `matching` draws text for a
 regular expression. There's no `bigIntegers()`, as the standard
 library has no big integer type: `integers(Int128.self)` draws that range.
 [Formats](/guides/formats/)
@@ -631,8 +630,8 @@ proptastic fuzz --for=30m               # search for longer
 proptastic corpus --merge=ci-corpus     # take in CI's corpus
 ```
 
-A `*` in `--only` chooses by pattern, and `--skip='*Slow*'` leaves properties out
-<NewIn item="decision:200" />; quote both, as a shell reads `*` itself. Exit 0 is a pass, 1 a counterexample. [`proptastic run`](/reference/run/),
+A `*` in `--only` chooses by pattern, and `--skip='*Slow*'` leaves properties out;
+quote both, as a shell reads `*` itself. Exit 0 is a pass, 1 a counterexample. [`proptastic run`](/reference/run/),
 [exit codes](/reference/environment/)
 
 ## Coding agents

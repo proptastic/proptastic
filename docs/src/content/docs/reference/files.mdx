@@ -6,7 +6,6 @@ description: What proptastic writes, where, which files to commit, which to igno
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import NewIn from '../../../components/NewIn.astro';
 
 A run leaves files behind: some to read, some for the next run, one to commit. Knowing which is
 which tells you what to put in `.gitignore`, what to keep between CI runs, and what's safe to
@@ -214,7 +213,7 @@ choices=50/1000000 0/1000000 49/999999
 </div>
 </EditionTabs>
 
-A counterexample that drew a value in a region zone, from `zones()` <NewIn item="word:zones" />, has one more line,
+A counterexample that drew a value in a region zone, from `zones()`, has one more line,
 `tzdb=2026e`: the version of the time zone database its zone's rules came from, as a replay under
 another version may not draw the same moment. [Dates and times](/guides/dates/#time-zones) shows
 one.

@@ -6,7 +6,6 @@ difference: J4
 ---
 
 import EditionOnly from '../../../components/EditionOnly.astro';
-import NewIn from '../../../components/NewIn.astro';
 
 proptastic is a Java library, and Kotlin calls it as Java does: the same functions, the same
 failures, run by the same test frameworks. This page is what's worth knowing when the tests are
@@ -58,8 +57,8 @@ The `pin it` line is Java source, `.example(List.of(0, 0))`, and it compiles in 
 stands, as Kotlin calls Java's `List.of`. [With your test framework](/guides/test-frameworks/#kotlin-with-junit-5)
 has the setup for Gradle and Maven.
 
-The failure starts with the line of your test it failed on, read from the `.kt` file
-<NewIn item="decision:191" />, then your assertion's message, which has the values but not what
+The failure starts with the line of your test it failed on, read from the `.kt` file,
+then your assertion's message, which has the values but not what
 was asserted. For each part's value too, turn on Kotlin's
 [power-assert compiler plugin](https://kotlinlang.org/docs/power-assert.html) and assert with
 `assert(…)`: its message draws each subexpression's value under the statement, and proptastic
