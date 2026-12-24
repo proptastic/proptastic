@@ -14,7 +14,7 @@ import Coming from '../../../components/Coming.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import CliOutput from '../../../components/CliOutput.astro';
 
-import { Tabs, TabItem } from '@astrojs/starlight/components';
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
 A test that checks one example passes whenever the code is right for that example. This page has
 you add a property beside one, watch it find an input the example missed, and keep that input as
@@ -57,15 +57,27 @@ for this package. The two files below take the place of the ones `swift package 
 </div>
 <div slot="csharp">
 
+<Aside title="C# arrives in 1.4.0">
+proptastic for C# isn't on NuGet until 1.4.0, its first release there. Until then, give
+`Sorting.Tests` the library from a clone of [proptastic-dotnet](https://github.com/proptastic/proptastic-dotnet):
+`dotnet add Sorting.Tests reference <clone>/src/Proptastic/Proptastic.csproj`.
+</Aside>
+
 The project is a solution of your own: a library, `Sorting`, and its tests, `Sorting.Tests`, on
 xUnit v3:
 
 ```sh
 dotnet new install xunit.v3.templates
+dotnet new sln -n Sorting
 dotnet new classlib -o Sorting
 dotnet new xunit3 -o Sorting.Tests
+dotnet sln add Sorting Sorting.Tests
 dotnet add Sorting.Tests reference Sorting
 ```
+
+The solution comes first so that `dotnet new xunit3` writes its `global.json` beside it: that has
+`dotnet test` run the tests on the Microsoft Testing Platform, whose output and rerun line this
+page shows, and `dotnet test` reads it from the folder it runs in.
 
 Give `Sorting.Tests` proptastic, as [Install](/getting-started/install/) shows. The two files
 below take the place of the ones `dotnet new` wrote.

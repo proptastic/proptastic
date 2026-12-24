@@ -38,7 +38,8 @@ code. A hand-written block, such as a shell command, has no marker.
 
 A part of a page that each edition writes its own way is an `<EditionTabs>`, with a slot for each
 edition in `src/editions.mjs`: `<div slot="java">` holds the Java blocks above, `<div
-slot="rust">` the Rust edition's, and `<div slot="swift">` the Swift edition's, and `<div slot="csharp">` the C# edition's. Starlight syncs the tabs by the key `edition` and remembers the
+slot="rust">` the Rust edition's, `<div slot="swift">` the Swift edition's, and `<div
+slot="csharp">` the C# edition's. Starlight syncs the tabs by the key `edition` and remembers the
 choice in the browser, so a reader who picks Rust sees Rust on every page.
 
 | Block | Comes from | Held by |
@@ -95,6 +96,9 @@ comes in `NEXT` (`src/editions.mjs`), and one an edition has pending comes in th
 contract plans it for. `scripts/released.mjs` writes `released.json`: `scripts/release-prepare.sh`
 runs it for Java, and `scripts/pin-rust.sh` and `scripts/pin-swift.sh` for their editions, so a
 release empties its badges by itself. The Settings page and the vocabulary badge their own rows.
+Until C#'s first release, the quickstart's C# side opens with a notice that C# arrives in 1.4.0
+and how to use a clone meanwhile: nothing empties that, so the pull request that pins C#'s 1.4.0
+removes it, and makes the step install from NuGet as Install does.
 
 Nothing runs those for a Rust or Swift release, which happens in its own repository, so every night
 `.github/workflows/docs-lag.yml` checks the site against each edition's latest release tag
