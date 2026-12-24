@@ -1,0 +1,18 @@
+no order of the steps, one at a time on the model, gives what they saw
+  [2mthey saw:[0m       first: withdraw(1) → true, withdraw(100) → true
+  on the model:   withdraw(1) → true, then withdraw(100) → false
+  not a race: one at a time, the code gives these answers too, and the model doesn't
+
+[1mwithdrawalsAtOnceFollowAPlainAccount[0m [1;31mfailed[0m after 3 tries (seed [36m0x90[0m)
+  [2mshrunk steps:[0m
+    first
+    [2m1.[0m [1mwithdraw(1)[0m
+    [2m2.[0m [1mwithdraw(100)[0m
+  [2mpin it:[0m
+    [36m.example([0m
+        [36mfirst(step("withdraw", 1L), step("withdraw", 100L)),[0m
+        [36mthread(),[0m
+        [36mthread())[0m
+    [2m// typed pins come from @StepBuilder[0m
+  [2mrerun:[0m
+    [36mPROPTASTIC_SEED=0x90 ./gradlew test --tests 'SharedAccountTest.withdrawalsAtOnceFollowAPlainAccount'[0m
