@@ -608,12 +608,8 @@ final class Runner {
       if (tries.ranOut) {
         System.err.print(
             Plain.format(
-                "proptastic: %s passed %,d of %,d %s before its budget of %s ran out%n",
-                caller.shown(),
-                ran,
-                tries.limit,
-                tries.limit == 1 ? "try" : "tries",
-                Settings.said(settings.budget().orElseThrow())));
+                "proptastic: %s passed %,d of %,d tries before its budget of %s ran out%n",
+                caller.shown(), ran, tries.limit, Settings.said(settings.budget().orElseThrow())));
       }
       printStatistics(tries, ran);
       var event = passedEvent(tries, seed, ran);
@@ -1537,8 +1533,10 @@ final class Runner {
       return every == null && run.settings().tries() == 0 && next >= entries.size();
     }
 
+    /// Whether the budget has run out: never before a try has run, as a pass must have checked
+    /// something (decision 213).
     private boolean outOfTime() {
-      ranOut = System.nanoTime() - deadline > 0;
+      ranOut = tried > 1 && System.nanoTime() - deadline > 0;
       return ranOut;
     }
 

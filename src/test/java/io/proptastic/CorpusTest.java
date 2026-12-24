@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import io.proptastic.core.Corpus;
 import io.proptastic.core.FileName;
@@ -375,8 +376,9 @@ class CorpusTest {
   }
 
   /**
-   * A budget spent before the first try passes, says on stderr how few of how many tries it ran,
-   * and logs the run as one the budget ended. A nanosecond is gone before any try starts.
+   * A budget spent before the first try still runs it (decision 213), says on stderr how few of how
+   * many tries it ran, and logs the run as one the budget ended. A nanosecond is gone before any
+   * try starts.
    */
   @Test
   void aBudgetSpentBeforeTheFirstTrySaysSoAndLogsIt() throws IOException {
@@ -384,15 +386,37 @@ class CorpusTest {
     var log = dir.resolve("runs.tsv");
     System.setProperty(Settings.LOG, log.toString());
     var said = stderr(() -> forAll(integers()).tries(1_000).check(number -> {}));
-    assertThat(said).endsWith(" passed 0 of 1,000 tries before its budget of 0s ran out\n");
+    assertThat(said).endsWith(" passed 1 of 1,000 tries before its budget of 0s ran out\n");
     assertEquals("budget", List.of(Files.readString(log).split("\t", -1)).get(3));
   }
 
   @Test
-  void aBudgetSpentBeforeAPropertysOneTrySaysTry() {
+  void aBudgetSpentBeforeAPropertysOneTryCutsNothing() {
     System.setProperty(Settings.BUDGET, "PT0.000000001S");
     var said = stderr(() -> forAll(integers()).tries(1).check(number -> {}));
-    assertThat(said).endsWith(" passed 0 of 1 try before its budget of 0s ran out\n");
+    assertThat(said).isEmpty();
+  }
+
+  /** A pass has always checked something, so what always fails fails (decision 213). */
+  @Test
+  void aBudgetSpentBeforeTheFirstTryStillFindsAFailure() {
+    System.setProperty(Settings.BUDGET, "PT0.000000001S");
+    assertThat(assertThrows(PropertyFailure.class, CorpusTest::alwaysFails))
+        .hasMessageContaining("after 1 try");
+  }
+
+  private static void alwaysFails() {
+    forAll(integers()).check(number -> fail("always fails"));
+  }
+
+  @Test
+  void aDiscardedTryIsNotTheOneABudgetLeaves() {
+    System.setProperty(Settings.BUDGET, "PT0.000000001S");
+    var count = new int[1];
+    forAll(integers())
+        .allow("nondeterministic", "counts its checks")
+        .check(number -> assume(++count[0] > 3));
+    assertEquals(4, count[0]);
   }
 
   @Test

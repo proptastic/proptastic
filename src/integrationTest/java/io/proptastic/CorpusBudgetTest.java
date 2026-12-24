@@ -62,24 +62,30 @@ class CorpusBudgetTest {
     assertTrue(count[0] > 0 && count[0] < 1_000_000, "ran " + count[0]);
   }
 
-  /** A count of the steps run. */
+  /** A count of the steps run, made afresh for each run. */
   static final class Counter {
     int steps;
   }
 
-  /** Steps' runs stop when the budget runs out, on one thread or on several, and pass. */
+  /**
+   * Steps' runs stop when the budget runs out, on one thread or on several, and pass. It counts the
+   * states made, as a run may draw no step.
+   */
   @Test
   void stepsAndThreadsStopWhenTheBudgetRunsOut() {
     System.setProperty(Settings.BUDGET, "30ms");
     var counted = new int[1];
     var steps =
-        steps(Counter::new)
+        steps(
+                () -> {
+                  counted[0]++;
+                  return new Counter();
+                })
             .step(
                 "count",
                 integers(),
                 (counter, number) -> {
                   counter.steps++;
-                  counted[0]++;
                 });
     forAll(steps).tries(1_000_000).check();
     assertTrue(counted[0] > 0 && counted[0] < 1_000_000, "ran " + counted[0]);
