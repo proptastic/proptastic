@@ -33,6 +33,9 @@ A property's own tries are what it says with `.tries(…)`. One that doesn't say
 of its tries it made, so a pass that checked fewer than it meant to says so. A failure found
 before then is a failure as any other.
 
+At least one try always runs, however short the budget, so a pass has always checked something.
+The first try can take longer than the budget, as a try under way isn't cut short.
+
 A budget suits a run with a deadline, such as a pull request with a time limit, where a slow
 property shouldn't hold up the rest. It's a better way to a faster run than fewer tries: only the
 slow properties make fewer.

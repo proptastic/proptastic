@@ -121,6 +121,7 @@ test('a new scenario is owed by every edition with an adoption', () => {
     "java doesn't say how far C99 is: add it to editions.java.adoption",
     "rust doesn't say how far C99 is: add it to editions.rust.adoption",
     "swift doesn't say how far C99 is: add it to editions.swift.adoption",
+    "csharp doesn't say how far C99 is: add it to editions.csharp.adoption",
   ]);
 });
 
@@ -198,4 +199,15 @@ test('a docs requirement pending for a release stops it, as any entry does', () 
     'D6 is pending for java, planned for 1.3.0 (DP4): finish it, or give it a target after 1.3.0 and say why',
   ]);
   assert.deepEqual(releaseProblems(pending, 'java', '1.2.1'), []);
+});
+
+test("C#, pending, binds every difference, and its first release waits on what's left", () => {
+  const contract = load();
+  const csharp = contract.editions.csharp;
+  assert.equal(csharp.status, 'pending');
+  assert.deepEqual(Object.keys(csharp.bindings).sort(), Object.keys(contract.editions.java.bindings).sort());
+  const waiting = releaseProblems(contract, 'csharp', '1.4.0');
+  const pending = Object.values(csharp.adoption).filter(({ state }) => state === 'pending');
+  assert.equal(waiting.length, pending.length);
+  assert.ok(waiting.every((problem) => /\(CS\d\b/.test(problem)), 'each names its card');
 });

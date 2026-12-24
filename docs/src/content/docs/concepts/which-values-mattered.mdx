@@ -6,6 +6,7 @@ description: After shrinking, proptastic checks which of a counterexample's valu
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 A shrunk counterexample is small, but small isn't the same as relevant. When a property draws
 three values, the bug often depends on one or two of them, and the third is only there because it
@@ -49,6 +50,11 @@ A closure's parameter names are gone once it's compiled, so `fails for any` name
 by its place, the second of the three draws. The failure ends with a line saying how to name a
 draw, `.named(…)` on its domain, and names bob's balance, the draw
 `fails for any` names.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

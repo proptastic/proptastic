@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import Word from '../../../components/Word.astro';
 
 Some code is hard to check with examples because it's fast, not simple: it caches, batches or
@@ -64,6 +65,11 @@ final class BatchedCounter {
 <SwiftSnippet name="following-batched-counter" title="Sources/Counter/BatchedCounter.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 Its example test counts to three, and passes:
@@ -92,6 +98,11 @@ void countsUpToThree() {
 <div slot="swift">
 
 <SwiftSnippet name="following-examples" title="Tests/StepsTests/FollowingTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -139,6 +150,11 @@ What a failure prints after the last step is the state's `Debug`, written here b
 What a failure prints after the last step is the state's `description`, here by hand: a state that isn't `CustomStringConvertible` isn't shown.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 Then the two steps a test can take, each done on the counter and on the model alike, and what
@@ -182,6 +198,11 @@ A step that draws nothing takes `()` for its domain, and its closure takes `()` 
 A step that draws nothing takes only the state, `inout`, so its closure changes it in place.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 The model is the line `counting.i = counting.i + 1`: much smaller than the code, and obviously
@@ -210,6 +231,11 @@ void theCounterFollowsItsModel() {
 <div slot="swift">
 
 <SwiftSnippet name="following-check" title="Tests/StepsTests/FollowingTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -252,6 +278,11 @@ theCounterFollowsItsModel failed after 4 tries (seed 0x5eed)
 <div slot="swift">
 
 <SwiftOutput name="following/first" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -299,6 +330,11 @@ void theCounterFollowsItsModelPinned() {
 <SwiftOutput name="following/pinned" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 Now read `increment()` again. The batch is cleared before it's added, so the total gains
@@ -342,6 +378,11 @@ final class BatchedCounter {
 <div slot="swift">
 
 <SwiftSnippet name="following-batched-counter-fixed" title="Sources/CounterFixed/BatchedCounter.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

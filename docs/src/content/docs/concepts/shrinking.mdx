@@ -9,6 +9,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import { Aside } from '@astrojs/starlight/components';
 import Word from '../../../components/Word.astro';
 
@@ -41,6 +42,11 @@ void aSmallBasketCostsUnderAHundred() {
 <div slot="swift">
 
 <SwiftSnippet name="a-small-basket" title="Tests/ConceptsTests/ShrinkingTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -76,6 +82,11 @@ aSmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
 <SwiftOutput name="shrinking/as-found" title="PROPTASTIC_SHRINK=false swift test" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 With shrinking on, as it is unless you turn it off, the same run reports this:
@@ -106,6 +117,11 @@ aSmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
 <div slot="swift">
 
 <SwiftOutput name="shrinking/shrunk" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -144,6 +160,9 @@ stuck, proptastic tries two together:
 - two neighbouring parts swapped, where that puts the smaller first
 - a number lowered, and one drawn after it raised by one or two
 - a few choices removed, and one drawn after them moved by one
+
+Moving an amount doesn't wait until then: it gets a short turn every 500 tries. Two numbers that
+overflow when added would otherwise creep down until the tries ran out, far from the smallest pair.
 
 Other failures only need their numbers in the right order, such as the keys of a search tree. So
 proptastic also tries every number at its place in that order, all at once: keys `40, 900, 7`
@@ -307,6 +326,11 @@ such as 😀 is 1, and so is the flag 🇺🇸. The domain draws and counts Unic
 `count` is less than 6.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 <Aside>
@@ -368,6 +392,11 @@ made once before the tries.
 <SwiftOutput name="shrinking/flaky" />
 
 The cache is a class made once, before the tries, so every try asks the same one.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

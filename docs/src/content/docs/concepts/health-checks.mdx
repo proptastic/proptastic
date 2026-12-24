@@ -6,6 +6,7 @@ description: The checks a run makes on what its domains draw before its tries ar
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import Word from '../../../components/Word.astro';
@@ -59,6 +60,11 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
 <SwiftOutput name="domains/health-round-lots" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 Build the values you want instead of throwing the rest away. Here, a number of hundreds made with
@@ -104,6 +110,11 @@ aDocumentSurvivesARoundTrip failed a health check (seed 0x5eed)
 <SwiftSnippet name="health-large" title="Tests/DomainsTests/HealthTests.swift" />
 
 <SwiftOutput name="domains/health-large" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -159,6 +170,11 @@ proptastic: aCredentialMatchesItsPassword drew slowly (seed 0x5eed)
 <SwiftOutput name="health-checks/slow" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 The warning names the work first. Take it out of the domain, in one of two ways:
@@ -192,6 +208,11 @@ void aPasswordMatchesItsCredential() {
 <div slot="swift">
 
 <SwiftSnippet name="health-slow-fixed" title="Tests/ConceptsTests/HealthChecksTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -245,6 +266,11 @@ order in full, and fails. The warning names a `Dictionary`'s or `Set`'s order am
 for: Swift hashes with a seed of its own each time a process starts.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 It's only a warning, as for `slow`, and the run passes or fails as it would have. Look for what
@@ -281,6 +307,11 @@ void aRoundLotByFilterIsAWholeNumberOfHundreds() {
 <div slot="swift">
 
 <SwiftSnippet name="health-allowed" title="Tests/DomainsTests/HealthTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

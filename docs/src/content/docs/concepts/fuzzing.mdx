@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 import CliOutput from '../../../components/CliOutput.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
@@ -54,6 +55,11 @@ A guided search of a Swift package runs on Linux, where the package's tests buil
 `proptastic fuzz` starts for each property. On macOS they build to a bundle that `xctest` loads, so
 there `fuzz` runs rounds of `swift test` instead, random tries with no guidance, and its first line
 says so.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -109,6 +115,11 @@ The division by zero panics: `attempt to divide by zero`.
 The division by zero traps: `Fatal error: Division by zero`.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 A file that says it has no blocks divides by zero. Only an input that starts `CA FE BA BE 00`
@@ -134,6 +145,11 @@ public void anyBytesReadAsAHeaderOrNone() {
 <div slot="swift">
 
 <SwiftSnippet name="fuzzing-property" title="Tests/FuzzingTests/FuzzingTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -168,6 +184,11 @@ in a million tries. Each guided search found the bug, between try 1,109 and try 
 Every random search found an input starting `CA` within the first 1,433 tries, and one starting
 `CA FE` by try 324,521. One of the ten found one starting `CA FE BA`, at try 792,499, and none got
 further in a million tries. Each guided search found the bug, between try 1,619 and try 18,295.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -216,6 +237,11 @@ shrunk counterexample: [0xCA, 0xFE, 0xBA, 0xBE, 0x00, 0x00] as [UInt8]
 ```
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 The tries are what's held to, not the time, as they're the same on every machine.
@@ -253,6 +279,11 @@ binary, so `fuzz` ran the binary once more for that test, and the library replay
 child processes and shrank it. The `!` line says so.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 ## What it keeps
@@ -278,6 +309,11 @@ and each arm of a `match`.
 The build `proptastic fuzz` makes of your package has them, on Linux: it builds the tests with
 the compiler's sanitizer coverage, in `.build/proptastic-coverage`. A probe goes at each side of
 each `if`, and each case of a `switch`.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -317,6 +353,11 @@ starts `CA`, so it takes the other side of the `if` for the first time, and goes
 again. The third, `CA FE`, reaches no branch the second didn't: the same loop, the same `if`, only
 one more time round, and so does the fourth, `CA FE BA`. The fifth reaches the division. The
 search's try 2,399 reached it with a count of 0, and trapped.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -386,6 +427,11 @@ byte after it took at most 1,211 tries more. Random tries took tens of thousands
 often hundreds of thousands, and one search in ten found `BA`.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 While a search runs, proptastic notes what each comparison the code makes compared with.
@@ -408,6 +454,11 @@ The build `proptastic fuzz` makes traces each comparison of two integers to do i
 
 The build `proptastic fuzz` makes traces each comparison of two integers, and each `switch` on
 one, to do it.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -461,6 +512,11 @@ A `UInt8` is unsigned, so this one reads each byte as an `Int8`, where `0xCA` is
 <SwiftSnippet name="fuzzing-signed" title="Sources/Fuzzing/Header.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 A byte's choice runs from 0 to 255, so -54 goes in as `CA`, the byte read as -54.
@@ -490,6 +546,11 @@ one, in 563 to 1,531 tries.
 Read as one `UInt32`, the magic is a single comparison with `0xCAFEBABE`:
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 <EditionTabs>
@@ -515,6 +576,11 @@ public static int blockSizeWhole(byte[] bytes) {
 <div slot="swift">
 
 <SwiftSnippet name="fuzzing-whole" title="Sources/Fuzzing/Header.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -545,6 +611,11 @@ says what it searched, and never that the property passed:
 <div slot="swift">
 
 <RustOutput name="fuzzing-searches-swift/nothing" title="proptastic fuzz --seed=0x5eed --workers=1 --tries=20000 --only='anyBytesSizeABlockWholeOrNone()'" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -581,6 +652,11 @@ same code, by the same rules: one search took nearly seven times what another di
 
 The ten guided searches above needed anywhere from 1,619 to 18,295 tries for the same bug, from the
 same code, by the same rules: one search took over eleven times what another did.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -633,6 +709,11 @@ From the seed `0x1`, a plain run finds the bug. The division traps, which ends t
 the run replays the crashing try in child processes to shrink it:
 
 <SwiftOutput name="fuzzing/headers" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

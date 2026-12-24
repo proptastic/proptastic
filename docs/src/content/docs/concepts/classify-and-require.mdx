@@ -6,6 +6,7 @@ description: See how often each kind of input came up with classify, and fail a 
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 
@@ -43,6 +44,11 @@ void quantitiesReachBothEnds() {
 <div slot="swift">
 
 <SwiftSnippet name="see-the-draws" title="Tests/ConceptsTests/ClassifyTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -101,6 +107,11 @@ fullBasketsComeUp covered too little in 800 tries (seed 0x5eed)
 <SwiftOutput name="classify/full-baskets" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 A basket is about 7 items long, so twenty or more comes up in about 7 tries in 100, far short of
@@ -130,6 +141,11 @@ void fullBasketsComeUpWhenBasketsAreLonger() {
 <div slot="swift">
 
 <SwiftSnippet name="require-longer-baskets" title="Tests/ConceptsTests/ClassifyTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -199,6 +215,11 @@ basketsOfEighteenComeUp passed, but its coverage is incomplete after 6,400 tries
 <SwiftOutput name="classify-passes/eighteen" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 After 64 times the tries it still can't say, so the share is *incomplete*. That's never a silent
@@ -239,6 +260,11 @@ void aFullBasketIsCheckedEveryRun() {
 <div slot="swift">
 
 <SwiftSnippet name="require-an-example" title="Tests/ConceptsTests/ClassifyTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

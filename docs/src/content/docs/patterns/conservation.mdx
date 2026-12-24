@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 Money moved between accounts, items moved between warehouses, a bill split between friends: the
 amount shouldn't change, only where it is. A rounding or an off-by-one loses a cent or makes one,
@@ -38,6 +39,11 @@ static List<Long> split(long totalInCents, int people) {
 <div slot="swift">
 
 <SwiftSnippet name="split" title="Sources/Patterns/Shop.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -72,6 +78,11 @@ void splittingABillKeepsEveryCent() {
 <SwiftSnippet name="conservation" title="Tests/PatternsTests/PatternsTests.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 ## When it fails
@@ -99,6 +110,11 @@ splittingABillKeepsEveryCent failed after 2 tries (seed 0x3a9b3a170143cbac)
 <div slot="swift">
 
 <SwiftOutput name="patterns/conservation" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

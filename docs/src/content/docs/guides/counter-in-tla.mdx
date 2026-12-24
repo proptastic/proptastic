@@ -193,6 +193,11 @@ void theCounterFollowsItsSpec() {
 `spec("Counter", variables:, within:)` takes the spec's variables as an `Encodable` value, here a struct with the one field `i`, and whether the counter is still inside what TLC checked.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 There's no model in the test now: after each step, the counter's `i` must be one the matching
@@ -239,6 +244,11 @@ theCounterFollowsItsSpec failed after 7 tries (seed 0x5eed)
 <SwiftOutput name="counter-spec/follows" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 The same bug, named at the step: after the fourth increment the spec's `Increment` allows only
@@ -268,6 +278,11 @@ followed spec Counter sha256:989bea44 on 1,000 runs (TLC: 10 states, 19 of 19 ed
 <div slot="swift">
 
 <SwiftOutput name="counter-spec-passes/fixed" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -346,6 +361,11 @@ void theCounterFollowsItsSpecPastTheGraph() {
 <SwiftSnippet name="big-counter-follows, big-counter-check" title="Tests/StepsTests/CounterSpecTests.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 The batching bug fails as it did, with the same message, at the same step:
@@ -389,6 +409,11 @@ theCounterFollowsItsSpecPastTheGraph failed after 1 try (seed 0x5eed)
 <SwiftOutput name="counter-spec/past-the-graph" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 When TLC finds a step it doesn't allow, the runs are run again, each step judged as it's taken, so
@@ -415,6 +440,11 @@ followed spec BigCounter sha256:685ac333 on 1,000 runs (TLC traces: 6,818 steps,
 <div slot="swift">
 
 <SwiftOutput name="counter-spec-passes/past-the-graph" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

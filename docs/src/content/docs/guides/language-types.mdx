@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 import ScalarsTable from '../../../components/ScalarsTable.astro';
 
@@ -57,6 +58,11 @@ Rust has `u64`, so the value is drawn as itself:
 Swift has `UInt64`, so the value is drawn as itself:
 
 <SwiftSnippet name="unsigned-64" title="Tests/DomainsTests/LanguageTypesTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -129,6 +135,11 @@ column sends it:
 <SwiftOutput name="language-types/unsigned-past" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 The counterexample is 2^63, the least number past the largest signed 64-bit one.
@@ -167,6 +178,11 @@ Rust draws `i8` and `u8` by type:
 <SwiftSnippet name="byte-recipe" title="Tests/DomainsTests/LanguageTypesTests.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 Java has no result type. A sealed interface of two records is one, and `oneOf` draws it, the
@@ -202,6 +218,11 @@ A `Result`'s failure is an `Error`, so `oneOf` draws one from its two sides, the
 a counterexample shrinks to a success where it can, `.success(0)`:
 
 <SwiftSnippet name="result" title="Tests/DomainsTests/LanguageTypesTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

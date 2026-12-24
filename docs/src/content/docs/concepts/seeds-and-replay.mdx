@@ -7,6 +7,7 @@ import EditionOnly from '../../../components/EditionOnly.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import { Aside } from '@astrojs/starlight/components';
 import CliOutput from '../../../components/CliOutput.astro';
 
@@ -50,6 +51,11 @@ The seed is set by the variable alone, so the message names it:
 The seed is set by the variable alone, so the message names it:
 
 <SwiftOutput name="seeds/a-decimal-seed" title="PROPTASTIC_SEED=12345 swift test" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -117,6 +123,11 @@ Under `xcodebuild`, the line is `TEST_RUNNER_PROPTASTIC_SEED=0x5eed xcodebuild t
 scheme, the destination and `-only-testing:` naming the test.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 When the [proptastic command](/reference/settings/) runs your build,
@@ -149,6 +160,11 @@ aBasketCostsUnderAThousand failed after 1 try (seed 0x5eed)
 <div slot="swift">
 
 <CliOutput name="run/swift-first" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

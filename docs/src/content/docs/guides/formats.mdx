@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 import { Aside } from '@astrojs/starlight/components';
 
@@ -60,6 +61,11 @@ void aBase64TextDecodesAndEncodesBack() {
 `.inBase64()` draws base64 text, and `.inHex()` draws hex.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 Base64 comes in the standard alphabet, padded, and hex in lower and upper case.
@@ -80,6 +86,11 @@ Pass the encoder your code speaks, `.inBase64(Base64.getUrlEncoder().withoutPadd
 <div slot="swift">
 
 `.inBase64().urlSafe().unpadded()`, either word alone if your code does one without the other.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -149,6 +160,11 @@ included, so the property passes.
 Foundation's own decoder, `Data(base64Encoded:)`, reads it.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 `AI==` decodes to the one zero byte `AA==` does: its pad bits are set, and a decoder that ignores
@@ -214,6 +230,11 @@ from `0x5eed`, the shrink doesn't yet get down to the one name.
 `paths()` is in the `ProptasticPaths` product.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 Windows and macOS's file systems ignore case by default, so `.Git` is `.git` there. Lowering the
@@ -242,6 +263,11 @@ it draws, without the notice another word gets. It leaves that status once every
 <div slot="swift">
 
 `paths(.posix)` or `paths(.windows)`.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -336,6 +362,11 @@ scripts.
 `Int(_:)` reads `-0` as 0, and `00` and `+1`, though not the digits of other scripts.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 `Integer.parseInt` reads `-0` as 0, so the form shows `0` where `-0` was typed. It reads `00`, `+1`
@@ -381,6 +412,11 @@ void aColourParsesToItsRgb() {
 <div slot="swift">
 
 <SwiftSnippet name="hex-colour" title="Tests/FormatsTests/FormatsTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -435,6 +471,11 @@ under each.
 
 It fails with `tr`: `"TITLE".lowercased(with:)` gives `"tıtle"` there. `lowercased()` with no
 locale maps by Unicode's default rules, so it gives `"title"` wherever it runs.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
