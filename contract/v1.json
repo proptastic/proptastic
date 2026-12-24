@@ -423,7 +423,7 @@
         "D4": { "state": "implemented", "prs": ["proptastic/proptastic-swift#136"] },
         "D5": { "state": "implemented", "prs": ["proptastic/proptastic-swift#136"] },
         "D6": { "state": "implemented", "prs": ["proptastic/proptastic-swift#139"] },
-        "D7": { "state": "pending", "cards": ["DP6"], "target": "1.3.0", "left": "The Swift Package Index lists the package and serves main's reference, but builds a release's only from a release that has `.spi.yml`, and 1.2.1 hasn't, so the reference URL first serves with 1.3.0. Until then /reference/api/ links main's, and says so; it links the release's once this is implemented." },
+        "D7": { "state": "pending", "cards": ["DP6"], "target": "1.3.1", "left": "The Swift Package Index lists the package and serves main's reference, but builds a release's only from a release that has `.spi.yml`, and 1.2.1 hasn't, so the reference URL first serves with 1.3.0. Only 1.3.0's own page can show that, so this can't hold 1.3.0 back: it's checked once 1.3.0 is out, and implemented then. Until then /reference/api/ links main's, and says so; it links the release's once this is implemented." },
         "D8": { "state": "implemented", "prs": ["proptastic/proptastic#476"] },
         "D9": { "state": "implemented", "prs": ["proptastic/proptastic-swift#143", "proptastic/proptastic-swift#144", "proptastic/proptastic-swift#145"] },
         "D10": { "state": "implemented", "prs": ["proptastic/proptastic-swift#179"] }
