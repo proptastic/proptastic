@@ -164,8 +164,9 @@ public final class Shrinker {
 
   /**
    * How many runs go by between rounds of passes before the property's draws are brought together,
-   * though the passes aren't stuck: two draws that must stay one apart go down a step at a time, a
-   * round each, and spent the whole budget on the way, where bringing them together takes some 20.
+   * and an amount moved from a number to the next, though the passes aren't stuck: two draws that
+   * must stay one apart, or whose sum must stay above some limit, go down a little each round, and
+   * spent the whole budget on the way, where these take some 20 runs, or 100.
    */
   private static final int RELATED_EVERY = 500;
 
@@ -215,11 +216,12 @@ public final class Shrinker {
   }
 
   /**
-   * {@link #shrink}, the property's draws brought together after the round in which each {@link
-   * #RELATED_EVERY} runs have gone by, and once it's stuck; and once that's stuck too, two places
-   * changed at once, then a recursive value's shape; then shrunk again from there while any makes
-   * the best simpler, all within {@code most} runs, or twice that for a recursive value. A shrink
-   * stuck before then runs the shared passes as {@link #shrink} does, so their traces are its.
+   * {@link #shrink}, the property's draws brought together, then an amount moved from a number to
+   * the next, after the round in which each {@link #RELATED_EVERY} runs have gone by; the draws
+   * brought together again once it's stuck; and once that's stuck too, two places changed at once,
+   * then a recursive value's shape; then shrunk again from there while any makes the best simpler,
+   * all within {@code most} runs, or twice that for a recursive value. A shrink stuck before then
+   * runs the shared passes as {@link #shrink} does, so their traces are its.
    */
   public static Result shrinkRelated(TypedChoices start, Test test, int most) {
     int budget = Reshape.applies(start) ? most * BRANCHING : most;
@@ -253,7 +255,8 @@ public final class Shrinker {
 
   /**
    * {@link #run}, the numbers ranked before the first round and after each (decision 203), and the
-   * draws brought together each {@link #RELATED_EVERY} runs.
+   * draws brought together, then an amount moved between numbers (decision 212), each {@link
+   * #RELATED_EVERY} runs.
    */
   private void runRelating() {
     int next = RELATED_EVERY;
@@ -261,15 +264,20 @@ public final class Shrinker {
     while (roundOfAll()) {
       renumber();
       if (runs >= next) {
-        var together = Relate.related(current, test, budget - runs);
-        runs += together.runs();
-        steps += together.steps();
-        current = together.choices();
-        best = current.values();
-        bounds = current.bounds();
+        goOnFrom(Relate.related(current, test, budget - runs));
+        goOnFrom(Together.moved(current, test, budget - runs));
         next = runs + RELATED_EVERY;
       }
     }
+  }
+
+  /** What another stage found from the best so far, the best from now, and its cost. */
+  private void goOnFrom(Result found) {
+    runs += found.runs();
+    steps += found.steps();
+    current = found.choices();
+    best = current.values();
+    bounds = current.bounds();
   }
 
   /** Every number made its rank among those of its bound, where that still fails. */
