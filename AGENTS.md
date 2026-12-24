@@ -127,7 +127,10 @@ applied by google-java-format through Spotless: that is the spec, not taste.
    `@SuppressWarnings` carries a comment above it saying why the check is wrong there.
 8. Name and structure carefully; let the formatter handle whitespace.
 9. Boundaries are asserted in tests, not described in comments.
-10. A test that skips when its inputs are missing has checked nothing.
+10. A test that skips when its inputs are missing has checked nothing. `BoundNamesTest` compares how
+    a number is written with the contract's model, a program `scripts/fetch-serve.sh` fetches and
+    `contract/serve/SHA256SUMS` pins, given as `PROPTASTIC_TEST_SERVE`. There's none for every
+    system, so elsewhere it's reported skipped, but CI on Linux fails it without one.
 11. A line should read as a sentence. Name locals for what they hold, in words: no single
     letters but a loop index. A lambda's parameters are words too, and in a check they're what
     the failure prints (`xs = [0, 0]`), so name them as the reader should see them. Use `var`
