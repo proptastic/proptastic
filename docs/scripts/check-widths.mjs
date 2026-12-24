@@ -7,8 +7,8 @@
 //
 // Output is looser: what a tool prints is shown as it prints it. A fenced block of output (`text`,
 // `ansi`, `plaintext` or no language) and a capture a page shows (`<Code code={…} />` of a file in
-// src/data/output/, or an edition's `<RustOutput>` or `<SwiftOutput>` when its captures are in
-// src/data/<edition>/captures/) are listed when a line is over 80, and never fail.
+// src/data/output/, or an edition's `<RustOutput>`, `<SwiftOutput>` or `<CSharpOutput>` when its
+// captures are in src/data/<edition>/captures/) are listed when a line is over 80, and never fail.
 //
 // A line that can't break, a schema's address the YAML language server reads from one line, say,
 // or a line of output a page quotes, is kept wide by a marker on the line before its block, saying
@@ -76,7 +76,7 @@ export function capturesOf(text) {
   const files = [...text.matchAll(/from '(?:\.\.\/)+data\/(?<file>output\/[^'?]+)(?:\?raw)?'/g)].map(
     (m) => join('src/data', m.groups.file),
   );
-  for (const m of text.matchAll(/<(?<tag>Rust|Swift)Output\s+name="(?<name>[^"]+)"/g)) {
+  for (const m of text.matchAll(/<(?<tag>Rust|Swift|CSharp)Output\s+name="(?<name>[^"]+)"/g)) {
     const edition = m.groups.tag.toLowerCase();
     files.push(join('src/data', edition, 'captures', `${m.groups.name}.ansi`));
   }

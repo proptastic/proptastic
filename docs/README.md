@@ -38,7 +38,7 @@ code. A hand-written block, such as a shell command, has no marker.
 
 A part of a page that each edition writes its own way is an `<EditionTabs>`, with a slot for each
 edition in `src/editions.mjs`: `<div slot="java">` holds the Java blocks above, `<div
-slot="rust">` the Rust edition's, and `<div slot="swift">` the Swift edition's. Starlight syncs the tabs by the key `edition` and remembers the
+slot="rust">` the Rust edition's, and `<div slot="swift">` the Swift edition's, and `<div slot="csharp">` the C# edition's. Starlight syncs the tabs by the key `edition` and remembers the
 choice in the browser, so a reader who picks Rust sees Rust on every page.
 
 | Block | Comes from | Held by |
@@ -47,6 +47,8 @@ choice in the browser, so a reader who picks Rust sees Rust on every page.
 | `<RustOutput name="page/name" />` | What that crate's property printed, held there to a real run | The same |
 | `<SwiftSnippet name="…" />` | A `// snippet: name` region of proptastic-swift's docs package (`docs/` there), whose tests compile and run it on Linux and on a Mac | proptastic-swift's tests; `docs.SwiftEditionTest`, that the name is in the pinned copy |
 | `<SwiftOutput name="page/name" />` | What that package's property printed, held there to a real run, the same on both | The same |
+| `<CSharpSnippet name="…" />` | A `// snippet: name` region of proptastic-dotnet's docs project (`docs/` there), whose tests compile and run it | proptastic-dotnet's tests; `docs.CSharpEditionTest`, that the name is in the pinned copy |
+| `<CSharpOutput name="page/name" />` | What `dotnet test` printed for that project's property, held there to a real run | The same |
 | `<Coming edition="rust" slice="RD3" />` | A side not written yet: it says when it comes | `scripts/check-editions.mjs`, which lists every one |
 | `<EditionOnly edition="java" difference="J4">` | A part only one edition has, such as Kotlin. `difference` names the contract's differences that say why, space-separated: one about this edition, or ones about every edition the part leaves out. The reader never sees the ids | The same, against `contract/v1.json` |
 | `<Word name="atMost" />` | A contract word in shared prose, as the chosen edition spells it: `atMost`, `at_most`. `before` and `after` go inside its code: `<Word name="ofSize" before="." after="(…)" />` | The contract's words; a word an edition lacks fails the build |
@@ -55,7 +57,8 @@ choice in the browser, so a reader who picks Rust sees Rust on every page.
 Rust's come from `src/data/rust/rust.json`, the crate's export at the commit `src/data/rust/pin.json`
 names: `scripts/pin-rust.sh [commit]` moves it, and refuses a pin that drops a name a page uses.
 Swift's come from `src/data/swift/swift.json` the same way, moved by `scripts/pin-swift.sh
-[commit]`. No page writes a ```` ```rust ```` or ```` ```swift ```` block by hand.
+[commit]`, and C#'s from `src/data/csharp/csharp.json`, moved by `scripts/pin-csharp.sh [commit]`.
+No page writes a ```` ```rust ````, ```` ```swift ```` or ```` ```csharp ```` block by hand.
 
 proptastic.io's samples have the same switch, keeping the choice under the same key, Starlight's
 `starlight-synced-tabs__edition`, with the label as the value. The two sites' storage is apart, so

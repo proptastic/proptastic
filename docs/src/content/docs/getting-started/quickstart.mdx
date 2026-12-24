@@ -7,6 +7,8 @@ import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import Coming from '../../../components/Coming.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
@@ -55,7 +57,18 @@ for this package. The two files below take the place of the ones `swift package 
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+The project is a solution of your own: a library, `Sorting`, and its tests, `Sorting.Tests`, on
+xUnit v3:
+
+```sh
+dotnet new install xunit.v3.templates
+dotnet new classlib -o Sorting
+dotnet new xunit3 -o Sorting.Tests
+dotnet add Sorting.Tests reference Sorting
+```
+
+Give `Sorting.Tests` proptastic, as [Install](/getting-started/install/) shows. The two files
+below take the place of the ones `dotnet new` wrote.
 
 </div>
 </EditionTabs>
@@ -98,7 +111,9 @@ class Sort {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+`Sorting/Sorter.cs` sorts a list of numbers:
+
+<CSharpSnippet name="quickstart-sort" title="Sorting/Sorter.cs" />
 
 </div>
 </EditionTabs>
@@ -199,7 +214,14 @@ Testing `@Test`, and it checks as your tests already do, with `#expect` here.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+Its test checks one example, and the example passes. Beside it is a property:
+
+<CSharpSnippet name="quickstart-test, quickstart-property" title="Sorting.Tests/SortTests.cs" />
+
+`Lists(Integers())` says which inputs to try: lists of `int`, named `ints`. `.Check(…)` says what
+must hold for every one of them: sorting keeps the count. The property is a plain xUnit `[Fact]`,
+and it asserts as your tests already do, with `Assert.Equal` here. The lambda's parameter, `xs`, is
+the name a failure gives the input.
 
 </div>
 </EditionTabs>
@@ -327,7 +349,13 @@ Under the test's name, `swift test` prints the issue the property recorded:
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+```sh
+dotnet test
+```
+
+Under the test's name, `dotnet test` prints the exception the property failed with:
+
+<CSharpOutput name="quickstart/first" />
 
 </div>
 </EditionTabs>
@@ -420,7 +448,7 @@ void sortKeepsSize() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="quickstart-pinned" title="Sorting.Tests/SortTests.cs" ins={[6]} />
 
 </div>
 </EditionTabs>
@@ -520,7 +548,7 @@ sortKeepsSize failed on example 1 of 1
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="quickstart/pinned" />
 
 </div>
 </EditionTabs>
@@ -561,7 +589,7 @@ class Sort {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="quickstart-sort-fixed" title="Sorting/Sorter.cs" />
 
 </div>
 </EditionTabs>
@@ -602,7 +630,7 @@ same seed.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<Coming edition="csharp" slice="CS5" />
 
 </div>
 </EditionTabs>

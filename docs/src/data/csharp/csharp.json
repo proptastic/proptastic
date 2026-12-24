@@ -1,0 +1,15 @@
+{
+  "coloured": {},
+  "outputs": {
+    "quickstart/first": "failed Sorting.Tests.SortTests.SortKeepsSize\n  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : SortKeepsSize failed after 2 tries (seed 0x5eed)\n    shrunk counterexample: xs = [0, 0]\n                   pin it: .Example([0, 0])\n                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Sorting.Tests.SortTests.SortKeepsSize'\n  ---- Assert.Equal() Failure: Values differ\n  Expected: 2\n  Actual:   1\n",
+    "quickstart/pinned": "failed Sorting.Tests.SortPinnedTests.SortKeepsSize\n  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : SortKeepsSize failed on example 1 of 1\n    counterexample: xs = [0, 0]\n  ---- Assert.Equal() Failure: Values differ\n  Expected: 2\n  Actual:   1\n"
+  },
+  "snippets": {
+    "quickstart-pinned": "[Fact]\npublic void SortKeepsSize()\n{\n    var ints = Lists(Integers());\n    ForAll(ints)\n        .Example([0, 0]) // the input proptastic found\n        .Check(xs => Assert.Equal(xs.Count, Sort(xs).Count));\n}\n",
+    "quickstart-property": "public class SortTests\n{\n    [Fact]\n    public void SortsThreeNumbers() => Assert.Equal([1, 2, 3], Sort([3, 1, 2]));\n\n    [Fact]\n    public void SortKeepsSize()\n    {\n        var ints = Lists(Integers());\n        ForAll(ints).Check(xs => Assert.Equal(xs.Count, Sort(xs).Count));\n    }\n}\n",
+    "quickstart-sort": "namespace Sorting;\n\npublic static class Sorter\n{\n    /// <summary>The numbers, smallest first.</summary>\n    public static List<int> Sort(IEnumerable<int> numbers) =>\n        [.. new SortedSet<int>(numbers)];\n}\n",
+    "quickstart-sort-fixed": "namespace Sorting;\n\npublic static class Sorter\n{\n    /// <summary>The numbers, smallest first.</summary>\n    public static List<int> Sort(IEnumerable<int> numbers) =>\n        [.. numbers.Order()];\n}\n",
+    "quickstart-test": "using Xunit;\nusing static Proptastic.Properties;\nusing static Sorting.Sorter;\n\nnamespace Sorting.Tests;\n",
+    "readme-async": "[Fact]\npublic async Task SavedOrdersLoad()\n{\n    await ForAll(Lists(Integers()))\n        .CheckAsync(async xs => Assert.Equal(xs, await store.RoundTrip(xs)));\n}\n"
+  }
+}
