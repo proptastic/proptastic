@@ -334,6 +334,9 @@ tasks.withType<Test>().matching { it.name in setOf("test", "integrationTest", "a
     inputs.file("VOCABULARY.md").withPathSensitivity(PathSensitivity.RELATIVE)
     // InternalTest holds the API reference to what @Internal leaves public.
     inputs.file("docs/src/data/api.json").withPathSensitivity(PathSensitivity.RELATIVE)
+    // BoundNamesTest compares with the contract's model where this names it, and is skipped where it
+    // doesn't, so a run that skipped it isn't up to date once it does.
+    inputs.property("serve", providers.environmentVariable("PROPTASTIC_TEST_SERVE").orElse(""))
     proptasticProperties()
     testLogging { showStandardStreams = true }
 }

@@ -47,6 +47,9 @@ permissions:
 
 env:
   MUTASTIC_NATIVE_VERSION: 1.5.3
+  # The test that asks the contract's model draws 50,000 numbers for every mutant it reaches. The
+  # unit tests hold the same code, so here it's skipped.
+  PROPTASTIC_TEST_SERVE: "off"
 
 # A pull request's new push cancels the run for its last one, which no one will read. Every other
 # run has a group of its own, so a run of the merge queue or the night is never cancelled.
