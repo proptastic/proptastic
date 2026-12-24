@@ -21,6 +21,9 @@ class RunningTestTest {
   abstract static class Purses {
     @org.testng.annotations.Test
     void neverInDebt() {}
+
+    @Test
+    void onJUnit() {}
   }
 
   static final class Leather extends Purses {}
@@ -69,6 +72,8 @@ class RunningTestTest {
     assertThat(RunningTest.of(Purses.class, marks)).isEqualTo(Leather.class);
     // it's asked only of a test it marked
     assertThat(running()).isEqualTo(Purses.class);
+    var junits = Purses.class.getDeclaredMethod("onJUnit").getAnnotations();
+    assertThat(RunningTest.of(Purses.class, junits)).isEqualTo(Purses.class);
     Reporter.setCurrentTestResult(() -> () -> String.class);
     assertThat(RunningTest.of(Purses.class, marks)).isEqualTo(Purses.class);
   }

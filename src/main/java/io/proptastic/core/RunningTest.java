@@ -43,9 +43,6 @@ final class RunningTest {
   }
 
   private static Optional<Class<?>> named(String name, Class<?> written) {
-    if (name.equals(written.getName())) {
-      return Optional.of(written);
-    }
     try {
       return Optional.of(Class.forName(name, false, written.getClassLoader()));
     } catch (ClassNotFoundException | LinkageError e) {
@@ -70,14 +67,11 @@ final class RunningTest {
           Class.forName("org.testng.Reporter", true, loader)
               .getMethod("getCurrentTestResult")
               .invoke(null);
-      if (result == null) {
-        return Optional.empty();
-      }
       var in = Class.forName("org.testng.ITestResult", false, loader).getMethod("getTestClass");
       var real = Class.forName("org.testng.IClass", false, loader).getMethod("getRealClass");
-      return real.invoke(in.invoke(result)) instanceof Class<?> type
-          ? Optional.of(type)
-          : Optional.empty();
+      return result == null
+          ? Optional.empty()
+          : Optional.of((Class<?>) real.invoke(in.invoke(result)));
     } catch (ReflectiveOperationException | LinkageError e) {
       return Optional.empty();
     }

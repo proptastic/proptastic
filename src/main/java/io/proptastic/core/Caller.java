@@ -149,8 +149,10 @@ public record Caller(
   /** A marked test: named as its framework names it, and run alone by that name. */
   private static Caller test(StackFrame frame) {
     var type = frame.getDeclaringClass();
-    var marks = method(frame).map(Method::getAnnotations).orElseGet(() -> new Annotation[0]);
-    var running = RunningTest.of(type, marks);
+    Class<?> running =
+        method(frame)
+            .<Class<?>>map(test -> RunningTest.of(type, test.getAnnotations()))
+            .orElse(type);
     var feature = method(frame).flatMap(Caller::featureName);
     if (feature.isPresent()) {
       var name = feature.get();
