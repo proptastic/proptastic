@@ -25,7 +25,7 @@ public record Manifest(String edition, List<Manifest.Property> properties) {
   /** The schema the manifest names, which this reads. */
   public static final String SCHEMA = io.proptastic.core.Manifest.SCHEMA;
 
-  private static final Set<String> EDITIONS = Set.of("java", "rust", "swift");
+  private static final Set<String> EDITIONS = Set.of("java", "rust", "swift", "csharp");
   private static final Set<String> SEEDED = Set.of("chain", "setting", "random");
   private static final Set<String> PROFILES = Set.of("local", "pr", "nightly");
 

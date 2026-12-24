@@ -1460,9 +1460,9 @@
     }
   },
   "schemas": {
-    "events": { "id": "proptastic.events/v1", "file": "contract/schemas/events/v1.json", "sha256": "a0794f63171908b50cee0b9b2db2b1bfef15d67d5e3c5efae5bc6cd9be61e19e" },
+    "events": { "id": "proptastic.events/v1", "file": "contract/schemas/events/v1.json", "sha256": "ea217f93efdcaa5484f90b0a7a164990034495696f35f1ae5b2f9b3296b4ce73" },
     "explain": { "id": "proptastic.explain/v1", "file": "contract/schemas/explain/v1.json", "sha256": "8b707d54765593c44ec2d477f626170ec2d86eebf9a0fa812d8fa3c3799dea47" },
-    "manifest": { "id": "proptastic.manifest/v1", "file": "contract/schemas/manifest/v1.json", "sha256": "59b928b41743188aff08ad231f6d37701de6acf5d0f452942f3b8103c763cf2b" },
+    "manifest": { "id": "proptastic.manifest/v1", "file": "contract/schemas/manifest/v1.json", "sha256": "adedb74018369a3eaa694a05edc8a9b50223c773f9a8a06199d24518ea2ff6b3" },
     "proposals": { "id": "proptastic.proposals/v1", "file": "contract/schemas/proposals/v1.json", "sha256": "c0c224887ebc383a827bc3ff2d270fb790dd7282783c1be90395cd89ccf99b8a" },
     "report": { "id": "proptastic.report/v1", "file": "contract/schemas/report/v1.json", "sha256": "b66ec31738d7ab77e48815cbbc07371d1fe041e309bbac669abb7c1b9a81da53" }
   },
