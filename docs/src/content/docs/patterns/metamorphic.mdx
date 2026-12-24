@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 Often you can't say what the right answer is. What should a parcel of 3,217 grams cost? Only the
 price list knows, and the code is the price list. But you can still say how two answers relate: a
@@ -46,6 +47,11 @@ static int costInCents(int weightInGrams) {
 <SwiftSnippet name="shipping" title="Sources/Patterns/Shop.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 You don't need the price of any one parcel. Add weight to a parcel, and it shouldn't get cheaper:
@@ -78,6 +84,11 @@ void aHeavierParcelNeverCostsLess() {
 <div slot="swift">
 
 <SwiftSnippet name="metamorphic" title="Tests/PatternsTests/PatternsTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -119,6 +130,11 @@ together. The bug it shows is the same.
 
 `#expect` shows both sides of the comparison, 650 and 900, so the check needs no message of its
 own.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

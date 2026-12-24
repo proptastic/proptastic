@@ -5,6 +5,7 @@ description: Every setting proptastic reads from outside the code, each an envir
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import SettingsGroup from '../../../components/SettingsGroup.astro';
 import SettingsLimits from '../../../components/SettingsLimits.astro';
 
@@ -47,6 +48,11 @@ Under `xcodebuild`, each is written with `TEST_RUNNER_` before it:
 TEST_RUNNER_PROPTASTIC_TRIES=1000 \
   xcodebuild test -scheme Sort -destination 'platform=macOS'
 ```
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -109,6 +115,11 @@ Each is the variable alone.
   `PROPTASTIC_TRIES`, and a plain `PROPTASTIC_TRIES` doesn't reach it at all. The `rerun:` line a
   failure prints under `xcodebuild` writes its settings this way too.
 - **In Xcode**, set one in the scheme's Test action, under Arguments, as `PROPTASTIC_TRIES`.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

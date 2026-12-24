@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 import { Aside, Code } from '@astrojs/starlight/components';
 import { release } from '../../../components/versions';
@@ -91,6 +92,11 @@ docs' own target is only ever tested, so its settings turn the condition on for 
 `.define("PROPTASTIC")`.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 ## A lost update
@@ -123,6 +129,11 @@ A count threads share is an atomic, here read and then stored, with no lock betw
 <SwiftSnippet name="plain-counter" title="Sources/Races/Races.swift" />
 
 A count threads share is an `Atomic`, here loaded and then stored, with no lock between.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -178,6 +189,11 @@ the code is named by its place, the file and line of the store.
 `Counter` is `Equatable`, so the counter the threads leave is checked against the steps taken one
 at a time, as the first line says. A point in the code is named by its place, the file and line
 of the store.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -251,6 +267,11 @@ A `Mutex` is named by the line that made it: here `new`'s two lines, London's fi
 <SwiftOutput name="races/deadlock" />
 
 A `Mutex` is named by where it was made, the file and line of the book's field.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -355,6 +376,11 @@ way every run:
 - **One thread at a time.** Like every schedule proptastic runs, it explores interleavings, not
   the reorderings a weak memory model allows.
 </Aside>
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

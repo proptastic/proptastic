@@ -8,6 +8,7 @@ import RustSnippet from '../../../components/RustSnippet.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import CliOutput from '../../../components/CliOutput.astro';
 
@@ -52,6 +53,11 @@ Give its test target proptastic, as [Install](/getting-started/install/#add-the-
 for this package. The two files below take the place of the ones `swift package init` wrote.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 ## 1. Write a property
@@ -88,6 +94,11 @@ class Sort {
 `Sources/Sort/Sort.swift` sorts an array of numbers:
 
 <SwiftSnippet name="quickstart-sort" title="Sources/Sort/Sort.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -184,6 +195,11 @@ Its test checks one example, and the example passes. Beside it is a property:
 `lists(integers(Int.self))` says which inputs to try: arrays of `Int`, named `ints`. `.check { … }`
 says what must hold for every one of them: sorting keeps the count. The property is a plain Swift
 Testing `@Test`, and it checks as your tests already do, with `#expect` here.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -309,6 +325,11 @@ Under the test's name, `swift test` prints the issue the property recorded:
 <SwiftOutput name="quickstart/first" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 The example passes and the property fails. Each run draws new inputs, so yours may fail after a
@@ -395,6 +416,11 @@ void sortKeepsSize() {
 <div slot="swift">
 
 <SwiftSnippet name="quickstart-pinned" title="Tests/SortTests/SortTests.swift" ins={[4]} />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -492,6 +518,11 @@ sortKeepsSize failed on example 1 of 1
 <SwiftOutput name="quickstart/pinned" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 It fails on the example, before any random input is drawn. An example runs first, every time,
@@ -528,6 +559,11 @@ class Sort {
 <SwiftSnippet name="quickstart-sort-fixed" title="Sources/Sort/Sort.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 Run the tests again, and both pass. Keep the example: if a later change brings the bug back, it
@@ -562,6 +598,11 @@ counterexample for you: [Keeping an example](/guides/keeping-an-example/).
 The `proptastic` command runs your properties through `swift test`, only them once it knows which
 they are, and says what each found, and its `Next:` line runs a failing property alone, from the
 same seed.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

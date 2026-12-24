@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 import { Aside } from '@astrojs/starlight/components';
 import Timeline from '../../../components/Timeline.astro';
@@ -97,6 +98,11 @@ A book's lock is a `ProptasticSync.Mutex<Void>` and its position an `Atomic<Int>
 it, as the account's in [Concurrency](/guides/concurrency/).
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 Its tests move shares one way, the other way, and past the limit:
@@ -145,6 +151,11 @@ void movesGoBothWays() {
 <div slot="swift">
 
 <SwiftSnippet name="deadlock-tests" title="Tests/StepsTests/DeadlockTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -379,6 +390,11 @@ public void move(Book from, Book to, long quantity) {
 `from.name < to.name` is the spec's `Rank`: London before New York.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 `compareTo` is the spec's `Rank`: London before New York. The docs keep both desks, so both can be
@@ -438,6 +454,11 @@ only, so `Booking` here is the list of steps, and the step is written by hand, b
 `@StepBuilder`, from `ProptasticMacros`, writes `BookingSteps` and `BookingStep` from the protocol.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 **Books on locks proptastic schedules.** `Books` is the state the threads share: London and New
@@ -490,6 +511,11 @@ for itself. So a move from a book to itself, which the steps can draw, is no mov
 inherited desk it would hang on one thread, so your own desk should refuse it.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 The desk's own code doesn't know it's being tested: `move` names the books and calls it.
@@ -538,6 +564,11 @@ moves, one at a time, by `Books`'s `PartialEq`, which compares the positions.
 some order of the moves, one at a time.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 `.threads(2)` runs each try's moves on two threads sharing one `Books`:
@@ -563,6 +594,11 @@ void theInheritedDeskNeverDeadlocks() {
 <div slot="swift">
 
 <SwiftSnippet name="deadlock-threads" title="Tests/StepsTests/DeadlockTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -616,6 +652,11 @@ The run takes 5 tries to find it, and shrinks to two moves of 1, one each way. T
 London to New York, as in TLC's trace. Its pin is `BookingStep`'s, typed.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 ### Read the failure
@@ -660,6 +701,11 @@ void theFixNeverDeadlocks() {
 <SwiftSnippet name="deadlock-fixed" title="Tests/StepsTests/DeadlockTests.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 It passes, and says what it searched:
@@ -687,6 +733,11 @@ It ran 3,909 schedules. The books' states are compared by `PartialEq`.
 <SwiftOutput name="deadlock-passes/fixed" />
 
 It ran 2,799 schedules. The books' states are compared by `Books`'s `==`, from `Equatable`.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -737,6 +788,11 @@ and the pin still compiles, then fails when it runs: `there's no step called "tr
 <SwiftSnippet name="deadlock-pinned" title="Tests/StepsTests/DeadlockTests.swift" />
 
 <SwiftOutput name="deadlock-passes/pinned" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -792,6 +848,11 @@ inherited desk's moves and checks they fail as this page shows, so it passes:
 cd docs
 swift test --filter 'TransferDeskTests|DeadlockPagesTests'
 ```
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

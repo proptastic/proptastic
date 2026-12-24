@@ -6,6 +6,7 @@ description: What a counterexample is, the file a run saves it in, and its id, c
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 A failure is only useful if you can come back to it: replay it tomorrow, name it in a pull
 request, pin it once it's fixed. So every counterexample proptastic saves is a file, and has an
@@ -42,6 +43,11 @@ choices=50/1000000 0/1000000 49/999999
 <div slot="swift">
 
 <SwiftOutput name="bank-account-files/counterexample" title="counterexamples/BankTests.BankWithAFeeTests_aTransferWithAFeeKeepsTheTotal__-2bf35cab.txt" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

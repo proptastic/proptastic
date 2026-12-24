@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import Word from '../../../components/Word.astro';
 
@@ -119,6 +120,11 @@ It failed after 47 tries: 5 of them, about one in ten, cost 10,000 cents or more
 It failed after 70 tries: 25 of them, over a third, cost 10,000 cents or more.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 The table under the failure is the climb: the tries that cost 10,000 cents or more, where a random
@@ -176,6 +182,11 @@ A labelled score is a tuple, as Rust has no overloads: `target((total(&basket), 
 <div slot="swift">
 
 The label follows the score: `target(total(basket), "total")` and `target(basket.count, "items")`.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

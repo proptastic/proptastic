@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import Word from '../../../components/Word.astro';
 
 You don't have to throw your example tests away to use properties. The cases you picked are good
@@ -41,6 +42,11 @@ static String format(long cents) {
 <SwiftSnippet name="money" title="Sources/Patterns/Money.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 And its tests: three hand-picked amounts, each with what it should show, through the test
@@ -71,6 +77,11 @@ There's no parameterized test built in, so a table of cases is a loop in one tes
 Swift Testing's `@Test(arguments:)` runs the test once for each case:
 
 <SwiftSnippet name="money-examples" title="Tests/PatternsTests/FromExampleTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -116,6 +127,11 @@ void aPriceReadsBackAsItsCents() {
 <SwiftSnippet name="money-property" title="Tests/PatternsTests/FromExampleTests.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 The property finds the amounts the cases missed, and shrinks what it finds:
@@ -143,6 +159,11 @@ aPriceReadsBackAsItsCents failed after 3 tries (seed 0x5eed)
 <div slot="swift">
 
 <SwiftOutput name="from-example-tests/money" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -192,6 +213,11 @@ One array holds the cases, and both tests read it, the parameterized test as its
 they run against the fixed format, which pads the cents:
 
 <SwiftSnippet name="money-shared" title="Tests/PatternsTests/FromExampleTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

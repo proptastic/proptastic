@@ -90,11 +90,16 @@ export function whose(difference: Difference): string {
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : (names[0] ?? '');
 }
 
-/** A word as an edition writes it: `forAll`, or `for_all` where its casing is snake_case. */
+/** A word as an edition writes it: `forAll`, `for_all` where its casing is snake_case, `ForAll` where it's PascalCase. */
 export function cased(word: string, edition: string): string {
-  return contract.casing[edition] === 'snake_case'
-    ? word.replace(/(?<lower>[a-z0-9])(?<upper>[A-Z])/g, '$<lower>_$<upper>').toLowerCase()
-    : word;
+  switch (contract.casing[edition]) {
+    case 'snake_case':
+      return word.replace(/(?<lower>[a-z0-9])(?<upper>[A-Z])/g, '$<lower>_$<upper>').toLowerCase();
+    case 'PascalCase':
+      return word.charAt(0).toUpperCase() + word.slice(1);
+    default:
+      return word;
+  }
 }
 
 /**
