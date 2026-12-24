@@ -372,8 +372,7 @@ final class Runner {
       }
       var tries = new Tries(this, entries, random, spec.exhaustively() ? every() : null);
       tries.targeting = new Targeting(new SplittableRandom(seed ^ TARGETING));
-      tries.run(store, corpus, seed);
-      tries.ended(seed);
+      tries.start(store, corpus, seed);
       var incomplete = covered(tries, store, corpus, seed);
       after(tries, store, corpus, seed);
       return passed(tries, seed, incomplete);
@@ -1560,8 +1559,10 @@ final class Runner {
       }
     }
 
-    /// The tries ended before the window was full: the checks are judged on the draws there were.
-    void ended(long seed) {
+    /// The tries the property asks for. Where they end before the health checks' window is full,
+    /// the checks are judged on the draws there were.
+    void start(Store store, Optional<Corpus> corpus, long seed) {
+      run(store, corpus, seed);
       if (health.waiting()) {
         healthy(seed);
       }
