@@ -523,7 +523,7 @@
         "N1": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#4"] },
         "N2": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#49", "proptastic/proptastic-dotnet#53", "proptastic/proptastic-dotnet#56"] },
         "N3": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#37", "proptastic/proptastic-dotnet#46", "proptastic/proptastic-dotnet#71"] },
-        "N4": { "state": "pending", "cards": ["CS2"], "target": "1.4.0" },
+        "N4": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#23", "proptastic/proptastic-dotnet#27", "proptastic/proptastic-dotnet#30", "proptastic/proptastic-dotnet#34", "proptastic/proptastic-dotnet#35", "proptastic/proptastic-dotnet#38", "proptastic/proptastic-dotnet#39", "proptastic/proptastic-dotnet#41", "proptastic/proptastic-dotnet#43", "proptastic/proptastic-dotnet#68", "proptastic/proptastic-dotnet#74"] },
         "N5": { "state": "pending", "cards": ["CS2"], "target": "1.4.0" },
         "N6": { "state": "pending", "cards": ["CS3"], "target": "1.4.0" },
         "N7": { "state": "pending", "cards": ["CS4"], "target": "1.4.0" },
