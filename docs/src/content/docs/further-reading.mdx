@@ -9,6 +9,15 @@ what it's for; the other pages point here.
 
 ## Property-based testing
 
+### Fink and Levitt, 1994
+
+G. Fink and K. Levitt. "Property-Based Testing of Privileged Programs." In *Tenth Annual Computer
+Security Applications Conference (CSAC-94)*, pages 154–163. IEEE, 1994.
+[doi:10.1109/CSAC.1994.367311](https://doi.org/10.1109/CSAC.1994.367311)
+
+An early use of the name, before QuickCheck. A specification says what a security-critical program
+may do, and it both judges the program's runs and guides which tests to generate.
+
 ### Claessen and Hughes, 2000
 
 Koen Claessen and John Hughes. "QuickCheck: A Lightweight Tool for Random Testing of Haskell
@@ -16,8 +25,8 @@ Programs." *Proceedings of the Fifth ACM SIGPLAN International Conference on Fun
 Programming (ICFP 2000)*, pages 268–279.
 [doi:10.1145/351240.351266](https://doi.org/10.1145/351240.351266)
 
-The paper that started property-based testing: properties written as code, random inputs, and a
-counterexample when one fails. Its first examples include a [round trip](/patterns/round-trip/):
+The paper that made property-based testing a small library: properties written as code, random
+inputs, and a counterexample when one fails. Its first examples include a [round trip](/patterns/round-trip/):
 reversing a list twice gives the list back.
 
 ### Hughes, 2016
@@ -42,7 +51,37 @@ How to choose what to check. It compares five kinds of property (invariants, pos
 metamorphic properties, inductive properties and model-based properties) by how many of eight
 buggy implementations each one catches. The best guide to the [patterns](/patterns/) as a whole.
 
+## Stateful testing and threads
+
+### Claessen et al., 2009
+
+Koen Claessen, Michał Pałka, Nicholas Smallbone, John Hughes, Hans Svensson, Thomas Arts and Ulf
+Wiger. "Finding Race Conditions in Erlang with QuickCheck and PULSE." In *Proceedings of the 14th
+ACM SIGPLAN International Conference on Functional Programming (ICFP 2009)*, pages 149–160.
+[doi:10.1145/1596550.1596574](https://doi.org/10.1145/1596550.1596574)
+
+Random sequences of operations run side by side, with a scheduler the test controls, so a race can
+be found and replayed. [Concurrency](/guides/concurrency/) is proptastic's.
+
+### Midtgaard, 2020
+
+Jan Midtgaard. "[A Note on State-Machine Frameworks for Property-Based Testing](https://janmidtgaard.dk/quickcheck/stmnote.pdf)."
+Version 3.1, 28 February 2020.
+
+Builds a small framework for stateful tests from scratch: commands, a model of the state,
+preconditions, and checking that the two agree. The code is OCaml, the ideas any language's.
+[Stateful testing](/guides/stateful-testing/) is proptastic's.
+
 ## Shrinking
+
+### de Vries, 2019
+
+Edsko de Vries. "[Integrated versus Manual Shrinking](https://www.well-typed.com/blog/2019/05/integrated-shrinking/)."
+*Well-Typed*, 13 May 2019.
+
+Compares QuickCheck's shrinkers, written by hand for each type, with Hedgehog's, which come with
+the generator, and shows where the second kind still shrinks poorly: when one value decides how the
+next is drawn.
 
 ### MacIver and Donaldson, 2020
 
