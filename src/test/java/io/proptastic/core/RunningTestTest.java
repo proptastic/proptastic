@@ -3,6 +3,8 @@ package io.proptastic.core;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.lang.annotation.Annotation;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.platform.engine.TestDescriptor;
@@ -17,13 +19,17 @@ import org.testng.Reporter;
 
 /** Which class a test runs in, as each framework says it. */
 class RunningTestTest {
-  /** A test as TestNG marks one. */
+  /** Another framework's mark. */
+  @Retention(RetentionPolicy.RUNTIME)
+  @interface Checked {}
+
+  /** A test as TestNG marks one, and one another framework runs. */
   abstract static class Purses {
     @org.testng.annotations.Test
     void neverInDebt() {}
 
-    @Test
-    void onJUnit() {}
+    @Checked
+    void elsewhere() {}
   }
 
   static final class Leather extends Purses {}
@@ -72,8 +78,9 @@ class RunningTestTest {
     assertThat(RunningTest.of(Purses.class, marks)).isEqualTo(Leather.class);
     // it's asked only of a test it marked
     assertThat(running()).isEqualTo(Purses.class);
-    var junits = Purses.class.getDeclaredMethod("onJUnit").getAnnotations();
-    assertThat(RunningTest.of(Purses.class, junits)).isEqualTo(Purses.class);
+    var others = Purses.class.getDeclaredMethod("elsewhere").getAnnotations();
+    assertThat(others).hasSize(1);
+    assertThat(RunningTest.of(Purses.class, others)).isEqualTo(Purses.class);
     Reporter.setCurrentTestResult(() -> () -> String.class);
     assertThat(RunningTest.of(Purses.class, marks)).isEqualTo(Purses.class);
   }
