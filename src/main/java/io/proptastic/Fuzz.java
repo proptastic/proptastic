@@ -48,6 +48,7 @@ final class Fuzz {
   Outcome search(List<TypedChoices> seeds) {
     long deadline = System.nanoTime() + (plan.timed() ? plan.budget().toNanos() : UNTIMED);
     long report = System.nanoTime() + SECOND;
+    Probes.restart();
     var first = replayed(seeds);
     if (first != null) {
       return new Outcome(first, progress());
@@ -132,6 +133,6 @@ final class Fuzz {
 
   Fuzzing.Progress progress() {
     return new Fuzzing.Progress(
-        tries, valid, kept.size(), features.count(), features.edges(), Probes.added());
+        tries, valid, kept.size(), features.count(), Probes.passed(), Probes.added());
   }
 }

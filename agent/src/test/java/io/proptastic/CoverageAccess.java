@@ -6,6 +6,12 @@ public final class CoverageAccess {
 
   public static void clear() {
     Probes.clear();
+    Probes.restart();
+  }
+
+  /** How many probes were passed since the last clear, each once: the branches reached. */
+  public static int passed() {
+    return Probes.passed();
   }
 
   /** The edges counted since the last clear, by their place in the map. */
