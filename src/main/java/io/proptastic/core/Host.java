@@ -152,7 +152,7 @@ public final class Host {
 
   /** The host's own command for {@code caller}'s test, if proptastic knows the host. */
   private static Optional<String> hosts(Caller caller) {
-    var type = caller.type();
+    var type = caller.running();
     var pkg = type.getPackageName();
     var simple = pkg.isEmpty() ? type.getName() : type.getName().substring(pkg.length() + 1);
     if (System.getProperty("org.gradle.test.worker") != null) {
