@@ -858,7 +858,11 @@ which an update to macOS or to a Linux image replaces.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<Coming edition="csharp" slice="CS2">
+`Zones()` will be in the `Proptastic.Zones` package, on NodaTime. `tzdb` will be the version of
+the time zone database that package bundles, never the system's, so it moves only when the
+package does.
+</Coming>
 
 </div>
 </EditionTabs>
@@ -902,6 +906,14 @@ and test it over `zones()`, as `.in_zones(zones())` draws a zoned value in each.
 Formatting reads no default locale, so there's no `.ambient()`. Write code that takes a `Locale`
 and a `TimeZone` rather than reading the process's own, and test it over the ones a property
 draws.
+
+</EditionOnly>
+
+<EditionOnly edition="csharp" difference="N9">
+
+There's no `.Ambient()`: a thread's culture could be drawn, but the local time zone is the whole
+process's, shared with every test running at once. Write code that takes a `CultureInfo` and a
+`TimeZoneInfo` rather than reading the current ones, and test it over the ones a property draws.
 
 </EditionOnly>
 
