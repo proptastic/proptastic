@@ -26,6 +26,12 @@ public final class Together extends Stage {
    */
   private static final int MOST_RUNS = 400;
 
+  /**
+   * The most runs moving amounts takes in a turn before shrinking is stuck: enough for a pair of
+   * 64-bit numbers, and little of the budget where a long list has many pairs and none helps.
+   */
+  private static final int MOST_MOVING = 100;
+
   /** The longest run of choices swapped or deleted, as long as the longest a pass deletes. */
   private static final int LONGEST = 8;
 
@@ -46,6 +52,19 @@ public final class Together extends Stage {
             || together.lowerAndRaise();
     if (!progress) {
       together.deleteAndMove();
+    }
+    return together.found();
+  }
+
+  /**
+   * The simplest failure from {@code start}, which fails, that moving an amount from a number to
+   * the next gives, again and again while it does, within {@code budget} runs of {@code test}.
+   */
+  static Shrinker.Result moved(TypedChoices start, Shrinker.Test test, int budget) {
+    var together = new Together(test, start, Math.min(budget, MOST_MOVING));
+    boolean progress = true;
+    while (progress) {
+      progress = together.moveToNext();
     }
     return together.found();
   }

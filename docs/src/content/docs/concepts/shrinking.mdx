@@ -145,6 +145,9 @@ stuck, proptastic tries two together:
 - a number lowered, and one drawn after it raised by one or two
 - a few choices removed, and one drawn after them moved by one
 
+Moving an amount doesn't wait until then: it gets a short turn every 500 tries. Two numbers that
+overflow when added would otherwise creep down until the tries ran out, far from the smallest pair.
+
 Other failures only need their numbers in the right order, such as the keys of a search tree. So
 proptastic also tries every number at its place in that order, all at once: keys `40, 900, 7`
 become `2, 3, 1`.
