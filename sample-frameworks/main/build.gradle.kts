@@ -13,7 +13,7 @@ repositories {
 
 // snippet: gradle-main-dependencies
 dependencies {
-    implementation("io.proptastic:proptastic:1.2.0")
+    implementation("io.proptastic:proptastic:1.3.0")
 }
 
 application {

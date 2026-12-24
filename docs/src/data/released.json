@@ -1,9 +1,9 @@
 {
   "java": {
-    "release": "1.2.0",
-    "contract": "9975436d543943e07842316f115ecda3a8449a62",
+    "release": "1.3.0",
+    "contract": "the release commit",
     "surface": {
-      "decisions": 178,
+      "decisions": 211,
       "names": [
         "setting:PROPTASTIC_AGENT",
         "setting:PROPTASTIC_BUDGET",
@@ -21,7 +21,9 @@
         "setting:PROPTASTIC_INCOMPLETE",
         "setting:PROPTASTIC_LOG",
         "setting:PROPTASTIC_MODELS",
+        "setting:PROPTASTIC_MODEL_UNAVAILABLE_SKIP",
         "setting:PROPTASTIC_MUTANT",
+        "setting:PROPTASTIC_NUMBERS",
         "setting:PROPTASTIC_PROFILE",
         "setting:PROPTASTIC_REDRAWS",
         "setting:PROPTASTIC_REPLAY",
@@ -127,6 +129,7 @@
         "word:paths",
         "word:places",
         "word:record",
+        "word:recursive",
         "word:require",
         "word:seed",
         "word:sets",
