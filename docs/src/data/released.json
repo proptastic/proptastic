@@ -1,7 +1,7 @@
 {
   "java": {
     "release": "1.3.0",
-    "contract": "the release commit",
+    "contract": "07629b26706c8d12633a9327064be55c9e320b20",
     "surface": {
       "decisions": 211,
       "names": [
@@ -156,10 +156,10 @@
     }
   },
   "rust": {
-    "release": "1.2.1",
-    "contract": "369345cecfd550fb39b35f2276050329d058d87b",
+    "release": "1.3.0",
+    "contract": "09ac9fb37ee6270be78180d72a3f6af8a6c6379c",
     "surface": {
-      "decisions": 178,
+      "decisions": 211,
       "names": [
         "setting:PROPTASTIC_AGENT",
         "setting:PROPTASTIC_BUDGET",
@@ -177,7 +177,9 @@
         "setting:PROPTASTIC_INCOMPLETE",
         "setting:PROPTASTIC_LOG",
         "setting:PROPTASTIC_MODELS",
+        "setting:PROPTASTIC_MODEL_UNAVAILABLE_SKIP",
         "setting:PROPTASTIC_MUTANT",
+        "setting:PROPTASTIC_NUMBERS",
         "setting:PROPTASTIC_PROFILE",
         "setting:PROPTASTIC_REDRAWS",
         "setting:PROPTASTIC_REPLAY",
@@ -281,6 +283,7 @@
         "word:paths",
         "word:places",
         "word:record",
+        "word:recursive",
         "word:require",
         "word:seed",
         "word:sets",
@@ -307,10 +310,10 @@
     }
   },
   "swift": {
-    "release": "1.2.1",
-    "contract": "78bb16dee98099d0cea4fbc715d51936b3ac5052",
+    "release": "1.3.0",
+    "contract": "09ac9fb37ee6270be78180d72a3f6af8a6c6379c",
     "surface": {
-      "decisions": 182,
+      "decisions": 211,
       "names": [
         "setting:PROPTASTIC_AGENT",
         "setting:PROPTASTIC_BUDGET",
@@ -330,6 +333,7 @@
         "setting:PROPTASTIC_MODELS",
         "setting:PROPTASTIC_MODEL_UNAVAILABLE_SKIP",
         "setting:PROPTASTIC_MUTANT",
+        "setting:PROPTASTIC_NUMBERS",
         "setting:PROPTASTIC_PROFILE",
         "setting:PROPTASTIC_REDRAWS",
         "setting:PROPTASTIC_REPLAY",
@@ -398,6 +402,8 @@
         "word:handles",
         "word:ibans",
         "word:id",
+        "word:inBase64",
+        "word:inHex",
         "word:inSerials",
         "word:inZones",
         "word:instants",
@@ -418,6 +424,7 @@
         "word:mistyped",
         "word:named",
         "word:nonBlank",
+        "word:nonCanonical",
         "word:nonEmpty",
         "word:numerals",
         "word:ofLength",
@@ -429,6 +436,7 @@
         "word:paths",
         "word:places",
         "word:record",
+        "word:recursive",
         "word:require",
         "word:seed",
         "word:sets",
@@ -449,7 +457,8 @@
         "word:weighted",
         "word:when",
         "word:with",
-        "word:writtenAs"
+        "word:writtenAs",
+        "word:zones"
       ]
     }
   }
