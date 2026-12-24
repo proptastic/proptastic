@@ -1,8 +1,8 @@
 {
   "coloured": {},
   "outputs": {
-    "quickstart/first": "failed Sorting.Tests.SortTests.SortKeepsSize\n  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : SortKeepsSize failed after 2 tries (seed 0x5eed)\n    shrunk counterexample: xs = [0, 0]\n                   pin it: .Example([0, 0])\n                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Sorting.Tests.SortTests.SortKeepsSize'\n  ---- Assert.Equal() Failure: Values differ\n  Expected: 2\n  Actual:   1\n",
-    "quickstart/pinned": "failed Sorting.Tests.SortPinnedTests.SortKeepsSize\n  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : SortKeepsSize failed on example 1 of 1\n    counterexample: xs = [0, 0]\n  ---- Assert.Equal() Failure: Values differ\n  Expected: 2\n  Actual:   1\n"
+    "quickstart/first": "failed Sorting.Tests.SortTests.SortKeepsSize\n  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(xs.Count, Sort(xs).Count)   SortTests.cs:24\n\n  SortKeepsSize failed after 2 tries (seed 0x5eed)\n    shrunk counterexample: xs = [0, 0]\n                   pin it: .Example([0, 0])\n                    rerun: PROPTASTIC_SEED=0x5eed dotnet test --filter-method 'Sorting.Tests.SortTests.SortKeepsSize'\n  ---- Assert.Equal() Failure: Values differ\n  Expected: 2\n  Actual:   1\n",
+    "quickstart/pinned": "failed Sorting.Tests.SortPinnedTests.SortKeepsSize\n  Xunit.MicrosoftTestingPlatform.XunitException: Proptastic.PropertyFailedException : ↳ Assert.Equal(xs.Count, Sort(xs).Count)   SortTests.cs:40\n\n  SortKeepsSize failed on example 1 of 1\n    counterexample: xs = [0, 0]\n  ---- Assert.Equal() Failure: Values differ\n  Expected: 2\n  Actual:   1\n"
   },
   "snippets": {
     "quickstart-pinned": "[Fact]\npublic void SortKeepsSize()\n{\n    var ints = Lists(Integers());\n    ForAll(ints)\n        .Example([0, 0]) // the input proptastic found\n        .Check(xs => Assert.Equal(xs.Count, Sort(xs).Count));\n}\n",
