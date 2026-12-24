@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 
 Most of what proptastic prints is a failure: an input that breaks your property. This page is the
 rest: a property that can't run as written, or a run that stops because what it found would make
@@ -43,6 +44,11 @@ proptastic: the system property proptastic.seed is 12345, which isn't a seed. Se
 <div slot="swift">
 
 <SwiftOutput name="seeds/a-decimal-seed" title="PROPTASTIC_SEED=12345 swift test" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -85,6 +91,11 @@ Swap the bounds, or drop one:
 <SwiftOutput name="errors/bounds" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 ### A regular expression that can't be drawn
@@ -124,6 +135,11 @@ matching() can't draw a lookaround or a flag, (?!w, at 2 in (?!word)[a-z]{4}
 <SwiftOutput name="errors/regex" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 ### A type any(…) can't draw
@@ -158,6 +174,11 @@ failure at run time.
 
 `any(T.self)` needs `T: Arbitrary`, which `@Arbitrary` gives a struct or an enum, so a type it
 can't draw is a compile error, not a failure at run time.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -195,6 +216,11 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
 <SwiftOutput name="domains/health-round-lots" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 ### A case that's too rare
@@ -230,6 +256,11 @@ fullBasketsComeUp covered too little in 800 tries (seed 0x5eed)
 <SwiftOutput name="classify/full-baskets" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 [Classify and require](/concepts/classify-and-require/) says how sure it has to be. A share the
@@ -260,6 +291,11 @@ model Calendar.isLeap's outcome century (a multiple of 100, not of 400) never ca
 <div slot="swift">
 
 <SwiftOutput name="calendar/this-century-by-rule" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -298,6 +334,11 @@ aFeeIsNeverMoreThanALotForAnyCount: .exhaustively() runs every value, but its dr
 <div slot="swift">
 
 <SwiftOutput name="every-value/too-many" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -339,6 +380,11 @@ allow() names a health check, one of [filter, large, slow, nondeterministic], no
 <SwiftOutput name="errors/allow" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 ### Too many threads
@@ -373,6 +419,11 @@ void manyHandsOnOneList() {
 <SwiftSnippet name="error-threads" title="Tests/ConceptsTests/ErrorsTests.swift" />
 
 <SwiftOutput name="errors/threads" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

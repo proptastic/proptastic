@@ -7,6 +7,7 @@ import SwiftOutput from '../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../components/SwiftSnippet.astro';
 import EditionOnly from '../../components/EditionOnly.astro';
 import EditionTabs from '../../components/EditionTabs.astro';
+import Coming from '../../components/Coming.astro';
 import RustOutput from '../../components/RustOutput.astro';
 import RustSnippet from '../../components/RustSnippet.astro';
 import CheatsheetDownloads from '../../components/CheatsheetDownloads.astro';
@@ -88,6 +89,11 @@ forAll(integers(), integers()) // two draws, or more
 [corpus](/concepts/corpus/) through a rename.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 ## Domains
@@ -152,6 +158,11 @@ var sized = lengths.flatMap(size -> lists(sides).ofSize(size));
 - Every domain, and what it draws: [the catalogue](/reference/domains/).
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 ## More domains
@@ -188,6 +199,11 @@ Features `jiff`, `zones` and `serials`; `in_zones` is provisional. [Dates and ti
 Each is a `Date` read in UTC, but `durations()`, a `Duration`. Dates aim a share of their tries at
 the calendar's edges; `zones()` draws region zones, and `inZones` is
 provisional. `inSerials` is in `ProptasticSerials`. [Dates and times](/guides/dates/)
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -232,6 +248,11 @@ library has no big integer type: `integers(Int128.self)` draws that range.
 [Formats](/guides/formats/)
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 ## Inside the check
@@ -259,6 +280,11 @@ forAll(integers(), integers())
 <div slot="swift">
 
 <SwiftSnippet name="cheatsheet-inside" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -319,6 +345,11 @@ any` names values that played no part), **`pin it`** to paste after `forAll(…)
 from the same seed. [Reading a failure](/concepts/reading-a-failure/)
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 ## Pins, seeds and replay
@@ -349,6 +380,11 @@ from the same seed. [Reading a failure](/concepts/reading-a-failure/)
 - **A seed** draws the same inputs anywhere. `.seed(0x…)` wins over `PROPTASTIC_SEED`.
 - **A failure is saved** and tried first next run, until it passes.
 - **The order**: examples, the saved counterexample, the corpus, then random tries.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -450,6 +486,11 @@ Paste the pin; a handle pins as `BankingStep.account(1)`:
 <SwiftSnippet name="cheatsheet-built-pinned" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 ## Threads
@@ -546,6 +587,11 @@ the answers against a plain version of the class too, end with `.follows(…)` i
 
 Pin with `.example(first([…]), thread([…]), thread([…]))`; your own locks switch as
 `ProptasticSync`'s `Mutex`. [Concurrency](/guides/concurrency/)
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -657,6 +703,11 @@ Environment variables, each the variable alone.
 
 Environment variables, each the variable alone; under `xcodebuild`, with `TEST_RUNNER_` before
 it: `TEST_RUNNER_PROPTASTIC_TRIES`.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

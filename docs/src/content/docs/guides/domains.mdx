@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import { Aside } from '@astrojs/starlight/components';
 import Word from '../../../components/Word.astro';
@@ -68,6 +69,11 @@ takes a range as well:
 <SwiftSnippet name="ranges-as-bounds, ranges-as-sizes" title="Tests/DomainsTests/RangesTests.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 | Bound | Means | So |
@@ -110,6 +116,11 @@ void aQuantitySplitsIntoTwoLots() {
 <SwiftSnippet name="two-lots" title="Tests/DomainsTests/DomainsTests.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 proptastic doesn't draw evenly. It leans to small values and to the far end of a range, because
@@ -150,6 +161,11 @@ static Domain<Side> sides() {
 which the test target takes as a product beside `Proptastic`.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 The first value is the simplest. When a property fails, proptastic shrinks toward `"AAPL"` and
@@ -179,6 +195,11 @@ static Domain<String> notes() {
 <div slot="swift">
 
 <SwiftSnippet name="notes" title="Tests/DomainsTests/DomainsTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -236,6 +257,11 @@ The alphabets are `String`'s static members, so they read after a dot, and sever
 another.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 The named alphabets are `DIGITS`, `HEX_DIGITS`, `LOWERCASE`, `UPPERCASE`, `LETTERS`,
@@ -285,6 +311,11 @@ void anAccountNameStripsToSomething() {
 <SwiftSnippet name="non-blank, names-are-never-blank" title="Tests/DomainsTests/DomainsTests.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 Neither throws a value away: a string drawn all spaces and tabs gets one of its characters drawn
@@ -330,6 +361,11 @@ static Domain<Map<String, Integer>> holdings() {
 `sets` draws a `Set` and `maps` a `Dictionary`.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 <Word name="ofSize" before="." after="(3)" /> is exactly three, and <Word name="nonEmpty" before="." after="()" /> is at least one. Without a size, a
@@ -373,6 +409,11 @@ void aRoundLotIsAWholeNumberOfHundreds() {
 <div slot="swift">
 
 <SwiftSnippet name="round-lots, round-lot-property" title="Tests/DomainsTests/DomainsTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -423,6 +464,11 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
 <SwiftOutput name="domains/health-round-lots" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 So does a run that discards more than 3 in 4 tries with [`assume(…)`](#skip-a-try-with-assume), and one where more than 1 in 4
@@ -452,6 +498,11 @@ void aRoundLotByFilterIsAWholeNumberOfHundreds() {
 <div slot="swift">
 
 <SwiftSnippet name="health-allowed" title="Tests/DomainsTests/HealthTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -497,6 +548,11 @@ A bound can come before `.excluding(…)` or after it: either way, the values it
 A bound can come before `.excluding(…)` or after it: either way, the values it left out stay out.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 The numbers leave out the smallest one. Divided by -1 it gives one more than the largest, which
@@ -516,6 +572,11 @@ A debug build panics, which is how a run of this property found it.
 <div slot="swift">
 
 The division traps, which ends the test process.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -560,6 +621,11 @@ void clampingKeepsAValueInItsRange() {
 <div slot="swift">
 
 <SwiftSnippet name="assume-a-range" title="Tests/DomainsTests/DomainsTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -613,6 +679,11 @@ clampingIntoOneValueGivesThatValue failed a health check (seed 0x5eed)
 <SwiftOutput name="domains/assume-too-much" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 Draw what the check needs instead: here, one bound, passed as both ends.
@@ -649,6 +720,11 @@ Swift Testing has no assumptions of its own, so `assume(…)` is proptastic's. A
 only by throwing, so it's `try assume(…)`, and the check's closure may throw.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 ## Records
@@ -681,6 +757,11 @@ record Trade(String symbol, Side side, int quantity, int priceInCents) {
 instead, which ends the test process.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 `domain(…)` builds a record from the domains you already have. It draws a value from each, and
@@ -708,6 +789,11 @@ static Domain<Trade> trades() {
 
 `into:` comes after the domains, as Swift needs a label after a list of them; it takes the
 struct's memberwise initializer.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -739,6 +825,11 @@ void aTradesValueIsItsQuantityTimesItsPrice() {
 <div slot="swift">
 
 <SwiftSnippet name="trade-value" title="Tests/DomainsTests/DomainsTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -774,6 +865,11 @@ A debug build checks the multiplication, so the overflow panics where it happens
 
 A struct prints as the initializer call that makes it, its numbers typed where they aren't `Int`,
 so the `pin it:` line pastes straight into your test.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -816,6 +912,11 @@ static Domain<Trade> tradesByName() {
 <div slot="swift">
 
 <SwiftSnippet name="trades-by-name" title="Tests/DomainsTests/DomainsTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -876,6 +977,11 @@ record LimitOrder(
 <SwiftSnippet name="order" title="Tests/DomainsTests/Trading.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 Build a domain for each kind, then <Word name="oneOf" after="(…)" /> picks one of them and draws from it:
@@ -926,6 +1032,11 @@ An enum case with associated values is a function of them, so `into: Order.marke
 case.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 Like `elements(…)`, <Word name="oneOf" after="(…)" /> counts its first choice as the simplest.
@@ -969,6 +1080,11 @@ interface` is its subtypes.
 `@Arbitrary` on the enum draws each case, and each associated value by its type.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 It draws each part as `any(…)` of its type would: any string, any number, negative ones and all.
@@ -1004,6 +1120,11 @@ field is a compile error.
 one, `\Trade.quantity`, so a misspelt field is a compile error.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 This draws what `trades()` draws, the side from its enum. `.with(…)` reaches its record wherever
@@ -1035,6 +1156,11 @@ fun orders(): Domain<Order> =
 
 `.with` takes a key path, `\Line.quantity`, and reaches the field at any depth; a renamed or
 retyped field breaks at compile time.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -1100,6 +1226,11 @@ The date is Time's `Fixed<Day>`, a day on a calendar in a region: `.posix` is th
 calendar in UTC. proptastic's `dates()` draws a `Date` at midnight UTC, and `map` makes it the
 `Fixed<Day>` that holds it. Making a `Fixed<Day>` from its parts throws when they name no day, so
 the pin line is a `try`, as is the domain.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -1177,6 +1308,11 @@ Saturday, and the property asks `isWeekend`. The counterexample line is the day 
 describes it, and the pin line is the form `writtenAs` gave it.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 A Friday's settlement lands on a Sunday. It shrank to the first Friday the weekdays hold, because
@@ -1233,6 +1369,11 @@ each of its parts.
 The amount is swift-money's `Money`, which carries its ISO currency as a value. `domain(…)` draws
 the currency, then the minor units, then makes the `Money`, and a counterexample pins as
 `Money(minorUnits: 1, currency: .usd)`.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -1313,6 +1454,11 @@ drawn in basis points, so the exact fee and the rounded one are both counted in 
 a minor unit.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 A fee of one percent, rounded half-even, is zero whenever one percent of the amount is at most half
@@ -1365,6 +1511,11 @@ form `written_as` gave it.
 
 The counterexample line is `Money`'s description, its code and amount, as Joda-Money writes them.
 The pin line is the form `writtenAs` gave it.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

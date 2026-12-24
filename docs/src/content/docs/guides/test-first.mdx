@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import Word from '../../../components/Word.astro';
 
 Paging a list looks like one line of code, and it's easy to get wrong in three different ways.
@@ -54,6 +55,11 @@ void everyItemHasAPlace() {
 <SwiftSnippet name="test-first-every-item, test-first-domains" title="Tests/PagingTests/TestFirstTests.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 And just enough code for it to compile:
@@ -83,6 +89,11 @@ final class Pages {
 
 Each step's `pages` is in an enum of its own, `Stub` here, and the suite that checks it holds it as
 `let pages = Stub.pages`.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -118,6 +129,11 @@ everyItemHasAPlace failed after 1 try (seed 0x5eed)
 <div slot="swift">
 
 <SwiftOutput name="test-first/stub" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -160,6 +176,11 @@ void everyItemHasAPlace() {
 <SwiftSnippet name="test-first-pinned" title="Tests/PagingTests/TestFirstTests.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 The example runs first, every time, before any random try, whatever the seed. The test stays red on
@@ -189,6 +210,11 @@ everyItemHasAPlace failed on example 1 of 1
 <div slot="swift">
 
 <SwiftOutput name="test-first/pinned" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -227,6 +253,11 @@ everyItemHasAPlace failed after 3 tries (seed 0x5eed)
 <SwiftOutput name="test-first/constant" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 Pin that too, `.example(/* items */ 2, /* perPage */ 1)`, under the first. One page an item
@@ -254,6 +285,11 @@ final class Pages {
 <div slot="swift">
 
 <SwiftSnippet name="test-first-one-each" title="Sources/Paging/Paging.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -311,6 +347,11 @@ theLastPageIsNeverEmpty failed after 2 tries (seed 0x5eed)
 <SwiftOutput name="test-first/last-page" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 2 items, 2 to a page, needs one page, not two. Pin it in this property, `.example(/* items */ 2,
@@ -344,6 +385,11 @@ final class Pages {
 <SwiftSnippet name="test-first-round-down" title="Sources/Paging/Paging.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 The new property passes, and the first one, which still runs, fails:
@@ -374,6 +420,11 @@ everyItemHasAPlace failed after 1 try (seed 0x5eed)
 <div slot="swift">
 
 <SwiftOutput name="test-first/round-down" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -441,6 +492,11 @@ is 1 item, as many to a page as an `Int32` holds, and that's the fourth example 
 The report above is a Mac's; on Linux's x86_64 the trap's signal reads `SIGILL`, not `SIGTRAP`.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 Every pinned example passes now, and a few tries in, a random one didn't. Many items and big
@@ -472,6 +528,11 @@ final class Pages {
 <div slot="swift">
 
 <SwiftSnippet name="test-first-green" title="Sources/Paging/Paging.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -508,6 +569,11 @@ void everyItemHasAPlace() {
 <div slot="swift">
 
 <SwiftSnippet name="test-first-green-every-item" title="Tests/PagingTests/TestFirstTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

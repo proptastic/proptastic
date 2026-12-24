@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import { Aside } from '@astrojs/starlight/components';
 
 A bank's tests send 100 cents from alice to bob and check that the total didn't move. They pass.
@@ -39,6 +40,11 @@ void transfer(String from, String to, long amount) {
 <div slot="swift">
 
 <SwiftSnippet name="transfer" title="Sources/Bank/Bank.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -90,6 +96,11 @@ them by those names.
 `forAll` takes the domains one by one, and the closure takes a value from each: `aliceHas`, `bobHas` and `amount`. A failure prints the values in that order, and names one by its place, the second of the three, as a closure's parameter names can't be read once it's compiled. `.named("bobHas")` on a domain gives its value a name.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 Read it top to bottom:
@@ -133,6 +144,11 @@ static Domain<Long> amounts() {
 `integers()` draws any `Int`. `.atLeast(…)` and `.atMost(…)` bound it, and both ends are included.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 | Domain | Draws | Why |
@@ -171,6 +187,11 @@ void transfer(String from, String to, long amount) {
 <SwiftSnippet name="transfer-with-a-fee" title="Sources/Bank/Bank.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 Run step 1's property against the new bank:
@@ -205,6 +226,11 @@ void aTransferWithAFeeKeepsTheTotal() {
 <div slot="swift">
 
 <SwiftSnippet name="step-2" title="Tests/BankTests/BankAccountTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -243,6 +269,11 @@ The failure starts with the line of the test it failed on, then the assertion's 
 <SwiftOutput name="bank-account/step-2" />
 
 The failure starts with `#expect`'s own message: the bank held 51 after, `totalBefore` was 50. Under `fails for any`, the second of the three values drawn is bob's balance.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -303,6 +334,11 @@ void aTransferOf100KeepsTheTotal() {
 <SwiftSnippet name="an-example-test" title="Tests/ConceptsTests/OverviewTests.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 ## 3. A list of transfers
@@ -343,6 +379,11 @@ void transfersKeepTheTotal() {
 <SwiftSnippet name="step-3" title="Tests/BankTests/BankAccountTests.swift" />
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
 A transfer is a record:
@@ -373,6 +414,11 @@ record Transfer(String from, String to, long amount) implements Operation {
 <SwiftSnippet name="transfer-record" title="Sources/Bank/Bank.swift" />
 
 A failure writes a transfer as `Transfer(from: "alice", to: "bob", amount: 50)`, its fields by their labels, so its pin line pastes as it is.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -414,6 +460,11 @@ values given. `lists(transfers()).ofSize(atMost(20))` draws lists of up to 20.
 <SwiftSnippet name="transfers" title="Tests/BankTests/BankAccountTests.swift" />
 
 `domain(people(), people(), smallAmounts(), into: Transfer.init)` draws a value from each domain and makes a `Transfer` of them. `elements("alice", "bob")` draws one of the values given. `lists(transfers()).ofSize(atMost: 20)` draws lists of up to 20.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -471,6 +522,11 @@ void noBalanceGoesBelowZero() {
 <div slot="swift">
 
 <SwiftSnippet name="step-4" title="Tests/BankTests/BankAccountTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -543,6 +599,11 @@ The three kinds are one enum, and `apply_to` matches on it. `one_of((deposits(),
 <SwiftSnippet name="operations" title="Tests/BankTests/BankAccountTests.swift" />
 
 The three kinds are one enum, and `apply(to:)` switches on it. `oneOf(deposits(), withdrawals(), transfers().map(Request.transfer))` picks one of the domains and draws from it; each draws a `Request`, so a transfer is wrapped in its case.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>

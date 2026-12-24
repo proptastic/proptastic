@@ -5,6 +5,7 @@ description: Short answers to what people ask first about proptastic, each linki
 
 import EditionOnly from '../../../components/EditionOnly.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import Coming from '../../../components/Coming.astro';
 import Word from '../../../components/Word.astro';
 
 The questions people ask first, each answered in a few lines, with where to read more.
@@ -38,6 +39,11 @@ test is optional: it reads the check closure's parameter names, so a failure nam
 
 A plain Swift Testing `@Test`, or an XCTest method in a class that inherits `PropertyTestCase`.
 [With your test framework](/guides/test-frameworks/) has both.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
@@ -104,6 +110,11 @@ On Linux the search builds the tests with the compiler's sanitizer coverage and 
 counters. On macOS it can't, so it runs rounds of `swift test` instead, and says why.
 
 </div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
+
+</div>
 </EditionTabs>
 
  To see how often
@@ -130,6 +141,11 @@ For that code, `proptastic::sync` stands in for `std::sync` under `cfg(proptasti
 <div slot="swift">
 
 For that code, `ProptasticSync` stands in for `Synchronization` under `#if PROPTASTIC`.
+
+</div>
+<div slot="csharp">
+
+<Coming edition="csharp" slice="CS6" />
 
 </div>
 </EditionTabs>
