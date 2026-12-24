@@ -82,11 +82,9 @@ final class Health {
     return !judged && draws >= WINDOW;
   }
 
-  /// The checks failed, as facts, once the window is full or the tries are done; else none.
+  /// The checks failed, as facts, on the draws there were: asked once, when the window is full or
+  /// the tries are done and the checks are [waiting][#waiting()].
   List<Fact> judge() {
-    if (!waiting()) {
-      return List.of();
-    }
     judged = true;
     var failed = new ArrayList<Fact>();
     if (!allowed.containsKey("filter")) {
