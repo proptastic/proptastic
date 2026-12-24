@@ -20,7 +20,7 @@ jobs:
           . "$HOME/.cargo/env"
           cargo install --locked proptastic-cli \
             --git https://github.com/proptastic/proptastic-rs \
-            --rev d9aaae30ced676fb5f3b6ff0800eb5d384a61c8a
+            --rev cc2c45170ba275dd55e0e51063a3d1adae95f11c
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       # The corpus pull requests start from, kept between runs. v6.1.0
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
