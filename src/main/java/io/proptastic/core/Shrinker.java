@@ -946,7 +946,7 @@ public final class Shrinker {
    */
   private BigInteger halvedAlike(int at, int count, BigInteger value) {
     var parity = value.and(BigInteger.ONE);
-    if (value.signum() > 0 && parity.signum() > 0 && tryWide(at, count, BigInteger.ONE)) {
+    if (parity.signum() != 0 && tryWide(at, count, BigInteger.ONE)) {
       return BigInteger.ONE;
     }
     var half = value.shiftRight(1);
@@ -957,9 +957,10 @@ public final class Shrinker {
 
   /** The first number a step or a few below {@code value} that still fails, if one does. */
   private @Nullable BigInteger steppedDown(int at, int count, BigInteger value) {
-    for (long step = 1; step <= STEPS; step++) {
+    long most = value.min(BigInteger.valueOf(STEPS)).longValue();
+    for (long step = 1; step <= most; step++) {
       var lower = value.subtract(BigInteger.valueOf(step));
-      if (lower.signum() >= 0 && tryWide(at, count, lower)) {
+      if (tryWide(at, count, lower)) {
         return lower;
       }
     }
