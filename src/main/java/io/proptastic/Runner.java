@@ -1373,6 +1373,12 @@ final class Runner {
     }
   }
 
+  /// Whether `now` is past `deadline`, both as [System#nanoTime] reads them, which may wrap round:
+  /// not at it.
+  static boolean past(long deadline, long now) {
+    return now - deadline > 0;
+  }
+
   /// The corpus entries and random tries of one run, in turn, and what they have counted so far: up
   /// to `limit` counted tries, or until the budget runs out.
   private static final class Tries {
@@ -1536,7 +1542,7 @@ final class Runner {
     /// Whether the budget has run out: never before a try has run, as a pass must have checked
     /// something (decision 213).
     private boolean outOfTime() {
-      ranOut = tried > 1 && System.nanoTime() - deadline > 0;
+      ranOut = tried > 1 && past(deadline, System.nanoTime());
       return ranOut;
     }
 

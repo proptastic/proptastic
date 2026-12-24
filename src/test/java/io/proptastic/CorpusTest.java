@@ -410,6 +410,15 @@ class CorpusTest {
   }
 
   @Test
+  void aBudgetIsSpentOnceTheTimeIsPastIt() {
+    assertThat(Runner.past(100, 99)).isFalse();
+    assertThat(Runner.past(100, 100)).isFalse();
+    assertThat(Runner.past(100, 101)).isTrue();
+    // the clock may wrap round between the two
+    assertThat(Runner.past(Long.MAX_VALUE, Long.MIN_VALUE)).isTrue();
+  }
+
+  @Test
   void aDiscardedTryIsNotTheOneABudgetLeaves() {
     System.setProperty(Settings.BUDGET, "PT0.000000001S");
     var count = new int[1];
