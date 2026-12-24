@@ -22,5 +22,11 @@ PrivateTmp=yes
 ProtectSystem=strict
 ProtectHome=yes
 ReadWritePaths=/var/lib/proptastic-mutants
+# The machine runs other work too, so the run yields to it rather than taking a fixed share:
+# idle, it still has every core, and its 11 hours hold; busy, everything else comes first.
+# A hard quota (CPUQuota) would slow an idle machine's run past the timeout for nothing.
+CPUWeight=20
+Nice=19
+IOSchedulingClass=idle
 # The whole run took 11 hours when the floor was set: room to grow, not to hang forever.
 TimeoutStartSec=18h
