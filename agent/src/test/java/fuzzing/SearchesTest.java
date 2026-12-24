@@ -129,6 +129,10 @@ class SearchesTest {
             "took %s times what another did".formatted(WORDS.get((int) (most / fewest))),
             "by its %s try".formatted(ordinal(guided.get(0).first().get(1))),
             "reached %d of the reader's branches".formatted(branches.get(0)),
+            "found the bug reached %d or %d"
+                .formatted(
+                    guided.stream().mapToInt(Search::branches).min().orElseThrow(),
+                    guided.stream().mapToInt(Search::branches).max().orElseThrow()),
             "That search took %,d tries".formatted(commandsTries()),
             "each within %,d tries"
                 .formatted(built.stream().mapToLong(Search::tries).max().orElseThrow()),
@@ -286,7 +290,7 @@ class SearchesTest {
     } catch (PropertyFailure failure) {
       counterexample = shrunk(failure);
     }
-    int branches = CoverageAccess.edges().size();
+    int branches = CoverageAccess.passed();
     System.clearProperty(Settings.SEED);
     System.clearProperty(Setting.TRIES.property());
     return new Search(

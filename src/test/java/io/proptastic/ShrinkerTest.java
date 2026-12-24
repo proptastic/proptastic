@@ -341,9 +341,9 @@ class ShrinkerTest {
     var twoAndAlmost2To64 = "2/18446744073709551615 18446744073709551611/18446744073709551615";
     assertEquals(
         List.of(
-            "390 runs, 65 steps, " + twoAndAlmost2To64 + ", 648a4a26",
-            "387 runs, 61 steps, " + twoAndAlmost2To64 + ", 9eabbec3",
-            "386 runs, 61 steps, " + twoAndAlmost2To64 + ", c1c1e6b1"),
+            "392 runs, 65 steps, " + twoAndAlmost2To64 + ", 9419accd",
+            "389 runs, 61 steps, " + twoAndAlmost2To64 + ", 8c3c2eaa",
+            "388 runs, 61 steps, " + twoAndAlmost2To64 + ", ad433618"),
         summaries);
   }
 

@@ -9,7 +9,13 @@ public final class Probes {
   /// How many counters: an edge's place is its two probes' ids, mixed, modulo this.
   static final int SIZE = 1 << 16;
 
+  /// How many places the probes passed are kept in, so few share one that a search's count of
+  /// branches is out by about 1 in 500 for 4,000 of them, and never above the probes there are.
+  private static final int PLACES = 1 << 20;
+
   private static final byte[] COUNTS = new byte[SIZE];
+  private static final boolean[] PASSED = new boolean[PLACES];
+  private static int passed;
   private static int previous;
 
   private Probes() {}
@@ -21,6 +27,24 @@ public final class Probes {
       COUNTS[edge]++;
     }
     previous = id >>> 1;
+    int place = id & (PLACES - 1);
+    if (!PASSED[place]) {
+      PASSED[place] = true;
+      passed++;
+    }
+  }
+
+  /// Forgets which probes were passed, as a search starts.
+  static void restart() {
+    java.util.Arrays.fill(PASSED, false);
+    passed = 0;
+  }
+
+  /// How many probes were passed since the last [#restart], each once however it was come to: the
+  /// branches reached, of those [#added]. Edges aren't, as one probe ends an edge from each before
+  /// it, so there are more of them than probes.
+  static int passed() {
+    return passed;
   }
 
   /// Forgets every count, before an input runs.
