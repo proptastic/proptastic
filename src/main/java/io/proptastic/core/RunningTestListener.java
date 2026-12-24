@@ -8,8 +8,8 @@ import org.junit.platform.launcher.TestIdentifier;
 
 /**
  * Hears from JUnit's Platform, which runs JUnit's tests and Spock's, which class each test runs in.
- * The Platform finds it by its service file, so a project sets nothing up; without the Platform
- * nothing loads it.
+ * The Platform finds it by its service file, so a project sets nothing up; without the Platform, or
+ * with proptastic on the module path, nothing loads it.
  */
 @Internal
 public final class RunningTestListener implements TestExecutionListener {

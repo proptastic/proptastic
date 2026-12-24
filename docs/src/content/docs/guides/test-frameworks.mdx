@@ -360,8 +360,8 @@ On JUnit 6, Gradle and Maven print exactly the same failure, line for line.
 
 **A test two classes inherit** is a property of each. Each class has its own saved counterexample,
 and its own rerun line, which names the class that ran. That's so in TestNG and Spock too. Under
-JUnit 4's own runner and in Kotest, proptastic can't tell which class is running, so there the two
-share one.
+JUnit 4's own runner, in Kotest, and where proptastic is on the module path, it can't tell which
+class is running, so there the two share one.
 
 Gradle names the test `SortTest > sortKeepsSize()`. The exception is proptastic's
 `PropertyFailure`, and its message starts with your assertion's own, then the report. Your

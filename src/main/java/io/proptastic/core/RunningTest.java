@@ -62,7 +62,7 @@ final class RunningTest {
         .flatMap(RunningTest::reported);
   }
 
-  /** {@code Reporter.getCurrentTestResult().getTestClass().getRealClass()}, null-safe. */
+  /** {@code Reporter.getCurrentTestResult().getTestClass().getRealClass()}, where there is one. */
   private static Optional<Class<?>> reported(Class<?> mark) {
     try {
       var loader = mark.getClassLoader();
