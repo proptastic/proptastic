@@ -34,6 +34,22 @@ class HealthTest {
         .hasMessageContaining("filters rejected ");
   }
 
+  /** Fewer draws than the window are judged once the tries end, but never under 20. */
+  @Test
+  void aShortRunIsJudgedOnTheDrawsItMade() {
+    assertThatThrownBy(() -> mostlyRejected(20))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("values they drew in the first 20 tries, over 3 in 4");
+    mostlyRejected(19);
+  }
+
+  private static void mostlyRejected(int tries) {
+    forAll(integers().atLeast(1).atMost(1_000).filter(number -> number % 10 == 0))
+        .seed(0x5eedL)
+        .tries(tries)
+        .check(number -> {});
+  }
+
   @Test
   void drawsOfTooManyChoicesFailTheLargeCheck() {
     assertThatThrownBy(() ->

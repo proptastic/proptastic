@@ -373,6 +373,7 @@ final class Runner {
       var tries = new Tries(this, entries, random, spec.exhaustively() ? every() : null);
       tries.targeting = new Targeting(new SplittableRandom(seed ^ TARGETING));
       tries.run(store, corpus, seed);
+      tries.ended(seed);
       var incomplete = covered(tries, store, corpus, seed);
       after(tries, store, corpus, seed);
       return passed(tries, seed, incomplete);
@@ -1555,6 +1556,13 @@ final class Runner {
       }
       health.count(attempt.drawn().values().length, attempt.discarded(), drawing);
       if (health.full()) {
+        healthy(seed);
+      }
+    }
+
+    /// The tries ended before the window was full: the checks are judged on the draws there were.
+    void ended(long seed) {
+      if (health.waiting()) {
         healthy(seed);
       }
     }

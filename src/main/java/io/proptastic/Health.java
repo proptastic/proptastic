@@ -72,6 +72,11 @@ final class Health {
     filterRejected += drawn[2];
   }
 
+  /// Whether the checks still wait to be judged, past the fewest draws they're judged on.
+  boolean waiting() {
+    return !judged && draws >= FEWEST;
+  }
+
   /// Whether the window is full, so the checks can be judged.
   boolean full() {
     return !judged && draws >= WINDOW;
@@ -79,7 +84,7 @@ final class Health {
 
   /// The checks failed, as facts, once the window is full or the tries are done; else none.
   List<Fact> judge() {
-    if (judged || draws < FEWEST) {
+    if (!waiting()) {
       return List.of();
     }
     judged = true;
