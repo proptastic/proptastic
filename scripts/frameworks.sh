@@ -12,6 +12,8 @@
 #   scripts/frameworks.sh          write the files again; read the diff
 #   scripts/frameworks.sh check    and fail if any of them changed
 #
+# Then a test two classes inherit (inherited/), which must be a property of each class.
+#
 # A project is a build of its own, as a reader's would be. Each runs with one seed, from a clean
 # directory, so no saved counterexample replays and the output is the same run after run.
 
@@ -194,6 +196,38 @@ cp "$quickstart/src/pin/java/SortTest.java" src/test/java/
 passes quickstart gradle test
 passes quickstart maven test
 cd "$root/sample-frameworks"
+
+# A test two classes inherit is a property of each class (decision 214), as each framework says
+# which class is running. In a copy of its project, with inherited/'s tests in place of its own.
+# inherits <project> <inherited's folder>
+inherits() {
+  echo "frameworks: $1, inherited"
+  rm -rf "$stage/inherited"
+  mkdir "$stage/inherited"
+  cp -RL "$1/." "$stage/inherited/"
+  cp -R gradle "$stage/inherited/"
+  rm -rf "$stage/inherited/src/test" "$stage/inherited/.gradle"
+  cp -R "inherited/$2/." "$stage/inherited/"
+  (
+    cd "$stage/inherited"
+    if ! PROPTASTIC_SEED=$seed gradle test > "$log" 2>&1; then
+      cat "$log" >&2
+      echo "frameworks: $1's inherited tests failed, but should pass" >&2
+      exit 1
+    fi
+    for class in LeatherTest VelvetTest; do
+      if ! grep -qF "\"$class#neverInDebt()\"" build/proptastic/properties.json; then
+        cat build/proptastic/properties.json >&2
+        echo "frameworks: $1 has no property of $class's own" >&2
+        exit 1
+      fi
+    done
+  )
+}
+inherits junit5 junit
+inherits junit6 junit
+inherits testng testng
+inherits spock spock
 
 if [ "$mode" = check ] && [ -n "$(git status --porcelain -- '*.txt')" ]; then
   git status --short -- '*.txt' >&2

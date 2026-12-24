@@ -8,6 +8,10 @@ module io.proptastic {
   // compile.
   requires static com.google.errorprone.annotations;
   requires static org.jspecify;
+  // For RunningTestListener, which JUnit's Platform finds by its service file on the class path. It
+  // isn't provided here: a module that provides a service doesn't start where the service's own
+  // module is missing, as in a program without JUnit.
+  requires static org.junit.platform.launcher;
   // The steps generated for a test's module carry its @Generated.
   requires transitive java.compiler;
   requires transitive org.opentest4j;
