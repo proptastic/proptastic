@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.function.IntPredicate;
 import java.util.function.LongPredicate;
+import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -217,11 +218,12 @@ public final class Shrinker {
 
   /**
    * {@link #shrink}, the property's draws brought together, then an amount moved from a number to
-   * the next, after the round in which each {@link #RELATED_EVERY} runs have gone by; the draws
-   * brought together again once it's stuck; and once that's stuck too, two places changed at once,
-   * then a recursive value's shape; then shrunk again from there while any makes the best simpler,
-   * all within {@code most} runs, or twice that for a recursive value. A shrink stuck before then
-   * runs the shared passes as {@link #shrink} does, so their traces are its.
+   * the next, then each edge drawn plainly, after the round in which each {@link #RELATED_EVERY}
+   * runs have gone by; the draws brought together again once it's stuck; and once that's stuck too,
+   * two places changed at once, then a recursive value's shape; then shrunk again from there while
+   * any makes the best simpler, all within {@code most} runs, or twice that for a recursive value.
+   * A shrink stuck before then runs the shared passes as {@link #shrink} does, so their traces are
+   * its.
    */
   public static Result shrinkRelated(TypedChoices start, Test test, int most) {
     int budget = Reshape.applies(start) ? most * BRANCHING : most;
@@ -255,8 +257,8 @@ public final class Shrinker {
 
   /**
    * {@link #run}, the numbers ranked before the first round and after each (decision 203), and the
-   * draws brought together, then an amount moved between numbers (decision 212), each {@link
-   * #RELATED_EVERY} runs.
+   * draws brought together, then an amount moved between numbers (decision 212), then each edge
+   * drawn plainly (decision 215), each {@link #RELATED_EVERY} runs.
    */
   private void runRelating() {
     int next = RELATED_EVERY;
@@ -266,6 +268,7 @@ public final class Shrinker {
       if (runs >= next) {
         goOnFrom(Relate.related(current, test, budget - runs));
         goOnFrom(Together.moved(current, test, budget - runs));
+        plainer();
         next = runs + RELATED_EVERY;
       }
     }
@@ -899,9 +902,10 @@ public final class Shrinker {
   }
 
   /**
-   * Each run of full 64-bit choices, two or more, lowered as one number: by halving, then by
-   * stepping down a few. A wide value's choices are its index's 64 bits, most significant first, so
-   * going below a multiple of 2^64 lowers one choice and raises the next.
+   * Each run of full 64-bit choices, two or more, lowered as one number: by halving, then among the
+   * numbers of its parity, then by stepping down a few, each step halved again (decision 215). A
+   * wide value's choices are its index's 64 bits, most significant first, so going below a multiple
+   * of 2^64 lowers one choice and raises the next.
    */
   private boolean lowerWideEach() {
     boolean progress = false;
@@ -923,24 +927,58 @@ public final class Shrinker {
     if (value.signum() == 0 || tryWide(at, count, BigInteger.ZERO)) {
       return value.signum() != 0;
     }
+    var least = value;
+    for (var lower = value; lower != null; lower = steppedDown(at, count, least)) {
+      least = halvedAlike(at, count, halved(at, count, lower));
+    }
+    return least.compareTo(value) < 0;
+  }
+
+  /** Between 0, which passes, and {@code value}, which fails: the least that halving finds. */
+  private BigInteger halved(int at, int count, BigInteger value) {
+    return leastWide(value, mid -> tryWide(at, count, mid));
+  }
+
+  /**
+   * {@link #halved} among the odd numbers alone where {@code value} is odd, the even where it's
+   * even: a whole number's choices step between the signs, so half of a positive number's midpoints
+   * are negative ones, which pass, and the search goes up where it should go down.
+   */
+  private BigInteger halvedAlike(int at, int count, BigInteger value) {
+    var parity = value.and(BigInteger.ONE);
+    if (value.signum() > 0 && parity.signum() > 0 && tryWide(at, count, BigInteger.ONE)) {
+      return BigInteger.ONE;
+    }
+    var half = value.shiftRight(1);
+    return leastWide(half, mid -> tryWide(at, count, mid.shiftLeft(1).or(parity)))
+        .shiftLeft(1)
+        .or(parity);
+  }
+
+  /** The first number a step or a few below {@code value} that still fails, if one does. */
+  private @Nullable BigInteger steppedDown(int at, int count, BigInteger value) {
+    for (long step = 1; step <= STEPS; step++) {
+      var lower = value.subtract(BigInteger.valueOf(step));
+      if (lower.signum() >= 0 && tryWide(at, count, lower)) {
+        return lower;
+      }
+    }
+    return null;
+  }
+
+  /** The least number a binary search between 0 and {@code value} finds that {@code fails}. */
+  private BigInteger leastWide(BigInteger value, Predicate<BigInteger> fails) {
     var low = BigInteger.ZERO;
     var high = value;
     while (high.subtract(low).compareTo(BigInteger.ONE) > 0 && runs < budget) {
       var mid = low.add(high).shiftRight(1);
-      if (tryWide(at, count, mid)) {
+      if (fails.test(mid)) {
         high = mid;
       } else {
         low = mid;
       }
     }
-    for (long step = 1; step <= STEPS && runs < budget; step++) {
-      var lower = high.subtract(BigInteger.valueOf(step));
-      if (lower.signum() >= 0 && tryWide(at, count, lower)) {
-        high = lower;
-        step = 0;
-      }
-    }
-    return high.compareTo(value) < 0;
+    return high;
   }
 
   /** The {@code count} choices from {@code at} as one number, the first the most significant. */
