@@ -8,7 +8,6 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import NewIn from '../../../components/NewIn.astro';
 
 Most of what proptastic prints is a failure: an input that breaks your property. This page is the
 rest: a property that can't run as written, or a run that stops because what it found would make
@@ -273,7 +272,7 @@ A property that follows a Lean model runs the model's program, which `lake build
 can't start, as Lean isn't installed or the model isn't built, the property says so, naming the
 program and how to build it. Under `CI` that fails the property, so a pipeline can't go green with
 the model unchecked; off CI the property is skipped instead, as each test framework skips one.
-`PROPTASTIC_MODEL_UNAVAILABLE_SKIP` <NewIn item="setting:PROPTASTIC_MODEL_UNAVAILABLE_SKIP" /> chooses either way
+`PROPTASTIC_MODEL_UNAVAILABLE_SKIP` chooses either way
 ([Settings](/reference/settings/#whats-read-and-saved)), and
 [A model property passed without running](/help/troubleshooting/#a-model-property-passed-without-running)
 says what a skip looks like in each edition. A model that starts and then goes wrong always fails.

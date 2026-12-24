@@ -10,7 +10,6 @@ import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import InputSpace from '../../../components/InputSpace.astro';
-import NewIn from '../../../components/NewIn.astro';
 import Word from '../../../components/Word.astro';
 
 A passing property has checked the values it drew, and no others. If you know how proptastic
@@ -203,7 +202,7 @@ with `domain(…)` draws each part in turn, each by its own domain, and none dep
 
 ## Values that hold their own kind
 
-`recursive(…)` <NewIn item="word:recursive" /> flips a coin before each branch: hold others, or be a
+`recursive(…)` flips a coin before each branch: hold others, or be a
 leaf. The coin leans toward a leaf more at each level down, 3 in 4 at the top and never past the
 fourth, so every draw ends. [Its guide](/guides/recursive/#draw-a-value-that-holds-others) has the
 odds.

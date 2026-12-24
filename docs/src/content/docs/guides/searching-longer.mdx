@@ -5,7 +5,6 @@ description: Search a property for as long as you give it with proptastic fuzz, 
 
 import CliOutput from '../../../components/CliOutput.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
-import NewIn from '../../../components/NewIn.astro';
 
 A run tries each property a hundred times or so, at random. Some bugs need an input random tries
 almost never draw: a header whose first four bytes are a magic number, an option three levels
@@ -57,7 +56,7 @@ What it found is saved and shrunk as any failure is, so the next run replays it,
 ## Choosing what to search
 
 A search shares its time among your properties, so fewer of them go deeper. `--only` takes a name,
-or a pattern <NewIn item="decision:200" />, where `*` is any run of characters:
+or a pattern, where `*` is any run of characters:
 
 ```sh
 proptastic fuzz --for=30m --only='*Header*'
@@ -122,7 +121,7 @@ A pattern matches a property's whole name, so put a `*` at each end to match a w
 
 ## More than one bug
 
-With `--for` or `--tries` <NewIn item="decision:199" />, a find ends its own property's search, and
+With `--for` or `--tries`, a find ends its own property's search, and
 the others go on:
 
 - **The time it left goes to the others**, so `--for=8h` searches for eight hours unless every

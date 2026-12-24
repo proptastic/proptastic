@@ -9,7 +9,6 @@ import RustSnippet from '../../../components/RustSnippet.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import NewIn from '../../../components/NewIn.astro';
 import Word from '../../../components/Word.astro';
 
 import { Aside, Code, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -74,7 +73,7 @@ against the jar built from that clone instead, installed in a repository of the 
 
 A property is a plain `#[test]`, which libtest runs: [Quickstart](/getting-started/quickstart/)
 has its code. `cargo test` prints the property's panic under the test's name, starting with the
-line of your test it failed on <NewIn item="decision:191" />, then your assertion's own message,
+line of your test it failed on, then your assertion's own message,
 then the report:
 
 <RustOutput name="quickstart/first" />
@@ -141,7 +140,7 @@ An XCTest class that runs properties inherits `PropertyTestCase`, from proptasti
 <SwiftSnippet name="xctest-head, xctest-property" title="Tests/SortTests/SortXCTests.swift" />
 
 `swift test` prints the report in XCTest's line for the failure. It starts with the line of your
-test the assertion failed on <NewIn item="decision:191" />, then XCTest's own message. XCTest
+test the assertion failed on, then XCTest's own message. XCTest
 writes its line its own way on each system:
 
 <Tabs syncKey="os">

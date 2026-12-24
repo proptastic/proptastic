@@ -8,7 +8,6 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import NewIn from '../../../components/NewIn.astro';
 import { Aside } from '@astrojs/starlight/components';
 
 A bank's tests send 100 cents from alice to bob and check that the total didn't move. They pass.
@@ -250,7 +249,7 @@ The failure starts with `#expect`'s own message: the bank held 51 after, `totalB
 
 Read it:
 
-- **The line it failed on** <NewIn item="decision:191" /> comes first, after `↳`, with its file and
+- **The line it failed on** comes first, after `↳`, with its file and
   line, where your test's source can be read. Your assertion's message has the values; the line says
   what was asserted.
 - **Your assertion's own message** follows. The bank held 51 cents after the transfer, one

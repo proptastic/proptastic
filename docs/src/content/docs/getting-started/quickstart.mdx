@@ -8,7 +8,6 @@ import RustSnippet from '../../../components/RustSnippet.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import NewIn from '../../../components/NewIn.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import CliOutput from '../../../components/CliOutput.astro';
 
@@ -317,7 +316,7 @@ different number of tries, with its own seed. This one is the run with `PROPTAST
 
 ## 3. Read it
 
-- **The line it failed on** <NewIn item="decision:191" /> comes first, after `↳`, with its file and
+- **The line it failed on** comes first, after `↳`, with its file and
   line, where your test's source can be read. Your assertion's message has the values; the line says
   what was asserted.
 - **Your assertion's message** follows: a list of 2 came back with 1 in it.

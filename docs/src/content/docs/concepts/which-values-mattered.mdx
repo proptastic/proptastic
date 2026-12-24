@@ -6,7 +6,6 @@ description: After shrinking, proptastic checks which of a counterexample's valu
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import NewIn from '../../../components/NewIn.astro';
 
 A shrunk counterexample is small, but small isn't the same as relevant. When a property draws
 three values, the bug often depends on one or two of them, and the third is only there because it
@@ -48,7 +47,7 @@ aTransferWithAFeeKeepsTheTotal failed after 2 tries (seed 0x4f1c2a9e7b3d5f60)
 
 A closure's parameter names are gone once it's compiled, so `fails for any` names bob's balance
 by its place, the second of the three draws. The failure ends with a line saying how to name a
-draw, `.named(…)` on its domain <NewIn item="decision:187" />, and names bob's balance, the draw
+draw, `.named(…)` on its domain, and names bob's balance, the draw
 `fails for any` names.
 
 </div>
@@ -59,7 +58,7 @@ held, it fails whatever bob has. So the bug is in the fee on the amount, not in 
 
 A draw with no name is named by which of how many it is, `value 2 of 3`, so you needn't count the
 counterexample's values to find it, and the failure ends with a `!` line saying how to name it,
-with `.named(…)` on its domain <NewIn item="decision:187" />. A property of one draw calls it
+with `.named(…)` on its domain. A property of one draw calls it
 `the value`, and needs no such line.
 
 ## Parts that didn't matter
@@ -67,7 +66,7 @@ with `.named(…)` on its domain <NewIn item="decision:187" />. A property of on
 A value can be small and still say more than the bug needs. A trade whose value overflows is
 shrunk to `Trade { symbol: "", side: Side::Buy, quantity: 2, price_in_cents: 0x4000_0000 }`, and
 nothing in that says the symbol and the side played no part. So proptastic takes the same check
-inside each value <NewIn item="decision:192" />: each field of a record, a tuple or a struct, and
+inside each value: each field of a record, a tuple or a struct, and
 each element of a list, is drawn afresh with everything else held. The parts the failure holds for
 whatever they are are left out, as a pattern in your language leaves them out:
 
@@ -83,8 +82,7 @@ The pin line still has every value, so it still builds the input that failed.
 Some failures depend on how two values relate, not on what they are. `a = 7, b = 7` reads as two
 sevens; `a = 7, b = a` reads as "it fails when they're equal". Where one named draw follows an
 earlier one of its type, equal, one more, one less or its negation, and the failure holds whatever
-the earlier one is so long as the later follows it, the counterexample says so
-<NewIn item="decision:193" />:
+the earlier one is so long as the later follows it, the counterexample says so:
 
 - `a = 0, b = a`, equal;
 - `a = 0, b = a + 1` and `b = a - 1`, one apart;
@@ -101,7 +99,7 @@ that fails only from 1,000 up stays as it is, as `b = a` would read as true for 
 ## How it knows
 
 Once shrinking has made the input as small as it goes, proptastic takes each value in turn, tries
-it at its simplest value <NewIn item="decision:197" />, then draws it afresh 20 times, the others
+it at its simplest value, then draws it afresh 20 times, the others
 held as shrinking left them. A value that fails the same way every time, the same
 [failure](/concepts/shrinking/#the-same-failure-not-another), didn't matter, and is named under
 `fails for any`. One that passed even once did matter.
@@ -112,8 +110,8 @@ list of five adds up to less than 9, so fresh draws alone would say the waits pl
 waits of 0 pass, so they did, and the failure goes on to their parts, `[_, _, _, _, 9]`: whatever
 the first four are, a last wait of 9 ms fails it.
 
-Parts and relations are checked the same way <NewIn item="decision:192" />
-<NewIn item="decision:193" />: a part, or the earlier of two related draws, is tried at its
+Parts and relations are checked the same way:
+a part, or the earlier of two related draws, is tried at its
 simplest value first, then drawn afresh 20 times, the later draw made to follow it. So a duration
 of 9 ms that fails only from 9 ms up is kept, where fresh durations, all longer, would have left it
 out. At most 16 parts and 4 relations are checked in a failure, outermost first, so the check

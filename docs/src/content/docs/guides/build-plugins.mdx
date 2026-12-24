@@ -5,7 +5,6 @@ description: How each edition's builds take proptastic's five commands, from the
 
 import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
 import { release } from '../../../components/versions';
-import NewIn from '../../../components/NewIn.astro';
 import CliOutput from '../../../components/CliOutput.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
@@ -145,7 +144,7 @@ outcome are `proptastic.property` and `proptastic.outcome`, and `example`'s id i
 A property beats the build file, as an option beats a setting. A repeated option takes its values
 a comma apart: `-Pproptastic.only=sortKeepsSize,sortIsOrdered`.
 
-`only` takes a pattern too, and `skip` leaves properties out <NewIn item="decision:200" />, as
+`only` takes a pattern too, and `skip` leaves properties out, as
 [Searching longer](/guides/searching-longer/#choosing-what-to-search) describes. Quote a pattern, as
 a shell reads `*` itself:
 
@@ -300,7 +299,7 @@ plugin, as a build extension, runs `lake-build` and fetches TLC before the tests
 - **`proptasticLakeBuild`** runs `lake build` in `models/lean` before the tests, once for each
   change to the Lean sources. Without Lean installed it says how to install it and the build goes
   on; a property that follows a Lean model that isn't built is skipped, naming how to build it,
-  and fails under `CI` (`PROPTASTIC_MODEL_UNAVAILABLE_SKIP` <NewIn item="setting:PROPTASTIC_MODEL_UNAVAILABLE_SKIP" /> chooses).
+  and fails under `CI` (`PROPTASTIC_MODEL_UNAVAILABLE_SKIP` chooses).
 
 TLC is fetched into the build, at the version the plugin pins and checked against its checksum,
 only when there's a spec to check. The plugin then sets `PROPTASTIC_TLC` on every test task, so a
