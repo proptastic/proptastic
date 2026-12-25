@@ -5,7 +5,8 @@ description: Draw JSON, folders, expressions and trees, whose values hold more o
 
 import Branches from '../../../components/Branches.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
@@ -64,7 +65,9 @@ static String print(Expr expr) {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="nested-expressions" title="Nested/ExpressionsTests.cs" />
+
+<CSharpSnippet name="nested-print" title="Nested/ExpressionsTests.cs" />
 
 </div>
 </EditionTabs>
@@ -103,7 +106,7 @@ void whatIsPrintedReadsBack() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="nested-reads-back" title="Nested/ExpressionsTests.cs" />
 
 </div>
 </EditionTabs>
@@ -141,7 +144,7 @@ whatIsPrintedReadsBack failed after 1 try (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="recursive/reads-back" />
 
 </div>
 </EditionTabs>
@@ -180,7 +183,10 @@ static final Domain<Expr> EXPRESSIONS =
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="nested-drawn" title="Nested/ExpressionsTests.cs" />
+
+`Expr (value) => …` gives the lambda its return type, so each branch is an `Expr`, as
+`Recursive` takes one domain of them.
 
 </div>
 </EditionTabs>
@@ -228,7 +234,9 @@ static final Domain<Object> JSON =
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="nested-json" title="Nested/ShapesTests.cs" />
+
+The kinds of value are one domain of `object`, each mapped to it.
 
 </div>
 </EditionTabs>
@@ -263,7 +271,7 @@ static final Domain<Folder> FOLDERS =
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="nested-folders, nested-folders-drawn" title="Nested/ShapesTests.cs" />
 
 </div>
 </EditionTabs>
@@ -332,7 +340,9 @@ static Optional<Tree> remove(Optional<Tree> tree, int key) {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="nested-tree" title="Nested/SearchTreeTests.cs" />
+
+<CSharpSnippet name="nested-remove" title="Nested/SearchTreeTests.cs" />
 
 </div>
 </EditionTabs>
@@ -380,7 +390,9 @@ This form is `recursive_from`.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="nested-told" title="Nested/SearchTreeTests.cs" />
+
+`Recursive<KeysLeft, Tree?>(top, branch)` names what each branch is told, then what it draws.
 
 </div>
 </EditionTabs>
@@ -422,7 +434,7 @@ void removingAKeyKeepsTheOthers() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="nested-only-that-key" title="Nested/SearchTreeTests.cs" />
 
 </div>
 </EditionTabs>
@@ -471,7 +483,7 @@ removingAKeyKeepsTheOthers failed after 43 tries (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="recursive/only-that-key" />
 
 </div>
 </EditionTabs>
