@@ -64,7 +64,7 @@ added. It's a plain NUnit test, run from **Window › General › Test Runner** 
 The test fails, and the Test Runner shows the shrunk counterexample: a single amount of 100, the
 smallest that doesn't fit on a stack.
 
-<CSharpOutput name="unity/inventory" />
+<CSharpOutput name="unity/inventory" title="Test Runner" />
 
 `.Example([100])` pins it: add it before `.Check`, and the property tries that list first on every
 run. Unity prints no rerun line, as the Test Runner takes no command, so to draw again with the
