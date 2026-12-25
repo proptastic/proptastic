@@ -8,7 +8,8 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 
 import { Aside } from '@astrojs/starlight/components';
 import Timeline from '../../../components/Timeline.astro';
@@ -100,7 +101,11 @@ it, as the account's in [Concurrency](/guides/concurrency/).
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="deadlock-book, deadlock-desk" title="Deadlock/Books.cs" />
+
+A book's lock is proptastic's `Lock`, from `Proptastic.Sync`, taken with `EnterScope()`, as the
+account's in [Concurrency](/guides/concurrency/). The other book is `into`, as `to` is a word
+Visual Basic keeps, which .NET's analyzers refuse as a parameter's name.
 
 </div>
 </EditionTabs>
@@ -155,7 +160,7 @@ void movesGoBothWays() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="deadlock-tests" title="Deadlock/DeadlockTests.cs" />
 
 </div>
 </EditionTabs>
@@ -392,7 +397,9 @@ public void move(Book from, Book to, long quantity) {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="deadlock-fix" title="Deadlock/Books.cs" />
+
+`string.CompareOrdinal(from.Name, into.Name) < 0` is the spec's `Rank`: London before New York.
 
 </div>
 </EditionTabs>
@@ -456,7 +463,10 @@ only, so `Booking` here is the list of steps, and the step is written by hand, b
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="deadlock-booking" title="Deadlock/Books.cs" />
+
+`[StepBuilder]` writes `BookingSteps` and `BookingStep` from the interface, and its steps run
+on threads as hand-written ones do.
 
 </div>
 </EditionTabs>
@@ -513,7 +523,12 @@ inherited desk it would hang on one thread, so your own desk should refuse it.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="deadlock-books" title="Deadlock/Books.cs" />
+
+`Books` opens each book with `new Book(…, Lock("London"))`, the seam the test needs. That lock
+isn't reentrant on a schedule: a thread that takes a book's lock twice waits for itself. So a
+move from a book to itself, which the steps can draw, is no move here. On the inherited desk it
+would hang on one thread, so your own desk should refuse it.
 
 </div>
 </EditionTabs>
@@ -566,7 +581,10 @@ some order of the moves, one at a time.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="deadlock-steps" title="Deadlock/DeadlockTests.cs" />
+
+`BookingSteps.Steps(…)` starts each try on new books, and `.Move(…)` takes a domain for each
+parameter.
 
 </div>
 </EditionTabs>
@@ -598,7 +616,7 @@ void theInheritedDeskNeverDeadlocks() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="deadlock-threads" title="Deadlock/DeadlockTests.cs" />
 
 </div>
 </EditionTabs>
@@ -654,7 +672,10 @@ London to New York, as in TLC's trace. Its pin is `BookingStep`'s, typed.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="deadlock/inherited" />
+
+The run shrinks to two moves of 1, one each way. Thread 1 moves London to New York, as in TLC's
+trace, and the pin names the typed step, `Move(…)`, with the `using static` line it needs.
 
 </div>
 </EditionTabs>
@@ -703,7 +724,7 @@ void theFixNeverDeadlocks() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="deadlock-fixed" title="Deadlock/DeadlockTests.cs" />
 
 </div>
 </EditionTabs>
@@ -737,7 +758,7 @@ It ran 2,799 schedules. The books' states are compared by `Books`'s `==`, from `
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="deadlock-passes/fixed" />
 
 </div>
 </EditionTabs>
@@ -792,7 +813,9 @@ and the pin still compiles, then fails when it runs: `there's no step called "tr
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="deadlock-pinned" title="Deadlock/DeadlockTests.cs" />
+
+The pin is the typed kind: rename `Move` on the interface and the pin stops compiling.
 
 </div>
 </EditionTabs>
@@ -852,7 +875,14 @@ swift test --filter 'TransferDeskTests|DeadlockPagesTests'
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+TLC runs on the spec in proptastic's repository, `./gradlew tlcDesigns`. The desk's tests and
+the moves on two threads are in proptastic-dotnet's docs project. The page's own test runs the
+inherited desk's moves and checks they fail as this page shows, so it passes:
+
+```sh
+dotnet test --project docs/Proptastic.Docs \
+  --filter-class 'Deadlock.TransferDeskTests' --filter-class 'Deadlock.DeadlockPageTests'
+```
 
 </div>
 </EditionTabs>
