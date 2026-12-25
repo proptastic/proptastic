@@ -32,7 +32,8 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>It also holds every page to the table: each {@code PROPTASTIC_…} variable, {@code
  * -Dproptastic.…} or {@code systemProperty("proptastic.…")} a page shows must be a setting, or a
  * variable the command's installers read (docs/public/install.sh and install.ps1, which the Install
- * page names), and the Settings page must list each group of settings once.
+ * page names), or a compile symbol the contract says to define, and the Settings page must list
+ * each group of settings once.
  */
 class SettingsPageTest {
   private static final Pattern NAMED =
@@ -43,6 +44,10 @@ class SettingsPageTest {
 
   /** An option as the contract names it, {@code "--no-shrink"}. */
   private static final Pattern OPTION = Pattern.compile("\"--(?<option>[a-z][a-z-]*)\"");
+
+  /** A compile symbol as the contract says to define it, {@code define PROPTASTIC_SWITCH_POINTS}. */
+  private static final Pattern DEFINED =
+      Pattern.compile("(?i:defin\\w*) `?(?<symbol>PROPTASTIC_[A-Z_]+)");
 
   private static final Pattern GROUP = Pattern.compile("<SettingsGroup group=\"(?<group>\\w+)\"");
 
@@ -136,6 +141,7 @@ class SettingsPageTest {
             .collect(Collectors.toCollection(HashSet::new));
     known.addAll(installers());
     known.addAll(options());
+    known.addAll(defines());
     var pages = pages();
     assertTrue(!pages.isEmpty(), "no pages");
     for (var page : pages) {
@@ -173,6 +179,21 @@ class SettingsPageTest {
       options.add("proptastic." + camel);
     }
     return options;
+  }
+
+  /**
+   * The compile symbols the contract says to define, such as Unity's {@code
+   * PROPTASTIC_NO_SWITCH_POINTS}: names a reader defines for the compiler, not settings read at run
+   * time, so a page may name them beside the settings.
+   */
+  private static Set<String> defines() throws IOException {
+    var contract = Files.readString(setting("docs.root").resolve("contract/v1.json"));
+    var symbols = new HashSet<String>();
+    var defined = DEFINED.matcher(contract);
+    while (defined.find()) {
+      symbols.add(defined.group("symbol"));
+    }
+    return symbols;
   }
 
   /** The variables the command's installers read, {@code PROPTASTIC_HOME} and the rest. */
