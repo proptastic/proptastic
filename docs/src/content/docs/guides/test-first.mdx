@@ -8,7 +8,8 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import Word from '../../../components/Word.astro';
 
 Paging a list looks like one line of code, and it's easy to get wrong in three different ways.
@@ -57,7 +58,7 @@ void everyItemHasAPlace() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="test-first-every-item" title="TestFirst/PagesTests.cs" />
 
 </div>
 </EditionTabs>
@@ -93,7 +94,10 @@ Each step's `pages` is in an enum of its own, `Stub` here, and the suite that ch
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="test-first-stub" title="TestFirst/Pages.cs" />
+
+Each step's `Pages` is in a namespace of its own, `TestFirst.Stub` here, beside the tests that
+check it.
 
 </div>
 </EditionTabs>
@@ -133,7 +137,7 @@ everyItemHasAPlace failed after 1 try (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="test-first/stub" />
 
 </div>
 </EditionTabs>
@@ -178,7 +182,7 @@ void everyItemHasAPlace() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="test-first-pinned" title="TestFirst/PagesTests.cs" />
 
 </div>
 </EditionTabs>
@@ -214,7 +218,7 @@ everyItemHasAPlace failed on example 1 of 1
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="test-first/pinned" />
 
 </div>
 </EditionTabs>
@@ -255,7 +259,7 @@ everyItemHasAPlace failed after 3 tries (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="test-first/constant" />
 
 </div>
 </EditionTabs>
@@ -289,7 +293,7 @@ final class Pages {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="test-first-one-each" title="TestFirst/Pages.cs" />
 
 </div>
 </EditionTabs>
@@ -349,7 +353,9 @@ theLastPageIsNeverEmpty failed after 2 tries (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="test-first-last-page" title="TestFirst/PagesTests.cs" />
+
+<CSharpOutput name="test-first/last-page" />
 
 </div>
 </EditionTabs>
@@ -387,7 +393,7 @@ final class Pages {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="test-first-round-down" title="TestFirst/Pages.cs" />
 
 </div>
 </EditionTabs>
@@ -424,7 +430,7 @@ everyItemHasAPlace failed after 1 try (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="test-first/round-down" />
 
 </div>
 </EditionTabs>
@@ -494,7 +500,13 @@ The report above is a Mac's; on Linux's x86_64 the trap's signal reads `SIGILL`,
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="test-first-round-up" title="TestFirst/Pages.cs" />
+
+<CSharpOutput name="test-first/round-up" />
+
+C# wraps on the overflow, unchecked, so the sum goes negative and so does the count. The
+shrunk counterexample is C#'s own: 623,409,131 items, 1,524,074,518 to a page, whose sum is past
+what an `int` holds. That's the fourth example to pin.
 
 </div>
 </EditionTabs>
@@ -532,7 +544,7 @@ final class Pages {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="test-first-green" title="TestFirst/Pages.cs" />
 
 </div>
 </EditionTabs>
@@ -573,7 +585,7 @@ void everyItemHasAPlace() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="test-first-green-every-item" title="TestFirst/PagesTests.cs" />
 
 </div>
 </EditionTabs>
