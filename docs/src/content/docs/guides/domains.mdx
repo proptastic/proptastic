@@ -8,7 +8,8 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import { Aside } from '@astrojs/starlight/components';
 import Word from '../../../components/Word.astro';
@@ -71,7 +72,10 @@ takes a range as well:
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="quantities-and-prices" title="Domains/Drawn.cs" />
+
+`Integers()` draws an `int`; `Integers<long>()` any of .NET's integer types the same way, with
+the same four bounds.
 
 </div>
 </EditionTabs>
@@ -118,7 +122,7 @@ void aQuantitySplitsIntoTwoLots() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="two-lots" title="Domains/DomainsTests.cs" />
 
 </div>
 </EditionTabs>
@@ -163,7 +167,9 @@ which the test target takes as a product beside `Proptastic`.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="symbols-and-sides" title="Domains/Drawn.cs" />
+
+`Any<Side>()` draws an enum's values in the order it declares them.
 
 </div>
 </EditionTabs>
@@ -199,7 +205,7 @@ static Domain<String> notes() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="notes" title="Domains/Drawn.cs" />
 
 </div>
 </EditionTabs>
@@ -259,7 +265,10 @@ another.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="alphabets" title="Domains/Drawn.cs" />
+
+The alphabets are constants of `Properties`, so a test with `using static Proptastic.Properties;`
+names them bare.
 
 </div>
 </EditionTabs>
@@ -313,7 +322,9 @@ void anAccountNameStripsToSomething() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="non-blank" title="Domains/Drawn.cs" />
+
+<CSharpSnippet name="names-are-never-blank" title="Domains/DomainsTests.cs" />
 
 </div>
 </EditionTabs>
@@ -363,7 +374,9 @@ static Domain<Map<String, Integer>> holdings() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="collections" title="Domains/Drawn.cs" />
+
+`Lists` draws a `List<T>`, `Sets` a `HashSet<T>` and `Maps` a `Dictionary<TKey, TValue>`.
 
 </div>
 </EditionTabs>
@@ -413,7 +426,9 @@ void aRoundLotIsAWholeNumberOfHundreds() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="round-lots" title="Domains/Drawn.cs" />
+
+<CSharpSnippet name="round-lot-property" title="Domains/DomainsTests.cs" />
 
 </div>
 </EditionTabs>
@@ -466,7 +481,9 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="health-round-lots" title="Domains/DomainsTests.cs" />
+
+<CSharpOutput name="domains/health-round-lots" />
 
 </div>
 </EditionTabs>
@@ -502,7 +519,7 @@ void aRoundLotByFilterIsAWholeNumberOfHundreds() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="health-allowed" title="Domains/DomainsTests.cs" />
 
 </div>
 </EditionTabs>
@@ -550,7 +567,7 @@ A bound can come before `.excluding(…)` or after it: either way, the values it
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="excluding-zero" title="Domains/DomainsTests.cs" />
 
 </div>
 </EditionTabs>
@@ -576,7 +593,7 @@ The division traps, which ends the test process.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+It throws an `OverflowException`, in `checked` code or not, which ends the try as a failure.
 
 </div>
 </EditionTabs>
@@ -625,7 +642,7 @@ void clampingKeepsAValueInItsRange() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="assume-a-range" title="Domains/DomainsTests.cs" />
 
 </div>
 </EditionTabs>
@@ -681,7 +698,9 @@ clampingIntoOneValueGivesThatValue failed a health check (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="assume-too-much" title="Domains/DomainsTests.cs" />
+
+<CSharpOutput name="domains/assume-too-much" />
 
 </div>
 </EditionTabs>
@@ -722,7 +741,10 @@ only by throwing, so it's `try assume(…)`, and the check's closure may throw.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="assume-xunit" title="Domains/DomainsTests.cs" />
+
+xUnit v3's `Assert.Skip`, `SkipUnless` and `SkipWhen`, NUnit's `Assume.That` and MSTest's
+`Assert.Inconclusive` each skip the try, not the test.
 
 </div>
 </EditionTabs>
@@ -759,7 +781,10 @@ instead, which ends the test process.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="trade-record" title="Domains/Trading.cs" />
+
+`unchecked` says the product may wrap, as a project that checks its arithmetic would otherwise
+throw.
 
 </div>
 </EditionTabs>
@@ -793,7 +818,9 @@ struct's memberwise initializer.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="trades" title="Domains/Drawn.cs" />
+
+The lambda takes the drawn values in the order the domains are given.
 
 </div>
 </EditionTabs>
@@ -829,7 +856,7 @@ void aTradesValueIsItsQuantityTimesItsPrice() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="trade-value" title="Domains/DomainsTests.cs" />
 
 </div>
 </EditionTabs>
@@ -869,7 +896,10 @@ so the `pin it:` line pastes straight into your test.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="domains/trade-value" />
+
+The counterexample shows the record by its properties, `_` for each that doesn't matter to the
+failure, and the pin line builds it with its positional constructor.
 
 </div>
 </EditionTabs>
@@ -916,7 +946,9 @@ static Domain<Trade> tradesByName() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="trades-by-name" title="Domains/Drawn.cs" />
+
+Named arguments say which field each draw fills.
 
 </div>
 </EditionTabs>
@@ -979,7 +1011,9 @@ record LimitOrder(
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="order" title="Domains/Trading.cs" />
+
+C# has no sealed hierarchy: the kinds are records deriving from an abstract record.
 
 </div>
 </EditionTabs>
@@ -1034,7 +1068,11 @@ case.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="orders" title="Domains/Drawn.cs" />
+
+<CSharpSnippet name="order-property" title="Domains/DomainsTests.cs" />
+
+Each kind's lambda says it returns an `Order`, so `OneOf` takes domains of one type.
 
 </div>
 </EditionTabs>
@@ -1082,7 +1120,7 @@ interface` is its subtypes.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="any-order" title="Domains/DomainsTests.cs" />
 
 </div>
 </EditionTabs>
@@ -1122,7 +1160,7 @@ one, `\Trade.quantity`, so a misspelt field is a compile error.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="any-trades" title="Domains/Drawn.cs" />
 
 </div>
 </EditionTabs>
@@ -1160,7 +1198,10 @@ retyped field breaks at compile time.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+`.With` takes an expression, `trade => trade.Quantity`, typed by the record and the property, so a
+renamed or retyped property breaks at compile time. `.With((Line line) => line.Quantity, …)`
+reaches the property wherever its record is drawn, however deep. An abstract record is drawn as
+one of the records that derive from it in its own assembly, in the order they're declared.
 
 </div>
 </EditionTabs>
@@ -1230,7 +1271,10 @@ the pin line is a `try`, as is the domain.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="foreign-dates" title="AnotherLibrary/AnotherLibraryTests.cs" />
+
+The date is NodaTime's `LocalDate`. proptastic's `Dates()` draws a `DateOnly`, and
+`LocalDate.FromDateOnly` makes the `LocalDate` of the same day.
 
 </div>
 </EditionTabs>
@@ -1310,7 +1354,14 @@ describes it, and the pin line is the form `writtenAs` gave it.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="foreign-settle" title="AnotherLibrary/Settlement.cs" />
+
+<CSharpSnippet name="foreign-settles-on-a-weekday" title="AnotherLibrary/AnotherLibraryTests.cs" />
+
+<CSharpOutput name="another-library/settles" />
+
+The counterexample line is the day as NodaTime writes it, and the pin line is the form `WrittenAs`
+gave it.
 
 </div>
 </EditionTabs>
@@ -1373,7 +1424,11 @@ the currency, then the minor units, then makes the `Money`, and a counterexample
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="foreign-money" title="AnotherLibrary/AnotherLibraryTests.cs" />
+
+The amount is NodaMoney's `Money`, with its ISO currencies. `Domain(…)` draws the currency, then
+the minor units, then makes the `Money`, and a counterexample pins as
+`Money.FromMinorUnits(…, Currency.FromCode("USD"))`.
 
 </div>
 </EditionTabs>
@@ -1456,7 +1511,7 @@ a minor unit.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="foreign-money-properties" title="AnotherLibrary/AnotherLibraryTests.cs" />
 
 </div>
 </EditionTabs>
@@ -1515,7 +1570,12 @@ The pin line is the form `writtenAs` gave it.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="foreign-money-fee" title="AnotherLibrary/AnotherLibraryTests.cs" />
+
+<CSharpOutput name="another-library/fee" />
+
+NodaMoney rounds to the currency's places as it multiplies, half to even, so 1% of a cent is
+zero.
 
 </div>
 </EditionTabs>
