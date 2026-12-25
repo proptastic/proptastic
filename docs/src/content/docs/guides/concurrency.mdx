@@ -9,7 +9,8 @@ import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import { Aside } from '@astrojs/starlight/components';
 import Word from '../../../components/Word.astro';
 
@@ -81,7 +82,11 @@ says how code of your own imports `ProptasticSync` under a flag.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="concurrency-account" title="Concurrency/Accounts.cs" />
+
+The account's lock is proptastic's `Lock`, from `Proptastic.Sync`, taken with `EnterScope()` as
+.NET's `System.Threading.Lock` is; anywhere but on a schedule it's that lock. With implicit usings
+on, `using Lock = Proptastic.Sync.Lock;` says which `Lock` is meant.
 
 </div>
 </EditionTabs>
@@ -122,7 +127,7 @@ void aWithdrawalPastTheBalanceIsRefused() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="concurrency-tests" title="Concurrency/SharedAccountTests.cs" />
 
 </div>
 </EditionTabs>
@@ -188,7 +193,10 @@ The state the threads share is a class, `Sendable`, so every step takes the same
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="concurrency-steps" title="Concurrency/SharedAccountTests.cs" />
+
+The state the threads share is an object, so every step takes the same account. `Lock("account")`
+makes the lock proptastic schedules.
 
 </div>
 </EditionTabs>
@@ -220,7 +228,7 @@ void withdrawalsAtOnceKeepTheBooks() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="concurrency-check" title="Concurrency/SharedAccountTests.cs" />
 
 </div>
 </EditionTabs>
@@ -277,7 +285,9 @@ The run shrinks to two withdrawals of 1 and 100, which come to more than 100.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="concurrency/at-once" />
+
+The run shrinks to two withdrawals of 1 and 100, which come to more than 100.
 
 </div>
 </EditionTabs>
@@ -375,7 +385,9 @@ withdrawalsFromAnEmptyAccountKeepTheBooks failed after 2 tries (seed 0x1)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="concurrency-first" title="Concurrency/SharedAccountTests.cs" />
+
+<CSharpOutput name="concurrency/first" />
 
 </div>
 </EditionTabs>
@@ -458,7 +470,9 @@ void withdrawalsAtOnceKeepTheBooksPinned() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="concurrency-pinned" title="Concurrency/SharedAccountTests.cs" />
+
+<CSharpOutput name="concurrency/pinned" />
 
 </div>
 </EditionTabs>
@@ -503,7 +517,7 @@ public boolean withdraw(long amount) {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="concurrency-fix" title="Concurrency/Accounts.cs" />
 
 </div>
 </EditionTabs>
@@ -537,7 +551,7 @@ void theFixKeepsTheBooks() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="concurrency-fixed" title="Concurrency/SharedAccountTests.cs" />
 
 </div>
 </EditionTabs>
@@ -567,7 +581,7 @@ passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 3,906) Â
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="concurrency-passes/fixed" />
 
 </div>
 </EditionTabs>
@@ -616,7 +630,7 @@ public boolean withdraw(long amount) {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="concurrency-trusting" title="Concurrency/Accounts.cs" />
 
 </div>
 </EditionTabs>
@@ -676,7 +690,7 @@ The state the threads share is one class, so `Opened` holds either the account o
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="concurrency-model" title="Concurrency/Accounts.cs" />
 
 </div>
 </EditionTabs>
@@ -736,7 +750,9 @@ withdrawalsAtOnceFollowAPlainAccount failed after 3 tries (seed 0x90)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="concurrency-follows" title="Concurrency/SharedAccountTests.cs" />
+
+<CSharpOutput name="concurrency/follows" />
 
 </div>
 </EditionTabs>
@@ -788,7 +804,9 @@ passed on 2 threads, 100 runs (every schedule with up to 2 preemptions: 3,326) Â
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="concurrency-follows-fixed" title="Concurrency/SharedAccountTests.cs" />
+
+<CSharpOutput name="concurrency-passes/follows" />
 
 </div>
 </EditionTabs>
