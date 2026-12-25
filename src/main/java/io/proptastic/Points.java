@@ -52,13 +52,6 @@ public final class Points {
     }
   }
 
-  /// Forgets what was noted, so the next such call is said again, as a run's first is: for a test
-  /// of it, which may run more than once in one JVM.
-  static void newRun() {
-    NOTED.clear();
-    UNSAID.clear();
-  }
-
   /// The calls noted since a pass last said them, in order, each said once.
   static List<String> unsaid() {
     var said = new ArrayList<String>();

@@ -304,7 +304,6 @@ class PointsTest {
    */
   @Test
   void aPassSaysOnceWhatTheCodeDidThatNoPointCanBePutInside() {
-    Points.newRun();
     var reading =
         forAll(steps(Reflected::new).step("read", Reflected::read)).threads(2).tries(3).seed(1);
     var first = printed(reading::check);
