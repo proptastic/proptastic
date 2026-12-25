@@ -286,6 +286,11 @@ must hold for every one of them: sorting keeps the length. The property is a pla
 a `bool` instead: when it returns false for an input, the property fails on that input. The
 lambda's parameter, `xs`, is the name a failure gives the input.
 
+A property runs only at its `check`: leave that off and nothing runs, so the test passes whatever
+the code does. F# warns of it (FS0020, the value implicitly ignored) where the property is a line of
+its own followed by others, but not where it's the test's last line, since the test then returns
+it. So end every property with `check`.
+
 </div>
 </DotnetTabs>
 
