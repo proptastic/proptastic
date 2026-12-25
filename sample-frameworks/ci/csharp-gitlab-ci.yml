@@ -1,0 +1,17 @@
+test:
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  variables:
+    PROPTASTIC_PROFILE: pr
+  script:
+    - dotnet test
+  # The inputs earlier runs found, so this one tries them first. Each test
+  # project keeps its own, beside its .csproj.
+  cache:
+    key: proptastic-corpus
+    paths:
+      - "**/.proptastic/corpus/"
+  # What a failure left: its counterexample, its event, the manifest.
+  artifacts:
+    when: on_failure
+    paths:
+      - "**/bin/proptastic/"

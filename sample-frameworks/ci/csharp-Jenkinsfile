@@ -1,0 +1,23 @@
+pipeline {
+    agent any
+    environment {
+        // Jenkins doesn't set CI, as GitHub Actions and GitLab do: proptastic
+        // reads it, so a model that can't start fails the run.
+        CI = 'true'
+        PROPTASTIC_PROFILE = 'pr'
+    }
+    stages {
+        stage('Test') {
+            steps {
+                sh 'dotnet test'
+            }
+        }
+    }
+    post {
+        // What a failure left: its counterexample, its event, the manifest.
+        failure {
+            archiveArtifacts artifacts: '**/bin/proptastic/**',
+                allowEmptyArchive: true
+        }
+    }
+}
