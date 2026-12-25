@@ -1,0 +1,22 @@
+---
+// What a C# property printed, by its capture's name in proptastic-dotnet's docs project
+// (`quickstart/first`), read from the pinned copy (csharp.ts): the project's tests hold each capture
+// to a real run of `dotnet test`, so a page shows what proptastic printed, never a copy typed in.
+// It's shown in a terminal's colours, as the Java blocks are (lib/coloured-output.mjs), where the
+// run printed any.
+import { Code } from '@astrojs/starlight/components';
+import { colouredOutput, output } from './csharp';
+
+interface Props {
+  /** The capture: `quickstart/first`. */
+  name: string;
+  /** What to call the block: the command that printed it, `dotnet test`. */
+  title?: string;
+}
+
+const { name, title = 'dotnet test' } = Astro.props;
+
+const coloured = colouredOutput(name);
+---
+
+<Code code={coloured ?? output(name)} lang={coloured === undefined ? 'text' : 'ansi'} title={title} />
