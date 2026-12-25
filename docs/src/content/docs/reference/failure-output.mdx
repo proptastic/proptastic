@@ -5,6 +5,8 @@ description: Every fact a failure prints and every rule for how it's laid out, e
 
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
@@ -58,7 +60,10 @@ expectation, values and all. proptastic's follow, after the blank line.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="shrinking/shrunk" />
+
+`dotnet test`'s own lines come first: `failed` and the test's name, then the exception, with the
+`↳` line, and after proptastic's lines, under `----`, xUnit's assertion message.
 
 </div>
 </EditionTabs>
@@ -144,7 +149,9 @@ A Rust test has no name but its own, so its header has none.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="a-test-shown-by-name" title="Concepts/LayoutTests.cs" />
+
+<CSharpOutput name="layout/shown-by-name" />
 
 </div>
 </EditionTabs>
@@ -178,7 +185,9 @@ the test's alone, or the display name.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+Its namespace and classes, outermost first, a nested class after a `+`, then `#` and the method:
+`Concepts.LayoutTests+WhenSorting#KeepsSizeNamed`. The rerun line's filter is the same name with a
+`.` before the method, as `dotnet test --filter-method` takes it.
 
 </div>
 </EditionTabs>
@@ -221,7 +230,7 @@ aTransferWithAFeeKeepsTheTotal failed after 2 tries (seed 0x4f1c2a9e7b3d5f60)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="domains/trade-value" />
 
 </div>
 </EditionTabs>
@@ -291,7 +300,9 @@ aLongOrderStaysUnderAMillion failed after 1 try (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="a-long-order" title="Concepts/LayoutTests.cs" />
+
+<CSharpOutput name="layout/a-long-order" />
 
 </div>
 </EditionTabs>
@@ -351,7 +362,12 @@ of 2^32 − 1 is `0xFFFF_FFFF` on the counterexample and `0xFFFF_FFFF as UInt64`
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+A `long` of fifty is `50L`, and a `double` that isn't a number is `double.NaN`. A lambda's
+parameter names are kept, so [the bank account's pin](/guides/a-bank-account/) is
+`.Example(/* aliceHas */ 50L, /* bobHas */ 0L, /* amount */ 50L)`.
+
+The largest `int` is `int.MaxValue`, one above the least `long` is `long.MinValue + 1`, and a
+`ulong` of 2^32 − 1 is `0xFFFF_FFFF` on the counterexample and `0xFFFF_FFFFUL` in the pin.
 
 </div>
 </EditionTabs>
@@ -393,7 +409,11 @@ that isn't an `Int` with `as`, `2148 as Int32`, so the pin compiles where it's p
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="domains/trade-value" />
+
+A record prints as C# prints one, each property by its name, and its pin is the call to its
+constructor, an enum's member as `Side.Buy`, so it compiles where it's pasted. A property the
+record computes, `ValueInCents`, is shown but not pinned, as the constructor doesn't take it.
 
 </div>
 </EditionTabs>
@@ -443,7 +463,11 @@ Swift Testing's expectation line prints the character as itself; proptastic's li
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="a-name-shown-safely" title="Concepts/LayoutTests.cs" />
+
+<CSharpOutput name="layout/a-name" />
+
+xUnit's message prints the character as itself; proptastic's lines escape it.
 
 </div>
 </EditionTabs>
@@ -489,7 +513,11 @@ A class has no source form, so its pin is the seed, and the counterexample is it
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="a-basket-class" title="Concepts/ReadingTests.cs" />
+
+<CSharpOutput name="reading/a-basket" />
+
+A class has no source form, so its pin is the seed, and the counterexample is its `ToString()`.
 
 </div>
 </EditionTabs>
@@ -528,7 +556,7 @@ aSmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="shrinking/as-found" title="PROPTASTIC_SHRINK=false dotnet test" />
 
 </div>
 </EditionTabs>
@@ -567,7 +595,7 @@ sortBySetKeepsSize failed on example 1 of 1
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="quickstart/pinned" />
 
 </div>
 </EditionTabs>
@@ -603,7 +631,7 @@ theCacheAnswersTheListPrice failed on try 1, then passed when that input ran aga
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="shrinking/flaky" />
 
 </div>
 </EditionTabs>
