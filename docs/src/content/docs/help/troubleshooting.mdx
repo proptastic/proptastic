@@ -94,10 +94,10 @@ to run a passing property with another seed, add `--rerun`.
 
 ## An XCTest property fails on `#expect`
 
-Under XCTest, Swift Testing's `#expect` and `#require` inside `check` would be lost: the test would
-pass with nothing printed. So proptastic fails the try instead, saying to use an `XCTAssert…`, or
-a throw, there. Use `XCTAssert…` in a class that inherits `PropertyTestCase`, or move the test to
-Swift Testing. [With your test framework](/guides/test-frameworks/#xctest)
+If the failure says `#expect` and `#require` are lost, the test runs on a Swift before 6.4, or on
+proptastic 1.3.0 or earlier. Before 6.4 the test would pass under XCTest with nothing printed, so
+proptastic fails the try instead: use `XCTAssert…` in a class that inherits `PropertyTestCase`, or a throw, or move the test
+to Swift Testing. From Swift 6.4 they work under XCTest, and the failure is your property's own. [With your test framework](/guides/test-frameworks/#xctest)
 
 ## The test process crashed
 
