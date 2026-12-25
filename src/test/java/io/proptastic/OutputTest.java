@@ -585,6 +585,32 @@ class OutputTest {
     assertTrue(report.contains("text = \"a\\u202eb\""), report);
   }
 
+  /** What a value's own toString says is escaped as a string's text is: neither can be trusted. */
+  @Test
+  void aValuesOwnWordsHideNothing() {
+    var report =
+        failure(() ->
+                forAll(elements(new Worded("top\nbottom\u202e \"C:\\\"")))
+                    .seed(1)
+                    .check(worded -> assertTrue(worded.words.isEmpty())))
+            .getMessage();
+    assertThat(report).contains("worded = top\\nbottom\\u202e \"C:\\\"").doesNotContain("\u202e");
+  }
+
+  /** A value with words of its own. */
+  private static final class Worded {
+    private final String words;
+
+    Worded(String words) {
+      this.words = words;
+    }
+
+    @Override
+    public String toString() {
+      return words;
+    }
+  }
+
   /**
    * mutastic's demo parser, as on demo/proptastic-hook: the input is on this line, two spaces in.
    */
