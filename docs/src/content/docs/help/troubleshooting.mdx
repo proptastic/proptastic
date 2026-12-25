@@ -322,6 +322,36 @@ things needs you:
   `fuzz` names it, and searches the others;
 - an input hung. It's written to `fuzz/hang-…` in proptastic's directory.
 
+<EditionTabs>
+<div slot="java">
+
+An input that ends the search's process, as one whose code calls `System.exit` does, is written to
+`fuzz/crash-…`, its choices as the corpus holds them. If the JVM itself crashes, nothing is
+written.
+
+</div>
+<div slot="rust">
+
+If an input ends the test process, by an abort or a stack overflow, `fuzz` says the test binary
+failed, and can't name the input.
+
+</div>
+<div slot="swift">
+
+A try that traps is the search's find, replayed and shrunk as
+[The test process crashed](#the-test-process-crashed) says.
+
+</div>
+<div slot="csharp">
+
+An input that crashed the test process is written to `fuzz/crash-…`, its choices as the corpus
+holds them. Under xUnit v3, an exception nobody catches on a background thread doesn't end the
+test process: xUnit prints `[FATAL ERROR]` and runs on, so the input is written as a hang once its
+time runs out, not as a crash. A stack overflow is written as neither.
+
+</div>
+</EditionTabs>
+
 **4: proptastic itself went wrong.** That's a bug in proptastic, not your tests: please
 [report it](https://github.com/proptastic/proptastic-rs/issues), with what the command printed.
 

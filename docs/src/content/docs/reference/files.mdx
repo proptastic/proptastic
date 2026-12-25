@@ -26,6 +26,7 @@ delete.
 | A search's kept inputs, `.proptastic/fuzz/` | the project | a cache: keep it between searches, or not |
 | `.proptastic/.gitignore` | the project | **commit it**: it keeps `fuzz/` and `corpus/` out |
 | An input that hung, `fuzz/hang-…` | the build directory | while you look into the hang |
+| An input that ended the search's process, `fuzz/crash-…` (Java and C#) | the build directory | while you look into the crash |
 
 The build directory is wherever `PROPTASTIC_DIR` says, and otherwise proptastic's folder in the
 build's output:
