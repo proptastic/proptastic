@@ -92,6 +92,20 @@ class TogetherTest {
         .isEqualTo(new Ended(new Pair(0, 255), 1, 1));
   }
 
+  /** What a pair that must sum to 100 ends at, with one step's runs, and in how many of them. */
+  private static Ended moved(Domain<Integer> left, Domain<Integer> right) {
+    return from(domain(left, right, Pair::new), 1, Pair::sumsTo100, 39, 60);
+  }
+
+  /** From 1 and from 0 up to one most mean alike, though their choices' bounds differ. */
+  @Test
+  void anAmountMovesBetweenUnlikeMinimums() {
+    var ones = integers().atLeast(1).atMost(255);
+    assertThat(moved(ones, BYTES)).isEqualTo(new Ended(new Pair(2, 98), 1, 1));
+    // numbers left out change nothing but the choices
+    assertThat(moved(ones, BYTES.excluding(200))).isEqualTo(new Ended(new Pair(2, 98), 1, 1));
+  }
+
   record Three(int first, int second, int third) {}
 
   @Test

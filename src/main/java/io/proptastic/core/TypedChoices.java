@@ -44,6 +44,14 @@ public final class TypedChoices {
   public interface Encoding {
     /** The choice that draws {@code value}, or null where none does. */
     @Nullable Long choiceOf(long value);
+
+    /**
+     * Whether an amount can move from a choice of this one's to one of {@code other}'s, though
+     * their bounds differ: whole numbers of one type, up to one most, none below 0.
+     */
+    default boolean sharesAmounts(Encoding other) {
+      return false;
+    }
   }
 
   private TypedChoices(long[] values, long[] bounds) {
@@ -174,6 +182,13 @@ public final class TypedChoices {
   /** How the choice at {@code index}'s domain turns a value into it; null where it didn't say. */
   public @Nullable Encoding encoding(int index) {
     return encodings == null ? null : encodings[index];
+  }
+
+  /** Whether an amount can move from the choice at {@code first} to the one at {@code next}. */
+  boolean shareAmounts(int first, int next) {
+    var one = encoding(first);
+    var two = encoding(next);
+    return bounds[first] == bounds[next] || (one != null && two != null && one.sharesAmounts(two));
   }
 
   /** The choices from {@code from} up to {@code to}, each with its bound and encoding. */
