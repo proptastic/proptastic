@@ -881,7 +881,8 @@ inherited desk's moves and checks they fail as this page shows, so it passes:
 
 ```sh
 dotnet test --project docs/Proptastic.Docs \
-  --filter-class 'Deadlock.TransferDeskTests' --filter-class 'Deadlock.DeadlockPageTests'
+  --filter-class 'Deadlock.TransferDeskTests' \
+  --filter-class 'Deadlock.DeadlockPageTests'
 ```
 
 </div>
