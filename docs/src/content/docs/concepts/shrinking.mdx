@@ -8,6 +8,8 @@ import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import Coming from '../../../components/Coming.astro';
 import { Aside } from '@astrojs/starlight/components';
@@ -46,7 +48,7 @@ void aSmallBasketCostsUnderAHundred() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="a-small-basket" title="Concepts/ShrinkingTests.cs" />
 
 </div>
 </EditionTabs>
@@ -84,7 +86,7 @@ aSmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="shrinking/as-found" title="PROPTASTIC_SHRINK=false dotnet test" />
 
 </div>
 </EditionTabs>
@@ -121,7 +123,7 @@ aSmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="shrinking/shrunk" />
 
 </div>
 </EditionTabs>
@@ -163,6 +165,8 @@ stuck, proptastic tries two together:
 
 Moving an amount doesn't wait until then: it gets a short turn every 500 tries. Two numbers that
 overflow when added would otherwise creep down until the tries ran out, far from the smallest pair.
+A value found at an edge, such as the largest decimal, gets a turn then too: it's tried as an ordinary
+value, so it can shrink past the edges.
 
 Other failures only need their numbers in the right order, such as the keys of a search tree. So
 proptastic also tries every number at its place in that order, all at once: keys `40, 900, 7`
@@ -328,7 +332,13 @@ such as 😀 is 1, and so is the flag 🇺🇸. The domain draws and counts Unic
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="a-short-name" title="Concepts/ShrinkingTests.cs" />
+
+<CSharpOutput name="shrinking/a-short-name" />
+
+The check counts `name.Length`, C#'s own length, in UTF-16 units: an emoji such as 😀 counts 2.
+The domain draws and counts Unicode scalars, so `Strings().OfLength(6)` can draw a string whose
+`Length` is more than 6.
 
 </div>
 </EditionTabs>
@@ -396,7 +406,11 @@ The cache is a class made once, before the tries, so every try asks the same one
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="a-cache-property" title="Concepts/ShrinkingTests.cs" />
+
+<CSharpOutput name="shrinking/flaky" />
+
+The cache is made once, before the tries, so every try asks the same one.
 
 </div>
 </EditionTabs>
