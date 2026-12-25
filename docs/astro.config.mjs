@@ -18,11 +18,15 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'proptastic',
+      // proptastic.io's own icon, as the two are one site to a reader.
+      favicon: '/favicon.ico',
       // Its own 404 page is src/content/docs/404.md, in the site's words.
       disable404Route: true,
       description:
         'Property-based testing for Java: say what must hold for every input, and proptastic finds the input where it doesn\'t.',
       head: [
+        { tag: 'link', attrs: { rel: 'icon', href: '/icon-192.png', type: 'image/png', sizes: '192x192' } },
+        { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' } },
         // A link from proptastic.io carries the edition its switch chose, ?edition=rust, as the
         // two sites' storage is apart: kept as the synced tabs keep it, before they're drawn.
         {
