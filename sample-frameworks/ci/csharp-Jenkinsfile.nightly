@@ -1,0 +1,43 @@
+pipeline {
+    agent any
+    // Every night, on an agent with the .NET 10 SDK and Rust 1.100 or later.
+    triggers {
+        cron('H 3 * * *')
+    }
+    // Jenkins doesn't set CI, as GitHub Actions and GitLab do: proptastic
+    // reads it, so a model that can't start fails the run.
+    environment {
+        CI = 'true'
+    }
+    stages {
+        // The proptastic command, at the commit these docs describe.
+        stage('Install') {
+            steps {
+                sh '''cargo install --locked proptastic-cli \\
+                    --git https://github.com/proptastic/proptastic-rs \\
+                    --rev cc2c45170ba275dd55e0e51063a3d1adae95f11c'''
+            }
+        }
+        // Runs every test once, which registers the properties fuzz searches.
+        // A bug still open from another night fails it: the search goes on.
+        stage('Register') {
+            steps {
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                    sh 'proptastic run'
+                }
+            }
+        }
+        stage('Search') {
+            steps {
+                sh 'proptastic fuzz --for=30m'
+            }
+        }
+    }
+    post {
+        // What a find left: its counterexample, its event, the report.
+        failure {
+            archiveArtifacts artifacts: '**/bin/proptastic/**',
+                allowEmptyArchive: true
+        }
+    }
+}
