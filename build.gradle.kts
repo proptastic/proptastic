@@ -601,6 +601,10 @@ val docsTest by tasks.registering(Test::class) {
     // holds the pages' names to.
     inputs.dir("docs/src/data/swift").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("docs.swift", file("docs/src/data/swift").path)
+    // The C# edition's, pinned from proptastic-dotnet's docs project, which CSharpEditionTest
+    // holds the pages' names to.
+    inputs.dir("docs/src/data/csharp").withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("docs.csharp", file("docs/src/data/csharp").path)
     // The CLI's installers, pinned from proptastic-rs too, as the site serves them (InstallersTest).
     inputs.dir("docs/public").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("docs.public", file("docs/public").path)
