@@ -116,6 +116,7 @@
         "C8": { "state": "implemented", "prs": ["proptastic/proptastic#525"] },
         "C9": { "state": "implemented", "prs": ["proptastic/proptastic#525"] },
         "C10": { "state": "implemented", "prs": ["proptastic/proptastic#536"] },
+        "C11": { "state": "implemented", "prs": ["proptastic/proptastic#655"] },
         "D1": { "state": "implemented", "since": "1.2.0" },
         "D2": { "state": "implemented", "prs": ["proptastic/proptastic#466"] },
         "D3": { "state": "implemented", "since": "1.0.0" },
@@ -284,6 +285,7 @@
         "C8": { "state": "implemented", "prs": ["proptastic/proptastic-rs#278"] },
         "C9": { "state": "implemented", "prs": ["proptastic/proptastic-rs#278"] },
         "C10": { "state": "implemented", "prs": ["proptastic/proptastic-rs#280"] },
+        "C11": { "state": "pending", "cards": ["AS1"], "target": "1.4.0" },
         "D1": { "state": "implemented", "since": "1.2.0" },
         "D2": { "state": "implemented", "prs": ["proptastic/proptastic-rs#258"] },
         "D3": { "state": "implemented", "prs": ["proptastic/proptastic-rs#258"] },
@@ -417,6 +419,7 @@
         "C8": { "state": "implemented", "prs": ["proptastic/proptastic-swift#159"] },
         "C9": { "state": "implemented", "prs": ["proptastic/proptastic-swift#159"] },
         "C10": { "state": "implemented", "prs": ["proptastic/proptastic-swift#167"] },
+        "C11": { "state": "pending", "cards": ["AS1"], "target": "1.4.0" },
         "D1": { "state": "implemented", "prs": ["proptastic/proptastic-swift#136"] },
         "D2": { "state": "implemented", "prs": ["proptastic/proptastic-swift#140"] },
         "D3": { "state": "implemented", "prs": ["proptastic/proptastic-swift#135"] },
@@ -541,6 +544,7 @@
         "C8": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#7"] },
         "C9": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#7"] },
         "C10": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#7", "proptastic/proptastic-dotnet#8"] },
+        "C11": { "state": "pending", "cards": ["AS1"], "target": "1.4.0" },
         "D1": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#18"] },
         "D2": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#18"] },
         "D3": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#111"] },
@@ -1598,8 +1602,8 @@
       {"mask": "tries", "as": "<tries>", "what": "`1 try` or `N tries` in the header: each edition keys its own stream (decisions 12 and 136), so the same seed draws other values first."},
       {"mask": "seed", "as": "<seed>", "what": "The `0x…` seed in the header."},
       {"mask": "names", "as": "", "what": "Each draw's name and the ` = ` after it, in the counterexample: an edition that has the names prints them (E8), and the rest are the same without."},
-      {"mask": "pin", "as": "<pin>", "what": "The `pin it` fact's value, written in the edition's literals (E6)."},
-      {"mask": "facts", "as": "", "what": "The lines of the `rerun`, `failed at` and `saved` facts, left out: a host's own line, or none where the host isn't known (E3), and Rust's own facts (R6)."}
+      {"mask": "pin", "as": "<pin>", "what": "The `pin it` fact's value, written in the edition's literals (E6). A fact stacked, its key alone on its line and its value on the lines indented under it, as a stateful failure prints it, is taken as one line, the key then the value."},
+      {"mask": "facts", "as": "", "what": "The lines of the `rerun`, `failed at` and `saved` facts, left out, stacked or not: a host's own line, or none where the host isn't known (E3), and Rust's own facts (R6)."}
     ],
     "scenarios": [
       {"id": "C1", "summary": "a list that repeats an element", "draws": "lists(integers())", "check": "no element appears twice", "report": ["<test> failed after <tries> (seed <seed>)", "  shrunk counterexample: [0, 0]", "                 pin it: <pin>"]},
@@ -1611,7 +1615,8 @@
       {"id": "C7", "summary": "an infinite double", "draws": "doubles()", "check": "the double isn't infinite", "report": ["<test> failed after <tries> (seed <seed>)", "  shrunk counterexample: Infinity", "                 pin it: <pin>"]},
       {"id": "C8", "summary": "finite doubles print as Java 19 prints them", "draws": "lists(doubles()), with one example, [1.0E-5, 1.0E-4, 0.001, 9999999.0, 1.0E7, 0.30000000000000004]", "check": "the list is empty", "report": ["<test> failed on example 1 of 1", "  counterexample: [1.0E-5, 1.0E-4, 0.001, 9999999.0, 1.0E7, 0.30000000000000004]"]},
       {"id": "C9", "summary": "finite floats print as Java 19 prints them, the even digit on a tie", "draws": "lists(floats()), with one example, [2.4414062E-4, 1.0E-5, 1.4E-45, 1.6777216E7]", "check": "the list is empty", "report": ["<test> failed on example 1 of 1", "  counterexample: [2.4414062E-4, 1.0E-5, 1.4E-45, 1.6777216E7]"]},
-      {"id": "C10", "summary": "five waits that fail from a total of 9 up are tried at their simplest first, so they mattered and only the last is kept (decision 197)", "draws": "lists(integers().atLeast(0).atMost(100)).ofSize(5)", "check": "the elements add up to less than 9", "report": ["<test> failed after <tries> (seed <seed>)", "  shrunk counterexample: [_, _, _, _, 9]", "                 pin it: <pin>"]}
+      {"id": "C10", "summary": "five waits that fail from a total of 9 up are tried at their simplest first, so they mattered and only the last is kept (decision 197)", "draws": "lists(integers().atLeast(0).atMost(100)).ofSize(5)", "check": "the elements add up to less than 9", "report": ["<test> failed after <tries> (seed <seed>)", "  shrunk counterexample: [_, _, _, _, 9]", "                 pin it: <pin>"]},
+      {"id": "C11", "summary": "a step whose assume doesn't hold is skipped, not failed and not the try discarded: the run goes on past it, and the steps listed are the steps taken", "draws": "steps on a counter from 0, a state with no text of its own (E9), so none follows the last step: one step, `add`, drawing integers(), whose body first assumes the integer is positive, then adds it; with one example, add(0), add(1), add(1)", "check": "the invariant: the counter stays below 2", "report": ["<test> failed on example 1 of 1", "  steps:", "    1. add(1)", "    2. add(1)"]}
     ]
   },
   "docs": {
