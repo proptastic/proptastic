@@ -5,7 +5,8 @@ description: Follow the same batching counter against a model written in Lean, w
 
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
-import Coming from '../../../components/Coming.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
@@ -152,6 +153,24 @@ change to the Lean sources, before the tests.
 
 </EditionOnly>
 
+<EditionOnly edition="csharp" difference="E31">
+
+A .NET project builds them from a test of its own that calls `Models.Build()`, marked to run only
+when asked, as .NET has no task to run before the tests:
+
+<CSharpSnippet name="models-build" title="Following/BuildTheModels.cs" />
+
+```sh
+dotnet test --filter-class '*BuildTheModels' --explicit only
+```
+
+It runs `lake build` in `models/lean`, after checking any TLA+ specs in `models/tla`, which need
+`PROPTASTIC_TLC` set (see [The counter in TLA+](/guides/counter-in-tla/)). It finds the models
+from the test project the calling file is in. Run it again after each change to the Lean sources,
+before the tests.
+
+</EditionOnly>
+
 Without Lean installed, the build says how to install it and goes on. A property that follows the
 model then makes no tries, and says one line naming the model and how to build it:
 
@@ -184,7 +203,8 @@ test passes. Under XCTest the test passes and prints the line.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+Under xUnit v3 the test is reported skipped, and `dotnet test` counts it skipped and prints the
+line as its reason.
 
 </div>
 </EditionTabs>
@@ -251,7 +271,10 @@ void theCounterFollowsItsLeanModel() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="counter-lean-ops, counter-lean-follows" title="Following/CounterLeanTests.cs" />
+
+`Op`'s members are written as the Lean model reads them, `"INCREMENT"` and `"RESET"`, by
+`[JsonStringEnumMemberName]`.
 
 </div>
 </EditionTabs>
@@ -292,7 +315,7 @@ theCounterFollowsItsLeanModel failed after 3 tries (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="counter-lean/follows" />
 
 </div>
 </EditionTabs>
@@ -326,7 +349,7 @@ followed model Counter 0.1.0 on 100 tries (Lean; proved reset_clears) · outcome
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="counter-lean-passes/fixed" />
 
 </div>
 </EditionTabs>

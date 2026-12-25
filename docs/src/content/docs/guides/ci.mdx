@@ -489,7 +489,9 @@ Run `swift run Models` before `swift test`: the package's own `Models` target bu
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+Run `dotnet test --filter-class '*BuildTheModels' --explicit only` before `dotnet test`: a test of
+the project's own, run only when asked, builds them with `Models.Build()`
+([Build it](/guides/counter-in-lean/#build-it)).
 
 </div>
 </EditionTabs>

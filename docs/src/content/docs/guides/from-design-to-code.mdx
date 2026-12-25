@@ -5,7 +5,6 @@ description: Find a race in a design before writing it, with TLA+; prove the cal
 
 import CSharpOutput from '../../../components/CSharpOutput.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
-import Coming from '../../../components/Coming.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
@@ -1211,7 +1210,9 @@ interface Desks extends java.io.Serializable {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="walkthrough-reservation" title="Walkthrough/Reservation.cs" />
+
+<CSharpSnippet name="walkthrough-follows-lean, walkthrough-follows-test" title="Walkthrough/ReserveFollowsTheModelTests.cs" />
 
 </div>
 </EditionTabs>
@@ -1241,7 +1242,7 @@ followed model Trading.reserve 0.1.0 on 100 tries (Lean; proved reserve_keeps_wi
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="walkthrough-passes/follows" />
 
 </div>
 </EditionTabs>
@@ -1313,7 +1314,11 @@ The run shrinks to the same order: nothing held, an order of 1, a limit of 1.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="walkthrough-off-by-one" title="Walkthrough/OffByOneDesk.cs" />
+
+<CSharpSnippet name="walkthrough-off-by-one-test" title="Walkthrough/ReserveFollowsTheModelTests.cs" />
+
+<CSharpOutput name="walkthrough/off-by-one" />
 
 </div>
 </EditionTabs>
