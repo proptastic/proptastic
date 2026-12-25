@@ -164,6 +164,7 @@ A model is followed from any edition, so each writes the try's values and reads 
 - **Java helpers:** the static `atLeast`/`atMost`/`greaterThan`/`lessThan` helpers for sizes live in their own small package, `io.proptastic.bounds` (`Bounds`), so a static star import reads well: `import static io.proptastic.bounds.Bounds.*;` (Brian, 26 Nov). Mockito's static `atLeast`/`atMost` clash with a star import of both, which is accepted.
 - **Rust:** `of_size((at_least(1), at_most(50)))` (one tuple, as with several draws), `of_size(at_most(50))`, or `of_size(1..=50)`.
 - **Swift:** `.ofSize(atLeast: 1, atMost: 50)`, labelled with the same words, or `.ofSize(1...50)`.
+- **C#:** `.OfSize(AtLeast(1), AtMost(50))`, or `.OfSize(atLeast: 1, atMost: 50)`, named with the same words (N15).
 
 ## Dates, times and other values (decided by Brian, 3 Dec 2026)
 
@@ -485,3 +486,4 @@ Some rules every edition keeps in its own form: how a test is named, the rerun l
 - C#'s regex classes (N10): .NET's `Regex` matches UTF-16 units, so a class in `Matching(…)` holds the Basic Multilingual Plane's characters, surrogates aside, and none holds most of Unicode. One that holds at least 31,744, half of the 63,488 a class can, leans as `Strings()` does, where the rule says most of Unicode.
 - C#'s `Recursive` told form (N11): `Recursive<Told, Node?>(top, (told, inner) => …)` names its type arguments, as C# can't infer `Node` from a lambda whose parameter `inner` already needs it; the leaf form, `Recursive(leaf, inner => …)`, needs none.
 - C# under xUnit v2 (N12): a test two classes inherit is named by the class it's written in, so the two are one property. Under xUnit v3, NUnit and MSTest 4 each is named by the class that runs it (decision 214). C# reads that class from the framework's current context, and xUnit v2 keeps none, nor puts the test's instance on the stack.
+- C#'s named size bounds (N15): `.OfSize(atLeast: 1, atMost: 50)` and `.OfLength(…)` name their arguments with the bound words, either end left out, as Swift labels them (S3): C#'s own idiom, kept beside the shared word as Rust's and Swift's are. The bound form, `.OfSize(AtLeast(1), AtMost(50))`, is there too and means the same. The names `atLeast` and `atMost` are public API from 1.4.0.
