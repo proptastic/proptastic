@@ -1,0 +1,57 @@
+name: Search longer
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The .NET SDK the tests build with. v6.1.0
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: 10.0.x
+      # The proptastic command, at the commit these docs describe.
+      - run: |
+          rustup toolchain install 1.100.0 --profile minimal
+          cargo +1.100.0 install --locked proptastic-cli \
+            --git https://github.com/proptastic/proptastic-rs \
+            --rev cc2c45170ba275dd55e0e51063a3d1adae95f11c
+      # The corpus pull requests start from, kept between runs. v6.1.0
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: "**/.proptastic/corpus"
+          key: proptastic-corpus-${{ github.run_id }}
+          restore-keys: proptastic-corpus-
+      # The inputs the last search kept, which this one starts from. v6.1.0
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: "**/.proptastic/fuzz"
+          key: proptastic-fuzz-${{ github.run_id }}
+          restore-keys: proptastic-fuzz-
+      # Runs every test once, which registers the properties fuzz searches.
+      - run: proptastic run
+      # A bug still open from another night fails that step: search anyway.
+      - run: proptastic fuzz --for=30m
+        if: ${{ !cancelled() }}
+      # Both are saved when a find fails the job too, so tomorrow's search
+      # starts from what tonight's learned. v6.1.0
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        if: always()
+        with:
+          path: "**/.proptastic/corpus"
+          key: proptastic-corpus-${{ github.run_id }}
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        if: always()
+        with:
+          path: "**/.proptastic/fuzz"
+          key: proptastic-fuzz-${{ github.run_id }}
+      # What a find left: its counterexample, its event, the report.
+      # v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: failure()
+        with:
+          name: proptastic
+          path: "**/bin/proptastic/"

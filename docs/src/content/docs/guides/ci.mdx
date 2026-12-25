@@ -353,7 +353,107 @@ pipeline {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+`dotnet test` runs the properties with the rest. Each file below runs it with the `pr` profile,
+restores and keeps the corpus, and keeps `bin/proptastic/` when the tests fail. Both are in each
+test project's folder, beside its `.csproj`, so the paths match every test project's. A `pr` run
+reads the corpus and adds nothing to it.
+
+<Tabs syncKey="ci">
+<TabItem label="GitHub Actions">
+
+{/* capture: sample-frameworks/ci/csharp-github-actions.yml */}
+```yaml title=".github/workflows/tests.yml"
+name: Tests
+
+on:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The .NET SDK the tests build with. v6.1.0
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: 10.0.x
+      # The inputs earlier runs found, so this one tries them first. Each
+      # test project keeps its own, beside its .csproj. v6.1.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: "**/.proptastic/corpus"
+          key: proptastic-corpus-${{ github.run_id }}
+          restore-keys: proptastic-corpus-
+      - run: dotnet test
+        env:
+          PROPTASTIC_PROFILE: pr
+      # What a failure left: its counterexample, its event, the manifest.
+      # v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: failure()
+        with:
+          name: proptastic
+          path: "**/bin/proptastic/"
+```
+
+Each action is pinned to a commit, its version beside it.
+
+</TabItem>
+<TabItem label="GitLab CI">
+
+{/* capture: sample-frameworks/ci/csharp-gitlab-ci.yml */}
+```yaml title=".gitlab-ci.yml"
+test:
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  variables:
+    PROPTASTIC_PROFILE: pr
+  script:
+    - dotnet test
+  # The inputs earlier runs found, so this one tries them first. Each test
+  # project keeps its own, beside its .csproj.
+  cache:
+    key: proptastic-corpus
+    paths:
+      - "**/.proptastic/corpus/"
+  # What a failure left: its counterexample, its event, the manifest.
+  artifacts:
+    when: on_failure
+    paths:
+      - "**/bin/proptastic/"
+```
+
+</TabItem>
+<TabItem label="Jenkins">
+
+{/* capture: sample-frameworks/ci/csharp-Jenkinsfile */}
+```groovy title="Jenkinsfile"
+pipeline {
+    agent any
+    environment {
+        // Jenkins doesn't set CI, as GitHub Actions and GitLab do: proptastic
+        // reads it, so a model that can't start fails the run.
+        CI = 'true'
+        PROPTASTIC_PROFILE = 'pr'
+    }
+    stages {
+        stage('Test') {
+            steps {
+                sh 'dotnet test'
+            }
+        }
+    }
+    post {
+        // What a failure left: its counterexample, its event, the manifest.
+        failure {
+            archiveArtifacts artifacts: '**/bin/proptastic/**',
+                allowEmptyArchive: true
+        }
+    }
+}
+```
+
+</TabItem>
+</Tabs>
 
 </div>
 </EditionTabs>
@@ -421,7 +521,8 @@ Under XCTest the test passes and prints the line.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+Under xUnit v3 the test is reported skipped, the line its reason; NUnit reports it ignored, and
+MSTest inconclusive. Under another framework, or none, the test passes and prints the line.
 
 </div>
 </EditionTabs>

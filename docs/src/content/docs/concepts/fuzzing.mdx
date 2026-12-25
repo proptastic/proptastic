@@ -377,7 +377,14 @@ search's try 2,399 reached it with a count of 0, and trapped.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<FuzzSearches view="kept" edition="csharp" />
+
+The first input was kept because anything is new to a search that has seen nothing. The second
+doesn't start `CA` either: it ran something the first hadn't, or ran it more times. The third
+starts `CA`, so it takes the other side of the `if` for the first time, and goes round the loop
+again. The fourth, `CA FE`, reaches no branch the third didn't: the same loop, the same `if`,
+only one more time round, and so does the fifth, `CA FE BA`. None reaches the division: the
+search's try 2,836 did, with a count of 0, and threw.
 
 </div>
 </EditionTabs>

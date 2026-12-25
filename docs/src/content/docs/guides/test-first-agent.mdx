@@ -7,6 +7,7 @@ import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import Coming from '../../../components/Coming.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
 
 Ask a coding agent for code and tests and you get both, and they pass. Whether the tests check
 anything is another matter: an agent picks the examples, and it picks ones its code handles. When
@@ -101,7 +102,7 @@ everyItemHasAPlace failed after 1 try (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="test-first/agent" />
 
 </div>
 </EditionTabs>
