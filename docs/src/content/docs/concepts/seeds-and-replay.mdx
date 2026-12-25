@@ -128,7 +128,13 @@ scheme, the destination and `-only-testing:` naming the test.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+```sh
+PROPTASTIC_SEED=0x5eed dotnet test --filter-method \
+  'Concepts.ReadingTests.ABasketCostsUnderAThousand'
+```
+
+A run that set its tries keeps them on the line:
+`PROPTASTIC_SEED=0x… PROPTASTIC_TRIES=10000 dotnet test --filter-method '…'`.
 
 </div>
 </EditionTabs>

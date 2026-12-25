@@ -10,6 +10,8 @@ import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import Coming from '../../../components/Coming.astro';
 import Word from '../../../components/Word.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 
 A random pass has checked the inputs it drew. When the draws have only a few values, a side, a
 count from 1 to 10, a flag, it can check every one of them instead, and then a pass says the
@@ -56,7 +58,9 @@ aFeeIsNeverMoreThanALotEach passed all 40 ways it draws
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="exhaustively-fee" title="Concepts/EveryValueTests.cs" />
+
+<CSharpOutput name="every-value-passes/fee" />
 
 </div>
 </EditionTabs>
@@ -106,7 +110,9 @@ anUrgentBuyOfUpToTwoLotsIsFree failed after 2 tries (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="exhaustively-waived" title="Concepts/EveryValueTests.cs" />
+
+<CSharpOutput name="every-value/waived" />
 
 </div>
 </EditionTabs>
@@ -153,7 +159,9 @@ aFeeIsNeverMoreThanALot passed 100 tries · this draws 20 ways: .exhaustively() 
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="exhaustively-hint" title="Concepts/EveryValueTests.cs" />
+
+<CSharpOutput name="every-value-passes/hint" />
 
 </div>
 </EditionTabs>
@@ -202,7 +210,9 @@ aFeeIsNeverMoreThanALotForAnyCount: .exhaustively() runs every value, but its dr
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="exhaustively-too-many" title="Concepts/EveryValueTests.cs" />
+
+<CSharpOutput name="every-value/too-many" />
 
 </div>
 </EditionTabs>
