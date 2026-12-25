@@ -11,6 +11,7 @@ import EditionTabs from '../../../components/EditionTabs.astro';
 import Coming from '../../../components/Coming.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
 
 A refactor should change how the code is written and nothing it does. Example tests check that for
 the inputs they name, and a refactor can go wrong just past them: a case the old shape handled by
@@ -112,7 +113,7 @@ final class Pages {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="test-first-refactor" title="TestFirst/Refactor.cs" />
 
 </div>
 </EditionTabs>
@@ -149,7 +150,7 @@ theLastPageIsNeverEmpty failed after 1 try (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="test-first/refactor" />
 
 </div>
 </EditionTabs>
@@ -206,7 +207,9 @@ void theLastPageIsNeverEmpty() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="test-first-refactored" title="TestFirst/Refactor.cs" />
+
+<CSharpSnippet name="test-first-refactored-last-page" title="TestFirst/Refactor.cs" />
 
 </div>
 </EditionTabs>
@@ -245,7 +248,7 @@ final class PagesBefore {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="test-first-pages-before" title="TestFirst/Refactor.cs" />
 
 </div>
 </EditionTabs>
@@ -280,7 +283,7 @@ void agreesWithTheCodeItReplaces() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="test-first-agrees" title="TestFirst/Refactor.cs" />
 
 </div>
 </EditionTabs>
@@ -315,7 +318,7 @@ agreesWithTheCodeItReplaces failed after 15 tries (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="test-first/agrees" />
 
 </div>
 </EditionTabs>
