@@ -177,6 +177,23 @@ class ExplainTest {
     assertThat(card.stdout()).isEqualTo(documented("explain.md", "failure"));
   }
 
+  /**
+   * The captured failure was its saved counterexample's, replayed before any try. A new one says
+   * its tries.
+   */
+  @Test
+  void aNewFailureSaysHowManyTriesFoundIt() throws IOException {
+    var project = project(dir);
+    var event =
+        project.resolve(
+            "build/proptastic/events/calendar.CalendarTest_novemberHas30Days__-873013e2.json");
+    var replayed = Files.readString(event);
+    assertThat(replayed).contains("\"tries\":0,");
+    Files.writeString(event, replayed.replace("\"tries\":0,", "\"tries\":1234,"));
+    assertThat(explain(project, "novemberHas30Days").stdout())
+        .contains("c890c8808 · after 1,234 tries · seed 0x1cf4306b152e2fe5\n");
+  }
+
   /** A last run that failed with no counterexample ran, and says what it said (decision 218). */
   @Test
   void aFailureWithNoCounterexampleSaysWhy() throws IOException {
