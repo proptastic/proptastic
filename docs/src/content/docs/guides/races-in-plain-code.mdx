@@ -12,6 +12,8 @@ import Coming from '../../../components/Coming.astro';
 
 import { Aside, Code } from '@astrojs/starlight/components';
 import { release } from '../../../components/versions';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 
 [Steps on threads](/guides/concurrency/) switch threads between steps and at the `lock(…)`s a test hands
 the code. Code written the plain way has neither: its races sit between a field's read and its
@@ -94,7 +96,16 @@ docs' own target is only ever tested, so its settings turn the condition on for 
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+Nothing to add: the `Proptastic` package's build step rewrites the test project's output after
+each build, where its tests take steps on threads or use `Proptastic.Sync`. In the code under test, the assemblies built
+beside the tests, each read and write of a field is a point where `.Threads(n)` can switch
+threads; in the tests and the code under test alike, so is each `lock`, `Monitor`,
+`System.Threading.Lock`, `Interlocked` and `Volatile` call, `Thread.Sleep` and `ConfigureAwait`.
+Off a schedule each point does nothing.
+
+`<ProptasticRewrite>false</ProptasticRewrite>` keeps the build as compiled: steps on threads then
+switch only at `Proptastic.Sync`'s locks and atomics, and say so. A publish, trimmed or NativeAOT,
+isn't rewritten.
 
 </div>
 </EditionTabs>
@@ -133,7 +144,10 @@ A count threads share is an `Atomic`, here loaded and then stored, with no lock 
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="plain-counter" title="Races/Races.cs" />
+
+The counter is in a library of its own, as code under test is, so its field is rewritten. It
+declares its own `Equals`, so the counter the threads leave is checked.
 
 </div>
 </EditionTabs>
@@ -193,7 +207,11 @@ of the store.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="plain-counter-property" title="Races/RacesTests.cs" />
+
+<CSharpOutput name="races/lost-update" />
+
+A point in the code is named by its field and its place, the file and line of the write.
 
 </div>
 </EditionTabs>
@@ -271,7 +289,11 @@ A `Mutex` is named by where it was made, the file and line of the book's field.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="plain-transfers" title="Races/Races.cs" />
+
+<CSharpSnippet name="plain-transfers-property" title="Races/RacesTests.cs" />
+
+<CSharpOutput name="races/deadlock" />
 
 </div>
 </EditionTabs>

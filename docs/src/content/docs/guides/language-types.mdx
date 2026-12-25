@@ -11,6 +11,8 @@ import EditionTabs from '../../../components/EditionTabs.astro';
 import Coming from '../../../components/Coming.astro';
 
 import ScalarsTable from '../../../components/ScalarsTable.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 
 A record with a `short`, a `char` or a `byte[]` in it is ordinary Java, and `any(…)` draws
 it. Code that keeps an unsigned 64-bit counter in a `long`, as many wire formats send it,
@@ -62,7 +64,9 @@ Swift has `UInt64`, so the value is drawn as itself:
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+C# has `ulong`, so the value is drawn as itself:
+
+<CSharpSnippet name="unsigned-64" title="Types/LanguageTypesTests.cs" />
 
 </div>
 </EditionTabs>
@@ -137,7 +141,14 @@ column sends it:
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+C#'s bug is the same where the counter is kept in a `long`, as a wire format or a database
+column sends it:
+
+<CSharpSnippet name="signed-compare" title="Types/LanguageTypesTests.cs" />
+
+<CSharpSnippet name="unsigned-past" title="Types/LanguageTypesTests.cs" />
+
+<CSharpOutput name="language-types/unsigned-past" />
 
 </div>
 </EditionTabs>
@@ -180,7 +191,9 @@ Rust draws `i8` and `u8` by type:
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+`Integers<sbyte>()` draws every `sbyte`, and `Integers<byte>()` every `byte`:
+
+<CSharpSnippet name="byte-recipe" title="Types/LanguageTypesTests.cs" />
 
 </div>
 </EditionTabs>
@@ -222,7 +235,12 @@ a counterexample shrinks to a success where it can, `.success(0)`:
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+C# has no result type. An abstract record of two sealed ones is one, and `OneOf` draws it, the
+success first, so a counterexample shrinks to a success where it can:
+
+<CSharpSnippet name="result" title="Types/LanguageTypesTests.cs" />
+
+<CSharpSnippet name="result-domain" title="Types/LanguageTypesTests.cs" />
 
 </div>
 </EditionTabs>
