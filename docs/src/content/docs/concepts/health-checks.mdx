@@ -118,7 +118,9 @@ aDocumentSurvivesARoundTrip failed a health check (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="health-large" title="Health/HealthChecksTests.cs" />
+
+<CSharpOutput name="domains/health-large" />
 
 </div>
 </EditionTabs>
@@ -176,7 +178,9 @@ proptastic: aCredentialMatchesItsPassword drew slowly (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="health-slow" title="Health/HealthChecksTests.cs" />
+
+<CSharpOutput name="health-checks/slow" />
 
 </div>
 </EditionTabs>
@@ -216,7 +220,7 @@ void aPasswordMatchesItsCredential() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="health-slow-fixed" title="Health/HealthChecksTests.cs" />
 
 </div>
 </EditionTabs>
@@ -272,7 +276,14 @@ for: Swift hashes with a seed of its own each time a process starts.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="discounted" title="Health/Credential.cs" />
+
+<CSharpSnippet name="nondeterministic" title="Health/HealthChecksTests.cs" />
+
+<CSharpOutput name="health-checks/nondeterministic" />
+
+The cache of orders already discounted outlives each call, so the same try run again prices the
+order in full, and fails.
 
 </div>
 </EditionTabs>

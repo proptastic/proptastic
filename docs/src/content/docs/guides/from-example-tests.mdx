@@ -11,6 +11,7 @@ import EditionTabs from '../../../components/EditionTabs.astro';
 import Coming from '../../../components/Coming.astro';
 import Word from '../../../components/Word.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
 
 You don't have to throw your example tests away to use properties. The cases you picked are good
 cases: each is something someone thought worth checking. A property keeps them and adds every
@@ -82,7 +83,9 @@ Swift Testing's `@Test(arguments:)` runs the test once for each case:
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+xUnit's `[Theory]` runs the test once for each `[InlineData]`:
+
+<CSharpSnippet name="money-examples" title="Migrating/MoneyTests.cs" />
 
 </div>
 </EditionTabs>
@@ -130,7 +133,7 @@ void aPriceReadsBackAsItsCents() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="money-property" title="Migrating/MoneyTests.cs" />
 
 </div>
 </EditionTabs>
@@ -164,7 +167,7 @@ aPriceReadsBackAsItsCents failed after 3 tries (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="from-example-tests/money" />
 
 </div>
 </EditionTabs>
@@ -218,7 +221,11 @@ they run against the fixed format, which pads the cents:
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+One array holds the cases, and both tests read it: the theory through `TheoryData`, as xUnit's
+`[MemberData]` takes rows, and the property through `.Examples(…)`. Here they run against the fixed
+format, which pads the cents:
+
+<CSharpSnippet name="money-shared" title="Migrating/MoneyTests.cs" />
 
 </div>
 </EditionTabs>

@@ -11,6 +11,8 @@ import EditionTabs from '../../../components/EditionTabs.astro';
 import Coming from '../../../components/Coming.astro';
 
 import { Aside } from '@astrojs/starlight/components';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 
 Bugs in formats hide in the text a decoder accepts but shouldn't. In 2014, Git, libgit2 and JGit
 could be made to overwrite `.git/config` through a path spelled `.Git/config`, or `git~1` on
@@ -63,7 +65,7 @@ void aBase64TextDecodesAndEncodesBack() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="base64-round-trip" title="Formats/FormatsTests.cs" />
 
 </div>
 </EditionTabs>
@@ -90,7 +92,7 @@ Pass the encoder your code speaks, `.inBase64(Base64.getUrlEncoder().withoutPadd
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+`.InBase64().UrlSafe().Unpadded()`, either word alone if your code does one without the other.
 
 </div>
 </EditionTabs>
@@ -162,7 +164,9 @@ Foundation's own decoder, `Data(base64Encoded:)`, reads it.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="base64-non-canonical" title="Formats/FormatsTests.cs" />
+
+<CSharpOutput name="formats/base64-non-canonical" />
 
 </div>
 </EditionTabs>
@@ -232,7 +236,11 @@ from `0x5eed`, the shrink doesn't yet get down to the one name.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="checkout-accepts" title="Formats/FormatsTests.cs" />
+
+<CSharpSnippet name="paths-checkout" title="Formats/FormatsTests.cs" />
+
+<CSharpOutput name="formats/paths-checkout" />
 
 </div>
 </EditionTabs>
@@ -267,7 +275,7 @@ it draws, without the notice another word gets. It leaves that status once every
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+`Paths(PathProfile.Posix)` or `Paths(PathProfile.Windows)`.
 
 </div>
 </EditionTabs>
@@ -364,7 +372,11 @@ scripts.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="quantity-parse" title="Formats/FormatsTests.cs" />
+
+<CSharpSnippet name="numerals-quantity" title="Formats/FormatsTests.cs" />
+
+<CSharpOutput name="formats/numerals-quantity" />
 
 </div>
 </EditionTabs>
@@ -416,7 +428,7 @@ void aColourParsesToItsRgb() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="hex-colour" title="Formats/FormatsTests.cs" />
 
 </div>
 </EditionTabs>
@@ -475,7 +487,11 @@ locale maps by Unicode's default rules, so it gives `"title"` wherever it runs.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="locales" title="Formats/FormatsTests.cs" />
+
+`ToLower` with the Turkish culture gives `tıtle`: the property fails with `culture = tr`. A process
+run with `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1` has no culture but the invariant one, and
+refuses to make the others.
 
 </div>
 </EditionTabs>
