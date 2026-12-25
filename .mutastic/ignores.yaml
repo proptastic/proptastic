@@ -26,3 +26,51 @@ ignores:
     code: 'moved = running == again && Math.abs(moved) < Long.MAX_VALUE / 2 ? moved * 2 : moved;'
     reason: 'Differs only when a move that helped is exactly 2^62 - 1: the mutant doubles it to 2^63 - 2, which fits, where the code keeps it. That can''t happen in practice because a move is a random change''s difference, one of 2^64, so landing on that one value is about one climb in 2^64, and either way the climb stays correct.'
     kind: equivalent
+  - id: m7ff0e841
+    at: 'io.proptastic.NoOrder#wrapped, line 281'
+    change: '`<` becomes `<=`'
+    code: 'if (2 + sentence.length() <= width || and < 0) {'
+    reason: 'Differs only when '' and ended '' is at the start of the sentence. That can''t happen because every sentence that has it starts with ''thread'' and a number.'
+    kind: equivalent
+  - id: m1cbd1e02
+    at: 'io.proptastic.PathDomain#ordinaryChoices, line 117'
+    change: '`<` becomes `<=`'
+    code: 'var extension = dot < 0 ? null : PathNames.extensionChoices(text.substring(dot + 1));'
+    reason: 'Differs only when the name starts with a dot. That can''t change the result because the name before the dot is then empty, which PathNames refuses, so it''s null either way.'
+    kind: equivalent
+  - id: m11d06002
+    at: 'io.proptastic.PathDomain#ordinaryChoices, line 118'
+    change: '`>=` becomes `>`'
+    code: 'if (out == null || (dot >= 0 && extension == null)) {'
+    reason: 'Differs only when the name starts with a dot. That can''t change the result because the name before the dot is then empty, so out is already null.'
+    kind: equivalent
+  - id: m7ae3f326
+    at: 'io.proptastic.PathHazard$8#choices, line 172'
+    change: '`<` becomes `<=`'
+    code: 'var second = at < 0 ? null : PathNames.nameChoices(component.substring(at + other.length()));'
+    reason: 'Differs only when the text starts with the other separator. That can''t change the result because the first name is then empty, so first is null and the result is too.'
+    kind: equivalent
+  - id: m70add376
+    at: 'io.proptastic.PathHazard$8#choices, line 172'
+    change: '`at < 0` is always false'
+    code: 'var second = at < 0 ? null : PathNames.nameChoices(component.substring(at + other.length()));'
+    reason: 'Differs only when the text has no other separator. That can''t change the result because first is then null, and the separator is one character, so the substring from 0 can''t throw.'
+    kind: equivalent
+  - id: m810e3744
+    at: 'io.proptastic.Runner$Run#stillFails, line 955'
+    change: '`failure != null` is always true'
+    code: 'if (failure != null && !traceless(failure)) {'
+    reason: 'Differs only when there''s no failure. That can''t happen because sameBug, just above, is false for an attempt with none.'
+    kind: equivalent
+  - id: m230fa264
+    at: 'io.proptastic.Runner$Run#passed, line 604'
+    change: '`>` becomes `>=`'
+    code: '} else if (!tries.ranOut && ran > 0 && spec.hintsExhaustively()) {'
+    reason: 'Differs only when no try ran. That can''t change what''s printed because every way to draw in at most 0 tries is none, so there''s no hint.'
+    kind: equivalent
+  - id: mab338a97
+    at: 'io.proptastic.Runner$Run#passed, line 604'
+    change: '`ran > 0` is always true'
+    code: '} else if (!tries.ranOut && ran > 0 && spec.hintsExhaustively()) {'
+    reason: 'Differs only when no try ran. That can''t change what''s printed because every way to draw in at most 0 tries is none, so there''s no hint.'
+    kind: equivalent
