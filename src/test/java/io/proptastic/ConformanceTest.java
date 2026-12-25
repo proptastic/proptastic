@@ -52,48 +52,90 @@ class ConformanceTest {
       Pattern.compile("(?<before>counterexample: |, )(?<name>[a-z][A-Za-z0-9]*) = ");
   private static final Pattern PIN = Pattern.compile("^(?<key> *pin it: ).*$");
   private static final Pattern DROPPED = Pattern.compile("^ *(?<key>rerun|failed at|saved): .*$");
+  private static final Pattern STACKED =
+      Pattern.compile("^(?<indent> *)(?<key>pin it|rerun|failed at|saved):$");
 
   /** Each scenario as a Java property, by its id. */
   private static final Map<String, Executable> SCENARIOS =
-      Map.of(
-          "C1",
-          () ->
-              forAll(lists(integers()))
-                  .seed(1)
-                  .check(xs -> assertEquals(xs.size(), new HashSet<>(xs).size())),
-          "C2",
-          () -> forAll(integers()).seed(1).check(number -> assertTrue(number < 100)),
-          "C3",
-          () -> forAll(strings()).seed(1).check(text -> assertTrue(text.length() < 3)),
-          "C4",
-          () -> forAll(booleans()).seed(1).check(flag -> assertFalse(flag)),
-          "C5",
-          () -> forAll(integers()).example(5).seed(1).check(number -> assertNotEquals(5, number)),
-          "C7",
-          () -> forAll(doubles()).seed(1).check(number -> assertFalse(Double.isInfinite(number))),
-          "C8",
-          () ->
-              forAll(lists(doubles()))
-                  .example(List.of(1.0E-5, 1.0E-4, 0.001, 9999999.0, 1.0E7, 0.30000000000000004))
-                  .seed(1)
-                  .check(numbers -> assertTrue(numbers.isEmpty())),
-          "C9",
-          () ->
-              forAll(lists(floats()))
-                  .example(List.of(2.4414062E-4f, 1.0E-5f, 1.4E-45f, 1.6777216E7f))
-                  .seed(1)
-                  .check(numbers -> assertTrue(numbers.isEmpty())),
-          "C6",
-          () ->
-              forAll(lists(integers()))
-                  .seed(1)
-                  .check(xs -> assertTrue(xs.stream().mapToInt(Integer::intValue).sum() < 100)),
-          "C10",
-          () ->
-              forAll(lists(integers().atLeast(0).atMost(100)).ofSize(5))
-                  .seed(1)
-                  .check(
-                      waits -> assertTrue(waits.stream().mapToInt(Integer::intValue).sum() < 9)));
+      Map.ofEntries(
+          Map.entry(
+              "C1",
+              () ->
+                  forAll(lists(integers()))
+                      .seed(1)
+                      .check(xs -> assertEquals(xs.size(), new HashSet<>(xs).size()))),
+          Map.entry(
+              "C2", () -> forAll(integers()).seed(1).check(number -> assertTrue(number < 100))),
+          Map.entry(
+              "C3", () -> forAll(strings()).seed(1).check(text -> assertTrue(text.length() < 3))),
+          Map.entry("C4", () -> forAll(booleans()).seed(1).check(flag -> assertFalse(flag))),
+          Map.entry(
+              "C5",
+              () ->
+                  forAll(integers())
+                      .example(5)
+                      .seed(1)
+                      .check(number -> assertNotEquals(5, number))),
+          Map.entry(
+              "C7",
+              () ->
+                  forAll(doubles())
+                      .seed(1)
+                      .check(number -> assertFalse(Double.isInfinite(number)))),
+          Map.entry(
+              "C8",
+              () ->
+                  forAll(lists(doubles()))
+                      .example(
+                          List.of(1.0E-5, 1.0E-4, 0.001, 9999999.0, 1.0E7, 0.30000000000000004))
+                      .seed(1)
+                      .check(numbers -> assertTrue(numbers.isEmpty()))),
+          Map.entry(
+              "C9",
+              () ->
+                  forAll(lists(floats()))
+                      .example(List.of(2.4414062E-4f, 1.0E-5f, 1.4E-45f, 1.6777216E7f))
+                      .seed(1)
+                      .check(numbers -> assertTrue(numbers.isEmpty()))),
+          Map.entry(
+              "C6",
+              () ->
+                  forAll(lists(integers()))
+                      .seed(1)
+                      .check(
+                          xs -> assertTrue(xs.stream().mapToInt(Integer::intValue).sum() < 100))),
+          Map.entry(
+              "C10",
+              () ->
+                  forAll(lists(integers().atLeast(0).atMost(100)).ofSize(5))
+                      .seed(1)
+                      .check(waits ->
+                          assertTrue(waits.stream().mapToInt(Integer::intValue).sum() < 9))),
+          Map.entry(
+              "C11",
+              () ->
+                  forAll(addingPositives())
+                      .example(step("add", 0), step("add", 1), step("add", 1))
+                      .seed(1)
+                      .check()));
+
+  /** A counter, the state of scenario C11's steps. */
+  private static final class Counter {
+    int value;
+  }
+
+  /** Scenario C11's steps: `add` skips itself, by `assume`, unless its integer is positive. */
+  private static Steps<Counter> addingPositives() {
+    return steps(Counter::new)
+        .step(
+            "add",
+            integers(),
+            (counter, amount) -> {
+              assume(amount > 0);
+              counter.value += amount;
+            })
+        .invariant("stays below 2", counter -> counter.value < 2);
+  }
 
   @TempDir Path dir;
 
@@ -147,6 +189,30 @@ class ConformanceTest {
             "                 pin it: <pin>");
   }
 
+  @Test
+  void theMasksTakeAStackedFactWithTheLinesUnderIt() {
+    var report =
+        """
+        addsUp failed on example 1 of 1
+          steps:
+            1. add(1)
+            2. add(1)
+          pin it:
+            .example([proptastic::step("add", 1_i32), proptastic::step("add", 1_i32)])
+          failed at:
+            tests/conformance.rs:133:10
+          saved:
+            target/proptastic/events/e.json
+        """;
+    assertThat(masked(report))
+        .containsExactly(
+            "<test> failed on example 1 of 1",
+            "  steps:",
+            "    1. add(1)",
+            "    2. add(1)",
+            "  pin it: <pin>");
+  }
+
   /**
    * The reference edition does everything the contract says, every difference and scenario. Its
    * docs may lag, as any edition's may, pending with a card and a target (decision 184).
@@ -170,7 +236,7 @@ class ConformanceTest {
   /** The report with each mask applied, as lines. */
   private static List<String> masked(String report) {
     var lines = new ArrayList<String>();
-    for (var line : report.lines().toList()) {
+    for (var line : unstacked(report)) {
       if (DROPPED.matcher(line).matches()) {
         continue;
       }
@@ -181,6 +247,30 @@ class ConformanceTest {
       lines.add(PIN.matcher(named).replaceFirst("${key}<pin>"));
     }
     return lines;
+  }
+
+  /**
+   * The report's lines, each stacked fact's value, the lines indented under its key, put on the
+   * key's line, as a fact that fits is printed: so the masks see a fact one way, stacked or not.
+   */
+  private static List<String> unstacked(String report) {
+    var lines = new ArrayList<String>();
+    var stackedAt = -1;
+    for (var line : report.lines().toList()) {
+      if (stackedAt >= 0 && indentOf(line) > stackedAt) {
+        var last = lines.size() - 1;
+        lines.set(last, lines.get(last) + " " + line.strip());
+        continue;
+      }
+      var stacked = STACKED.matcher(line);
+      stackedAt = stacked.matches() ? stacked.group("indent").length() : -1;
+      lines.add(line);
+    }
+    return lines;
+  }
+
+  private static int indentOf(String line) {
+    return line.length() - line.stripLeading().length();
   }
 
   private static List<String> fields(JsonNode array, String field) {
