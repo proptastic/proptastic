@@ -5,6 +5,8 @@ description: One property built up in four steps, from a single transfer to an i
 
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
@@ -44,7 +46,7 @@ void transfer(String from, String to, long amount) {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="transfer" title="Banking/Bank.cs" />
 
 </div>
 </EditionTabs>
@@ -98,7 +100,10 @@ them by those names.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="step-1" title="Banking/BankAccountTests.cs" />
+
+`ForAll` takes the domains one by one, and the lambda takes a value from each: `aliceHas`,
+`bobHas` and `amount`. A failure names each value by the lambda's parameter, in that order.
 
 </div>
 </EditionTabs>
@@ -146,7 +151,10 @@ static Domain<Long> amounts() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="balances-and-amounts" title="Banking/BankAccountTests.cs" />
+
+`Integers<long>()` draws any `long`. `.AtLeast(…)` and `.AtMost(…)` bound it, and both ends are
+included.
 
 </div>
 </EditionTabs>
@@ -189,7 +197,7 @@ void transfer(String from, String to, long amount) {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="transfer-with-a-fee" title="Banking/Bank.cs" />
 
 </div>
 </EditionTabs>
@@ -230,7 +238,7 @@ void aTransferWithAFeeKeepsTheTotal() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="step-2" title="Banking/BankAccountTests.cs" />
 
 </div>
 </EditionTabs>
@@ -273,7 +281,11 @@ The failure starts with `#expect`'s own message: the bank held 51 after, `totalB
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="bank-account/step-2" />
+
+The failure starts with `dotnet test`'s `failed` line and the line of the test it failed on, then
+proptastic's lines, then xUnit's message under `----`: the bank held 51 after, `totalBefore` was
+50. Under `fails for any`, `bobHas` is bob's balance, named as the lambda's parameter is.
 
 </div>
 </EditionTabs>
@@ -336,7 +348,7 @@ void aTransferOf100KeepsTheTotal() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="an-example-test" title="Banking/BankAccountTests.cs" />
 
 </div>
 </EditionTabs>
@@ -381,7 +393,7 @@ void transfersKeepTheTotal() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="step-3" title="Banking/BankAccountTests.cs" />
 
 </div>
 </EditionTabs>
@@ -418,7 +430,11 @@ A failure writes a transfer as `Transfer(from: "alice", to: "bob", amount: 50)`,
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="transfer-record" title="Banking/Bank.cs" />
+
+A failure writes a transfer as `Transfer { From = "alice", To = "bob", Amount = 50 }`, as C#
+prints a record, and pins it as `new Transfer("alice", "bob", 50L)`, so its pin line pastes as it
+is.
 
 </div>
 </EditionTabs>
@@ -464,7 +480,11 @@ values given. `lists(transfers()).ofSize(atMost(20))` draws lists of up to 20.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="transfers" title="Banking/BankAccountTests.cs" />
+
+`Domain(People(), People(), SmallAmounts(), …)` draws a value from each domain and makes a
+`Transfer` of them. `Elements("alice", "bob")` draws one of the values given.
+`Lists(Transfers()).OfSize(AtMost(20))` draws lists of up to 20.
 
 </div>
 </EditionTabs>
@@ -526,7 +546,7 @@ void noBalanceGoesBelowZero() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="step-4" title="Banking/BankAccountTests.cs" />
 
 </div>
 </EditionTabs>
@@ -603,7 +623,13 @@ The three kinds are one enum, and `apply(to:)` switches on it. `oneOf(deposits()
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="operation, deposit, withdrawal" title="Banking/Bank.cs" />
+
+<CSharpSnippet name="operations" title="Banking/BankAccountTests.cs" />
+
+The three kinds are records of one abstract record, and each overrides `ApplyTo`. `OneOf(…)` picks
+one of the domains and draws from it; each draws an `Operation`, so a lambda whose return type is
+`Operation` makes each, and a transfer is mapped to one.
 
 </div>
 </EditionTabs>
