@@ -102,4 +102,27 @@ class ComparesTest {
     assertThat(Compares.lcmp(9L, 1_000L)).isNegative();
     assertThat(Compares.numbers()).isEmpty();
   }
+
+  @Test
+  void aStringIsKeptOnlyWhileASearchRunsAndOnlyWhenComparedWithAnotherString() {
+    Compares.keep(false);
+    assertThat(Compares.equals("abc", "proptastic")).isFalse();
+    assertThat(Compares.texts()).isEmpty();
+    Compares.keep(true);
+    assertThat(Compares.equals("5", 5)).isFalse();
+    assertThat(Compares.equals("abc", null)).isFalse();
+    assertThat(Compares.equals("same", "same")).isTrue();
+    assertThat(Compares.texts()).isEmpty();
+    Compares.keep(false);
+  }
+
+  @Test
+  void anInputKeepsBothSidesOfItsFirst64ComparisonsOfComputedValues() {
+    Compares.keep(true);
+    for (int each = 0; each <= Compares.TABLE; each++) {
+      Compares.icmp(-1, each);
+    }
+    assertThat(Compares.numbers()).hasSize(2 * Compares.TABLE).endsWith(-1, Compares.TABLE - 1);
+    Compares.keep(false);
+  }
 }

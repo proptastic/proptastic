@@ -6,13 +6,16 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.proptastic.core.FileName;
 import io.proptastic.core.Guides;
 import io.proptastic.core.Pins;
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Setting;
 import io.proptastic.core.Settings;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.locks.ReentrantLock;
@@ -35,6 +38,7 @@ class ThreadsTest {
   void asBefore() {
     System.clearProperty(Settings.REPLAY);
     System.clearProperty(Settings.DIR);
+    System.clearProperty(Settings.CORPUS);
     System.clearProperty(Settings.SHRINK);
     System.clearProperty(Settings.SEED);
     System.clearProperty(Setting.EVENTS.property());
@@ -608,6 +612,18 @@ class ThreadsTest {
               "invariant \"counts every increment\" broke after step 1 of the first steps"),
           message);
       assertTrue(message.contains("    first\n    1. increment()\n  pin it:"), message);
+    }
+  }
+
+  /** The corpus's folder is the id's, not the test's, on threads as on one. */
+  @Test
+  void anIdSaidBeforeThreadsKeysTheirCorpus() throws Exception {
+    System.setProperty(Settings.CORPUS, dir.resolve("corpus").toString());
+    forAll(anAccount()).id("withdrawals").threads(2).tries(1).seed(1).check();
+    try (var kept = Files.list(dir.resolve("corpus"))) {
+      assertEquals(
+          List.of(FileName.of("id.withdrawals")),
+          kept.map(path -> path.getFileName().toString()).toList());
     }
   }
 }

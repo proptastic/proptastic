@@ -93,6 +93,19 @@ class RelateTest {
     assertThat(related.runs()).isLessThanOrEqualTo(40);
   }
 
+  /** Each stage has what the ones before it left of the budget, so none runs past it. */
+  @Test
+  void theBudgetHoldsWhereverItRunsOut() {
+    var test = failing((left, right) -> right == left + 1);
+    var start = drawnBy(test, ints(Integer.MAX_VALUE, Integer.MIN_VALUE));
+    int whole = Shrinker.shrinkRelated(start, test, 2_000).runs();
+    for (int budget = 0; budget < whole; budget++) {
+      assertThat(Shrinker.shrinkRelated(start, test, budget).runs())
+          .as("runs within %d", budget)
+          .isLessThanOrEqualTo(budget);
+    }
+  }
+
   /** Draws under other bounds mean other things, so they're left as they are. */
   @Test
   void drawsNotDrawnAlikeAreLeftApart() {

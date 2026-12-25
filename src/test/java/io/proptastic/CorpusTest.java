@@ -441,7 +441,8 @@ class CorpusTest {
   void anExhaustivePropertyWhoseBudgetRanOutDoesntSayItTriedEveryWay() {
     System.setProperty(Settings.BUDGET, "PT0.000000001S");
     var printed = stdout(() -> forAll(booleans()).exhaustively().check(flag -> {}));
-    assertThat(printed).doesNotContain("ways it draws");
+    // nor, of the one way it ran, "the 1 way it draws"
+    assertThat(printed).doesNotContain("it draws");
   }
 
   private static String stdout(Runnable run) {

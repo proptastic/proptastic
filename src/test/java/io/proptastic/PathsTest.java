@@ -317,6 +317,8 @@ class PathsTest {
     assertThat(PathHazard.cased(".git", 0b001)).isEqualTo(".Git");
     assertThat(PathHazard.cased(".git", 0b100)).isEqualTo(".giT");
     assertThat(PathHazard.cased("git~1", 0b111)).isEqualTo("GIT~1");
+    // a Roman numeral has a capital, but is a number to Unicode, not a letter
+    assertThat(PathHazard.cased("\u2170a", 0b1)).isEqualTo("\u2170A");
     assertThat(PathHazard.caseOf(".git", ".giT")).isEqualTo(4);
   }
 
