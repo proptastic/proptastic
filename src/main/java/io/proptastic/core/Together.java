@@ -113,14 +113,14 @@ public final class Together extends Stage {
   }
 
   /**
-   * An amount taken off each number and added to the next, where they're drawn under one bound, so
-   * mean alike: twos first, which keep its sign.
+   * An amount taken off each number and added to the next, where they mean alike, as under one
+   * bound, or two ranges of a type with one most, from 0 up: twos first, which keep its sign.
    */
   private boolean moveToNext() {
     var best = current;
     int[] numbers = numbers(best).toArray();
     return IntStream.range(1, numbers.length)
-        .filter(next -> best.bound(numbers[next - 1]) == best.bound(numbers[next]))
+        .filter(next -> best.shareAmounts(numbers[next - 1], numbers[next]))
         .anyMatch(next ->
             moveBetween(numbers[next - 1], numbers[next], 2)
                 || moveBetween(numbers[next - 1], numbers[next], 1));

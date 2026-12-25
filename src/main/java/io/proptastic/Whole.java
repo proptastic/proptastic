@@ -28,8 +28,26 @@ final class Whole {
   /// is drawn and a shrink never lands on one.
   private final long[] skipped;
 
-  /// [#indexOf], made once, as every choice [#number] draws keeps it.
-  private final TypedChoices.Encoding encoding = this::indexOf;
+  /// The type whose own value these are, `int` or `long`; null for any other use, as a date's days.
+  private final @Nullable Class<?> type;
+
+  /// Made once, as every choice [#number] draws keeps it.
+  final TypedChoices.Encoding encoding = new Own(this);
+
+  /// How a whole-number domain's own value goes into its choice.
+  private record Own(Whole whole) implements TypedChoices.Encoding {
+    @Override
+    public @Nullable Long choiceOf(long value) {
+      return whole.indexOf(value);
+    }
+
+    /// None below 0, where a choice steps between the signs, so an amount taken off one number
+    /// isn't what's added to the other.
+    @Override
+    public TypedChoices.@Nullable Amount amount() {
+      return whole.min < 0 ? null : new TypedChoices.Amount(whole.type, whole.max);
+    }
+  }
 
   /// How often the near end is drawn: as often as any choice is its largest.
   private static final double NEAR_END = 1.0 / 16;
@@ -70,22 +88,23 @@ final class Whole {
   private final long[] widths;
 
   Whole(long min, long max) {
-    this(min, max, new long[0], false);
+    this(min, max, new long[0], null);
   }
 
   /// These numbers, leaning one try in 16 to the [#WIDTHS] in range that aren't their ends: for a
-  /// whole-number domain's own value, an int's or a long's (decision 149).
-  Whole widths() {
-    return new Whole(min, max, skipped, true);
+  /// whole-number domain's own value, of `type`, an int's or a long's (decision 149).
+  Whole of(Class<?> type) {
+    return new Whole(min, max, skipped, type);
   }
 
-  private Whole(long min, long max, long[] skipped, boolean widths) {
+  private Whole(long min, long max, long[] skipped, @Nullable Class<?> type) {
     if (min > max) {
       throw new RangeDomain.Empty(min, max);
     }
     this.min = min;
     this.max = max;
     this.skipped = skipped;
+    this.type = type;
     origin = Math.max(min, Math.min(0, max));
     long up = max - origin;
     long down = origin - min;
@@ -102,7 +121,7 @@ final class Whole {
       inward++;
     }
     nearEnd = inward == near ? new long[0] : new long[] {nearChoice - before(nearChoice)};
-    this.widths = widths ? widthChoices() : new long[0];
+    this.widths = type == null ? new long[0] : widthChoices();
   }
 
   /// The choices of the width edges in range, left in, and not an end.
@@ -130,8 +149,7 @@ final class Whole {
     if (!choices.isEmpty() && Long.compareUnsigned(choices.size() - 1L, span) >= 0) {
       return null;
     }
-    // only a whole-number domain leaves numbers out, and it leans to the widths
-    return new Whole(min, max, choices.stream().mapToLong(Long::longValue).toArray(), true);
+    return new Whole(min, max, choices.stream().mapToLong(Long::longValue).toArray(), type);
   }
 
   /// How a shape shows `numbers` left out: `.excluding(0, 7)`.

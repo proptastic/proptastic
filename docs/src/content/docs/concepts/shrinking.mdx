@@ -168,6 +168,9 @@ overflow when added would otherwise creep down until the tries ran out, far from
 A value found at an edge, such as the largest decimal, gets a turn then too: it's tried as an ordinary
 value, so it can shrink past the edges.
 
+The two numbers needn't start at the same minimum. A page size from 1 and an item count from 0 trade
+amounts too, as long as both have the same type and maximum, and neither goes below 0.
+
 Other failures only need their numbers in the right order, such as the keys of a search tree. So
 proptastic also tries every number at its place in that order, all at once: keys `40, 900, 7`
 become `2, 3, 1`.

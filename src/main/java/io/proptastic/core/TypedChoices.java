@@ -40,11 +40,20 @@ public final class TypedChoices {
    * 0, 1, -1, 2…
    */
   @Internal
-  @FunctionalInterface
   public interface Encoding {
     /** The choice that draws {@code value}, or null where none does. */
     @Nullable Long choiceOf(long value);
+
+    /** Which others this choice's number trades an amount with, or null where it trades none. */
+    @Nullable Amount amount();
   }
+
+  /**
+   * Which others a whole number from 0 up trades an amount with: those of its type whose domain has
+   * the same most, though their bounds differ, as 1 to the most and 0 to the most do.
+   */
+  @Internal
+  public record Amount(@Nullable Class<?> type, long most) {}
 
   private TypedChoices(long[] values, long[] bounds) {
     this.values = values;
@@ -174,6 +183,20 @@ public final class TypedChoices {
   /** How the choice at {@code index}'s domain turns a value into it; null where it didn't say. */
   public @Nullable Encoding encoding(int index) {
     return encodings == null ? null : encodings[index];
+  }
+
+  /** Whether an amount can move from the choice at {@code first} to the one at {@code next}. */
+  boolean shareAmounts(int first, int next) {
+    if (bounds[first] == bounds[next]) {
+      return true;
+    }
+    var amount = amount(first);
+    return amount != null && amount.equals(amount(next));
+  }
+
+  private @Nullable Amount amount(int index) {
+    var encoding = encoding(index);
+    return encoding == null ? null : encoding.amount();
   }
 
   /** The choices from {@code from} up to {@code to}, each with its bound and encoding. */

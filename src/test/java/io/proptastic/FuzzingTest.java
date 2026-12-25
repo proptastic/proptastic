@@ -197,8 +197,8 @@ class FuzzingTest {
     }
     // a byte's 0 to 255 holds -54 only in two's complement, as before
     var bytes = new Whole(0, 255);
-    assertThat(Dictionary.fitted(-54, 255, bytes::indexOf)).isEqualTo(0xCA);
-    assertThat(Dictionary.fitted(1000, 255, bytes::indexOf)).isNull();
+    assertThat(Dictionary.fitted(-54, 255, bytes.encoding)).isEqualTo(0xCA);
+    assertThat(Dictionary.fitted(1000, 255, bytes.encoding)).isNull();
   }
 
   /** A value drawn from {@code domain}, the dictionary's number put in, then drawn again. */
