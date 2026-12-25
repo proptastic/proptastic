@@ -5,7 +5,8 @@ description: Follow the same batching counter against a TLA+ spec, checked by TL
 
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
-import Coming from '../../../components/Coming.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
@@ -195,7 +196,11 @@ void theCounterFollowsItsSpec() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="counter-spec-steps, counter-spec-follows" title="Following/CounterSpecTests.cs" />
+
+`Spec("Counter", variables, within)` takes the spec's variables as any object whose properties
+name them, here an anonymous object with the one property `i`, and whether the counter is still
+inside what TLC checked.
 
 </div>
 </EditionTabs>
@@ -246,7 +251,7 @@ theCounterFollowsItsSpec failed after 7 tries (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="counter-spec/follows" />
 
 </div>
 </EditionTabs>
@@ -282,7 +287,7 @@ followed spec Counter sha256:989bea44 on 1,000 runs (TLC: 10 states, 19 of 19 ed
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="counter-spec-passes/fixed" />
 
 </div>
 </EditionTabs>
@@ -363,7 +368,7 @@ void theCounterFollowsItsSpecPastTheGraph() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="big-counter-follows, big-counter-check" title="Following/CounterSpecTests.cs" />
 
 </div>
 </EditionTabs>
@@ -411,7 +416,7 @@ theCounterFollowsItsSpecPastTheGraph failed after 1 try (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="counter-spec/past-the-graph" />
 
 </div>
 </EditionTabs>
@@ -444,7 +449,7 @@ followed spec BigCounter sha256:685ac333 on 1,000 runs (TLC traces: 6,818 steps,
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="counter-spec-passes/past-the-graph" />
 
 </div>
 </EditionTabs>
