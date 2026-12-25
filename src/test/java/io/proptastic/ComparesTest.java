@@ -1,10 +1,13 @@
 package io.proptastic;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 import io.proptastic.core.Characters;
 import io.proptastic.core.TypedChoices;
 import java.util.SplittableRandom;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 /** Comparisons kept for fuzz, and the values a search tries from them (decision 71). */
@@ -65,6 +68,34 @@ class ComparesTest {
     assertThat(Compares.numbers()[0]).isZero();
     assertThat(Compares.texts()).hasSize(Compares.TABLE).startsWith("s0").doesNotContain("s64");
     Compares.keep(false);
+  }
+
+  /** Code under test that compares on several threads never fails for being searched. */
+  @Test
+  void comparisonsOnSeveralThreadsNeverThrow() {
+    var inputs = new AtomicInteger(200_000);
+    Compares.keep(true);
+    assertThatCode(() ->
+            IntStream.range(0, 4)
+                .parallel()
+                .forEach(thread -> compareUntilNoneIsLeft(inputs, thread == 0)))
+        .doesNotThrowAnyException();
+    assertThat(Compares.numbers()).hasSizeLessThanOrEqualTo(Compares.TABLE * 2);
+    assertThat(Compares.texts()).hasSizeLessThanOrEqualTo(Compares.TABLE);
+    Compares.keep(false);
+  }
+
+  /** Compares for each of {@code inputs}, starting the tables again for one where told to. */
+  private static void compareUntilNoneIsLeft(AtomicInteger inputs, boolean starts) {
+    while (inputs.getAndDecrement() > 0) {
+      if (starts) {
+        Compares.keep(true);
+      }
+      for (int each = 0; each < Compares.TABLE; each++) {
+        Compares.icmp(-1, each);
+        Compares.equals("", "other");
+      }
+    }
   }
 
   @Test

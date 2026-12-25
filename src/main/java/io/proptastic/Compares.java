@@ -2,6 +2,7 @@ package io.proptastic;
 
 import java.util.Arrays;
 import java.util.Objects;
+import java.util.stream.IntStream;
 
 /// What code rewritten for coverage calls at each comparison: each does what the code's own
 /// comparison did, and while a search runs, keeps what the first comparisons of an input compared
@@ -9,15 +10,23 @@ import java.util.Objects;
 /// branch waits for. A comparison with a constant keeps the constant alone, as the input's own side
 /// changes from one input to the next; one of two values the code computed keeps both. A comparison
 /// whose two sides are equal keeps nothing, as it waits for nothing. Off a search, nothing is kept.
+///
+/// Code under test may compare on several threads at once. Each reads its place in a table once and
+/// checks that same place, so two may write one place and lose a comparison, but none writes past
+/// the table, which would throw inside the code under test. A lock or an atomic would cost every
+/// comparison of every search for a hint the next input gives again.
 @Internal
 public final class Compares {
   /// How many comparisons one input keeps of each kind, numbers and strings: its first.
   static final int TABLE = 64;
 
   private static volatile boolean keeping;
+
+  /// Each comparison of numbers in its place, both sides or a constant alone, and how many it kept.
   private static final long[] NUMBERS = new long[TABLE * 2];
+
+  private static final int[] SIDES = new int[TABLE];
   private static final String[] TEXTS = new String[TABLE];
-  private static int numbers;
   private static int compared;
   private static int texts;
 
@@ -57,30 +66,39 @@ public final class Compares {
 
   /// In place of `text.equals(other)`.
   public static boolean equals(String text, Object other) {
-    if (keeping && texts < TABLE && other instanceof String said && !said.equals(text)) {
-      TEXTS[texts++] = said;
+    if (keeping && other instanceof String said && !said.equals(text)) {
+      int at = texts;
+      if (at < TABLE) {
+        TEXTS[at] = said;
+        texts = at + 1;
+      }
     }
     return text.equals(other);
   }
 
   private static void both(long left, long right) {
-    if (compared++ < TABLE) {
-      NUMBERS[numbers++] = left;
-      NUMBERS[numbers++] = right;
+    int at = compared;
+    if (at < TABLE) {
+      NUMBERS[at * 2] = left;
+      NUMBERS[at * 2 + 1] = right;
+      SIDES[at] = 2;
+      compared = at + 1;
     }
   }
 
   private static void constant(long constant) {
-    if (compared++ < TABLE) {
-      NUMBERS[numbers++] = constant;
+    int at = compared;
+    if (at < TABLE) {
+      NUMBERS[at * 2] = constant;
+      SIDES[at] = 1;
+      compared = at + 1;
     }
   }
 
   /// Keeps comparisons from now, forgetting any kept before: a search runs.
   static void keep(boolean on) {
-    Arrays.fill(NUMBERS, 0);
+    Arrays.fill(SIDES, 0);
     Arrays.fill(TEXTS, null);
-    numbers = 0;
     compared = 0;
     texts = 0;
     keeping = on;
@@ -88,7 +106,10 @@ public final class Compares {
 
   /// The numbers compared with since the last [#keep], in the order they were compared.
   static long[] numbers() {
-    return Arrays.copyOf(NUMBERS, numbers);
+    return IntStream.range(0, TABLE * 2)
+        .filter(side -> side % 2 < SIDES[side / 2])
+        .mapToLong(side -> NUMBERS[side])
+        .toArray();
   }
 
   /// The strings compared with since the last [#keep].
