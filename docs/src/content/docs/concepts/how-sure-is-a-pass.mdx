@@ -55,7 +55,7 @@ proptastic-swift, [`docs/`](https://github.com/proptastic/proptastic-swift/tree/
 
 The calendar, the model and every test on this page are in proptastic-dotnet's docs project,
 [`docs/Proptastic.Docs/HowSure`](https://github.com/proptastic/proptastic-dotnet/tree/main/docs/Proptastic.Docs/HowSure),
-and the model in [`docs/LeapYear`](https://github.com/proptastic/proptastic-dotnet/tree/main/docs/LeapYear). Each run takes the seed `0x1`, whose first
+and the model in [`docs/LeapYear`](https://github.com/proptastic/proptastic-dotnet/tree/main/docs/LeapYear). Each run takes the seed `0x5eed`, whose first
 1,000 tries miss the 7 years the calendar gets wrong. A pass's lines are the test's output, which
 `dotnet test --output detailed` shows.
 
@@ -256,7 +256,7 @@ gets wrong.
 <div slot="csharp">
 
 ```sh
-PROPTASTIC_SEED=0x1 PROPTASTIC_TRIES=10 dotnet test --output detailed \
+PROPTASTIC_SEED=0x5eed PROPTASTIC_TRIES=10 dotnet test --output detailed \
   --filter-method 'HowSure.CalendarTests.CalendarFollowsTheModel'
 ```
 
@@ -333,7 +333,7 @@ PROPTASTIC_SEED=0x4 PROPTASTIC_TRIES=100 swift test \
 <div slot="csharp">
 
 ```sh
-PROPTASTIC_SEED=0x1 PROPTASTIC_TRIES=100 dotnet test --output detailed \
+PROPTASTIC_SEED=0x5eed PROPTASTIC_TRIES=100 dotnet test --output detailed \
   --filter-method 'HowSure.CalendarTests.CalendarFollowsTheModel'
 ```
 
@@ -393,7 +393,7 @@ PROPTASTIC_SEED=0x4 PROPTASTIC_TRIES=1000 swift test \
 <div slot="csharp">
 
 ```sh
-PROPTASTIC_SEED=0x1 PROPTASTIC_TRIES=1000 dotnet test --output detailed \
+PROPTASTIC_SEED=0x5eed PROPTASTIC_TRIES=1000 dotnet test --output detailed \
   --filter-method 'HowSure.CalendarTests.CalendarFollowsTheModel'
 ```
 
@@ -530,13 +530,13 @@ It drew one of the 7 at try 2,103, which shrank to 400.
 <div slot="csharp">
 
 ```sh
-PROPTASTIC_SEED=0x1 PROPTASTIC_TRIES=10000 dotnet test --output detailed \
+PROPTASTIC_SEED=0x5eed PROPTASTIC_TRIES=10000 dotnet test --output detailed \
   --filter-method 'HowSure.CalendarTests.CalendarFollowsTheModel'
 ```
 
 <CSharpOutput name="calendar/ten-thousand-tries" />
 
-It drew one of the 7 at try 1,340, which shrank to 400.
+It drew one of the 7 at try 1,545, which shrank to 400.
 
 </div>
 </EditionTabs>
