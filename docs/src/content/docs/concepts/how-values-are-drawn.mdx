@@ -5,6 +5,8 @@ description: How often each domain draws each kind of value, and how to change i
 
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
@@ -72,7 +74,7 @@ seed: a range is its bounds, so everything below holds for it too.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="quantities" title="Concepts/DrawingTests.cs" />
 
 </div>
 </EditionTabs>
@@ -139,7 +141,12 @@ too.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="a-nan-bug" title="Concepts/DrawingTests.cs" />
+
+Checked against `numbers.Aggregate(Math.Max)` over `Lists(Doubles()).NonEmpty()`, it fails with
+`numbers = [NaN]`, pinned as `.Example([double.NaN])`. Not against `numbers.Max()`:
+`Enumerable.Max` skips a NaN unless every number is one, as `Largest` does. `Doubles()` draws
+`-0.0` and the smallest subnormal among its specials too.
 
 </div>
 </EditionTabs>
@@ -249,7 +256,7 @@ static Domain<String> sidesMostlyBuying() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="mostly-buying" title="Concepts/DrawingTests.cs" />
 
 </div>
 </EditionTabs>
@@ -281,7 +288,7 @@ static Domain<String> sidesWeighted() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="weighted-sides" title="Concepts/DrawingTests.cs" />
 
 </div>
 </EditionTabs>
@@ -317,7 +324,7 @@ static Domain<Integer> years() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="century-edges" title="Concepts/DrawingTests.cs" />
 
 </div>
 </EditionTabs>
@@ -351,7 +358,7 @@ static Domain<Integer> quantitiesNearTheBreak() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="near-the-break" title="Concepts/DrawingTests.cs" />
 
 </div>
 </EditionTabs>
@@ -386,7 +393,10 @@ A string's length counts Unicode scalars.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="sequences" title="Concepts/DrawingTests.cs" />
+
+A string's length counts Unicode scalars, as it's drawn: a character past U+FFFF counts once,
+though its `Length` is 2.
 
 </div>
 </EditionTabs>
@@ -428,7 +438,9 @@ at a time.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="skus" title="Concepts/SkuTests.cs" />
+
+It reads the syntax of .NET's `Regex`, and checks every draw matches it whole.
 
 </div>
 </EditionTabs>
@@ -477,7 +489,9 @@ aSkuReadsBackAsWritten failed after 7 tries (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="sku-round-trip" title="Concepts/SkuTests.cs" />
+
+<CSharpOutput name="drawing/sku" />
 
 </div>
 </EditionTabs>
@@ -515,7 +529,7 @@ static Domain<List<Integer>> longerBaskets() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="longer-baskets" title="Concepts/DrawingTests.cs" />
 
 </div>
 </EditionTabs>
@@ -578,7 +592,9 @@ halfTheLongerBasketsHoldTwenty covered too little in 1,600 tries (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="half-the-baskets" title="Concepts/SkuTests.cs" />
+
+<CSharpOutput name="drawing/half-the-baskets" />
 
 </div>
 </EditionTabs>
@@ -615,7 +631,8 @@ millions from others, while `integers().map(|n| n * 10)` reaches `110` from ever
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+`Integers().Filter(number => number % 10 == 0)` reaches `110` from every seed, as
+`Integers().Map(number => number * 10)` does.
 
 </div>
 </EditionTabs>
