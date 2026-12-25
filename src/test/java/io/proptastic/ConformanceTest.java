@@ -117,7 +117,20 @@ class ConformanceTest {
                   forAll(addingPositives())
                       .example(step("add", 0), step("add", 1), step("add", 1))
                       .seed(1)
-                      .check()));
+                      .check()),
+          Map.entry(
+              "C12",
+              () ->
+                  forAll(
+                          lists(
+                              domain(
+                                  integers().atLeast(0).atMost(5),
+                                  integers().atLeast(0).atMost(5),
+                                  (major, minor) -> major + "." + minor)))
+                      .seed(1)
+                      .check(versions ->
+                          assertTrue(
+                              versions.stream().allMatch(version -> version.startsWith("0"))))));
 
   /** A counter, the state of scenario C11's steps. */
   private static final class Counter {
