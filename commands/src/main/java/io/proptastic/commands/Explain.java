@@ -626,11 +626,21 @@ public record Explain(
     return one.stripTrailingZeros().toPlainString() + "%";
   }
 
+  /**
+   * How a failure was found: after how many tries, or by replaying its saved counterexample, which
+   * runs before any try, so its event says 0.
+   */
+  private static String foundAfter(long tries) {
+    return tries == 0
+        ? "on its saved counterexample"
+        : "after " + Text.counted(tries, "try", "tries");
+  }
+
   /** A failure's facts: how it failed, the input, the pin line, the check's message, the rerun. */
   private static List<Fact> failedFacts(Event.Failed failed) {
     var run = new ArrayList<String>();
     run.add(failedSaid(failed));
-    failed.tries().ifPresent(tries -> run.add("after " + Text.counted(tries, "try", "tries")));
+    failed.tries().ifPresent(tries -> run.add(foundAfter(tries)));
     failed.seed().ifPresent(seed -> run.add("seed " + seed));
     if (failed.flaky()) {
       run.add("flaky: it passed when run again");
