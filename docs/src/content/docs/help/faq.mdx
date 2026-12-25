@@ -113,7 +113,9 @@ counters. On macOS it can't, so it runs rounds of `swift test` instead, and says
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+The search builds the tests, then `proptastic-cover`, which comes in the `Proptastic` package,
+adds counters to a copy of the code under test, and the search watches them. Where the tests run
+on VSTest it can't, so it runs rounds of `dotnet test` instead, and says why.
 
 </div>
 </EditionTabs>
@@ -146,7 +148,8 @@ For that code, `ProptasticSync` stands in for `Synchronization` under `#if PROPT
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+For that code, the `Proptastic` package's build step rewrites the test project's output, so its
+fields, locks and waits are points a schedule can switch at.
 
 </div>
 </EditionTabs>
