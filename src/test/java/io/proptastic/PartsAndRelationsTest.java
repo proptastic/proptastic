@@ -302,7 +302,7 @@ class PartsAndRelationsTest {
         report(() ->
             forAll(lists(versions()), integers())
                 .seed(0x5eedL)
-                .check((all, n) -> assertTrue(all.isEmpty())));
+                .check((all, other) -> assertTrue(all.isEmpty())));
     assertThat(counterexample(said)).startsWith("all = [_]");
   }
 

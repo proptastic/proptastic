@@ -84,7 +84,8 @@ final class Parts {
           && found.stream().noneMatch(part -> part.holds(spans, span))) {
         var random = new SplittableRandom(Runner.mixed(seed ^ PARTS) + span);
         var part = didntMatter(held, hole(spans, span), random);
-        if (part != null && ownsItsItem(held, spans, span, part, seed)) {
+        var itsOwn = new SplittableRandom(Runner.mixed(seed ^ BESIDE) + span);
+        if (part != null && ownsItsItem(held, part, beside(spans, span), itsOwn)) {
           found.add(part);
         }
       }
@@ -92,13 +93,12 @@ final class Parts {
     return found;
   }
 
-  /// Whether the item `part` changed is its alone: with every span beside the part drawn afresh, as
+  /// Whether the item `part` changed is its alone: with everything `beside` it drawn afresh, as
   /// often as the trial says, the item reads as it did each time, at least half of them drawn. The
   /// check isn't run: only what the draws make is asked.
-  private static boolean ownsItsItem(Held held, Spans spans, int span, Found part, long seed) {
+  private static boolean ownsItsItem(
+      Held held, Found part, List<Choices.Hole> beside, SplittableRandom random) {
     var trial = held.trial();
-    var random = new SplittableRandom(Runner.mixed(seed ^ BESIDE) + span);
-    var beside = beside(spans, span);
     var read =
         IntStream.range(0, trial.redraws())
             .mapToObj(
