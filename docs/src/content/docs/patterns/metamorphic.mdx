@@ -5,6 +5,8 @@ description: When you can't say what the right answer is, change the input in a 
 
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
@@ -49,7 +51,7 @@ static int costInCents(int weightInGrams) {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="shipping" title="Patterns/Shop.cs" />
 
 </div>
 </EditionTabs>
@@ -88,7 +90,7 @@ void aHeavierParcelNeverCostsLess() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="metamorphic" title="Patterns/PatternsTests.cs" />
 
 </div>
 </EditionTabs>
@@ -134,7 +136,9 @@ own.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="patterns/metamorphic" />
+
+`Assert.True` shows only its message, so the check says what the heavier parcel costs.
 
 </div>
 </EditionTabs>

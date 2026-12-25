@@ -5,6 +5,8 @@ description: When a comparator or an equals must keep its contract, check the la
 
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
@@ -57,7 +59,11 @@ past the ends.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="by-priority" title="Patterns/Tasks.cs" />
+
+A comparer is an `IComparer<int>`, whose `Compare` gives a negative number, 0 or a positive one
+where the table below says a sign or 0. `-` on an `int` wraps round past the ends, as C# doesn't
+check it unless asked.
 
 </div>
 </EditionTabs>
@@ -119,7 +125,14 @@ for the three draws. Comparing `one < other`, not the difference, is the fix.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="order-laws" title="Patterns/PatternsTests.cs" />
+
+<CSharpOutput name="patterns/order-laws" />
+
+`ForAll(domain).CheckOrdering(comparer)` checks an `IComparer<T>`'s laws, and `.CheckOrdering()`
+`Comparer<T>.Default`'s, a type's own `CompareTo`. The broken law is xUnit's message, under `----`.
+The pin line is `.Example(a, b, c)`, three values for the three draws. `one.CompareTo(other)`, not
+the difference, is the fix.
 
 </div>
 </EditionTabs>
@@ -232,7 +245,16 @@ run, as Swift seeds its hashing afresh in each process: this run fixed the seed 
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="identifier" title="Patterns/Tasks.cs" />
+
+<CSharpSnippet name="equality-laws" title="Patterns/PatternsTests.cs" />
+
+<CSharpOutput name="patterns/equality-laws" />
+
+`ForAll(domain).CheckEquals()` checks `EqualityComparer<T>.Default`, as a `HashSet<T>` compares,
+and its pin line is `.Example(a, b, c)`. It checks all five laws below. `GetHashCode` here works
+the hash out from the letters, so it's the same on every run and the page stays the same:
+`string.GetHashCode()` is seeded afresh in each process.
 
 </div>
 </EditionTabs>
@@ -281,7 +303,11 @@ shrunk to `""`: one letter's case swapped, which drawing `c` near `b` gives.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+The fix hashes what `Equals` compares, ignoring case:
+`StringComparer.OrdinalIgnoreCase.GetHashCode(Text)`. Compare and hash one form, in both.
+
+The run found it after 8 tries, and the pair shrinks to `"a"` and `"A"`, `b` and `c`, with `a`
+shrunk to `""`: one letter's case swapped, which drawing `c` near `b` gives.
 
 </div>
 </EditionTabs>

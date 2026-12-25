@@ -5,6 +5,8 @@ description: When a simple, slow way to get the answer exists, check that the fa
 
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
@@ -60,7 +62,7 @@ static boolean contains(List<Integer> sorted, int target) {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="binary-search" title="Patterns/Shop.cs" />
 
 </div>
 </EditionTabs>
@@ -105,7 +107,7 @@ static Domain<Integer> digits() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="reference" title="Patterns/PatternsTests.cs" />
 
 </div>
 </EditionTabs>
@@ -142,7 +144,7 @@ binarySearchAgreesWithAScan failed after 7 tries (seed 0xae5f9e93dfe082a7)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="patterns/reference" />
 
 </div>
 </EditionTabs>
