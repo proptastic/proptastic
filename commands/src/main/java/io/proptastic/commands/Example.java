@@ -401,6 +401,12 @@ public record Example(Options asked, Run.Said said, boolean ci) {
             + "\n");
   }
 
+  /** The example passed, and the property then failed some other way (decision 218). */
+  private static String inconclusive(Event.Inconclusive ended) {
+    return "passes on it, but the property failed with no counterexample"
+        + FuzzAnswer.colon(ended.rendered());
+  }
+
   /** How the example did, from the event the check wrote; none with none and the build failed. */
   private static Optional<String> verdict(Pinned pinned, Check check) {
     var known = pinned.pending().known();
@@ -417,6 +423,9 @@ public record Example(Options asked, Run.Said said, boolean ci) {
           ran
               + " still fails on it, as saved: fix the code, and it's checked first every run"
               + " until then.");
+    }
+    if (event.orElse(null) instanceof Event.Inconclusive ended) {
+      return Optional.of(ran + " " + inconclusive(ended));
     }
     return check.passed()
         ? Optional.of(ran + " passed, though it wrote no event for the property: check it ran.")

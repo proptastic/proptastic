@@ -19,8 +19,12 @@ public final class Report {
   /** A property that failed, by its id. */
   public record Fail(String id, Event.Failed event) {}
 
+  /** A property that failed though no input broke its check, by its id. */
+  public record Inconclusive(String id, Event.Inconclusive event) {}
+
   final List<Pass> passed = new ArrayList<>();
   final List<Fail> failed = new ArrayList<>();
+  final List<Inconclusive> inconclusive = new ArrayList<>();
 
   /** The properties chosen that wrote no event. */
   final List<String> missing = new ArrayList<>();
@@ -82,6 +86,19 @@ public final class Report {
     this.durationMs = durationMs;
   }
 
+  /** How many properties failed, with a counterexample or without. */
+  int failures() {
+    return failed.size() + inconclusive.size();
+  }
+
+  /** What each failure printed, one after another, for a token none of them holds. */
+  String printed() {
+    var printed = new StringBuilder();
+    failed.forEach(fail -> printed.append(fail.event().rendered()));
+    inconclusive.forEach(ended -> printed.append(ended.event().rendered()));
+    return printed.toString();
+  }
+
   /** Puts the run's event of the property {@code id}: a pass, a failure, or none at all. */
   void sort(String id, Optional<Event> event) {
     if (event.orElse(null) instanceof Event.Passed passed) {
@@ -92,6 +109,10 @@ public final class Report {
       events.put(id, failure.line());
       failed.add(new Fail(id, failure));
       lines.add(failure.line());
+    } else if (event.orElse(null) instanceof Event.Inconclusive ended) {
+      events.put(id, ended.line());
+      inconclusive.add(new Inconclusive(id, ended));
+      lines.add(ended.line());
     } else {
       missing.add(id);
     }

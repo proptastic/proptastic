@@ -31,6 +31,14 @@ proptastic command for a whole run. Every event has these, and the fields of its
 
 [Files a run leaves](/reference/files/#events) shows one.
 
+### property-inconclusive
+
+A property can fail when no input broke its check: it failed a
+[health check](/concepts/health-checks/), gave up, or never reached a case it has to check. There's
+no counterexample then, so its event says why, with the failure's whole message:
+
+<SchemaFields name="events" def="propertyInconclusive" />
+
 ### run-started, run-finished and run-failed
 
 The proptastic command writes these, around the properties' own:

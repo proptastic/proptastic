@@ -121,6 +121,25 @@ class RunTest {
                 + " to register the properties afresh.");
   }
 
+  /** A property that gave up failed, so the run exits 1, never 3 with the build blamed. */
+  @Test
+  void aPropertyThatFailedWithNoCounterexampleExitsOne(@TempDir Path project) throws IOException {
+    var files = project.resolve("build/proptastic");
+    var modules = List.of(new Module(project, files));
+    ran("quickstart/passes", files);
+    var ended = EventTest.text(Fixtures.dir("events/failed-a-health-check.json"));
+    Files.writeString(Event.file(files, "SortTest#sortKeepsSize()"), ended);
+    var run = run("run", Map.of());
+    var report = report("./gradlew test");
+    var where = new Run.Where(modules, files, project, "1.0.0");
+    var answer = run.after(run.plan(modules), report, new Run.Built(false, "", List.of()), where);
+    assertThat(answer.exit()).isEqualTo(1);
+    assertThat(answer.stderr()).isEmpty();
+    assertThat(answer.stdout()).contains("  ✗ SortTest#evens  failed with no counterexample\n");
+    assertThat(Files.readString(files.resolve("report/report.json")))
+        .contains("\"verdict\": \"failed\"", "\"failed\": 1,");
+  }
+
   @Test
   void aBuildThatFailedWithNoPropertyFailingExitsThree(@TempDir Path project) throws IOException {
     var files = project.resolve("build/proptastic");

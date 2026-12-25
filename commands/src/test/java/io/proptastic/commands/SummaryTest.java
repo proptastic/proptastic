@@ -130,6 +130,76 @@ class SummaryTest {
     assertThat(Formats.finished(report, 0)).containsEntry("incomplete", List.of("A#b()"));
   }
 
+  /**
+   * A property that failed with no counterexample is a failure every way a run answers, its message
+   * whole, and never one that didn't run (decision 218).
+   */
+  @Test
+  void aFailureWithNoCounterexampleIsSaidEveryWayARunAnswers() {
+    var report =
+        failing(
+            "SortTest#evens()", EventTest.text(Fixtures.dir("events/failed-a-health-check.json")));
+    report.ran = "./gradlew test";
+    assertThat(report.missing).isEmpty();
+    var rerun = "PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortTest.evens'";
+    assertThat(PLAIN.render(report))
+        .contains(
+            """
+              ✗ SortTest#evens  failed with no counterexample
+                evens failed a health check (seed 0x5eed)
+                  filter: 91 of the first 100 tries were discarded, over 3 in 4
+            """)
+        .contains(" Next: " + rerun + "\n")
+        .contains(" Properties  ✗ 1 failed (1)\n");
+    assertThat(new Formats(Spelling.CLI).agent(report, "0badc0de"))
+        .startsWith("proptastic: FAIL · 1 failed, 0 passed of 1 property\nran: ./gradlew test\n")
+        .contains(
+            """
+
+            1. failed SortTest#evens(): no counterexample
+               message: evens failed a health check (seed 0x5eed)
+                   filter: 91 of the first 100 tries were discarded, over 3 in 4
+            """)
+        .contains(
+            "   reproduce: "
+                + rerun
+                + "\n   done when: proptastic run --only='SortTest#evens()' passes\n")
+        .doesNotContain("propose");
+    assertThat(Formats.finished(report, 1))
+        .containsEntry("failed", 1)
+        .containsEntry("missing", List.of())
+        .containsEntry("inconclusive", List.of("SortTest#evens()"));
+    assertThat(report.printed()).startsWith("evens failed a health check");
+  }
+
+  /** Beside a counterexample it comes second, and the counterexample is the one to run next. */
+  @Test
+  void aCounterexampleComesBeforeAFailureWithNone() {
+    var report =
+        failing(
+            "SortTest#evens()", EventTest.text(Fixtures.dir("events/failed-a-health-check.json")));
+    report.sort("shop.CartTest#totals()", Optional.of(Event.parse(ON_AN_EXAMPLE)));
+    var text = PLAIN.render(report);
+    assertThat(text.indexOf("CartTest#totals")).isLessThan(text.indexOf("SortTest#evens"));
+    assertThat(text)
+        .contains(" Next: proptastic run --only='shop.CartTest#totals()'\n")
+        .contains("✗ 2 failed (2)");
+    assertThat(new Formats(Spelling.CLI).agent(report, "0badc0de"))
+        .contains("\n1. failed shop.CartTest#totals()", "\n2. failed SortTest#evens(): ");
+  }
+
+  @Test
+  void aFailureWithNoCounterexampleAndNoRerunLineIsRunByItsId() {
+    var line =
+        EventTest.text(Fixtures.dir("events/failed-a-health-check.json"))
+            .replaceFirst("\"rerun\":\"[^\"]*\"", "\"rerun\":null");
+    var report = failing("SortTest#evens()", line);
+    var only = "proptastic run --only='SortTest#evens()'";
+    assertThat(PLAIN.render(report)).contains(" Next: " + only + "\n");
+    assertThat(new Formats(Spelling.CLI).agent(report, "0badc0de"))
+        .contains("   reproduce: " + only + "\n");
+  }
+
   @Test
   void anAgentReadsWhatToRunAsTheBuildSpellsIt() {
     var report =

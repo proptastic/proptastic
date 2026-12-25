@@ -129,6 +129,26 @@ class EventTest {
   }
 
   @Test
+  void aFailureWithNoCounterexampleSaysWhyAndWhat() {
+    var line = text(Fixtures.dir("events/failed-a-health-check.json"));
+    var ended = (Event.Inconclusive) Event.parse(line);
+    assertThat(ended.why()).isEqualTo("healthCheck");
+    assertThat(ended.names()).containsExactly("filter");
+    assertThat(ended.tries()).isEqualTo(9);
+    assertThat(ended.discarded()).isEqualTo(91);
+    assertThat(ended.seed()).isEqualTo("0x5eed");
+    assertThat(ended.rerun()).isPresent();
+    assertThat(ended.durationMs()).isEqualTo(31);
+    assertThat(ended.rendered()).startsWith("evens failed a health check (seed 0x5eed)\n");
+    assertThat(ended.stamp().orElseThrow().property()).isEqualTo("SortTest#evens");
+    for (var field : java.util.List.of("why", "tries", "discarded", "seed", "rendered")) {
+      assertThatThrownBy(() -> Event.parse(line.replace("\"" + field + "\":", "\"x\":")))
+          .as(field)
+          .hasMessageStartingWith("isn't a property-inconclusive event proptastic can read: ");
+    }
+  }
+
+  @Test
   void aFailureSaysWhatFailedAndWhere() {
     var failed =
         (Event.Failed) Event.parse(text(Fixtures.dir("events/found-with-a-location.json")));

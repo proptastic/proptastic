@@ -165,6 +165,12 @@ public record Explain(
       return lastRun().filter(Event.Passed.class::isInstance).map(Event.Passed.class::cast);
     }
 
+    Optional<Event.Inconclusive> inconclusive() {
+      return lastRun()
+          .filter(Event.Inconclusive.class::isInstance)
+          .map(Event.Inconclusive.class::cast);
+    }
+
     Optional<Event.Failed> failed() {
       return lastRun().filter(Event.Failed.class::isInstance).map(Event.Failed.class::cast);
     }
@@ -346,7 +352,7 @@ public record Explain(
     if (event instanceof Event.Passed) {
       return Text.paint(said.color(), Text.GREEN, Text.PASS);
     }
-    if (event instanceof Event.Failed) {
+    if (event instanceof Event.Failed || event instanceof Event.Inconclusive) {
       return Text.paint(said.color(), Text.RED, Text.FAIL);
     }
     return Text.paint(said.color(), Text.AMBER, Text.OPEN);
@@ -364,6 +370,8 @@ public record Explain(
       passed.get().model().ifPresent(model -> words.add("followed " + model.name()));
     } else if (failed.isPresent()) {
       words.add(failedSaid(failed.get()));
+    } else if (found.inconclusive().isPresent()) {
+      words.add(Summary.NO_COUNTEREXAMPLE);
     } else {
       words.add("no last run");
     }
@@ -401,7 +409,7 @@ public record Explain(
     if (event instanceof Event.Passed) {
       label = Text.PASS + " PASSED";
       code = Text.GREEN;
-    } else if (event instanceof Event.Failed) {
+    } else if (event instanceof Event.Failed || event instanceof Event.Inconclusive) {
       label = Text.FAIL + " FAILED";
       code = Text.RED;
     } else {
@@ -470,6 +478,8 @@ public record Explain(
       facts.addAll(passedFacts(found.passed().get()));
     } else if (found.failed().isPresent()) {
       facts.addAll(failedFacts(found.failed().get()));
+    } else if (found.inconclusive().isPresent()) {
+      facts.addAll(inconclusiveFacts(found.inconclusive().get()));
     } else {
       facts.add(new Fact("last run", "none: it didn't run, so nothing is known of it"));
     }
@@ -635,6 +645,23 @@ public record Explain(
         .filter(said -> !said.isEmpty())
         .ifPresent(said -> facts.add(new Fact("check said", said.lines().toList())));
     failed.rerun().ifPresent(rerun -> facts.add(new Fact("rerun", rerun)));
+    return facts;
+  }
+
+  /** A failure's facts when no input broke the check: how it ended, and its whole message. */
+  private static List<Fact> inconclusiveFacts(Event.Inconclusive ended) {
+    var run =
+        List.of(
+            Summary.NO_COUNTEREXAMPLE,
+            "after " + Text.counted(ended.tries(), "try", "tries"),
+            "seed " + ended.seed());
+    var facts = new ArrayList<Fact>();
+    facts.add(new Fact("last run", String.join(" · ", run)));
+    facts.add(new Fact("started", ended.fixed().started()));
+    // stripped, as a line four spaces in is taken for the long form's
+    var said = ended.rendered().lines().map(String::strip).filter(line -> !line.isEmpty());
+    facts.add(new Fact("it said", said.toList()));
+    ended.rerun().ifPresent(rerun -> facts.add(new Fact("rerun", rerun)));
     return facts;
   }
 

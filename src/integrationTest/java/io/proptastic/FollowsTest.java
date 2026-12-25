@@ -15,6 +15,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -203,7 +204,7 @@ class FollowsTest {
   }
 
   @Test
-  void anOutcomeThatNeverComesUpFails() {
+  void anOutcomeThatNeverComesUpFails() throws Exception {
     var floor =
         assertThrows(
             AssertionError.class,
@@ -221,6 +222,10 @@ class FollowsTest {
             .startsWith(
                 "model Desk.reserve's outcome rejected (it would breach the limit) never came up in"),
         floor.getMessage());
+    try (var events = Files.list(dir.resolve("events"))) {
+      var event = Files.readString(events.findFirst().orElseThrow());
+      assertTrue(event.contains("\"why\":\"outcomes\",\"names\":[\"rejected\"]"), event);
+    }
     var said =
         printed(() ->
             forAll(

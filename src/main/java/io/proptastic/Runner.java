@@ -444,7 +444,7 @@ final class Runner {
               new Fuzzing.Result(outcome.progress(), true, saved, fuzz.kept(), fuzz.reached()));
         }
       }
-      return new Passed(0, null, this, null);
+      return new Passed(0, null, this, null, new Counted(0, 0));
     }
 
     /// The property's line in the run's manifest, its fields in [Manifest#FIELDS]' order.
@@ -535,7 +535,7 @@ final class Runner {
         verdict = judge.look(tries.counts, tries.tried - 1);
       }
       if (!verdict.tooRare().isEmpty()) {
-        throw new AssertionError(tooRare(tries, verdict.tooRare(), seed));
+        throw tooRare(tries, verdict.tooRare(), seed);
       }
       if (!verdict.unsure().isEmpty()) {
         incomplete(tries, verdict.unsure(), certainty, seed);
@@ -562,14 +562,17 @@ final class Runner {
       var warnings = fails ? List.of(Coverage.SETTLE) : List.of(Coverage.SETTLE, Coverage.TO_FAIL);
       var block = Report.block(header, facts, warnings, Report.width());
       if (fails) {
-        throw new AssertionError(
-            block + "\n\n" + Statistics.table(tries.counts, ran) + sizesTable(tries.sizes()));
+        var message =
+            block + "\n\n" + Statistics.table(tries.counts, ran) + sizesTable(tries.sizes());
+        var names = labels.stream().map(Coverage.Unsure::label).toList();
+        tries.inconclusive(new Ended(Inconclusive.COVERAGE, names, message), seed);
+        throw new AssertionError(message);
       }
       System.out.println(Colour.painted(block));
     }
 
     /// The failure for labels surely too rare: a fact for each, the rerun line, then the table.
-    private String tooRare(Tries tries, List<String> labels, long seed) {
+    private AssertionError tooRare(Tries tries, List<String> labels, long seed) {
       int ran = tries.tried - 1;
       var facts = new ArrayList<Fact>();
       for (var label : labels) {
@@ -583,10 +586,13 @@ final class Runner {
           Plain.format(
               "%s covered too little in %,d tries (seed %s)",
               caller.shown(), ran, Settings.hex(seed));
-      return Report.block(header, facts, List.of(Coverage.HINT), Report.width())
-          + "\n\n"
-          + Statistics.table(tries.counts, Math.max(1, ran))
-          + sizesTable(tries.sizes());
+      var message =
+          Report.block(header, facts, List.of(Coverage.HINT), Report.width())
+              + "\n\n"
+              + Statistics.table(tries.counts, Math.max(1, ran))
+              + sizesTable(tries.sizes());
+      tries.inconclusive(new Ended(Inconclusive.COVERAGE, labels, message), seed);
+      return new AssertionError(message);
     }
 
     /// A random pass over draws with no more values than it tried: how to check them all.
@@ -616,7 +622,7 @@ final class Runner {
       if (!incomplete.isEmpty()) {
         event.put("incomplete", Coverage.recorded(incomplete, Settings.certainty()));
       }
-      return new Passed(tries.drawn(), event, this, seed);
+      return new Passed(tries.drawn(), event, this, seed, tries.counted());
     }
 
     /// A pass's statistics, when asked for and there are any: the header, the classify table and
@@ -632,6 +638,21 @@ final class Runner {
       if (!tries.sizes.isEmpty()) {
         System.out.println(Statistics.sizes(rows(tries.sizes())));
       }
+    }
+
+    /// Writes the event of a property that failed though no input broke its check, so it has no
+    /// counterexample (decision 218).
+    private void inconclusive(Ended ended, long seed, Counted counted) {
+      var event = event("property-inconclusive");
+      event.put("why", ended.why().json);
+      event.put("names", ended.names());
+      event.put("tries", counted.tries());
+      event.put("discarded", counted.discarded());
+      event.put("seed", Settings.hex(seed));
+      event.put("rerun", rerun(seed).orElse(null));
+      event.put("durationMs", (System.nanoTime() - started) / 1_000_000);
+      event.put("rendered", ended.message());
+      Events.write(settings.dir(), caller.id(), event);
     }
 
     private Map<String, Object> passedEvent(Tries tries, long seed, int ran) {
@@ -747,8 +768,7 @@ final class Runner {
     }
 
     /// The error for a property whose assumptions or filters rejected nearly every try.
-    private String gaveUp(Map<String, Integer> discards, int discarded, int checked) {
-      var by = discards.entrySet().stream().max(Map.Entry.comparingByValue()).orElseThrow();
+    private String gaveUp(Map.Entry<String, Integer> by, int discarded, int checked) {
       int total = discarded + checked;
       return Plain.format(
           ("proptastic: %s gave up after %,d tries: %s rejected %d%% of them (%,d), so only %,d %s checked.\n"
@@ -1465,7 +1485,7 @@ final class Runner {
           continue;
         }
         if (attempt.discarded()) {
-          discard(attempt);
+          discard(attempt, seed);
           continue;
         }
         ran(attempt, labels, scores);
@@ -1503,11 +1523,24 @@ final class Runner {
           failed(store, corpus, attempt, seed);
         }
       }
-      throw new AssertionError(
+      tried = ran.size() + 1;
+      var message =
           Plain.format(
               "%s: a step its runs took failed once they all ran, but no run fails when run"
                   + " again: %s",
-              run.caller().shown(), FLAKY));
+              run.caller().shown(), FLAKY);
+      inconclusive(new Ended(Inconclusive.FLAKY, List.of(), message), seed);
+      throw new AssertionError(message);
+    }
+
+    /// The tries that ran and passed, and those discarded, so far.
+    Counted counted() {
+      return new Counted(tried - 1, discarded);
+    }
+
+    /// Writes the event of a run these tries ended with no counterexample.
+    void inconclusive(Ended ended, long seed) {
+      run.inconclusive(ended, seed, counted());
     }
 
     /// A try that ran: its labels counted, its scores kept if they're the best so far.
@@ -1581,7 +1614,10 @@ final class Runner {
         var header =
             Plain.format(
                 "%s failed a health check (seed %s)", run.caller().shown(), Settings.hex(seed));
-        throw new IllegalStateException(Health.failure(header, failed, run.rerun(seed)));
+        var message = Health.failure(header, failed, run.rerun(seed));
+        var names = failed.stream().map(Fact::key).toList();
+        inconclusive(new Ended(Inconclusive.HEALTH_CHECK, names, message), seed);
+        throw new IllegalStateException(message);
       }
     }
 
@@ -1632,10 +1668,13 @@ final class Runner {
       return by.startsWith("corpus:");
     }
 
-    private void discard(Attempt attempt) {
+    private void discard(Attempt attempt, long seed) {
       discards.merge(Objects.requireNonNull(attempt.by()), 1, Integer::sum);
       if (++discarded > limit * DISCARDS_PER_TRY) {
-        throw new IllegalStateException(run.gaveUp(discards, discarded, tried - 1));
+        var most = most(discards);
+        var message = run.gaveUp(most, discarded, tried - 1);
+        inconclusive(new Ended(Inconclusive.GAVE_UP, List.of(most.getKey()), message), seed);
+        throw new IllegalStateException(message);
       }
     }
 
@@ -1648,6 +1687,38 @@ final class Runner {
           new Found(attempt, seed, how, tried, discarded, counts, sizes(), entry(), null));
     }
   }
+
+  /// What discarded the most tries, and how many.
+  private static Map.Entry<String, Integer> most(Map<String, Integer> discards) {
+    return discards.entrySet().stream().max(Map.Entry.comparingByValue()).orElseThrow();
+  }
+
+  /// Why a property failed though no input broke its check, as its event says it (decision 218).
+  enum Inconclusive {
+    /// It failed a health check (decision 46).
+    HEALTH_CHECK("healthCheck"),
+    /// It discarded ten tries for each it was to check.
+    GAVE_UP("gaveUp"),
+    /// A label `require` asked for was too rare, or untold with `PROPTASTIC_INCOMPLETE=fail`.
+    COVERAGE("coverage"),
+    /// A model's outcome or a spec's action never came up, or came up though `.unreachable`.
+    OUTCOMES("outcomes"),
+    /// A check made once the tries ran failed, and no try fails when it runs again.
+    FLAKY("flaky");
+
+    private final String json;
+
+    Inconclusive(String json) {
+      this.json = json;
+    }
+  }
+
+  /// How a property failed with no counterexample: why, the names of what it's about, and the
+  /// failure's whole message.
+  private record Ended(Inconclusive why, List<String> names, String message) {}
+
+  /// How many tries ran and passed, and how many were discarded.
+  private record Counted(int tries, int discarded) {}
 
   /// `seed`, `(seed 0x5eed)`, to follow a count of tries, and `rerun`, a line of its own, to end a
   /// failure that a check after the tries makes.
@@ -1663,11 +1734,30 @@ final class Runner {
     /// The seed the random tries were drawn from; none for a fuzz search's, which claims no pass.
     private final @Nullable Long seed;
 
-    private Passed(int drawn, @Nullable Map<String, Object> event, Run run, @Nullable Long seed) {
+    private final Counted counted;
+
+    private Passed(
+        int drawn,
+        @Nullable Map<String, Object> event,
+        Run run,
+        @Nullable Long seed,
+        Counted counted) {
       this.drawn = drawn;
       this.event = event;
       this.run = run;
       this.seed = seed;
+      this.counted = counted;
+    }
+
+    /// No pass after all: `outcome`, a model's or a spec's action, never came up, or came up though
+    /// it was said to be unreachable, as `message` says. Its event is written, but for a fuzz
+    /// search's, which claims nothing.
+    AssertionError unmet(String outcome, String message) {
+      if (seed != null) {
+        run.inconclusive(
+            new Ended(Inconclusive.OUTCOMES, List.of(outcome), message), seed, counted);
+      }
+      return new AssertionError(message);
     }
 
     /// How a check made after the tries, such as a model's outcome that never came up, says how to

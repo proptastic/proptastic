@@ -238,8 +238,8 @@ final class SpecTraces<S> implements Spec.Route<S>, Runner.Later {
   }
 
   @Override
-  public void floor(Runner.Again again) {
-    actions.floor(steps.byAction(), runs, again);
+  public void floor(Runner.Passed pass) {
+    actions.floor(steps.byAction(), runs, pass);
   }
 
   @Override

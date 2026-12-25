@@ -209,6 +209,10 @@ class SpecTest {
     assertTrue(
         floor.getMessage().startsWith("spec Counter's action Reset never came up in 1,000 runs"),
         floor.getMessage());
+    try (var events = Files.list(dir.resolve("events"))) {
+      var event = Files.readString(events.findFirst().orElseThrow());
+      assertTrue(event.contains("\"why\":\"outcomes\",\"names\":[\"Reset\"]"), event);
+    }
   }
 
   /**
