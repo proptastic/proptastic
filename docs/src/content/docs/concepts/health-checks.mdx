@@ -10,6 +10,8 @@ import Coming from '../../../components/Coming.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import Word from '../../../components/Word.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 
 A property can pass while checking almost nothing: a filter that throws away most of what's
 drawn, inputs so large each try takes ages, drawing slower than the check itself. None of that is
@@ -62,7 +64,9 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="health-round-lots" title="Domains/DomainsTests.cs" />
+
+<CSharpOutput name="domains/health-round-lots" />
 
 </div>
 </EditionTabs>
@@ -311,7 +315,7 @@ void aRoundLotByFilterIsAWholeNumberOfHundreds() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="health-allowed" title="Domains/DomainsTests.cs" />
 
 </div>
 </EditionTabs>

@@ -9,6 +9,8 @@ import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import Coming from '../../../components/Coming.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 
 A failure is the most useful thing proptastic prints: it's a bug, with an input that shows it,
 shrunk small, and a line that keeps it from coming back. Each line has one job, and this page says what
@@ -55,7 +57,10 @@ bob's by its place, the second of the three. The pin line is `.example(50, 0, 50
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="bank-account/step-2" />
+
+`dotnet test` prints the test's name and xUnit's exception first, and the assertion's own message
+last, under `----`.
 
 </div>
 </EditionTabs>
@@ -134,7 +139,9 @@ sortBySetKeepsSize failed on example 1 of 1
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="a-pin-that-fails" title="Concepts/ReadingTests.cs" />
+
+<CSharpOutput name="reading/a-pin-that-fails" />
 
 </div>
 </EditionTabs>

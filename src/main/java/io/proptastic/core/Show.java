@@ -343,7 +343,8 @@ public final class Show {
         .or(() -> Scalars.hex(value))
         .or(() -> TimeSource.plain(value))
         .or(() -> scalar(value))
-        .orElseGet(() -> String.valueOf(value));
+        // its own words, which may hold what can't be seen, as a string's may
+        .orElseGet(() -> visible(String.valueOf(value)));
   }
 
   /**

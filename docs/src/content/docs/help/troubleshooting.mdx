@@ -11,6 +11,7 @@ import EditionOnly from '../../../components/EditionOnly.astro';
 
 import CliOutput from '../../../components/CliOutput.astro';
 import Word from '../../../components/Word.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
 
 Most of what goes wrong with a property isn't a bug in your code: the build didn't run it, didn't
 show what it printed, or ran it with a setting it never saw. This page is arranged by what you
@@ -205,7 +206,7 @@ theCacheAnswersTheListPrice failed on try 1, then passed when that input ran aga
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="shrinking/flaky" />
 
 </div>
 </EditionTabs>
@@ -244,7 +245,7 @@ proptastic: the system property proptastic.seed is 12345, which isn't a seed. Se
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="seeds/a-decimal-seed" />
 
 </div>
 </EditionTabs>
@@ -280,7 +281,7 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="domains/health-round-lots" />
 
 </div>
 </EditionTabs>

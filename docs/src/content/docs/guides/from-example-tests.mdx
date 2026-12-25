@@ -10,6 +10,7 @@ import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import Coming from '../../../components/Coming.astro';
 import Word from '../../../components/Word.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 
 You don't have to throw your example tests away to use properties. The cases you picked are good
 cases: each is something someone thought worth checking. A property keeps them and adds every
@@ -44,7 +45,7 @@ static String format(long cents) {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="money" title="Patterns/Money.cs" />
 
 </div>
 </EditionTabs>
