@@ -256,17 +256,18 @@ void theBankKeepsItsBooks() {
 <div slot="fsharp">
 
 In F#, the steps are often a union, one case for each, drawn as any other value and taken by one
-function. `Steps.each` draws them; `check ()` runs them, the unit saying there's no check of its
-own:
+function. `Steps.each` draws them, and `check ()` runs them, checking each invariant after every
+step; there's no function to pass it, so it's given `()`:
 
 <FSharpSnippet name="fsharp-stateful-account, fsharp-stateful-steps, fsharp-stateful-check" title="Banking/AccountTests.fs" />
 
 <CSharpOutput name="fsharp/stateful-account" />
 
 The shrunk steps pin as the union's cases, `|> example [Withdraw 1]`. Named steps with arguments
-are `Steps.step`, with none, one or a tuple of arguments:
+are `Steps.step`, with none, one or a tuple of arguments. Here a cart keeps a running total, which
+a bug in any of its steps would leave unequal to its prices' sum:
 
-<FSharpSnippet name="fsharp-stateful-named" />
+<FSharpSnippet name="fsharp-stateful-cart, fsharp-stateful-named" />
 
 </div>
 </DotnetTabs>

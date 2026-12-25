@@ -282,9 +282,9 @@ the name a failure gives the input.
 
 `lists (integers ())` says which inputs to try: lists of `int`. `check (fun xs -> …)` says what
 must hold for every one of them: sorting keeps the length. The property is a plain xUnit
-`[<Fact>]`, and it asserts as your tests already do, with `Assert.Equal` here; a check may also
-return a `bool`, false failing the try. The lambda's parameter, `xs`, is the name a failure gives
-the input.
+`[<Fact>]`, and it asserts as your tests already do, with `Assert.Equal` here. A check may return
+a `bool` instead: when it returns false for an input, the property fails on that input. The
+lambda's parameter, `xs`, is the name a failure gives the input.
 
 </div>
 </DotnetTabs>
