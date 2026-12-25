@@ -192,9 +192,26 @@ class ExplainTest {
         .contains("✗ FAILED")
         .contains("last run: failed with no counterexample · after 9 tries · seed 0x5eed\n")
         .contains("it said: evens failed a health check (seed 0x5eed)\n")
-        .contains("rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortTest.evens'\n");
+        .containsOnlyOnce("PROPTASTIC_SEED");
     assertThat(explain(project).stdout())
         .containsPattern("✗ CalendarTest#everyMonthHasAtLeast28Days +failed with no counterex");
+  }
+
+  /** One that gave up has no rerun line in its message, so it's a fact of its own. */
+  @Test
+  void aMessageWithNoRerunLineGetsOne() throws IOException {
+    var project = project(dir);
+    var ended = EventTest.text(Fixtures.dir("events/failed-a-health-check.json"));
+    var gaveUp =
+        ended.substring(0, ended.indexOf("\"rendered\":")) + "\"rendered\":\"evens gave up\"}";
+    Files.writeString(
+        project.resolve(
+            "build/proptastic/events/"
+                + "calendar.CalendarTest_everyMonthHasAtLeast28Days__-54d4a378.json"),
+        gaveUp);
+    assertThat(explain(project, "everyMonthHasAtLeast28Days").stdout())
+        .contains("it said: evens gave up\n")
+        .contains("rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortTest.evens'\n");
   }
 
   @Test

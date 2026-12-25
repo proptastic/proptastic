@@ -123,22 +123,16 @@ public record Summary(boolean color, boolean concise, Spelling spelling) {
    * where the message has none, as one that gave up doesn't.
    */
   private String card(Report.Inconclusive ended) {
-    var said = ended.event().rendered();
-    var rerun =
-        ended
-            .event()
-            .rerun()
-            .filter(line -> !said.contains(line))
-            .map(line -> "\n    rerun: " + line + "\n")
-            .orElse("");
+    var event = ended.event();
+    var rerun = event.rerunUnsaid().map(line -> "\n    rerun: " + line + "\n").orElse("");
     return "  "
         + Text.paint(color, Text.RED, Text.FAIL)
         + " "
-        + Text.paint(color, Text.BOLD, property(ended.event()))
+        + Text.paint(color, Text.BOLD, property(event))
         + "  "
         + NO_COUNTEREXAMPLE
         + "\n"
-        + Text.indented(said)
+        + Text.indented(event.rendered())
         + rerun;
   }
 
