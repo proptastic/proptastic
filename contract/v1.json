@@ -517,7 +517,7 @@
         "E34": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#40", "proptastic/proptastic-dotnet#46"] },
         "E35": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#81", "proptastic/proptastic-dotnet#86"] },
         "E36": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#13", "proptastic/proptastic-dotnet#14", "proptastic/proptastic-dotnet#60"] },
-        "E37": { "state": "pending", "cards": ["CS3"], "target": "1.4.0", "left": "The `proptastic` command's commands over a solution or a project: dotnet test and its frameworks hold.", "prs": ["proptastic/proptastic-dotnet#61", "proptastic/proptastic-dotnet#65", "proptastic/proptastic-dotnet#67", "proptastic/proptastic-dotnet#70", "proptastic/proptastic-rs#316"] },
+        "E37": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#61", "proptastic/proptastic-dotnet#65", "proptastic/proptastic-dotnet#67", "proptastic/proptastic-dotnet#70", "proptastic/proptastic-rs#315", "proptastic/proptastic-rs#316", "proptastic/proptastic-rs#317", "proptastic/proptastic-rs#318", "proptastic/proptastic-rs#319", "proptastic/proptastic-rs#320", "proptastic/proptastic-rs#321", "proptastic/proptastic-rs#323"] },
         "E38": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#1"] },
         "E39": { "state": "implemented", "prs": ["proptastic/proptastic#589"] },
         "N1": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#4"] },
