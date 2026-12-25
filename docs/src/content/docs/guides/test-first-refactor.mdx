@@ -10,6 +10,7 @@ import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import Coming from '../../../components/Coming.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 
 A refactor should change how the code is written and nothing it does. Example tests check that for
 the inputs they name, and a refactor can go wrong just past them: a case the old shape handled by
@@ -51,7 +52,7 @@ final class Pages {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="test-first-green" title="TestFirst/Pages.cs" />
 
 </div>
 </EditionTabs>

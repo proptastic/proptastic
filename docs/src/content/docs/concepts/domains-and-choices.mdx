@@ -10,6 +10,8 @@ import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import Coming from '../../../components/Coming.astro';
 import Word from '../../../components/Word.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 
 Every input proptastic tries comes from a domain, and every domain works the same way underneath.
 That one rule is why a counterexample shrinks to something readable, why a seed draws the same
@@ -73,7 +75,9 @@ digitsAddUpToUnderTen failed after 1 try (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="choices-digits" title="Concepts/ChoicesTests.cs" />
+
+<CSharpOutput name="choices/digits" />
 
 </div>
 </EditionTabs>
@@ -104,7 +108,7 @@ choices=1/1 1/9 1/1 9/9 0/1
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="choices-files/choices" title="counterexamples/Concepts.ChoicesTests_DigitsAddUpToUnderTen-15d94bca.txt" />
 
 </div>
 </EditionTabs>

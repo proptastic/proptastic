@@ -7,6 +7,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import Coming from '../../../components/Coming.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 
 A test written by hand checks the inputs its author thought of. That's often fine, and it's often
 where a bug hides: in the input nobody thought to try. A property is a way to stop choosing the
@@ -46,7 +47,9 @@ Here the inputs are `lists(integers())`, arrays of `Int`, and the rule is a `#ex
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="sort-keeps-size" title="Concepts/OverviewTests.cs" />
+
+Here the inputs are `Lists(Integers())`, lists of `int`, and the rule is an xUnit `Assert`.
 
 </div>
 </EditionTabs>
