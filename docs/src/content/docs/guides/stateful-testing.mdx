@@ -11,7 +11,8 @@ import EditionOnly from '../../../components/EditionOnly.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import { Aside, Code, TabItem, Tabs } from '@astrojs/starlight/components';
 import { release } from '../../../components/versions';
-import Coming from '../../../components/Coming.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import Word from '../../../components/Word.astro';
 
 A property draws one input and checks one thing. Much code is a thing you call many times: a bank,
@@ -71,7 +72,7 @@ final class LeakyBank {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="stateful-leaky-bank" title="Books/LeakyBank.cs" />
 
 </div>
 </EditionTabs>
@@ -152,7 +153,9 @@ The model is the plain `Bank` of [A bank account](/guides/a-bank-account/). What
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="stateful-accounts" title="Books/Accounts.cs" />
+
+The model is `Ledger`, beside the bank in `Books/LeakyBank.cs`. What a failure prints after its last step is the state's `ToString()`, here written by hand.
 
 </div>
 </EditionTabs>
@@ -199,7 +202,9 @@ A step's closure takes the state, `inout`, then a value from each of its domains
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="stateful-the-bank" title="Books/StatefulTests.cs" />
+
+A step's lambda takes the state, then a value from each of its domains, in order; its parameters are typed, as C# infers a lambda's types from neither side. `Drawn.People()` and `Drawn.Amounts()` draw `string` and `long`.
 
 </div>
 </EditionTabs>
@@ -240,7 +245,7 @@ void theBankKeepsItsBooks() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="stateful-check" title="Books/StatefulTests.cs" />
 
 </div>
 </EditionTabs>
@@ -311,7 +316,9 @@ The run shrinks to the same three steps, after 20 tries.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="stateful/by-hand" />
+
+The run shrinks to the same three steps with the accounts the other way round: alice deposits, transfers out, then withdraws.
 
 </div>
 </EditionTabs>
@@ -365,7 +372,11 @@ void theBankKeepsItsBooksPinned() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="stateful-pinned" title="Books/StatefulTests.cs" />
+
+<CSharpOutput name="stateful/pinned" />
+
+`Step(name, arguments…)` takes the arguments one by one, as the step's lambda does.
 
 </div>
 </EditionTabs>
@@ -455,7 +466,11 @@ static void withdraw(Purse purse, long amount) {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="stateful-purse" title="Books/Purse.cs" />
+
+<CSharpSnippet name="stateful-from-state" title="Books/StatefulTests.cs" />
+
+`FromState((Purse purse) => …)` spells the state's type, as C# can't infer it from the step it goes to. A step taken by a method of its own passes it as a method group, `Withdraw`.
 
 </div>
 </EditionTabs>
@@ -509,7 +524,9 @@ aWithdrawalThePurseCoversIsPaid failed after 4 tries (seed 0x1)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="stateful-from-state-check" title="Books/StatefulTests.cs" />
+
+<CSharpOutput name="stateful/from-state" />
 
 </div>
 </EditionTabs>
@@ -610,7 +627,11 @@ The operations are an enum, and `steps(start, domain, apply)` takes them. Its do
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="stateful-operation" title="Books/Operation.cs" />
+
+<CSharpSnippet name="stateful-operations" title="Books/StatefulTests.cs" />
+
+The operations are an abstract record and its records, and `Steps(start, domain, apply)` takes them. `Any<Operation>()` draws each record, and `With` gives a property its domain, the record named by the lambda's parameter.
 
 </div>
 </EditionTabs>
@@ -653,7 +674,7 @@ everyOperationKeepsTheBooks failed after 12 tries (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="stateful/as-values" />
 
 </div>
 </EditionTabs>
@@ -702,7 +723,9 @@ interface Banking {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="stateful-banking" title="Books/Accounts.cs" />
+
+`[StepBuilder]` on an interface has proptastic's source generator write `BankingSteps` and `BankingStep` beside it as the project compiles: the project references the `Proptastic` package, which carries the generator. A parameter named `to` would be a keyword in Visual Basic, which .NET's analyzers refuse, so it's `into`.
 
 </div>
 </EditionTabs>
@@ -742,7 +765,9 @@ Each typed method takes a domain per argument, with the argument's label.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="stateful-built" title="Books/StatefulTests.cs" />
+
+Each typed method takes a domain per parameter, in order.
 
 </div>
 </EditionTabs>
@@ -818,7 +843,13 @@ tries, alice deposits, transfers out, then withdraws, and the same invariant bre
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="stateful/built" />
+
+<CSharpSnippet name="stateful-built-pinned" title="Books/StatefulTests.cs" />
+
+<CSharpOutput name="stateful/built-pinned" />
+
+`BankingStep.Deposit` and the others are static methods, so with the `using static` line the failure prints, the pin pastes as it printed.
 
 </div>
 </EditionTabs>
@@ -960,7 +991,7 @@ final class NumberedBank {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="stateful-numbered-bank" title="Books/Branch.cs" />
 
 </div>
 </EditionTabs>
@@ -1025,7 +1056,9 @@ final class Branch implements Branching {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="stateful-branch" title="Books/Branch.cs" />
+
+`Branch` implements `IBranching`, the interface of its steps from [Handles from an interface](#handles-from-an-interface) below, and the steps written by hand call it.
 
 </div>
 </EditionTabs>
@@ -1073,7 +1106,9 @@ static Steps<Branch> theBank() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="stateful-handles" title="Books/StatefulTests.cs" />
+
+`Handles<long>("account")` is a value each step that keeps, drops or draws one captures. A step that draws nothing takes only the state.
 
 </div>
 </EditionTabs>
@@ -1134,7 +1169,9 @@ accountsOpenedAsNeededKeepTheBooks failed after 10 tries (seed 0x1)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="stateful-handles-check" title="Books/StatefulTests.cs" />
+
+<CSharpOutput name="stateful/handles" />
 
 </div>
 </EditionTabs>
@@ -1179,7 +1216,9 @@ void accountsOpenedAsNeededKeepTheBooksPinned() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="stateful-handles-pinned" title="Books/StatefulTests.cs" />
+
+<CSharpOutput name="stateful/handles-pinned" />
 
 </div>
 </EditionTabs>
@@ -1232,7 +1271,9 @@ interface Branching {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="stateful-branching" title="Books/Branch.cs" />
+
+`[Handle("account")]` on a method keeps what it returns, and on a parameter draws it from the handles.
 
 </div>
 </EditionTabs>
@@ -1298,7 +1339,9 @@ accountsOpenedAsNeededKeepTheBooks failed after 10 tries (seed 0x1)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="stateful-handles-built" title="Books/StatefulTests.cs" />
+
+<CSharpOutput name="stateful/handles-built" />
 
 </div>
 </EditionTabs>
@@ -1342,7 +1385,9 @@ void accountsOpenedAsNeededKeepTheBooksPinned() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="stateful-handles-built-pinned" title="Books/StatefulTests.cs" />
+
+<CSharpOutput name="stateful/handles-built-pinned" />
 
 </div>
 </EditionTabs>
@@ -1387,7 +1432,9 @@ void aStepByNameTakesTheSameReference() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="stateful-handles-by-name" title="Books/StatefulTests.cs" />
+
+<CSharpOutput name="stateful/handles-by-name" />
 
 </div>
 </EditionTabs>
