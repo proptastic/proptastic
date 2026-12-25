@@ -118,8 +118,19 @@ public record Summary(boolean color, boolean concise, Spelling spelling) {
     return out.toString();
   }
 
-  /** A card for a failure with no counterexample: what failed, and its whole message. */
+  /**
+   * A card for a failure with no counterexample: what failed, its whole message, and its rerun line
+   * where the message has none, as one that gave up doesn't.
+   */
   private String card(Report.Inconclusive ended) {
+    var said = ended.event().rendered();
+    var rerun =
+        ended
+            .event()
+            .rerun()
+            .filter(line -> !said.contains(line))
+            .map(line -> "\n    rerun: " + line + "\n")
+            .orElse("");
     return "  "
         + Text.paint(color, Text.RED, Text.FAIL)
         + " "
@@ -127,7 +138,8 @@ public record Summary(boolean color, boolean concise, Spelling spelling) {
         + "  "
         + NO_COUNTEREXAMPLE
         + "\n"
-        + Text.indented(ended.event().rendered());
+        + Text.indented(said)
+        + rerun;
   }
 
   private String what(Event.Failed failed) {
