@@ -5,7 +5,8 @@ description: Check code that awaits, in properties and steps that await on your 
 
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
-import Coming from '../../../components/Coming.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
@@ -294,4 +295,87 @@ on it. Keep the steps on one thread for what the shelf should do.
 
 </EditionOnly>
 
-<Coming edition="csharp" slice="CS6" />
+<EditionOnly edition="csharp" difference="N13">
+
+## A shelf that awaits
+
+A shelf holds stock that orders take from. A take checks the shelf holds enough, tells the shelf's
+supplier, which awaits as a call to another service would, then takes:
+
+<CSharpSnippet name="async-take" title="Async/Shelf.cs" />
+
+While a take awaits the supplier, another call may run on the shelf. On one task that's fine.
+
+## Steps that await, one at a time
+
+A shelf is used in sequences of puts and takes, so a [stateful test](/guides/stateful-testing/)
+fits it. Its steps call methods that return a `Task`, so the steps await too. The state is the
+shelf beside a count of what it should hold, each step checking the shelf against the count:
+
+<CSharpSnippet name="async-steps-state" title="Async/AsyncTests.cs" />
+
+<CSharpSnippet name="async-steps, async-steps-check" title="Async/AsyncTests.cs" />
+
+- **A step that awaits** is a `.StepAsync(…)`, whose lambda returns a `Task`.
+- **The same run.** `.Check()` takes each step to its end before the next, as it takes any: the
+  tries, shrinking, pins, seeds and the rerun line are the same.
+- **The pins are the same:** `Step("take", 5)` pins a step whether it awaits or not.
+
+It passes: one call at a time, the shelf keeps count.
+
+## Two threads' tasks at once
+
+The takes that pass one at a time can be run on two threads sharing one shelf. Each take records
+whether it was filled, with `Record(…)`, and `.Threads(2)` runs the steps on two threads:
+
+<CSharpSnippet name="async-tasks, async-tasks-check" title="Async/AsyncTests.cs" />
+
+<CSharpOutput name="async-code/at-once" />
+
+Both takes were filled from a shelf of 100, which can't fill a take of 1 and a take of 100. The
+failure reads as a failure on [threads](/guides/concurrency/#read-the-failure) does: what the
+threads saw, every order of the steps one at a time, none of which gives it, and the shrunk steps,
+a column for each thread. Thread 1's take checked the shelf held enough and awaited the supplier;
+thread 2's take ran whole while it waited, and took all 100; then thread 1 took its 1.
+
+Each suspension of a step, here the supplier's, is a point where another thread's step may run.
+It plays every schedule with no preemption, then one, then two, up to 1,000 a try, so the same
+seed gives the same report on every run.
+
+## Pin the race
+
+The pin replays each thread's steps on every schedule, so it keeps finding the race after the code
+changes where it awaits. It can be made plainer by hand, to two takes of 60 from a shelf of 100:
+
+<CSharpSnippet name="async-tasks-pinned" title="Async/AsyncTests.cs" />
+
+<CSharpOutput name="async-code/pinned" />
+
+## Fix the take
+
+Take before awaiting the supplier, so no suspension falls between the check and the take:
+
+<CSharpSnippet name="async-take-fixed" title="Async/Shelf.cs" />
+
+The same steps pass on the fix, with the pin kept as an example:
+
+<CSharpSnippet name="async-tasks-fixed" title="Async/AsyncTests.cs" />
+
+<CSharpOutput name="async-code-passes/fixed" />
+
+## What it sees on tasks
+
+It finds a bug that needs another thread's step to run between two points: here, between a take's
+check and its take, where it awaits the supplier. A step with no suspension between two such
+places runs whole, and the race isn't there to find. Beyond that:
+
+- **An await past `ConfigureAwait(false)`** stays on the schedule, as any other await does.
+- **What runs outside the schedule,** work handed to `Parallel.For` for one, runs in .NET's own
+  order, and a pass names it with its place, `outside the schedules: Parallel.For at` its file
+  and line.
+
+It also checks only that sharing the shelf changes nothing. The steps taken one at a time are the
+model, so a take that's wrong on one task is wrong the same way one at a time, and this test passes
+on it. Keep the steps on one thread for what the shelf should do.
+
+</EditionOnly>
