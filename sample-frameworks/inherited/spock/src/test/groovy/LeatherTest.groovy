@@ -1,0 +1,1 @@
+class LeatherTest extends Purses {}

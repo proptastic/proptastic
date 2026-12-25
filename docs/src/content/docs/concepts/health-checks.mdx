@@ -14,8 +14,8 @@ import Word from '../../../components/Word.astro';
 A property can pass while checking almost nothing: a filter that throws away most of what's
 drawn, inputs so large each try takes ages, drawing slower than the check itself. None of that is
 a bug in your code, but each wastes the run, or quietly makes a pass worth less. So proptastic
-looks at the first 100 random draws, and says so when one of these is true, before the rest of
-the tries are spent.
+looks at the first 100 random draws, or all of them where it makes 20 to 99, and says so when one
+of these is true, before the rest of the tries are spent.
 
 ## filter
 
