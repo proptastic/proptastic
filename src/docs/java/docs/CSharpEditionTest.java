@@ -28,9 +28,12 @@ import tools.jackson.databind.json.JsonMapper;
 class CSharpEditionTest {
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
-  /** {@code <CSharpSnippet name="a, b"}: the snippets a page shows. */
+  /**
+   * {@code <CSharpSnippet name="a, b"}, or {@code <FSharpSnippet …}: the snippets a page shows, F#'s
+   * from the same docs project's export as C#'s.
+   */
   private static final Pattern SNIPPET =
-      Pattern.compile("<CSharpSnippet\\s+name=\"(?<names>[^\"]+)\"");
+      Pattern.compile("<[CF]SharpSnippet\\s+name=\"(?<names>[^\"]+)\"");
 
   /** Between the names a block joins. */
   private static final Pattern NAMES = Pattern.compile(",\\s*");
@@ -40,7 +43,7 @@ class CSharpEditionTest {
       Pattern.compile("<CSharpOutput\\s+name=\"(?<name>[^\"]+)\"");
 
   /** A fenced C# block a page writes by hand, which no test compiles. */
-  private static final Pattern FENCED = Pattern.compile("(?m)^\\s*```csharp\\b");
+  private static final Pattern FENCED = Pattern.compile("(?m)^\\s*```(csharp|fsharp)\\b");
 
   @Test
   void theCopyIsTheFileThePinNames() throws IOException, NoSuchAlgorithmException {
