@@ -60,8 +60,8 @@ public final class Fuzzing {
   }
 
   /// How a search is going: tries run, those no filter or assumption rejected, inputs kept, the
-  /// features they reached (an edge at a hit count's bucket), the edges reached, and the edges the
-  /// agent's probes have loaded so far.
+  /// features they reached (an edge at a hit count's bucket), the branches reached, each of the
+  /// agent's probes once, and the probes it has loaded so far.
   public record Progress(
       long tries, long valid, int kept, int features, int edgesReached, long edgesLoaded) {}
 

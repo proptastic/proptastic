@@ -162,7 +162,7 @@ final class Runner {
     var settings = Settings.fromSystem(spec.tries(), spec.seed(), command);
     var names = names(spec, Names.of(spec.check(), spec.draws().size()));
     var shape = String.join(",", spec.draws().stream().map(Domain::shape).toList());
-    var key = Corpus.key(caller.type().getName(), caller.signature(), spec.id());
+    var key = Corpus.key(caller.running().getName(), caller.signature(), spec.id());
     return new Run(
             caller,
             command,
@@ -372,7 +372,7 @@ final class Runner {
       }
       var tries = new Tries(this, entries, random, spec.exhaustively() ? every() : null);
       tries.targeting = new Targeting(new SplittableRandom(seed ^ TARGETING));
-      tries.run(store, corpus, seed);
+      tries.start(store, corpus, seed);
       var incomplete = covered(tries, store, corpus, seed);
       after(tries, store, corpus, seed);
       return passed(tries, seed, incomplete);
@@ -451,7 +451,7 @@ final class Runner {
     private Map<String, Object> manifested(long seed) {
       var line = new LinkedHashMap<String, Object>();
       line.put("id", caller.id());
-      line.put("class", caller.type().getName());
+      line.put("class", caller.running().getName());
       line.put("method", caller.name());
       line.put("signature", caller.signature());
       line.put("key", key);
@@ -666,7 +666,7 @@ final class Runner {
                   file,
                   String.join(
                           "\t",
-                          caller.type().getName(),
+                          caller.running().getName(),
                           caller.signature(),
                           settings.record() ? "recording" : "-",
                           outcome,
@@ -1559,6 +1559,15 @@ final class Runner {
       }
       health.count(attempt.drawn().values().length, attempt.discarded(), drawing);
       if (health.full()) {
+        healthy(seed);
+      }
+    }
+
+    /// The tries the property asks for. Where they end before the health checks' window is full,
+    /// the checks are judged on the draws there were.
+    void start(Store store, Optional<Corpus> corpus, long seed) {
+      run(store, corpus, seed);
+      if (health.waiting()) {
         healthy(seed);
       }
     }

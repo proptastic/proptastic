@@ -60,7 +60,7 @@ dependencies {
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.junit.jupiter.params)
-    testRuntimeOnly(libs.junit.platform.launcher)
+    testImplementation(libs.junit.platform.launcher)
 }
 
 // Every warning fails the build: a warning nobody acts on hides the next one.
@@ -136,6 +136,10 @@ dependencies {
     // @FormatMethod on Plain.format, so Error Prone checks each format string as it checked
     // formatted(…): annotations only, like JSpecify's.
     compileOnly("com.google.errorprone:error_prone_annotations:2.50.0")
+    // RunningTestListener hears which class a test runs in: only a project that runs its tests on
+    // JUnit's Platform has it, and only there is it loaded.
+    compileOnly(platform(libs.junit.bom))
+    compileOnly(libs.junit.platform.launcher)
 }
 tasks.withType<JavaCompile>().configureEach {
     (options as ExtensionAware).extensions.configure<net.ltgt.gradle.errorprone.ErrorProneOptions> {
@@ -597,6 +601,10 @@ val docsTest by tasks.registering(Test::class) {
     // holds the pages' names to.
     inputs.dir("docs/src/data/swift").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("docs.swift", file("docs/src/data/swift").path)
+    // The C# edition's, pinned from proptastic-dotnet's docs project, which CSharpEditionTest
+    // holds the pages' names to.
+    inputs.dir("docs/src/data/csharp").withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("docs.csharp", file("docs/src/data/csharp").path)
     // The CLI's installers, pinned from proptastic-rs too, as the site serves them (InstallersTest).
     inputs.dir("docs/public").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("docs.public", file("docs/public").path)

@@ -7,7 +7,6 @@ package io.proptastic;
 final class Features {
   private final byte[] seen = new byte[Probes.SIZE];
   private int count;
-  private int edges;
 
   /// Adds what `counts` reached; whether any of it is new.
   boolean add(byte[] counts) {
@@ -17,7 +16,6 @@ final class Features {
       if (hits != 0) {
         int bit = 1 << bucket(hits);
         if ((seen[edge] & bit) == 0) {
-          edges += seen[edge] == 0 ? 1 : 0;
           seen[edge] |= (byte) bit;
           count++;
           added = true;
@@ -41,10 +39,5 @@ final class Features {
   /// How many features, an edge at a bucket, have been reached.
   int count() {
     return count;
-  }
-
-  /// How many edges have been reached.
-  int edges() {
-    return edges;
   }
 }

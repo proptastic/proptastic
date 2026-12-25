@@ -149,7 +149,16 @@ class FuzzingTest {
     counts[9] = 5;
     assertThat(features.add(counts)).isTrue();
     assertThat(features.count()).isEqualTo(2);
-    assertThat(features.edges()).isEqualTo(1);
+  }
+
+  /** A probe come to from several others is one branch, or more would be reached than there are. */
+  @Test
+  void aBranchReachedFromSeveralOthersCountsOnce() {
+    Probes.hit(77);
+    Fuzzing.arm(new Fuzzing.Plan(null, 6, Duration.ofMinutes(1), 200, progress -> {}, List.of()));
+    forAll(lists(integers().atLeast(1).atMost(3)).ofSize(5))
+        .check(probes -> probes.forEach(Probes::hit));
+    assertThat(Fuzzing.result().orElseThrow().progress().edgesReached()).isEqualTo(3);
   }
 
   @Test

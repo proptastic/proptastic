@@ -368,13 +368,13 @@ and 128 or more. Each byte of the magic that matches is one more time round the 
 so each is kept. The input that reaches the division passes a branch no input before it had, and
 the search went on changing what it had kept until one had a count of 0.
 
-Count branches alone and random tries look as good: a random input soon starts `CA`, and then it
+Count branches alone and random tries look nearly as good: a random input soon starts `CA`, and then it
 has run both sides of the loop's `if`. A loop's branches are the same whichever byte it stops at.
 
 <EditionOnly edition="java" difference="E21">
 
-Every random search above reached 7 of the reader's branches, as many as some of the guided
-searches that found the bug.
+Every random search above reached 6 of the reader's branches. The guided searches that found the bug
+reached 7 or 8.
 
 </EditionOnly>
 
