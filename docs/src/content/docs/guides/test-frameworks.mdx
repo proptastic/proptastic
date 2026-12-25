@@ -166,8 +166,9 @@ picked by `swift test --filter`, so its line runs XCTest directly, by the class'
 - **In a class that inherits plain `XCTestCase`**, an `XCTAssert…` inside `check` doesn't fail the
   try. XCTest records each failing try, and each step of shrinking, as a failure of its own, and
   proptastic reports nothing. A try there fails only by throwing, as `XCTUnwrap` does.
-- **`#expect` and `#require` inside `check`** would be lost under XCTest, and the test would pass.
-  So proptastic fails the property, and says to use an `XCTAssert…` or a throw there.
+- **`#expect` and `#require` inside `check`** fail the property. Before Swift 6.4 they'd be lost
+  under XCTest, and the test would pass, so there the failure also says to use an `XCTAssert…` or a
+  throw.
 
 ## xcodebuild and Xcode
 
