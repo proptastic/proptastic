@@ -1190,7 +1190,13 @@ text. `PROPTASTIC_COLOR=always` or `never` decides it outright. The colours are
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+- **On a terminal**, where the test's own output is one. `dotnet test` pipes a test's output and
+  writes it into its reports, so a run under it is plain.
+- **Anywhere `FORCE_COLOR` is set**, unless it's `0` or `false`.
+
+It never colours with `NO_COLOR` set or `TERM=dumb`, nor for a coding agent (`PROPTASTIC_AGENT`) or
+[mutastic](https://mutastic.io), which read the plain text. `PROPTASTIC_COLOR=always` or `never`
+decides it outright. The colours are [mutastic's](https://mutastic.io).
 
 </div>
 </EditionTabs>
