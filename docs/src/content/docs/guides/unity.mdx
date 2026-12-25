@@ -1,0 +1,126 @@
+---
+title: Unity
+description: proptastic in a Unity project, a property in an EditMode test, and what differs from .NET 10 where Unity compiles against .NET Standard 2.1 and IL2CPP builds the player.
+editions: [csharp]
+difference: N24
+---
+
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
+import { Aside } from '@astrojs/starlight/components';
+
+A game's bugs hide in orders of actions and values nobody thought to try: a stack of exactly 100
+items, a save made mid-combo, a buff that expires on the frame it's refreshed. A test written by
+hand tries the cases its author thought of. A property says what must hold for every case, and
+proptastic draws hundreds of them, from odd values to long runs of steps. When one breaks the
+property, it shrinks it to the simplest case that still does and prints a line that pins it, so
+the test keeps trying it.
+
+In Unity, a property is a plain NUnit `[Test]` that the Test Runner runs, in EditMode or in a
+player. proptastic's C# edition has a build for .NET Standard 2.1, the profile Unity compiles
+against, and a seed draws the same values, and a failure shrinks to the same counterexample, as on
+.NET 10. This page covers installing it, a property in an EditMode test, and what differs.
+
+What's tested: Unity 6000.7 on Windows, EditMode tests in the editor, on Mono, and the same tests in
+a Windows standalone player built with IL2CPP.
+
+## Installing
+
+The package, `io.proptastic`, is in
+[proptastic-dotnet](https://github.com/proptastic/proptastic-dotnet)'s `unity/` folder. Build it
+from a clone, then add it to a project from disk.
+
+In the clone, with the .NET 10 SDK installed, `sh scripts/unity.sh package` builds the library for
+.NET Standard 2.1 into `unity/io.proptastic/Plugins`. In Unity, open **Window › Package Manager**,
+choose **+ › Install package from disk…**, and pick `unity/io.proptastic/package.json`. The package
+needs Unity 6 or later.
+
+A test assembly that uses proptastic names its DLLs in its assembly definition, beside NUnit's:
+
+```json title="Assets/Tests/EditMode/Game.Tests.asmdef"
+{
+  "name": "Game.Tests",
+  "references": ["UnityEngine.TestRunner", "UnityEditor.TestRunner", "Game"],
+  "includePlatforms": ["Editor"],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll",
+    "Proptastic.dll",
+    "Proptastic.Sync.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}
+```
+
+## A property in an EditMode test
+
+An inventory keeps one kind of item in stacks of at most 99. It has a bug: an amount that won't
+fit on the last stack starts a new one, and anything past 99 is lost.
+
+<CSharpSnippet name="unity-inventory" title="Inventory.cs" />
+
+The property adds any list of amounts and checks that the inventory holds as many items as were
+added. It's a plain NUnit test, run from **Window › General › Test Runner** under **EditMode**:
+
+<CSharpSnippet name="unity-property" title="InventoryTests.cs" />
+
+The test fails, and the Test Runner shows the shrunk counterexample: a single amount of 100, the
+smallest that doesn't fit on a stack.
+
+<CSharpOutput name="unity/inventory" title="Test Runner" />
+
+`.Example([100])` pins it: add it before `.Check`, and the property tries that list first on every
+run. Unity prints no rerun line, as the Test Runner takes no command, so to draw again with the
+same seed, set `PROPTASTIC_SEED` to the seed printed, `0x5eed` here, in the environment Unity
+starts with.
+
+The same property runs in a player too. A test assembly built into a player, for PlayMode tests on
+a device, runs properties on Mono and on IL2CPP, and draws and shrinks there as it does in the
+editor.
+
+## What differs
+
+Most of what differs comes from .NET Standard 2.1, which lacks some of .NET 10's types. The rest
+comes from how Unity compiles and builds.
+
+- **Dates and times.** In Unity, `Dates()` draws a `DateTime` at midnight, such as midnight on
+  1 January 2001, and `Times()` draws a `TimeSpan` within a day, such as 13 hours 45 minutes, as
+  .NET Standard 2.1 has no `DateOnly` or `TimeOnly`. A seed draws the same days and times as on
+  .NET 10.
+- **Types .NET Standard lacks.** There's no `Int128`, `UInt128`, `Half` or `Rune` to draw.
+  `Integers<T>()` takes any value type there, so `Integers<double>()` compiles, and the property
+  refuses it as it runs:
+  `proptastic: Integers<double>() can't draw a double: it takes sbyte, byte, short, ushort, int, uint, long, ulong, nint and nuint.`
+- **Lone surrogates in a pin.** IL2CPP keeps a string literal as UTF-8, where a lone surrogate
+  can't be written. So a pin line built for .NET Standard writes a lone surrogate as
+  `new string(new[] { (char)0xD800 })`, which a player keeps, rather than as `"\uD800"`.
+- **Steps on threads run in the editor only.** `.Threads(n)` finds races and deadlocks in plain
+  code by switching threads at points proptastic adds to that code. On .NET 10, a build step adds
+  them. In Unity, the package's post-processor adds them as the editor compiles: to each test
+  assembly that references proptastic, and to the project's assemblies those tests reference.
+  **A race that .NET 10 finds may pass in the editor in code that has no switch points**, such as
+  code the tests don't reference.
+
+  In a player, steps on threads always refuse to run, and say so, because a player's assemblies
+  are never rewritten. Run them in EditMode or PlayMode, in the editor.
+
+  Defining `PROPTASTIC_NO_SWITCH_POINTS` for an assembly keeps it as compiled in the editor. Steps
+  on threads then switch only at `Proptastic.Sync`'s locks and atomics, and a player still refuses.
+
+  The first compile of a fresh `Library` warns once, before the package has listed what the tests
+  reference; it then compiles again by itself.
+
+- **Line numbers in an IL2CPP player.** A failure's `↳` line names the file and line of the check
+  that failed. An IL2CPP player has them only when it's built with them. Without them, the failure
+  reports no source line. To turn them on, open **Project Settings › Player › Other Settings** and
+  set **IL2CPP Stacktrace Information** to **Method Name, File Name, and Line Number**, or in an
+  editor script:
+
+  ```text
+  PlayerSettings.SetIl2CppStacktraceInformation(
+      NamedBuildTarget.Standalone, Il2CppStacktraceInformation.MethodFileLineNumber);
+  ```
+
+The step builder, `[Steps]`, is in the package as an analyzer Unity runs on each assembly that
+references it, and writes C# 9, which Unity compiles.
