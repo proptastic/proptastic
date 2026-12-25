@@ -15,21 +15,33 @@
 // draws the Swift edition's, from the capture fuzzing-searches-swift/searches in the same pinned
 // docs, which proptastic-rs's tests/e2e/swift_searches.rs writes from searches of the reader in a
 // Swift package. A Swift search that reaches the bug traps there, and a trap is its find (S18).
+// `edition="csharp"` draws the C# edition's, from the capture fuzzing-searches-csharp/searches,
+// which proptastic-rs's tests/e2e/dotnet_searches.rs writes from searches of the reader in a
+// solution of its own.
 import java from '../data/fuzzing.json';
 import { output } from './rust';
 
 interface Props {
   view: 'climb' | 'kept' | 'searches';
   /** Whose searches: the Java edition's, unless said. */
-  edition?: 'java' | 'rust' | 'swift';
+  edition?: 'java' | 'rust' | 'swift' | 'csharp';
 }
 
 const { view, edition = 'java' } = Astro.props;
 /** The pinned Rust docs' capture of each edition's searches, but Java's own. */
-const captured = { rust: 'fuzzing-searches/searches', swift: 'fuzzing-searches-swift/searches' };
+const captured = {
+  rust: 'fuzzing-searches/searches',
+  swift: 'fuzzing-searches-swift/searches',
+  csharp: 'fuzzing-searches-csharp/searches',
+};
 const data = edition === 'java' ? java : JSON.parse(output(captured[edition]));
 /** What the reader says when it divides by zero, in the edition's words. */
-const byZero = { java: '/ by zero', rust: 'attempt to divide by zero', swift: 'Division by zero' }[edition];
+const byZero = {
+  java: '/ by zero',
+  rust: 'attempt to divide by zero',
+  swift: 'Division by zero',
+  csharp: 'Attempted to divide by zero.',
+}[edition];
 
 interface Search {
   seed: number;
