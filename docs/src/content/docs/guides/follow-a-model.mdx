@@ -8,7 +8,8 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import { Aside } from '@astrojs/starlight/components';
 
 A trading desk decides whether an order fits: what it holds, plus the order, must stay within its
@@ -53,7 +54,9 @@ The order derives `Serialize`, so `.follows` can send it to the model as JSON, a
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="follows-order" title="DeskOrders/Order.cs" />
+
+`Order` is a record: a model is sent it as an object of its properties, named in camel case.
 
 </div>
 </EditionTabs>
@@ -90,7 +93,7 @@ final class Desk {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="follows-desk" title="DeskOrders/Desk.cs" />
 
 </div>
 </EditionTabs>
@@ -170,7 +173,12 @@ The model here is an executable target of the docs package, `desk-model`, and a 
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="follows-model" title="DeskModel/Program.cs" />
+
+The model here is a console project of the docs', `DeskModel`, built to
+`models/desk/DeskModel.dll`, and a test names it with
+`Command("dotnet", "models/desk/DeskModel.dll")`, a path from the test project's folder. It speaks
+the protocol itself, with `System.Text.Json`: the order arrives as an object of its properties.
 
 </div>
 </EditionTabs>
@@ -243,7 +251,7 @@ static Domain<Order> orders() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="follows-orders" title="DeskOrders/DeskFollowsTheModelTests.cs" />
 
 </div>
 </EditionTabs>
@@ -299,7 +307,12 @@ The order prints with its labels, `Order(held: 0, quantity: 1, limit: 1)`, so th
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="follows-check" title="DeskOrders/DeskFollowsTheModelTests.cs" />
+
+<CSharpOutput name="follows/the-desk" />
+
+The order prints as a record prints itself, `Order { Held = 0, Quantity = 1, Limit = 1 }`, with
+its properties' names, and the pin is code to paste as it is.
 
 </div>
 </EditionTabs>
@@ -349,7 +362,7 @@ void smallOrdersAllFit() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="follows-unreachable" title="DeskOrders/DeskFollowsTheModelTests.cs" />
 
 </div>
 </EditionTabs>
@@ -380,7 +393,7 @@ followed model Desk.canExecute on 100 tries (Java) · outcomes fits 100 · breac
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="follows-passes/small-orders" />
 
 </div>
 </EditionTabs>
@@ -547,7 +560,11 @@ one time. To plant a bug, a desk swaps one of two closures, `held` or `within`. 
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="desk" title="Reservation/ReservationDesk.cs" />
+
+The desk is given a `TimeProvider` that times the lease, a `ManualClock` in the tests, so the desk
+and the test share one time. Each method takes the desk's `Lock`. To plant a bug, a desk overrides
+one of two virtual methods, `Held` or `CanExecute`.
 
 </div>
 </EditionTabs>
@@ -601,7 +618,9 @@ interface Reserve {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="spec-actions" title="Reservation/IReserve.cs" />
+
+`[StepBuilder]` writes `ReserveSteps` and `ReserveStep` from the interface.
 
 </div>
 </EditionTabs>
@@ -670,7 +689,7 @@ boolean noLiveLease() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="trading-floor" title="Reservation/TradingFloor.cs" />
 
 </div>
 </EditionTabs>
@@ -779,7 +798,12 @@ the spec's three variables.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="spec-trading, spec-follows" title="Reservation/DeskFollowsTheSpecTests.cs" />
+
+<CSharpOutput name="reserve-passes/follows" />
+
+The state goes to `Spec(…)` as any object whose properties are the spec's variables, here an
+anonymous object of the three.
 
 </div>
 </EditionTabs>
@@ -874,7 +898,13 @@ The run finds it on its first try, and its pin is `ReserveStep`'s, typed.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="race-desk" title="Reservation/RaceDesk.cs" />
+
+<CSharpSnippet name="spec-race" title="Reservation/DeskFollowsTheSpecTests.cs" />
+
+<CSharpOutput name="reserve/race" />
+
+Its pin is `ReserveStep`'s, typed.
 
 </div>
 </EditionTabs>

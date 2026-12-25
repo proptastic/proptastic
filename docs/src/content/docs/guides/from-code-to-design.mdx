@@ -9,7 +9,8 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 
 import { Aside } from '@astrojs/starlight/components';
 import Timeline from '../../../components/Timeline.astro';
@@ -83,7 +84,7 @@ public synchronized void execute(String order) {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="inherited-desk" title="Inherited/TradingDesk.cs" />
 
 </div>
 </EditionTabs>
@@ -134,7 +135,7 @@ void theSecondOrderSeesTheFirst() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="inherited-tests" title="Inherited/TradingDeskTests.cs" />
 
 </div>
 </EditionTabs>
@@ -324,7 +325,7 @@ void theDeskFollowsTheSpecBackedOutOfIt() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="inherited-follows, inherited-follows-test" title="Inherited/InheritedDeskTests.cs" />
 
 </div>
 </EditionTabs>
@@ -359,7 +360,7 @@ followed spec CheckThenExecute 1 on 1,000 runs (TLC: 67 states, 87 of 87 edges r
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="inherited-passes/follows" />
 
 </div>
 </EditionTabs>
@@ -579,7 +580,11 @@ Its steps were written by hand, by name, so the pin names them: `step("reserve",
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="inherited-reserve, inherited-reserve-test" title="Inherited/InheritedDeskTests.cs" />
+
+<CSharpOutput name="inherited/design" />
+
+Its steps were written by hand, by name, so the pin names them: `Step("reserve", …)`.
 
 </div>
 </EditionTabs>
@@ -692,7 +697,11 @@ one time. To plant a bug, a desk swaps one of two closures, `held` or `within`. 
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="desk" title="Reservation/ReservationDesk.cs" />
+
+The desk is given a `TimeProvider` that times the lease, a `ManualClock` in the tests, so the desk
+and the test share one time. Each method takes the desk's `Lock`. To plant a bug, a desk overrides
+one of two virtual methods, `Held` or `CanExecute`.
 
 </div>
 </EditionTabs>
@@ -741,7 +750,9 @@ followed spec Reserve 1 on 2,000 runs (TLC: 154 states, 143 of 204 edges reached
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="spec-follows" title="Reservation/DeskFollowsTheSpecTests.cs" />
+
+<CSharpOutput name="reserve-passes/follows" />
 
 </div>
 </EditionTabs>
@@ -798,7 +809,9 @@ followed spec Reserve 1 on 2,001 runs (TLC: 154 states, 151 of 204 edges reached
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="keep-the-fix" title="Reservation/DeskFollowsTheSpecTests.cs" />
+
+<CSharpOutput name="reserve-passes/keep-the-fix" />
 
 </div>
 </EditionTabs>

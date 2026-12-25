@@ -8,7 +8,8 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import Word from '../../../components/Word.astro';
 
 Some code is hard to check with examples because it's fast, not simple: it caches, batches or
@@ -67,7 +68,7 @@ final class BatchedCounter {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="following-batched-counter" title="Following/BatchedCounter.cs" />
 
 </div>
 </EditionTabs>
@@ -102,7 +103,7 @@ void countsUpToThree() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="following-examples" title="Following/FollowingTests.cs" />
 
 </div>
 </EditionTabs>
@@ -152,7 +153,10 @@ What a failure prints after the last step is the state's `description`, here by 
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="following-counting" title="Following/FollowingTests.cs" />
+
+What a failure prints after the last step is the state's `ToString()`, here by hand: without it,
+the state shows as its type's name.
 
 </div>
 </EditionTabs>
@@ -200,7 +204,9 @@ A step that draws nothing takes only the state, `inout`, so its closure changes 
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="following-steps" title="Following/FollowingTests.cs" />
+
+A step that draws nothing takes only the state, so its lambda changes it in place.
 
 </div>
 </EditionTabs>
@@ -235,7 +241,7 @@ void theCounterFollowsItsModel() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="following-check" title="Following/FollowingTests.cs" />
 
 </div>
 </EditionTabs>
@@ -282,7 +288,7 @@ theCounterFollowsItsModel failed after 4 tries (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="following/first" />
 
 </div>
 </EditionTabs>
@@ -332,7 +338,9 @@ void theCounterFollowsItsModelPinned() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="following-pinned" title="Following/FollowingTests.cs" />
+
+<CSharpOutput name="following/pinned" />
 
 </div>
 </EditionTabs>
@@ -382,7 +390,7 @@ final class BatchedCounter {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="following-batched-counter-fixed" title="Following/Fixed/BatchedCounter.cs" />
 
 </div>
 </EditionTabs>
