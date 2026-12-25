@@ -1,0 +1,23 @@
+---
+// Inside the C# edition's side of a page, where it shows F# too: a tab for each .NET language,
+// synced by the key `dotnet-language`, so a reader who picks F# once sees F# wherever a page has
+// it. F# is part of the C# edition, not an edition of its own (its contract's differences N16 on),
+// so EditionTabs and src/editions.mjs don't know it; only the parts that show it have these tabs.
+//
+//   <div slot="csharp">
+//   <DotnetTabs>
+//   <div slot="csharp"><CSharpSnippet name="quickstart-test" /></div>
+//   <div slot="fsharp"><FSharpSnippet name="fsharp-quickstart-test" /></div>
+//   </DotnetTabs>
+//   </div>
+import { TabItem, Tabs } from '@astrojs/starlight/components';
+---
+
+<Tabs syncKey="dotnet-language">
+  <TabItem label="C#">
+    <slot name="csharp" />
+  </TabItem>
+  <TabItem label="F#">
+    <slot name="fsharp" />
+  </TabItem>
+</Tabs>

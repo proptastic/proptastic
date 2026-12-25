@@ -1,0 +1,21 @@
+---
+// F# code a page shows beside the C#, by its name in proptastic-dotnet's docs project
+// (`// snippet: fsharp-…` in docs/Proptastic.Docs.FSharp there), read from the same pinned copy as
+// the C# (csharp.ts): its tests compile and run every one. Several names, `a, b`, are joined by a
+// blank line.
+import { Code } from '@astrojs/starlight/components';
+import { snippet } from './csharp';
+
+interface Props {
+  /** The snippet, or snippets joined: `fsharp-quickstart-test, fsharp-quickstart-property`. */
+  name: string;
+  /** The file it's in, as the reader's project has it: `Sorting.Tests/SortTests.fs`. */
+  title?: string;
+  /** Lines to mark as added, counted from 1: `[5]`. */
+  ins?: number[];
+}
+
+const { name, title, ins } = Astro.props;
+---
+
+<Code code={snippet(name)} lang="fsharp" title={title} ins={ins} />

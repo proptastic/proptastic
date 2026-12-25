@@ -104,10 +104,15 @@ async function print(browser, local, site, edition, root, logger) {
   await page.goto(`${local}${PAGE}?edition=${edition}`, { waitUntil: 'networkidle' });
   await page.emulateMedia({ media: 'print', colorScheme: 'light' });
   await page.evaluate(() => document.fonts.ready);
-  // Every tab on it shows the edition, so the sheet is that edition's alone.
+  // Every edition's tab on it shows the edition, so the sheet is that edition's alone. Tabs
+  // inside an edition's side, as C#'s and F#'s (DotnetTabs), are that edition's own.
   const label = EDITIONS.find(({ id }) => id === edition).label;
   const shown = await page.evaluate(() =>
-    [...document.querySelectorAll('starlight-tabs [role="tab"][aria-selected="true"]')].map(
+    [
+      ...document.querySelectorAll(
+        'starlight-tabs[data-sync-key="edition"] > .tablist-wrapper [role="tab"][aria-selected="true"]',
+      ),
+    ].map(
       (tab) => tab.textContent.trim(),
     ),
   );
