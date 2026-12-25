@@ -9,6 +9,8 @@ import EditionOnly from '../../components/EditionOnly.astro';
 import EditionTabs from '../../components/EditionTabs.astro';
 import Coming from '../../components/Coming.astro';
 import RustOutput from '../../components/RustOutput.astro';
+import CSharpOutput from '../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../components/CSharpSnippet.astro';
 import RustSnippet from '../../components/RustSnippet.astro';
 import CheatsheetDownloads from '../../components/CheatsheetDownloads.astro';
 import CheatsheetSettings from '../../components/CheatsheetSettings.astro';
@@ -91,7 +93,17 @@ forAll(integers(), integers()) // two draws, or more
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="cheatsheet-property" title="Cheatsheet/CheatsheetTests.cs" />
+
+`ForAll(…)` says which inputs, `.Check(…)` what must hold for each, inside a plain xUnit `[Fact]`.
+[Properties](/concepts/properties/)
+
+<CSharpSnippet name="cheatsheet-chain" />
+
+<CSharpSnippet name="cheatsheet-two-draws" />
+
+`.Exhaustively()` checks every value when there are few enough; `.Id("…")` keeps the
+[corpus](/concepts/corpus/) through a rename.
 
 </div>
 </EditionTabs>
@@ -160,7 +172,16 @@ var sized = lengths.flatMap(size -> lists(sides).ofSize(size));
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="cheatsheet-domains" />
+
+- **Between 1 and 10**: `.AtLeast(1).AtMost(10)`; sizes take bounds too,
+  `.OfSize(AtLeast(1))`. Then `.Excluding(…)` or `.Edges(…)`; prefer a bound to `.Filter`, which throws
+  draws away.
+- **Combine** with `Domain(…, (code, count) => new Trade(code, count))`; `Any<Trade>()` draws a
+  record by its constructor, and `.With(…)` says what one of its members draws. `.FlatMap` only
+  when one value decides another's domain.
+- **JSON, folders, trees**: [`Recursive(leaf, …)`](/guides/recursive/).
+- Every domain, and what it draws: [the catalogue](/reference/domains/).
 
 </div>
 </EditionTabs>
@@ -203,7 +224,7 @@ provisional. `inSerials` is in `ProptasticSerials`. [Dates and times](/guides/da
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="cheatsheet-dates" />
 
 </div>
 </EditionTabs>
@@ -250,7 +271,7 @@ library has no big integer type: `integers(Int128.self)` draws that range.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="cheatsheet-formats" />
 
 </div>
 </EditionTabs>
@@ -284,7 +305,7 @@ forAll(integers(), integers())
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="cheatsheet-inside" />
 
 </div>
 </EditionTabs>
@@ -347,7 +368,9 @@ from the same seed. [Reading a failure](/concepts/reading-a-failure/)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="cheatsheet-failing" />
+
+<CSharpOutput name="cheatsheet/by-set" />
 
 </div>
 </EditionTabs>
@@ -384,7 +407,11 @@ from the same seed. [Reading a failure](/concepts/reading-a-failure/)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+- **Pin** with the `pin it` line. A value with no source form pins its seed; `.WrittenAs(…)` on
+  its domain fixes that.
+- **A seed** draws the same inputs anywhere. `.Seed(0x…)` wins over `PROPTASTIC_SEED`.
+- **A failure is saved** and tried first next run, until it passes.
+- **The order**: examples, the saved counterexample, the corpus, then random tries.
 
 </div>
 </EditionTabs>
@@ -488,7 +515,20 @@ Paste the pin; a handle pins as `BankingStep.account(1)`:
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+Steps from an interface marked `[StepBuilder]`, whose source generator writes the steps and
+their typed pins; a `[Handle]` is a value one step makes and others draw. By hand,
+`Steps(() => …).Step("name", domains…, (state, …) => …)`:
+[Stateful testing](/guides/stateful-testing/)
+
+<CSharpSnippet name="cheatsheet-step-builder" title="Cheatsheet/Bank.cs" />
+
+<CSharpSnippet name="cheatsheet-built-steps, cheatsheet-built-check" />
+
+<CSharpOutput name="cheatsheet/steps" />
+
+Paste the pin; a handle pins as `Account(1)`:
+
+<CSharpSnippet name="cheatsheet-built-pinned" />
 
 </div>
 </EditionTabs>
@@ -591,7 +631,18 @@ Pin with `.example(first([…]), thread([…]), thread([…]))`; your own locks 
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="cheatsheet-threads, cheatsheet-threads-check" />
+
+`.Threads(2)` runs the steps on two threads, every schedule with a few preemptions. What each
+`Record(…)`s must fit some order of the steps; `Lock(…)` is a lock it switches at. To check
+the answers against a plain version of the class too, end with `.Follows(…)` in place of
+`.Check()`.
+
+<div class="cheatsheet-wide">
+
+<CSharpOutput name="cheatsheet/threads" />
+
+</div>
 
 </div>
 </EditionTabs>
@@ -707,7 +758,7 @@ it: `TEST_RUNNER_PROPTASTIC_TRIES`.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+Environment variables: `PROPTASTIC_TRIES=1000 dotnet test`.
 
 </div>
 </EditionTabs>
