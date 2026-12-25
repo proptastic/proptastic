@@ -558,7 +558,7 @@
         "C9": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#7"] },
         "C10": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#7", "proptastic/proptastic-dotnet#8"] },
         "C11": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#166"] },
-        "C12": { "state": "pending", "cards": ["CS6"], "target": "1.4.0", "left": "The check that an item left out is made from nothing else, decision 217." },
+        "C12": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#189"] },
         "D1": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#18"] },
         "D2": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#18"] },
         "D3": { "state": "implemented", "prs": ["proptastic/proptastic-dotnet#111"] },
