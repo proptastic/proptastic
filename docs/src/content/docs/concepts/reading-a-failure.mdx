@@ -11,6 +11,8 @@ import EditionTabs from '../../../components/EditionTabs.astro';
 import Coming from '../../../components/Coming.astro';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
+import DotnetTabs from '../../../components/DotnetTabs.astro';
 
 A failure is the most useful thing proptastic prints: it's a bug, with an input that shows it,
 shrunk small, and a line that keeps it from coming back. Each line has one job, and this page says what
@@ -57,10 +59,31 @@ bob's by its place, the second of the three. The pin line is `.example(50, 0, 50
 </div>
 <div slot="csharp">
 
+<DotnetTabs>
+<div slot="csharp">
+
 <CSharpOutput name="bank-account/step-2" />
 
 `dotnet test` prints the test's name and xUnit's exception first, and the assertion's own message
 last, under `----`.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-reading-two-draws" title="Reading/ReadingTests.fs" />
+
+<CSharpOutput name="fsharp/reading-two-draws" />
+
+Each draw is named by the check's parameter, `xs` and `count`, and the pin is a tuple with a value
+for each, its name in a comment, to paste after `forAll (…)`. A check that returns a `bool` fails
+the try where it returns false, and the `↳` line says so:
+
+<FSharpSnippet name="fsharp-reading-bool" title="Reading/ReadingTests.fs" />
+
+<CSharpOutput name="fsharp/reading-bool" />
+
+</div>
+</DotnetTabs>
 
 </div>
 </EditionTabs>
