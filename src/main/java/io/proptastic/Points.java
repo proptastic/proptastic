@@ -56,7 +56,6 @@ public final class Points {
   /// of it, which may run more than once in one JVM.
   static void newRun() {
     NOTED.clear();
-    UNSAID.clear();
   }
 
   /// The calls noted since a pass last said them, in order, each said once.
