@@ -5,6 +5,7 @@ description: Check code that awaits, in properties and steps that await on your 
 
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
+import Coming from '../../../components/Coming.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
@@ -16,7 +17,7 @@ months. This page checks async code with properties and steps that await, then r
 two tasks, every schedule played, so a race across an `.await` is found, shrunk to the fewest
 steps, and pinned.
 
-<EditionOnly edition="java" difference="R36 S6 N7">
+<EditionOnly edition="java" difference="R36 S6 N13">
 
 Java has no steps that await: code on threads is checked with [Concurrency](/guides/concurrency/),
 and a race in code with no steps with [Races in plain code](/guides/races-in-plain-code/).
@@ -292,3 +293,5 @@ model, so a take that's wrong on one task is wrong the same way one at a time, a
 on it. Keep the steps on one thread for what the shelf should do.
 
 </EditionOnly>
+
+<Coming edition="csharp" slice="CS6" />
