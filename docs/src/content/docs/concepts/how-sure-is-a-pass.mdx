@@ -9,6 +9,8 @@ import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import Coming from '../../../components/Coming.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import CliOutput from '../../../components/CliOutput.astro';
 import InputSpace from '../../../components/InputSpace.astro';
@@ -51,7 +53,11 @@ proptastic-swift, [`docs/`](https://github.com/proptastic/proptastic-swift/tree/
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+The calendar, the model and every test on this page are in proptastic-dotnet's docs project,
+[`docs/Proptastic.Docs/HowSure`](https://github.com/proptastic/proptastic-dotnet/tree/main/docs/Proptastic.Docs/HowSure),
+and the model in [`docs/LeapYear`](https://github.com/proptastic/proptastic-dotnet/tree/main/docs/LeapYear). Each run takes the seed `0x5eed`, whose first
+1,000 tries miss the 7 years the calendar gets wrong. A pass's lines are the test's output, which
+`dotnet test --output detailed` shows.
 
 </div>
 </EditionTabs>
@@ -88,7 +94,7 @@ final class Calendar {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="how-sure-calendar" title="HowSure/Calendar.cs" />
 
 </div>
 </EditionTabs>
@@ -150,7 +156,12 @@ The model is an executable target of the docs package, run as a process with `co
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="how-sure-cases" title="LeapYear/Rule.cs" />
+
+The model is a console project of the docs', built to `models/leap/LeapYear.dll`, and run as a
+process with `Command("dotnet", "models/leap/LeapYear.dll")`, a path from the test project's
+folder. It speaks proptastic's model protocol, a line of JSON for each year. With `cases` it names
+the four kinds of year as its outcomes.
 
 </div>
 </EditionTabs>
@@ -191,7 +202,7 @@ void calendarFollowsTheModel() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="how-sure-years, how-sure-follows" title="HowSure/LeapYearTests.cs" />
 
 </div>
 </EditionTabs>
@@ -244,7 +255,12 @@ gets wrong.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+```sh
+PROPTASTIC_SEED=0x5eed PROPTASTIC_TRIES=10 dotnet test --output detailed \
+  --filter-method 'HowSure.CalendarTests.CalendarFollowsTheModel'
+```
+
+<CSharpOutput name="calendar-passes/ten-tries" />
 
 </div>
 </EditionTabs>
@@ -316,7 +332,12 @@ PROPTASTIC_SEED=0x4 PROPTASTIC_TRIES=100 swift test \
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+```sh
+PROPTASTIC_SEED=0x5eed PROPTASTIC_TRIES=100 dotnet test --output detailed \
+  --filter-method 'HowSure.CalendarTests.CalendarFollowsTheModel'
+```
+
+<CSharpOutput name="calendar-passes/a-hundred-tries" />
 
 </div>
 </EditionTabs>
@@ -371,7 +392,12 @@ PROPTASTIC_SEED=0x4 PROPTASTIC_TRIES=1000 swift test \
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+```sh
+PROPTASTIC_SEED=0x5eed PROPTASTIC_TRIES=1000 dotnet test --output detailed \
+  --filter-method 'HowSure.CalendarTests.CalendarFollowsTheModel'
+```
+
+<CSharpOutput name="calendar-passes/a-thousand-tries" />
 
 </div>
 </EditionTabs>
@@ -437,7 +463,7 @@ followed model Calendar.isLeap on 1,000 tries (Java) · outcomes leap 233 · com
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="calendar-passes/a-thousand-tries-explained" />
 
 </div>
 </EditionTabs>
@@ -503,7 +529,14 @@ It drew one of the 7 at try 2,103, which shrank to 400.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+```sh
+PROPTASTIC_SEED=0x5eed PROPTASTIC_TRIES=10000 dotnet test --output detailed \
+  --filter-method 'HowSure.CalendarTests.CalendarFollowsTheModel'
+```
+
+<CSharpOutput name="calendar/ten-thousand-tries" />
+
+It drew one of the 7 at try 1,545, which shrank to 400.
 
 </div>
 </EditionTabs>
@@ -563,7 +596,13 @@ The last line says this domain draws few enough values to try them all, with `.e
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="how-sure-this-century" title="HowSure/LeapYearTests.cs" />
+
+<CSharpSnippet name="how-sure-this-century-test" title="HowSure/LeapYearTests.cs" />
+
+<CSharpOutput name="calendar-passes/this-century" />
+
+The last line says this domain draws few enough values to try them all, with `.Exhaustively()`.
 
 </div>
 </EditionTabs>
@@ -620,7 +659,9 @@ model Calendar.isLeap's outcome century (a multiple of 100, not of 400) never ca
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="how-sure-by-rule" title="HowSure/LeapYearTests.cs" />
+
+<CSharpOutput name="calendar/this-century-by-rule" />
 
 </div>
 </EditionTabs>
@@ -684,7 +725,9 @@ It found one in 21 tries.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="how-sure-edges, how-sure-every-case" title="HowSure/LeapYearTests.cs" />
+
+<CSharpOutput name="calendar/every-case" />
 
 </div>
 </EditionTabs>
@@ -726,7 +769,9 @@ followed model Calendar.isLeap on 1,000 tries (Java) · outcomes common 607 · l
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="how-sure-fixed" title="HowSure/Calendar.cs" />
+
+<CSharpOutput name="calendar-passes/every-case-fixed" />
 
 </div>
 </EditionTabs>
@@ -779,7 +824,12 @@ followed model Calendar.isLeap on 3,000 tries (Java) · outcomes leap 727 · com
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="how-sure-every-year" title="HowSure/LeapYearTests.cs" />
+
+<CSharpOutput name="calendar-passes/every-year" />
+
+`.Exhaustively()` tries every year the domain draws, all 3,000, in place of random tries, and the
+pass line says so.
 
 </div>
 </EditionTabs>
@@ -825,7 +875,7 @@ passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 3,906) �
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="concurrency-passes/fixed" />
 
 </div>
 </EditionTabs>
