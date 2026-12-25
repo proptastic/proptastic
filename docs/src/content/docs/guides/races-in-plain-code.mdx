@@ -402,7 +402,34 @@ way every run:
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+The [test kit](https://github.com/proptastic/proptastic-dotnet/blob/main/tests/Proptastic.Tests/Threads/RewrittenTests.cs)
+the build step is held to finds, in code with no type of proptastic's in it:
+
+- a count read, then written, with nothing holding the two together, `paused before it writes`,
+  named by its file and line;
+- a plain field of a library under test, [`SwitchedSample`'s
+  `Ledger`](https://github.com/proptastic/proptastic-dotnet/blob/main/tests/SwitchedSample/Ledger.cs),
+  read, then written, `paused before it writes Ledger.count`;
+- two cities' accounts, each guarded by `lock`, taken in the order a transfer is given, a deadlock
+  named by the fields that hold the monitors;
+- a take that `Monitor.Wait`s with no thread left to pulse it, `waits on monitor of Box.gate`;
+- a read and a write with an `await` past `ConfigureAwait(false)` between them, which stays on the
+  schedule.
+
+And it passes what's right: a count taken under `lock`, one by `Interlocked.Increment`, a wait
+another thread pulses, and a timed wait nothing ends but its time.
+
+<Aside type="note" title="What it doesn't do">
+- **Only a build's output.** The build step rewrites what `dotnet build` leaves. Steps on threads
+  refuse an assembly it didn't rewrite, published or trimmed, saying so, unless
+  `<ProptasticRewrite>false</ProptasticRewrite>` says to switch only at `Proptastic.Sync`'s locks
+  and atomics.
+- **What runs outside the schedule isn't seen,** but it is said. Work handed to `Parallel.For`,
+  for one, runs between proptastic's points, and a pass names it, `outside the schedules:
+  Parallel.For at` its file and line.
+- **One thread at a time.** Like every schedule proptastic runs, it explores interleavings, not
+  the reorderings a weak memory model allows.
+</Aside>
 
 </div>
 </EditionTabs>

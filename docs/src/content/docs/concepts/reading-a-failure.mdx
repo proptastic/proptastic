@@ -226,7 +226,15 @@ draw the prices and build the basket in `check`.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="a-basket-class, a-basket-with-no-source" title="Concepts/ReadingTests.cs" />
+
+<CSharpOutput name="reading/a-basket" />
+
+The counterexample is the class's `ToString()`. The pin is the seed, which draws the same input
+again, with a comment saying why. A record has a source form, built from its parts; a class
+doesn't. To pin this input itself, say how to write it on its domain,
+`.Map(prices => new Basket(prices)).WrittenAs(basket => …)`, or draw a record, or draw the prices
+and build the basket in `Check`.
 
 </div>
 </EditionTabs>
