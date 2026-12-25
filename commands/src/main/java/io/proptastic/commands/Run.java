@@ -219,11 +219,11 @@ public record Run(Options asked, List<String> args, Said said) {
   }
 
   private Answer answered(Report report, List<Module.Known> after, Built built, Where where) {
-    boolean failedHost = report.failed.isEmpty() && !built.passed();
-    if (!failedHost && report.passed.isEmpty() && report.failed.isEmpty()) {
+    boolean failedHost = report.failures() == 0 && !built.passed();
+    if (!failedHost && report.passed.isEmpty() && report.failures() == 0) {
       throw nothingRan(report);
     }
-    int exit = failedHost ? Failure.Code.HOST_FAILED.exit() : report.failed.isEmpty() ? 0 : 1;
+    int exit = failedHost ? Failure.Code.HOST_FAILED.exit() : report.failures() == 0 ? 0 : 1;
     var sources =
         new Reports.Sources("run", asked, after, where.files(), where.cwd(), where.version());
     Reports.write(Reports.asked(asked), report, sources, exit);
@@ -237,11 +237,7 @@ public record Run(Options asked, List<String> args, Said said) {
   String rendered(Report report, int exit) {
     return switch (said.format()) {
       case "jsonl" -> Formats.jsonl(report, exit);
-      case "agent" -> {
-        var data = new StringBuilder();
-        report.failed.forEach(fail -> data.append(fail.event().rendered()));
-        yield new Formats(said.spelling()).agent(report, Formats.token(data.toString()));
-      }
+      case "agent" -> new Formats(said.spelling()).agent(report, Formats.token(report.printed()));
       default ->
           new Summary(said.color(), said.format().equals("concise"), said.spelling())
               .render(report);
@@ -339,7 +335,7 @@ public record Run(Options asked, List<String> args, Said said) {
       var failed = report.failed.stream().filter(fail -> fail.id().equals(id)).findFirst();
       boolean replayed =
           failed.flatMap(fail -> fail.event().tries()).filter(tries -> tries == 0).isPresent();
-      if (failed.isPresent() || report.passed.stream().anyMatch(pass -> pass.id().equals(id))) {
+      if (report.events.containsKey(id)) {
         ran.add(new Overridden.Ran(each.property(), replayed));
       }
     }

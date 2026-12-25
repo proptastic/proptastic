@@ -141,7 +141,13 @@ final class Html {
     var event = at(property, "event");
     var card = identity(property);
     switch (verdict) {
-      case "failed" -> Failed.rows(event, property, card);
+      case "failed" -> {
+        if (Sarif.inconclusive(event)) {
+          Failed.inconclusive(event, property, card);
+        } else {
+          Failed.rows(event, property, card);
+        }
+      }
       case "passed" -> passed(event, card);
       default -> card.row("why", "the manifest has it, but the build ran no test by that name");
     }
@@ -193,6 +199,17 @@ final class Html {
                           "<details><summary>proptastic's report, as the test printed it"
                               + "</summary><pre>%s</pre></details>",
                           escaped(rendered))));
+    }
+
+    /** A failure with no counterexample: the tries before it, its message and how to rerun it. */
+    static void inconclusive(@Nullable Object event, @Nullable Object property, Card card) {
+      long tries = Values.whole(at(event, "tries")).orElse(0L);
+      var seed = code(text(at(event, "seed")));
+      card.row("failed", "with no counterexample");
+      card.row("after", Text.counted(tries, "try", "tries") + ", seed " + seed);
+      var said = escaped(text(at(event, "rendered")));
+      card.extra().append("<pre>").append(said).append("</pre>");
+      lines(event, property, card);
     }
 
     private static void lines(@Nullable Object event, @Nullable Object property, Card card) {

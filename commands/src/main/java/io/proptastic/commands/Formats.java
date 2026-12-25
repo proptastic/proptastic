@@ -38,7 +38,7 @@ public record Formats(Spelling spelling) {
   static Map<String, Object> finished(Report report, int exit) {
     var event = event("run-finished");
     event.put("passed", report.passed.size());
-    event.put("failed", report.failed.size());
+    event.put("failed", report.failures());
     event.put("missing", report.missing);
     event.put("registered", report.registered);
     event.put("overridden", report.overridden.stream().map(Overridden::event).toList());
@@ -47,6 +47,9 @@ public record Formats(Spelling spelling) {
     var incomplete = incomplete(report);
     if (!incomplete.isEmpty()) {
       event.put("incomplete", incomplete);
+    }
+    if (!report.inconclusive.isEmpty()) {
+      event.put("inconclusive", report.inconclusive.stream().map(Report.Inconclusive::id).toList());
     }
     event.put("durationMs", report.durationMs);
     event.put("exitCode", exit);
@@ -82,7 +85,7 @@ public record Formats(Spelling spelling) {
   /** {@code report} for a coding agent, its failures fenced by {@code token}. */
   public String agent(Report report, String token) {
     var out = new StringBuilder(head(report));
-    if (report.failed.isEmpty()) {
+    if (report.failures() == 0) {
       return out.toString();
     }
     out.append(RULES).append('\n');
@@ -96,17 +99,21 @@ public record Formats(Spelling spelling) {
     for (int index = 0; index < report.failed.size(); index++) {
       out.append('\n').append(entry(index + 1, report.failed.get(index)));
     }
+    for (int index = 0; index < report.inconclusive.size(); index++) {
+      int number = report.failed.size() + index + 1;
+      out.append('\n').append(entry(number, report.inconclusive.get(index)));
+    }
     return out.append("<<end proptastic-data ").append(token).append(">>\n").toString();
   }
 
   /** The verdict, the notes, the command and the reports: all a pass says. */
   private static String head(Report report) {
-    long total = report.passed.size() + (long) report.failed.size();
+    long total = report.passed.size() + (long) report.failures();
     var out =
         new StringBuilder("proptastic: ")
-            .append(report.failed.isEmpty() ? "PASS" : "FAIL")
+            .append(report.failures() == 0 ? "PASS" : "FAIL")
             .append(" · ")
-            .append(Text.thousands(report.failed.size()))
+            .append(Text.thousands(report.failures()))
             .append(" failed, ")
             .append(Text.thousands(report.passed.size()))
             .append(" passed of ")
@@ -138,6 +145,24 @@ public record Formats(Spelling spelling) {
     return notes;
   }
 
+  /** A failure with no counterexample: its message, then what to run. */
+  private String entry(int number, Report.Inconclusive ended) {
+    var out = new StringBuilder().append(number).append(". failed ").append(ended.id());
+    out.append(": no counterexample\n");
+    var message = ended.event().rendered().lines().toList();
+    for (int index = 0; index < message.size(); index++) {
+      out.append(index == 0 ? "   message: " : "     ").append(message.get(index)).append('\n');
+    }
+    var only = only(ended.id());
+    out.append("   reproduce: ").append(ended.event().rerun().orElse(only)).append('\n');
+    return out.append("   done when: ").append(only).append(" passes\n").toString();
+  }
+
+  /** The command that runs the property {@code id} alone. */
+  private String only(String id) {
+    return spelling.command("run", "--only=" + Text.quoted(id));
+  }
+
   private String entry(int number, Report.Fail fail) {
     var failed = fail.event();
     var out = new StringBuilder().append(number).append(". failed ").append(fail.id()).append(": ");
@@ -162,7 +187,7 @@ public record Formats(Spelling spelling) {
   /** What to run: to reproduce it, to know it's done, and to propose its input. */
   private String next(Report.Fail fail) {
     var failed = fail.event();
-    var only = spelling.command("run", "--only=" + Text.quoted(fail.id()));
+    var only = only(fail.id());
     var out = new StringBuilder("   reproduce: ").append(failed.rerun().orElse(only)).append('\n');
     out.append("   done when: ").append(only).append(" passes\n");
     if (failed.example().isEmpty() && failed.id().isPresent()) {

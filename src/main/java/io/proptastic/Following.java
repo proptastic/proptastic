@@ -71,19 +71,21 @@ final class Following {
       Model.Running model,
       Map<String, Integer> counts,
       Map<String, String> unreachable,
-      Runner.Again again) {
+      Runner.Passed pass) {
+    var again = pass.again();
     int tries = counts.values().stream().mapToInt(Integer::intValue).sum();
     for (var outcome : model.outcomes) {
       var name = outcome.name();
       boolean came = counts.containsKey(name);
       if (unreachable.containsKey(name) && came) {
         var what = Plain.format("model %s's outcome %s", model.name, name);
-        throw new AssertionError(
+        throw pass.unmet(
+            name,
             cameUpAnyway(
                 what, counts.getOrDefault(name, 0), unreachable.getOrDefault(name, ""), again));
       }
       if (!came && !unreachable.containsKey(name)) {
-        throw new AssertionError(neverCameUp(model, outcome, tries, again));
+        throw pass.unmet(name, neverCameUp(model, outcome, tries, again));
       }
     }
   }

@@ -13,10 +13,10 @@ import java.util.Optional;
 
 /**
  * A property's last event, {@code events/<name>.json} in proptastic's directory, {@code
- * proptastic.events/v1}: a pass, a failure, or a reason this doesn't know, as within v1 events gain
- * reasons. Each of the library's events is stamped with its run and when its property started, so
- * an event is a command's run's when it started at or after the command started the build, never by
- * a file's time.
+ * proptastic.events/v1}: a pass, a failure, with a counterexample or none, or a reason this doesn't
+ * know, as within v1 events gain reasons. Each of the library's events is stamped with its run and
+ * when its property started, so an event is a command's run's when it started at or after the
+ * command started the build, never by a file's time.
  */
 public sealed interface Event {
   /** The directory the library writes events into, in proptastic's directory. */
@@ -265,6 +265,57 @@ public sealed interface Event {
     }
 
     /** proptastic's report, as the failure printed it after the check's message. */
+    public String rendered() {
+      return fields.needed("rendered");
+    }
+  }
+
+  /** {@code property-inconclusive}: the property failed though no input broke its check. */
+  record Inconclusive(Stamp fixed, Fields fields, String line) implements Event {
+    @Override
+    public Optional<Stamp> stamp() {
+      return Optional.of(fixed);
+    }
+
+    /**
+     * Why it failed: {@code healthCheck}, {@code gaveUp}, {@code coverage}, {@code outcomes} or
+     * {@code flaky}, or a cause added since.
+     */
+    public String why() {
+      return fields.needed("why");
+    }
+
+    /** What it's about: the health checks, what discarded the most, the labels or the outcome. */
+    public List<String> names() {
+      return fields.strings("names");
+    }
+
+    /** How many tries ran and passed before it failed. */
+    public long tries() {
+      return fields.whole("tries");
+    }
+
+    /** How many tries a filter or an assumption rejected. */
+    public long discarded() {
+      return fields.whole("discarded");
+    }
+
+    /** The seed the random tries were drawn from. */
+    public String seed() {
+      return fields.needed("seed");
+    }
+
+    /** The {@code rerun:} line. */
+    public Optional<String> rerun() {
+      return fields.text("rerun");
+    }
+
+    /** How long the property took, in milliseconds. */
+    public long durationMs() {
+      return fields.whole("durationMs");
+    }
+
+    /** The failure's whole message. */
     public String rendered() {
       return fields.needed("rendered");
     }

@@ -170,6 +170,22 @@ class ExampleTest {
         .hasMessageContaining("has changed since proptastic pinned it");
   }
 
+  /** The pin stays when the property then fails some other way: the line compiled, and ran. */
+  @Test
+  void aPinCheckedByAPropertyThatThenGivesUpStays() throws IOException {
+    var project = ExplainTest.project(dir);
+    var ends = Files.createDirectories(dir.resolve("ends"));
+    Files.writeString(
+        ends.resolve("calendar.CalendarTest_novemberHas30Days__-873013e2.json"),
+        EventTest.text(Fixtures.dir("events/failed-a-health-check.json")));
+    var pinned = example(project, false, new Build(ends, false), ID);
+    assertThat(pinned.stdout())
+        .contains(
+            " passes on it, but the property failed with no counterexample: evens failed a health"
+                + " check (seed 0x5eed)");
+    assertThat(source(project)).contains(PINNED);
+  }
+
   @Test
   void aPinnedLineThatDoesntCompileIsTakenOutAgain() throws IOException {
     var project = ExplainTest.project(dir);

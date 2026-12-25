@@ -198,7 +198,7 @@ public final class Spec<S> {
   /// ran, which then judges them as they go again to fail at the first step it didn't allow.
   interface Route<S> extends Script.After<S> {
     /// Fails when an action never came up and isn't said to be unreachable.
-    void floor(Runner.Again again);
+    void floor(Runner.Passed pass);
 
     /// The spec as a pass's event names it.
     Map<String, Object> model();
@@ -327,8 +327,8 @@ public final class Spec<S> {
     }
 
     @Override
-    public void floor(Runner.Again again) {
-      spec.floor(taken, runs, again);
+    public void floor(Runner.Passed pass) {
+      spec.floor(taken, runs, pass);
     }
 
     /// The spec as a pass's event names it: a model of the kind `TLA+`, which proves none.

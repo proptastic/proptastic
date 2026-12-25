@@ -58,7 +58,7 @@ public final class StatefulProperty<S> extends PropertyChain<StatefulProperty<S>
     Property1.Check<Script.Run> run = script::play;
     var pass =
         passing(run, values -> script.play((Script.Run) values[0], following), following.later());
-    following.floor(pass.again());
+    following.floor(pass);
     int passed =
         pass.counted(HowSure.Unit.RUNS)
             .with("model", following.model())

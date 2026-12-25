@@ -38,6 +38,7 @@ final class Reasons {
       return switch (reason) {
         case "property-passed" -> passed(fields, line);
         case "property-failed" -> failed(fields, line);
+        case "property-inconclusive" -> inconclusive(fields, line);
         default -> new Event.Other(reason, line);
       };
     } catch (IllegalArgumentException e) {
@@ -96,6 +97,18 @@ final class Reasons {
     failed.durationMs();
     failed.rendered();
     return failed;
+  }
+
+  private static Event.Inconclusive inconclusive(Fields fields, String line) {
+    var inconclusive = new Event.Inconclusive(Event.Stamp.of(fields), fields, line);
+    inconclusive.why();
+    inconclusive.names();
+    inconclusive.tries();
+    inconclusive.discarded();
+    inconclusive.seed();
+    inconclusive.durationMs();
+    inconclusive.rendered();
+    return inconclusive;
   }
 
   static Map<String, Long> sorted(Map<String, Long> counts) {

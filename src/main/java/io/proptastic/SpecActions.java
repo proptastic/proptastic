@@ -24,18 +24,20 @@ record SpecActions(String spec, List<String> actions, Map<String, String> unreac
   }
 
   /// Fails when an action never came up in `runs` and isn't said to be unreachable, or came up
-  /// though it's said to be, saying how to see it again: `again`, the seed and the rerun line.
-  void floor(Map<String, Long> taken, int runs, Runner.Again again) {
+  /// though it's said to be, saying how to see it again: the seed and the rerun line `pass` has.
+  void floor(Map<String, Long> taken, int runs, Runner.Passed pass) {
+    var again = pass.again();
     for (var action : actions) {
       boolean came = taken.containsKey(action);
       if (unreachable.containsKey(action) && came) {
         var what = Plain.format("spec %s's action %s", spec, action);
-        throw new AssertionError(
+        throw pass.unmet(
+            action,
             Following.cameUpAnyway(
                 what, taken.getOrDefault(action, 0L).intValue(), unreachable.get(action), again));
       }
       if (!came && !unreachable.containsKey(action)) {
-        throw new AssertionError(neverCameUp(action, runs, again));
+        throw pass.unmet(action, neverCameUp(action, runs, again));
       }
     }
   }

@@ -14,14 +14,15 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The report as SARIF 2.1.0, for a code host to show each counterexample at its {@code forAll}: a
- * result for each failed property, under one rule, its counterexample's id its fingerprint, so a
- * host tells the same failure from a new one across runs.
+ * result for each failed property, its counterexample's id its fingerprint, so a host tells the
+ * same failure from a new one across runs.
  */
 final class Sarif {
   private Sarif() {}
 
   static final String SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json";
   static final String RULE = "proptastic/counterexample";
+  static final String NO_COUNTEREXAMPLE = "proptastic/no-counterexample";
   static final String FINGERPRINT = "proptasticId/v1";
 
   /** The source roots a manifest's {@code at} is under, within a source set. */
@@ -37,7 +38,10 @@ final class Sarif {
             .map(property -> result(property, project, base))
             .toList();
     var run = new LinkedHashMap<String, Object>();
-    run.put("tool", JsonOut.object("driver", driver(report)));
+    boolean ended =
+        Values.list(at(report, "properties")).stream()
+            .anyMatch(property -> inconclusive(at(property, "event")));
+    run.put("tool", JsonOut.object("driver", driver(report, ended)));
     run.put(
         "originalUriBaseIds",
         JsonOut.object("%SRCROOT%", JsonOut.object("uri", directoryUri(base))));
@@ -59,7 +63,30 @@ final class Sarif {
     return project;
   }
 
-  private static Map<String, Object> driver(Object report) {
+  /** Whether {@code event} is of a property that failed with no counterexample (decision 218). */
+  static boolean inconclusive(@Nullable Object event) {
+    return Values.string(at(event, "reason")).filter("property-inconclusive"::equals).isPresent();
+  }
+
+  /** The rule for a failure with no counterexample, listed when a run has one. */
+  private static Map<String, Object> noCounterexample() {
+    var rule = new LinkedHashMap<String, Object>();
+    rule.put("id", NO_COUNTEREXAMPLE);
+    rule.put(
+        "shortDescription", JsonOut.object("text", "A property failed with no counterexample."));
+    rule.put(
+        "fullDescription",
+        JsonOut.object(
+            "text",
+            "The property failed though no input broke its check: its tries were mostly thrown"
+                + " away, or never reached a case it has to check. Its message says which, and what"
+                + " to change."));
+    rule.put("defaultConfiguration", JsonOut.object("level", "error"));
+    rule.put("properties", JsonOut.object("tags", List.of("property-based-testing", "tests")));
+    return rule;
+  }
+
+  private static Map<String, Object> driver(Object report, boolean ended) {
     var rule = new LinkedHashMap<String, Object>();
     rule.put("id", RULE);
     rule.put("shortDescription", JsonOut.object("text", "A property has a counterexample."));
@@ -75,7 +102,7 @@ final class Sarif {
     driver.put("name", "proptastic");
     driver.put("version", Values.plain(at(at(report, "tool"), "version")));
     driver.put("informationUri", "https://github.com/proptastic/proptastic");
-    driver.put("rules", List.of(rule));
+    driver.put("rules", ended ? List.of(rule, noCounterexample()) : List.of(rule));
     return driver;
   }
 
@@ -89,8 +116,9 @@ final class Sarif {
     properties.put("counterexample", at(event, "id"));
     properties.put("seed", at(event, "seed"));
     var entry = new LinkedHashMap<String, @Nullable Object>();
-    entry.put("ruleId", RULE);
-    entry.put("ruleIndex", 0);
+    boolean ended = inconclusive(event);
+    entry.put("ruleId", ended ? NO_COUNTEREXAMPLE : RULE);
+    entry.put("ruleIndex", ended ? 1 : 0);
     entry.put("level", "error");
     entry.put("message", JsonOut.object("text", said(property, event)));
     entry.put("partialFingerprints", JsonOut.object(FINGERPRINT, id));
@@ -103,6 +131,9 @@ final class Sarif {
 
   private static String said(@Nullable Object property, @Nullable Object event) {
     var name = Values.named(property);
+    if (inconclusive(event)) {
+      return name + " failed with no counterexample: " + text(at(event, "rendered"));
+    }
     var example = Values.whole(at(event, "example"));
     var said =
         new StringBuilder(

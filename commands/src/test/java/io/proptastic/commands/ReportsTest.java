@@ -106,6 +106,44 @@ class ReportsTest {
     assertThat(Values.text(Values.at(base, "uri"))).isEqualTo("file:///work/sample-maven/");
   }
 
+  /** A property that failed with no counterexample, as the report has it (decision 218). */
+  private static Object ended() {
+    var event = EventTest.text(Fixtures.dir("events/failed-a-health-check.json")).strip();
+    return Json.read(
+        "{\"project\":\"/work/shop\",\"properties\":[{\"id\":\"SortTest#evens()\","
+            + "\"name\":\"SortTest#evens\",\"module\":\".\",\"task\":\"test\",\"at\":null,"
+            + "\"verdict\":\"failed\",\"event\":"
+            + event
+            + ",\"counterexample\":null,\"corpus\":0}]}");
+  }
+
+  @Test
+  void sarifPutsAFailureWithNoCounterexampleUnderARuleOfItsOwn() {
+    var run = Values.list(Sarif.document(ended()).get("runs")).get(0);
+    var rules = Values.list(Values.at(Values.at(Values.at(run, "tool"), "driver"), "rules"));
+    assertThat(rules).hasSize(2);
+    var result = Values.list(Values.at(run, "results")).get(0);
+    assertThat(Values.text(Values.at(result, "ruleId")))
+        .isEqualTo(Sarif.NO_COUNTEREXAMPLE)
+        .isEqualTo(Values.text(Values.at(rules.get(1), "id")));
+    assertThat(Values.plain(Values.at(result, "ruleIndex"))).hasToString("1");
+    assertThat(Values.text(Values.at(Values.at(result, "message"), "text")))
+        .startsWith("SortTest#evens failed with no counterexample: evens failed a health check");
+    assertThat(Values.text(Values.at(Values.at(result, "partialFingerprints"), Sarif.FINGERPRINT)))
+        .isEqualTo("SortTest#evens()");
+    var golden = Values.list(Sarif.document(golden()).get("runs")).get(0);
+    assertThat(Values.list(Values.at(Values.at(Values.at(golden, "tool"), "driver"), "rules")))
+        .as("listed only when a run has one")
+        .hasSize(1);
+  }
+
+  @Test
+  void thePageSaysAFailureWithNoCounterexampleWhole() {
+    assertThat(Html.page(ended()))
+        .contains("with no counterexample", "9 tries, seed ", "failed a health check")
+        .doesNotContain("its saved counterexample failed again");
+  }
+
   @Test
   void eachKindAskedForIsWrittenWhereItWasAskedAndSaysWhatChanged(@TempDir Path project)
       throws Exception {

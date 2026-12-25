@@ -13,12 +13,14 @@ import com.networknt.schema.SpecificationVersion;
 import io.proptastic.core.Events;
 import io.proptastic.core.Manifest;
 import io.proptastic.core.PropertyFailure;
+import io.proptastic.core.Setting;
 import io.proptastic.core.Settings;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.HexFormat;
@@ -200,6 +202,150 @@ class SchemasTest {
   void stepsFailingAreAnEventTheSchemaDescribes() throws IOException {
     assertThrows(PropertyFailure.class, () -> forAll(counting()).seed(1).check());
     described(events().get(0));
+  }
+
+  /** Failed with no counterexample, a property writes why, whole (decision 218). */
+  @Test
+  void aFailedHealthCheckIsAnEventTheSchemaDescribes() throws IOException {
+    var filtered = integers().atLeast(1).atMost(1_000).filter(number -> number % 10 == 0);
+    var thrown =
+        assertThrows(
+            IllegalStateException.class,
+            () -> forAll(filtered).seed(0x5eed).check(number -> assertThat(number).isPositive()));
+    var event = inconclusive("healthCheck", thrown);
+    assertThat(event.get("names").toString()).isEqualTo("[\"filter\"]");
+    assertEquals("0x5eed", event.get("seed").asString());
+    assertThat(event.get("tries").asInt() + event.get("discarded").asInt())
+        .as("the draws before the one it was judged on")
+        .isEqualTo(99);
+    assertEquals("SchemasTest#aFailedHealthCheckIsAnEventTheSchemaDescribes", property(event));
+  }
+
+  @Test
+  void givingUpIsAnEventTheSchemaDescribes() throws IOException {
+    var thrown =
+        assertThrows(
+            IllegalStateException.class,
+            () ->
+                forAll(integers())
+                    .tries(10)
+                    .allow("filter", "this is the run that gives up")
+                    .check(number -> assume(false)));
+    var event = inconclusive("gaveUp", thrown);
+    assertThat(event.get("names").toString()).isEqualTo("[\"assume()\"]");
+    assertEquals(0, event.get("tries").asInt());
+    assertEquals(101, event.get("discarded").asInt());
+  }
+
+  @Test
+  void givingUpNamesWhatDiscardedTheMostTries() throws IOException {
+    // about 9 in 10 tries end in the filter, the rest in the assumption
+    var filtered =
+        integers()
+            .atLeast(1)
+            .atMost(1_000)
+            .flatMap(of -> of % 10 == 0 ? integers() : integers().filter(number -> false));
+    var thrown =
+        assertThrows(
+            IllegalStateException.class,
+            () ->
+                forAll(filtered)
+                    .seed(0x5eed)
+                    .tries(10)
+                    .allow("filter", "this is the run that gives up")
+                    .check(number -> assume(false)));
+    var names = inconclusive("gaveUp", thrown).get("names");
+    assertEquals(1, names.size());
+    assertThat(names.get(0).asString()).contains("filter");
+  }
+
+  @Test
+  void aLabelTooRareIsAnEventTheSchemaDescribes() throws IOException {
+    var thrown =
+        assertThrows(
+            AssertionError.class,
+            () ->
+                forAll(integers().atLeast(1).atMost(1_000))
+                    .seed(0x5eed)
+                    .check(number -> {
+                      classify(true, "any");
+                      require(10, number == 500, "five hundred");
+                    }));
+    var event = inconclusive("coverage", thrown);
+    assertThat(thrown).hasMessageContaining(" 100.0%");
+    // milliseconds, not the clock's own nanoseconds
+    assertThat(event.get("durationMs").asLong()).isBetween(0L, 60_000L);
+    assertThat(event.get("names").toString()).isEqualTo("[\"five hundred\"]");
+    assertThat(thrown).hasMessageContaining(" in " + event.get("tries").asInt() + " tries");
+  }
+
+  @Test
+  void aLabelUntoldIsAnEventWhenItFailsTheProperty() throws IOException {
+    var tries = new java.util.concurrent.atomic.AtomicInteger();
+    System.setProperty(Setting.INCOMPLETE.property(), "fail");
+    try {
+      var thrown =
+          assertThrows(
+              AssertionError.class,
+              () ->
+                  forAll(booleans())
+                      .seed(0x5eed)
+                      .check(flag -> require(10, tries.incrementAndGet() % 11 == 0, "eleventh")));
+      var event = inconclusive("coverage", thrown);
+      assertThat(event.get("names").toString()).isEqualTo("[\"eleventh\"]");
+      assertEquals(6_400, event.get("tries").asInt());
+    } finally {
+      System.clearProperty(Setting.INCOMPLETE.property());
+    }
+  }
+
+  @Test
+  void anOutcomeUnmetIsAnEventInPlaceOfThePasss() throws IOException {
+    Property1.Check<Integer> check = number -> {};
+    var pass = forAll(integers()).seed(0x5eed).tries(7).passing(check, values -> {});
+    var event = inconclusive("outcomes", pass.unmet("century", "century never came up"));
+    assertThat(event.get("names").toString()).isEqualTo("[\"century\"]");
+    assertEquals(7, event.get("tries").asInt());
+  }
+
+  /** A check made once the tries ran failed, and none of them fails run again. */
+  @Test
+  void aFailureNoTryRepeatsIsAnEventTheSchemaDescribes() throws IOException {
+    Property1.Check<Integer> check = number -> {};
+    var thrown =
+        assertThrows(
+            AssertionError.class,
+            () ->
+                forAll(integers()).seed(0x5eed).tries(7).passing(check, values -> {}, () -> true));
+    assertThat(thrown).hasMessageContaining("no run fails when run again");
+    var event = inconclusive("flaky", thrown);
+    assertThat(event.get("names").isEmpty()).isTrue();
+    assertEquals(7, event.get("tries").asInt());
+  }
+
+  /** A fuzz search claims no pass, so a check made after it has no property's failure to write. */
+  @Test
+  void anOutcomeUnmetAfterASearchWritesNoEvent() throws IOException {
+    Fuzzing.arm(new Fuzzing.Plan(null, 5, Duration.ZERO, 5, progress -> {}, List.of()));
+    Property1.Check<Integer> check = number -> {};
+    var pass = forAll(integers()).passing(check, values -> {}, () -> false);
+    assertThat(pass.unmet("century", "century never came up")).hasMessage("century never came up");
+    assertThat(dir.resolve("events")).doesNotExist();
+  }
+
+  /** The one event written: of a property that failed with no counterexample, as `thrown` says. */
+  private JsonNode inconclusive(String why, Throwable thrown) throws IOException {
+    assertThat(events()).singleElement().satisfies(SchemasTest::described);
+    var event = event(0);
+    assertEquals("property-inconclusive", event.get("reason").asString());
+    assertEquals(why, event.get("why").asString());
+    assertEquals(thrown.getMessage(), event.get("rendered").asString());
+    assertThat(event.has("rerun")).isTrue();
+    return event;
+  }
+
+  private static String property(JsonNode event) {
+    return event.get("property").asString();
   }
 
   /** Steps adding up to 10 at a time, which must stay below 15: a few steps break it. */

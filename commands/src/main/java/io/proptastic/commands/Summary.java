@@ -17,13 +17,16 @@ import java.util.Map;
  * @param spelling how a command it offers is written
  */
 public record Summary(boolean color, boolean concise, Spelling spelling) {
+  /** How a property failed when no input broke its check (decision 218). */
+  static final String NO_COUNTEREXAMPLE = "failed with no counterexample";
+
   /** The summary of {@code report}. */
   public String render(Report report) {
     var out = new StringBuilder();
     if (!concise && !report.passed.isEmpty()) {
       out.append(passes(report)).append('\n');
     }
-    if (!report.failed.isEmpty()) {
+    if (report.failures() > 0) {
       out.append(failures(report));
     }
     return out.append(facts(report)).append(notes(report)).toString();
@@ -60,7 +63,11 @@ public record Summary(boolean color, boolean concise, Spelling spelling) {
     for (var fail : report.failed) {
       out.append(card(fail)).append('\n');
     }
-    var next = rerun(report.failed.get(0));
+    for (var ended : report.inconclusive) {
+      out.append(card(ended)).append('\n');
+    }
+    var next =
+        report.failed.isEmpty() ? rerun(report.inconclusive.get(0)) : rerun(report.failed.get(0));
     out.append(' ').append(Text.paint(color, Text.BLUE, "Next:")).append(' ').append(next);
     return out.append("\n\n").toString();
   }
@@ -111,6 +118,18 @@ public record Summary(boolean color, boolean concise, Spelling spelling) {
     return out.toString();
   }
 
+  /** A card for a failure with no counterexample: what failed, and its whole message. */
+  private String card(Report.Inconclusive ended) {
+    return "  "
+        + Text.paint(color, Text.RED, Text.FAIL)
+        + " "
+        + Text.paint(color, Text.BOLD, property(ended.event()))
+        + "  "
+        + NO_COUNTEREXAMPLE
+        + "\n"
+        + Text.indented(ended.event().rendered());
+  }
+
   private String what(Event.Failed failed) {
     if (failed.example().isPresent()) {
       return "example " + failed.example().get() + " failed";
@@ -127,6 +146,10 @@ public record Summary(boolean color, boolean concise, Spelling spelling) {
    */
   private String rerun(Report.Fail fail) {
     return fail.event().rerun().orElseGet(() -> only(fail.id()));
+  }
+
+  private String rerun(Report.Inconclusive ended) {
+    return ended.event().rerun().orElseGet(() -> only(ended.id()));
   }
 
   /** The command that runs the property {@code id} alone. */
@@ -159,11 +182,11 @@ public record Summary(boolean color, boolean concise, Spelling spelling) {
       var glyph = Text.paint(color, Text.GREEN, Text.PASS);
       counts.add(glyph + " " + Text.thousands(report.passed.size()) + " passed");
     }
-    if (!report.failed.isEmpty()) {
+    if (report.failures() > 0) {
       var glyph = Text.paint(color, Text.RED, Text.FAIL);
-      counts.add(glyph + " " + Text.thousands(report.failed.size()) + " failed");
+      counts.add(glyph + " " + Text.thousands(report.failures()) + " failed");
     }
-    long total = report.passed.size() + (long) report.failed.size();
+    long total = report.passed.size() + (long) report.failures();
     return counts.isEmpty()
         ? "none ran"
         : String.join(" · ", counts) + " (" + Text.thousands(total) + ")";

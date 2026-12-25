@@ -177,6 +177,26 @@ class ExplainTest {
     assertThat(card.stdout()).isEqualTo(documented("explain.md", "failure"));
   }
 
+  /** A last run that failed with no counterexample ran, and says what it said (decision 218). */
+  @Test
+  void aFailureWithNoCounterexampleSaysWhy() throws IOException {
+    var project = project(dir);
+    var ended = EventTest.text(Fixtures.dir("events/failed-a-health-check.json"));
+    Files.writeString(
+        project.resolve(
+            "build/proptastic/events/"
+                + "calendar.CalendarTest_everyMonthHasAtLeast28Days__-54d4a378.json"),
+        ended);
+    var card = explain(project, "everyMonthHasAtLeast28Days").stdout();
+    assertThat(card)
+        .contains("✗ FAILED")
+        .contains("last run: failed with no counterexample · after 9 tries · seed 0x5eed\n")
+        .contains("it said: evens failed a health check (seed 0x5eed)\n")
+        .contains("rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortTest.evens'\n");
+    assertThat(explain(project).stdout())
+        .containsPattern("✗ CalendarTest#everyMonthHasAtLeast28Days +failed with no counterex");
+  }
+
   @Test
   void aPropertyWithNoLastRunRunsOnceFirst() throws IOException {
     var project = project(dir);

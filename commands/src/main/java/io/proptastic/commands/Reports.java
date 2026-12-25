@@ -162,7 +162,7 @@ public final class Reports {
   private static Map<String, Object> totals(Report report) {
     var totals = new LinkedHashMap<String, Object>();
     totals.put("passed", report.passed.size());
-    totals.put("failed", report.failed.size());
+    totals.put("failed", report.failures());
     totals.put("didntRun", report.missing.size());
     totals.put("added", report.added.size());
     totals.put("registered", report.registered);
@@ -192,6 +192,7 @@ public final class Reports {
     var verdicts = new TreeMap<String, String>(JsonOut.BY_CODE_POINT);
     report.passed.forEach(pass -> verdicts.put(pass.id(), "passed"));
     report.failed.forEach(fail -> verdicts.put(fail.id(), "failed"));
+    report.inconclusive.forEach(ended -> verdicts.put(ended.id(), "failed"));
     report.missing.forEach(id -> verdicts.put(id, "didntRun"));
     var properties = new ArrayList<Map<String, @Nullable Object>>();
     verdicts.forEach((id, verdict) -> properties.add(property(id, verdict, report, sources)));
