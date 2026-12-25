@@ -305,9 +305,16 @@ The command's exit status says what kind of thing went wrong, and what it prints
 error has a code, on [Command errors](/reference/command-errors/), with a command that stops with
 it.
 
-**1: a property has a counterexample,** which is the command working: read the failure, fix the
-code, and [keep the example](/guides/keeping-an-example/). It's also 1 when `example` was refused or
-its pinned line doesn't compile, such as [with `CI` set](/reference/command-errors/#ci-refused).
+**1: a property failed,** which is the command working. What to do depends on how it failed:
+
+- **It has a counterexample.** Read the failure, fix the code, and
+  [keep the example](/guides/keeping-an-example/).
+- **It failed with no counterexample.** No input broke the check, but the tries said too little: it
+  failed a [health check](/concepts/health-checks/), gave up, or never reached a case it has to
+  check. Its message says what to change in the property.
+
+It's also 1 when `example` was refused or its pinned line doesn't compile, such as
+[with `CI` set](/reference/command-errors/#ci-refused).
 
 **2: a mistake in the command, a file or the environment.** An option the command doesn't take, an
 id that names no counterexample, no project where it looked. The message says what it read and the
