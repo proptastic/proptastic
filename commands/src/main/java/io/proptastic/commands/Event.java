@@ -310,6 +310,11 @@ public sealed interface Event {
       return fields.text("rerun");
     }
 
+    /** The {@code rerun:} line, where the message doesn't have it already. */
+    public Optional<String> rerunUnsaid() {
+      return rerun().filter(line -> !rendered().contains(line));
+    }
+
     /** How long the property took, in milliseconds. */
     public long durationMs() {
       return fields.whole("durationMs");

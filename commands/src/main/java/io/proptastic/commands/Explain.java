@@ -648,7 +648,10 @@ public record Explain(
     return facts;
   }
 
-  /** A failure's facts when no input broke the check: how it ended, and its whole message. */
+  /**
+   * A failure's facts when no input broke the check: how it ended, its whole message, and its rerun
+   * line where the message has none.
+   */
   private static List<Fact> inconclusiveFacts(Event.Inconclusive ended) {
     var run =
         List.of(
@@ -661,7 +664,7 @@ public record Explain(
     // stripped, as a line four spaces in is taken for the long form's
     var said = ended.rendered().lines().map(String::strip).filter(line -> !line.isEmpty());
     facts.add(new Fact("it said", said.toList()));
-    ended.rerun().ifPresent(rerun -> facts.add(new Fact("rerun", rerun)));
+    ended.rerunUnsaid().ifPresent(rerun -> facts.add(new Fact("rerun", rerun)));
     return facts;
   }
 
