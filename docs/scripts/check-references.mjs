@@ -27,9 +27,13 @@ export function visibleText(html) {
     .replace(/\s+/g, ' ');
 }
 
+/** Bytes in hex, three or more in a row, `4F 01 B7`: a pair of them can read as a card's id. */
+const BYTES = /\b(?:[0-9A-F]{2} ){2,}[0-9A-F]{2}\b/g;
+
 /** Each reference `text` holds, with the words around it. */
 export function references(text) {
-  return [...text.matchAll(ANY_REFERENCE)].map(
+  const words = text.replace(BYTES, (bytes) => ' '.repeat(bytes.length));
+  return [...words.matchAll(ANY_REFERENCE)].map(
     (m) => `${m[0]}: …${text.slice(Math.max(0, m.index - 50), m.index + m[0].length + 20).trim()}…`,
   );
 }

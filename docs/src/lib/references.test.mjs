@@ -37,3 +37,13 @@ test('the check finds what a reader would see, not code blocks or markup', () =>
   );
   assert.deepEqual(references(visibleText('<p>U+D800, A4, SHA-256 and 1.1.0</p>')), []);
 });
+
+test('bytes in hex are not ids, and an id beside them still is', () => {
+  assert.deepEqual(references(visibleText('<p>It kept <code>4F 01 FF 7B B7 80 …</code> first.</p>')), []);
+  const found = references('4F 01 B7 (decision 81), and P2 or B7 80 alone');
+  assert.deepEqual(
+    found.map((each) => each.split(':')[0]),
+    ['decision 81', 'P2', 'B7'],
+  );
+  assert.match(found[0], /4F 01 B7 \(decision 81\)/);
+});
