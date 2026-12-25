@@ -5,6 +5,8 @@ description: When one function undoes another, check that going there and back g
 
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
@@ -47,7 +49,7 @@ static int parse(String text) {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="money" title="Patterns/Money.cs" />
 
 </div>
 </EditionTabs>
@@ -79,7 +81,7 @@ void parsingUndoesFormatting() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="round-trip" title="Patterns/PatternsTests.cs" />
 
 </div>
 </EditionTabs>
@@ -119,7 +121,7 @@ came back for `Some(1)`.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="patterns/round-trip" />
 
 </div>
 </EditionTabs>
@@ -179,7 +181,10 @@ Foundation has no time of day or calendar date of its own, so `times()` draws a 
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="stamps" title="Patterns/Money.cs" />
+
+.NET has no week-year pattern letter, so the date's year is `ISOWeek.GetYear`'s, the same bug in
+.NET's words. `Times()` draws a `TimeOnly`, and `Dates()` a `DateOnly`.
 
 </div>
 </EditionTabs>
@@ -234,7 +239,13 @@ comes back as midnight here too. `.every(.seconds(60))` draws whole minutes only
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="time-round-trip" title="Patterns/PatternsTests.cs" />
+
+<CSharpOutput name="patterns/time-round-trip" />
+
+The time is written and read with `hh`, the 12-hour clock's, and with no `tt` read as a morning,
+so noon comes back as midnight here too. `.Every(TimeSpan.FromMinutes(1))` draws whole minutes
+only.
 
 </div>
 </EditionTabs>
@@ -295,7 +306,13 @@ first week, so it's written as 2002-12-31. `yyyy` is the one meant.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="date-round-trip" title="Patterns/PatternsTests.cs" />
+
+<CSharpOutput name="patterns/date-round-trip" />
+
+The date is written with `ISOWeek.GetYear`, the ISO week's year, where weeks start on a Monday and
+the first holds the year's first Thursday: Monday 31 December 2001 was in 2002's first week, so
+it's written as 2002-12-31. `date.Year` is the one meant.
 
 </div>
 </EditionTabs>

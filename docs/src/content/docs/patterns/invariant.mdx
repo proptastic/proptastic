@@ -5,6 +5,8 @@ description: When a rule must hold whatever has happened so far, run a list of o
 
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
@@ -61,7 +63,7 @@ int size() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="playlist" title="Patterns/Playlist.cs" />
 
 </div>
 </EditionTabs>
@@ -112,7 +114,7 @@ record RemoveSong(String song) implements PlaylistChange {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="playlist-change" title="Patterns/Playlist.cs" />
 
 </div>
 </EditionTabs>
@@ -165,7 +167,7 @@ static Domain<String> songs() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="invariant, changes" title="Patterns/PatternsTests.cs" />
 
 </div>
 </EditionTabs>
@@ -224,7 +226,10 @@ as Swift prints them, and the `pin it:` line writes each as you'd type it, `.add
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="patterns/invariant" />
+
+`Add` checks `songs.Count <= Limit`, and it should be `<`. The counterexample lists the changes as
+C# prints a record, and the `pin it:` line writes each as you'd type it, `new AddSong("Blackbird")`.
 
 </div>
 </EditionTabs>

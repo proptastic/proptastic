@@ -5,6 +5,8 @@ description: When the order of two things shouldn't matter, do them both ways ro
 
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
@@ -49,7 +51,7 @@ static Map<String, Integer> combine(Map<String, Integer>... baskets) {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="combine" title="Patterns/Shop.cs" />
 
 </div>
 </EditionTabs>
@@ -89,7 +91,7 @@ static Domain<Map<String, Integer>> baskets() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="commutativity" title="Patterns/PatternsTests.cs" />
 
 </div>
 </EditionTabs>
@@ -141,7 +143,11 @@ dictionary literal.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="patterns/commutativity" />
+
+`all[fruit] = count` keeps the second basket's count where both have a fruit, rather than adding
+the two: `all[fruit] = all.GetValueOrDefault(fruit) + count` is the fix. The `pin it:` line writes
+each basket as a collection initializer, `new() { ["apple"] = 1 }`.
 
 </div>
 </EditionTabs>
