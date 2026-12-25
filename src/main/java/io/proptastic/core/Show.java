@@ -179,6 +179,21 @@ public final class Show {
   }
 
   /**
+   * The part of {@code value} at {@code way}, as people read it; empty where there's none, as a
+   * value of another shape has other items.
+   */
+  public Optional<String> item(@Nullable Object value, int[] way) {
+    Node node = shown(value);
+    for (int place : way) {
+      if (!(node instanceof Call call) || place >= call.items().size()) {
+        return Optional.empty();
+      }
+      node = call.items().get(place);
+    }
+    return Optional.of(flat(node));
+  }
+
+  /**
    * Whether the part of {@code value} at {@code way}, as {@link #differs} gives it, can be left
    * out: an item in brackets, but not the whole, nor a map's entry, whose key says which it is.
    */

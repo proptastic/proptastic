@@ -39,6 +39,16 @@ class ShowPartsTest {
   }
 
   @Test
+  void anItemReadsAsItDoesInTheValue() {
+    var nested = List.of(0, new Order(1, 15, "x"));
+    assertThat(SHOW.item(nested, new int[] {0})).contains("0");
+    assertThat(SHOW.item(nested, new int[] {1, 1})).contains("15");
+    assertThat(SHOW.item(nested, new int[] {})).contains(SHOW.value(nested));
+    assertThat(SHOW.item(nested, new int[] {2})).isEmpty();
+    assertThat(SHOW.item(nested, new int[] {0, 0})).isEmpty();
+  }
+
+  @Test
   void onlyAnItemInBracketsCanBeLeftOut() {
     var nested = List.of(0, new Order(1, 15, ""));
     assertThat(SHOW.elidable(nested, new int[] {0})).isTrue();

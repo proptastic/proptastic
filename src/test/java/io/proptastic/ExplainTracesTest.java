@@ -11,6 +11,7 @@ import io.proptastic.core.TypedChoices;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
@@ -253,6 +254,45 @@ class ExplainTracesTest {
   void aSetsElementsAreNotParts() {
     var fake = new Fake(List.of(sets(BYTE)), values -> Trial.Tried.FAILED, 4);
     assertTrace("parts-set", parts(fake, fake.drawn(ONE, 1, 0, 1, 1, 0), List.of()));
+  }
+
+  /**
+   * What `[0, 7]` prints where only the 7 mattered, and the first `rejected` of the draws that take
+   * the 7 afresh, to see whether the 0 is its part's alone (decision 217), can't be drawn.
+   */
+  private static String withDrawsRejected(int rejected) {
+    var afresh = new AtomicInteger();
+    var fake =
+        new Fake(
+                List.of(lists(BYTE)),
+                values -> failsIf(list(values[0]).size() == 2 && list(values[0]).get(1) == 7),
+                4)
+            .drawableIf(
+                values -> list(values[0]).get(1) == 7 || afresh.incrementAndGet() > rejected);
+    var drawn = fake.drawn(ONE, 1, 0, 1, 7, 0);
+    return SHOW.value(drawn.values()[0], Parts.parts(fake, drawn, List.of(), SEED).get(0), 0, 200);
+  }
+
+  @Test
+  void anItemIsLeftOutWhereAtLeastHalfTheDrawsBesideItCount() {
+    assertThat(withDrawsRejected(0)).isEqualTo("[_, 7]");
+    assertThat(withDrawsRejected(2)).isEqualTo("[_, 7]");
+    assertThat(withDrawsRejected(3)).isEqualTo("[0, 7]");
+  }
+
+  /** What's beside a part is drawn from a stream of its own, the same one in every edition. */
+  @Test
+  void whatsBesideAPartIsDrawnFromItsOwnStream() {
+    var beside = new ArrayList<Integer>();
+    var fake =
+        new Fake(
+                List.of(lists(BYTE)),
+                values -> failsIf(list(values[0]).size() == 2 && list(values[0]).get(1) == 7),
+                4)
+            .drawableIf(
+                values -> list(values[0]).get(1) == 7 || beside.add(list(values[0]).get(1)));
+    Parts.parts(fake, fake.drawn(ONE, 1, 0, 1, 7, 0), List.of(), SEED);
+    assertThat(beside.subList(0, 4)).containsExactly(211, 0, 2, 134);
   }
 
   /** Choices the draws can't be drawn from have no parts to try. */

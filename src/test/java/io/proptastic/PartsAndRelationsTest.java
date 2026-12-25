@@ -264,6 +264,48 @@ class PartsAndRelationsTest {
     assertThat(pin(said)).isEqualTo("pin it: .example(List.of(new Pair(0, 6)))");
   }
 
+  /** A version, `1.0`, made from two numbers that it shows as one item. */
+  private static Domain<String> versions() {
+    return domain(
+        integers().atLeast(0).atMost(5),
+        integers().atLeast(0).atMost(5),
+        (major, minor) -> major + "." + minor);
+  }
+
+  /** Only the minor didn't matter, but `[_]` would say that `["0.0"]` fails too (decision 217). */
+  @Test
+  void anItemMadeFromAPartThatMatteredIsKept() {
+    var said =
+        report(() ->
+            forAll(lists(versions()))
+                .seed(0x5eedL)
+                .check(all -> assertTrue(all.stream().allMatch(each -> each.startsWith("0")))));
+    assertThat(counterexample(said)).isEqualTo("all = [\"1.0\"]");
+  }
+
+  /** The same, the two numbers added up in one component of a record. */
+  @Test
+  void aComponentMadeFromTwoPartsIsKept() {
+    var sums = domain(bits(), bits(), bits(), (one, two, right) -> new Pair(one + two, right));
+    var said =
+        report(() ->
+            forAll(lists(sums))
+                .seed(0x5eedL)
+                .check(pairs -> assertTrue(pairs.isEmpty() || pairs.get(0).left() < 1)));
+    assertThat(counterexample(said)).isEqualTo("pairs = [new Pair(1, _)]  // Pair(left, right)");
+  }
+
+  /** Any version at all fails, so the item is left out whole. */
+  @Test
+  void anItemMadeFromPartsThatAllDidntMatterIsLeftOut() {
+    var said =
+        report(() ->
+            forAll(lists(versions()), integers())
+                .seed(0x5eedL)
+                .check((all, other) -> assertTrue(all.isEmpty())));
+    assertThat(counterexample(said)).startsWith("all = [_]");
+  }
+
   /** Either element may be anything, but not both: one of them has to be 0. */
   @Test
   void partsThatOnlyDontMatterOneAtATimeAreKept() {

@@ -7,7 +7,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.SplittableRandom;
+import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
 
 /// Which parts of a shrunk counterexample's values mattered (decision 192): decision 60's check
@@ -17,6 +19,11 @@ import org.jspecify.annotations.Nullable;
 /// the value as the failure shows it, didn't matter, and the counterexample leaves it out: `[_, _,
 /// 0]`, `new Trade(_, _, 2441, 879756)`. Parts that each didn't matter alone are drawn afresh
 /// together once more, and are left out only if the failure holds for any of them at once.
+///
+/// What's left out has to be the part's alone (decision 217). `lists(versions)`, each version made
+/// from a major and a minor number, shows one item for both: where only the minor didn't matter,
+/// `[_]` would say any version fails. So everything beside the part is drawn afresh as well, and an
+/// item that changes then is kept.
 final class Parts {
   private Parts() {}
 
@@ -26,6 +33,9 @@ final class Parts {
 
   /// Mixed into the run's seed for the streams a part is drawn afresh from.
   private static final long PARTS = 0x7061_7274_735F_6F66L;
+
+  /// Mixed into the run's seed for the streams what's beside a part is drawn afresh from.
+  private static final long BESIDE = 0x6265_7369_6465_7331L;
 
   /// Mixed into the run's seed for the stream the parts are drawn afresh from together.
   private static final long TOGETHER = 0x746F_6765_7468_6572L;
@@ -74,12 +84,46 @@ final class Parts {
           && found.stream().noneMatch(part -> part.holds(spans, span))) {
         var random = new SplittableRandom(Runner.mixed(seed ^ PARTS) + span);
         var part = didntMatter(held, hole(spans, span), random);
-        if (part != null) {
+        var itsOwn = new SplittableRandom(Runner.mixed(seed ^ BESIDE) + span);
+        if (part != null && ownsItsItem(held, part, beside(spans, span), itsOwn)) {
           found.add(part);
         }
       }
     }
     return found;
+  }
+
+  /// Whether the item `part` changed is its alone: with everything `beside` it drawn afresh, as
+  /// often as the trial says, the item reads as it did each time, at least half of them drawn. The
+  /// check isn't run: only what the draws make is asked.
+  private static boolean ownsItsItem(
+      Held held, Found part, List<Choices.Hole> beside, SplittableRandom random) {
+    var trial = held.trial();
+    var read =
+        IntStream.range(0, trial.redraws())
+            .mapToObj(
+                attempt -> beside.stream().map(each -> each.seeded(random.nextLong())).toList())
+            .map(holes -> trial.draw(Choices.holed(held.shrunk(), holes)))
+            .filter(Objects::nonNull)
+            .map(values -> trial.show().item(values[part.draw()], part.way()))
+            .toList();
+    var item = trial.show().item(held.values()[part.draw()], part.way());
+    return read.size() >= trial.fewest() && read.stream().allMatch(item::equals);
+  }
+
+  /// What's beside `span` in its draw, in the order drawn: at each span it's inside, the other
+  /// spans that one holds.
+  private static List<Choices.Hole> beside(Spans spans, int span) {
+    var around =
+        IntStream.iterate(spans.parent(span), spans::parent)
+            .limit(spans.depth(span))
+            .boxed()
+            .toList();
+    return IntStream.range(0, spans.size())
+        .filter(other -> around.contains(spans.parent(other)))
+        .filter(other -> other != span && !around.contains(other))
+        .mapToObj(other -> hole(spans, other))
+        .toList();
   }
 
   /// The part at the span `span`, as a hole drawn as its simplest value.
