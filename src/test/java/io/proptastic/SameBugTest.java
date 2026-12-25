@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.function.IntUnaryOperator;
 import org.junit.jupiter.api.AfterEach;
@@ -264,6 +265,31 @@ class SameBugTest {
     assertEquals("  shrunk counterexample: index = 10", failed.report().lines().toList().get(1));
     assertNull(failed.getCause().getMessage());
     assertTrue(failed.getCause().getStackTrace().length > 0);
+  }
+
+  /**
+   * A row of ten numbers is longer than any run of choices deleted without knowing where a draw
+   * ends. The failure found is run again to learn that, so the first row goes whole, though nothing
+   * between the two rows and the second alone fails.
+   */
+  @Test
+  void aLongRowIsDeletedWholeThoughNothingInBetweenFails() {
+    var found = new ArrayList<List<List<Integer>>>();
+    var failed =
+        assertThrows(
+            PropertyFailure.class,
+            () ->
+                forAll(lists(lists(integers().atLeast(0).atMost(99)).ofSize(10)))
+                    .seed(1)
+                    .check(rows -> {
+                      if (found.isEmpty() && rows.size() == 2) {
+                        found.add(rows);
+                      }
+                      for (var both : found) {
+                        assertFalse(rows.equals(both) || rows.equals(both.subList(1, 2)));
+                      }
+                    }));
+    assertEquals("rows = " + found.get(0).subList(1, 2), failed.input());
   }
 
   /** The same bug from the same place: at the end itself, without a message. */
