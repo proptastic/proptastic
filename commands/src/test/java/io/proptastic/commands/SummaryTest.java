@@ -188,6 +188,18 @@ class SummaryTest {
         .contains("\n1. failed shop.CartTest#totals()", "\n2. failed SortTest#evens(): ");
   }
 
+  /** One that gave up has no rerun line in its message, so its card ends in the event's. */
+  @Test
+  void aMessageWithNoRerunLineHasTheEventsUnderIt() {
+    var line = EventTest.text(Fixtures.dir("events/failed-a-health-check.json"));
+    var gaveUp = line.replaceFirst("\"rendered\":\".*\"", "\"rendered\":\"evens gave up\"");
+    var rerun = "    rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'SortTest.evens'\n";
+    assertThat(PLAIN.render(failing("SortTest#evens()", gaveUp)))
+        .contains("    evens gave up\n\n" + rerun);
+    // a message that has the line isn't given it twice
+    assertThat(PLAIN.render(failing("SortTest#evens()", line))).doesNotContain("\n\n" + rerun);
+  }
+
   @Test
   void aFailureWithNoCounterexampleAndNoRerunLineIsRunByItsId() {
     var line =
