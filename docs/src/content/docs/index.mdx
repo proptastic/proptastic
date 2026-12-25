@@ -132,7 +132,9 @@ It all runs inside a plain Swift Testing `@Test`, and as `check` is `async`, the
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+`ForAll(Lists(Integers()))` says which inputs: lists of `int`. `.Check(…)` is the rule: sorting
+a list keeps its size. `.Example([0, 0])` pins one input, which runs first, every time. It all runs
+inside a plain xUnit `[Fact]`.
 
 </div>
 </EditionTabs>

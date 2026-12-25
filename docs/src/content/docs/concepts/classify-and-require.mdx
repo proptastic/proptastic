@@ -9,6 +9,8 @@ import EditionTabs from '../../../components/EditionTabs.astro';
 import Coming from '../../../components/Coming.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 
 A pass says nothing about inputs that were never drawn. If the case you care about, a full
 basket, a leap year, an order at the limit, comes up once in a thousand tries, a pass hardly
@@ -48,7 +50,7 @@ void quantitiesReachBothEnds() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="see-the-draws" title="Concepts/ClassifyTests.cs" />
 
 </div>
 </EditionTabs>
@@ -109,7 +111,12 @@ fullBasketsComeUp covered too little in 800 tries (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="require-full-baskets" title="Concepts/ClassifyTests.cs" />
+
+<CSharpOutput name="classify/full-baskets" />
+
+C#'s baskets are its own draws from the seed: 6% hold twenty items or more, told too rare in 400
+tries.
 
 </div>
 </EditionTabs>
@@ -145,7 +152,7 @@ void fullBasketsComeUpWhenBasketsAreLonger() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="require-longer-baskets" title="Concepts/ClassifyTests.cs" />
 
 </div>
 </EditionTabs>
@@ -217,7 +224,9 @@ basketsOfEighteenComeUp passed, but its coverage is incomplete after 6,400 tries
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="require-eighteen" title="Concepts/ClassifyTests.cs" />
+
+<CSharpOutput name="classify-passes/eighteen" />
 
 </div>
 </EditionTabs>
@@ -264,7 +273,7 @@ void aFullBasketIsCheckedEveryRun() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="require-an-example" title="Concepts/ClassifyTests.cs" />
 
 </div>
 </EditionTabs>
