@@ -8,6 +8,8 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * Stops an input that runs past its limit, and names one a crash ends: either way the input is
@@ -39,12 +41,27 @@ final class Watchdog {
       } catch (InterruptedException stopped) {
         return;
       }
-      var running = Fuzzing.running();
-      if (running.isPresent()
-          && System.nanoTime() - running.get().sinceNanos() > limitMillis * 1_000_000L) {
-        write(dir, "hang", running.get().drawn().text());
-        Runtime.getRuntime().halt(HUNG);
-      }
+      overdue(Fuzzing::running, limitMillis)
+          .ifPresent(choices -> {
+            write(dir, "hang", choices);
+            Runtime.getRuntime().halt(HUNG);
+          });
+    }
+  }
+
+  /**
+   * The choices of the input {@code running} says has run past its limit, if one has. The search
+   * draws on while they're copied, so a copy taken between two of its writes can throw: that input
+   * is still drawing, and is asked about again at the next look. One that hangs draws no more.
+   */
+  static Optional<String> overdue(Supplier<Optional<Fuzzing.Running>> running, long limitMillis) {
+    try {
+      return running
+          .get()
+          .filter(input -> System.nanoTime() - input.sinceNanos() > limitMillis * 1_000_000L)
+          .map(input -> input.drawn().text());
+    } catch (RuntimeException stillDrawing) {
+      return Optional.empty();
     }
   }
 
