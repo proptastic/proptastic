@@ -197,7 +197,7 @@ class SummaryTest {
     assertThat(PLAIN.render(failing("SortTest#evens()", gaveUp)))
         .contains("    evens gave up\n\n" + rerun);
     // a message that has the line isn't given it twice
-    assertThat(PLAIN.render(failing("SortTest#evens()", line))).doesNotContain(rerun);
+    assertThat(PLAIN.render(failing("SortTest#evens()", line))).doesNotContain("\n\n" + rerun);
   }
 
   @Test
