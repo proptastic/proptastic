@@ -1275,7 +1275,8 @@ final class Runner {
                     : show().value(values[i], each.elided(), name.length(), width)));
       }
       var flat = String.join(", ", parts);
-      return flat.length() <= width && !flat.contains("\n") ? flat : String.join(",\n", parts);
+      // a value is only broken where it's already too wide, so what fits holds no broken one
+      return flat.length() <= width ? flat : String.join(",\n", parts);
     }
 
     /// The draws' names, by `.named` or as the check's parameters are named; null if none.
