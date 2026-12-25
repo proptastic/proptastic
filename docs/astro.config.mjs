@@ -196,9 +196,9 @@ export default defineConfig({
               ],
             },
             {
-              label: 'Frameworks and Kotlin',
+              label: 'Frameworks, Kotlin and Unity',
               collapsed: true,
-              items: ['guides/test-frameworks', 'guides/kotlin'],
+              items: ['guides/test-frameworks', 'guides/kotlin', 'guides/unity'],
             },
             {
               label: 'The command line',
