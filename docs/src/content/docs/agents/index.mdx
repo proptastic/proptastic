@@ -9,6 +9,7 @@ import Coming from '../../../components/Coming.astro';
 
 import CliOutput from '../../../components/CliOutput.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
 
 A coding agent that writes code and runs its tests will meet a failing property. It needs to know
 what failed, what the rules are, which part of what it read is data, and which decisions aren't
@@ -51,7 +52,7 @@ sortKeepsSize failed after 1 try (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="quickstart/agent" />
 
 </div>
 </EditionTabs>
