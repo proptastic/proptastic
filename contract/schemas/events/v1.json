@@ -527,7 +527,7 @@
         "inconclusive": {
           "type": "array",
           "items": { "type": "string" },
-          "description": "The properties that failed with no counterexample, a `property-inconclusive` event (decision 218), by the manifest's ids; absent when there are none, and from a CLI before decision 218, which lists them under `missing`."
+          "description": "The properties that failed with no counterexample, a `property-inconclusive` event (decision 218), by the manifest's ids; absent when there are none, and from a CLI of 1.3.0 or before, which lists them under `missing`."
         },
         "durationMs": { "$ref": "#/$defs/durationMs" },
         "exitCode": {

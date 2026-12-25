@@ -20,6 +20,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.HexFormat;
@@ -237,6 +238,28 @@ class SchemasTest {
   }
 
   @Test
+  void givingUpNamesWhatDiscardedTheMostTries() throws IOException {
+    // about 9 in 10 tries end in the filter, the rest in the assumption
+    var filtered =
+        integers()
+            .atLeast(1)
+            .atMost(1_000)
+            .flatMap(of -> of % 10 == 0 ? integers() : integers().filter(number -> false));
+    var thrown =
+        assertThrows(
+            IllegalStateException.class,
+            () ->
+                forAll(filtered)
+                    .seed(0x5eed)
+                    .tries(10)
+                    .allow("filter", "this is the run that gives up")
+                    .check(number -> assume(false)));
+    var names = inconclusive("gaveUp", thrown).get("names");
+    assertEquals(1, names.size());
+    assertThat(names.get(0).asString()).contains("filter");
+  }
+
+  @Test
   void aLabelTooRareIsAnEventTheSchemaDescribes() throws IOException {
     var thrown =
         assertThrows(
@@ -244,8 +267,14 @@ class SchemasTest {
             () ->
                 forAll(integers().atLeast(1).atMost(1_000))
                     .seed(0x5eed)
-                    .check(number -> require(10, number == 500, "five hundred")));
+                    .check(number -> {
+                      classify(true, "any");
+                      require(10, number == 500, "five hundred");
+                    }));
     var event = inconclusive("coverage", thrown);
+    assertThat(thrown).hasMessageContaining(" 100.0%");
+    // milliseconds, not the clock's own nanoseconds
+    assertThat(event.get("durationMs").asLong()).isBetween(0L, 60_000L);
     assertThat(event.get("names").toString()).isEqualTo("[\"five hundred\"]");
     assertThat(thrown).hasMessageContaining(" in " + event.get("tries").asInt() + " tries");
   }
@@ -292,6 +321,16 @@ class SchemasTest {
     var event = inconclusive("flaky", thrown);
     assertThat(event.get("names").isEmpty()).isTrue();
     assertEquals(7, event.get("tries").asInt());
+  }
+
+  /** A fuzz search claims no pass, so a check made after it has no property's failure to write. */
+  @Test
+  void anOutcomeUnmetAfterASearchWritesNoEvent() throws IOException {
+    Fuzzing.arm(new Fuzzing.Plan(null, 5, Duration.ZERO, 5, progress -> {}, List.of()));
+    Property1.Check<Integer> check = number -> {};
+    var pass = forAll(integers()).passing(check, values -> {}, () -> false);
+    assertThat(pass.unmet("century", "century never came up")).hasMessage("century never came up");
+    assertThat(dir.resolve("events")).doesNotExist();
   }
 
   /** The one event written: of a property that failed with no counterexample, as `thrown` says. */

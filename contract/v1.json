@@ -1618,7 +1618,7 @@
     }
   },
   "schemas": {
-    "events": { "id": "proptastic.events/v1", "file": "contract/schemas/events/v1.json", "sha256": "7b08c1602328e7367a34bb204ecbc390cea7fc72a1d90c9c5e375a8f46cf7b72" },
+    "events": { "id": "proptastic.events/v1", "file": "contract/schemas/events/v1.json", "sha256": "7dab4c6f8607561a27b77a7fec55f04400958a4f85b5652d2d23ad6f60ed60d4" },
     "explain": { "id": "proptastic.explain/v1", "file": "contract/schemas/explain/v1.json", "sha256": "8b707d54765593c44ec2d477f626170ec2d86eebf9a0fa812d8fa3c3799dea47" },
     "manifest": { "id": "proptastic.manifest/v1", "file": "contract/schemas/manifest/v1.json", "sha256": "adedb74018369a3eaa694a05edc8a9b50223c773f9a8a06199d24518ea2ff6b3" },
     "proposals": { "id": "proptastic.proposals/v1", "file": "contract/schemas/proposals/v1.json", "sha256": "c0c224887ebc383a827bc3ff2d270fb790dd7282783c1be90395cd89ccf99b8a" },
