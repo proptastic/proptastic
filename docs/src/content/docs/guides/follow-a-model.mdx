@@ -10,7 +10,6 @@ import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
-import Coming from '../../../components/Coming.astro';
 import { Aside } from '@astrojs/starlight/components';
 
 A trading desk decides whether an order fits: what it holds, plus the order, must stay within its
@@ -561,7 +560,11 @@ one time. To plant a bug, a desk swaps one of two closures, `held` or `within`. 
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="desk" title="Reservation/ReservationDesk.cs" />
+
+The desk is given a `TimeProvider` that times the lease, a `ManualClock` in the tests, so the desk
+and the test share one time. Each method takes the desk's `Lock`. To plant a bug, a desk overrides
+one of two virtual methods, `Held` or `CanExecute`.
 
 </div>
 </EditionTabs>
@@ -615,7 +618,9 @@ interface Reserve {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="spec-actions" title="Reservation/IReserve.cs" />
+
+`[StepBuilder]` writes `ReserveSteps` and `ReserveStep` from the interface.
 
 </div>
 </EditionTabs>
@@ -684,7 +689,7 @@ boolean noLiveLease() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="trading-floor" title="Reservation/TradingFloor.cs" />
 
 </div>
 </EditionTabs>
@@ -793,7 +798,12 @@ the spec's three variables.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="spec-trading, spec-follows" title="Reservation/DeskFollowsTheSpecTests.cs" />
+
+<CSharpOutput name="reserve-passes/follows" />
+
+The state goes to `Spec(…)` as any object whose properties are the spec's variables, here an
+anonymous object of the three.
 
 </div>
 </EditionTabs>
@@ -888,7 +898,13 @@ The run finds it on its first try, and its pin is `ReserveStep`'s, typed.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="race-desk" title="Reservation/RaceDesk.cs" />
+
+<CSharpSnippet name="spec-race" title="Reservation/DeskFollowsTheSpecTests.cs" />
+
+<CSharpOutput name="reserve/race" />
+
+Its pin is `ReserveStep`'s, typed.
 
 </div>
 </EditionTabs>

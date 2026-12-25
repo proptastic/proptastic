@@ -3,6 +3,8 @@ title: From design to code
 description: Find a race in a design before writing it, with TLA+; prove the calculation it needs, with Lean; then test the code against both with proptastic, and the tests with mutastic. One trading desk, six designs, one bug found at every stage.
 ---
 
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
@@ -705,7 +707,11 @@ one time. To plant a bug, a desk swaps one of two closures, `held` or `within`. 
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="desk" title="Reservation/ReservationDesk.cs" />
+
+The desk is given a `TimeProvider` that times the lease, a `ManualClock` in the tests, so the desk
+and the test share one time. Each method takes the desk's `Lock`. To plant a bug, a desk overrides
+one of two virtual methods, `Held` or `CanExecute`.
 
 </div>
 </EditionTabs>
@@ -771,7 +777,9 @@ interface Reserve {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="spec-actions" title="Reservation/IReserve.cs" />
+
+`[StepBuilder]` writes `ReserveSteps` and `ReserveStep` from the interface.
 
 </div>
 </EditionTabs>
@@ -840,7 +848,7 @@ boolean noLiveLease() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="trading-floor" title="Reservation/TradingFloor.cs" />
 
 </div>
 </EditionTabs>
@@ -940,7 +948,10 @@ the spec's three variables.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="spec-trading, spec-follows" title="Reservation/DeskFollowsTheSpecTests.cs" />
+
+The state goes to `Spec(…)` as any object whose properties are the spec's variables, here an
+anonymous object of the three.
 
 </div>
 </EditionTabs>
@@ -970,7 +981,7 @@ followed spec Reserve 1 on 2,000 runs (TLC: 154 states, 143 of 204 edges reached
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpOutput name="reserve-passes/follows" />
 
 </div>
 </EditionTabs>
@@ -1062,7 +1073,13 @@ The run finds it on its first try, and its pin is `ReserveStep`'s, typed.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="race-desk" title="Reservation/RaceDesk.cs" />
+
+<CSharpSnippet name="spec-race" title="Reservation/DeskFollowsTheSpecTests.cs" />
+
+<CSharpOutput name="reserve/race" />
+
+Its pin is `ReserveStep`'s, typed.
 
 </div>
 </EditionTabs>
@@ -1357,7 +1374,7 @@ public static ReservationDesk reopened(
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="desk-reopened" title="Reservation/ReservationDesk.cs" />
 
 </div>
 </EditionTabs>
@@ -1472,7 +1489,9 @@ void theDeskKeepsTheLimitThroughTheDay() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="trading-day" title="Reservation/TradingDay.cs" />
+
+<CSharpSnippet name="trading-day-steps" title="Reservation/DeskThroughTheDayTests.cs" />
 
 </div>
 </EditionTabs>
@@ -1536,7 +1555,9 @@ aDeskRestartedAsNewDoesnt failed after 67 tries (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="trading-day-restarted" title="Reservation/DeskThroughTheDayTests.cs" />
+
+<CSharpOutput name="trading-day/restarted" />
 
 </div>
 </EditionTabs>
