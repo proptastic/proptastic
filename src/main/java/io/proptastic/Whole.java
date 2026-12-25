@@ -32,7 +32,7 @@ final class Whole {
   private final @Nullable Class<?> type;
 
   /// Made once, as every choice [#number] draws keeps it.
-  private final TypedChoices.Encoding encoding = new Own(this);
+  final TypedChoices.Encoding encoding = new Own(this);
 
   /// How a whole-number domain's own value goes into its choice.
   private record Own(Whole whole) implements TypedChoices.Encoding {
@@ -41,9 +41,11 @@ final class Whole {
       return whole.indexOf(value);
     }
 
+    /// None below 0, where a choice steps between the signs, so an amount taken off one number
+    /// isn't what's added to the other.
     @Override
-    public boolean sharesAmounts(TypedChoices.Encoding other) {
-      return other instanceof Own own && whole.sharesAmounts(own.whole);
+    public TypedChoices.@Nullable Amount amount() {
+      return whole.min < 0 ? null : new TypedChoices.Amount(whole.type, whole.max);
     }
   }
 
@@ -190,13 +192,6 @@ final class Whole {
     }
     long choice = choiceOf(number);
     return isSkipped(choice) ? null : choice - before(choice);
-  }
-
-  /// Whether an amount taken off one of these numbers and added to one of `other`'s keeps what both
-  /// mean: the same type up to the same most, and none below 0, where a choice steps between the
-  /// signs. So 1 to the most and 0 to the most do, though their choices' bounds differ.
-  private boolean sharesAmounts(Whole other) {
-    return type != null && type == other.type && max == other.max && min >= 0 && other.min >= 0;
   }
 
   /// The choice `index` picks once the skipped choices are stepped over.

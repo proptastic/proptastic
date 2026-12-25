@@ -106,6 +106,16 @@ class TogetherTest {
     assertThat(moved(ones, BYTES.excluding(200))).isEqualTo(new Ended(new Pair(2, 98), 1, 1));
   }
 
+  /** Below 0 a choice steps between the signs, so an amount off one isn't what the other gets. */
+  @Test
+  void noAmountMovesBetweenUnlikeRangesBelowZero() {
+    var pairs =
+        domain(integers().atLeast(-1).atMost(255), integers().atLeast(-2).atMost(255), Pair::new);
+    // choices 61 and 42, and 1 and 102, which trading 60 gives
+    var fails = List.of(new Pair(60, 40), new Pair(1, 100));
+    assertThat(from(pairs, 1, fails::contains, 61, 42)).isEqualTo(new Ended(fails.get(0), 1, 0));
+  }
+
   record Three(int first, int second, int third) {}
 
   @Test
