@@ -21,6 +21,7 @@ import EditionTabs from '../../components/EditionTabs.astro';
 import Coming from '../../components/Coming.astro';
 import InputSpace from '../../components/InputSpace.astro';
 import RustSnippet from '../../components/RustSnippet.astro';
+import CSharpSnippet from '../../components/CSharpSnippet.astro';
 
 A test you write by hand checks the inputs you thought of. Bugs live in the ones you didn't.
 
@@ -56,7 +57,7 @@ void aTransferOf100KeepsTheTotal() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="an-example-test" title="Banking/BankAccountTests.cs" />
 
 </div>
 </EditionTabs>
@@ -102,7 +103,7 @@ void sortKeepsSize() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="sort-keeps-size" title="Concepts/OverviewTests.cs" />
 
 </div>
 </EditionTabs>

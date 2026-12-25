@@ -10,6 +10,7 @@ import EditionTabs from '../../../components/EditionTabs.astro';
 import Coming from '../../../components/Coming.astro';
 import { Aside } from '@astrojs/starlight/components';
 import CliOutput from '../../../components/CliOutput.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
 
 A failure you can't run again is a failure you can't fix. proptastic's runs are random, so each
 run checks inputs the last one didn't, but every random choice comes from a seed, and the seed
@@ -55,7 +56,9 @@ The seed is set by the variable alone, so the message names it:
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+The seed is set by the variable alone, so the message names it:
+
+<CSharpOutput name="seeds/a-decimal-seed" title="PROPTASTIC_SEED=12345 dotnet test" />
 
 </div>
 </EditionTabs>
