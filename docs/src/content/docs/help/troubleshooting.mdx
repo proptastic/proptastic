@@ -320,7 +320,36 @@ things needs you:
 
 - a property already fails, on a pinned example, its saved counterexample or an input in its corpus.
   `fuzz` names it, and searches the others;
-- an input hung. It's written to `fuzz/hang-…` in proptastic's directory.
+- an input hung, or crashed the test process. It's written to `fuzz/hang-…` or `fuzz/crash-…` in
+  proptastic's directory.
+
+<EditionTabs>
+<div slot="java">
+
+An input that crashed the test process is written to `fuzz/crash-…`, its choices as the corpus
+holds them.
+
+</div>
+<div slot="rust">
+
+A search writes no `fuzz/crash-…`: only an input that hung is written.
+
+</div>
+<div slot="swift">
+
+A search writes no `fuzz/crash-…`: a try that traps is the search's find, replayed and shrunk as
+[The test process crashed](#the-test-process-crashed) says.
+
+</div>
+<div slot="csharp">
+
+An input that crashed the test process is written to `fuzz/crash-…`, its choices as the corpus
+holds them. Under xUnit v3, an exception nobody catches on a background thread doesn't end the
+test process: xUnit prints `[FATAL ERROR]` and runs on, so the input is written as a hang once its
+time runs out, not as a crash. A stack overflow is written as neither.
+
+</div>
+</EditionTabs>
 
 **4: proptastic itself went wrong.** That's a bug in proptastic, not your tests: please
 [report it](https://github.com/proptastic/proptastic-rs/issues), with what the command printed.
