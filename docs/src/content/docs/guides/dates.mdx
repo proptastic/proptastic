@@ -6,7 +6,8 @@ description: Draw dates, times and business days, test calendar code where it br
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
@@ -48,7 +49,8 @@ dates are, with these helpers beside it:
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+Each property is an xUnit `[Fact]` with `using static Proptastic.Properties;`, on .NET's
+`DateOnly`, `DateTime` and `TimeSpan`, and NodaTime's zones from the `Proptastic.Zones` package.
 
 </div>
 </EditionTabs>
@@ -118,7 +120,13 @@ Foundation's calendar doesn't refuse 29 February 2001: it rolls on to 1 March.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="valid-to" title="Dates/Certificates.cs" />
+
+<CSharpSnippet name="a-year-on" title="Dates/DatesTests.cs" />
+
+<CSharpOutput name="dates/a-year-on" />
+
+`new DateOnly(2001, 2, 29)` throws, so the failure points at the line that built it.
 
 </div>
 </EditionTabs>
@@ -150,7 +158,8 @@ The date is a `Date` at midnight UTC. The fix is a year on by the calendar,
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+The date is a `DateOnly`. The fix is a year on by the calendar, `issued.AddYears(1)`, which
+gives 28 February.
 
 </div>
 </EditionTabs>
@@ -209,7 +218,11 @@ a `TimeZone` ([Time zones](#time-zones)).
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+Bound a domain as you bound numbers, `Dates().AtLeast(new DateOnly(2026, 1, 1))`, with `AtMost`,
+`GreaterThan` and `LessThan` too. `Times()`, `DateTimes()`, `Instants()`, `Durations()` and
+`Offsets()` draw `TimeOnly`, `DateTime`, `DateTimeOffset`, `TimeSpan` and an offset as a
+`TimeSpan`, and `.Every(TimeSpan.FromMinutes(15))` keeps a time on a grid. `Zones()`, from
+`Proptastic.Zones`, draws NodaTime's region zones ([Time zones](#time-zones)).
 
 </div>
 </EditionTabs>
@@ -262,7 +275,9 @@ aMonthOnAndBackIsTheSameDay failed after 1 try (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="plus-months" title="Dates/DatesTests.cs" />
+
+<CSharpOutput name="dates/plus-months" />
 
 </div>
 </EditionTabs>
@@ -310,7 +325,7 @@ static final BusinessCalendar DESK =
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="holidays" title="Dates/DatesTests.cs" />
 
 </div>
 </EditionTabs>
@@ -347,7 +362,7 @@ static DateDomain businessDays() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="days-in-2025" title="Dates/DatesTests.cs" />
 
 </div>
 </EditionTabs>
@@ -373,7 +388,7 @@ With Jollyday, `.excluding(day -> holidays.isHoliday(day))`, where `holidays` is
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+`.Excluding(…)` takes a function too: `.Excluding(day => calendar.IsHoliday(day))`.
 
 </div>
 </EditionTabs>
@@ -465,7 +480,7 @@ record BusinessCalendar(Set<DayOfWeek> weekend, Set<LocalDate> holidays) {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="business-calendar" title="Dates/BusinessCalendar.cs" />
 
 </div>
 </EditionTabs>
@@ -505,7 +520,7 @@ void anAdjustedDayIsABusinessDayInItsMonth() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="adjusting" title="Dates/DatesTests.cs" />
 
 </div>
 </EditionTabs>
@@ -554,7 +569,7 @@ void steppingFurtherNeverLandsSooner() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="counting" title="Dates/DatesTests.cs" />
 
 </div>
 </EditionTabs>
@@ -612,7 +627,9 @@ steppingThereAndBackReturns failed after 1 try (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="there-and-back" title="Dates/DatesTests.cs" />
+
+<CSharpOutput name="dates/there-and-back" />
 
 </div>
 </EditionTabs>
@@ -657,7 +674,7 @@ void aTradeSettlesOnTheNextBusinessDay() {
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="settlement" title="Dates/DatesTests.cs" />
 
 </div>
 </EditionTabs>
@@ -739,7 +756,13 @@ Swift's `Duration` is a length either way, which `durations()` draws.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="stopwatch" title="Dates/DatesTests.cs" />
+
+<CSharpSnippet name="clock-backwards" title="Dates/DatesTests.cs" />
+
+<CSharpOutput name="dates/clock-backwards" />
+
+A `TimeSpan` can be negative, and `Durations()` draws it either way.
 
 </div>
 </EditionTabs>
@@ -822,7 +845,11 @@ hour on the wall clock from 23:15 the evening before was 45 minutes by the watch
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="an-hour-later" title="Dates/DatesTests.cs" />
+
+<CSharpSnippet name="an-hour-later-test" title="Dates/DatesTests.cs" />
+
+<CSharpOutput name="dates/an-hour-later" />
 
 </div>
 </EditionTabs>
@@ -858,11 +885,10 @@ which an update to macOS or to a Linux image replaces.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS2">
-`Zones()` will be in the `Proptastic.Zones` package, on NodaTime. `tzdb` will be the version of
-the time zone database that package bundles, never the system's, so it moves only when the
-package does.
-</Coming>
+`start.PlusHours(1)` on the `ZonedDateTime`, which adds elapsed time.
+
+`tzdb` is the version of the time zone database the zone's rules came from: NodaTime's bundled
+copy, never the system's, so it moves only when the project's NodaTime does.
 
 </div>
 </EditionTabs>
@@ -947,7 +973,8 @@ and goes negative before it.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+`.InSerials(…)` draws dates as serials in any of the three, `Serial.Excel1900`,
+`Serial.Excel1904` or `Serial.OleAutomation`.
 
 </div>
 </EditionTabs>
@@ -1025,7 +1052,11 @@ anImportedCellExportsAsItWas failed after 75 tries (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="import-export" title="Dates/Cells.cs" />
+
+<CSharpSnippet name="importing-cells" title="Dates/DatesTests.cs" />
+
+<CSharpOutput name="dates/importing-cells" />
 
 </div>
 </EditionTabs>
@@ -1075,7 +1106,7 @@ Foundation's reference date, 1 January 2001, and builds the `Date` from that cou
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="serial-round-trip" title="Dates/DatesTests.cs" />
 
 </div>
 </EditionTabs>
@@ -1129,7 +1160,12 @@ counterexample line prints it to the nanosecond, and shows the stray one.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="serial-nanoseconds" title="Dates/DatesTests.cs" />
+
+<CSharpOutput name="dates/serial-nanoseconds" />
+
+A `DateTime` counts ticks of 100 nanoseconds, so the stray value is one tick, the smallest a
+`DateTime` holds.
 
 </div>
 </EditionTabs>
