@@ -457,9 +457,9 @@ different number of tries, with its own seed. This one is the run with `PROPTAST
 - **The header** names the property, says how many tries it took to fail, and gives the seed,
   which decides what's drawn.
 - **The shrunk counterexample** is a failing input made small. proptastic found a failing
-  list among random ones, then made it smaller until it couldn't. `[0, 0]` has a number twice,
-  and the sort goes through a set, which keeps each number once. The example had no repeats,
-  so it couldn't see that.
+  list among random ones, then made it smaller until it couldn't. The list it found, two zeros,
+  has the same number twice, and the sort goes through a set, which keeps each number once. The
+  example had no repeats, so it couldn't see that.
 - **`pin it`** is a line to paste into the property, so this input runs every time.
 - **`rerun`** runs this one property again with the same seed, so it draws the same inputs.
 
@@ -713,7 +713,7 @@ class Sort {
 </EditionTabs>
 
 Run the tests again, and both pass. Keep the example: if a later change brings the bug back, it
-fails on `[0, 0]` first, whatever the random inputs are.
+fails on the two zeros first, whatever the random inputs are.
 
 ## With the proptastic command
 
@@ -778,4 +778,4 @@ install.
 - [A bank account](/guides/a-bank-account/): one property built up in steps, until it checks a rule after
   every operation.
 - [Shrinking](/concepts/shrinking/) and [Seeds and replay](/concepts/seeds-and-replay/): how proptastic gets from a
-  random failure to `[0, 0]`, and how a seed draws it again.
+  random failure to two zeros, and how a seed draws it again.
