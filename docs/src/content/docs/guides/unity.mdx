@@ -26,14 +26,15 @@ a Windows standalone player built with IL2CPP.
 
 ## Installing
 
-The package, `io.proptastic`, is in
-[proptastic-dotnet](https://github.com/proptastic/proptastic-dotnet)'s `unity/` folder. Build it
-from a clone, then add it to a project from disk.
+The package, `io.proptastic`, is a tarball attached to each
+[release of proptastic-dotnet](https://github.com/proptastic/proptastic-dotnet/releases),
+`io.proptastic-X.Y.Z.tgz`. Download it, then in Unity open **Window › Package Manager**, choose
+**+ › Install package from tarball…**, and pick the file. Unity refers to the tarball where it is
+rather than copying it, so keep it in the project, say under `Packages/`, and commit it, so every
+clone finds it. The package needs Unity 6 or later.
 
-In the clone, with the .NET 10 SDK installed, `sh scripts/unity.sh package` builds the library for
-.NET Standard 2.1 into `unity/io.proptastic/Plugins`. In Unity, open **Window › Package Manager**,
-choose **+ › Install package from disk…**, and pick `unity/io.proptastic/package.json`. The package
-needs Unity 6 or later.
+Region zones are a package of their own, as they bring NodaTime: `io.proptastic.zones-X.Y.Z.tgz`,
+beside it on the release, installed the same way once `io.proptastic` is.
 
 A test assembly that uses proptastic names its DLLs in its assembly definition, beside NUnit's:
 

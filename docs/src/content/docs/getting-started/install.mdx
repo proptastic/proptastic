@@ -1,10 +1,10 @@
 ---
 title: Install
-description: Add proptastic to a Gradle or Maven build from Maven Central, or to a Rust crate from crates.io, or to a Swift package with SwiftPM, and install the proptastic command that runs any project's properties.
+description: Add proptastic to a Gradle or Maven build from Maven Central, or to a Rust crate from crates.io, or to a Swift package with SwiftPM, or to a .NET test project from NuGet, and install the proptastic command that runs any project's properties.
 ---
 
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
+import DotnetTabs from '../../../components/DotnetTabs.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import { Aside, Code, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -50,7 +50,13 @@ failures as it reports any other.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+- **The .NET 10 SDK.** The library is built for `net10.0`, and for .NET Standard 2.1 too, the
+  profile Unity compiles against: **Unity 6** or later runs it in the editor and in a player
+  built with IL2CPP ([Unity](/guides/unity/)).
+- **A test framework:** xUnit v3 on the Microsoft Testing Platform, xUnit v2 on VSTest, NUnit 4
+  or 5, or MSTest 4, with tests in C# or F#; in Unity, NUnit, run by the Test Runner.
+  [With your test framework](/guides/test-frameworks/) shows the setup for each, and how a
+  failure looks in it.
 
 </div>
 </EditionTabs>
@@ -197,7 +203,47 @@ and Xcode run it. There's nothing else to set up.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+proptastic is a package your test project references, as the tests use it and your code doesn't.
+Add it from NuGet, in the test project's folder:
+
+<DotnetTabs>
+<div slot="csharp">
+
+```sh
+dotnet add package Proptastic
+```
+
+</div>
+<div slot="fsharp">
+
+```sh
+dotnet add package Proptastic.FSharp
+```
+
+F# has a package of its own: the same library, its words as functions to pipe,
+`forAll (…) |> check (fun xs -> …)`, and failures and pins written in F#. It brings
+`Proptastic` with it.
+
+</div>
+</DotnetTabs>
+
+which adds a `PackageReference` to the test project. The package brings what a build needs beside
+the library: `[StepBuilder]`'s generator, and the build step that rewrites plain code after each
+build, so steps on threads switch inside it. A property is a plain test method, so `dotnet test`
+runs it, and your IDE's test explorer too; there's nothing else to set up.
+
+Region zones are a package of their own, as they need NodaTime, 3.3.7 or later, and a project
+that doesn't draw them needn't have it:
+
+```sh
+dotnet add package Proptastic.Zones
+```
+
+In Unity, the package is `io.proptastic`, and the zones are `io.proptastic.zones` beside it,
+each a tarball attached to the
+[release on GitHub](https://github.com/proptastic/proptastic-dotnet/releases), which the Package
+Manager installs with **Install package from tarball…**. [Unity](/guides/unity/) shows how, and
+the assembly definition a test assembly needs.
 
 </div>
 </EditionTabs>
