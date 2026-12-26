@@ -60,11 +60,9 @@ final class Elements<T> extends Domain<T> {
   int cases() {
     var kinds = new HashSet<Object>();
     for (var value : values) {
-      if (value != null) {
-        kinds.add(value instanceof Enum<?> ? value : value.getClass());
-      }
+      kinds.add(value instanceof Enum<?> ? value : value.getClass());
     }
-    return Math.max(1, kinds.size());
+    return kinds.size();
   }
 
   @Override

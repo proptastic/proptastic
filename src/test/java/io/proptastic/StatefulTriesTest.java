@@ -154,6 +154,7 @@ class StatefulTriesTest {
     assertEquals(4, moves.writtenAs(Object::toString).cases());
     assertEquals(4, moves.edges(new Close()).cases());
     assertEquals(1, moves.map(Object::toString).cases());
+    assertEquals(1, integers().cases());
   }
 
   /** A named step is one, whatever its argument. */
