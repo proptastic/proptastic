@@ -224,6 +224,11 @@ A search that found nothing ends like this one, of the header reader the
 <RustOutput name="fuzzing-searches-csharp/nothing" title="proptastic fuzz --seed=0x5eed --workers=1 --tries=20000 --only=Codec.Tests.HeaderTests#AnyBytesSizeABlockWholeOrNone" />
 
 </div>
+<div slot="fsharp">
+
+<RustOutput name="fuzzing-searches-fsharp/nothing" title="proptastic fuzz --seed=0x5eed --workers=1 --tries=20000 --only='Codec.Tests.HeaderTests#any_bytes_size_a_block_whole_or_none'" />
+
+</div>
 </EditionTabs>
 
 - **Tries** says how fast the property is. Divide by the seconds: thousands a second is healthy, and

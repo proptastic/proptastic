@@ -322,6 +322,13 @@ child processes and shrank it. The `!` line says so.
 That search took 5,588 tries, from seed `0x5eed`, and reached 10 of the reader's 49 branches.
 
 </div>
+<div slot="fsharp">
+
+<RustOutput name="fuzzing-searches-fsharp/found" title="proptastic fuzz --seed=0x5eed --workers=1 --tries=1000000 --only='Codec.Tests.HeaderTests#any_bytes_read_as_a_header_or_none'" />
+
+That search took 15,964 tries, from seed `0x5eed`, and reached 14 of the reader's 86 branches.
+
+</div>
 </EditionTabs>
 
 ## What it keeps
@@ -698,6 +705,11 @@ says what it searched, and never that the property passed:
 <div slot="csharp">
 
 <RustOutput name="fuzzing-searches-csharp/nothing" title="proptastic fuzz --seed=0x5eed --workers=1 --tries=20000 --only='Codec.Tests.HeaderTests#AnyBytesSizeABlockWholeOrNone'" />
+
+</div>
+<div slot="fsharp">
+
+<RustOutput name="fuzzing-searches-fsharp/nothing" title="proptastic fuzz --seed=0x5eed --workers=1 --tries=20000 --only='Codec.Tests.HeaderTests#any_bytes_size_a_block_whole_or_none'" />
 
 </div>
 </EditionTabs>
