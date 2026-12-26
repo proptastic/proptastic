@@ -60,4 +60,19 @@ class MovingTurnTest {
     assertThat(thirds.subList(0, 2)).containsOnly(1L);
     assertThat(thirds.subList(2, thirds.size())).isNotEmpty().containsOnly(0L);
   }
+
+  /**
+   * A kept move may also end the input before the number moved to: then there's no more to move.
+   */
+  @Test
+  void aMoveThatEndsTheInputIsTheLast() {
+    var test =
+        Shrinker.Test.seeing(
+            candidate -> new Shrinker.Ran(candidate.slice(0, 1), candidate.value(0) >= 3));
+    var start = TypedChoices.of(new long[] {60, 0}, new long[] {255, 255});
+    var found = Together.moved(start, test, 2_000, new HashSet<>());
+    // all of it passes, half is kept, and what's left has nowhere to go
+    assertThat(found.choices().values()).containsExactly(30);
+    assertThat(found.runs()).isEqualTo(2);
+  }
 }
