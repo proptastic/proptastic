@@ -9,12 +9,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.proptastic.core.Choices;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.SplittableRandom;
 import java.util.function.ToIntFunction;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 /** Sealed types by type, and types that reach themselves. */
 class SealedTest {
@@ -48,6 +53,10 @@ class SealedTest {
   record Folder(Optional<Files> files) {}
 
   record Files(List<Folder> folders) {}
+
+  record Letter(Optional<Reply> reply) {}
+
+  record Reply(Optional<Letter> letter) {}
 
   record Hour(Optional<Minute> first, Optional<Minute> second) {}
 
@@ -109,11 +118,26 @@ class SealedTest {
     assertThat(drawn.stream().mapToInt(SealedTest::depth).max().orElseThrow()).isEqualTo(3);
   }
 
+  /** The contract's own cases, which every edition's test holds to. */
   @Test
-  void eachOfTheTypesThatHoldEachOtherCountsAsALevel() {
-    var drawn = draws(any(Hour.class));
-    // An hour, a minute and a second, then four more: the types in the longest row of them.
-    assertThat(drawn.stream().mapToInt(SealedTest::row).max().orElseThrow()).isEqualTo(7);
+  void aTypeThatHoldsItselfIsDrawnAsDeepAsTheContractSays() throws IOException {
+    var nesting = JsonMapper.shared().readTree(Path.of("contract/v1.json")).at("/nesting");
+    assertEquals(nesting.at("/levels").asInt(), ByType.DEEP);
+    var longest = new LinkedHashMap<String, Integer>();
+    for (var each : nesting.at("/cases")) {
+      longest.put(each.at("/types").asString(), each.at("/longest").asInt());
+    }
+    assertThat(longest)
+        .containsExactlyInAnyOrderEntriesOf(
+            Map.of(
+                "a record of an integer and two optionals of itself",
+                longest(Branch.class, SealedTest::depth),
+                "a sum type of an integer, one of itself, and two of itself",
+                longest(Expr.class, SealedTest::depth),
+                "two records, each of an optional of the other",
+                longest(Letter.class, SealedTest::row),
+                "three records in a ring, each of one or two optionals of the next",
+                longest(Hour.class, SealedTest::row)));
   }
 
   @Test
@@ -177,6 +201,20 @@ class SealedTest {
       at = at.flatMap(Shelf::next);
     }
     return at;
+  }
+
+  /// The most of the types, one inside the next, that any draw of `type` holds.
+  private static <T> int longest(Class<T> type, ToIntFunction<T> row) {
+    return draws(any(type)).stream().mapToInt(row).max().orElseThrow();
+  }
+
+  /// How many letters and replies hold one another in a row.
+  private static int row(Letter letter) {
+    return 1 + letter.reply().map(SealedTest::row).orElse(0);
+  }
+
+  private static int row(Reply reply) {
+    return 1 + reply.letter().map(SealedTest::row).orElse(0);
   }
 
   /// How many hours, minutes and seconds hold one another in a row, at most.
