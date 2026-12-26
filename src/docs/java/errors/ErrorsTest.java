@@ -31,10 +31,10 @@ class ErrorsTest {
 
   // snippet: error-allow
   @Test
-  void aListIsAllowedToBeLong() {
+  void sortingKeepsTheLength() {
     forAll(lists(integers()))
         .allow("size", "long lists are the point")
-        .check(xs -> assertThat(xs).hasSizeGreaterThanOrEqualTo(0));
+        .check(xs -> assertThat(xs.stream().sorted()).hasSameSizeAs(xs));
   }
 
   // end snippet

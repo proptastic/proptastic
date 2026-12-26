@@ -408,14 +408,14 @@ aFeeIsNeverMoreThanALotForAnyCount: .exhaustively() runs every value, but its dr
 {/* snippet: error-allow */}
 ```java title="ErrorsTest.java"
 @Test
-void aListIsAllowedToBeLong() {
+void sortingKeepsTheLength() {
   forAll(lists(integers()))
       .allow("size", "long lists are the point")
-      .check(xs -> assertThat(xs).hasSizeGreaterThanOrEqualTo(0));
+      .check(xs -> assertThat(xs.stream().sorted()).hasSameSizeAs(xs));
 }
 ```
 
-{/* throws: errors.ErrorsTest#aListIsAllowedToBeLong */}
+{/* throws: errors.ErrorsTest#sortingKeepsTheLength */}
 ```text
 allow() names a health check, one of [filter, large, slow, nondeterministic], not size
 ```
