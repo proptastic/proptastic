@@ -127,7 +127,7 @@ final class ByType {
     if (!(type instanceof Class<?> raw)) {
       throw new IllegalArgumentException("can't draw a " + type.getTypeName());
     }
-    return ofClass(raw);
+    return ofClass(raw, true);
   }
 
   /// A collection or an optional, from its type arguments; any other generic type by its class.
@@ -193,7 +193,9 @@ final class ByType {
         source -> source.draw(byLevel[Math.min(inside.get().depth, DEEP - 1)]));
   }
 
-  private Domain<?> ofClass(Class<?> raw) {
+  /// A class's domain. `counts` is whether coming back into it is a level deeper: not for a sealed
+  /// type's subtype, as the sealed type counted already.
+  private Domain<?> ofClass(Class<?> raw, boolean counts) {
     var scalar = Scalars.BY_TYPE.get(raw);
     if (scalar != null) {
       return scalar.get();
@@ -214,14 +216,12 @@ final class ByType {
       return Proptastic.elements(object.get());
     }
     if (raw.isRecord() || raw.isSealed() || Kotlin.data(raw).isPresent()) {
-      return withBackReference(raw, true);
+      return withBackReference(raw, counts);
     }
     throw notDrawable(raw);
   }
 
   /// A record's or a sealed type's domain, made with a back reference for it to meet itself by.
-  /// `counts` is whether coming back into it is a level deeper: not for a sealed type's subtype, as
-  /// the sealed type counted already.
   private Domain<?> withBackReference(Class<?> raw, boolean counts) {
     var reference = new BackReference(raw);
     making.put(raw, reference);
@@ -330,7 +330,7 @@ final class ByType {
     var all = new ArrayList<Domain<?>>();
     var ending = new ArrayList<Domain<?>>();
     for (var subtype : permitted) {
-      var each = tracked(() -> subtype(subtype));
+      var each = tracked(() -> ofClass(subtype, false));
       if (!each.reachesOut()) {
         ending.add(each.domain());
       }
@@ -349,12 +349,6 @@ final class ByType {
         "sealed(" + type.getName() + ":" + any.shape() + ")",
         any.cases(),
         source -> source.draw(inside.get().depth >= DEEP ? ends : any));
-  }
-
-  /// A sealed type's subtype: as its type says, but no level deeper of its own.
-  private Domain<?> subtype(Class<?> type) {
-    boolean holdsOthers = type.isRecord() || type.isSealed() || Kotlin.data(type).isPresent();
-    return holdsOthers && !making.containsKey(type) ? withBackReference(type, false) : domain(type);
   }
 
   private static Domain<Object> oneOf(List<Domain<?>> parts) {
