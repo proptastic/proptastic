@@ -163,7 +163,8 @@ proptastic fuzz --for=5m --only=AnyBytesReadAsAHeaderOrNone
 To steer by coverage, the search needs two things:
 
 - test projects on the Microsoft Testing Platform: a `global.json` whose `test.runner` is
-  `Microsoft.Testing.Platform`. On VSTest it runs `dotnet test` in rounds instead.
+  `Microsoft.Testing.Platform`. On VSTest it runs `dotnet test` in rounds instead, but tests on
+  xUnit v3 4.0 don't build for VSTest from the .NET 10 SDK, so there you need the setting.
 - the `Proptastic` package, which carries `proptastic-cover`, the tool that adds the counters.
 
 The search builds your solution, then copies each test project's built folder to
@@ -184,7 +185,8 @@ A property's name has `_` for each space, as `bin/proptastic/properties.json` li
 To steer by coverage, the search needs two things:
 
 - test projects on the Microsoft Testing Platform: a `global.json` whose `test.runner` is
-  `Microsoft.Testing.Platform`. On VSTest it runs `dotnet test` in rounds instead.
+  `Microsoft.Testing.Platform`. On VSTest it runs `dotnet test` in rounds instead, but tests on
+  xUnit v3 4.0 don't build for VSTest from the .NET 10 SDK, so there you need the setting.
 - the `Proptastic` package, which carries `proptastic-cover`, the tool that adds the counters.
 
 The search builds your solution, then copies each test project's built folder to
