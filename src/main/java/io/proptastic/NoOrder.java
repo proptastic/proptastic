@@ -7,7 +7,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
-import org.jspecify.annotations.Nullable;
 
 /// Why the threads' answers fit no order of their steps, one at a time: what each thread saw, the
 /// orders tried and where each stopped fitting, and which steps overlapped, so could have taken
@@ -41,6 +40,12 @@ final class NoOrder {
   private static final String NOT_A_RACE =
       "not a race: one at a time, the code gives these answers too, and the model doesn't";
 
+  /// Said where no two steps overlapped: the threads then took them in one of the orders tried, so
+  /// what differed the second time isn't the order.
+  private static final String ENDED_OTHERWISE =
+      ", yet run again in that order they ended otherwise: they use something outside their state,"
+          + " such as what every run shares, a clock, a random number or the thread they run on";
+
   private final Linearizer<?> linearizer;
   private final List<Linearizer.Tried> tried;
 
@@ -57,7 +62,7 @@ final class NoOrder {
       List<Linearizer.Tried> tried,
       int width) {
     var orders = tried.isEmpty() ? List.of(asTried(linearizer, closest)) : tried;
-    return new NoOrder(linearizer, orders).lines(closest.call(), width);
+    return new NoOrder(linearizer, orders).lines(closest, width);
   }
 
   /// The closest order the search came to, as one it tried.
@@ -70,7 +75,7 @@ final class NoOrder {
     return new Linearizer.Tried(closest.fitted(), stopped, call == null);
   }
 
-  private String lines(Schedule.@Nullable Call focus, int width) {
+  private String lines(Linearizer.Closest closest, int width) {
     boolean ended = shown().stream().anyMatch(Linearizer.Tried::ended);
     int key = (ended ? THREADS_LEFT : ONE_AT_A_TIME).length() + 2;
     var lines = new ArrayList<String>();
@@ -84,7 +89,7 @@ final class NoOrder {
     if (ended) {
       lines.addAll(keyed(THREADS_LEFT, List.of(linearizer.shared().orElse("")), key));
     }
-    lines.addAll(onModel ? List.of("  " + NOT_A_RACE) : wrapped(overlap(focus), width));
+    lines.addAll(onModel ? List.of("  " + NOT_A_RACE) : wrapped(overlap(closest), width));
     return String.join("\n", lines);
   }
 
@@ -215,7 +220,10 @@ final class NoOrder {
 
   /// Which steps overlapped: one that began before another and ended after it, else one that began
   /// first and ended while the other ran; the step that stopped fitting first, when there is one.
-  private String overlap(Schedule.@Nullable Call focus) {
+  /// Where none did, why they still fit no order; but for an invariant one broke partway, as the
+  /// threads' invariants are checked only once every step is done.
+  private String overlap(Linearizer.Closest closest) {
+    var focus = closest.call();
     var calls = linearizer.calls();
     var pairs = new ArrayList<Schedule.Call[]>();
     if (focus != null) {
@@ -225,7 +233,9 @@ final class NoOrder {
     return around(pairs)
         .map(pair -> sentence(pair[0], pair[1], "ended after it"))
         .or(() -> across(pairs).map(pair -> sentence(pair[0], pair[1], "ended while it ran")))
-        .orElse("no two of the threads' steps overlapped");
+        .orElse(
+            "no two of the threads' steps overlapped"
+                + (closest.invariant() == null ? ENDED_OTHERWISE : ""));
   }
 
   /// The first pair, either way round, where one began before the other and ended after it.
@@ -275,12 +285,29 @@ final class NoOrder {
         : Plain.format("%s (step %d)", shown, ownThread.indexOf(call) + 1);
   }
 
-  /// `sentence` two spaces in, broken before its last `and` when it's too wide.
+  /// `sentence` two spaces in: broken before its last `and` when it's too wide, or between words
+  /// where it has none.
   private static List<String> wrapped(String sentence, int width) {
     int and = sentence.lastIndexOf(" and ended ");
-    if (2 + sentence.length() <= width || and < 0) {
+    if (2 + sentence.length() <= width) {
       return List.of("  " + sentence);
     }
-    return List.of("  " + sentence.substring(0, and), "  " + sentence.substring(and + 1));
+    return and == -1
+        ? folded(sentence, width)
+        : List.of("  " + sentence.substring(0, and), "  " + sentence.substring(and + 1));
+  }
+
+  /// `sentence` in lines of at most `width`, two spaces in; a word wider than that has its own.
+  private static List<String> folded(String sentence, int width) {
+    var lines = new ArrayList<String>();
+    for (var word : sentence.split(" ", -1)) {
+      int last = lines.size() - 1;
+      if (last >= 0 && lines.get(last).length() + 1 + word.length() <= width) {
+        lines.set(last, lines.get(last) + " " + word);
+      } else {
+        lines.add("  " + word);
+      }
+    }
+    return lines;
   }
 }

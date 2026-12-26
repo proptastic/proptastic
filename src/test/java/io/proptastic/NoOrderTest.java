@@ -296,19 +296,42 @@ class NoOrderTest {
   }
 
   @Test
-  void stepsOneAfterAnotherDidntOverlap() {
+  void stepsOneAfterAnotherDependOnMoreThanTheirState() {
     var first = withdraw(0, 1, ticks(0, 1), true);
     var second = withdraw(1, 100, ticks(2, 3), true);
-    var said = said(saw(first, second), closest(List.of(), null, ""), List.of(), WIDE);
+    var said = said(saw(first, second), closest(List.of(), null, ""), List.of(), 1000);
+    assertEquals(
+        "  no two of the threads' steps overlapped, yet run again in that order they ended"
+            + " otherwise: they use something outside their state, such as what every run shares, a"
+            + " clock, a random number or the thread they run on",
+        lastLine(said));
+  }
+
+  @Test
+  void anInvariantBrokenPartwayNeedsNothingOutsideTheState() {
+    var first = withdraw(0, 1, ticks(0, 1), true);
+    var second = withdraw(1, 100, ticks(2, 3), true);
+    var broke = new Linearizer.Closest(List.of(), first, "broke invariant \"even\"", "even");
+    var said = said(saw(first, second), broke, List.of(), WIDE);
     assertEquals("  no two of the threads' steps overlapped", lastLine(said));
   }
 
   @Test
-  void aSentenceWithNoAndToBreakAtStaysWholeHoweverNarrow() {
+  void aSentenceWithNoAndToBreakAtFoldsBetweenWords() {
     var first = withdraw(0, 1, ticks(0, 1), true);
     var second = withdraw(1, 100, ticks(2, 3), true);
-    var said = said(saw(first, second), closest(List.of(), null, ""), List.of(), 20);
-    assertEquals("  no two of the threads' steps overlapped", lastLine(said));
+    var sees = saw(first, second);
+    var folded = said(sees, closest(List.of(), null, ""), List.of(), 81).lines().toList();
+    assertEquals(
+        List.of(
+            "  no two of the threads' steps overlapped, yet run again in that order they ended",
+            "  otherwise: they use something outside their state, such as what every run",
+            "  shares, a clock, a random number or the thread they run on"),
+        folded.subList(folded.size() - 3, folded.size()));
+    var narrow = said(sees, closest(List.of(), null, ""), List.of(), 5).lines().toList();
+    assertEquals(
+        List.of("  the", "  thread", "  they", "  run", "  on"),
+        narrow.subList(narrow.size() - 5, narrow.size()));
   }
 
   @Test

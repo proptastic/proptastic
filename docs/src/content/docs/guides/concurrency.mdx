@@ -302,6 +302,9 @@ The run shrinks to two withdrawals of 1 and 100, which come to more than 100.
   shows the four that got furthest and says how many more it tried.
 - **The last line says which steps overlapped:** thread 1's withdrawal began before thread 2's and
   ended after it, so either could have gone first, and something inside them let both through.
+  Where it says none did, the order isn't what went wrong: run again in the same order, the steps
+  ended otherwise. Look for something they use that isn't in the state you gave them, such as a
+  static or global, a clock, a random number or a thread's own storage.
 - **`shrunk steps:` is the interleaving,** a column for each thread, time going down. Thread 1
   checked the balance (`locks and unlocks "account"`: it took the lock and let it go, with nothing
   in between), then thread 2 checked and took its withdrawal, while thread 1 waited between its
