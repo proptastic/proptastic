@@ -11,6 +11,8 @@ import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
+import DotnetTabs from '../../../components/DotnetTabs.astro';
 
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
@@ -158,7 +160,18 @@ change to the Lean sources, before the tests.
 A .NET project builds them from a test of its own that calls `Models.Build()`, marked to run only
 when asked, as .NET has no task to run before the tests:
 
+<DotnetTabs>
+<div slot="csharp">
+
 <CSharpSnippet name="models-build" title="Following/BuildTheModels.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-models-build" title="Following/BuildTheModels.fs" />
+
+</div>
+</DotnetTabs>
 
 ```sh
 dotnet test --filter-class '*BuildTheModels' --explicit only
@@ -271,10 +284,24 @@ void theCounterFollowsItsLeanModel() {
 </div>
 <div slot="csharp">
 
+<DotnetTabs>
+<div slot="csharp">
+
 <CSharpSnippet name="counter-lean-ops, counter-lean-follows" title="Following/CounterLeanTests.cs" />
 
 `Op`'s members are written as the Lean model reads them, `"INCREMENT"` and `"RESET"`, by
 `[JsonStringEnumMemberName]`.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-counter-lean-ops, fsharp-counter-lean-follows" title="Following/CounterLeanTests.fs" />
+
+A union's cases are the model's operations, named as the model names them with
+`[<JsonPropertyName>]`, and `follows` takes the model and the answer as one pair.
+
+</div>
+</DotnetTabs>
 
 </div>
 </EditionTabs>
@@ -315,7 +342,18 @@ theCounterFollowsItsLeanModel failed after 3 tries (seed 0x5eed)
 </div>
 <div slot="csharp">
 
+<DotnetTabs>
+<div slot="csharp">
+
 <CSharpOutput name="counter-lean/follows" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp-models/counter-lean" />
+
+</div>
+</DotnetTabs>
 
 </div>
 </EditionTabs>

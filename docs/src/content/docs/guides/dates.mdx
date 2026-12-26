@@ -11,6 +11,8 @@ import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
+import DotnetTabs from '../../../components/DotnetTabs.astro';
 
 import { Aside } from '@astrojs/starlight/components';
 import Word from '../../../components/Word.astro';
@@ -362,7 +364,18 @@ static DateDomain businessDays() {
 </div>
 <div slot="csharp">
 
+<DotnetTabs>
+<div slot="csharp">
+
 <CSharpSnippet name="days-in-2025" title="Dates/DatesTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-business-days, fsharp-excluding-days" title="Dates/CalendarTests.fs" />
+
+</div>
+</DotnetTabs>
 
 </div>
 </EditionTabs>

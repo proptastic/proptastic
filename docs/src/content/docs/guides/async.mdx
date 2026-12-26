@@ -10,6 +10,8 @@ import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
+import DotnetTabs from '../../../components/DotnetTabs.astro';
 
 Code that awaits can be right on one task and wrong on two. Two tasks that share a value each
 read it, wait, then write it back, and the second write loses the first. The runtime runs the
@@ -314,7 +316,21 @@ shelf beside a count of what it should hold, each step checking the shelf agains
 
 <CSharpSnippet name="async-steps-state" title="Async/AsyncTests.cs" />
 
+<DotnetTabs>
+<div slot="csharp">
+
 <CSharpSnippet name="async-steps, async-steps-check" title="Async/AsyncTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-async-steps" title="Concurrency/SharedAccountTests.fs" />
+
+A step that awaits is a `Steps.stepAsync`, which returns a task, a `task { }` or an
+`async { }`; anything else doesn't compile.
+
+</div>
+</DotnetTabs>
 
 - **A step that awaits** is a `.StepAsync(…)`, whose lambda returns a `Task`.
 - **The same run.** `.Check()` takes each step to its end before the next, as it takes any: the

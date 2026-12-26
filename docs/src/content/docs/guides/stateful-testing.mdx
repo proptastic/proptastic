@@ -1131,9 +1131,20 @@ static Steps<Branch> theBank() {
 </div>
 <div slot="csharp">
 
+<DotnetTabs>
+<div slot="csharp">
+
 <CSharpSnippet name="stateful-handles" title="Books/StatefulTests.cs" />
 
 `Handles<long>("account")` is a value each step that keeps, drops or draws one captures. A step that draws nothing takes only the state.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-stateful-handles" title="Concurrency/SharedAccountTests.fs" />
+
+</div>
+</DotnetTabs>
 
 </div>
 </EditionTabs>
@@ -1241,9 +1252,22 @@ void accountsOpenedAsNeededKeepTheBooksPinned() {
 </div>
 <div slot="csharp">
 
+<DotnetTabs>
+<div slot="csharp">
+
 <CSharpSnippet name="stateful-handles-pinned" title="Books/StatefulTests.cs" />
 
 <CSharpOutput name="stateful/handles-pinned" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-stateful-handles-pinned" title="Concurrency/SharedAccountTests.fs" />
+
+`Step` and `Handle` are F# types, so the pin a failure prints compiles as printed.
+
+</div>
+</DotnetTabs>
 
 </div>
 </EditionTabs>

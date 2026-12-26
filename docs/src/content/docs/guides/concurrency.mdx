@@ -13,6 +13,8 @@ import CSharpOutput from '../../../components/CSharpOutput.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import { Aside } from '@astrojs/starlight/components';
 import Word from '../../../components/Word.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
+import DotnetTabs from '../../../components/DotnetTabs.astro';
 
 A class that several threads share can be right one call at a time and wrong when two calls
 overlap. Its tests call it one call at a time, so they pass. A test that starts two threads
@@ -82,11 +84,25 @@ says how code of your own imports `ProptasticSync` under a flag.
 </div>
 <div slot="csharp">
 
+<DotnetTabs>
+<div slot="csharp">
+
 <CSharpSnippet name="concurrency-account" title="Concurrency/Accounts.cs" />
 
 The account's lock is proptastic's `Lock`, from `Proptastic.Sync`, taken with `EnterScope()` as
 .NET's `System.Threading.Lock` is; anywhere but on a schedule it's that lock. With implicit usings
 on, `using Lock = Proptastic.Sync.Lock;` says which `Lock` is meant.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-concurrency-account" title="Concurrency/SharedAccountTests.fs" />
+
+F#'s own `lock` is a point a schedule sees, as C#'s is: the build step rewrites the tests'
+folder, F#'s included.
+
+</div>
+</DotnetTabs>
 
 </div>
 </EditionTabs>
@@ -193,10 +209,24 @@ The state the threads share is a class, `Sendable`, so every step takes the same
 </div>
 <div slot="csharp">
 
+<DotnetTabs>
+<div slot="csharp">
+
 <CSharpSnippet name="concurrency-steps" title="Concurrency/SharedAccountTests.cs" />
 
 The state the threads share is an object, so every step takes the same account. `Lock("account")`
 makes the lock proptastic schedules.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-concurrency-steps" title="Concurrency/SharedAccountTests.fs" />
+
+`Steps.record` and `Steps.lock` are C#'s `Record` and `Lock`, in `Steps` beside the other step
+words, so they never meet F#'s own `lock`.
+
+</div>
+</DotnetTabs>
 
 </div>
 </EditionTabs>
@@ -228,7 +258,20 @@ void withdrawalsAtOnceKeepTheBooks() {
 </div>
 <div slot="csharp">
 
+<DotnetTabs>
+<div slot="csharp">
+
 <CSharpSnippet name="concurrency-check" title="Concurrency/SharedAccountTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-concurrency-check" title="Concurrency/SharedAccountTests.fs" />
+
+<CSharpOutput name="fsharp-concurrency/concurrency-check" />
+
+</div>
+</DotnetTabs>
 
 </div>
 </EditionTabs>
@@ -470,9 +513,22 @@ void withdrawalsAtOnceKeepTheBooksPinned() {
 </div>
 <div slot="csharp">
 
+<DotnetTabs>
+<div slot="csharp">
+
 <CSharpSnippet name="concurrency-pinned" title="Concurrency/SharedAccountTests.cs" />
 
 <CSharpOutput name="concurrency/pinned" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-concurrency-pinned" title="Concurrency/SharedAccountTests.fs" />
+
+<CSharpOutput name="fsharp-concurrency/concurrency-pinned" />
+
+</div>
+</DotnetTabs>
 
 </div>
 </EditionTabs>
@@ -517,7 +573,18 @@ public boolean withdraw(long amount) {
 </div>
 <div slot="csharp">
 
+<DotnetTabs>
+<div slot="csharp">
+
 <CSharpSnippet name="concurrency-fix" title="Concurrency/Accounts.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-concurrency-fix" title="Concurrency/SharedAccountTests.fs" />
+
+</div>
+</DotnetTabs>
 
 </div>
 </EditionTabs>
@@ -551,7 +618,18 @@ void theFixKeepsTheBooks() {
 </div>
 <div slot="csharp">
 
+<DotnetTabs>
+<div slot="csharp">
+
 <CSharpSnippet name="concurrency-fixed" title="Concurrency/SharedAccountTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-concurrency-fixed" title="Concurrency/SharedAccountTests.fs" />
+
+</div>
+</DotnetTabs>
 
 </div>
 </EditionTabs>
@@ -750,9 +828,22 @@ withdrawalsAtOnceFollowAPlainAccount failed after 3 tries (seed 0x90)
 </div>
 <div slot="csharp">
 
+<DotnetTabs>
+<div slot="csharp">
+
 <CSharpSnippet name="concurrency-follows" title="Concurrency/SharedAccountTests.cs" />
 
 <CSharpOutput name="concurrency/follows" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-concurrency-follows" title="Concurrency/SharedAccountTests.fs" />
+
+<CSharpOutput name="fsharp-concurrency/concurrency-follows" />
+
+</div>
+</DotnetTabs>
 
 </div>
 </EditionTabs>

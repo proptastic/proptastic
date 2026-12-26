@@ -11,6 +11,8 @@ import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
+import DotnetTabs from '../../../components/DotnetTabs.astro';
 
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
@@ -196,11 +198,25 @@ void theCounterFollowsItsSpec() {
 </div>
 <div slot="csharp">
 
+<DotnetTabs>
+<div slot="csharp">
+
 <CSharpSnippet name="counter-spec-steps, counter-spec-follows" title="Following/CounterSpecTests.cs" />
 
 `Spec("Counter", variables, within)` takes the spec's variables as any object whose properties
 name them, here an anonymous object with the one property `i`, and whether the counter is still
 inside what TLC checked.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-counter-spec-steps, fsharp-counter-spec-follows" title="Following/CounterSpecTests.fs" />
+
+The spec's variables are an anonymous record, `{| i = counter.Get() |}`, and `follows` takes the
+spec.
+
+</div>
+</DotnetTabs>
 
 </div>
 </EditionTabs>
@@ -251,7 +267,18 @@ theCounterFollowsItsSpec failed after 7 tries (seed 0x5eed)
 </div>
 <div slot="csharp">
 
+<DotnetTabs>
+<div slot="csharp">
+
 <CSharpOutput name="counter-spec/follows" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp-specs/counter-spec" />
+
+</div>
+</DotnetTabs>
 
 </div>
 </EditionTabs>
@@ -368,7 +395,18 @@ void theCounterFollowsItsSpecPastTheGraph() {
 </div>
 <div slot="csharp">
 
+<DotnetTabs>
+<div slot="csharp">
+
 <CSharpSnippet name="big-counter-follows, big-counter-check" title="Following/CounterSpecTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-big-counter-spec, fsharp-big-counter-follows" title="Following/CounterSpecTests.fs" />
+
+</div>
+</DotnetTabs>
 
 </div>
 </EditionTabs>
@@ -416,7 +454,18 @@ theCounterFollowsItsSpecPastTheGraph failed after 1 try (seed 0x5eed)
 </div>
 <div slot="csharp">
 
+<DotnetTabs>
+<div slot="csharp">
+
 <CSharpOutput name="counter-spec/past-the-graph" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp-specs/past-the-graph" />
+
+</div>
+</DotnetTabs>
 
 </div>
 </EditionTabs>
