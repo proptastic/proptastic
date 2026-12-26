@@ -68,3 +68,21 @@ ignores:
     code: '} else if (!tries.ranOut && ran > 0 && spec.hintsExhaustively()) {'
     reason: 'Differs only when no try ran. That can''t change what''s printed because every way to draw in at most 0 tries is none, so there''s no hint.'
     kind: equivalent
+  - id: m66e006da
+    at: 'io.proptastic.NoOrder#around, line 245'
+    change: '`<` becomes `<=`'
+    code: 'if (outer[0].start() < outer[1].start() && outer[1].end() < outer[0].end()) {'
+    reason: 'Differs only when two calls share a tick of the schedule''s clock. That can''t happen because each start and each end takes a tick of its own, and for a call paired with itself the other comparison is still false.'
+    kind: equivalent
+  - id: mafc8dcc6
+    at: 'io.proptastic.PathHazard$7#choices, line 147'
+    change: '`<` becomes `<=`'
+    code: 'for (int form = 0; form < 2; form++) {'
+    reason: 'Differs only when neither form of the letter matched, by looking once more at form 2. That can''t change the result because form 2 reads the decomposed letter again, which form 1 just found doesn''t match.'
+    kind: equivalent
+  - id: m6b446348
+    at: 'io.proptastic.Threads#judge, line 264'
+    change: '`checked.add(history(result.calls(), linearizer))` is always true'
+    code: 'if (checked.add(history(result.calls(), linearizer))) {'
+    reason: 'Differs only when a run has the same calls, answers and state as one already judged. That can''t change the result because the same history is judged the same way, and one that failed would have ended the property.'
+    kind: equivalent
