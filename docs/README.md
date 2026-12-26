@@ -50,6 +50,7 @@ choice in the browser, so a reader who picks Rust sees Rust on every page.
 | `<SwiftOutput name="page/name" />` | What that package's property printed, held there to a real run, the same on both | The same |
 | `<CSharpSnippet name="…" />` | A `// snippet: name` region of proptastic-dotnet's docs project (`docs/` there), whose tests compile and run it | proptastic-dotnet's tests; `docs.CSharpEditionTest`, that the name is in the pinned copy |
 | `<CSharpOutput name="page/name" />` | What `dotnet test` printed for that project's property, held there to a real run | The same |
+| `<FSharpSnippet name="fsharp-…" />` | The same example in F#, from the F# docs project beside it; `<CSharpOutput name="fsharp/page/name" />` is what it printed | The same |
 | `<Coming edition="rust" slice="RD3" />` | A side not written yet: it says when it comes | `scripts/check-editions.mjs`, which lists every one |
 | `<EditionOnly edition="java" difference="J4">` | A part only one edition has, such as Kotlin. `difference` names the contract's differences that say why, space-separated: one about this edition, or ones about every edition the part leaves out. The reader never sees the ids | The same, against `contract/v1.json` |
 | `<Word name="atMost" />` | A contract word in shared prose, as the chosen edition spells it: `atMost`, `at_most`. `before` and `after` go inside its code: `<Word name="ofSize" before="." after="(…)" />` | The contract's words; a word an edition lacks fails the build |
@@ -60,6 +61,22 @@ names: `scripts/pin-rust.sh [commit]` moves it, and refuses a pin that drops a n
 Swift's come from `src/data/swift/swift.json` the same way, moved by `scripts/pin-swift.sh
 [commit]`, and C#'s from `src/data/csharp/csharp.json`, moved by `scripts/pin-csharp.sh [commit]`.
 No page writes a ```` ```rust ````, ```` ```swift ```` or ```` ```csharp ```` block by hand.
+
+### F#
+
+F# is written by the C# edition, `of: 'csharp'` in `src/editions.mjs`: one contract, repository and
+release between them, and a tab, a switch side, a cheatsheet and a vocabulary column of its own.
+
+- **Write its side, `<div slot="fsharp">`,** wherever C#'s has C# in it: a snippet, an output, or a
+  word called as C# spells it, `` `ForAll(…)` ``. Its samples are the C# ones' twins, `sort` and
+  `fsharp-sort`, `sort/first` and `fsharp/sort/first`: the same example in natural F#.
+- **Leave it out** where C#'s side says the same to its reader, such as a `dotnet` command. The tab
+  shows C#'s.
+- **A side not written yet** shows the C#, under a line that says so. `scripts/check-editions.mjs`
+  lists each as `fsharp in-csharp`, and a release of C#'s fails while any is left. It isn't a
+  `<Coming>`, as the C# still helps the reader.
+- **An `<EditionOnly edition="csharp">`** is shown to a reader of F# too. Where the code in it
+  differs, put `except="fsharp"` on C#'s and an `edition="fsharp"` one beside it.
 
 proptastic.io's samples have the same switch, keeping the choice under the same key, Starlight's
 `starlight-synced-tabs__edition`, with the label as the value. The two sites' storage is apart, so

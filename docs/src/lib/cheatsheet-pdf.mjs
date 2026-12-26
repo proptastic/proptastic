@@ -104,8 +104,7 @@ async function print(browser, local, site, edition, root, logger) {
   await page.goto(`${local}${PAGE}?edition=${edition}`, { waitUntil: 'networkidle' });
   await page.emulateMedia({ media: 'print', colorScheme: 'light' });
   await page.evaluate(() => document.fonts.ready);
-  // Every edition's tab on it shows the edition, so the sheet is that edition's alone. Tabs
-  // inside an edition's side, as C#'s and F#'s (DotnetTabs), are that edition's own.
+  // Every edition's tab on it shows the edition, so the sheet is that edition's alone.
   const label = EDITIONS.find(({ id }) => id === edition).label;
   const shown = await page.evaluate(() =>
     [

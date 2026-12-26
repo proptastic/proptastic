@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { contractId } from '../editions.mjs';
 
 // The contract every edition's tests hold to, contract/v1.json, read when the site builds, so a
 // page made from it says what the editions check and can't keep a word one has dropped.
@@ -90,7 +91,10 @@ export function whose(difference: Difference): string {
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : (names[0] ?? '');
 }
 
-/** A word as an edition writes it: `forAll`, `for_all` where its casing is snake_case, `ForAll` where it's PascalCase. */
+/**
+ * A word as an edition writes it: `forAll`, `for_all` where its casing is snake_case, `ForAll` where
+ * it's PascalCase. F#'s are camelCase (N16), which the contract says in words, not in its casing.
+ */
 export function cased(word: string, edition: string): string {
   switch (contract.casing[edition]) {
     case 'snake_case':
@@ -116,7 +120,7 @@ export function holds(difference: Difference): boolean {
 
 /** The release an edition's pending entry is planned for, if the contract names one. */
 export function target(edition: string, id: string): string | undefined {
-  const adoption = contract.editions[edition]?.adoption?.[id];
+  const adoption = contract.editions[contractId(edition)]?.adoption?.[id];
   return adoption?.state === 'pending' ? adoption.target : undefined;
 }
 
@@ -142,6 +146,11 @@ export const OWN: Record<string, Record<string, { names: string[]; instead: bool
     urls: { names: ['urlsAt'], instead: false },
     paths: { names: ['pathsUnder'], instead: false },
   },
+  fsharp: {
+    with: { names: ['withMember'], instead: true },
+    when: { names: ['onlyWhen'], instead: true },
+    id: { names: ['withId'], instead: true },
+  },
 };
 
 /** Whether a difference is about `edition`: every edition's, or one it lists. */
@@ -149,7 +158,8 @@ const about = (difference: Difference, edition: string) =>
   difference.each === true || (difference.editions ?? []).includes(edition);
 
 /** The difference still held about `edition`, of one of `kinds`, whose items list `word:<item>`. */
-export function listing(edition: string, item: string, kinds: string[]): Difference | undefined {
+export function listing(language: string, item: string, kinds: string[]): Difference | undefined {
+  const edition = contractId(language);
   return contract.differences
     .filter(holds)
     .find(
@@ -170,6 +180,8 @@ export function cell(word: string, edition: string): { names: string[]; note?: s
     return { names: [], note: release ? `coming in ${release}` : 'not yet', id: coming.id };
   }
   const own = OWN[edition]?.[word];
+  // F#'s own names are said by a difference that lists the contract's words, not its own (N19).
+  if (own !== undefined && contractId(edition) !== edition) return { names: own.names, id: listing(edition, word, ['language'])?.id };
   if (own === undefined) {
     return { names: [cased(word, edition)], id: listing(edition, word, ['language'])?.id };
   }

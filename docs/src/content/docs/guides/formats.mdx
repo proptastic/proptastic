@@ -9,6 +9,7 @@ import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import Coming from '../../../components/Coming.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 
 import { Aside } from '@astrojs/starlight/components';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
@@ -68,6 +69,11 @@ void aBase64TextDecodesAndEncodesBack() {
 <CSharpSnippet name="base64-round-trip" title="Formats/FormatsTests.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-base64-round-trip, fsharp-hex-round-trip" title="Formats/FormatsTests.fs" />
+
+</div>
 </EditionTabs>
 
 Base64 comes in the standard alphabet, padded, and hex in lower and upper case.
@@ -93,6 +99,12 @@ Pass the encoder your code speaks, `.inBase64(Base64.getUrlEncoder().withoutPadd
 <div slot="csharp">
 
 `.InBase64().UrlSafe().Unpadded()`, either word alone if your code does one without the other.
+
+</div>
+<div slot="fsharp">
+
+`Domain.inBase64 |> Domain.urlSafe |> Domain.unpadded`, either word alone if your code does one
+without the other.
 
 </div>
 </EditionTabs>
@@ -169,6 +181,13 @@ Foundation's own decoder, `Data(base64Encoded:)`, reads it.
 <CSharpOutput name="formats/base64-non-canonical" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-base64-non-canonical" title="Formats/FormatsTests.fs" />
+
+<CSharpOutput name="fsharp/formats-non-canonical" />
+
+</div>
 </EditionTabs>
 
 `AI==` decodes to the one zero byte `AA==` does: its pad bits are set, and a decoder that ignores
@@ -241,6 +260,13 @@ from `0x5eed`, the shrink doesn't yet get down to the one name.
 <CSharpSnippet name="paths-checkout" title="Formats/FormatsTests.cs" />
 
 <CSharpOutput name="formats/paths-checkout" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-paths-checkout" title="Formats/FormatsTests.fs" />
+
+<CSharpOutput name="fsharp/formats-paths-checkout" />
 
 </div>
 </EditionTabs>

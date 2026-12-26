@@ -5,9 +5,16 @@
 import { EDITIONS, HOME, STORED } from '../editions.mjs';
 
 const labels = Object.fromEntries(EDITIONS.map(({ id, label }) => [label, id]));
-const css = EDITIONS.map(({ id }) =>
-  `:root${id === HOME ? '[data-edition]' : ''}:not([data-edition='${id}']) .edition-only[data-edition-only='${id}'] { display: none; }`,
-).join('\n');
+// An edition's parts are shown to a reader of any language it writes, F# for C#'s, but one the part
+// is said to be `except` for.
+const css = EDITIONS.flatMap(({ id }) => {
+  const written = EDITIONS.filter(({ of }) => of === id).map((language) => language.id);
+  const others = [id, ...written].map((one) => `:not([data-edition='${one}'])`).join('');
+  return [
+    `:root${id === HOME ? '[data-edition]' : ''}${others} .edition-only[data-edition-only='${id}'] { display: none; }`,
+    ...written.map((one) => `:root[data-edition='${one}'] .edition-only[data-edition-except='${one}'] { display: none; }`),
+  ];
+}).join('\n');
 ---
 
 <script is:inline define:vars={{ labels, home: HOME, stored: STORED }}>

@@ -28,6 +28,7 @@ const EDITIONS_OWN: Record<string, { defaults?: Record<string, string>; notes?: 
     defaults: {
       rust: '`target/proptastic`, in the workspace\'s target directory (`CARGO_TARGET_DIR` where it\'s set)',
       swift: '`.build/proptastic`, in the root of the package the test is in; the temporary folder\'s `proptastic` where there\'s no `Package.swift`',
+      csharp: '`bin/proptastic`, in the test project; `artifacts/bin/<project>/proptastic` where the build uses `UseArtifactsOutput`',
     },
   },
   PROPTASTIC_COMMANDS: {

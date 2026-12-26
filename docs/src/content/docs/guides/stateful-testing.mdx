@@ -14,7 +14,6 @@ import { release } from '../../../components/versions';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import FSharpSnippet from '../../../components/FSharpSnippet.astro';
-import DotnetTabs from '../../../components/DotnetTabs.astro';
 import Word from '../../../components/Word.astro';
 
 A property draws one input and checks one thing. Much code is a thing you call many times: a bank,
@@ -247,15 +246,12 @@ void theBankKeepsItsBooks() {
 </div>
 <div slot="csharp">
 
-<DotnetTabs>
-<div slot="csharp">
-
 <CSharpSnippet name="stateful-check" title="Books/StatefulTests.cs" />
 
 </div>
 <div slot="fsharp">
 
-In F#, the steps are often a union, one case for each, drawn as any other value and taken by one
+The steps are often a union, one case for each, drawn as any other value and taken by one
 function. `Steps.each` draws them, and `check ()` runs them, checking each invariant after every
 step; there's no function to pass it, so it's given `()`:
 
@@ -268,9 +264,6 @@ are `Steps.step`, with none, one or a tuple of arguments. Here a cart keeps a ru
 a bug in any of its steps would leave unequal to its prices' sum:
 
 <FSharpSnippet name="fsharp-stateful-cart, fsharp-stateful-named" />
-
-</div>
-</DotnetTabs>
 
 </div>
 </EditionTabs>
@@ -1136,6 +1129,11 @@ static Steps<Branch> theBank() {
 `Handles<long>("account")` is a value each step that keeps, drops or draws one captures. A step that draws nothing takes only the state.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-stateful-handles" title="Concurrency/SharedAccountTests.fs" />
+
+</div>
 </EditionTabs>
 
 - **`handles(name)`** is the values, named for what they are. Each prints as its name and the order
@@ -1244,6 +1242,13 @@ void accountsOpenedAsNeededKeepTheBooksPinned() {
 <CSharpSnippet name="stateful-handles-pinned" title="Books/StatefulTests.cs" />
 
 <CSharpOutput name="stateful/handles-pinned" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-stateful-handles-pinned" title="Concurrency/SharedAccountTests.fs" />
+
+`Step` and `Handle` are F# types, so the pin a failure prints compiles as printed.
 
 </div>
 </EditionTabs>

@@ -285,3 +285,49 @@ test('a hand-written block and a tab\'s label are shared too', () => {
 test('a page marked as one edition\'s is not shared', () => {
   assert.deepEqual(checkShared('---\neditions: [java]\ndifference: J4\n---\n\nOn the JVM, `forAll`.\n', WORDS, TOOLED), []);
 });
+
+const DOTNET = [
+  { id: 'java', label: 'Java' },
+  { id: 'csharp', label: 'C#' },
+  { id: 'fsharp', label: 'F#', of: 'csharp' },
+];
+const dotnet = (csharp, fsharp) =>
+  ['<EditionTabs>', '<div slot="java">', 'words', '</div>', '<div slot="csharp">', csharp, '</div>']
+    .concat(fsharp === undefined ? [] : ['<div slot="fsharp">', fsharp, '</div>'], ['</EditionTabs>'])
+    .join('\n');
+const inCSharp = (text) => checkPage(text, DOTNET, 'java', ['forAll', 'check', 'atMost']).coming
+    .filter(({ edition }) => edition === 'fsharp')
+    .map(({ edition, line }) => `${edition} ${line}`);
+
+test("F#'s side may be left out where C#'s has no C# in it", () => {
+  assert.deepEqual(inCSharp(dotnet('`dotnet test` prints the test first.')), []);
+  assert.deepEqual(checkPage(dotnet('`dotnet test`'), DOTNET, 'java').problems, []);
+});
+
+test("F#'s side is listed where the reader would see C#", () => {
+  assert.deepEqual(inCSharp(dotnet('<CSharpSnippet name="sort" />')), ['fsharp 1']);
+  assert.deepEqual(inCSharp(dotnet('<CSharpOutput name="sort/first" />')), ['fsharp 1']);
+  assert.deepEqual(inCSharp(dotnet('`ForAll(…)` says which inputs.')), ['fsharp 1']);
+  assert.deepEqual(inCSharp(dotnet('<Coming edition="csharp" slice="CS6" />')), ['fsharp 1']);
+});
+
+test("F#'s own side counts once it has no C# left in it", () => {
+  const csharp = '<CSharpSnippet name="sort" />';
+  assert.deepEqual(inCSharp(dotnet(csharp, '<FSharpSnippet name="fsharp-sort" />')), []);
+  assert.deepEqual(inCSharp(dotnet(csharp, '<CSharpOutput name="fsharp/sort/first" />')), []);
+  assert.deepEqual(inCSharp(dotnet(csharp, '<FSharpSnippet name="fsharp-sort" />\n<CSharpOutput name="sort/first" />')), ['fsharp 1']);
+  assert.match(checkPage(dotnet(csharp, ''), DOTNET, 'java').problems[0], /the tabs' fsharp side is empty/);
+});
+
+test("a part of C#'s alone is listed for F#, but for what says it isn't F#'s", () => {
+  const only = (...inside) => ['<EditionOnly edition="csharp" difference="N9">', ...inside, '</EditionOnly>'].join('\n');
+  const code = '<CSharpSnippet name="sort" />';
+  assert.deepEqual(inCSharp(only(code)), ['fsharp 1']);
+  assert.deepEqual(inCSharp(only(code).replace('"csharp"', '"csharp" except="fsharp"')), []);
+  assert.deepEqual(inCSharp(only('words', '<EditionOnly edition="csharp" except="fsharp" difference="N9">', code, '</EditionOnly>')), []);
+});
+
+test('a side of C# or F# that names the other is a problem', () => {
+  assert.match(checkWording(dotnet('words', "as C#'s is"), DOTNET)[0], /the fsharp side names C#/);
+  assert.match(checkWording(dotnet('as in F# too', 'words'), DOTNET)[0], /the csharp side names F#/);
+});

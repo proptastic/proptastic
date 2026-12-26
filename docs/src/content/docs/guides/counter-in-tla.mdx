@@ -11,6 +11,7 @@ import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
@@ -203,6 +204,14 @@ name them, here an anonymous object with the one property `i`, and whether the c
 inside what TLC checked.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-counter-spec-steps, fsharp-counter-spec-follows" title="Following/CounterSpecTests.fs" />
+
+The spec's variables are an anonymous record, `{| i = counter.Get() |}`, and `follows` takes the
+spec.
+
+</div>
 </EditionTabs>
 
 There's no model in the test now: after each step, the counter's `i` must be one the matching
@@ -252,6 +261,11 @@ theCounterFollowsItsSpec failed after 7 tries (seed 0x5eed)
 <div slot="csharp">
 
 <CSharpOutput name="counter-spec/follows" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp-specs/counter-spec" />
 
 </div>
 </EditionTabs>
@@ -371,6 +385,11 @@ void theCounterFollowsItsSpecPastTheGraph() {
 <CSharpSnippet name="big-counter-follows, big-counter-check" title="Following/CounterSpecTests.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-big-counter-spec, fsharp-big-counter-follows" title="Following/CounterSpecTests.fs" />
+
+</div>
 </EditionTabs>
 
 The batching bug fails as it did, with the same message, at the same step:
@@ -417,6 +436,11 @@ theCounterFollowsItsSpecPastTheGraph failed after 1 try (seed 0x5eed)
 <div slot="csharp">
 
 <CSharpOutput name="counter-spec/past-the-graph" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp-specs/past-the-graph" />
 
 </div>
 </EditionTabs>

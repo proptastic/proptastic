@@ -11,6 +11,7 @@ import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
@@ -158,7 +159,17 @@ change to the Lean sources, before the tests.
 A .NET project builds them from a test of its own that calls `Models.Build()`, marked to run only
 when asked, as .NET has no task to run before the tests:
 
+<EditionOnly edition="csharp" except="fsharp" difference="E31">
+
 <CSharpSnippet name="models-build" title="Following/BuildTheModels.cs" />
+
+</EditionOnly>
+
+<EditionOnly edition="fsharp" difference="E31">
+
+<FSharpSnippet name="fsharp-models-build" title="Following/BuildTheModels.fs" />
+
+</EditionOnly>
 
 ```sh
 dotnet test --filter-class '*BuildTheModels' --explicit only
@@ -277,6 +288,14 @@ void theCounterFollowsItsLeanModel() {
 `[JsonStringEnumMemberName]`.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-counter-lean-ops, fsharp-counter-lean-follows" title="Following/CounterLeanTests.fs" />
+
+A union's cases are the model's operations, named as the model names them with
+`[<JsonPropertyName>]`, and `follows` takes the model and the answer as one pair.
+
+</div>
 </EditionTabs>
 
 `lean("Counter")` runs the program Lake built for the model, `counter`. The model's answer and the
@@ -316,6 +335,11 @@ theCounterFollowsItsLeanModel failed after 3 tries (seed 0x5eed)
 <div slot="csharp">
 
 <CSharpOutput name="counter-lean/follows" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp-models/counter-lean" />
 
 </div>
 </EditionTabs>

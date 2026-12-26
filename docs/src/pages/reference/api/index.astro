@@ -9,6 +9,7 @@ import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import { contract } from '../../../components/contract';
+import { EDITIONS } from '../../../editions.mjs';
 import model from '../../../data/api.json';
 import released from '../../../data/released.json';
 import { markdown } from '../../../lib/markdown';
@@ -17,8 +18,8 @@ import { markdown } from '../../../lib/markdown';
  * Each edition's API reference at its latest release, or none while the contract has its D7
  * pending: the release it's for, and where.
  */
-function reference(edition: 'java' | 'rust' | 'swift'): { version: string; url?: string } {
-  const version = released[edition].release;
+function reference(edition: 'java' | 'rust' | 'swift' | 'csharp'): { version: string; url?: string } {
+  const version = (released as Record<string, { release: string }>)[edition].release;
   const published = contract.editions[edition]?.adoption?.D7?.state === 'implemented';
   const template = (contract.editions[edition] as { docs?: { reference?: string } }).docs?.reference;
   if (template === undefined) throw new Error(`the contract gives ${edition} no docs.reference`);
@@ -27,6 +28,9 @@ function reference(edition: 'java' | 'rust' | 'swift'): { version: string; url?:
 const java = reference('java');
 const rust = reference('rust');
 const swift = reference('swift');
+// C#'s, which is F#'s too, once it has a release.
+const csharp = 'csharp' in released ? reference('csharp') : undefined;
+const csharpFirst = EDITIONS.find(({ id }) => id === 'csharp')?.first;
 // Until Swift's D7 is implemented, the index serves main's reference, and a release's from the
 // release the contract plans it for.
 const swiftMain = 'https://swiftpackageindex.com/proptastic/proptastic-swift/main/documentation/proptastic';
@@ -94,6 +98,21 @@ for (const pkg of packages) {
             <a href={swiftMain}>on the Swift Package Index</a>. It's main's for now: the index
             builds one for each release from {swiftFrom}, and {swift.version} came before it. For
             the release you have, Xcode's Quick Help shows the same doc comments.
+          </>
+        )}
+      </p>
+    </div>
+    <div slot="csharp">
+      <p>
+        {csharp?.url ? (
+          <>
+            The API's reference, written from its doc comments, is{' '}
+            <a href={csharp.url}>proptastic {csharp.version}</a>'s, the latest release.
+          </>
+        ) : (
+          <>
+            The API's reference is written from its doc comments and published with each release,
+            from {csharpFirst}, the first. An editor shows the same comments on a word as you type it.
           </>
         )}
       </p>

@@ -24,6 +24,10 @@
 // first release, whose own check requires none. A marker is deferred too when its slice is a card
 // of an entry pending in the edition's adoption for a later version, as SW7's are.
 //
+// F# is written by the C# edition (`of` in src/editions.mjs), so its side may be left out where C#'s
+// says the same to its reader. Where C#'s has C# in it, or an F# side still shows C#, it's listed as
+// `fsharp`'s, "shown in C#", and C#'s release has none left.
+//
 // D8 (decision 184) asks more of the parts one edition has and of what every reader sees:
 // `checkParts` holds each <EditionOnly> to a `difference` the contract has, and each <Coming> to a
 // card the contract has pending; `checkShared` fails shared prose that spells a contract word in
@@ -36,9 +40,13 @@
 import { readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EDITIONS, HOME, NEXT } from '../src/editions.mjs';
+import { contractId, EDITIONS, HOME, NEXT } from '../src/editions.mjs';
+import { needsFSharp } from '../src/lib/dotnet-sides.mjs';
 
 const BLOCK = /^\{\/\* (?<kind>snippet|output|passes|throws|warns|capture): (?<names>[^*]+?) \*\/\}$/;
+
+/** What a part an F# reader sees in C# is listed as, in place of a slice. */
+export const BORROWED = 'in-csharp';
 
 /** The languages every edition shares: a block in one is no edition's own. */
 const SHARED = new Set(['tla', 'tlc', 'tlc-cfg', 'lean', 'cfg', 'pluscal']);
@@ -103,8 +111,9 @@ function isHomes(marker, lines, at) {
  * What one page has: `problems`, each a line saying what's missing; and `coming`, each marker with
  * its edition, slice and line.
  */
-export function checkPage(text, editions = EDITIONS, home = HOME) {
-  const others = editions.map(({ id }) => id).filter((id) => id !== home);
+export function checkPage(text, editions = EDITIONS, home = HOME, words = []) {
+  const others = editions.filter(({ id, of }) => id !== home && of === undefined).map(({ id }) => id);
+  const written = editions.filter(({ of }) => of !== undefined);
   const lines = text.split('\n');
   const problems = [];
   const coming = [];
@@ -131,6 +140,13 @@ export function checkPage(text, editions = EDITIONS, home = HOME) {
           problems.push(`line ${group.line}: the tabs' ${id} side is empty: write it, or <Coming edition="${id}" slice="…" />`);
         }
       }
+      for (const { id, of } of written) {
+        const content = group.slots.get(id);
+        if (content?.trim() === '') problems.push(`line ${group.line}: the tabs' ${id} side is empty: write it, or leave it out to show ${of}'s`);
+        else if (needsFSharp(content ?? group.slots.get(of) ?? '', words)) {
+          coming.push({ edition: id, slice: BORROWED, line: group.line, page: false });
+        }
+      }
       group = undefined;
       continue;
     }
@@ -147,7 +163,24 @@ export function checkPage(text, editions = EDITIONS, home = HOME) {
       }
       if (slot !== undefined) group.slots.set(slot, `${group.slots.get(slot)}${line}\n`);
     }
-    if (/^<EditionOnly\b/.test(line)) only++;
+    if (/^<EditionOnly\b/.test(line)) {
+      only++;
+      // A part of C#'s that an F# reader sees too, as it isn't `except` for them.
+      for (const { id, of } of written) {
+        if (!line.includes(`edition="${of}"`) || line.includes(`except="${id}"`)) continue;
+        let depth = 0;
+        let mine = true; // outside a part inside it that's one language's alone
+        const seen = [];
+        for (const inside of lines.slice(index + 1)) {
+          if (/^<EditionOnly\b/.test(inside)) [depth, mine] = [depth + 1, false];
+          else if (/^<\/EditionOnly>/.test(inside)) {
+            if (depth === 0) break;
+            [depth, mine] = [depth - 1, depth === 1];
+          } else if (mine) seen.push(inside);
+        }
+        if (needsFSharp(seen.join('\n'), words)) coming.push({ edition: id, slice: BORROWED, line: index + 1, page: false });
+      }
+    }
     if (/^<\/EditionOnly>/.test(line)) only--;
     const marker = line.match(BLOCK);
     if (!marker || !isHomes(marker, lines, index)) continue;
@@ -210,14 +243,14 @@ export function checkWording(text, editions = EDITIONS) {
     if (side !== undefined && labels.has(side)) {
       const own = labels.get(side);
       const others = editions.filter(({ id }) => id !== side).map(({ label }) => label);
-      const named = others.find((label) => new RegExp(`\\b${label}\\b`).test(words));
+      const named = others.find((label) => new RegExp(`\\b${label}(?![\\w#])`).test(words));
       if (named) {
         problems.push(`${at}: the ${side} side names ${named}: say what it does, without the other edition`);
-      } else if (new RegExp(`\\bthe ${own} edition\\b|^\\s*(?:- )?In ${own}\\b`, 'i').test(words)) {
+      } else if (new RegExp(`\\bthe ${own} edition\\b|^\\s*(?:- )?In ${own}(?![\\w#])`, 'i').test(words)) {
         problems.push(`${at}: the ${side} side says "${own}" as if beside another: say what it does`);
       }
     } else if (side === undefined) {
-      const named = words.match(new RegExp(`\\b(?:[Ii]n (?<a>${any})\\b(?!['’])|[Tt]he (?<b>${any}) edition\\b)`));
+      const named = words.match(new RegExp(`\\b(?:[Ii]n (?<a>${any})(?![\\w#'’])|[Tt]he (?<b>${any}) edition\\b)`));
       if (named) {
         const label = named.groups.a ?? named.groups.b;
         problems.push(`${at}: shared prose names ${label}: say it for every reader, or put it in the tabs`);
@@ -253,7 +286,8 @@ export function pageEditions(text) {
 }
 
 /** Whether the contract's difference is about `edition`: every edition's (`each`), or it lists it. */
-const covers = (difference, edition) => difference.each === true || (difference.editions ?? []).includes(edition);
+const covers = (difference, edition) =>
+  difference.each === true || (difference.editions ?? []).includes(contractId(edition));
 
 /**
  * What's wrong with the differences `said` names for a part only `edition` has: each must be one
@@ -448,12 +482,13 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`--version ${version} isn't X.Y.Z`);
   const contract = JSON.parse(readFileSync(new URL('../../contract/v1.json', import.meta.url), 'utf8'));
   const words = casedWords(contract);
+  const contractWords = contract.words.map(({ word }) => word);
   let failed = false;
   const markers = [];
   for (const path of pages(docs).sort()) {
     const page = relative(docs, path);
     const text = readFileSync(path, 'utf8');
-    const { problems, coming } = checkPage(text);
+    const { problems, coming } = checkPage(text, EDITIONS, HOME, contractWords);
     problems.push(...checkParts(text, contract));
     if (!COMPARES.has(page.split('\\').join('/'))) problems.push(...checkWording(text), ...checkShared(text, words));
     for (const problem of problems) {
@@ -481,8 +516,8 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
     const due = [];
     for (const [key, all] of bySlice) {
       const [edition] = key.split(' ');
-      if (only && edition !== only) continue;
-      if (unreleased.has(edition)) console.log(`check-editions: not released yet ${key}: ${all.length}, ${edition} isn't kept in the contract`);
+      if (only && edition !== only && contractId(edition) !== only) continue;
+      if (unreleased.has(contractId(edition))) console.log(`check-editions: not released yet ${key}: ${all.length}, ${edition} isn't kept in the contract`);
       else if (deferred.has(key)) console.log(`check-editions: deferred ${key}: ${all.length}, pending for ${deferred.get(key)} in the contract`);
       else due.push(...all);
     }
