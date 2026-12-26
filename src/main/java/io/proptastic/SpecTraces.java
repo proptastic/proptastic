@@ -205,8 +205,7 @@ final class SpecTraces<S> implements Spec.Route<S>, Runner.Later {
 
   /// Whether a number in `value`, or a key of digits, is past TLC's 32-bit integers.
   private static boolean beyond(@Nullable Object value) {
-    if (value instanceof Long || value instanceof Integer) {
-      long number = ((Number) value).longValue();
+    if (value instanceof Long number) {
       return number < Integer.MIN_VALUE || number > Integer.MAX_VALUE;
     }
     if (value instanceof Map<?, ?> map) {

@@ -968,11 +968,14 @@ public final class Shrinker {
     return null;
   }
 
-  /** The least number a binary search between 0 and {@code value} finds that {@code fails}. */
+  /**
+   * The least number a binary search between 0 and {@code value} finds that {@code fails}. Once the
+   * budget is spent {@link #tryIt(long[])} runs nothing, so the search ends where it was.
+   */
   private BigInteger leastWide(BigInteger value, Predicate<BigInteger> fails) {
     var low = BigInteger.ZERO;
     var high = value;
-    while (high.subtract(low).compareTo(BigInteger.ONE) > 0 && runs < budget) {
+    while (high.subtract(low).compareTo(BigInteger.ONE) > 0) {
       var mid = low.add(high).shiftRight(1);
       if (fails.test(mid)) {
         high = mid;
