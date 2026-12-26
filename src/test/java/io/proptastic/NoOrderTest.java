@@ -308,6 +308,15 @@ class NoOrderTest {
   }
 
   @Test
+  void anInvariantBrokenPartwayNeedsNothingOutsideTheState() {
+    var first = withdraw(0, 1, ticks(0, 1), true);
+    var second = withdraw(1, 100, ticks(2, 3), true);
+    var broke = new Linearizer.Closest(List.of(), first, "broke invariant \"even\"", "even");
+    var said = said(saw(first, second), broke, List.of(), WIDE);
+    assertEquals("  no two of the threads' steps overlapped", lastLine(said));
+  }
+
+  @Test
   void aSentenceWithNoAndToBreakAtFoldsBetweenWords() {
     var first = withdraw(0, 1, ticks(0, 1), true);
     var second = withdraw(1, 100, ticks(2, 3), true);
