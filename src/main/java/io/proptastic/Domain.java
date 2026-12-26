@@ -58,8 +58,20 @@ public abstract non-sealed class Domain<T> implements Argument<Object, T> {
   /// to `domain(…)` shows only as its place, never its code, so editing one keeps the fingerprint.
   abstract String shape();
 
+  /// How many cases it picks between, as steps given as values count them for their tries (decision
+  /// 185): a sealed type's subtypes, an enum's constants, a `oneOf`'s parts' added up, and
+  /// otherwise one.
+  int cases() {
+    return 1;
+  }
+
   /// A domain from a body that draws, with its `shape`; proptastic's own, never a user's.
   static <T> Domain<T> of(String shape, Body<T> body) {
+    return of(shape, 1, body);
+  }
+
+  /// A domain of `cases` cases, as [#cases] counts them.
+  static <T> Domain<T> of(String shape, int cases, Body<T> body) {
     return new Domain<>() {
       @Override
       T drawFrom(Source d) {
@@ -69,6 +81,11 @@ public abstract non-sealed class Domain<T> implements Argument<Object, T> {
       @Override
       String shape() {
         return shape;
+      }
+
+      @Override
+      int cases() {
+        return cases;
       }
     };
   }
@@ -211,6 +228,7 @@ public abstract non-sealed class Domain<T> implements Argument<Object, T> {
   private Domain<T> kept(String shape, String by, Predicate<? super T> keep) {
     return of(
         shape,
+        cases(),
         source -> {
           int span = source.open(Spans.Label.FILTER);
           for (int i = 0; i < Source.FILTER_ATTEMPTS; i++) {

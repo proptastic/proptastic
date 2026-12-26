@@ -338,7 +338,7 @@ public record Settings(
    */
   public static final int TRIES_FOR_EACH_STEP = 500;
 
-  /** The fewest tries a stateful property makes unless it says: steps as records are one step. */
+  /** The fewest tries a stateful property makes unless it says, however few its steps. */
   public static final int STATEFUL_TRIES_AT_LEAST = 1_000;
 
   /**

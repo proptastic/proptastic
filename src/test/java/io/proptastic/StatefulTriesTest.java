@@ -22,7 +22,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * How many tries a stateful property makes unless it says (decision 185): 500 for each step it can
- * take, and at least 1,000, as a bug needs its steps in an order.
+ * take, and at least 1,000, as a bug needs its steps in an order. Steps given as values count each
+ * case their domain picks between.
  */
 class StatefulTriesTest {
   @TempDir Path dir;
@@ -82,19 +83,85 @@ class StatefulTriesTest {
     assertEquals(1_000, triesInTheManifest());
   }
 
-  /** A step as a record, whatever records the domain draws, is one step to pick. */
-  @Test
-  void stepsAsRecordsMakeAThousand() throws Exception {
+  /** A step of any kind on an account. */
+  sealed interface Move permits Pay, Transfer, Close {}
+
+  record Pay(int cents) implements Move {}
+
+  sealed interface Transfer extends Move permits In, Out {}
+
+  record In(int cents) implements Transfer {}
+
+  record Out(int cents) implements Transfer {}
+
+  record Close() implements Move {}
+
+  enum Light {
+    RED,
+    AMBER,
+    GREEN
+  }
+
+  /** The tries a property makes whose steps are drawn from {@code steps}. */
+  private static <T> int triesOf(Domain<T> steps) {
     var started = new AtomicInteger();
-    var records =
+    var each =
         steps(
             () -> {
               started.incrementAndGet();
               return new Counter();
             },
-            integers().atLeast(0).atMost(3),
-            (Counter counter, Integer amount) -> counter.value += amount);
-    forAll(records).seed(0x5eed).allow("nondeterministic", "counts its tries").check();
+            steps,
+            (Counter counter, T step) -> counter.value++);
+    forAll(each).seed(0x5eed).allow("nondeterministic", "counts its tries").check();
+    return started.get();
+  }
+
+  @Test
+  void aValueThatIsntOneOfSeveralCasesIsOneStep() {
+    assertEquals(1_000, triesOf(integers().atLeast(0).atMost(3)));
+    assertEquals(1_000, triesOf(elements("a", "b", "c", "d")));
+  }
+
+  @Test
+  void eachCaseOfASealedTypeIsAStep() {
+    assertEquals(2_000, triesOf(any(Move.class)));
+    assertEquals(1_500, triesOf(any(Light.class)));
+  }
+
+  @Test
+  void aOneOfAddsUpItsParts() {
+    Domain<Move> pays = integers().map(Pay::new);
+    Domain<Move> closes = elements(new Close());
+    assertEquals(1_500, triesOf(oneOf(pays, weighted(3, closes), integers().map(Out::new))));
+    assertEquals(2_500, triesOf(oneOf(any(Move.class), closes)));
+  }
+
+  @Test
+  void elementsCountTheKindsOfValueTheyHold() {
+    assertEquals(
+        1_500, triesOf(elements(new Pay(1), new Pay(2), new In(1), new In(2), new Close())));
+    assertEquals(1_500, triesOf(elements(Light.values())));
+  }
+
+  @Test
+  void aDomainMadeFromOneOfSeveralCasesKeepsItsCount() {
+    var moves = any(Move.class);
+    assertEquals(4, moves.with(Pay::cents, integers().atLeast(1)).cases());
+    assertEquals(4, moves.named("move").cases());
+    assertEquals(4, moves.filter(move -> true).cases());
+    assertEquals(4, moves.excluding(new Close()).cases());
+    assertEquals(4, moves.writtenAs(Object::toString).cases());
+    assertEquals(4, moves.edges(new Close()).cases());
+    assertEquals(1, moves.map(Object::toString).cases());
+  }
+
+  /** A named step is one, whatever its argument. */
+  @Test
+  void aNamedStepOfASealedTypeIsOneStep() {
+    var started = new AtomicInteger();
+    var steps = counting(0, started).step("move", any(Move.class), (counter, move) -> {});
+    forAll(steps).seed(0x5eed).allow("nondeterministic", "counts its tries").check();
     assertEquals(1_000, started.get());
   }
 

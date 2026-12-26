@@ -9,6 +9,7 @@ import io.proptastic.core.Step;
 import io.proptastic.core.ThreadSteps;
 import io.proptastic.paths.PathProfile;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
@@ -941,15 +942,12 @@ public final class Proptastic {
     if (copy.isEmpty()) {
       throw new IllegalArgumentException("oneOf() needs at least one domain");
     }
-    long[] upTo = new long[copy.size()];
-    long total = 0;
-    for (int at = 0; at < copy.size(); at++) {
-      total += Weighted.of(copy.get(at));
-      upTo[at] = total;
-    }
-    long whole = total;
+    long[] upTo = copy.stream().mapToLong(Weighted::of).toArray();
+    Arrays.parallelPrefix(upTo, Long::sum);
+    long whole = upTo[upTo.length - 1];
     return Domain.of(
         "oneOf(" + String.join(",", copy.stream().map(Domain::shape).toList()) + ")",
+        copy.stream().mapToInt(Domain::cases).sum(),
         source -> {
           int span = source.open(Spans.Label.VARIANT);
           T value = source.draw(copy.get(part(upTo, source.even(whole - 1))));

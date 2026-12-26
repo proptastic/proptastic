@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -52,6 +53,18 @@ final class Elements<T> extends Domain<T> {
     } catch (NoSuchMethodException e) {
       throw new IllegalStateException("every class has toString", e);
     }
+  }
+
+  /// The kinds of value among them: each class, and each constant of an enum.
+  @Override
+  int cases() {
+    var kinds = new HashSet<Object>();
+    for (var value : values) {
+      if (value != null) {
+        kinds.add(value instanceof Enum<?> ? value : value.getClass());
+      }
+    }
+    return Math.max(1, kinds.size());
   }
 
   @Override

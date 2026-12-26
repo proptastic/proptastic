@@ -37,6 +37,11 @@ final class EdgesOfYourOwn<T> extends Domain<T> {
     return shape;
   }
 
+  @Override
+  int cases() {
+    return domain.cases();
+  }
+
   /// The domain's part, then its choices for `value`.
   @Override
   long @Nullable [] plainChoices(T value) {

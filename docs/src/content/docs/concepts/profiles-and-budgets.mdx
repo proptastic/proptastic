@@ -19,6 +19,8 @@ Set one with `PROPTASTIC_PROFILE`:
 
 A property's own tries are what it says with `.tries(…)`. One that doesn't say makes 100, and a
 [stateful](/guides/stateful-testing/) one 500 for each step it can take, and at least 1,000.
+Steps written as the cases of one type count one for each case, so both ways of writing a test
+search as hard.
 
 - **`pr` is for a pull request's checks.** The inputs that found bugs before always run, and none
   of them takes the place of a new one.
