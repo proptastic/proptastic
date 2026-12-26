@@ -4,6 +4,9 @@
 // marked as coming with <Coming edition="…" slice="…" />. An edition not released yet names the
 // release it first comes in, `first`, which its coming parts say where the contract plans none.
 //
+// `of` names the edition a language is written by: F# is C#'s, with one contract, repository and
+// release between them, and a tab of its own (src/lib/dotnet-sides.mjs).
+//
 // `tools` are the names of the edition's own toolchain, its builds, test runners and runtime:
 // shared prose, which every reader sees, names none of one edition's without the others', so a
 // sentence about Gradle goes in Java's side of the tabs (scripts/check-editions.mjs, D8).
@@ -29,7 +32,17 @@ export const EDITIONS = [
     first: '1.4.0',
     tools: ['dotnet test', 'dotnet build', 'MSBuild', 'NuGet', 'xUnit', 'NUnit', 'MSTest', 'VSTest', '.csproj', 'DocFX'],
   },
+  {
+    id: 'fsharp',
+    label: 'F#',
+    of: 'csharp',
+    first: '1.4.0',
+    tools: ['dotnet test', 'dotnet build', 'MSBuild', 'NuGet', 'xUnit', 'NUnit', 'MSTest', 'VSTest', '.csproj', 'DocFX'],
+  },
 ];
+
+/** The contract's id for an edition: C#'s for F#, which it writes (`of`). */
+export const contractId = (id) => EDITIONS.find((edition) => edition.id === id)?.of ?? id;
 
 /** The home edition's id. */
 export const HOME = EDITIONS[0].id;

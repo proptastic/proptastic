@@ -12,7 +12,6 @@ import RustOutput from '../../components/RustOutput.astro';
 import CSharpOutput from '../../components/CSharpOutput.astro';
 import CSharpSnippet from '../../components/CSharpSnippet.astro';
 import FSharpSnippet from '../../components/FSharpSnippet.astro';
-import DotnetTabs from '../../components/DotnetTabs.astro';
 import RustSnippet from '../../components/RustSnippet.astro';
 import CheatsheetDownloads from '../../components/CheatsheetDownloads.astro';
 import CheatsheetSettings from '../../components/CheatsheetSettings.astro';
@@ -95,9 +94,6 @@ forAll(integers(), integers()) // two draws, or more
 </div>
 <div slot="csharp">
 
-<DotnetTabs>
-<div slot="csharp">
-
 <CSharpSnippet name="cheatsheet-property" title="Cheatsheet/CheatsheetTests.cs" />
 
 `ForAll(…)` says which inputs, `.Check(…)` what must hold for each, inside a plain xUnit `[Fact]`.
@@ -125,9 +121,6 @@ a `bool`, inside a plain xUnit `[<Fact>]`. [Properties](/concepts/properties/)
 `exhaustively` checks every value when there are few enough; `withId "…"` keeps the
 [corpus](/concepts/corpus/) through a rename. The refinements are in `Domain`, the step builders
 in `Steps`.
-
-</div>
-</DotnetTabs>
 
 </div>
 </EditionTabs>
@@ -196,18 +189,21 @@ var sized = lengths.flatMap(size -> lists(sides).ofSize(size));
 </div>
 <div slot="csharp">
 
-<DotnetTabs>
-<div slot="csharp">
-
 <CSharpSnippet name="cheatsheet-domains" />
+
+- **Between 1 and 10**: `.AtLeast(1).AtMost(10)`; sizes take bounds too,
+  `.OfSize(AtLeast(1))`. Then `.Excluding(…)` or `.Edges(…)`; prefer a bound to `.Filter`, which throws
+  draws away.
+- **Combine** with `Domain(…, (code, count) => new Trade(code, count))`; `Any<Trade>()` draws a
+  record by its constructor, and `.With(…)` says what one of its members draws. `.FlatMap` only
+  when one value decides another's domain.
+- **JSON, folders, trees**: [`Recursive(leaf, …)`](/guides/recursive/).
+- Every domain, and what it draws: [the catalogue](/reference/domains/).
 
 </div>
 <div slot="fsharp">
 
 <FSharpSnippet name="fsharp-cheatsheet-domains" />
-
-</div>
-</DotnetTabs>
 
 - **Between 1 and 10**: `.AtLeast(1).AtMost(10)`; sizes take bounds too,
   `.OfSize(AtLeast(1))`. Then `.Excluding(…)` or `.Edges(…)`; prefer a bound to `.Filter`, which throws
@@ -259,18 +255,12 @@ provisional. `inSerials` is in `ProptasticSerials`. [Dates and times](/guides/da
 </div>
 <div slot="csharp">
 
-<DotnetTabs>
-<div slot="csharp">
-
 <CSharpSnippet name="cheatsheet-dates" />
 
 </div>
 <div slot="fsharp">
 
 <FSharpSnippet name="fsharp-cheatsheet-dates" />
-
-</div>
-</DotnetTabs>
 
 </div>
 </EditionTabs>
@@ -317,18 +307,12 @@ library has no big integer type: `integers(Int128.self)` draws that range.
 </div>
 <div slot="csharp">
 
-<DotnetTabs>
-<div slot="csharp">
-
 <CSharpSnippet name="cheatsheet-formats" />
 
 </div>
 <div slot="fsharp">
 
 <FSharpSnippet name="fsharp-cheatsheet-formats" />
-
-</div>
-</DotnetTabs>
 
 </div>
 </EditionTabs>
@@ -362,18 +346,12 @@ forAll(integers(), integers())
 </div>
 <div slot="csharp">
 
-<DotnetTabs>
-<div slot="csharp">
-
 <CSharpSnippet name="cheatsheet-inside" />
 
 </div>
 <div slot="fsharp">
 
 <FSharpSnippet name="fsharp-cheatsheet-inside" />
-
-</div>
-</DotnetTabs>
 
 </div>
 </EditionTabs>
@@ -436,9 +414,6 @@ from the same seed. [Reading a failure](/concepts/reading-a-failure/)
 </div>
 <div slot="csharp">
 
-<DotnetTabs>
-<div slot="csharp">
-
 <CSharpSnippet name="cheatsheet-failing" />
 
 <CSharpOutput name="cheatsheet/by-set" />
@@ -449,9 +424,6 @@ from the same seed. [Reading a failure](/concepts/reading-a-failure/)
 <FSharpSnippet name="fsharp-cheatsheet-failing" />
 
 <CSharpOutput name="fsharp/cheatsheet-by-set" />
-
-</div>
-</DotnetTabs>
 
 </div>
 </EditionTabs>

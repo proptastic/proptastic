@@ -2,7 +2,9 @@
 // names they always had, and each other edition's carry its id. An edition gets a sheet only once
 // the page has something of its own: while every one of its sides is still a <Coming> marker, its
 // sheet would be a page of nothing but markers, so there's no PDF and no button for it.
+// F#'s waits until no side of it shows C# (dotnet-sides.mjs), as the sheet would be half another's.
 import { HOME } from '../editions.mjs';
+import { needsFSharp } from './dotnet-sides.mjs';
 
 /** The files `edition`'s sheet prints into, by Chromium's paper format. */
 export function pdfs(edition) {
@@ -35,5 +37,7 @@ export function sheetEditions(text, editions, home = HOME) {
       real.add(side);
     }
   }
-  return editions.map(({ id }) => id).filter((id) => real.has(id));
+  const sides = text.split(/^<EditionTabs>$/m).slice(1).map((group) => (id) => group.match(new RegExp(`^<div slot="${id}">\\n(.*?)^</div>`, 'ms'))?.[1]);
+  const borrows = (id, of) => sides.some((side) => needsFSharp(side(id) ?? side(of) ?? ''));
+  return editions.filter(({ id, of }) => real.has(id) && !(of && borrows(id, of))).map(({ id }) => id);
 }

@@ -10,17 +10,38 @@
 //   </EditionTabs>
 //
 // Every edition's slot is there, scripts/check-editions.mjs checks: a side not written yet is
-// <Coming edition="rust" slice="RD3" />, never another edition's code relabelled.
+// <Coming edition="rust" slice="RD3" />, never another edition's code relabelled. F#'s may be left
+// out where C#'s says the same to its reader (src/lib/dotnet-sides.mjs): its tab then shows C#'s,
+// and says so if there's C# in it.
 import { TabItem, Tabs } from '@astrojs/starlight/components';
 import { EDITIONS } from '../editions.mjs';
+import { showsCSharp } from '../lib/dotnet-sides.mjs';
+import { contract } from './contract';
+
+const words = contract.words.map(({ word }) => word);
+const sides = await Promise.all(
+  EDITIONS.map(async ({ id, label, of }) => {
+    const borrowed = of !== undefined && !Astro.slots.has(id);
+    const html = (await Astro.slots.render(borrowed ? of : id)) ?? '';
+    return { label, html, inCSharp: borrowed && showsCSharp(html, words) };
+  }),
+);
 ---
 
 <Tabs syncKey="edition">
   {
-    EDITIONS.map(({ id, label }) => (
+    sides.map(({ label, html, inCSharp }) => (
       <TabItem label={label}>
-        <slot name={id} />
+        {inCSharp && <p class="in-csharp">This part is in C#: its F# isn't written yet.</p>}
+        <Fragment set:html={html} />
       </TabItem>
     ))
   }
 </Tabs>
+
+<style>
+  .in-csharp {
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-3);
+  }
+</style>

@@ -2,6 +2,7 @@
 // The vocabulary, from the contract: each word, what it does, and how each edition writes it. A
 // word an edition lacks or writes another way is shown as the contract's differences say, linked
 // to the difference, so no column lists a name its edition doesn't have.
+import { contractId, EDITIONS } from '../editions.mjs';
 import { contract, cell, holds, listing, OWN } from './contract';
 import { inline } from './inline';
 import NewIn from './NewIn.astro';
@@ -20,7 +21,11 @@ const unplaced = contract.words.filter((word) => !PLACES.some(([on]) => on === w
 if (unplaced.length > 0) {
   throw new Error(`the contract has words this page doesn't place: ${unplaced.map((w) => w.word)}`);
 }
-const editions = Object.entries(contract.editions);
+// A column for each language, F# beside C#, whose edition writes it.
+const editions = EDITIONS.map(({ id, label, of }) => {
+  const edition = contract.editions[contractId(id)];
+  return [id, of === undefined ? edition : { ...edition, name: label }] as const;
+});
 /** Where a word is shown at work, for words whose concept alone doesn't say how to use them. */
 const SHOWN: Record<string, string> = {
   assume: '/guides/domains/#skip-a-try-with-assume',
@@ -35,7 +40,7 @@ for (const [edition, own] of Object.entries(OWN)) {
       throw new Error(`Vocabulary places ${edition}'s names for '${word}', which isn't a contract word`);
     }
     for (const name of names) {
-      if (!listing(edition, name, ['language'])) {
+      if (!listing(edition, contractId(edition) === edition ? name : word, ['language'])) {
         throw new Error(`Vocabulary gives ${edition} '${name}', which no language difference of ${edition}'s lists`);
       }
     }

@@ -10,7 +10,6 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import FSharpSnippet from '../../../components/FSharpSnippet.astro';
-import DotnetTabs from '../../../components/DotnetTabs.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import Coming from '../../../components/Coming.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
@@ -68,9 +67,6 @@ made the projects below, give `Sorting.Tests` the library from a clone of [propt
 The project is a solution of your own: a library, `Sorting`, and its tests, `Sorting.Tests`, on
 xUnit v3:
 
-<DotnetTabs>
-<div slot="csharp">
-
 ```sh
 dotnet new install xunit.v3.templates
 dotnet new sln -n Sorting
@@ -80,8 +76,24 @@ dotnet sln add Sorting Sorting.Tests
 dotnet add Sorting.Tests reference Sorting
 ```
 
+The solution comes first so that `dotnet new xunit3` writes its `global.json` beside it: that has
+`dotnet test` run the tests on the Microsoft Testing Platform, whose output and rerun line this
+page shows, and `dotnet test` reads it from the folder it runs in.
+
+Give `Sorting.Tests` proptastic, as [Install](/getting-started/install/) shows. The two files
+below take the place of the ones `dotnet new` wrote.
+
 </div>
 <div slot="fsharp">
+
+<Aside title="F# arrives in 1.4.0">
+`Proptastic.FSharp` isn't on NuGet until 1.4.0, its first release there. Until then, once you've
+made the projects below, give `Sorting.Tests` the library from a clone of [proptastic-dotnet](https://github.com/proptastic/proptastic-dotnet):
+`dotnet add Sorting.Tests reference <clone>/src/Proptastic.FSharp/Proptastic.FSharp.fsproj`.
+</Aside>
+
+The project is a solution of your own: a library, `Sorting`, and its tests, `Sorting.Tests`, on
+xUnit v3:
 
 ```sh
 dotnet new install xunit.v3.templates
@@ -92,12 +104,8 @@ dotnet sln add Sorting Sorting.Tests
 dotnet add Sorting.Tests reference Sorting
 ```
 
-F# has a package of its own, `Proptastic.FSharp`: the same library, its words as functions to
-pipe, `forAll (…) |> check (fun xs -> …)`, and failures and pins written in F#. From a clone,
-`dotnet add Sorting.Tests reference <clone>/src/Proptastic.FSharp/Proptastic.FSharp.fsproj`.
-
-</div>
-</DotnetTabs>
+The package is `Proptastic.FSharp`. Its words are functions to pipe, `forAll (…) |> check (fun xs
+-> …)`, and failures and pins are written in F#.
 
 The solution comes first so that `dotnet new xunit3` writes its `global.json` beside it: that has
 `dotnet test` run the tests on the Microsoft Testing Platform, whose output and rerun line this
@@ -147,9 +155,6 @@ class Sort {
 </div>
 <div slot="csharp">
 
-<DotnetTabs>
-<div slot="csharp">
-
 `Sorting/Sorter.cs` sorts a list of numbers:
 
 <CSharpSnippet name="quickstart-sort" title="Sorting/Sorter.cs" />
@@ -160,9 +165,6 @@ class Sort {
 `Sorting/Sorter.fs` sorts a list of numbers:
 
 <FSharpSnippet name="fsharp-quickstart-sort" title="Sorting/Sorter.fs" />
-
-</div>
-</DotnetTabs>
 
 </div>
 </EditionTabs>
@@ -265,9 +267,6 @@ Testing `@Test`, and it checks as your tests already do, with `#expect` here.
 
 Its test checks one example, and the example passes. Beside it is a property:
 
-<DotnetTabs>
-<div slot="csharp">
-
 <CSharpSnippet name="quickstart-test, quickstart-property" title="Sorting.Tests/SortTests.cs" />
 
 `Lists(Integers())` says which inputs to try: lists of `int`, named `ints`. `.Check(…)` says what
@@ -277,6 +276,8 @@ the name a failure gives the input.
 
 </div>
 <div slot="fsharp">
+
+Its test checks one example, and the example passes. Beside it is a property:
 
 <FSharpSnippet name="fsharp-quickstart-test, fsharp-quickstart-property, fsharp-quickstart-keeps-size" title="Sorting.Tests/SortTests.fs" />
 
@@ -290,9 +291,6 @@ A property runs only at its `check`: leave that off and nothing runs, so the tes
 whatever the code does. The build warns of it instead: F#'s own FS0020 where the property is a line
 followed by others, and proptastic's PT0013 where it's the test's last line, which the test then
 returns.
-
-</div>
-</DotnetTabs>
 
 </div>
 </EditionTabs>
@@ -426,21 +424,21 @@ dotnet test
 
 Under the test's name, `dotnet test` prints the exception the property failed with:
 
-<DotnetTabs>
-<div slot="csharp">
-
 <CSharpOutput name="quickstart/first" />
 
 </div>
 <div slot="fsharp">
 
+```sh
+dotnet test
+```
+
+Under the test's name, `dotnet test` prints the exception the property failed with:
+
 <CSharpOutput name="fsharp/quickstart-first" />
 
 The counterexample and its pin are F#'s: `[0; 0]`, and `|> example [0; 0]` to paste into the
 pipe.
-
-</div>
-</DotnetTabs>
 
 </div>
 </EditionTabs>
@@ -533,18 +531,12 @@ void sortKeepsSize() {
 </div>
 <div slot="csharp">
 
-<DotnetTabs>
-<div slot="csharp">
-
 <CSharpSnippet name="quickstart-pinned" title="Sorting.Tests/SortTests.cs" ins={[6]} />
 
 </div>
 <div slot="fsharp">
 
 <FSharpSnippet name="fsharp-quickstart-pinned" title="Sorting.Tests/SortTests.fs" ins={[4]} />
-
-</div>
-</DotnetTabs>
 
 </div>
 </EditionTabs>
@@ -644,18 +636,12 @@ sortKeepsSize failed on example 1 of 1
 </div>
 <div slot="csharp">
 
-<DotnetTabs>
-<div slot="csharp">
-
 <CSharpOutput name="quickstart/pinned" />
 
 </div>
 <div slot="fsharp">
 
 <CSharpOutput name="fsharp/quickstart-pinned" />
-
-</div>
-</DotnetTabs>
 
 </div>
 </EditionTabs>
@@ -696,18 +682,12 @@ class Sort {
 </div>
 <div slot="csharp">
 
-<DotnetTabs>
-<div slot="csharp">
-
 <CSharpSnippet name="quickstart-sort-fixed" title="Sorting/Sorter.cs" />
 
 </div>
 <div slot="fsharp">
 
 <FSharpSnippet name="fsharp-quickstart-sort-fixed" title="Sorting/Sorter.fs" />
-
-</div>
-</DotnetTabs>
 
 </div>
 </EditionTabs>

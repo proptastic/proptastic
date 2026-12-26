@@ -150,7 +150,8 @@ const css = [...thumb, `${lit.join(',\n')} {\n  color: var(--sl-color-white);\n}
   .edition-switch {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(var(--editions, 2), 1fr);
+    /* Equal whatever the labels, as the thumb is one side wide. */
+    grid-template-columns: repeat(var(--editions, 2), minmax(0, 1fr));
     padding: 0.25rem;
     margin-bottom: 1.25rem;
     border: 1px solid var(--sl-color-gray-5);
@@ -171,7 +172,7 @@ const css = [...thumb, `${lit.join(',\n')} {\n  color: var(--sl-color-white);\n}
   }
   button {
     position: relative;
-    padding: 0.5rem;
+    padding: 0.5rem 0;
     border: 0;
     border-radius: 0.5rem;
     background: none;

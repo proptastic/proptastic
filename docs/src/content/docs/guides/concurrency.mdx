@@ -13,6 +13,7 @@ import CSharpOutput from '../../../components/CSharpOutput.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import { Aside } from '@astrojs/starlight/components';
 import Word from '../../../components/Word.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 
 A class that several threads share can be right one call at a time and wrong when two calls
 overlap. Its tests call it one call at a time, so they pass. A test that starts two threads
@@ -87,6 +88,14 @@ says how code of your own imports `ProptasticSync` under a flag.
 The account's lock is proptastic's `Lock`, from `Proptastic.Sync`, taken with `EnterScope()` as
 .NET's `System.Threading.Lock` is; anywhere but on a schedule it's that lock. With implicit usings
 on, `using Lock = Proptastic.Sync.Lock;` says which `Lock` is meant.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-concurrency-account" title="Concurrency/SharedAccountTests.fs" />
+
+`lock` is a point a schedule sees: the build step rewrites the tests' folder, so the schedule can
+switch threads there.
 
 </div>
 </EditionTabs>
@@ -199,6 +208,14 @@ The state the threads share is an object, so every step takes the same account. 
 makes the lock proptastic schedules.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-concurrency-steps" title="Concurrency/SharedAccountTests.fs" />
+
+`Steps.record` and `Steps.lock` are in `Steps` beside the other step words, so they never meet the
+language's own `lock`.
+
+</div>
 </EditionTabs>
 
 `amounts()` draws 1 to 100, and every account opens with 100 in it.
@@ -229,6 +246,13 @@ void withdrawalsAtOnceKeepTheBooks() {
 <div slot="csharp">
 
 <CSharpSnippet name="concurrency-check" title="Concurrency/SharedAccountTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-concurrency-check" title="Concurrency/SharedAccountTests.fs" />
+
+<CSharpOutput name="fsharp-concurrency/concurrency-check" />
 
 </div>
 </EditionTabs>
@@ -478,6 +502,13 @@ void withdrawalsAtOnceKeepTheBooksPinned() {
 <CSharpOutput name="concurrency/pinned" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-concurrency-pinned" title="Concurrency/SharedAccountTests.fs" />
+
+<CSharpOutput name="fsharp-concurrency/concurrency-pinned" />
+
+</div>
 </EditionTabs>
 
 It fails as the shrunk run did, the header saying `failed on example 1 of 1`: both withdrawals of
@@ -523,6 +554,11 @@ public boolean withdraw(long amount) {
 <CSharpSnippet name="concurrency-fix" title="Concurrency/Accounts.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-concurrency-fix" title="Concurrency/SharedAccountTests.fs" />
+
+</div>
 </EditionTabs>
 
 The same steps pass on the fix, with the pin kept as an example:
@@ -555,6 +591,11 @@ void theFixKeepsTheBooks() {
 <div slot="csharp">
 
 <CSharpSnippet name="concurrency-fixed" title="Concurrency/SharedAccountTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-concurrency-fixed" title="Concurrency/SharedAccountTests.fs" />
 
 </div>
 </EditionTabs>
@@ -756,6 +797,13 @@ withdrawalsAtOnceFollowAPlainAccount failed after 3 tries (seed 0x90)
 <CSharpSnippet name="concurrency-follows" title="Concurrency/SharedAccountTests.cs" />
 
 <CSharpOutput name="concurrency/follows" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-concurrency-follows" title="Concurrency/SharedAccountTests.fs" />
+
+<CSharpOutput name="fsharp-concurrency/concurrency-follows" />
 
 </div>
 </EditionTabs>

@@ -5,7 +5,8 @@
 // D8 asks (decision 184), and the check holds it to the contract: one about this edition, or ones
 // about every edition the part leaves out. The reader never sees the ids. It's shown while its
 // edition is the one chosen in the edition tabs (the home edition's until another is), and
-// hidden otherwise.
+// hidden otherwise. C#'s is shown to a reader who chose F# too, unless it says `except="fsharp"`, as
+// where the F# is beside it.
 import { EDITIONS } from '../editions.mjs';
 import EditionChoice from './EditionChoice.astro';
 
@@ -14,10 +15,12 @@ interface Props {
   edition: string;
   /** The contract's differences that say why the other editions have no side, space-separated: `E37`, `R36 S6`. */
   difference?: string;
+  /** A language of the edition's the part isn't for: `fsharp`, on a part of C#'s. */
+  except?: string;
   /** Inside a line of text, as <NewIn>'s badges are: a span, not a block. */
   inline?: boolean;
 }
-const { edition, inline = false } = Astro.props;
+const { edition, except, inline = false } = Astro.props;
 if (!EDITIONS.some(({ id }) => id === edition)) {
   throw new Error(`<EditionOnly> names '${edition}', which isn't in src/editions.mjs`);
 }
@@ -25,9 +28,9 @@ if (!EDITIONS.some(({ id }) => id === edition)) {
 
 {
   inline ? (
-    <span class="edition-only" data-edition-only={edition}><slot /></span>
+    <span class="edition-only" data-edition-only={edition} data-edition-except={except}><slot /></span>
   ) : (
-    <div class="edition-only" data-edition-only={edition}><slot /></div>
+    <div class="edition-only" data-edition-only={edition} data-edition-except={except}><slot /></div>
   )
 }
 

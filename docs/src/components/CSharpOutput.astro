@@ -5,6 +5,7 @@
 // It's shown in a terminal's colours, as the Java blocks are (lib/coloured-output.mjs), where the
 // run printed any.
 import { Code } from '@astrojs/starlight/components';
+import { CAPTURED } from '../lib/dotnet-sides.mjs';
 import { colouredOutput, output } from './csharp';
 
 interface Props {
@@ -19,4 +20,5 @@ const { name, title = 'dotnet test' } = Astro.props;
 const coloured = colouredOutput(name);
 ---
 
+{name.startsWith('fsharp') ? '' : <Fragment set:html={CAPTURED} />}
 <Code code={coloured ?? output(name)} lang={coloured === undefined ? 'text' : 'ansi'} title={title} />
