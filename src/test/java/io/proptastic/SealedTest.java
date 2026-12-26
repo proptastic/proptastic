@@ -42,6 +42,8 @@ class SealedTest {
 
   record Branch(int value, Optional<Branch> left, Optional<Branch> right) {}
 
+  record Shelf(List<Integer> books, Optional<Integer> label, Optional<Shelf> next) {}
+
   record Folder(Optional<Files> files) {}
 
   record Files(List<Folder> folders) {}
@@ -102,6 +104,15 @@ class SealedTest {
   }
 
   @Test
+  void whatDoesNotHoldTheTypeAgainIsDrawnAsEverPastFourLevels() {
+    var deepest = draws(any(Shelf.class)).stream().flatMap(shelf -> fifth(shelf).stream()).toList();
+    double books = deepest.stream().mapToInt(shelf -> shelf.books().size()).average().orElseThrow();
+    assertThat(books).isCloseTo(7, within(1.0));
+    double labelled = deepest.stream().filter(shelf -> shelf.label().isPresent()).count();
+    assertThat(labelled / deepest.size()).isCloseTo(0.75, within(0.05));
+  }
+
+  @Test
   void aSubtypeThatHoldsAnotherTypesTreeEndsADraw() {
     var drawn = draws(any(Plot.class));
     assertThat(share(drawn, Wood.class)).isCloseTo(0.5, within(0.03));
@@ -144,6 +155,15 @@ class SealedTest {
         + Math.max(
             branch.left().map(SealedTest::depth).orElse(0),
             branch.right().map(SealedTest::depth).orElse(0));
+  }
+
+  /// The shelf four on from the first, where a draw stops, if it went that far.
+  private static Optional<Shelf> fifth(Shelf shelf) {
+    var at = Optional.of(shelf);
+    for (int on = 0; on < ByType.DEEP; on++) {
+      at = at.flatMap(Shelf::next);
+    }
+    return at;
   }
 
   /// How many folders deep a folder goes to one that holds files, itself counted where it does.
