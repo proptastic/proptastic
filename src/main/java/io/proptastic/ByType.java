@@ -9,6 +9,7 @@ import java.lang.reflect.RecordComponent;
 import java.lang.reflect.Type;
 import java.lang.reflect.WildcardType;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -26,10 +27,11 @@ import org.jspecify.annotations.Nullable;
 /// simplest. `List`, `Set`, `Map` and `Optional` components are drawn from their type arguments.
 ///
 /// A type may reach itself, as `record Add(Expr left, Expr right) implements Expr` does: it is then
-/// drawn through a back reference, which counts how deep the draw is. Past {@value #DEEP} levels a
-/// sealed type draws only the subtypes that can't reach it again, an optional of it is empty, and a
-/// collection of it draws a quarter as many at each level, so every draw ends. A record that holds
-/// itself with no way to stop is refused when the domain is made.
+/// drawn through a back reference. A draw is a level deeper each time it comes back into a type
+/// it's in already, whichever of the types that hold each other that is. Past {@value #DEEP} levels
+/// a sealed type draws only the subtypes that can't reach it again, an optional of it is empty, and
+/// a collection of it draws a quarter as many at each level, so every draw ends. A record that
+/// holds itself with no way to stop is refused when the domain is made.
 final class ByType {
   /// How deep a recursive draw goes before a sealed type picks only the subtypes that end it.
   static final int DEEP = 4;
@@ -37,8 +39,8 @@ final class ByType {
   /// The types being made, outermost first: one met again is drawn through a back reference.
   private final Map<Class<?>, BackReference> making = new LinkedHashMap<>();
 
-  /// How many back references the current draw is inside, on each thread.
-  private final ThreadLocal<int[]> depth = ThreadLocal.withInitial(() -> new int[1]);
+  /// Where the current draw is, on each thread.
+  private final ThreadLocal<Inside> inside = ThreadLocal.withInitial(Inside::new);
 
   /// The types back references were handed out to while making the domain in hand.
   private Set<Class<?>> reachedBack = new LinkedHashSet<>();
@@ -73,8 +75,30 @@ final class ByType {
     return made;
   }
 
+  /// The types a draw is inside, and how deep: the times it came back into one it was in already.
+  /// Every type counts, not only the first, or types that hold each other would grow with their
+  /// number: a ring of ten, each holding the next twice, would hardly end.
+  private static final class Inside {
+    private final Map<Class<?>, Integer> times = new HashMap<>();
+    private int depth;
+
+    /// A value of `type` from `domain`, `type` one level deeper where it `counts` and the draw is
+    /// inside one already.
+    <T> T draw(Source source, Class<?> type, Domain<T> domain, boolean counts) {
+      int deeper = counts && times.getOrDefault(type, 0) > 0 ? 1 : 0;
+      times.merge(type, 1, Integer::sum);
+      depth += deeper;
+      try {
+        return source.draw(domain);
+      } finally {
+        depth -= deeper;
+        times.merge(type, -1, Integer::sum);
+      }
+    }
+  }
+
   /// A type met again while it is being made: drawn by its domain once that's made.
-  private final class BackReference extends Domain<Object> {
+  private static final class BackReference extends Domain<Object> {
     private final Class<?> type;
     private @Nullable Domain<?> made;
 
@@ -84,13 +108,7 @@ final class ByType {
 
     @Override
     Object drawFrom(Source source) {
-      var level = depth.get();
-      level[0]++;
-      try {
-        return source.draw(Objects.requireNonNull(made));
-      } finally {
-        level[0]--;
-      }
+      return source.draw(Objects.requireNonNull(made));
     }
 
     @Override
@@ -159,7 +177,7 @@ final class ByType {
   private Domain<Optional<?>> ending(Domain<? extends Optional<?>> optional) {
     return Domain.of(
         optional.shape(),
-        source -> depth.get()[0] >= DEEP ? Optional.empty() : source.draw(optional));
+        source -> inside.get().depth >= DEEP ? Optional.empty() : source.draw(optional));
   }
 
   /// A collection of a type that reaches itself, a quarter as many on average at each level deep,
@@ -172,7 +190,7 @@ final class ByType {
     }
     return Domain.of(
         collection.shape() + "~deep",
-        source -> source.draw(byLevel[Math.min(depth.get()[0], DEEP - 1)]));
+        source -> source.draw(byLevel[Math.min(inside.get().depth, DEEP - 1)]));
   }
 
   private Domain<?> ofClass(Class<?> raw) {
@@ -196,13 +214,15 @@ final class ByType {
       return Proptastic.elements(object.get());
     }
     if (raw.isRecord() || raw.isSealed() || Kotlin.data(raw).isPresent()) {
-      return withBackReference(raw);
+      return withBackReference(raw, true);
     }
     throw notDrawable(raw);
   }
 
   /// A record's or a sealed type's domain, made with a back reference for it to meet itself by.
-  private Domain<?> withBackReference(Class<?> raw) {
+  /// `counts` is whether coming back into it is a level deeper: not for a sealed type's subtype, as
+  /// the sealed type counted already.
+  private Domain<?> withBackReference(Class<?> raw, boolean counts) {
     var reference = new BackReference(raw);
     making.put(raw, reference);
     try {
@@ -210,11 +230,16 @@ final class ByType {
           raw.isRecord()
               ? record(raw.asSubclass(Record.class))
               : raw.isSealed() ? sealed(raw) : data(raw, Kotlin.data(raw).orElseThrow());
-      reference.made = made;
-      return made;
+      reference.made = entering(raw, made, true);
+      return entering(raw, made, counts);
     } finally {
       making.remove(raw);
     }
+  }
+
+  private <T> Domain<T> entering(Class<?> raw, Domain<T> made, boolean counts) {
+    return Domain.of(
+        made.shape(), made.cases(), source -> inside.get().draw(source, raw, made, counts));
   }
 
   private static IllegalArgumentException notDrawable(Class<?> raw) {
@@ -305,7 +330,7 @@ final class ByType {
     var all = new ArrayList<Domain<?>>();
     var ending = new ArrayList<Domain<?>>();
     for (var subtype : permitted) {
-      var each = tracked(() -> domain(subtype));
+      var each = tracked(() -> subtype(subtype));
       if (!each.reachesOut()) {
         ending.add(each.domain());
       }
@@ -323,7 +348,13 @@ final class ByType {
     return Domain.of(
         "sealed(" + type.getName() + ":" + any.shape() + ")",
         any.cases(),
-        source -> source.draw(depth.get()[0] >= DEEP ? ends : any));
+        source -> source.draw(inside.get().depth >= DEEP ? ends : any));
+  }
+
+  /// A sealed type's subtype: as its type says, but no level deeper of its own.
+  private Domain<?> subtype(Class<?> type) {
+    boolean holdsOthers = type.isRecord() || type.isSealed() || Kotlin.data(type).isPresent();
+    return holdsOthers && !making.containsKey(type) ? withBackReference(type, false) : domain(type);
   }
 
   private static Domain<Object> oneOf(List<Domain<?>> parts) {

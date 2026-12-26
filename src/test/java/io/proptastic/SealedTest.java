@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.SplittableRandom;
+import java.util.function.ToIntFunction;
 import org.junit.jupiter.api.Test;
 
 /** Sealed types by type, and types that reach themselves. */
@@ -47,6 +48,12 @@ class SealedTest {
   record Folder(Optional<Files> files) {}
 
   record Files(List<Folder> folders) {}
+
+  record Hour(Optional<Minute> first, Optional<Minute> second) {}
+
+  record Minute(Optional<Second> first, Optional<Second> second) {}
+
+  record Second(Optional<Hour> first, Optional<Hour> second) {}
 
   sealed interface Plot permits Wood, Copse {}
 
@@ -99,8 +106,14 @@ class SealedTest {
   @Test
   void anOptionalOfATypeThatHoldsTheRecordAgainIsEmptyPastFourLevels() {
     var drawn = draws(any(Folder.class));
-    assertThat(drawn.stream().mapToInt(SealedTest::depth).max().orElseThrow())
-        .isEqualTo(ByType.DEEP);
+    assertThat(drawn.stream().mapToInt(SealedTest::depth).max().orElseThrow()).isEqualTo(3);
+  }
+
+  @Test
+  void eachOfTheTypesThatHoldEachOtherCountsAsALevel() {
+    var drawn = draws(any(Hour.class));
+    // An hour, a minute and a second, then four more: the types in the longest row of them.
+    assertThat(drawn.stream().mapToInt(SealedTest::row).max().orElseThrow()).isEqualTo(7);
   }
 
   @Test
@@ -164,6 +177,23 @@ class SealedTest {
       at = at.flatMap(Shelf::next);
     }
     return at;
+  }
+
+  /// How many hours, minutes and seconds hold one another in a row, at most.
+  private static int row(Hour hour) {
+    return 1 + most(hour.first(), hour.second(), SealedTest::row);
+  }
+
+  private static int row(Minute minute) {
+    return 1 + most(minute.first(), minute.second(), SealedTest::row);
+  }
+
+  private static int row(Second second) {
+    return 1 + most(second.first(), second.second(), SealedTest::row);
+  }
+
+  private static <T> int most(Optional<T> one, Optional<T> other, ToIntFunction<T> row) {
+    return Math.max(one.map(row::applyAsInt).orElse(0), other.map(row::applyAsInt).orElse(0));
   }
 
   /// How many folders deep a folder goes to one that holds files, itself counted where it does.
