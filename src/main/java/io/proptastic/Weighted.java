@@ -28,4 +28,9 @@ final class Weighted<T> extends Domain<T> {
   String shape() {
     return weight + "*" + domain.shape();
   }
+
+  @Override
+  int cases() {
+    return domain.cases();
+  }
 }

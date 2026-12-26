@@ -115,4 +115,9 @@ public final class AnyDomain<T> extends Domain<T> {
   String shape() {
     return made.shape();
   }
+
+  @Override
+  int cases() {
+    return made.cases();
+  }
 }

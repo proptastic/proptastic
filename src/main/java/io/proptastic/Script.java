@@ -202,9 +202,10 @@ final class Script<S> {
     return drawn;
   }
 
-  /// How many steps a try picks each of its steps from: one for steps as records.
+  /// How many steps a try picks each of its steps from: each step by its name, and each case of
+  /// steps given as values.
   int stepsToPickFrom() {
-    return kinds.size();
+    return records ? ((Domain<?>) kinds.get(0).domains().get(0)).cases() : kinds.size();
   }
 
   /// A new state, as a try starts with.

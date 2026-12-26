@@ -310,6 +310,7 @@ final class ByType {
     var ends = oneOf(ending);
     return Domain.of(
         "sealed(" + type.getName() + ":" + any.shape() + ")",
+        any.cases(),
         source -> source.draw(depth.get()[0] >= DEEP ? ends : any));
   }
 

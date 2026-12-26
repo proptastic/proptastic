@@ -77,6 +77,11 @@ final class Named<T> extends Domain<T> {
   }
 
   @Override
+  int cases() {
+    return domain.cases();
+  }
+
+  @Override
   long @Nullable [] plainChoices(T value) {
     return domain.plainChoices(value);
   }
