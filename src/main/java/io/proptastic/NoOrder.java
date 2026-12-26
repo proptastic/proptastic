@@ -292,7 +292,7 @@ final class NoOrder {
     if (2 + sentence.length() <= width) {
       return List.of("  " + sentence);
     }
-    return and < 0
+    return and == -1
         ? folded(sentence, width)
         : List.of("  " + sentence.substring(0, and), "  " + sentence.substring(and + 1));
   }
@@ -300,15 +300,14 @@ final class NoOrder {
   /// `sentence` in lines of at most `width`, two spaces in; a word wider than that has its own.
   private static List<String> folded(String sentence, int width) {
     var lines = new ArrayList<String>();
-    var line = new StringBuilder(" ");
     for (var word : sentence.split(" ", -1)) {
-      if (line.length() > 1 && line.length() + 1 + word.length() > width) {
-        lines.add(line.toString());
-        line = new StringBuilder(" ");
+      int last = lines.size() - 1;
+      if (last >= 0 && lines.get(last).length() + 1 + word.length() <= width) {
+        lines.set(last, lines.get(last) + " " + word);
+      } else {
+        lines.add("  " + word);
       }
-      line.append(' ').append(word);
     }
-    lines.add(line.toString());
     return lines;
   }
 }

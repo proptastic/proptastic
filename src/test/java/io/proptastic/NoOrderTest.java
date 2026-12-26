@@ -321,7 +321,7 @@ class NoOrderTest {
     var first = withdraw(0, 1, ticks(0, 1), true);
     var second = withdraw(1, 100, ticks(2, 3), true);
     var sees = saw(first, second);
-    var folded = said(sees, closest(List.of(), null, ""), List.of(), 82).lines().toList();
+    var folded = said(sees, closest(List.of(), null, ""), List.of(), 81).lines().toList();
     assertEquals(
         List.of(
             "  no two of the threads' steps overlapped, yet run again in that order they ended",
