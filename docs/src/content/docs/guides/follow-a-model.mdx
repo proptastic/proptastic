@@ -682,8 +682,9 @@ interface Reserve {
 </div>
 <div slot="fsharp">
 
-F# needs no list of them up front: each action is a step, named where it's given to `Steps.step`
-below, as the spec names it.
+<FSharpSnippet name="fsharp-spec-actions" title="Reservation/TradingFloor.fs" />
+
+Each action is a case of a union, named as the spec names it.
 
 </div>
 </EditionTabs>
@@ -881,7 +882,8 @@ anonymous object of the three.
 <CSharpOutput name="fsharp/reserve-passes/follows" />
 
 The state goes to `spec` as any object whose properties are the spec's variables, here an anonymous
-record of the three.
+record of the three. `Steps.onlyWhen` sees each action before it's taken, so a lease expires only
+while no live worker holds one.
 
 </div>
 </EditionTabs>
@@ -993,7 +995,7 @@ Its pin is `ReserveStep`'s, typed.
 
 <CSharpOutput name="fsharp/reserve/race" />
 
-Its pin names each step, `Step("Reserve", "A")`.
+Its pin is the union's cases, `Reserve "A"` and `Reserve "B"`, which the compiler checks.
 
 </div>
 </EditionTabs>

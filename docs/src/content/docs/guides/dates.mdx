@@ -57,7 +57,7 @@ Each property is an xUnit `[Fact]` with `using static Proptastic.Properties;`, o
 <div slot="fsharp">
 
 Each property is an xUnit `[<Fact>]` with `open Proptastic.FSharp`, on .NET's `DateOnly`,
-`DateTime` and `TimeSpan`, and NodaTime's zones from the `Proptastic.Zones` package.
+`DateTime` and `TimeSpan`, and NodaTime's zones from the `Proptastic.FSharp.Zones` package.
 
 </div>
 </EditionTabs>
@@ -249,7 +249,7 @@ Bound a domain as you bound numbers, `dates () |> Domain.atLeast (DateOnly(2026,
 `Domain.atMost`, `Domain.greaterThan` and `Domain.lessThan` too. `times ()`, `dateTimes ()`,
 `instants ()`, `durations ()` and `offsets ()` draw `TimeOnly`, `DateTime`, `DateTimeOffset`,
 `TimeSpan` and an offset as a `TimeSpan`, and `Domain.every (TimeSpan.FromMinutes 15.0)` keeps a
-time on a grid. `Regions.Zones()`, from `Proptastic.Zones`, draws NodaTime's region zones
+time on a grid. `zones ()`, from `Proptastic.FSharp.Zones`, draws NodaTime's region zones
 ([Time zones](#time-zones)).
 
 </div>
