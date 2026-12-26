@@ -4,6 +4,7 @@ import io.proptastic.Internal;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.function.LongPredicate;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -39,6 +40,10 @@ public final class Together extends Stage {
     super(test, start, budget);
   }
 
+  private Together(Shrinker.Test test, TypedChoices start, int budget, Set<Object> tried) {
+    super(test, start, budget, tried);
+  }
+
   /**
    * The first simpler failure from {@code start}, which fails, that changing two places at once
    * gives, or {@code start}, within {@code budget} runs of {@code test}.
@@ -58,10 +63,12 @@ public final class Together extends Stage {
 
   /**
    * The simplest failure from {@code start}, which fails, that moving an amount from a number to
-   * the next gives, again and again while it does, within {@code budget} runs of {@code test}.
+   * the next gives, again and again while it does, within {@code budget} runs of {@code test}, part
+   * way through a shrink that has run {@code tried}: none of those runs again.
    */
-  static Shrinker.Result moved(TypedChoices start, Shrinker.Test test, int budget) {
-    var together = new Together(test, start, Math.min(budget, MOST_MOVING));
+  static Shrinker.Result moved(
+      TypedChoices start, Shrinker.Test test, int budget, Set<Object> tried) {
+    var together = new Together(test, start, Math.min(budget, MOST_MOVING), tried);
     boolean progress = true;
     while (progress) {
       progress = together.moveToNext();

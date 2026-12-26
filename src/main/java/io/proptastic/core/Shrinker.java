@@ -186,7 +186,7 @@ public final class Shrinker {
   private boolean nested;
 
   /** Every candidate run so far: one that passed, or came out no simpler, would again. */
-  private final Set<TypedChoices> tried = new HashSet<>();
+  private final Set<Object> tried = new HashSet<>();
 
   private int runs;
   private int steps;
@@ -258,7 +258,8 @@ public final class Shrinker {
   /**
    * {@link #run}, the numbers ranked before the first round and after each (decision 203), and the
    * draws brought together, then an amount moved between numbers (decision 212), then each edge
-   * drawn plainly (decision 215), each {@link #RELATED_EVERY} runs.
+   * drawn plainly (decision 215), each {@link #RELATED_EVERY} runs. All share what has been tried
+   * (decision 220), so none runs a candidate another has.
    */
   private void runRelating() {
     int next = RELATED_EVERY;
@@ -266,8 +267,8 @@ public final class Shrinker {
     while (roundOfAll()) {
       renumber();
       if (runs >= next) {
-        goOnFrom(Relate.related(current, test, budget - runs));
-        goOnFrom(Together.moved(current, test, budget - runs));
+        goOnFrom(Relate.related(current, test, budget - runs, tried));
+        goOnFrom(Together.moved(current, test, budget - runs, tried));
         plainer();
         next = runs + RELATED_EVERY;
       }
