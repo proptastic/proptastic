@@ -66,13 +66,13 @@ last, under `----`.
 </div>
 <div slot="fsharp">
 
-<FSharpSnippet name="fsharp-reading-two-draws" title="Reading/ReadingTests.fs" />
+<CSharpOutput name="fsharp/bank-account/step-2" />
 
-<CSharpOutput name="fsharp/reading-two-draws" />
+`dotnet test` prints the test's name and xUnit's exception first, and the assertion's own message
+last, under `----`. Each draw is named by the check's parameter, and the pin is a tuple with a value
+for each, its name in a comment, to paste after `forAll (…)`.
 
-Each draw is named by the check's parameter, `xs` and `count`, and the pin is a tuple with a value
-for each, its name in a comment, to paste after `forAll (…)`. A check that returns a `bool` fails
-the try where it returns false, and the `↳` line says so:
+A check that returns a `bool` fails the try where it returns false, and the `↳` line says so:
 
 <FSharpSnippet name="fsharp-reading-bool" title="Reading/ReadingTests.fs" />
 
@@ -158,6 +158,13 @@ sortBySetKeepsSize failed on example 1 of 1
 <CSharpSnippet name="a-pin-that-fails" title="Concepts/ReadingTests.cs" />
 
 <CSharpOutput name="reading/a-pin-that-fails" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-a-pin-that-fails" title="Reading/ReadingTests.fs" />
+
+<CSharpOutput name="fsharp/reading/a-pin-that-fails" />
 
 </div>
 </EditionTabs>
@@ -251,6 +258,18 @@ again, with a comment saying why. A record has a source form, built from its par
 doesn't. To pin this input itself, say how to write it on its domain,
 `.Map(prices => new Basket(prices)).WrittenAs(basket => …)`, or draw a record, or draw the prices
 and build the basket in `Check`.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-a-basket-class, fsharp-a-basket-with-no-source" title="Reading/ReadingTests.fs" />
+
+<CSharpOutput name="fsharp/reading/a-basket" />
+
+The counterexample is the class's `ToString()`. The pin is the seed, which draws the same input
+again, with a comment saying why. A record has a source form, built from its parts; a class
+doesn't. To pin this input itself, say how to write it on its domain, with
+`Domain.writtenAs`, or draw a record, or draw the prices and build the basket in the check.
 
 </div>
 </EditionTabs>

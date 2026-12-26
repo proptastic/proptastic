@@ -7,6 +7,7 @@ import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
@@ -47,6 +48,14 @@ void transfer(String from, String to, long amount) {
 <div slot="csharp">
 
 <CSharpSnippet name="transfer" title="Banking/Bank.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-transfer" title="Banking/Bank.fs" />
+
+A bank is a map from each name to its balance, so a transfer gives a new bank and leaves the old one
+as it was.
 
 </div>
 </EditionTabs>
@@ -106,16 +115,23 @@ them by those names.
 `bobHas` and `amount`. A failure names each value by the lambda's parameter, in that order.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-step-1" title="Banking/BankAccountTests.fs" />
+
+`forAll` takes the domains as a tuple, and the check takes a value from each: `aliceHas`, `bobHas`
+and `amount`. A failure names each value by the check's parameter, in that order.
+
+</div>
 </EditionTabs>
 
 Read it top to bottom:
 
-- **The domains**, `balances()`, `balances()` and `amounts()`, draw three values: what alice has,
-  what bob has, and how much alice sends.
-- **The check** opens the two accounts, notes the total before, makes the transfer, and asserts
-  that the total didn't move.
+- **The domains**, `balances`, `balances` and `amounts`, draw three values: what alice has, what bob
+  has, and how much alice sends.
+- **The check** opens the two accounts, makes the transfer, and asserts that the total didn't move.
 
-proptastic runs the check many times, with new values each time. `balances()` and `amounts()` are
+proptastic runs the check many times, with new values each time. `balances` and `amounts` are
 *domains*: they say which values can be drawn.
 
 <EditionTabs>
@@ -157,12 +173,20 @@ static Domain<Long> amounts() {
 included.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-balances-and-amounts" title="Banking/BankAccountTests.fs" />
+
+`integersOf<int64>()` draws any `int64`. `Domain.atLeast` and `Domain.atMost` bound it, and both
+ends are included. A domain is a value like any other, so `let` names it.
+
+</div>
 </EditionTabs>
 
 | Domain | Draws | Why |
 |---|---|---|
-| `balances()` | 0 to 1,000,000 cents | The bank has no overdrafts, so a balance below 0 can't happen. |
-| `amounts()` | 1 to 1,000,000 cents | Whether to refuse a transfer of nothing, or less, is a property of its own. Amounts go as high as balances, so many transfers are more than alice has: the bank refuses those, and the property checks that a refusal keeps the total too. |
+| `balances` | 0 to 1,000,000 cents | The bank has no overdrafts, so a balance below 0 can't happen. |
+| `amounts` | 1 to 1,000,000 cents | Whether to refuse a transfer of nothing, or less, is a property of its own. Amounts go as high as balances, so many transfers are more than alice has: the bank refuses those, and the property checks that a refusal keeps the total too. |
 
 ## 2. Catch a bug
 
@@ -198,6 +222,11 @@ void transfer(String from, String to, long amount) {
 <div slot="csharp">
 
 <CSharpSnippet name="transfer-with-a-fee" title="Banking/Bank.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-transfer-with-a-fee" title="Banking/Bank.fs" />
 
 </div>
 </EditionTabs>
@@ -239,6 +268,11 @@ void aTransferWithAFeeKeepsTheTotal() {
 <div slot="csharp">
 
 <CSharpSnippet name="step-2" title="Banking/BankAccountTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-step-2" title="Banking/BankAccountTests.fs" />
 
 </div>
 </EditionTabs>
@@ -286,6 +320,16 @@ The failure starts with `#expect`'s own message: the bank held 51 after, `totalB
 The failure starts with `dotnet test`'s `failed` line and the line of the test it failed on, then
 proptastic's lines, then xUnit's message under `----`: the bank held 51 after, `totalBefore` was
 50. Under `fails for any`, `bobHas` is bob's balance, named as the lambda's parameter is.
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/bank-account/step-2" />
+
+The failure starts with `dotnet test`'s `failed` line and the line of the test it failed on, then
+proptastic's lines, then xUnit's message under `----`: the bank held 50 before, `Expected`, and 51
+after, `Actual`. Under `fails for any`, `bobHas` is bob's balance, named as the check's parameter
+is.
 
 </div>
 </EditionTabs>
@@ -351,6 +395,11 @@ void aTransferOf100KeepsTheTotal() {
 <CSharpSnippet name="an-example-test" title="Banking/BankAccountTests.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-an-example-test" title="Banking/BankAccountTests.fs" />
+
+</div>
 </EditionTabs>
 
 ## 3. A list of transfers
@@ -396,6 +445,13 @@ void transfersKeepTheTotal() {
 <CSharpSnippet name="step-3" title="Banking/BankAccountTests.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-step-3" title="Banking/BankAccountTests.fs" />
+
+`List.fold` makes the transfers in turn, each on the bank the last one left.
+
+</div>
 </EditionTabs>
 
 A transfer is a record:
@@ -435,6 +491,11 @@ A failure writes a transfer as `Transfer(from: "alice", to: "bob", amount: 50)`,
 A failure writes a transfer as `Transfer { From = "alice", To = "bob", Amount = 50 }`, as C#
 prints a record, and pins it as `new Transfer("alice", "bob", 50L)`, so its pin line pastes as it
 is.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-transfer-record" title="Banking/Bank.fs" />
 
 </div>
 </EditionTabs>
@@ -485,6 +546,15 @@ values given. `lists(transfers()).ofSize(atMost(20))` draws lists of up to 20.
 `Domain(People(), People(), SmallAmounts(), …)` draws a value from each domain and makes a
 `Transfer` of them. `Elements("alice", "bob")` draws one of the values given.
 `Lists(Transfers()).OfSize(AtMost(20))` draws lists of up to 20.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-transfers" title="Banking/BankAccountTests.fs" />
+
+`domain { … }` draws a value for each `let!` and `and!`, and returns a `Transfer` made of them.
+`elements [ "alice"; "bob" ]` draws one of the values given.
+`lists transfers |> Domain.ofSize (AtMost 20)` draws lists of up to 20.
 
 </div>
 </EditionTabs>
@@ -549,10 +619,18 @@ void noBalanceGoesBelowZero() {
 <CSharpSnippet name="step-4" title="Banking/BankAccountTests.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-step-4" title="Banking/BankAccountTests.fs" />
+
+`List.scan` gives the bank after each operation, the one it opened with first, so the loop checks
+every one.
+
+</div>
 </EditionTabs>
 
-A deposit and a withdrawal are operations, as a transfer is. Each applies itself to the bank, so
-the loop doesn't need to know which kind it has:
+A deposit and a withdrawal are operations, as a transfer is. Each is applied to the bank the
+same way, so the check doesn't need to know which kind it has:
 
 <EditionTabs>
 <div slot="java">
@@ -630,6 +708,17 @@ The three kinds are one enum, and `apply(to:)` switches on it. `oneOf(deposits()
 The three kinds are records of one abstract record, and each overrides `ApplyTo`. `OneOf(…)` picks
 one of the domains and draws from it; each draws an `Operation`, so a lambda whose return type is
 `Operation` makes each, and a transfer is mapped to one.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-deposit, fsharp-withdrawal, fsharp-operation" title="Banking/Bank.fs" />
+
+<FSharpSnippet name="fsharp-operations" title="Banking/BankAccountTests.fs" />
+
+The three kinds are cases of a union, and `Operation.apply` matches on them. `oneOf [ … ]` picks one
+of the domains and draws from it. Each has to draw an `Operation`, so a transfer is mapped to its
+case, `Domain.map Transfer`.
 
 </div>
 </EditionTabs>
