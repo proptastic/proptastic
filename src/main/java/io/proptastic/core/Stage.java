@@ -13,7 +13,7 @@ import java.util.stream.Stream;
 abstract class Stage {
   private final Shrinker.Test test;
   private final int budget;
-  private final Set<Object> tried = new HashSet<>();
+  private final Set<Object> tried;
 
   /** The best so far, with each draw's span. */
   protected TypedChoices current;
@@ -22,9 +22,15 @@ abstract class Stage {
   private int steps;
 
   protected Stage(Shrinker.Test test, TypedChoices start, int budget) {
+    this(test, start, budget, new HashSet<>());
+  }
+
+  /** A stage that runs nothing in {@code tried}, and adds to it all it runs. */
+  protected Stage(Shrinker.Test test, TypedChoices start, int budget, Set<Object> tried) {
     this.test = test;
     this.current = start;
     this.budget = budget;
+    this.tried = tried;
   }
 
   /** The best, and what it cost. */

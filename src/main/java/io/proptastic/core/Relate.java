@@ -4,7 +4,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.LongPredicate;
 import org.jspecify.annotations.Nullable;
 
@@ -27,8 +29,8 @@ final class Relate extends Stage {
   /** How far above the lower of two draws the higher is set: equal, then one or two choices up. */
   private static final long[] ABOVE = {0, 1, 2};
 
-  private Relate(Shrinker.Test test, TypedChoices start, int budget) {
-    super(test, start, budget);
+  private Relate(Shrinker.Test test, TypedChoices start, int budget, Set<Object> tried) {
+    super(test, start, budget, tried);
   }
 
   /**
@@ -36,7 +38,13 @@ final class Relate extends Stage {
    * simpler, within {@code budget} runs of {@code test}.
    */
   static Shrinker.Result related(TypedChoices start, Shrinker.Test test, int budget) {
-    var relate = new Relate(test, start, budget);
+    return related(start, test, budget, new HashSet<>());
+  }
+
+  /** {@link #related}, part way through a shrink that has run {@code tried}: none runs again. */
+  static Shrinker.Result related(
+      TypedChoices start, Shrinker.Test test, int budget, Set<Object> tried) {
+    var relate = new Relate(test, start, budget, tried);
     while (relate.round()) {
       // again from the simpler best, until a round finds nothing
     }
