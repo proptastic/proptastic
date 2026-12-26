@@ -1409,8 +1409,10 @@ interface Branching {
 </div>
 <div slot="fsharp">
 
-F#'s steps say it themselves, as [above](#values-a-step-makes): `accounts.Keep` keeps what a step
-returns, and a step given `accounts` draws one. There's no interface to mark.
+<FSharpSnippet name="fsharp-stateful-branching" title="Books/Branch.fs" />
+
+The steps are a union, not an interface, and a case's `Handle` field says which value it holds.
+`accounts.Keep` keeps what a step makes, and `accounts[account]` is the value a handle names.
 
 </div>
 </EditionTabs>
@@ -1482,9 +1484,11 @@ accountsOpenedAsNeededKeepTheBooks failed after 10 tries (seed 0x1)
 </div>
 <div slot="fsharp">
 
-They're the steps above, `theBank ()`, and this is what a run of them prints:
+<FSharpSnippet name="fsharp-stateful-handles-built" title="Books/StatefulTests.fs" />
 
-<CSharpOutput name="fsharp/stateful/handles" />
+`Domain.ofHandles accounts` draws one of the accounts kept, for a case's `Handle` field.
+
+<CSharpOutput name="fsharp/stateful/handles-built" />
 
 </div>
 </EditionTabs>
@@ -1536,7 +1540,9 @@ void accountsOpenedAsNeededKeepTheBooksPinned() {
 
 The reference is `Handle("account", 1)`, the first account the run kept:
 
-<FSharpSnippet name="fsharp-stateful-handles-pinned" title="Books/StatefulTests.fs" />
+<FSharpSnippet name="fsharp-stateful-handles-built-pinned" title="Books/StatefulTests.fs" />
+
+<CSharpOutput name="fsharp/stateful/handles-built-pinned" />
 
 </div>
 </EditionTabs>
@@ -1588,8 +1594,12 @@ void aStepByNameTakesTheSameReference() {
 </div>
 <div slot="fsharp">
 
-Every pin of these steps is by name, so closing the second account the run kept is
-`Step("close", Handle("account", 2))`.
+A list holds one type, so a run that takes `close`, a step by name, pins every step by name. A case's
+name is its step's:
+
+<FSharpSnippet name="fsharp-stateful-handles-by-name" title="Books/StatefulTests.fs" />
+
+<CSharpOutput name="fsharp/stateful/handles-by-name" />
 
 </div>
 </EditionTabs>

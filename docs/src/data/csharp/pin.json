@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/proptastic/proptastic-dotnet",
   "path": "docs/csharp.json",
-  "commit": "b77f8b28ad6578531cd59db9e39b3580121e05d5",
-  "date": "2026-12-26T14:27:04Z",
-  "sha256": "f78db8c07d976c44ee42b1fec9a250c3692c46b39492985ef664118401f1dda0"
+  "commit": "90acdcf1e7d539ae5a7ca9dc741504655dd367b0",
+  "date": "2026-12-26T15:23:49Z",
+  "sha256": "2932763400226eb7453435957336989b79e8a5d452ba898861c3d695c0c3d8ef"
 }
