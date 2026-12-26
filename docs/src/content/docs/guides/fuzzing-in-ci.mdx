@@ -171,6 +171,27 @@ The search builds your solution, then copies each test project's built folder to
 start.
 
 </div>
+<div slot="fsharp">
+
+```sh
+proptastic run
+proptastic fuzz --for=5m \
+  --only='Codec.Tests.HeaderTests#any_bytes_read_as_a_header_or_none'
+```
+
+A property's name has `_` for each space, as `bin/proptastic/properties.json` lists it.
+
+To steer by coverage, the search needs two things:
+
+- test projects on the Microsoft Testing Platform: a `global.json` whose `test.runner` is
+  `Microsoft.Testing.Platform`. On VSTest it runs `dotnet test` in rounds instead.
+- the `Proptastic` package, which carries `proptastic-cover`, the tool that adds the counters.
+
+The search builds your solution, then copies each test project's built folder to
+`bin/proptastic-cover` and adds the counters there, so the first one takes a build longer to
+start.
+
+</div>
 </EditionTabs>
 
 Where a search can't steer by coverage, it runs **rounds** instead: your tests again and again, with
@@ -259,6 +280,15 @@ proptastic fuzz --for=30m \
 proptastic fuzz --for=30m \
   --only=AnyBytesReadAsAHeaderOrNone \
   --only=ReversesTwice
+```
+
+</div>
+<div slot="fsharp">
+
+```sh
+proptastic fuzz --for=30m \
+  --only='Codec.Tests.HeaderTests#any_bytes_read_as_a_header_or_none' \
+  --only='Sorting.Tests.SortTests#reverses_twice'
 ```
 
 </div>
@@ -904,7 +934,7 @@ pipeline {
 
 Run it on the Microsoft Testing Platform, so the search can steer by coverage. The files to upload
 are in each test project's `bin/proptastic/`, and the corpus and the inputs a search keeps in its
-`.proptastic/`, beside its `.csproj`.
+`.proptastic/`, beside its project file.
 
 <Tabs syncKey="ci">
 <TabItem label="GitHub Actions">
@@ -998,7 +1028,7 @@ fuzz:
     - exit "${failed:-0}"
   # The corpus pull requests start from, and the inputs the last search
   # kept, which this one starts from, both kept between runs, and when a
-  # find fails the job. Each test project keeps its own, beside its .csproj.
+  # find fails the job. Each test project keeps its own, beside its project file.
   cache:
     - key: proptastic-corpus
       when: always

@@ -54,6 +54,12 @@ Each property is an xUnit `[Fact]` with `using static Proptastic.Properties;`, o
 `DateOnly`, `DateTime` and `TimeSpan`, and NodaTime's zones from the `Proptastic.Zones` package.
 
 </div>
+<div slot="fsharp">
+
+Each property is an xUnit `[<Fact>]` with `open Proptastic.FSharp`, on .NET's `DateOnly`,
+`DateTime` and `TimeSpan`, and NodaTime's zones from the `Proptastic.Zones` package.
+
+</div>
 </EditionTabs>
 
 ## The leap day, found
@@ -128,6 +134,17 @@ Foundation's calendar doesn't refuse 29 February 2001: it rolls on to 1 March.
 <CSharpOutput name="dates/a-year-on" />
 
 `new DateOnly(2001, 2, 29)` throws, so the failure points at the line that built it.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-valid-to" title="Dates/Certificates.fs" />
+
+<FSharpSnippet name="fsharp-a-year-on" title="Dates/DatesTests.fs" />
+
+<CSharpOutput name="fsharp/dates/a-year-on" />
+
+`DateOnly(2001, 2, 29)` throws, so the failure points at the line that built it.
 
 </div>
 </EditionTabs>
@@ -226,6 +243,16 @@ Bound a domain as you bound numbers, `Dates().AtLeast(new DateOnly(2026, 1, 1))`
 `Proptastic.Zones`, draws NodaTime's region zones ([Time zones](#time-zones)).
 
 </div>
+<div slot="fsharp">
+
+Bound a domain as you bound numbers, `dates () |> Domain.atLeast (DateOnly(2026, 1, 1))`, with
+`Domain.atMost`, `Domain.greaterThan` and `Domain.lessThan` too. `times ()`, `dateTimes ()`,
+`instants ()`, `durations ()` and `offsets ()` draw `TimeOnly`, `DateTime`, `DateTimeOffset`,
+`TimeSpan` and an offset as a `TimeSpan`, and `Domain.every (TimeSpan.FromMinutes 15.0)` keeps a
+time on a grid. `Regions.Zones()`, from `Proptastic.Zones`, draws NodaTime's region zones
+([Time zones](#time-zones)).
+
+</div>
 </EditionTabs>
 
 [Domains](/reference/domains/) measures how often each draws what.
@@ -281,6 +308,13 @@ aMonthOnAndBackIsTheSameDay failed after 1 try (seed 0x5eed)
 <CSharpOutput name="dates/plus-months" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-plus-months" title="Dates/DatesTests.fs" />
+
+<CSharpOutput name="fsharp/dates/plus-months" />
+
+</div>
 </EditionTabs>
 
 ## Business days, by construction
@@ -329,6 +363,11 @@ static final BusinessCalendar DESK =
 <CSharpSnippet name="holidays" title="Dates/DatesTests.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-holidays" title="Dates/DatesTests.fs" />
+
+</div>
 </EditionTabs>
 
 `.excluding(…)` leaves days out: days of the week, a set of dates, or a predicate. `.on(…)` keeps only
@@ -368,7 +407,7 @@ static DateDomain businessDays() {
 </div>
 <div slot="fsharp">
 
-<FSharpSnippet name="fsharp-business-days, fsharp-excluding-days" title="Dates/CalendarTests.fs" />
+<FSharpSnippet name="fsharp-days-in-2025" title="Dates/DatesTests.fs" />
 
 </div>
 </EditionTabs>
@@ -395,6 +434,11 @@ With Jollyday, `.excluding(day -> holidays.isHoliday(day))`, where `holidays` is
 <div slot="csharp">
 
 `.Excluding(…)` takes a function too: `.Excluding(day => calendar.IsHoliday(day))`.
+
+</div>
+<div slot="fsharp">
+
+`Domain.excluding` takes a function too: `Domain.excluding (fun day -> day.Day = 13)`.
 
 </div>
 </EditionTabs>
@@ -489,6 +533,11 @@ record BusinessCalendar(Set<DayOfWeek> weekend, Set<LocalDate> holidays) {
 <CSharpSnippet name="business-calendar" title="Dates/BusinessCalendar.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-business-calendar" title="Dates/BusinessCalendar.fs" />
+
+</div>
 </EditionTabs>
 
 ### The properties a calendar keeps
@@ -527,6 +576,11 @@ void anAdjustedDayIsABusinessDayInItsMonth() {
 <div slot="csharp">
 
 <CSharpSnippet name="adjusting" title="Dates/DatesTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-adjusting" title="Dates/DatesTests.fs" />
 
 </div>
 </EditionTabs>
@@ -576,6 +630,11 @@ void steppingFurtherNeverLandsSooner() {
 <div slot="csharp">
 
 <CSharpSnippet name="counting" title="Dates/DatesTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-counting" title="Dates/DatesTests.fs" />
 
 </div>
 </EditionTabs>
@@ -638,6 +697,13 @@ steppingThereAndBackReturns failed after 1 try (seed 0x5eed)
 <CSharpOutput name="dates/there-and-back" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-there-and-back" title="Dates/DatesTests.fs" />
+
+<CSharpOutput name="fsharp/dates/there-and-back" />
+
+</div>
 </EditionTabs>
 
 ### Settling a trade
@@ -681,6 +747,11 @@ void aTradeSettlesOnTheNextBusinessDay() {
 <div slot="csharp">
 
 <CSharpSnippet name="settlement" title="Dates/DatesTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-settlement" title="Dates/DatesTests.fs" />
 
 </div>
 </EditionTabs>
@@ -771,6 +842,17 @@ Swift's `Duration` is a length either way, which `durations()` draws.
 A `TimeSpan` can be negative, and `Durations()` draws it either way.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-stopwatch" title="Dates/DatesTests.fs" />
+
+<FSharpSnippet name="fsharp-clock-backwards" title="Dates/DatesTests.fs" />
+
+<CSharpOutput name="fsharp/dates/clock-backwards" />
+
+A `TimeSpan` can be negative, and `durations ()` draws it either way.
+
+</div>
 </EditionTabs>
 
 One reading a second back, the bound, is enough: the code has to decide what a run that took less
@@ -858,6 +940,15 @@ hour on the wall clock from 23:15 the evening before was 45 minutes by the watch
 <CSharpOutput name="dates/an-hour-later" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-an-hour-later" title="Dates/DatesTests.fs" />
+
+<FSharpSnippet name="fsharp-an-hour-later-test" title="Dates/DatesTests.fs" />
+
+<CSharpOutput name="fsharp/dates/an-hour-later" />
+
+</div>
 </EditionTabs>
 
 It shrank to this start: the clocks went back at 02:00 on 29 October 2000 in
@@ -943,8 +1034,8 @@ draws.
 
 <EditionOnly edition="csharp" difference="N9">
 
-There's no `.Ambient()`: a thread's culture could be drawn, but the local time zone is the whole
-process's, shared with every test running at once. Write code that takes a `CultureInfo` and a
+Neither is drawn: a thread's culture could be, but the local time zone is the whole process's,
+shared with every test running at once. Write code that takes a `CultureInfo` and a
 `TimeZoneInfo` rather than reading the current ones, and test it over the ones a property draws.
 
 </EditionOnly>
@@ -980,6 +1071,12 @@ and goes negative before it.
 <div slot="csharp">
 
 `.InSerials(…)` draws dates as serials in any of the three, `Serial.Excel1900`,
+`Serial.Excel1904` or `Serial.OleAutomation`.
+
+</div>
+<div slot="fsharp">
+
+`Domain.inSerials` draws dates as serials in any of the three, `Serial.Excel1900`,
 `Serial.Excel1904` or `Serial.OleAutomation`.
 
 </div>
@@ -1065,6 +1162,15 @@ anImportedCellExportsAsItWas failed after 75 tries (seed 0x5eed)
 <CSharpOutput name="dates/importing-cells" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-import-export" title="Dates/Cells.fs" />
+
+<FSharpSnippet name="fsharp-importing-cells" title="Dates/DatesTests.fs" />
+
+<CSharpOutput name="fsharp/dates/importing-cells" />
+
+</div>
 </EditionTabs>
 
 Serial 60 imports as 1 March 1900, which exports as 61. The importer has to refuse 60, or say what
@@ -1113,6 +1219,11 @@ Foundation's reference date, 1 January 2001, and builds the `Date` from that cou
 <div slot="csharp">
 
 <CSharpSnippet name="serial-round-trip" title="Dates/DatesTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-serial-round-trip" title="Dates/DatesTests.fs" />
 
 </div>
 </EditionTabs>
@@ -1169,6 +1280,16 @@ counterexample line prints it to the nanosecond, and shows the stray one.
 <CSharpSnippet name="serial-nanoseconds" title="Dates/DatesTests.cs" />
 
 <CSharpOutput name="dates/serial-nanoseconds" />
+
+A `DateTime` counts ticks of 100 nanoseconds, so the stray value is one tick, the smallest a
+`DateTime` holds.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-serial-nanoseconds" title="Dates/DatesTests.fs" />
+
+<CSharpOutput name="fsharp/dates/serial-nanoseconds" />
 
 A `DateTime` counts ticks of 100 nanoseconds, so the stray value is one tick, the smallest a
 `DateTime` holds.

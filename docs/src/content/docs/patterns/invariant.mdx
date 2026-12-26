@@ -10,6 +10,7 @@ import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 import { Aside } from '@astrojs/starlight/components';
 import Word from '../../../components/Word.astro';
@@ -66,6 +67,11 @@ int size() {
 <CSharpSnippet name="playlist" title="Patterns/Playlist.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-playlist" title="Patterns/Playlist.fs" />
+
+</div>
 </EditionTabs>
 
 A listener adds songs and removes them, in any order. Each change is a record that applies itself:
@@ -115,6 +121,11 @@ record RemoveSong(String song) implements PlaylistChange {
 <div slot="csharp">
 
 <CSharpSnippet name="playlist-change" title="Patterns/Playlist.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-playlist-change" title="Patterns/Playlist.fs" />
 
 </div>
 </EditionTabs>
@@ -168,6 +179,11 @@ static Domain<String> songs() {
 <div slot="csharp">
 
 <CSharpSnippet name="invariant, changes" title="Patterns/PatternsTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-invariant, fsharp-changes" title="Patterns/PatternsTests.fs" />
 
 </div>
 </EditionTabs>
@@ -230,6 +246,14 @@ as Swift prints them, and the `pin it:` line writes each as you'd type it, `.add
 
 `Add` checks `songs.Count <= Limit`, and it should be `<`. The counterexample lists the changes as
 C# prints a record, and the `pin it:` line writes each as you'd type it, `new AddSong("Blackbird")`.
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/patterns/invariant" />
+
+`Playlist.add` checks `List.length playlist <= limit`, and it should be `<`. The counterexample and
+the `pin it:` line both write a change as you'd type it, `AddSong "Blackbird"`.
 
 </div>
 </EditionTabs>

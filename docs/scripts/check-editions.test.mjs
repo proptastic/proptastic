@@ -295,7 +295,7 @@ const dotnet = (csharp, fsharp) =>
   ['<EditionTabs>', '<div slot="java">', 'words', '</div>', '<div slot="csharp">', csharp, '</div>']
     .concat(fsharp === undefined ? [] : ['<div slot="fsharp">', fsharp, '</div>'], ['</EditionTabs>'])
     .join('\n');
-const inCSharp = (text) => checkPage(text, DOTNET, 'java', ['forAll', 'check', 'atMost']).coming
+const inCSharp = (text) => checkPage(text, DOTNET, 'java', ['forAll', 'check', 'atMost', 'step', 'handle']).coming
     .filter(({ edition }) => edition === 'fsharp')
     .map(({ edition, line }) => `${edition} ${line}`);
 
@@ -309,6 +309,11 @@ test("F#'s side is listed where the reader would see C#", () => {
   assert.deepEqual(inCSharp(dotnet('<CSharpOutput name="sort/first" />')), ['fsharp 1']);
   assert.deepEqual(inCSharp(dotnet('`ForAll(…)` says which inputs.')), ['fsharp 1']);
   assert.deepEqual(inCSharp(dotnet('<Coming edition="csharp" slice="CS6" />')), ['fsharp 1']);
+});
+
+test("a pin of steps reads the same in both", () => {
+  assert.deepEqual(inCSharp(dotnet('Its pin names each step, `Step("reserve", …)`, `Handle("account", 1)`.')), []);
+  assert.deepEqual(inCSharp(dotnet('A step is added by `.Step("reserve", …)`.')), ['fsharp 1']);
 });
 
 test("F#'s own side counts once it has no C# left in it", () => {

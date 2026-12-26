@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import Word from '../../../components/Word.astro';
@@ -61,6 +62,11 @@ void everyItemHasAPlace() {
 <CSharpSnippet name="test-first-every-item" title="TestFirst/PagesTests.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-test-first-every-item" title="TestFirst/PagesTests.fs" />
+
+</div>
 </EditionTabs>
 
 And just enough code for it to compile:
@@ -95,6 +101,14 @@ Each step's `pages` is in an enum of its own, `Stub` here, and the suite that ch
 <div slot="csharp">
 
 <CSharpSnippet name="test-first-stub" title="TestFirst/Pages.cs" />
+
+Each step's `Pages` is in a namespace of its own, `TestFirst.Stub` here, beside the tests that
+check it.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-test-first-stub" title="TestFirst/Pages.fs" />
 
 Each step's `Pages` is in a namespace of its own, `TestFirst.Stub` here, beside the tests that
 check it.
@@ -138,6 +152,11 @@ everyItemHasAPlace failed after 1 try (seed 0x5eed)
 <div slot="csharp">
 
 <CSharpOutput name="test-first/stub" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/test-first/stub" />
 
 </div>
 </EditionTabs>
@@ -185,6 +204,11 @@ void everyItemHasAPlace() {
 <CSharpSnippet name="test-first-pinned" title="TestFirst/PagesTests.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-test-first-pinned" title="TestFirst/PagesTests.fs" />
+
+</div>
 </EditionTabs>
 
 The example runs first, every time, before any random try, whatever the seed. The test stays red on
@@ -219,6 +243,11 @@ everyItemHasAPlace failed on example 1 of 1
 <div slot="csharp">
 
 <CSharpOutput name="test-first/pinned" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/test-first/pinned" />
 
 </div>
 </EditionTabs>
@@ -262,6 +291,11 @@ everyItemHasAPlace failed after 3 tries (seed 0x5eed)
 <CSharpOutput name="test-first/constant" />
 
 </div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/test-first/constant" />
+
+</div>
 </EditionTabs>
 
 Pin that too, `.example(/* items */ 2, /* perPage */ 1)`, under the first. One page an item
@@ -294,6 +328,11 @@ final class Pages {
 <div slot="csharp">
 
 <CSharpSnippet name="test-first-one-each" title="TestFirst/Pages.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-test-first-one-each" title="TestFirst/Pages.fs" />
 
 </div>
 </EditionTabs>
@@ -358,6 +397,13 @@ theLastPageIsNeverEmpty failed after 2 tries (seed 0x5eed)
 <CSharpOutput name="test-first/last-page" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-test-first-last-page" title="TestFirst/PagesTests.fs" />
+
+<CSharpOutput name="fsharp/test-first/last-page" />
+
+</div>
 </EditionTabs>
 
 2 items, 2 to a page, needs one page, not two. Pin it in this property, `.example(/* items */ 2,
@@ -396,6 +442,11 @@ final class Pages {
 <CSharpSnippet name="test-first-round-down" title="TestFirst/Pages.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-test-first-round-down" title="TestFirst/Pages.fs" />
+
+</div>
 </EditionTabs>
 
 The new property passes, and the first one, which still runs, fails:
@@ -431,6 +482,11 @@ everyItemHasAPlace failed after 1 try (seed 0x5eed)
 <div slot="csharp">
 
 <CSharpOutput name="test-first/round-down" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/test-first/round-down" />
 
 </div>
 </EditionTabs>
@@ -504,9 +560,20 @@ The report above is a Mac's; on Linux's x86_64 the trap's signal reads `SIGILL`,
 
 <CSharpOutput name="test-first/round-up" />
 
-C# wraps on the overflow, unchecked, so the sum goes negative and so does the count. The
-shrunk counterexample is C#'s own: 623,409,131 items, 1,524,074,518 to a page, whose sum is past
-what an `int` holds. That's the fourth example to pin.
+C# wraps on the overflow, unchecked, so the sum goes negative and so does the count. Shrunk, 2
+items and 2,147,483,647 to a page, the largest `int`, add up, less one, to 2^31: one past it.
+That's the fourth example to pin.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-test-first-round-up" title="TestFirst/Pages.fs" />
+
+<CSharpOutput name="fsharp/test-first/round-up" />
+
+F# wraps on the overflow, so the sum goes negative and so does the count. Shrunk, 2 items and
+2,147,483,647 to a page, the largest `int`, add up, less one, to 2^31: one past it. That's the
+fourth example to pin.
 
 </div>
 </EditionTabs>
@@ -545,6 +612,11 @@ final class Pages {
 <div slot="csharp">
 
 <CSharpSnippet name="test-first-green" title="TestFirst/Pages.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-test-first-green" title="TestFirst/Pages.fs" />
 
 </div>
 </EditionTabs>
@@ -586,6 +658,11 @@ void everyItemHasAPlace() {
 <div slot="csharp">
 
 <CSharpSnippet name="test-first-green-every-item" title="TestFirst/PagesTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-test-first-green-every-item" title="TestFirst/PagesTests.fs" />
 
 </div>
 </EditionTabs>

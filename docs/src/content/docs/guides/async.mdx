@@ -303,7 +303,17 @@ on it. Keep the steps on one thread for what the shelf should do.
 A shelf holds stock that orders take from. A take checks the shelf holds enough, tells the shelf's
 supplier, which awaits as a call to another service would, then takes:
 
+<EditionOnly edition="csharp" except="fsharp" difference="N13">
+
 <CSharpSnippet name="async-take" title="Async/Shelf.cs" />
+
+</EditionOnly>
+
+<EditionOnly edition="fsharp" difference="N13">
+
+<FSharpSnippet name="fsharp-async-take" title="Async/Shelf.fs" />
+
+</EditionOnly>
 
 While a take awaits the supplier, another call may run on the shelf. On one task that's fine.
 
@@ -313,7 +323,17 @@ A shelf is used in sequences of puts and takes, so a [stateful test](/guides/sta
 fits it. Its steps call methods that return a `Task`, so the steps await too. The state is the
 shelf beside a count of what it should hold, each step checking the shelf against the count:
 
+<EditionOnly edition="csharp" except="fsharp" difference="N13">
+
 <CSharpSnippet name="async-steps-state" title="Async/AsyncTests.cs" />
+
+</EditionOnly>
+
+<EditionOnly edition="fsharp" difference="N13">
+
+<FSharpSnippet name="fsharp-async-steps-state" title="Async/AsyncTests.fs" />
+
+</EditionOnly>
 
 <EditionOnly edition="csharp" except="fsharp" difference="N13">
 
@@ -323,15 +343,15 @@ shelf beside a count of what it should hold, each step checking the shelf agains
 
 <EditionOnly edition="fsharp" difference="N13">
 
-<FSharpSnippet name="fsharp-async-steps" title="Concurrency/SharedAccountTests.fs" />
+<FSharpSnippet name="fsharp-async-steps, fsharp-async-steps-check" title="Async/AsyncTests.fs" />
 
 A step that awaits is a `Steps.stepAsync`, which returns a task, a `task { }` or an
 `async { }`; anything else doesn't compile.
 
 </EditionOnly>
 
-- **A step that awaits** is a `.StepAsync(…)`, whose lambda returns a `Task`.
-- **The same run.** `.Check()` takes each step to its end before the next, as it takes any: the
+- **A step that awaits** is a step of its own kind, whose function returns a `Task`.
+- **The same run.** The check takes each step to its end before the next, as it takes any: the
   tries, shrinking, pins, seeds and the rerun line are the same.
 - **The pins are the same:** `Step("take", 5)` pins a step whether it awaits or not.
 
@@ -340,11 +360,23 @@ It passes: one call at a time, the shelf keeps count.
 ## Two threads' tasks at once
 
 The takes that pass one at a time can be run on two threads sharing one shelf. Each take records
-whether it was filled, with `Record(…)`, and `.Threads(2)` runs the steps on two threads:
+whether it was filled, and the property runs the steps on two threads:
+
+<EditionOnly edition="csharp" except="fsharp" difference="N13">
 
 <CSharpSnippet name="async-tasks, async-tasks-check" title="Async/AsyncTests.cs" />
 
 <CSharpOutput name="async-code/at-once" />
+
+</EditionOnly>
+
+<EditionOnly edition="fsharp" difference="N13">
+
+<FSharpSnippet name="fsharp-async-tasks, fsharp-async-tasks-check" title="Async/AsyncTests.fs" />
+
+<CSharpOutput name="fsharp/async-code/at-once" />
+
+</EditionOnly>
 
 Both takes were filled from a shelf of 100, which can't fill a take of 1 and a take of 100. The
 failure reads as a failure on [threads](/guides/concurrency/#read-the-failure) does: what the
@@ -361,21 +393,55 @@ seed gives the same report on every run.
 The pin replays each thread's steps on every schedule, so it keeps finding the race after the code
 changes where it awaits. It can be made plainer by hand, to two takes of 60 from a shelf of 100:
 
+<EditionOnly edition="csharp" except="fsharp" difference="N13">
+
 <CSharpSnippet name="async-tasks-pinned" title="Async/AsyncTests.cs" />
 
 <CSharpOutput name="async-code/pinned" />
+
+</EditionOnly>
+
+<EditionOnly edition="fsharp" difference="N13">
+
+<FSharpSnippet name="fsharp-async-tasks-pinned" title="Async/AsyncTests.fs" />
+
+<CSharpOutput name="fsharp/async-code/pinned" />
+
+</EditionOnly>
 
 ## Fix the take
 
 Take before awaiting the supplier, so no suspension falls between the check and the take:
 
+<EditionOnly edition="csharp" except="fsharp" difference="N13">
+
 <CSharpSnippet name="async-take-fixed" title="Async/Shelf.cs" />
 
+</EditionOnly>
+
+<EditionOnly edition="fsharp" difference="N13">
+
+<FSharpSnippet name="fsharp-async-take-fixed" title="Async/Shelf.fs" />
+
+</EditionOnly>
+
 The same steps pass on the fix, with the pin kept as an example:
+
+<EditionOnly edition="csharp" except="fsharp" difference="N13">
 
 <CSharpSnippet name="async-tasks-fixed" title="Async/AsyncTests.cs" />
 
 <CSharpOutput name="async-code-passes/fixed" />
+
+</EditionOnly>
+
+<EditionOnly edition="fsharp" difference="N13">
+
+<FSharpSnippet name="fsharp-async-tasks-fixed" title="Async/AsyncTests.fs" />
+
+<CSharpOutput name="fsharp/async-code-passes/fixed" />
+
+</EditionOnly>
 
 ## What it sees on tasks
 

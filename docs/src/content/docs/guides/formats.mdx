@@ -71,7 +71,7 @@ void aBase64TextDecodesAndEncodesBack() {
 </div>
 <div slot="fsharp">
 
-<FSharpSnippet name="fsharp-base64-round-trip, fsharp-hex-round-trip" title="Formats/FormatsTests.fs" />
+<FSharpSnippet name="fsharp-base64-round-trip" title="Formats/FormatsTests.fs" />
 
 </div>
 </EditionTabs>
@@ -185,7 +185,7 @@ Foundation's own decoder, `Data(base64Encoded:)`, reads it.
 
 <FSharpSnippet name="fsharp-base64-non-canonical" title="Formats/FormatsTests.fs" />
 
-<CSharpOutput name="fsharp/formats-non-canonical" />
+<CSharpOutput name="fsharp/formats/base64-non-canonical" />
 
 </div>
 </EditionTabs>
@@ -264,9 +264,11 @@ from `0x5eed`, the shrink doesn't yet get down to the one name.
 </div>
 <div slot="fsharp">
 
+<FSharpSnippet name="fsharp-checkout-accepts" title="Formats/FormatsTests.fs" />
+
 <FSharpSnippet name="fsharp-paths-checkout" title="Formats/FormatsTests.fs" />
 
-<CSharpOutput name="fsharp/formats-paths-checkout" />
+<CSharpOutput name="fsharp/formats/paths-checkout" />
 
 </div>
 </EditionTabs>
@@ -302,6 +304,11 @@ it draws, without the notice another word gets. It leaves that status once every
 <div slot="csharp">
 
 `Paths(PathProfile.Posix)` or `Paths(PathProfile.Windows)`.
+
+</div>
+<div slot="fsharp">
+
+`paths PathProfile.Posix` or `paths PathProfile.Windows`.
 
 </div>
 </EditionTabs>
@@ -405,6 +412,15 @@ scripts.
 <CSharpOutput name="formats/numerals-quantity" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-quantity-parse" title="Formats/FormatsTests.fs" />
+
+<FSharpSnippet name="fsharp-numerals-quantity" title="Formats/FormatsTests.fs" />
+
+<CSharpOutput name="fsharp/formats/numerals-quantity" />
+
+</div>
 </EditionTabs>
 
 `Integer.parseInt` reads `-0` as 0, so the form shows `0` where `-0` was typed. It reads `00`, `+1`
@@ -455,6 +471,11 @@ void aColourParsesToItsRgb() {
 <div slot="csharp">
 
 <CSharpSnippet name="hex-colour" title="Formats/FormatsTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-hex-colour" title="Formats/FormatsTests.fs" />
 
 </div>
 </EditionTabs>
@@ -514,6 +535,15 @@ locale maps by Unicode's default rules, so it gives `"title"` wherever it runs.
 <div slot="csharp">
 
 <CSharpSnippet name="locales" title="Formats/FormatsTests.cs" />
+
+`ToLower` with the Turkish culture gives `tıtle`: the property fails with `culture = tr`. A process
+run with `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1` has no culture but the invariant one, and
+refuses to make the others.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-locales" title="Formats/FormatsTests.fs" />
 
 `ToLower` with the Turkish culture gives `tıtle`: the property fails with `culture = tr`. A process
 run with `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1` has no culture but the invariant one, and

@@ -10,6 +10,7 @@ import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 
 Some operations should finish the job in one go: tidy a name, normalize a path, deduplicate a
@@ -46,6 +47,11 @@ static String tidy(String name) {
 <div slot="csharp">
 
 <CSharpSnippet name="tidy" title="Patterns/Tidy.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-tidy" title="Patterns/Tidy.fs" />
 
 </div>
 </EditionTabs>
@@ -85,6 +91,11 @@ void tidyingTwiceIsTidyingOnce() {
 <CSharpSnippet name="idempotence" title="Patterns/PatternsTests.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-idempotence" title="Patterns/PatternsTests.fs" />
+
+</div>
 </EditionTabs>
 
 The names are built from words and spaces, so runs of spaces come up often. `strings()` would draw
@@ -117,6 +128,11 @@ static Domain<String> names() {
 <div slot="csharp">
 
 <CSharpSnippet name="names" title="Patterns/PatternsTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-names" title="Patterns/PatternsTests.fs" />
 
 </div>
 </EditionTabs>
@@ -162,6 +178,15 @@ with one space each: `name.split(separator: " ").joined(separator: " ")`.
 xUnit's message shows each side's value: here the name tidied once, then twice. A fix joins the
 words with one space each:
 `string.Join(' ', name.Split(' ', StringSplitOptions.RemoveEmptyEntries))`.
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/patterns/idempotence" />
+
+xUnit's message shows each side's value: here the name tidied once, then twice. A fix joins the
+words with one space each:
+`String.Join(" ", name.Split(' ', StringSplitOptions.RemoveEmptyEntries))`.
 
 </div>
 </EditionTabs>

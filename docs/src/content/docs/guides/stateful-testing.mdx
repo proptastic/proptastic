@@ -76,6 +76,11 @@ final class LeakyBank {
 <CSharpSnippet name="stateful-leaky-bank" title="Books/LeakyBank.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-stateful-leaky-bank" title="Books/LeakyBank.fs" />
+
+</div>
 </EditionTabs>
 
 ## The state, and its model
@@ -159,6 +164,13 @@ The model is the plain `Bank` of [A bank account](/guides/a-bank-account/). What
 The model is `Ledger`, beside the bank in `Books/LeakyBank.cs`. What a failure prints after its last step is the state's `ToString()`, here written by hand.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-stateful-accounts" title="Books/Accounts.fs" />
+
+The model is `Ledger`, beside the bank in `Books/LeakyBank.fs`. What a failure prints after its last step is the state's `ToString()`, here written by hand.
+
+</div>
 </EditionTabs>
 
 `Accounts` does each step on the bank and its model alike, so a step is one call. Its three steps
@@ -208,6 +220,13 @@ A step's closure takes the state, `inout`, then a value from each of its domains
 A step's lambda takes the state, then a value from each of its domains, in order; its parameters are typed, as C# infers a lambda's types from neither side. `Drawn.People()` and `Drawn.Amounts()` draw `string` and `long`.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-stateful-the-bank" title="Books/StatefulTests.fs" />
+
+A step's function takes the state, then a value from each of its domains, in order. `Drawn.people` and `Drawn.amounts` draw `string` and `int64`.
+
+</div>
 </EditionTabs>
 
 - **`steps(…)`** gives the state each try starts from: here, a new `Accounts`.
@@ -251,19 +270,7 @@ void theBankKeepsItsBooks() {
 </div>
 <div slot="fsharp">
 
-The steps are often a union, one case for each, drawn as any other value and taken by one
-function. `Steps.each` draws them, and `check ()` runs them, checking each invariant after every
-step; there's no function to pass it, so it's given `()`:
-
-<FSharpSnippet name="fsharp-stateful-account, fsharp-stateful-steps, fsharp-stateful-check" title="Banking/AccountTests.fs" />
-
-<CSharpOutput name="fsharp/stateful-account" />
-
-The shrunk steps pin as the union's cases, `|> example [Withdraw 1]`. Named steps with arguments
-are `Steps.step`, with none, one or a tuple of arguments. Here a cart keeps a running total, which
-a bug in any of its steps would leave unequal to its prices' sum:
-
-<FSharpSnippet name="fsharp-stateful-cart, fsharp-stateful-named" />
+<FSharpSnippet name="fsharp-stateful-check" title="Books/StatefulTests.fs" />
 
 </div>
 </EditionTabs>
@@ -339,6 +346,13 @@ The run shrinks to the same three steps, after 20 tries.
 The run shrinks to the same three steps with the accounts the other way round: alice deposits, transfers out, then withdraws.
 
 </div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/stateful/by-hand" />
+
+The run shrinks to the same three steps with the accounts the other way round: alice deposits, transfers out, then withdraws.
+
+</div>
 </EditionTabs>
 
 Read it:
@@ -395,6 +409,15 @@ void theBankKeepsItsBooksPinned() {
 <CSharpOutput name="stateful/pinned" />
 
 `Step(name, arguments…)` takes the arguments one by one, as the step's lambda does.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-stateful-pinned" title="Books/StatefulTests.fs" />
+
+<CSharpOutput name="fsharp/stateful/pinned" />
+
+`Step(name, arguments…)` takes the arguments one by one, as the step's function does.
 
 </div>
 </EditionTabs>
@@ -491,6 +514,15 @@ static void withdraw(Purse purse, long amount) {
 `FromState((Purse purse) => …)` spells the state's type, as C# can't infer it from the step it goes to. A step taken by a method of its own passes it as a method group, `Withdraw`.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-stateful-purse" title="Books/Purse.fs" />
+
+<FSharpSnippet name="fsharp-stateful-from-state" title="Books/StatefulTests.fs" />
+
+`Steps.fromState (fun (purse: Purse) -> …)` spells the state's type, as F# can't infer it from the step it goes to. A step taken by a function of its own passes it by name, `withdraw`.
+
+</div>
 </EditionTabs>
 
 The precondition is checked before the arguments are drawn, so the domain can rely on it: here, a
@@ -545,6 +577,13 @@ aWithdrawalThePurseCoversIsPaid failed after 4 tries (seed 0x1)
 <CSharpSnippet name="stateful-from-state-check" title="Books/StatefulTests.cs" />
 
 <CSharpOutput name="stateful/from-state" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-stateful-from-state-check" title="Books/StatefulTests.fs" />
+
+<CSharpOutput name="fsharp/stateful/from-state" />
 
 </div>
 </EditionTabs>
@@ -652,6 +691,15 @@ The operations are an enum, and `steps(start, domain, apply)` takes them. Its do
 The operations are an abstract record and its records, and `Steps(start, domain, apply)` takes them. `Any<Operation>()` draws each record, and `With` gives a property its domain, the record named by the lambda's parameter.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-stateful-operation" title="Books/Operation.fs" />
+
+<FSharpSnippet name="fsharp-stateful-operations" title="Books/StatefulTests.fs" />
+
+The operations are a union, and `Steps.each` takes a domain of them, then the function that applies one. Each record's fields are drawn from domains of their own.
+
+</div>
 </EditionTabs>
 
 A failure prints each step as its record, and the pin replays the records, so it compiles and
@@ -693,6 +741,11 @@ everyOperationKeepsTheBooks failed after 12 tries (seed 0x5eed)
 <div slot="csharp">
 
 <CSharpOutput name="stateful/as-values" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/stateful/as-values" />
 
 </div>
 </EditionTabs>
@@ -746,6 +799,13 @@ interface Banking {
 `[StepBuilder]` on an interface has proptastic's source generator write `BankingSteps` and `BankingStep` beside it as the project compiles: the project references the `Proptastic` package, which carries the generator. A parameter named `to` would be a keyword in Visual Basic, which .NET's analyzers refuse, so it's `into`.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-stateful-banking" title="Books/Accounts.fs" />
+
+The steps are a union, not an interface: each case is a step, named by the case, and `Banking.take` says which member it calls. The compiler checks both, with nothing to generate.
+
+</div>
 </EditionTabs>
 
 Two types are written beside it as the test code compiles. `BankingSteps` is the steps, with a
@@ -786,6 +846,13 @@ Each typed method takes a domain per argument, with the argument's label.
 <CSharpSnippet name="stateful-built" title="Books/StatefulTests.cs" />
 
 Each typed method takes a domain per parameter, in order.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-stateful-built" title="Books/StatefulTests.fs" />
+
+`Steps.each` takes a domain of the cases, each made from domains of its own, then the function that takes one.
 
 </div>
 </EditionTabs>
@@ -868,6 +935,17 @@ tries, alice deposits, transfers out, then withdraws, and the same invariant bre
 <CSharpOutput name="stateful/built-pinned" />
 
 `BankingStep.Deposit` and the others are static methods, so with the `using static` line the failure prints, the pin pastes as it printed.
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/stateful/built" />
+
+<FSharpSnippet name="fsharp-stateful-built-pinned" title="Books/StatefulTests.fs" />
+
+<CSharpOutput name="fsharp/stateful/built-pinned" />
+
+A step prints as the case that made it, so the pin pastes as it printed.
 
 </div>
 </EditionTabs>
@@ -1012,6 +1090,11 @@ final class NumberedBank {
 <CSharpSnippet name="stateful-numbered-bank" title="Books/Branch.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-stateful-numbered-bank" title="Books/Branch.fs" />
+
+</div>
 </EditionTabs>
 
 The state is the bank and what it should hold, money paid in less money paid out:
@@ -1079,6 +1162,13 @@ final class Branch implements Branching {
 `Branch` implements `IBranching`, the interface of its steps from [Handles from an interface](#handles-from-an-interface) below, and the steps written by hand call it.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-stateful-branch" title="Books/Branch.fs" />
+
+`Branch` holds the bank and what the bank should hold, and the steps [below](#values-a-step-makes) call it.
+
+</div>
 </EditionTabs>
 
 `handles("account")` names the values steps keep. The open step keeps the number the bank gave
@@ -1131,7 +1221,9 @@ static Steps<Branch> theBank() {
 </div>
 <div slot="fsharp">
 
-<FSharpSnippet name="fsharp-stateful-handles" title="Concurrency/SharedAccountTests.fs" />
+<FSharpSnippet name="fsharp-stateful-handles" title="Books/StatefulTests.fs" />
+
+`Steps.handles<int64> "account"` is a value each step that keeps, drops or draws one captures. A step that draws nothing takes only the state.
 
 </div>
 </EditionTabs>
@@ -1197,6 +1289,13 @@ accountsOpenedAsNeededKeepTheBooks failed after 10 tries (seed 0x1)
 <CSharpOutput name="stateful/handles" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-stateful-handles-check" title="Books/StatefulTests.fs" />
+
+<CSharpOutput name="fsharp/stateful/handles" />
+
+</div>
 </EditionTabs>
 
 The step that made a value says so, `var account1 = open()`, and the steps after it name it. The
@@ -1246,7 +1345,9 @@ void accountsOpenedAsNeededKeepTheBooksPinned() {
 </div>
 <div slot="fsharp">
 
-<FSharpSnippet name="fsharp-stateful-handles-pinned" title="Concurrency/SharedAccountTests.fs" />
+<FSharpSnippet name="fsharp-stateful-handles-pinned" title="Books/StatefulTests.fs" />
+
+<CSharpOutput name="fsharp/stateful/handles-pinned" />
 
 `Step` and `Handle` are F# types, so the pin a failure prints compiles as printed.
 
@@ -1306,10 +1407,15 @@ interface Branching {
 `[Handle("account")]` on a method keeps what it returns, and on a parameter draws it from the handles.
 
 </div>
+<div slot="fsharp">
+
+F#'s steps say it themselves, as [above](#values-a-step-makes): `accounts.Keep` keeps what a step
+returns, and a step given `accounts` draws one. There's no interface to mark.
+
+</div>
 </EditionTabs>
 
-`Branch` implements it, its `open()` the bank's. The closing step stays hand-written, as it drops
-the account it closes, and follows the generated ones:
+The closing step is written by hand, as it drops the account it closes:
 
 <EditionTabs>
 <div slot="java">
@@ -1374,11 +1480,17 @@ accountsOpenedAsNeededKeepTheBooks failed after 10 tries (seed 0x1)
 <CSharpOutput name="stateful/handles-built" />
 
 </div>
+<div slot="fsharp">
+
+They're the steps above, `theBank ()`, and this is what a run of them prints:
+
+<CSharpOutput name="fsharp/stateful/handles" />
+
+</div>
 </EditionTabs>
 
-`BranchingStep` has a reference for each name, `account(1)`, the first account the run kept, and
-its pins take it where a step drew one. So the pin reads line for line as the steps do:
-`var account1 = open()` is `open()`, and `deposit(account1, 1)` is `deposit(account(1), 1L)`:
+A pin names an account by when the run kept it, first or second, and generated steps have a
+reference for it, `account(1)`. So the pin reads line for line as the steps do:
 
 <EditionTabs>
 <div slot="java">
@@ -1418,6 +1530,13 @@ void accountsOpenedAsNeededKeepTheBooksPinned() {
 <CSharpSnippet name="stateful-handles-built-pinned" title="Books/StatefulTests.cs" />
 
 <CSharpOutput name="stateful/handles-built-pinned" />
+
+</div>
+<div slot="fsharp">
+
+The reference is `Handle("account", 1)`, the first account the run kept:
+
+<FSharpSnippet name="fsharp-stateful-handles-pinned" title="Books/StatefulTests.fs" />
 
 </div>
 </EditionTabs>
@@ -1465,6 +1584,12 @@ void aStepByNameTakesTheSameReference() {
 <CSharpSnippet name="stateful-handles-by-name" title="Books/StatefulTests.cs" />
 
 <CSharpOutput name="stateful/handles-by-name" />
+
+</div>
+<div slot="fsharp">
+
+Every pin of these steps is by name, so closing the second account the run kept is
+`Step("close", Handle("account", 2))`.
 
 </div>
 </EditionTabs>

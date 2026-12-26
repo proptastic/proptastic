@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 import Word from '../../../components/Word.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
@@ -49,6 +50,11 @@ static String format(long cents) {
 <CSharpSnippet name="money" title="Patterns/Money.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-money" title="Patterns/Money.fs" />
+
+</div>
 </EditionTabs>
 
 And its tests: three hand-picked amounts, each with what it should show, through the test
@@ -86,6 +92,13 @@ Swift Testing's `@Test(arguments:)` runs the test once for each case:
 xUnit's `[Theory]` runs the test once for each `[InlineData]`:
 
 <CSharpSnippet name="money-examples" title="Migrating/MoneyTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+xUnit's `[<Theory>]` runs the test once for each `[<InlineData>]`:
+
+<FSharpSnippet name="fsharp-money-examples" title="Migrating/MoneyTests.fs" />
 
 </div>
 </EditionTabs>
@@ -136,6 +149,11 @@ void aPriceReadsBackAsItsCents() {
 <CSharpSnippet name="money-property" title="Migrating/MoneyTests.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-money-property" title="Migrating/MoneyTests.fs" />
+
+</div>
 </EditionTabs>
 
 The property finds the amounts the cases missed, and shrinks what it finds:
@@ -168,6 +186,11 @@ aPriceReadsBackAsItsCents failed after 3 tries (seed 0x5eed)
 <div slot="csharp">
 
 <CSharpOutput name="from-example-tests/money" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/from-example-tests/money" />
 
 </div>
 </EditionTabs>
@@ -226,6 +249,14 @@ One array holds the cases, and both tests read it: the theory through `TheoryDat
 format, which pads the cents:
 
 <CSharpSnippet name="money-shared" title="Migrating/MoneyTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+One list holds the cases, and both tests read it: the theory as rows, through `[<MemberData>]`, and
+the property through `examples`. Here they run against the fixed format, which pads the cents:
+
+<FSharpSnippet name="fsharp-money-shared" title="Migrating/MoneyTests.fs" />
 
 </div>
 </EditionTabs>

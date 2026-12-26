@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 import Word from '../../../components/Word.astro';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
@@ -80,6 +81,13 @@ digitsAddUpToUnderTen failed after 1 try (seed 0x5eed)
 <CSharpOutput name="choices/digits" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-choices-digits" title="Concepts/ChoicesTests.fs" />
+
+<CSharpOutput name="fsharp/choices/digits" />
+
+</div>
 </EditionTabs>
 
 The run saves the counterexample as the [choices](/concepts/counterexamples/#the-file) that drew
@@ -109,6 +117,11 @@ choices=1/1 1/9 1/1 9/9 0/1
 <div slot="csharp">
 
 <CSharpOutput name="choices-files/choices" title="counterexamples/Concepts.ChoicesTests_DigitsAddUpToUnderTen-15d94bca.txt" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/choices-files/choices" title="counterexamples/Concepts.ChoicesTests_digits_add_up_to_under_ten-17f0a1a3.txt" />
 
 </div>
 </EditionTabs>

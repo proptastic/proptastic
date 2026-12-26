@@ -61,6 +61,13 @@ The seed is set by the variable alone, so the message names it:
 <CSharpOutput name="seeds/a-decimal-seed" title="PROPTASTIC_SEED=12345 dotnet test" />
 
 </div>
+<div slot="fsharp">
+
+The seed is set by the variable alone, so the message names it:
+
+<CSharpOutput name="fsharp/seeds/a-decimal-seed" title="PROPTASTIC_SEED=12345 dotnet test" />
+
+</div>
 </EditionTabs>
 
 ## The order a run checks inputs in
@@ -137,6 +144,17 @@ A run that set its tries keeps them on the line:
 `PROPTASTIC_SEED=0x… PROPTASTIC_TRIES=10000 dotnet test --filter-method '…'`.
 
 </div>
+<div slot="fsharp">
+
+```sh
+PROPTASTIC_SEED=0x5eed dotnet test --filter-method \
+  'Reading.ReadingTests.a basket costs under a thousand'
+```
+
+A run that set its tries keeps them on the line:
+`PROPTASTIC_SEED=0x… PROPTASTIC_TRIES=10000 dotnet test --filter-method '…'`.
+
+</div>
 </EditionTabs>
 
 When the [proptastic command](/reference/settings/) runs your build,
@@ -174,6 +192,11 @@ aBasketCostsUnderAThousand failed after 1 try (seed 0x5eed)
 <div slot="csharp">
 
 <CSharpOutput name="seeds/rerun-with-the-cli" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/seeds/rerun-with-the-cli" />
 
 </div>
 </EditionTabs>

@@ -19,7 +19,7 @@ fuzz:
     - exit "${failed:-0}"
   # The corpus pull requests start from, and the inputs the last search
   # kept, which this one starts from, both kept between runs, and when a
-  # find fails the job. Each test project keeps its own, beside its .csproj.
+  # find fails the job. Each test project keeps its own, beside its project file.
   cache:
     - key: proptastic-corpus
       when: always

@@ -51,7 +51,7 @@ tests run from. With no `Package.swift` above the test's file, the system's temp
 </div>
 <div slot="csharp">
 
-`bin/proptastic/`, in the test project's folder, the one with its `.csproj`, shared by every
+`bin/proptastic/`, in the test project's folder, the one with its project file, shared by every
 configuration and target framework: `PROPTASTIC_DIR` where it's set.
 
 </div>
@@ -127,6 +127,11 @@ the proptastic command and mutastic to read. The bank's property, as one run wro
 <CSharpOutput name="bank-account-files/manifest" title="properties.json" />
 
 </div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/bank-account-files/manifest" title="properties.json" />
+
+</div>
 </EditionTabs>
 
 [Schemas](/reference/schemas/#the-manifest) says what each field means.
@@ -200,6 +205,11 @@ prints. The bank's failure, laid out over lines:
 <CSharpOutput name="bank-account-files/event" title="events/Banking.BankAccountTests_ATransferWithAFeeKeepsTheTotal-c088cdf4.json" />
 
 </div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/bank-account-files/event" title="events/Banking.BankAccountTests_a_transfer_with_a_fee_keeps_the_total-10cb7fae.json" />
+
+</div>
 </EditionTabs>
 
 `run`, `started` and `durationMs` differ every run; the rest is the same for this seed.
@@ -233,6 +243,11 @@ choices=50/1000000 0/1000000 49/999999
 <div slot="csharp">
 
 <CSharpOutput name="bank-account-files/counterexample" title="counterexamples/Banking.BankAccountTests_ATransferWithAFeeKeepsTheTotal-c088cdf4.txt" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/bank-account-files/counterexample" title="counterexamples/Banking.BankAccountTests_a_transfer_with_a_fee_keeps_the_total-10cb7fae.txt" />
 
 </div>
 </EditionTabs>
@@ -280,6 +295,11 @@ input=aliceHas = 50, bobHas = 0, amount = 50
 <div slot="csharp">
 
 <CSharpOutput name="bank-account-files/corpus-entry" title="" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/bank-account-files/corpus-entry" title="" />
 
 </div>
 </EditionTabs>

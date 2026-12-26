@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 
@@ -108,6 +109,15 @@ account's in [Concurrency](/guides/concurrency/). The other book is `into`, as `
 Visual Basic keeps, which .NET's analyzers refuse as a parameter's name.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-deadlock-book, fsharp-deadlock-desk" title="Deadlock/Books.fs" />
+
+A book's lock is proptastic's `Lock`, from `Proptastic.Sync`, held with F#'s own `lock`, as the
+account's in [Concurrency](/guides/concurrency/). The other book is `into`, as `to` is a keyword in
+F#.
+
+</div>
 </EditionTabs>
 
 Its tests move shares one way, the other way, and past the limit:
@@ -161,6 +171,11 @@ void movesGoBothWays() {
 <div slot="csharp">
 
 <CSharpSnippet name="deadlock-tests" title="Deadlock/DeadlockTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-deadlock-tests" title="Deadlock/DeadlockTests.fs" />
 
 </div>
 </EditionTabs>
@@ -402,6 +417,13 @@ public void move(Book from, Book to, long quantity) {
 `string.CompareOrdinal(from.Name, into.Name) < 0` is the spec's `Rank`: London before New York.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-deadlock-fix" title="Deadlock/Books.fs" />
+
+`String.CompareOrdinal(from.Name, into.Name) < 0` is the spec's `Rank`: London before New York.
+
+</div>
 </EditionTabs>
 
 `compareTo` is the spec's `Rank`: London before New York. The docs keep both desks, so both can be
@@ -469,6 +491,11 @@ only, so `Booking` here is the list of steps, and the step is written by hand, b
 on threads as hand-written ones do.
 
 </div>
+<div slot="fsharp">
+
+The one step is named where the steps are given, below, with nothing to declare first.
+
+</div>
 </EditionTabs>
 
 **Books on locks proptastic schedules.** `Books` is the state the threads share: London and New
@@ -531,6 +558,16 @@ move from a book to itself, which the steps can draw, is no move here. On the in
 would hang on one thread, so your own desk should refuse it.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-deadlock-books" title="Deadlock/Books.fs" />
+
+A `Book` opened with no lock of its own takes `Steps.lock name`, the seam the test needs. That lock
+isn't reentrant on a schedule: a thread that takes a book's lock twice waits for itself. So a
+move from a book to itself, which the steps can draw, is no move here. On the inherited desk it
+would hang on one thread, so your own desk should refuse it.
+
+</div>
 </EditionTabs>
 
 The desk's own code doesn't know it's being tested: `move` names the books and calls it.
@@ -587,6 +624,13 @@ some order of the moves, one at a time.
 parameter.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-deadlock-steps" title="Deadlock/DeadlockTests.fs" />
+
+`steps` starts each try on new books, and `Move` takes a domain for each value it draws.
+
+</div>
 </EditionTabs>
 
 `.threads(2)` runs each try's moves on two threads sharing one `Books`:
@@ -617,6 +661,11 @@ void theInheritedDeskNeverDeadlocks() {
 <div slot="csharp">
 
 <CSharpSnippet name="deadlock-threads" title="Deadlock/DeadlockTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-deadlock-threads" title="Deadlock/DeadlockTests.fs" />
 
 </div>
 </EditionTabs>
@@ -678,6 +727,14 @@ The run shrinks to two moves of 1, one each way. Thread 1 moves London to New Yo
 trace, and the pin names the typed step, `Move(…)`, with the `using static` line it needs.
 
 </div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/deadlock/inherited" />
+
+The run shrinks to two moves of 1, one each way. Thread 1 moves London to New York, as in TLC's
+trace, and the pin names the step, `Step("Move", …)`.
+
+</div>
 </EditionTabs>
 
 ### Read the failure
@@ -727,6 +784,11 @@ void theFixNeverDeadlocks() {
 <CSharpSnippet name="deadlock-fixed" title="Deadlock/DeadlockTests.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-deadlock-fixed" title="Deadlock/DeadlockTests.fs" />
+
+</div>
 </EditionTabs>
 
 It passes, and says what it searched:
@@ -759,6 +821,11 @@ It ran 2,799 schedules. The books' states are compared by `Books`'s `==`, from `
 <div slot="csharp">
 
 <CSharpOutput name="deadlock-passes/fixed" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/deadlock-passes/fixed" />
 
 </div>
 </EditionTabs>
@@ -816,6 +883,13 @@ and the pin still compiles, then fails when it runs: `there's no step called "tr
 <CSharpSnippet name="deadlock-pinned" title="Deadlock/DeadlockTests.cs" />
 
 The pin is the typed kind: rename `Move` on the interface and the pin stops compiling.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-deadlock-pinned" title="Deadlock/DeadlockTests.fs" />
+
+The pin names the step, so rename `Move` where it's given and the pin has to change with it.
 
 </div>
 </EditionTabs>
@@ -883,6 +957,18 @@ inherited desk's moves and checks they fail as this page shows, so it passes:
 dotnet test --project docs/Proptastic.Docs \
   --filter-class 'Deadlock.TransferDeskTests' \
   --filter-class 'Deadlock.DeadlockPageTests'
+```
+
+</div>
+<div slot="fsharp">
+
+TLC runs on the spec in proptastic's repository, `./gradlew tlcDesigns`. The desk's tests and
+the moves on two threads are in proptastic-dotnet's F# docs project. The moves on the inherited desk
+fail on purpose, so they're skipped here, and the rest pass:
+
+```sh
+dotnet test --project docs/Proptastic.Docs.FSharp \
+  --filter-class 'Deadlock.DeadlockTests'
 ```
 
 </div>

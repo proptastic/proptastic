@@ -95,8 +95,8 @@ on Linux, of a package whose basket's prices add up to 1,000:
 There's no MSBuild task for the jobs: the `proptastic` command does them, over a solution or a
 project with `dotnet test`.
 
-- **The build** is the `.slnx`, `.sln` or `.csproj` in the folder it runs in, a solution before a
-  project.
+- **The build** is the `.slnx`, `.sln`, `.csproj` or `.fsproj` in the folder it runs in, a solution
+  before a project.
 - **The first run** runs every test, which registers the properties from the files it leaves.
   Later runs choose each property by its test's full name: `--filter-method` where every test
   project is xUnit v3's on the Microsoft Testing Platform, `--filter` otherwise.
@@ -104,7 +104,7 @@ project with `dotnet test`.
   which the command doesn't count as a failure.
 - **Nothing is up to date.** `dotnet test` runs the tests each time, so a changed setting needs
   nothing more to reach them.
-- **The files** are in each test project's `bin/proptastic`, beside its `.csproj`.
+- **The files** are in each test project's `bin/proptastic`, beside its project file.
 - **`fuzz`** builds the solution, adds coverage counters to a copy of each test project's output
   in `bin/proptastic-cover`, and the test app itself searches. On VSTest it runs rounds of
   `dotnet test` instead ([Searching longer](/guides/searching-longer/)).

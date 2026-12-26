@@ -119,8 +119,7 @@ a `bool`, inside a plain xUnit `[<Fact>]`. [Properties](/concepts/properties/)
 <FSharpSnippet name="fsharp-cheatsheet-two-draws" />
 
 `exhaustively` checks every value when there are few enough; `withId "…"` keeps the
-[corpus](/concepts/corpus/) through a rename. The refinements are in `Domain`, the step builders
-in `Steps`.
+[corpus](/concepts/corpus/) through a rename.
 
 </div>
 </EditionTabs>
@@ -205,13 +204,11 @@ var sized = lengths.flatMap(size -> lists(sides).ofSize(size));
 
 <FSharpSnippet name="fsharp-cheatsheet-domains" />
 
-- **Between 1 and 10**: `.AtLeast(1).AtMost(10)`; sizes take bounds too,
-  `.OfSize(AtLeast(1))`. Then `.Excluding(…)` or `.Edges(…)`; prefer a bound to `.Filter`, which throws
-  draws away.
-- **Combine** with `Domain(…, (code, count) => new Trade(code, count))`; `Any<Trade>()` draws a
-  record by its constructor, and `.With(…)` says what one of its members draws. `.FlatMap` only
-  when one value decides another's domain.
-- **JSON, folders, trees**: [`Recursive(leaf, …)`](/guides/recursive/).
+- **Bounds first**, on values and sizes, then `Domain.excluding` or `Domain.edges`:
+  `Domain.filter` throws draws away.
+- **Combine** with `domain { … }`; `any<Trade>()` draws a record's fields or a union's cases.
+  `Domain.flatMap` only when one value decides another's domain.
+- **JSON, folders, trees**: [`recursive leaf …`](/guides/recursive/).
 - Every domain, and what it draws: [the catalogue](/reference/domains/).
 
 </div>
@@ -423,7 +420,7 @@ from the same seed. [Reading a failure](/concepts/reading-a-failure/)
 
 <FSharpSnippet name="fsharp-cheatsheet-failing" />
 
-<CSharpOutput name="fsharp/cheatsheet-by-set" />
+<CSharpOutput name="fsharp/cheatsheet/by-set" />
 
 </div>
 </EditionTabs>
@@ -463,6 +460,15 @@ from the same seed. [Reading a failure](/concepts/reading-a-failure/)
 - **Pin** with the `pin it` line. A value with no source form pins its seed; `.WrittenAs(…)` on
   its domain fixes that.
 - **A seed** draws the same inputs anywhere. `.Seed(0x…)` wins over `PROPTASTIC_SEED`.
+- **A failure is saved** and tried first next run, until it passes.
+- **The order**: examples, the saved counterexample, the corpus, then random tries.
+
+</div>
+<div slot="fsharp">
+
+- **Pin** with the `pin it` line. A value with no source form pins its seed; `Domain.writtenAs`
+  on its domain fixes that.
+- **A seed**, `seed 0x…UL`, draws the same inputs anywhere.
 - **A failure is saved** and tried first next run, until it passes.
 - **The order**: examples, the saved counterexample, the corpus, then random tries.
 
@@ -584,6 +590,20 @@ Paste the pin; a handle pins as `Account(1)`:
 <CSharpSnippet name="cheatsheet-built-pinned" />
 
 </div>
+<div slot="fsharp">
+
+`Steps.handles` names a value one step makes and others draw. A union's cases are steps too, with
+`Steps.each`: [Stateful testing](/guides/stateful-testing/)
+
+<FSharpSnippet name="fsharp-cheatsheet-built-steps, fsharp-cheatsheet-built-check" />
+
+<CSharpOutput name="fsharp/cheatsheet/steps" />
+
+Paste the pin; a handle pins as `Handle("account", 1)`:
+
+<FSharpSnippet name="fsharp-cheatsheet-built-pinned" />
+
+</div>
 </EditionTabs>
 
 ## Threads
@@ -694,6 +714,21 @@ the answers against a plain version of the class too, end with `.Follows(…)` i
 <div class="cheatsheet-wide">
 
 <CSharpOutput name="cheatsheet/threads" />
+
+</div>
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-cheatsheet-threads, fsharp-cheatsheet-threads-check" />
+
+`threads 2` runs the steps on two threads, every schedule with a few preemptions. What each
+`Steps.record`s must fit some order of the steps; `Steps.lock` is a lock it switches at. To check
+the answers against a plain version of the class too, end with `follows` in place of `check ()`.
+
+<div class="cheatsheet-wide">
+
+<CSharpOutput name="fsharp/cheatsheet/threads" />
 
 </div>
 
