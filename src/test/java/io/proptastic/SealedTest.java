@@ -40,6 +40,20 @@ class SealedTest {
 
   record Chain(int value, Optional<Chain> next) {}
 
+  record Branch(int value, Optional<Branch> left, Optional<Branch> right) {}
+
+  record Shelf(List<Integer> books, Optional<Integer> label, Optional<Shelf> next) {}
+
+  record Folder(Optional<Files> files) {}
+
+  record Files(List<Folder> folders) {}
+
+  sealed interface Plot permits Wood, Copse {}
+
+  record Wood(Tree tree) implements Plot {}
+
+  record Copse(Tree tree) implements Plot {}
+
   record Loop(int value, Loop next) {}
 
   sealed interface Endless permits Twice {}
@@ -75,6 +89,36 @@ class SealedTest {
   }
 
   @Test
+  void aRecordThatMayHoldItselfTwiceEndsPastFourLevels() {
+    var drawn = draws(any(Branch.class));
+    assertThat(drawn.stream().mapToInt(SealedTest::depth).max().orElseThrow())
+        .isEqualTo(ByType.DEEP + 1);
+    assertEquals(new Branch(0, Optional.empty(), Optional.empty()), at(any(Branch.class)));
+  }
+
+  @Test
+  void anOptionalOfATypeThatHoldsTheRecordAgainIsEmptyPastFourLevels() {
+    var drawn = draws(any(Folder.class));
+    assertThat(drawn.stream().mapToInt(SealedTest::depth).max().orElseThrow())
+        .isEqualTo(ByType.DEEP);
+  }
+
+  @Test
+  void whatDoesNotHoldTheTypeAgainIsDrawnAsEverPastFourLevels() {
+    var deepest = draws(any(Shelf.class)).stream().flatMap(shelf -> fifth(shelf).stream()).toList();
+    double books = deepest.stream().mapToInt(shelf -> shelf.books().size()).average().orElseThrow();
+    assertThat(books).isCloseTo(7, within(1.0));
+    double labelled = deepest.stream().filter(shelf -> shelf.label().isPresent()).count();
+    assertThat(labelled / deepest.size()).isCloseTo(0.75, within(0.05));
+  }
+
+  @Test
+  void aSubtypeThatHoldsAnotherTypesTreeEndsADraw() {
+    var drawn = draws(any(Plot.class));
+    assertThat(share(drawn, Wood.class)).isCloseTo(0.5, within(0.03));
+  }
+
+  @Test
   void aTypeThatHoldsItselfWithNoWayToStopIsRefused() {
     var loop = assertThrows(IllegalArgumentException.class, () -> any(Loop.class));
     assertThat(loop.getMessage())
@@ -104,6 +148,30 @@ class SealedTest {
       return 1 + Math.max(depth(add.left()), depth(add.right()));
     }
     return 1;
+  }
+
+  private static int depth(Branch branch) {
+    return 1
+        + Math.max(
+            branch.left().map(SealedTest::depth).orElse(0),
+            branch.right().map(SealedTest::depth).orElse(0));
+  }
+
+  /// The shelf four on from the first, where a draw stops, if it went that far.
+  private static Optional<Shelf> fifth(Shelf shelf) {
+    var at = Optional.of(shelf);
+    for (int on = 0; on < ByType.DEEP; on++) {
+      at = at.flatMap(Shelf::next);
+    }
+    return at;
+  }
+
+  /// How many folders deep a folder goes to one that holds files, itself counted where it does.
+  private static int depth(Folder folder) {
+    return folder
+        .files()
+        .map(files -> 1 + files.folders().stream().mapToInt(SealedTest::depth).max().orElse(0))
+        .orElse(0);
   }
 
   private static int size(Tree tree) {

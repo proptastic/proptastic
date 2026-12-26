@@ -27,9 +27,9 @@ import org.jspecify.annotations.Nullable;
 ///
 /// A type may reach itself, as `record Add(Expr left, Expr right) implements Expr` does: it is then
 /// drawn through a back reference, which counts how deep the draw is. Past {@value #DEEP} levels a
-/// sealed type draws only the subtypes that can't reach it again, and a collection of it draws a
-/// quarter as many at each level, so every draw ends. A record that holds itself with no way to
-/// stop is refused when the domain is made.
+/// sealed type draws only the subtypes that can't reach it again, an optional of it is empty, and a
+/// collection of it draws a quarter as many at each level, so every draw ends. A record that holds
+/// itself with no way to stop is refused when the domain is made.
 final class ByType {
   /// How deep a recursive draw goes before a sealed type picks only the subtypes that end it.
   static final int DEEP = 4;
@@ -40,8 +40,8 @@ final class ByType {
   /// How many back references the current draw is inside, on each thread.
   private final ThreadLocal<int[]> depth = ThreadLocal.withInitial(() -> new int[1]);
 
-  /// Whether a back reference was handed out while making the domain in hand.
-  private boolean reachedBack;
+  /// The types back references were handed out to while making the domain in hand.
+  private Set<Class<?>> reachedBack = new LinkedHashSet<>();
 
   /// Each record's components given their own domains, by name.
   private final Map<Class<?>, Map<String, Domain<?>>> overrides;
@@ -117,7 +117,9 @@ final class ByType {
     var raw = (Class<?>) parameterized.getRawType();
     Type[] args = parameterized.getActualTypeArguments();
     if (raw == Optional.class) {
-      return Proptastic.optionals(domain(args[0]));
+      var value = tracked(() -> domain(args[0]));
+      var optional = Proptastic.optionals(value.domain());
+      return value.reachesOut() ? ending(optional) : optional;
     }
     if (raw == List.class || raw == Set.class || raw == Map.class) {
       var collection = tracked(() -> collection(raw, args));
@@ -137,17 +139,27 @@ final class ByType {
         : Proptastic.maps(domain(args[0]), domain(args[1]));
   }
 
-  /// A domain, and whether making it handed out a back reference: whether it can reach itself.
-  private record Made(Domain<?> domain, boolean reachesBack) {}
+  /// A domain; whether making it handed out a back reference, to itself or a type it holds or is
+  /// held by; and whether one was to a type still being made: whether it can reach that again.
+  private record Made(Domain<?> domain, boolean reachesBack, boolean reachesOut) {}
 
-  /// Makes a domain, noting whether it reached back, and keeps what was noted before.
+  /// Makes a domain, noting the types it reached back to, and keeps those noted before.
   private Made tracked(Supplier<Domain<?>> make) {
-    boolean before = reachedBack;
-    reachedBack = false;
+    var before = reachedBack;
+    reachedBack = new LinkedHashSet<>();
     var domain = make.get();
-    boolean reached = reachedBack;
-    reachedBack = before || reached;
-    return new Made(domain, reached);
+    var reached = reachedBack;
+    before.addAll(reached);
+    reachedBack = before;
+    return new Made(domain, !reached.isEmpty(), reached.stream().anyMatch(making::containsKey));
+  }
+
+  /// An optional of a type that reaches one still being made: past [#DEEP] levels it's empty, from
+  /// no choice. Two in one record, a tree's left and right, would else grow without end.
+  private Domain<Optional<?>> ending(Domain<? extends Optional<?>> optional) {
+    return Domain.of(
+        optional.shape(),
+        source -> depth.get()[0] >= DEEP ? Optional.empty() : source.draw(optional));
   }
 
   /// A collection of a type that reaches itself, a quarter as many on average at each level deep,
@@ -176,7 +188,7 @@ final class ByType {
     }
     var back = making.get(raw);
     if (back != null) {
-      reachedBack = true;
+      reachedBack.add(raw);
       return back;
     }
     var object = Kotlin.object(raw);
@@ -294,7 +306,7 @@ final class ByType {
     var ending = new ArrayList<Domain<?>>();
     for (var subtype : permitted) {
       var each = tracked(() -> domain(subtype));
-      if (!each.reachesBack()) {
+      if (!each.reachesOut()) {
         ending.add(each.domain());
       }
       all.add(each.domain());
