@@ -335,11 +335,12 @@ whether it was filled, with `Record(…)`, and `.Threads(2)` runs the steps on t
 Both takes were filled from a shelf of 100, which can't fill a take of 1 and a take of 100. The
 failure reads as a failure on [threads](/guides/concurrency/#read-the-failure) does: what the
 threads saw, every order of the steps one at a time, none of which gives it, and the shrunk steps,
-a column for each thread. Thread 1's take checked the shelf held enough and awaited the supplier;
-thread 2's take ran whole while it waited, and took all 100; then thread 1 took its 1.
+a column for each thread. Thread 1's take checked the shelf held enough, awaited the supplier, and
+paused before it took; thread 2's take ran whole, and took all 100; then thread 1 took its 1.
 
-Each suspension of a step, here the supplier's, is a point where another thread's step may run.
-It plays every schedule with no preemption, then one, then two, up to 1,000 a try, so the same
+Each suspension of a step, here the supplier's, is a point where another thread's step may run, and
+so is each read and write of a field of the code under test, here the shelf's `Held`: the build
+step that comes with the package puts a point before each. It plays every schedule with no preemption, then one, then two, up to 1,000 a try, so the same
 seed gives the same report on every run.
 
 ## Pin the race
@@ -353,7 +354,9 @@ changes where it awaits. It can be made plainer by hand, to two takes of 60 from
 
 ## Fix the take
 
-Take before awaiting the supplier, so no suspension falls between the check and the take:
+Check and take under a lock, then await the supplier. Taking before the await isn't enough on
+threads: another thread's take can still run between the check and the take, as each read and
+write of `Held` is a point. The lock holds them together:
 
 <CSharpSnippet name="async-take-fixed" title="Async/Shelf.cs" />
 
@@ -366,8 +369,10 @@ The same steps pass on the fix, with the pin kept as an example:
 ## What it sees on tasks
 
 It finds a bug that needs another thread's step to run between two points: here, between a take's
-check and its take, where it awaits the supplier. A step with no suspension between two such
-places runs whole, and the race isn't there to find. Beyond that:
+check and its take, where it awaits the supplier and reads and writes `Held`. The points are each
+suspension, each read and write of a field of the code under test, and .NET's locks, atomics and
+waits, which the build step rewrites; code it doesn't rewrite runs whole between them. Beyond
+that:
 
 - **An await past `ConfigureAwait(false)`** stays on the schedule, as any other await does.
 - **What runs outside the schedule,** work handed to `Parallel.For` for one, runs in .NET's own
