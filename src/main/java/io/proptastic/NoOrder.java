@@ -41,6 +41,13 @@ final class NoOrder {
   private static final String NOT_A_RACE =
       "not a race: one at a time, the code gives these answers too, and the model doesn't";
 
+  /// Said where no two steps overlapped: the threads then took them in one of the orders tried, so
+  /// what differed the second time isn't the order.
+  private static final String NONE_OVERLAPPED =
+      "no two of the threads' steps overlapped, yet run again in that order they ended otherwise:"
+          + " they use something outside their state, such as what every run shares, a clock, a"
+          + " random number or the thread they run on";
+
   private final Linearizer<?> linearizer;
   private final List<Linearizer.Tried> tried;
 
@@ -225,7 +232,7 @@ final class NoOrder {
     return around(pairs)
         .map(pair -> sentence(pair[0], pair[1], "ended after it"))
         .or(() -> across(pairs).map(pair -> sentence(pair[0], pair[1], "ended while it ran")))
-        .orElse("no two of the threads' steps overlapped");
+        .orElse(NONE_OVERLAPPED);
   }
 
   /// The first pair, either way round, where one began before the other and ended after it.
@@ -275,12 +282,30 @@ final class NoOrder {
         : Plain.format("%s (step %d)", shown, ownThread.indexOf(call) + 1);
   }
 
-  /// `sentence` two spaces in, broken before its last `and` when it's too wide.
+  /// `sentence` two spaces in: broken before its last `and` when it's too wide, or between words
+  /// where it has none.
   private static List<String> wrapped(String sentence, int width) {
     int and = sentence.lastIndexOf(" and ended ");
-    if (2 + sentence.length() <= width || and < 0) {
+    if (2 + sentence.length() <= width) {
       return List.of("  " + sentence);
     }
-    return List.of("  " + sentence.substring(0, and), "  " + sentence.substring(and + 1));
+    return and < 0
+        ? folded(sentence, width)
+        : List.of("  " + sentence.substring(0, and), "  " + sentence.substring(and + 1));
+  }
+
+  /// `sentence` in lines of at most `width`, two spaces in; a word wider than that has its own.
+  private static List<String> folded(String sentence, int width) {
+    var lines = new ArrayList<String>();
+    var line = new StringBuilder(" ");
+    for (var word : sentence.split(" ", -1)) {
+      if (line.length() > 1 && line.length() + 1 + word.length() > width) {
+        lines.add(line.toString());
+        line = new StringBuilder(" ");
+      }
+      line.append(' ').append(word);
+    }
+    lines.add(line.toString());
+    return lines;
   }
 }
