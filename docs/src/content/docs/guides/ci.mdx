@@ -355,7 +355,7 @@ pipeline {
 
 `dotnet test` runs the properties with the rest. Each file below runs it with the `pr` profile,
 restores and keeps the corpus, and keeps `bin/proptastic/` when the tests fail. Both are in each
-test project's folder, beside its `.csproj`, so the paths match every test project's. A `pr` run
+test project's folder, beside its project file, so the paths match every test project's. A `pr` run
 reads the corpus and adds nothing to it.
 
 <Tabs syncKey="ci">
@@ -378,7 +378,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       # The inputs earlier runs found, so this one tries them first. Each
-      # test project keeps its own, beside its .csproj. v6.1.0
+      # test project keeps its own, beside its project file. v6.1.0
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: "**/.proptastic/corpus"
@@ -410,7 +410,7 @@ test:
   script:
     - dotnet test
   # The inputs earlier runs found, so this one tries them first. Each test
-  # project keeps its own, beside its .csproj.
+  # project keeps its own, beside its project file.
   cache:
     key: proptastic-corpus
     paths:

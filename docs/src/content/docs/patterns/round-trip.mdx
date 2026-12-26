@@ -10,6 +10,7 @@ import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 import Word from '../../../components/Word.astro';
 
@@ -52,6 +53,11 @@ static int parse(String text) {
 <CSharpSnippet name="money" title="Patterns/Money.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-money" title="Patterns/Money.fs" />
+
+</div>
 </EditionTabs>
 
 Whatever amount you start with, formatting it and parsing the text should give it back:
@@ -82,6 +88,11 @@ void parsingUndoesFormatting() {
 <div slot="csharp">
 
 <CSharpSnippet name="round-trip" title="Patterns/PatternsTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-round-trip" title="Patterns/PatternsTests.fs" />
 
 </div>
 </EditionTabs>
@@ -122,6 +133,11 @@ came back for `Some(1)`.
 <div slot="csharp">
 
 <CSharpOutput name="patterns/round-trip" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/patterns/round-trip" />
 
 </div>
 </EditionTabs>
@@ -187,6 +203,14 @@ Foundation has no time of day or calendar date of its own, so `times()` draws a 
 .NET's words. `Times()` draws a `TimeOnly`, and `Dates()` a `DateOnly`.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-stamps" title="Patterns/Money.fs" />
+
+.NET has no week-year pattern letter, so the date's year is `ISOWeek.GetYear`'s, the same bug in
+.NET's words. `times ()` draws a `TimeOnly`, and `dates ()` a `DateOnly`.
+
+</div>
 </EditionTabs>
 
 The time is written to the minute, so the property draws only times it can hold,
@@ -246,6 +270,17 @@ comes back as midnight here too. `.every(.seconds(60))` draws whole minutes only
 The time is written and read with `hh`, the 12-hour clock's, and with no `tt` read as a morning,
 so noon comes back as midnight here too. `.Every(TimeSpan.FromMinutes(1))` draws whole minutes
 only.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-time-round-trip" title="Patterns/PatternsTests.fs" />
+
+<CSharpOutput name="fsharp/patterns/time-round-trip" />
+
+The time is written and read with `hh`, the 12-hour clock's, and with no `tt` read as a morning,
+so noon comes back as midnight here too. `Domain.every (TimeSpan.FromMinutes 1.0)` draws whole
+minutes only.
 
 </div>
 </EditionTabs>
@@ -309,6 +344,17 @@ first week, so it's written as 2002-12-31. `yyyy` is the one meant.
 <CSharpSnippet name="date-round-trip" title="Patterns/PatternsTests.cs" />
 
 <CSharpOutput name="patterns/date-round-trip" />
+
+The date is written with `ISOWeek.GetYear`, the ISO week's year, where weeks start on a Monday and
+the first holds the year's first Thursday: Monday 31 December 2001 was in 2002's first week, so
+it's written as 2002-12-31. `date.Year` is the one meant.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-date-round-trip" title="Patterns/PatternsTests.fs" />
+
+<CSharpOutput name="fsharp/patterns/date-round-trip" />
 
 The date is written with `ISOWeek.GetYear`, the ISO week's year, where weeks start on a Monday and
 the first holds the year's first Thursday: Monday 31 December 2001 was in 2002's first week, so

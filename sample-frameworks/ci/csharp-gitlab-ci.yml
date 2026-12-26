@@ -5,7 +5,7 @@ test:
   script:
     - dotnet test
   # The inputs earlier runs found, so this one tries them first. Each test
-  # project keeps its own, beside its .csproj.
+  # project keeps its own, beside its project file.
   cache:
     key: proptastic-corpus
     paths:

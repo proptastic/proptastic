@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 
 import CliOutput from '../../../components/CliOutput.astro';
@@ -64,6 +65,14 @@ says so.
 The reader, its properties and the searches that measure them are in proptastic-rs's
 [`crates/proptastic-cli/tests/e2e/dotnet_searches.rs`](https://github.com/proptastic/proptastic-rs/blob/main/crates/proptastic-cli/tests/e2e/dotnet_searches.rs),
 which searches a solution of the reader's own and fails if a number here moves.
+
+</div>
+<div slot="fsharp">
+
+The searches on this page ran on a reader with the same rules, so the names and counts in their
+output are that run's. They're measured in proptastic-rs's
+[`crates/proptastic-cli/tests/e2e/dotnet_searches.rs`](https://github.com/proptastic/proptastic-rs/blob/main/crates/proptastic-cli/tests/e2e/dotnet_searches.rs),
+which fails if a number here moves.
 
 </div>
 </EditionTabs>
@@ -126,6 +135,13 @@ The division by zero traps: `Fatal error: Division by zero`.
 The division by zero throws: `System.DivideByZeroException: Attempted to divide by zero.`
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-fuzzing-reader" title="Fuzzing/Header.fs" />
+
+The division by zero throws: `System.DivideByZeroException: Attempted to divide by zero.`
+
+</div>
 </EditionTabs>
 
 A file that says it has no blocks divides by zero. Only an input that starts `CA FE BA BE 00`
@@ -156,6 +172,11 @@ public void anyBytesReadAsAHeaderOrNone() {
 <div slot="csharp">
 
 <CSharpSnippet name="fuzzing-property" title="Fuzzing/FuzzingTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-fuzzing-property" title="Fuzzing/FuzzingTests.fs" />
 
 </div>
 </EditionTabs>
@@ -491,6 +512,12 @@ The build `proptastic fuzz` makes keeps what each comparison of two integers com
 what each string's `==` and `Equals` compares with, to do it.
 
 </div>
+<div slot="fsharp">
+
+The build `proptastic fuzz` makes keeps what each comparison of two integers compares with, and
+what each string's `=` and `Equals` compares with, to do it.
+
+</div>
 </EditionTabs>
 
 The reader's check of the first byte compares it with 202, which is `CA`. The search
@@ -549,6 +576,13 @@ A `byte` is unsigned, so this one reads each byte as an `sbyte`, where `0xCA` is
 <CSharpSnippet name="fuzzing-signed" title="Fuzzing/Header.cs" />
 
 </div>
+<div slot="fsharp">
+
+A `byte` is unsigned, so this one reads each byte as an `sbyte`, where `0xCA` is -54:
+
+<FSharpSnippet name="fsharp-fuzzing-signed" title="Fuzzing/Header.fs" />
+
+</div>
 </EditionTabs>
 
 A byte's choice runs from 0 to 255, so -54 goes in as `CA`, the byte read as -54.
@@ -586,6 +620,14 @@ one, in 455 to 1,635 tries.
 Read as one `uint`, the magic is a single comparison with `0xCAFE_BABE`:
 
 </div>
+<div slot="fsharp">
+
+Five guided searches of 50,000 tries each, from the seeds `0x1` to `0x5`, found the bug in every
+one, in 455 to 1,635 tries.
+
+Read as one `uint32`, the magic is a single comparison with `0xCAFE_BABE`:
+
+</div>
 </EditionTabs>
 
 <EditionTabs>
@@ -616,6 +658,11 @@ public static int blockSizeWhole(byte[] bytes) {
 <div slot="csharp">
 
 <CSharpSnippet name="fuzzing-whole" title="Fuzzing/Header.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-fuzzing-whole" title="Fuzzing/Header.fs" />
 
 </div>
 </EditionTabs>
@@ -754,6 +801,15 @@ the run replays the crashing try in child processes to shrink it:
 From the seed `0x1`, a plain run finds the bug:
 
 <CSharpOutput name="fuzzing/headers" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-fuzzing-headers" title="Fuzzing/FuzzingTests.fs" />
+
+From the seed `0x1`, a plain run finds the bug:
+
+<CSharpOutput name="fsharp/fuzzing/headers" />
 
 </div>
 </EditionTabs>

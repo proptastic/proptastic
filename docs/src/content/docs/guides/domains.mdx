@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
@@ -78,6 +79,14 @@ takes a range as well:
 the same four bounds.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-quantities-and-prices" title="Domains/Drawn.fs" />
+
+`integers ()` draws an `int`; `integersOf<int64>()` any of .NET's integer types the same way, with
+the same four bounds.
+
+</div>
 </EditionTabs>
 
 | Bound | Means | So |
@@ -123,6 +132,11 @@ void aQuantitySplitsIntoTwoLots() {
 <div slot="csharp">
 
 <CSharpSnippet name="two-lots" title="Domains/DomainsTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-two-lots" title="Domains/DomainsTests.fs" />
 
 </div>
 </EditionTabs>
@@ -172,6 +186,13 @@ which the test target takes as a product beside `Proptastic`.
 `Any<Side>()` draws an enum's values in the order it declares them.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-symbols-and-sides" title="Domains/Drawn.fs" />
+
+`any<Side>()` draws a union's cases in the order it declares them.
+
+</div>
 </EditionTabs>
 
 The first value is the simplest. When a property fails, proptastic shrinks toward `"AAPL"` and
@@ -206,6 +227,11 @@ static Domain<String> notes() {
 <div slot="csharp">
 
 <CSharpSnippet name="notes" title="Domains/Drawn.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-notes" title="Domains/Drawn.fs" />
 
 </div>
 </EditionTabs>
@@ -271,6 +297,14 @@ The alphabets are constants of `Properties`, so a test with `using static Propta
 names them bare.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-alphabets" title="Domains/Drawn.fs" />
+
+The alphabets are values of the module `Alphabets`: `Alphabets.digits`, `Alphabets.letters` and the
+rest.
+
+</div>
 </EditionTabs>
 
 The named alphabets are `DIGITS`, `HEX_DIGITS`, `LOWERCASE`, `UPPERCASE`, `LETTERS`,
@@ -327,6 +361,13 @@ void anAccountNameStripsToSomething() {
 <CSharpSnippet name="names-are-never-blank" title="Domains/DomainsTests.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-non-blank" title="Domains/Drawn.fs" />
+
+<FSharpSnippet name="fsharp-names-are-never-blank" title="Domains/DomainsTests.fs" />
+
+</div>
 </EditionTabs>
 
 Neither throws a value away: a string drawn all spaces and tabs gets one of its characters drawn
@@ -379,6 +420,13 @@ static Domain<Map<String, Integer>> holdings() {
 `Lists` draws a `List<T>`, `Sets` a `HashSet<T>` and `Maps` a `Dictionary<TKey, TValue>`.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-collections" title="Domains/Drawn.fs" />
+
+`lists` draws an F# `list`, `sets` a `Set` and `maps` a `Map`.
+
+</div>
 </EditionTabs>
 
 <Word name="ofSize" before="." after="(3)" /> is exactly three, and <Word name="nonEmpty" before="." after="()" /> is at least one. Without a size, a
@@ -429,6 +477,13 @@ void aRoundLotIsAWholeNumberOfHundreds() {
 <CSharpSnippet name="round-lots" title="Domains/Drawn.cs" />
 
 <CSharpSnippet name="round-lot-property" title="Domains/DomainsTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-round-lots" title="Domains/Drawn.fs" />
+
+<FSharpSnippet name="fsharp-round-lot-property" title="Domains/DomainsTests.fs" />
 
 </div>
 </EditionTabs>
@@ -486,6 +541,13 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
 <CSharpOutput name="domains/health-round-lots" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-health-round-lots" title="Domains/DomainsTests.fs" />
+
+<CSharpOutput name="fsharp/domains/health-round-lots" />
+
+</div>
 </EditionTabs>
 
 So does a run that discards more than 3 in 4 tries with [`assume(…)`](#skip-a-try-with-assume), and one where more than 1 in 4
@@ -520,6 +582,11 @@ void aRoundLotByFilterIsAWholeNumberOfHundreds() {
 <div slot="csharp">
 
 <CSharpSnippet name="health-allowed" title="Domains/DomainsTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-health-allowed" title="Domains/DomainsTests.fs" />
 
 </div>
 </EditionTabs>
@@ -568,6 +635,11 @@ A bound can come before `.excluding(…)` or after it: either way, the values it
 <div slot="csharp">
 
 <CSharpSnippet name="excluding-zero" title="Domains/DomainsTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-excluding-zero" title="Domains/DomainsTests.fs" />
 
 </div>
 </EditionTabs>
@@ -645,6 +717,11 @@ void clampingKeepsAValueInItsRange() {
 <CSharpSnippet name="assume-a-range" title="Domains/DomainsTests.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-assume-a-range" title="Domains/DomainsTests.fs" />
+
+</div>
 </EditionTabs>
 
 Reach for it last. For a rule about one value, build a domain that only draws what you want:
@@ -703,6 +780,13 @@ clampingIntoOneValueGivesThatValue failed a health check (seed 0x5eed)
 <CSharpOutput name="domains/assume-too-much" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-assume-too-much" title="Domains/DomainsTests.fs" />
+
+<CSharpOutput name="fsharp/domains/assume-too-much" />
+
+</div>
 </EditionTabs>
 
 Draw what the check needs instead: here, one bound, passed as both ends.
@@ -742,6 +826,14 @@ only by throwing, so it's `try assume(…)`, and the check's closure may throw.
 <div slot="csharp">
 
 <CSharpSnippet name="assume-xunit" title="Domains/DomainsTests.cs" />
+
+xUnit v3's `Assert.Skip`, `SkipUnless` and `SkipWhen`, NUnit's `Assume.That` and MSTest's
+`Assert.Inconclusive` each skip the try, not the test.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-assume-xunit" title="Domains/DomainsTests.fs" />
 
 xUnit v3's `Assert.Skip`, `SkipUnless` and `SkipWhen`, NUnit's `Assume.That` and MSTest's
 `Assert.Inconclusive` each skip the try, not the test.
@@ -787,6 +879,13 @@ instead, which ends the test process.
 throw.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-trade-record" title="Domains/Trading.fs" />
+
+`*` on an `int` wraps past its ends, as F#'s arithmetic does unless a file opens `Checked`.
+
+</div>
 </EditionTabs>
 
 `domain(…)` builds a record from the domains you already have. It draws a value from each, and
@@ -823,6 +922,13 @@ struct's memberwise initializer.
 The lambda takes the drawn values in the order the domains are given.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-trades" title="Domains/Drawn.fs" />
+
+`let!` and `and!` name the drawn values, and `return` makes the trade from them.
+
+</div>
 </EditionTabs>
 
 A trade's value is its quantity times its price. Check that:
@@ -857,6 +963,11 @@ void aTradesValueIsItsQuantityTimesItsPrice() {
 <div slot="csharp">
 
 <CSharpSnippet name="trade-value" title="Domains/DomainsTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-trade-value" title="Domains/DomainsTests.fs" />
 
 </div>
 </EditionTabs>
@@ -900,6 +1011,14 @@ so the `pin it:` line pastes straight into your test.
 
 The counterexample shows the record by its properties, `_` for each that doesn't matter to the
 failure, and the pin line builds it with its positional constructor.
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/domains/trade-value" />
+
+The counterexample shows the record by its fields, `_` for each that doesn't matter to the failure,
+and the pin line writes it as F# does.
 
 </div>
 </EditionTabs>
@@ -949,6 +1068,13 @@ static Domain<Trade> tradesByName() {
 <CSharpSnippet name="trades-by-name" title="Domains/Drawn.cs" />
 
 Named arguments say which field each draw fills.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-trades-by-name" title="Domains/Drawn.fs" />
+
+Each field says which domain fills it.
 
 </div>
 </EditionTabs>
@@ -1016,6 +1142,13 @@ record LimitOrder(
 C# has no sealed hierarchy: the kinds are records deriving from an abstract record.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-order" title="Domains/Trading.fs" />
+
+The kinds are a union's cases.
+
+</div>
 </EditionTabs>
 
 Build a domain for each kind, then <Word name="oneOf" after="(…)" /> picks one of them and draws from it:
@@ -1075,6 +1208,15 @@ case.
 Each kind's lambda says it returns an `Order`, so `OneOf` takes domains of one type.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-orders" title="Domains/Drawn.fs" />
+
+<FSharpSnippet name="fsharp-order-property" title="Domains/DomainsTests.fs" />
+
+Each kind is a `Domain<Order>`, so `oneOf` takes them in one list.
+
+</div>
 </EditionTabs>
 
 Like `elements(…)`, <Word name="oneOf" after="(…)" /> counts its first choice as the simplest.
@@ -1123,6 +1265,11 @@ interface` is its subtypes.
 <CSharpSnippet name="any-order" title="Domains/DomainsTests.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-any-order" title="Domains/DomainsTests.fs" />
+
+</div>
 </EditionTabs>
 
 It draws each part as `any(…)` of its type would: any string, any number, negative ones and all.
@@ -1161,6 +1308,11 @@ one, `\Trade.quantity`, so a misspelt field is a compile error.
 <div slot="csharp">
 
 <CSharpSnippet name="any-trades" title="Domains/Drawn.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-any-trades" title="Domains/Drawn.fs" />
 
 </div>
 </EditionTabs>
@@ -1202,6 +1354,13 @@ retyped field breaks at compile time.
 renamed or retyped property breaks at compile time. `.With((Line line) => line.Quantity, …)`
 reaches the property wherever its record is drawn, however deep. An abstract record is drawn as
 one of the records that derive from it in its own assembly, in the order they're declared.
+
+</div>
+<div slot="fsharp">
+
+`Domain.withMember` takes a quotation, `<@ fun trade -> trade.Quantity @>`, typed by the record and
+the field, so a renamed or retyped field breaks at compile time. It's the vocabulary's `with`, a
+keyword in F#. A union is drawn as one of its cases, in the order they're declared.
 
 </div>
 </EditionTabs>
@@ -1274,6 +1433,14 @@ the pin line is a `try`, as is the domain.
 <CSharpSnippet name="foreign-dates" title="AnotherLibrary/AnotherLibraryTests.cs" />
 
 The date is NodaTime's `LocalDate`. proptastic's `Dates()` draws a `DateOnly`, and
+`LocalDate.FromDateOnly` makes the `LocalDate` of the same day.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-foreign-dates" title="AnotherLibrary/AnotherLibraryTests.fs" />
+
+The date is NodaTime's `LocalDate`. proptastic's `dates ()` draws a `DateOnly`, and
 `LocalDate.FromDateOnly` makes the `LocalDate` of the same day.
 
 </div>
@@ -1364,6 +1531,18 @@ The counterexample line is the day as NodaTime writes it, and the pin line is th
 gave it.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-foreign-settle" title="AnotherLibrary/Settlement.fs" />
+
+<FSharpSnippet name="fsharp-foreign-settles-on-a-weekday" title="AnotherLibrary/AnotherLibraryTests.fs" />
+
+<CSharpOutput name="fsharp/another-library/settles" />
+
+The counterexample line is the day as NodaTime writes it, and the pin line is the form
+`Domain.writtenAs` gave it.
+
+</div>
 </EditionTabs>
 
 A Friday's settlement lands on a Sunday. It shrank to the first Friday the weekdays hold, because
@@ -1428,6 +1607,15 @@ the currency, then the minor units, then makes the `Money`, and a counterexample
 
 The amount is NodaMoney's `Money`, with its ISO currencies. `Domain(…)` draws the currency, then
 the minor units, then makes the `Money`, and a counterexample pins as
+`Money.FromMinorUnits(…, Currency.FromCode("USD"))`.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-foreign-money" title="AnotherLibrary/AnotherLibraryTests.fs" />
+
+The amount is NodaMoney's `Money`, with its ISO currencies. The domain draws the currency and the
+minor units, then makes the `Money`, and a counterexample pins as
 `Money.FromMinorUnits(…, Currency.FromCode("USD"))`.
 
 </div>
@@ -1514,6 +1702,11 @@ a minor unit.
 <CSharpSnippet name="foreign-money-properties" title="AnotherLibrary/AnotherLibraryTests.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-foreign-money-properties" title="AnotherLibrary/AnotherLibraryTests.fs" />
+
+</div>
 </EditionTabs>
 
 A fee of one percent, rounded half-even, is zero whenever one percent of the amount is at most half
@@ -1573,6 +1766,16 @@ The pin line is the form `writtenAs` gave it.
 <CSharpSnippet name="foreign-money-fee" title="AnotherLibrary/AnotherLibraryTests.cs" />
 
 <CSharpOutput name="another-library/fee" />
+
+NodaMoney rounds to the currency's places as it multiplies, half to even, so 1% of a cent is
+zero.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-foreign-money-fee" title="AnotherLibrary/AnotherLibraryTests.fs" />
+
+<CSharpOutput name="fsharp/another-library/fee" />
 
 NodaMoney rounds to the currency's places as it multiplies, half to even, so 1% of a cent is
 zero.

@@ -11,6 +11,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 
 import { Aside } from '@astrojs/starlight/components';
 import Timeline from '../../../components/Timeline.astro';
@@ -713,6 +714,15 @@ and the test share one time. Each method takes the desk's `Lock`. To plant a bug
 one of two virtual methods, `Held` or `CanExecute`.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-desk" title="Reservation/ReservationDesk.fs" />
+
+The desk is given a `TimeProvider` that times the lease, a `ManualClock` in the tests, so the desk
+and the test share one time. Each member holds the desk's lock. To plant a bug, a desk overrides
+one of two of them, `Held` or `CanExecute`.
+
+</div>
 </EditionTabs>
 
 There's no `crash` method, and no `expire`. A worker that dies doesn't tell anyone: it just never
@@ -779,6 +789,12 @@ interface Reserve {
 <CSharpSnippet name="spec-actions" title="Reservation/IReserve.cs" />
 
 `[StepBuilder]` writes `ReserveSteps` and `ReserveStep` from the interface.
+
+</div>
+<div slot="fsharp">
+
+F# needs no list of them up front: each action is a step, named where it's given to `Steps.step`
+below, as the spec names it.
 
 </div>
 </EditionTabs>
@@ -848,6 +864,11 @@ boolean noLiveLease() {
 <div slot="csharp">
 
 <CSharpSnippet name="trading-floor" title="Reservation/TradingFloor.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-trading-floor" title="Reservation/TradingFloor.fs" />
 
 </div>
 </EditionTabs>
@@ -953,6 +974,14 @@ The state goes to `Spec(…)` as any object whose properties are the spec's vari
 anonymous object of the three.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-spec-trading, fsharp-spec-follows" title="Reservation/DeskFollowsTheSpecTests.fs" />
+
+The state goes to `spec` as any object whose properties are the spec's variables, here an anonymous
+record of the three.
+
+</div>
 </EditionTabs>
 
 It passes, and says what it covered:
@@ -981,6 +1010,11 @@ followed spec Reserve 1 on 2,000 runs (TLC: 154 states, 143 of 204 edges reached
 <div slot="csharp">
 
 <CSharpOutput name="reserve-passes/follows" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/reserve-passes/follows" />
 
 </div>
 </EditionTabs>
@@ -1079,6 +1113,17 @@ The run finds it on its first try, and its pin is `ReserveStep`'s, typed.
 <CSharpOutput name="reserve/race" />
 
 Its pin is `ReserveStep`'s, typed.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-race-desk" title="Reservation/RaceDesk.fs" />
+
+<FSharpSnippet name="fsharp-spec-race" title="Reservation/DeskFollowsTheSpecTests.fs" />
+
+<CSharpOutput name="fsharp/reserve/race" />
+
+Its pin names each step, `Step("Reserve", "A")`.
 
 </div>
 </EditionTabs>
@@ -1215,6 +1260,13 @@ interface Desks extends java.io.Serializable {
 <CSharpSnippet name="walkthrough-follows-lean, walkthrough-follows-test" title="Walkthrough/ReserveFollowsTheModelTests.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-walkthrough-reservation" title="Walkthrough/Reservation.fs" />
+
+<FSharpSnippet name="fsharp-walkthrough-follows-lean, fsharp-walkthrough-follows-test" title="Walkthrough/ReserveFollowsTheModelTests.fs" />
+
+</div>
 </EditionTabs>
 
 It passes, naming the theorems the model proved and how often each outcome came up:
@@ -1243,6 +1295,11 @@ followed model Trading.reserve 0.1.0 on 100 tries (Lean; proved reserve_keeps_wi
 <div slot="csharp">
 
 <CSharpOutput name="walkthrough-passes/follows" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/walkthrough-passes/follows" />
 
 </div>
 </EditionTabs>
@@ -1321,6 +1378,15 @@ The run shrinks to the same order: nothing held, an order of 1, a limit of 1.
 <CSharpOutput name="walkthrough/off-by-one" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-walkthrough-off-by-one" title="Walkthrough/OffByOneDesk.fs" />
+
+<FSharpSnippet name="fsharp-walkthrough-off-by-one-test" title="Walkthrough/ReserveFollowsTheModelTests.fs" />
+
+<CSharpOutput name="fsharp/walkthrough/off-by-one" />
+
+</div>
 </EditionTabs>
 
 The model said an order that exactly fills the limit is approved; the desk said no. proptastic
@@ -1380,6 +1446,11 @@ public static ReservationDesk reopened(
 <div slot="csharp">
 
 <CSharpSnippet name="desk-reopened" title="Reservation/ReservationDesk.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-desk-reopened" title="Reservation/ReservationDesk.fs" />
 
 </div>
 </EditionTabs>
@@ -1499,6 +1570,13 @@ void theDeskKeepsTheLimitThroughTheDay() {
 <CSharpSnippet name="trading-day-steps" title="Reservation/DeskThroughTheDayTests.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-trading-day" title="Reservation/TradingDay.fs" />
+
+<FSharpSnippet name="fsharp-trading-day-steps" title="Reservation/DeskThroughTheDayTests.fs" />
+
+</div>
 </EditionTabs>
 
 Against the desk as it was, with a 30-second lease and no wait after a release, the fills it
@@ -1563,6 +1641,13 @@ aDeskRestartedAsNewDoesnt failed after 67 tries (seed 0x5eed)
 <CSharpSnippet name="trading-day-restarted" title="Reservation/DeskThroughTheDayTests.cs" />
 
 <CSharpOutput name="trading-day/restarted" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-trading-day-restarted" title="Reservation/DeskThroughTheDayTests.fs" />
+
+<CSharpOutput name="fsharp/trading-day/restarted" />
 
 </div>
 </EditionTabs>

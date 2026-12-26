@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
@@ -51,6 +52,11 @@ proptastic: the system property proptastic.seed is 12345, which isn't a seed. Se
 <div slot="csharp">
 
 <CSharpOutput name="seeds/a-decimal-seed" title="PROPTASTIC_SEED=12345 dotnet test" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/seeds/a-decimal-seed" title="PROPTASTIC_SEED=12345 dotnet test" />
 
 </div>
 </EditionTabs>
@@ -100,6 +106,13 @@ Swap the bounds, or drop one:
 <CSharpOutput name="errors/bounds" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-error-bounds" title="Errors/ErrorsTests.fs" />
+
+<CSharpOutput name="fsharp/errors/bounds" />
+
+</div>
 </EditionTabs>
 
 ### A regular expression that can't be drawn
@@ -146,6 +159,13 @@ matching() can't draw a lookaround or a flag, (?!w, at 2 in (?!word)[a-z]{4}
 <CSharpOutput name="errors/regex" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-error-regex" title="Errors/ErrorsTests.fs" />
+
+<CSharpOutput name="fsharp/errors/regex" />
+
+</div>
 </EditionTabs>
 
 ### A type any(…) can't draw
@@ -189,6 +209,13 @@ can't draw is a compile error, not a failure at run time.
 <CSharpOutput name="errors/any" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-error-any" title="Errors/ErrorsTests.fs" />
+
+<CSharpOutput name="fsharp/errors/any" />
+
+</div>
 </EditionTabs>
 
 ## Runs that stop
@@ -227,6 +254,11 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
 <div slot="csharp">
 
 <CSharpOutput name="domains/health-round-lots" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/domains/health-round-lots" />
 
 </div>
 </EditionTabs>
@@ -269,6 +301,11 @@ fullBasketsComeUp covered too little in 800 tries (seed 0x5eed)
 <CSharpOutput name="classify/full-baskets" />
 
 </div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/classify/full-baskets" />
+
+</div>
 </EditionTabs>
 
 [Classify and require](/concepts/classify-and-require/) says how sure it has to be. A share the
@@ -304,6 +341,11 @@ model Calendar.isLeap's outcome century (a multiple of 100, not of 400) never ca
 <div slot="csharp">
 
 <CSharpOutput name="calendar/this-century-by-rule" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/calendar/this-century-by-rule" />
 
 </div>
 </EditionTabs>
@@ -347,6 +389,11 @@ aFeeIsNeverMoreThanALotForAnyCount: .exhaustively() runs every value, but its dr
 <div slot="csharp">
 
 <CSharpOutput name="every-value/too-many" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/every-value/too-many" />
 
 </div>
 </EditionTabs>
@@ -395,6 +442,13 @@ allow() names a health check, one of [filter, large, slow, nondeterministic], no
 <CSharpOutput name="errors/allow" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-error-allow" title="Errors/ErrorsTests.fs" />
+
+<CSharpOutput name="fsharp/errors/allow" />
+
+</div>
 </EditionTabs>
 
 ### Too many threads
@@ -436,6 +490,13 @@ void manyHandsOnOneList() {
 <CSharpSnippet name="error-threads" title="Errors/ErrorsTests.cs" />
 
 <CSharpOutput name="errors/threads" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-error-threads" title="Errors/ErrorsTests.fs" />
+
+<CSharpOutput name="fsharp/errors/threads" />
 
 </div>
 </EditionTabs>

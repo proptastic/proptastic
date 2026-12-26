@@ -10,6 +10,7 @@ import CSharpOutput from '../../../components/CSharpOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import Word from '../../../components/Word.astro';
@@ -131,6 +132,15 @@ It failed after 70 tries: 25 of them, over a third, cost 10,000 cents or more.
 It failed after 43 tries: 3 of them cost 10,000 cents or more.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-target-totals" title="Concepts/TargetedTests.fs" />
+
+<CSharpOutput name="fsharp/targeted/totals" />
+
+It failed after 61 tries: 8 of them cost 10,000 cents or more.
+
+</div>
 </EditionTabs>
 
 The table under the failure is the climb: the tries that cost 10,000 cents or more, where a random
@@ -193,6 +203,12 @@ The label follows the score: `target(total(basket), "total")` and `target(basket
 <div slot="csharp">
 
 The label follows the score: `Target(Total(basket), "total")` and `Target(basket.Count, "items")`.
+
+</div>
+<div slot="fsharp">
+
+The label follows the score: `target (float (total basket)) "total"` and
+`target (float (List.length basket)) "items"`.
 
 </div>
 </EditionTabs>

@@ -6,6 +6,7 @@ description: See how often each kind of input came up with classify, and fail a 
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
@@ -51,6 +52,11 @@ void quantitiesReachBothEnds() {
 <div slot="csharp">
 
 <CSharpSnippet name="see-the-draws" title="Concepts/ClassifyTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-see-the-draws" title="Concepts/ClassifyTests.fs" />
 
 </div>
 </EditionTabs>
@@ -119,6 +125,15 @@ C#'s baskets are its own draws from the seed: 6% hold twenty items or more, told
 tries.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-require-full-baskets" title="Concepts/ClassifyTests.fs" />
+
+<CSharpOutput name="fsharp/classify/full-baskets" />
+
+6% of these baskets hold twenty items or more, told too rare in 400 tries.
+
+</div>
 </EditionTabs>
 
 A basket is about 7 items long, so twenty or more comes up in about 7 tries in 100, far short of
@@ -153,6 +168,11 @@ void fullBasketsComeUpWhenBasketsAreLonger() {
 <div slot="csharp">
 
 <CSharpSnippet name="require-longer-baskets" title="Concepts/ClassifyTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-require-longer-baskets" title="Concepts/ClassifyTests.fs" />
 
 </div>
 </EditionTabs>
@@ -229,6 +249,13 @@ basketsOfEighteenComeUp passed, but its coverage is incomplete after 6,400 tries
 <CSharpOutput name="classify-passes/eighteen" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-require-eighteen" title="Concepts/ClassifyTests.fs" />
+
+<CSharpOutput name="fsharp/classify-passes/eighteen" />
+
+</div>
 </EditionTabs>
 
 After 64 times the tries it still can't say, so the share is *incomplete*. That's never a silent
@@ -274,6 +301,11 @@ void aFullBasketIsCheckedEveryRun() {
 <div slot="csharp">
 
 <CSharpSnippet name="require-an-example" title="Concepts/ClassifyTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-require-an-example" title="Concepts/ClassifyTests.fs" />
 
 </div>
 </EditionTabs>

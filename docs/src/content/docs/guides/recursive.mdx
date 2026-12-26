@@ -5,6 +5,7 @@ description: Draw JSON, folders, expressions and trees, whose values hold more o
 
 import Branches from '../../../components/Branches.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
@@ -70,6 +71,13 @@ static String print(Expr expr) {
 <CSharpSnippet name="nested-print" title="Nested/ExpressionsTests.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-nested-expressions" title="Nested/ExpressionsTests.fs" />
+
+<FSharpSnippet name="fsharp-nested-print" title="Nested/ExpressionsTests.fs" />
+
+</div>
 </EditionTabs>
 
 It looks right, and on `10 - 3 - 2` it is. But subtraction isn't the same from both ends:
@@ -109,6 +117,11 @@ void whatIsPrintedReadsBack() {
 <CSharpSnippet name="nested-reads-back" title="Nested/ExpressionsTests.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-nested-reads-back" title="Nested/ExpressionsTests.fs" />
+
+</div>
 </EditionTabs>
 
 It fails within a few tries, and shows the smallest formula there is that needs brackets, 0 − (0 − 0):
@@ -145,6 +158,11 @@ whatIsPrintedReadsBack failed after 1 try (seed 0x5eed)
 <div slot="csharp">
 
 <CSharpOutput name="recursive/reads-back" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/recursive/reads-back" />
 
 </div>
 </EditionTabs>
@@ -187,6 +205,13 @@ static final Domain<Expr> EXPRESSIONS =
 
 `Expr (value) => …` gives the lambda its return type, so each branch is an `Expr`, as
 `Recursive` takes one domain of them.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-nested-drawn" title="Nested/ExpressionsTests.fs" />
+
+`minus` draws each side with `inner`, and `recursive` takes the leaf, then that function.
 
 </div>
 </EditionTabs>
@@ -239,6 +264,13 @@ static final Domain<Object> JSON =
 The kinds of value are one domain of `object`, each mapped to it.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-nested-json" title="Nested/ShapesTests.fs" />
+
+The kinds of value are the union's cases, each mapped from a domain of what it holds.
+
+</div>
 </EditionTabs>
 
 A folder has a name at every level, so the leaf is a folder with nothing inside:
@@ -272,6 +304,11 @@ static final Domain<Folder> FOLDERS =
 <div slot="csharp">
 
 <CSharpSnippet name="nested-folders, nested-folders-drawn" title="Nested/ShapesTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-nested-folders, fsharp-nested-folders-drawn" title="Nested/ShapesTests.fs" />
 
 </div>
 </EditionTabs>
@@ -345,6 +382,13 @@ static Optional<Tree> remove(Optional<Tree> tree, int key) {
 <CSharpSnippet name="nested-remove" title="Nested/SearchTreeTests.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-nested-tree" title="Nested/SearchTreeTests.fs" />
+
+<FSharpSnippet name="fsharp-nested-remove" title="Nested/SearchTreeTests.fs" />
+
+</div>
 </EditionTabs>
 
 This time there's no leaf to give. Start with what the top is told, here the keys 0 to 9. Your
@@ -395,6 +439,13 @@ This form is `recursive_from`.
 `Recursive<KeysLeft, Tree?>(top, branch)` names what each branch is told, then what it draws.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-nested-told" title="Nested/SearchTreeTests.fs" />
+
+`recursive` takes what the top is told, then `branch`, which takes its own part and `inner`.
+
+</div>
 </EditionTabs>
 
 <Branches show="told" />
@@ -435,6 +486,11 @@ void removingAKeyKeepsTheOthers() {
 <div slot="csharp">
 
 <CSharpSnippet name="nested-only-that-key" title="Nested/SearchTreeTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-nested-only-that-key" title="Nested/SearchTreeTests.fs" />
 
 </div>
 </EditionTabs>
@@ -484,6 +540,11 @@ removingAKeyKeepsTheOthers failed after 43 tries (seed 0x5eed)
 <div slot="csharp">
 
 <CSharpOutput name="recursive/only-that-key" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/recursive/only-that-key" />
 
 </div>
 </EditionTabs>

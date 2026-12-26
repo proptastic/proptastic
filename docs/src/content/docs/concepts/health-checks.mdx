@@ -6,6 +6,7 @@ description: The checks a run makes on what its domains draw before its tries ar
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
@@ -69,6 +70,13 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
 <CSharpOutput name="domains/health-round-lots" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-health-round-lots" title="Domains/DomainsTests.fs" />
+
+<CSharpOutput name="fsharp/domains/health-round-lots" />
+
+</div>
 </EditionTabs>
 
 Build the values you want instead of throwing the rest away. Here, a number of hundreds made with
@@ -121,6 +129,13 @@ aDocumentSurvivesARoundTrip failed a health check (seed 0x5eed)
 <CSharpSnippet name="health-large" title="Health/HealthChecksTests.cs" />
 
 <CSharpOutput name="domains/health-large" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-health-large" title="Health/HealthChecksTests.fs" />
+
+<CSharpOutput name="fsharp/domains/health-large" />
 
 </div>
 </EditionTabs>
@@ -183,6 +198,13 @@ proptastic: aCredentialMatchesItsPassword drew slowly (seed 0x5eed)
 <CSharpOutput name="health-checks/slow" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-health-slow" title="Health/HealthChecksTests.fs" />
+
+<CSharpOutput name="fsharp/health-checks/slow" />
+
+</div>
 </EditionTabs>
 
 The warning names the work first. Take it out of the domain, in one of two ways:
@@ -221,6 +243,11 @@ void aPasswordMatchesItsCredential() {
 <div slot="csharp">
 
 <CSharpSnippet name="health-slow-fixed" title="Health/HealthChecksTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-health-slow-fixed" title="Health/HealthChecksTests.fs" />
 
 </div>
 </EditionTabs>
@@ -286,6 +313,18 @@ The cache of orders already discounted outlives each call, so the same try run a
 order in full, and fails.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-discounted" title="Health/Credential.fs" />
+
+<FSharpSnippet name="fsharp-nondeterministic" title="Health/HealthChecksTests.fs" />
+
+<CSharpOutput name="fsharp/health-checks/nondeterministic" />
+
+The cache of orders already discounted outlives each call, so the same try run again prices the
+order in full, and fails.
+
+</div>
 </EditionTabs>
 
 It's only a warning, as for `slow`, and the run passes or fails as it would have. Look for what
@@ -327,6 +366,11 @@ void aRoundLotByFilterIsAWholeNumberOfHundreds() {
 <div slot="csharp">
 
 <CSharpSnippet name="health-allowed" title="Domains/DomainsTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-health-allowed" title="Domains/DomainsTests.fs" />
 
 </div>
 </EditionTabs>

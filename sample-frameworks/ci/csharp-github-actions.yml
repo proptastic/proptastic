@@ -13,7 +13,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       # The inputs earlier runs found, so this one tries them first. Each
-      # test project keeps its own, beside its .csproj. v6.1.0
+      # test project keeps its own, beside its project file. v6.1.0
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: "**/.proptastic/corpus"

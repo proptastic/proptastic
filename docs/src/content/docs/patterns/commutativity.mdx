@@ -10,6 +10,7 @@ import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 
 Many operations shouldn't care which way round they're given their inputs: adding two totals,
@@ -54,6 +55,11 @@ static Map<String, Integer> combine(Map<String, Integer>... baskets) {
 <CSharpSnippet name="combine" title="Patterns/Shop.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-combine" title="Patterns/Shop.fs" />
+
+</div>
 </EditionTabs>
 
 Whichever basket comes first, the combined basket should be the same:
@@ -92,6 +98,11 @@ static Domain<Map<String, Integer>> baskets() {
 <div slot="csharp">
 
 <CSharpSnippet name="commutativity" title="Patterns/PatternsTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-commutativity" title="Patterns/PatternsTests.fs" />
 
 </div>
 </EditionTabs>
@@ -148,6 +159,15 @@ dictionary literal.
 `all[fruit] = count` keeps the second basket's count where both have a fruit, rather than adding
 the two: `all[fruit] = all.GetValueOrDefault(fruit) + count` is the fix. The `pin it:` line writes
 each basket as a collection initializer, `new() { ["apple"] = 1 }`.
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/patterns/commutativity" />
+
+`Map.add fruit count` keeps one basket's count where both have a fruit, rather than adding the two:
+look the fruit up in `all` first and add its count, 0 where it has none, and that's the fix. The
+`pin it:` line writes each basket as F# does, `map [("apple", 1)]`.
 
 </div>
 </EditionTabs>

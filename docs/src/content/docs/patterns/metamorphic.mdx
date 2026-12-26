@@ -10,6 +10,7 @@ import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 
 Often you can't say what the right answer is. What should a parcel of 3,217 grams cost? Only the
@@ -54,6 +55,11 @@ static int costInCents(int weightInGrams) {
 <CSharpSnippet name="shipping" title="Patterns/Shop.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-shipping" title="Patterns/Shop.fs" />
+
+</div>
 </EditionTabs>
 
 You don't need the price of any one parcel. Add weight to a parcel, and it shouldn't get cheaper:
@@ -91,6 +97,11 @@ void aHeavierParcelNeverCostsLess() {
 <div slot="csharp">
 
 <CSharpSnippet name="metamorphic" title="Patterns/PatternsTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-metamorphic" title="Patterns/PatternsTests.fs" />
 
 </div>
 </EditionTabs>
@@ -137,6 +148,13 @@ own.
 <div slot="csharp">
 
 <CSharpOutput name="patterns/metamorphic" />
+
+`Assert.True` shows only its message, so the check says what the heavier parcel costs.
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/patterns/metamorphic" />
 
 `Assert.True` shows only its message, so the check says what the heavier parcel costs.
 

@@ -10,6 +10,7 @@ import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 import Word from '../../../components/Word.astro';
 
@@ -64,6 +65,15 @@ past the ends.
 A comparer is an `IComparer<int>`, whose `Compare` gives a negative number, 0 or a positive one
 where the table below says a sign or 0. `-` on an `int` wraps round past the ends, as C# doesn't
 check it unless asked.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-by-priority" title="Patterns/Tasks.fs" />
+
+A comparer is a function of two values, `'T -> 'T -> int`, which gives a negative number, 0 or a
+positive one where the table below says a sign or 0. `-` on an `int` wraps round past the ends, as
+F# doesn't check it unless asked.
 
 </div>
 </EditionTabs>
@@ -133,6 +143,18 @@ for the three draws. Comparing `one < other`, not the difference, is the fix.
 `Comparer<T>.Default`'s, a type's own `CompareTo`. The broken law is xUnit's message, under `----`.
 The pin line is `.Example(a, b, c)`, three values for the three draws. `one.CompareTo(other)`, not
 the difference, is the fix.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-order-laws" title="Patterns/PatternsTests.fs" />
+
+<CSharpOutput name="fsharp/patterns/order-laws" />
+
+`checkOrderingBy` checks the laws of the function you give it, and `checkOrdering` those of a type's
+own order, `Comparer<T>.Default`'s. The broken law is xUnit's message, under `----`. The pin line is
+`|> example (a, b, c)`, three values for the three draws. `compare one other`, not the difference,
+is the fix.
 
 </div>
 </EditionTabs>
@@ -257,6 +279,20 @@ the hash out from the letters, so it's the same on every run and the page stays 
 `string.GetHashCode()` is seeded afresh in each process.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-identifier" title="Patterns/Tasks.fs" />
+
+<FSharpSnippet name="fsharp-equality-laws" title="Patterns/PatternsTests.fs" />
+
+<CSharpOutput name="fsharp/patterns/equality-laws" />
+
+`checkEquals` checks `EqualityComparer<T>.Default`, as a `HashSet<T>` compares, and its pin line is
+`|> example (a, b, c)`. It checks all five laws below. `GetHashCode` here works the hash out from
+the letters, so it's the same on every run and the page stays the same: `hash` of a string is
+seeded afresh in each process.
+
+</div>
 </EditionTabs>
 
 <Word name="forAll" after="(…)" /> with <Word name="checkEquals" before="." after="()" /> draws as <Word name="checkOrdering" /> does, and checks
@@ -307,6 +343,15 @@ The fix hashes what `Equals` compares, ignoring case:
 `StringComparer.OrdinalIgnoreCase.GetHashCode(Text)`. Compare and hash one form, in both.
 
 The run found it after 8 tries, and the pair shrinks to `"a"` and `"A"`, `b` and `c`, with `a`
+shrunk to `""`: one letter's case swapped, which drawing `c` near `b` gives.
+
+</div>
+<div slot="fsharp">
+
+The fix hashes what `Equals` compares, ignoring case:
+`StringComparer.OrdinalIgnoreCase.GetHashCode identifier.Text`. Compare and hash one form, in both.
+
+The run found it after 14 tries, and the pair shrinks to `"a"` and `"A"`, `b` and `c`, with `a`
 shrunk to `""`: one letter's case swapped, which drawing `c` near `b` gives.
 
 </div>

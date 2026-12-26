@@ -215,6 +215,11 @@ theCacheAnswersTheListPrice failed on try 1, then passed when that input ran aga
 <CSharpOutput name="shrinking/flaky" />
 
 </div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/shrinking/flaky" />
+
+</div>
 </EditionTabs>
 
 Make whatever outlives a try new inside `check`. [Shrinking](/concepts/shrinking/#when-a-failure-doesnt-come-back)
@@ -254,6 +259,11 @@ proptastic: the system property proptastic.seed is 12345, which isn't a seed. Se
 <CSharpOutput name="seeds/a-decimal-seed" />
 
 </div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/seeds/a-decimal-seed" />
+
+</div>
 </EditionTabs>
 
 ## A run stops before it checks anything
@@ -288,6 +298,11 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
 <div slot="csharp">
 
 <CSharpOutput name="domains/health-round-lots" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/domains/health-round-lots" />
 
 </div>
 </EditionTabs>

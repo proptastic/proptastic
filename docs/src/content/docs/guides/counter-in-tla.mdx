@@ -265,7 +265,7 @@ theCounterFollowsItsSpec failed after 7 tries (seed 0x5eed)
 </div>
 <div slot="fsharp">
 
-<CSharpOutput name="fsharp-specs/counter-spec" />
+<CSharpOutput name="fsharp/counter-spec/follows" />
 
 </div>
 </EditionTabs>
@@ -302,6 +302,11 @@ followed spec Counter sha256:989bea44 on 1,000 runs (TLC: 10 states, 19 of 19 ed
 <div slot="csharp">
 
 <CSharpOutput name="counter-spec-passes/fixed" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/counter-spec-passes/fixed" />
 
 </div>
 </EditionTabs>
@@ -387,7 +392,7 @@ void theCounterFollowsItsSpecPastTheGraph() {
 </div>
 <div slot="fsharp">
 
-<FSharpSnippet name="fsharp-big-counter-spec, fsharp-big-counter-follows" title="Following/CounterSpecTests.fs" />
+<FSharpSnippet name="fsharp-big-counter-follows, fsharp-big-counter-check" title="Following/CounterSpecTests.fs" />
 
 </div>
 </EditionTabs>
@@ -440,7 +445,7 @@ theCounterFollowsItsSpecPastTheGraph failed after 1 try (seed 0x5eed)
 </div>
 <div slot="fsharp">
 
-<CSharpOutput name="fsharp-specs/past-the-graph" />
+<CSharpOutput name="fsharp/counter-spec/past-the-graph" />
 
 </div>
 </EditionTabs>
@@ -474,6 +479,11 @@ followed spec BigCounter sha256:685ac333 on 1,000 runs (TLC traces: 6,818 steps,
 <div slot="csharp">
 
 <CSharpOutput name="counter-spec-passes/past-the-graph" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/counter-spec-passes/past-the-graph" />
 
 </div>
 </EditionTabs>

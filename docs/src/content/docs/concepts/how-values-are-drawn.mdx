@@ -10,6 +10,7 @@ import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import InputSpace from '../../../components/InputSpace.astro';
@@ -75,6 +76,11 @@ seed: a range is its bounds, so everything below holds for it too.
 <div slot="csharp">
 
 <CSharpSnippet name="quantities" title="Concepts/DrawingTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-quantities" title="Concepts/DrawingTests.fs" />
 
 </div>
 </EditionTabs>
@@ -147,6 +153,15 @@ Checked against `numbers.Aggregate(Math.Max)` over `Lists(Doubles()).NonEmpty()`
 `numbers = [NaN]`, pinned as `.Example([double.NaN])`. Not against `numbers.Max()`:
 `Enumerable.Max` skips a NaN unless every number is one, as `Largest` does. `Doubles()` draws
 `-0.0` and the smallest subnormal among its specials too.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-a-nan-bug" title="Concepts/DrawingTests.fs" />
+
+Checked against `List.max` over `lists (doubles ()) |> Domain.nonEmpty`, it fails with
+`numbers = [nan]`, pinned as `|> example [nan]`. `doubles ()` draws `-0.0` and the smallest
+subnormal among its specials too.
 
 </div>
 </EditionTabs>
@@ -259,6 +274,11 @@ static Domain<String> sidesMostlyBuying() {
 <CSharpSnippet name="mostly-buying" title="Concepts/DrawingTests.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-mostly-buying" title="Concepts/DrawingTests.fs" />
+
+</div>
 </EditionTabs>
 
 This draws `"BUY"` three times in four.
@@ -289,6 +309,11 @@ static Domain<String> sidesWeighted() {
 <div slot="csharp">
 
 <CSharpSnippet name="weighted-sides" title="Concepts/DrawingTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-weighted-sides" title="Concepts/DrawingTests.fs" />
 
 </div>
 </EditionTabs>
@@ -327,6 +352,11 @@ static Domain<Integer> years() {
 <CSharpSnippet name="century-edges" title="Concepts/DrawingTests.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-century-edges" title="Concepts/DrawingTests.fs" />
+
+</div>
 </EditionTabs>
 
 A counterexample found at an edge value shrinks among the edges, toward the first, then leaves them
@@ -359,6 +389,11 @@ static Domain<Integer> quantitiesNearTheBreak() {
 <div slot="csharp">
 
 <CSharpSnippet name="near-the-break" title="Concepts/DrawingTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-near-the-break" title="Concepts/DrawingTests.fs" />
 
 </div>
 </EditionTabs>
@@ -394,6 +429,14 @@ A string's length counts Unicode scalars.
 <div slot="csharp">
 
 <CSharpSnippet name="sequences" title="Concepts/DrawingTests.cs" />
+
+A string's length counts Unicode scalars, as it's drawn: a character past U+FFFF counts once,
+though its `Length` is 2.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-sequences" title="Concepts/DrawingTests.fs" />
 
 A string's length counts Unicode scalars, as it's drawn: a character past U+FFFF counts once,
 though its `Length` is 2.
@@ -439,6 +482,13 @@ at a time.
 <div slot="csharp">
 
 <CSharpSnippet name="skus" title="Concepts/SkuTests.cs" />
+
+It reads the syntax of .NET's `Regex`, and checks every draw matches it whole.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-skus" title="Concepts/SkuTests.fs" />
 
 It reads the syntax of .NET's `Regex`, and checks every draw matches it whole.
 
@@ -494,6 +544,13 @@ aSkuReadsBackAsWritten failed after 7 tries (seed 0x5eed)
 <CSharpOutput name="drawing/sku" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-sku-round-trip" title="Concepts/SkuTests.fs" />
+
+<CSharpOutput name="fsharp/drawing/sku" />
+
+</div>
 </EditionTabs>
 
 The code it first failed on had a number with a leading zero, after as many tries as that edition's
@@ -530,6 +587,11 @@ static Domain<List<Integer>> longerBaskets() {
 <div slot="csharp">
 
 <CSharpSnippet name="longer-baskets" title="Concepts/DrawingTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-longer-baskets" title="Concepts/DrawingTests.fs" />
 
 </div>
 </EditionTabs>
@@ -597,6 +659,13 @@ halfTheLongerBasketsHoldTwenty covered too little in 1,600 tries (seed 0x5eed)
 <CSharpOutput name="drawing/half-the-baskets" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-half-the-baskets" title="Concepts/SkuTests.fs" />
+
+<CSharpOutput name="fsharp/drawing/half-the-baskets" />
+
+</div>
 </EditionTabs>
 
 Under two in five of the baskets held 20 items or more, so the run fails as too rare, once the
@@ -633,6 +702,12 @@ millions from others, while `integers().map(|n| n * 10)` reaches `110` from ever
 
 `Integers().Filter(number => number % 10 == 0)` reaches `110` from every seed, as
 `Integers().Map(number => number * 10)` does.
+
+</div>
+<div slot="fsharp">
+
+`integers () |> Domain.filter (fun number -> number % 10 = 0)` reaches `110` from every seed, as
+`integers () |> Domain.map (fun number -> number * 10)` does.
 
 </div>
 </EditionTabs>

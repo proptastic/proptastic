@@ -94,8 +94,8 @@ on, `using Lock = Proptastic.Sync.Lock;` says which `Lock` is meant.
 
 <FSharpSnippet name="fsharp-concurrency-account" title="Concurrency/SharedAccountTests.fs" />
 
-`lock` is a point a schedule sees: the build step rewrites the tests' folder, so the schedule can
-switch threads there.
+`Steps.lock "account"` makes the lock proptastic schedules, and F#'s own `lock` takes it. Anywhere but
+on a schedule it's a plain lock.
 
 </div>
 </EditionTabs>
@@ -137,6 +137,11 @@ void aWithdrawalPastTheBalanceIsRefused() {
 <div slot="csharp">
 
 <CSharpSnippet name="concurrency-tests" title="Concurrency/SharedAccountTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-concurrency-tests" title="Concurrency/SharedAccountTests.fs" />
 
 </div>
 </EditionTabs>
@@ -212,13 +217,13 @@ makes the lock proptastic schedules.
 
 <FSharpSnippet name="fsharp-concurrency-steps" title="Concurrency/SharedAccountTests.fs" />
 
-`Steps.record` and `Steps.lock` are in `Steps` beside the other step words, so they never meet the
-language's own `lock`.
+The state the threads share is an object, so every step takes the same account. `anAccount` takes a
+function that opens it on a scheduled lock, whichever account it is.
 
 </div>
 </EditionTabs>
 
-`amounts()` draws 1 to 100, and every account opens with 100 in it.
+`amounts` draws 1 to 100, and every account opens with 100 in it.
 
 <EditionTabs>
 <div slot="java">
@@ -251,8 +256,6 @@ void withdrawalsAtOnceKeepTheBooks() {
 <div slot="fsharp">
 
 <FSharpSnippet name="fsharp-concurrency-check" title="Concurrency/SharedAccountTests.fs" />
-
-<CSharpOutput name="fsharp-concurrency/concurrency-check" />
 
 </div>
 </EditionTabs>
@@ -310,6 +313,13 @@ The run shrinks to two withdrawals of 1 and 100, which come to more than 100.
 <div slot="csharp">
 
 <CSharpOutput name="concurrency/at-once" />
+
+The run shrinks to two withdrawals of 1 and 100, which come to more than 100.
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/concurrency/at-once" />
 
 The run shrinks to two withdrawals of 1 and 100, which come to more than 100.
 
@@ -417,6 +427,13 @@ withdrawalsFromAnEmptyAccountKeepTheBooks failed after 2 tries (seed 0x1)
 <CSharpOutput name="concurrency/first" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-concurrency-first" title="Concurrency/SharedAccountTests.fs" />
+
+<CSharpOutput name="fsharp/concurrency/first" />
+
+</div>
 </EditionTabs>
 
 The deposit is under `first`, numbered, above the threads' columns. A step's place, first or
@@ -506,7 +523,7 @@ void withdrawalsAtOnceKeepTheBooksPinned() {
 
 <FSharpSnippet name="fsharp-concurrency-pinned" title="Concurrency/SharedAccountTests.fs" />
 
-<CSharpOutput name="fsharp-concurrency/concurrency-pinned" />
+<CSharpOutput name="fsharp/concurrency/pinned" />
 
 </div>
 </EditionTabs>
@@ -628,6 +645,11 @@ passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 3,906) Â
 <CSharpOutput name="concurrency-passes/fixed" />
 
 </div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/concurrency-passes/fixed" />
+
+</div>
 </EditionTabs>
 
 The first line is exact. Each of the 101 runs, the pinned one and 100 drawn, ran every schedule
@@ -675,6 +697,11 @@ public boolean withdraw(long amount) {
 <div slot="csharp">
 
 <CSharpSnippet name="concurrency-trusting" title="Concurrency/Accounts.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-concurrency-trusting" title="Concurrency/SharedAccountTests.fs" />
 
 </div>
 </EditionTabs>
@@ -735,6 +762,11 @@ The state the threads share is one class, so `Opened` holds either the account o
 <div slot="csharp">
 
 <CSharpSnippet name="concurrency-model" title="Concurrency/Accounts.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-concurrency-model" title="Concurrency/SharedAccountTests.fs" />
 
 </div>
 </EditionTabs>
@@ -803,7 +835,7 @@ withdrawalsAtOnceFollowAPlainAccount failed after 3 tries (seed 0x90)
 
 <FSharpSnippet name="fsharp-concurrency-follows" title="Concurrency/SharedAccountTests.fs" />
 
-<CSharpOutput name="fsharp-concurrency/concurrency-follows" />
+<CSharpOutput name="fsharp/concurrency/follows" />
 
 </div>
 </EditionTabs>
@@ -858,6 +890,13 @@ passed on 2 threads, 100 runs (every schedule with up to 2 preemptions: 3,326) Â
 <CSharpSnippet name="concurrency-follows-fixed" title="Concurrency/SharedAccountTests.cs" />
 
 <CSharpOutput name="concurrency-passes/follows" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-concurrency-follows-fixed" title="Concurrency/SharedAccountTests.fs" />
+
+<CSharpOutput name="fsharp/concurrency-passes/follows" />
 
 </div>
 </EditionTabs>

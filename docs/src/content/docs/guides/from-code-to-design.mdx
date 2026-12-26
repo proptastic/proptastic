@@ -9,6 +9,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 
@@ -87,6 +88,11 @@ public synchronized void execute(String order) {
 <CSharpSnippet name="inherited-desk" title="Inherited/TradingDesk.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-inherited-desk" title="Inherited/TradingDesk.fs" />
+
+</div>
 </EditionTabs>
 
 Both methods are `synchronized`, so no two run at once. Its tests:
@@ -136,6 +142,11 @@ void theSecondOrderSeesTheFirst() {
 <div slot="csharp">
 
 <CSharpSnippet name="inherited-tests" title="Inherited/TradingDeskTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-inherited-tests" title="Inherited/TradingDeskTests.fs" />
 
 </div>
 </EditionTabs>
@@ -328,6 +339,11 @@ void theDeskFollowsTheSpecBackedOutOfIt() {
 <CSharpSnippet name="inherited-follows, inherited-follows-test" title="Inherited/InheritedDeskTests.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-inherited-follows, fsharp-inherited-follows-test" title="Inherited/InheritedDeskTests.fs" />
+
+</div>
 </EditionTabs>
 
 <details>
@@ -361,6 +377,11 @@ followed spec CheckThenExecute 1 on 1,000 runs (TLC: 67 states, 87 of 87 edges r
 <div slot="csharp">
 
 <CSharpOutput name="inherited-passes/follows" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/inherited-passes/follows" />
 
 </div>
 </EditionTabs>
@@ -587,6 +608,15 @@ Its steps were written by hand, by name, so the pin names them: `step("reserve",
 Its steps were written by hand, by name, so the pin names them: `Step("reserve", …)`.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-inherited-reserve, fsharp-inherited-reserve-test" title="Inherited/InheritedDeskTests.fs" />
+
+<CSharpOutput name="fsharp/inherited/design" />
+
+Its steps were written by hand, by name, so the pin names them: `Step("reserve", …)`.
+
+</div>
 </EditionTabs>
 
 The spec says B is rejected with 15 already held for A; the desk approved it. proptastic drew
@@ -704,6 +734,15 @@ and the test share one time. Each method takes the desk's `Lock`. To plant a bug
 one of two virtual methods, `Held` or `CanExecute`.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-desk" title="Reservation/ReservationDesk.fs" />
+
+The desk is given a `TimeProvider` that times the lease, a `ManualClock` in the tests, so the desk
+and the test share one time. Each member holds the desk's lock. To plant a bug, a desk overrides
+one of two of them, `Held` or `CanExecute`.
+
+</div>
 </EditionTabs>
 
 The desk has no method for a crash: the spec's `Crash` and `Expire` are what the world does, a
@@ -753,6 +792,13 @@ followed spec Reserve 1 on 2,000 runs (TLC: 154 states, 143 of 204 edges reached
 <CSharpSnippet name="spec-follows" title="Reservation/DeskFollowsTheSpecTests.cs" />
 
 <CSharpOutput name="reserve-passes/follows" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-spec-follows" title="Reservation/DeskFollowsTheSpecTests.fs" />
+
+<CSharpOutput name="fsharp/reserve-passes/follows" />
 
 </div>
 </EditionTabs>
@@ -812,6 +858,13 @@ followed spec Reserve 1 on 2,001 runs (TLC: 154 states, 151 of 204 edges reached
 <CSharpSnippet name="keep-the-fix" title="Reservation/DeskFollowsTheSpecTests.cs" />
 
 <CSharpOutput name="reserve-passes/keep-the-fix" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-keep-the-fix" title="Reservation/DeskFollowsTheSpecTests.fs" />
+
+<CSharpOutput name="fsharp/reserve-passes/keep-the-fix" />
 
 </div>
 </EditionTabs>

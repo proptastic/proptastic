@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 
 import { Aside, Code } from '@astrojs/starlight/components';
@@ -108,6 +109,20 @@ switch only at `Proptastic.Sync`'s locks and atomics, and say so. A publish, tri
 isn't rewritten.
 
 </div>
+<div slot="fsharp">
+
+Nothing to add: a build step of the `Proptastic` package, which `Proptastic.FSharp` brings, rewrites
+the test project's output after each build, where its tests take steps on threads. In the code under
+test, the assemblies built beside the tests, each read and write of a field is a point where
+`threads n` can switch threads; in the tests and the code under test alike, so is each `lock`,
+`Monitor`, `System.Threading.Lock`, `Interlocked` and `Volatile` call, `Thread.Sleep` and
+`ConfigureAwait`. Off a schedule each point does nothing.
+
+`<ProptasticRewrite>false</ProptasticRewrite>` keeps the build as compiled: steps on threads then
+switch only at `Proptastic.Sync`'s locks and atomics, and say so. A publish, trimmed or NativeAOT,
+isn't rewritten.
+
+</div>
 </EditionTabs>
 
 ## A lost update
@@ -148,6 +163,13 @@ A count threads share is an `Atomic`, here loaded and then stored, with no lock 
 
 The counter is in a library of its own, as code under test is, so its field is rewritten. It
 declares its own `Equals`, so the counter the threads leave is checked.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-plain-counter" title="Races/Races.fs" />
+
+The counter is in a library of its own, as code under test is, so its field is rewritten.
 
 </div>
 </EditionTabs>
@@ -210,6 +232,15 @@ of the store.
 <CSharpSnippet name="plain-counter-property" title="Races/RacesTests.cs" />
 
 <CSharpOutput name="races/lost-update" />
+
+A point in the code is named by its field and its place, the file and line of the write.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-plain-counter-property" title="Races/RacesTests.fs" />
+
+<CSharpOutput name="fsharp/races/lost-update" />
 
 A point in the code is named by its field and its place, the file and line of the write.
 
@@ -294,6 +325,15 @@ A `Mutex` is named by where it was made, the file and line of the book's field.
 <CSharpSnippet name="plain-transfers-property" title="Races/RacesTests.cs" />
 
 <CSharpOutput name="races/deadlock" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-plain-transfers" title="Races/Races.fs" />
+
+<FSharpSnippet name="fsharp-plain-transfers-property" title="Races/RacesTests.fs" />
+
+<CSharpOutput name="fsharp/races/deadlock" />
 
 </div>
 </EditionTabs>

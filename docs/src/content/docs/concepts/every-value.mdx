@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 import Word from '../../../components/Word.astro';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
@@ -63,6 +64,13 @@ aFeeIsNeverMoreThanALotEach passed all 40 ways it draws
 <CSharpOutput name="every-value-passes/fee" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-exhaustively-fee" title="Concepts/EveryValueTests.fs" />
+
+<CSharpOutput name="fsharp/every-value-passes/fee" />
+
+</div>
 </EditionTabs>
 
 That's every side, every lot count from 1 to 10 and both flags: 40 values, the simplest first. A
@@ -115,6 +123,13 @@ anUrgentBuyOfUpToTwoLotsIsFree failed after 2 tries (seed 0x5eed)
 <CSharpOutput name="every-value/waived" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-exhaustively-waived" title="Concepts/EveryValueTests.fs" />
+
+<CSharpOutput name="fsharp/every-value/waived" />
+
+</div>
 </EditionTabs>
 
 Draws with more than 100,000 values, such as a list, a string or an unbounded number, are
@@ -162,6 +177,13 @@ aFeeIsNeverMoreThanALot passed 100 tries · this draws 20 ways: .exhaustively() 
 <CSharpSnippet name="exhaustively-hint" title="Concepts/EveryValueTests.cs" />
 
 <CSharpOutput name="every-value-passes/hint" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-exhaustively-hint" title="Concepts/EveryValueTests.fs" />
+
+<CSharpOutput name="fsharp/every-value-passes/hint" />
 
 </div>
 </EditionTabs>
@@ -213,6 +235,13 @@ aFeeIsNeverMoreThanALotForAnyCount: .exhaustively() runs every value, but its dr
 <CSharpSnippet name="exhaustively-too-many" title="Concepts/EveryValueTests.cs" />
 
 <CSharpOutput name="every-value/too-many" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-exhaustively-too-many" title="Concepts/EveryValueTests.fs" />
+
+<CSharpOutput name="fsharp/every-value/too-many" />
 
 </div>
 </EditionTabs>

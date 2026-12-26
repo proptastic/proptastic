@@ -10,7 +10,7 @@ import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
-import Word from '../../../components/Word.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 
 Some code is hard to check with examples because it's fast, not simple: it caches, batches or
 skips work, and the answer is only wrong after the right run of calls. A *model* is the same
@@ -71,6 +71,11 @@ final class BatchedCounter {
 <CSharpSnippet name="following-batched-counter" title="Following/BatchedCounter.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-following-batched-counter" title="Following/BatchedCounter.fs" />
+
+</div>
 </EditionTabs>
 
 Its example test counts to three, and passes:
@@ -104,6 +109,11 @@ void countsUpToThree() {
 <div slot="csharp">
 
 <CSharpSnippet name="following-examples" title="Following/FollowingTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-following-examples" title="Following/FollowingTests.fs" />
 
 </div>
 </EditionTabs>
@@ -159,6 +169,14 @@ What a failure prints after the last step is the state's `ToString()`, here by h
 the state shows as its type's name.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-following-counting" title="Following/FollowingTests.fs" />
+
+What a failure prints after the last step is the state's `ToString()`, so this one says the two
+numbers that should agree.
+
+</div>
 </EditionTabs>
 
 Then the two steps a test can take, each done on the counter and on the model alike, and what
@@ -209,6 +227,14 @@ A step that draws nothing takes only the state, `inout`, so its closure changes 
 A step that draws nothing takes only the state, so its lambda changes it in place.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-following-steps" title="Following/FollowingTests.fs" />
+
+`()` in a step's place for arguments says it draws nothing, so its function takes only the state,
+and changes it in place.
+
+</div>
 </EditionTabs>
 
 The model is the line `counting.i = counting.i + 1`: much smaller than the code, and obviously
@@ -244,10 +270,15 @@ void theCounterFollowsItsModel() {
 <CSharpSnippet name="following-check" title="Following/FollowingTests.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-following-check" title="Following/FollowingTests.fs" />
+
+</div>
 </EditionTabs>
 
-<Word name="forAll" after="(counting()).check()" /> draws runs of steps, eight on average, takes each on a new counter
-and its model, and checks after every step. You don't choose the sequences: proptastic does.
+The property draws runs of steps, eight on average, takes each on a new counter and its model, and
+checks after every step. You don't choose the sequences: proptastic does.
 
 ## 4. Read it
 
@@ -291,20 +322,25 @@ theCounterFollowsItsModel failed after 4 tries (seed 0x5eed)
 <CSharpOutput name="following/first" />
 
 </div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/following/first" />
+
+</div>
 </EditionTabs>
 
 - **The invariant that broke** comes first, and the step after which it broke.
 - **The shrunk steps** are the shortest run that still breaks it: four increments. After the
   fourth, `get()` says 0 and the model says 4. proptastic found a longer random run first and
   took steps out until none could go.
-- **The pin** replays exactly those steps every time. Its note says a step builder would make it
-  typed, `increment()` in place of `step("increment")`; steps by name are enough here.
+- **The pin** replays exactly those steps every time. Its note says how to have
+  typed steps in it; steps by name are enough here.
 
 The example test counted to three, one short of the first batch, so it couldn't see this.
 
 ## 5. Pin it and fix it
 
-Paste the pin before `.check()`, so the four increments run first, every time:
+Paste the pin before the check, so the four increments run first, every time:
 
 <EditionTabs>
 <div slot="java">
@@ -341,6 +377,13 @@ void theCounterFollowsItsModelPinned() {
 <CSharpSnippet name="following-pinned" title="Following/FollowingTests.cs" />
 
 <CSharpOutput name="following/pinned" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-following-pinned" title="Following/FollowingTests.fs" />
+
+<CSharpOutput name="fsharp/following/pinned" />
 
 </div>
 </EditionTabs>
@@ -391,6 +434,11 @@ final class BatchedCounter {
 <div slot="csharp">
 
 <CSharpSnippet name="following-batched-counter-fixed" title="Following/Fixed/BatchedCounter.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-following-batched-counter-fixed" title="Following/BatchedCounter.fs" />
 
 </div>
 </EditionTabs>

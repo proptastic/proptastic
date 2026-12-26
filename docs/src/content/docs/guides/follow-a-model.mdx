@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import { Aside } from '@astrojs/starlight/components';
@@ -59,6 +60,13 @@ The order derives `Serialize`, so `.follows` can send it to the model as JSON, a
 `Order` is a record: a model is sent it as an object of its properties, named in camel case.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-follows-order" title="DeskOrders/Order.fs" />
+
+`Order` is a record: a model is sent it as an object of its fields, named in camel case.
+
+</div>
 </EditionTabs>
 
 The desk has a bug at the edge. An order that exactly fills the limit should fit; this desk refuses
@@ -94,6 +102,11 @@ final class Desk {
 <div slot="csharp">
 
 <CSharpSnippet name="follows-desk" title="DeskOrders/Desk.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-follows-desk" title="DeskOrders/Desk.fs" />
 
 </div>
 </EditionTabs>
@@ -181,6 +194,16 @@ The model here is a console project of the docs', `DeskModel`, built to
 the protocol itself, with `System.Text.Json`: the order arrives as an object of its properties.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-follows-model" title="DeskModel/Program.fs" />
+
+The model here is a console project of the docs', `DeskModel`, built to
+`models/desk/DeskModel.dll`, and a test names it with
+`command "dotnet" [ "models/desk/DeskModel.dll" ]`, a path from the test project's folder. It speaks
+the protocol itself, with `System.Text.Json`: the order arrives as an object of its fields.
+
+</div>
 </EditionTabs>
 
 The model can be any executable that speaks those lines: `command(…)` runs one with its arguments,
@@ -254,6 +277,11 @@ static Domain<Order> orders() {
 <CSharpSnippet name="follows-orders" title="DeskOrders/DeskFollowsTheModelTests.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-follows-orders" title="DeskOrders/DeskFollowsTheModelTests.fs" />
+
+</div>
 </EditionTabs>
 
 `.follows(model, answer)` takes the place of `.check`. For each try it asks the model, asks the code
@@ -315,6 +343,16 @@ The order prints as a record prints itself, `Order { Held = 0, Quantity = 1, Lim
 its properties' names, and the pin is code to paste as it is.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-follows-check" title="DeskOrders/DeskFollowsTheModelTests.fs" />
+
+<CSharpOutput name="fsharp/follows/the-desk" />
+
+The order prints as F# writes a record, `{ Held = 0; Quantity = 1; Limit = 1 }`, and the pin is
+code to paste as it is.
+
+</div>
 </EditionTabs>
 
 The first line is the verdict: the desk does not follow the model, named as the model names
@@ -365,6 +403,11 @@ void smallOrdersAllFit() {
 <CSharpSnippet name="follows-unreachable" title="DeskOrders/DeskFollowsTheModelTests.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-follows-unreachable" title="DeskOrders/DeskFollowsTheModelTests.fs" />
+
+</div>
 </EditionTabs>
 
 A pass prints what it followed, how many tries each outcome got, why one was left out, and how sure
@@ -394,6 +437,11 @@ followed model Desk.canExecute on 100 tries (Java) · outcomes fits 100 · breac
 <div slot="csharp">
 
 <CSharpOutput name="follows-passes/small-orders" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/follows-passes/small-orders" />
 
 </div>
 </EditionTabs>
@@ -567,6 +615,15 @@ and the test share one time. Each method takes the desk's `Lock`. To plant a bug
 one of two virtual methods, `Held` or `CanExecute`.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-desk" title="Reservation/ReservationDesk.fs" />
+
+The desk is given a `TimeProvider` that times the lease, a `ManualClock` in the tests, so the desk
+and the test share one time. Each member holds the desk's lock. To plant a bug, a desk overrides
+one of two of them, `Held` or `CanExecute`.
+
+</div>
 </EditionTabs>
 
 The spec has two steps the desk has no code for: `Crash`, a worker dying while it holds a
@@ -621,6 +678,12 @@ interface Reserve {
 <CSharpSnippet name="spec-actions" title="Reservation/IReserve.cs" />
 
 `[StepBuilder]` writes `ReserveSteps` and `ReserveStep` from the interface.
+
+</div>
+<div slot="fsharp">
+
+F# needs no list of them up front: each action is a step, named where it's given to `Steps.step`
+below, as the spec names it.
 
 </div>
 </EditionTabs>
@@ -690,6 +753,11 @@ boolean noLiveLease() {
 <div slot="csharp">
 
 <CSharpSnippet name="trading-floor" title="Reservation/TradingFloor.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-trading-floor" title="Reservation/TradingFloor.fs" />
 
 </div>
 </EditionTabs>
@@ -806,6 +874,16 @@ The state goes to `Spec(…)` as any object whose properties are the spec's vari
 anonymous object of the three.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-spec-trading, fsharp-spec-follows" title="Reservation/DeskFollowsTheSpecTests.fs" />
+
+<CSharpOutput name="fsharp/reserve-passes/follows" />
+
+The state goes to `spec` as any object whose properties are the spec's variables, here an anonymous
+record of the three.
+
+</div>
 </EditionTabs>
 
 The spec is named with its version, `sha256:` and the start of a hash of `Reserve.tla`, the
@@ -905,6 +983,17 @@ The run finds it on its first try, and its pin is `ReserveStep`'s, typed.
 <CSharpOutput name="reserve/race" />
 
 Its pin is `ReserveStep`'s, typed.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-race-desk" title="Reservation/RaceDesk.fs" />
+
+<FSharpSnippet name="fsharp-spec-race" title="Reservation/DeskFollowsTheSpecTests.fs" />
+
+<CSharpOutput name="fsharp/reserve/race" />
+
+Its pin names each step, `Step("Reserve", "A")`.
 
 </div>
 </EditionTabs>

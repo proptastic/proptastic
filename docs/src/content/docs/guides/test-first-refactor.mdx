@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
@@ -54,6 +55,11 @@ final class Pages {
 <div slot="csharp">
 
 <CSharpSnippet name="test-first-green" title="TestFirst/Pages.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-test-first-green" title="TestFirst/Pages.fs" />
 
 </div>
 </EditionTabs>
@@ -116,6 +122,11 @@ final class Pages {
 <CSharpSnippet name="test-first-refactor" title="TestFirst/Refactor.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-test-first-refactor" title="TestFirst/Refactor.fs" />
+
+</div>
 </EditionTabs>
 
 The properties run against the new shape:
@@ -151,6 +162,11 @@ theLastPageIsNeverEmpty failed after 1 try (seed 0x5eed)
 <div slot="csharp">
 
 <CSharpOutput name="test-first/refactor" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/test-first/refactor" />
 
 </div>
 </EditionTabs>
@@ -212,6 +228,13 @@ void theLastPageIsNeverEmpty() {
 <CSharpSnippet name="test-first-refactored-last-page" title="TestFirst/Refactor.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-test-first-refactored" title="TestFirst/Refactor.fs" />
+
+<FSharpSnippet name="fsharp-test-first-refactored-last-page" title="TestFirst/Refactor.fs" />
+
+</div>
 </EditionTabs>
 
 Both properties pass, with all six examples.
@@ -251,6 +274,11 @@ final class PagesBefore {
 <CSharpSnippet name="test-first-pages-before" title="TestFirst/Refactor.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-test-first-pages-before" title="TestFirst/Refactor.fs" />
+
+</div>
 </EditionTabs>
 
 and check that they agree on every input, [compared with a reference](/patterns/compare-with-a-reference/):
@@ -286,6 +314,11 @@ void agreesWithTheCodeItReplaces() {
 <CSharpSnippet name="test-first-agrees" title="TestFirst/Refactor.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-test-first-agrees" title="TestFirst/Refactor.fs" />
+
+</div>
 </EditionTabs>
 
 It needs no expected values and no rule, and it catches any change at all. On the broken refactor:
@@ -319,6 +352,11 @@ agreesWithTheCodeItReplaces failed after 15 tries (seed 0x5eed)
 <div slot="csharp">
 
 <CSharpOutput name="test-first/agrees" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/test-first/agrees" />
 
 </div>
 </EditionTabs>

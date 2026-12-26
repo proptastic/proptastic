@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 
 import ScalarsTable from '../../../components/ScalarsTable.astro';
@@ -67,6 +68,13 @@ Swift has `UInt64`, so the value is drawn as itself:
 C# has `ulong`, so the value is drawn as itself:
 
 <CSharpSnippet name="unsigned-64" title="Types/LanguageTypesTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+F# has `uint64`, so the value is drawn as itself:
+
+<FSharpSnippet name="fsharp-unsigned-64" title="Types/LanguageTypesTests.fs" />
 
 </div>
 </EditionTabs>
@@ -151,6 +159,18 @@ column sends it:
 <CSharpOutput name="language-types/unsigned-past" />
 
 </div>
+<div slot="fsharp">
+
+The bug is the same where the counter is kept in an `int64`, as a wire format or a database column
+sends it:
+
+<FSharpSnippet name="fsharp-signed-compare" title="Types/LanguageTypesTests.fs" />
+
+<FSharpSnippet name="fsharp-unsigned-past" title="Types/LanguageTypesTests.fs" />
+
+<CSharpOutput name="fsharp/language-types/unsigned-past" />
+
+</div>
 </EditionTabs>
 
 The counterexample is 2^63, the least number past the largest signed 64-bit one.
@@ -194,6 +214,13 @@ Rust draws `i8` and `u8` by type:
 `Integers<sbyte>()` draws every `sbyte`, and `Integers<byte>()` every `byte`:
 
 <CSharpSnippet name="byte-recipe" title="Types/LanguageTypesTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+`integersOf<sbyte>()` draws every `sbyte`, and `integersOf<byte>()` every `byte`:
+
+<FSharpSnippet name="fsharp-byte-recipe" title="Types/LanguageTypesTests.fs" />
 
 </div>
 </EditionTabs>
@@ -241,6 +268,16 @@ success first, so a counterexample shrinks to a success where it can:
 <CSharpSnippet name="result" title="Types/LanguageTypesTests.cs" />
 
 <CSharpSnippet name="result-domain" title="Types/LanguageTypesTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+F# has `Result`, and `oneOf` draws it, the success first, so a counterexample shrinks to a success
+where it can:
+
+<FSharpSnippet name="fsharp-result" title="Types/LanguageTypesTests.fs" />
+
+<FSharpSnippet name="fsharp-result-domain" title="Types/LanguageTypesTests.fs" />
 
 </div>
 </EditionTabs>

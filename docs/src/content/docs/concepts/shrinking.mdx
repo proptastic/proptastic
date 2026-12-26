@@ -11,6 +11,7 @@ import RustSnippet from '../../../components/RustSnippet.astro';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 import { Aside } from '@astrojs/starlight/components';
 import Word from '../../../components/Word.astro';
@@ -51,6 +52,11 @@ void aSmallBasketCostsUnderAHundred() {
 <CSharpSnippet name="a-small-basket" title="Concepts/ShrinkingTests.cs" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-a-small-basket" title="Concepts/ShrinkingTests.fs" />
+
+</div>
 </EditionTabs>
 
 With shrinking off, `PROPTASTIC_SHRINK=false`, the run reports the first input that failed, as
@@ -89,6 +95,11 @@ aSmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
 <CSharpOutput name="shrinking/as-found" title="PROPTASTIC_SHRINK=false dotnet test" />
 
 </div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/shrinking/as-found" title="PROPTASTIC_SHRINK=false dotnet test" />
+
+</div>
 </EditionTabs>
 
 With shrinking on, as it is unless you turn it off, the same run reports this:
@@ -124,6 +135,11 @@ aSmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
 <div slot="csharp">
 
 <CSharpOutput name="shrinking/shrunk" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/shrinking/shrunk" />
 
 </div>
 </EditionTabs>
@@ -345,6 +361,17 @@ The domain draws and counts Unicode scalars, so `Strings().OfLength(6)` can draw
 `Length` is more than 6.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-a-short-name" title="Concepts/ShrinkingTests.fs" />
+
+<CSharpOutput name="fsharp/shrinking/a-short-name" />
+
+The check counts `name.Length`, .NET's own length, in UTF-16 units: an emoji such as 😀 counts 2.
+The domain draws and counts Unicode scalars, so `strings () |> Domain.ofLength 6` can draw a string
+whose `Length` is more than 6.
+
+</div>
 </EditionTabs>
 
 <Aside>
@@ -413,6 +440,15 @@ The cache is a class made once, before the tries, so every try asks the same one
 <CSharpSnippet name="a-cache-property" title="Concepts/ShrinkingTests.cs" />
 
 <CSharpOutput name="shrinking/flaky" />
+
+The cache is made once, before the tries, so every try asks the same one.
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-a-cache-property" title="Concepts/ShrinkingTests.fs" />
+
+<CSharpOutput name="fsharp/shrinking/flaky" />
 
 The cache is made once, before the tries, so every try asks the same one.
 

@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
@@ -60,6 +61,15 @@ and the model in [`docs/LeapYear`](https://github.com/proptastic/proptastic-dotn
 `dotnet test --output detailed` shows.
 
 </div>
+<div slot="fsharp">
+
+The calendar and every test on this page are in proptastic-dotnet's F# docs project,
+[`HowSureTests.fs`](https://github.com/proptastic/proptastic-dotnet/blob/main/docs/Proptastic.Docs.FSharp/Concepts/HowSureTests.fs),
+and the model in [`docs/LeapYearFSharp`](https://github.com/proptastic/proptastic-dotnet/tree/main/docs/LeapYearFSharp).
+Each run takes the seed `0x5eed`, whose first 1,000 tries miss the 7 years the calendar gets wrong.
+A pass's lines are the test's output, which `dotnet test --output detailed` shows.
+
+</div>
 </EditionTabs>
 
 ## The rule
@@ -95,6 +105,11 @@ final class Calendar {
 <div slot="csharp">
 
 <CSharpSnippet name="how-sure-calendar" title="HowSure/Calendar.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-how-sure-calendar" title="HowSure/Calendar.fs" />
 
 </div>
 </EditionTabs>
@@ -164,6 +179,16 @@ folder. It speaks proptastic's model protocol, a line of JSON for each year. Wit
 the four kinds of year as its outcomes.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-how-sure-cases" title="LeapYear/Rule.fs" />
+
+The model is a console project of the docs', built to `models/leap/LeapYear.dll`, and run as a
+process with `command "dotnet" [ "models/leap/LeapYear.dll" ]`, a path from the test project's
+folder. It speaks proptastic's model protocol, a line of JSON for each year. With `cases` it names
+the four kinds of year as its outcomes.
+
+</div>
 </EditionTabs>
 
 For now it tells proptastic only whether a year is a leap year, as the outcomes `leap` and
@@ -203,6 +228,11 @@ void calendarFollowsTheModel() {
 <div slot="csharp">
 
 <CSharpSnippet name="how-sure-years, how-sure-follows" title="HowSure/LeapYearTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-how-sure-years, fsharp-how-sure-follows" title="HowSure/LeapYearTests.fs" />
 
 </div>
 </EditionTabs>
@@ -261,6 +291,16 @@ PROPTASTIC_SEED=0x5eed PROPTASTIC_TRIES=10 dotnet test --output detailed \
 ```
 
 <CSharpOutput name="calendar-passes/ten-tries" />
+
+</div>
+<div slot="fsharp">
+
+```sh
+PROPTASTIC_SEED=0x5eed PROPTASTIC_TRIES=10 dotnet test --output detailed \
+  --filter-method 'Concepts.HowSureTests.the calendar follows the model'
+```
+
+<CSharpOutput name="fsharp/calendar-passes/ten-tries" />
 
 </div>
 </EditionTabs>
@@ -340,6 +380,16 @@ PROPTASTIC_SEED=0x5eed PROPTASTIC_TRIES=100 dotnet test --output detailed \
 <CSharpOutput name="calendar-passes/a-hundred-tries" />
 
 </div>
+<div slot="fsharp">
+
+```sh
+PROPTASTIC_SEED=0x5eed PROPTASTIC_TRIES=100 dotnet test --output detailed \
+  --filter-method 'Concepts.HowSureTests.the calendar follows the model'
+```
+
+<CSharpOutput name="fsharp/calendar-passes/a-hundred-tries" />
+
+</div>
 </EditionTabs>
 
 The same test with the same seed draws the same years, so the first 10 of these 100 are the 10
@@ -398,6 +448,16 @@ PROPTASTIC_SEED=0x5eed PROPTASTIC_TRIES=1000 dotnet test --output detailed \
 ```
 
 <CSharpOutput name="calendar-passes/a-thousand-tries" />
+
+</div>
+<div slot="fsharp">
+
+```sh
+PROPTASTIC_SEED=0x5eed PROPTASTIC_TRIES=1000 dotnet test --output detailed \
+  --filter-method 'Concepts.HowSureTests.the calendar follows the model'
+```
+
+<CSharpOutput name="fsharp/calendar-passes/a-thousand-tries" />
 
 </div>
 </EditionTabs>
@@ -464,6 +524,11 @@ followed model Calendar.isLeap on 1,000 tries (Java) · outcomes leap 233 · com
 <div slot="csharp">
 
 <CSharpOutput name="calendar-passes/a-thousand-tries-explained" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/calendar-passes/a-thousand-tries-explained" />
 
 </div>
 </EditionTabs>
@@ -539,6 +604,18 @@ PROPTASTIC_SEED=0x5eed PROPTASTIC_TRIES=10000 dotnet test --output detailed \
 It drew one of the 7 at try 1,545, which shrank to 400.
 
 </div>
+<div slot="fsharp">
+
+```sh
+PROPTASTIC_SEED=0x5eed PROPTASTIC_TRIES=10000 dotnet test --output detailed \
+  --filter-method 'Concepts.HowSureTests.the calendar follows the model'
+```
+
+<CSharpOutput name="fsharp/calendar/ten-thousand-tries" />
+
+It drew one of the 7 at try 1,846, which shrank to 400.
+
+</div>
 </EditionTabs>
 
 The same years again, carried on, until a try drew one of the 7, and shrinking took it as far down
@@ -605,6 +682,17 @@ The last line says this domain draws few enough values to try them all, with `.e
 The last line says this domain draws few enough values to try them all, with `.Exhaustively()`.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-how-sure-this-century" title="HowSure/LeapYearTests.fs" />
+
+<FSharpSnippet name="fsharp-how-sure-this-century-test" title="HowSure/LeapYearTests.fs" />
+
+<CSharpOutput name="fsharp/calendar-passes/this-century" />
+
+The last line says this domain draws few enough values to try them all, with `exhaustively`.
+
+</div>
 </EditionTabs>
 
 The same line, just as sure, and just as true: of the years 2001 to 2099, none fail. But they all
@@ -662,6 +750,13 @@ model Calendar.isLeap's outcome century (a multiple of 100, not of 400) never ca
 <CSharpSnippet name="how-sure-by-rule" title="HowSure/LeapYearTests.cs" />
 
 <CSharpOutput name="calendar/this-century-by-rule" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-how-sure-by-rule" title="HowSure/LeapYearTests.fs" />
+
+<CSharpOutput name="fsharp/calendar/this-century-by-rule" />
 
 </div>
 </EditionTabs>
@@ -730,6 +825,13 @@ It found one in 21 tries.
 <CSharpOutput name="calendar/every-case" />
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-how-sure-edges, fsharp-how-sure-every-case" title="HowSure/LeapYearTests.fs" />
+
+<CSharpOutput name="fsharp/calendar/every-case" />
+
+</div>
 </EditionTabs>
 
 Found within a few dozen tries, where the plain years took thousands. With the rule written whole:
@@ -772,6 +874,13 @@ followed model Calendar.isLeap on 1,000 tries (Java) · outcomes common 607 · l
 <CSharpSnippet name="how-sure-fixed" title="HowSure/Calendar.cs" />
 
 <CSharpOutput name="calendar-passes/every-case-fixed" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-how-sure-fixed" title="HowSure/Calendar.fs" />
+
+<CSharpOutput name="fsharp/calendar-passes/every-case-fixed" />
 
 </div>
 </EditionTabs>
@@ -832,6 +941,16 @@ followed model Calendar.isLeap on 3,000 tries (Java) · outcomes leap 727 · com
 pass line says so.
 
 </div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-how-sure-every-year" title="HowSure/LeapYearTests.fs" />
+
+<CSharpOutput name="fsharp/calendar-passes/every-year" />
+
+`exhaustively` tries every year the domain draws, all 3,000, in place of random tries, and the
+pass line says so.
+
+</div>
 </EditionTabs>
 
 There's no `how sure:` line. Nothing was drawn, so nothing was left to chance and there's no bound
@@ -876,6 +995,11 @@ passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 3,906) �
 <div slot="csharp">
 
 <CSharpOutput name="concurrency-passes/fixed" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/concurrency-passes/fixed" />
 
 </div>
 </EditionTabs>
