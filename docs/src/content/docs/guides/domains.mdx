@@ -1371,8 +1371,8 @@ or of a class that isn't a data class, is refused.
 
 A type can hold itself: `record Add(Expr left, Expr right) implements Expr`, or a `Tree` with a
 `List<Tree>` of children. `any(…)` draws them too, and every draw ends: a few levels down, a sealed
-type draws only the subtypes that don't hold it again, and a list of it draws a quarter as many at
-each level. A record that holds itself with no way to stop, `record Loop(Loop next)`, is refused
+type draws only the subtypes that don't hold it again, an optional of it is empty, and a list of it
+draws a quarter as many at each level. A record that holds itself with no way to stop, `record Loop(Loop next)`, is refused
 with what to change.
 
 To choose the leaves yourself, or to give the tree a rule, such as keys in order, use `recursive(…)`:
