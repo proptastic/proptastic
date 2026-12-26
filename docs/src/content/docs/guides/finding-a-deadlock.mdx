@@ -493,7 +493,9 @@ on threads as hand-written ones do.
 </div>
 <div slot="fsharp">
 
-The one step is named where the steps are given, below, with nothing to declare first.
+<FSharpSnippet name="fsharp-deadlock-booking" title="Deadlock/Books.fs" />
+
+The step is a union's one case, so there's nothing to generate.
 
 </div>
 </EditionTabs>
@@ -628,7 +630,8 @@ parameter.
 
 <FSharpSnippet name="fsharp-deadlock-steps" title="Deadlock/DeadlockTests.fs" />
 
-`steps` starts each try on new books, and `Move` takes a domain for each value it draws.
+`steps` starts each try on new books. `domain { … }` draws a `Move` from a domain for each of its
+values, and `Steps.each` takes it on the books.
 
 </div>
 </EditionTabs>
@@ -732,7 +735,7 @@ trace, and the pin names the typed step, `Move(…)`, with the `using static` li
 <CSharpOutput name="fsharp/deadlock/inherited" />
 
 The run shrinks to two moves of 1, one each way. Thread 1 moves London to New York, as in TLC's
-trace, and the pin names the step, `Step("Move", …)`.
+trace, and the pin is the union's case, `Move (…)`, as the test writes it.
 
 </div>
 </EditionTabs>
