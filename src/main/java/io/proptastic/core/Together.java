@@ -145,7 +145,9 @@ public final class Together extends Stage {
     LongPredicate moved =
         kept -> {
           long by = (most - kept) * step;
-          return tryIt(start.with(first, one - by).with(next, raised(start, next, by)));
+          var best = current;
+          return next < best.size()
+              && tryIt(best.with(first, one - by).with(next, raised(start, next, by)));
         };
     return most != 0 && (moved.test(0) || halve(most, moved));
   }
