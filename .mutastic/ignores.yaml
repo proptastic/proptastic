@@ -26,12 +26,6 @@ ignores:
     code: 'moved = running == again && Math.abs(moved) < Long.MAX_VALUE / 2 ? moved * 2 : moved;'
     reason: 'Differs only when a move that helped is exactly 2^62 - 1: the mutant doubles it to 2^63 - 2, which fits, where the code keeps it. That can''t happen in practice because a move is a random change''s difference, one of 2^64, so landing on that one value is about one climb in 2^64, and either way the climb stays correct.'
     kind: equivalent
-  - id: m7ff0e841
-    at: 'io.proptastic.NoOrder#wrapped, line 281'
-    change: '`<` becomes `<=`'
-    code: 'if (2 + sentence.length() <= width || and < 0) {'
-    reason: 'Differs only when '' and ended '' is at the start of the sentence. That can''t happen because every sentence that has it starts with ''thread'' and a number.'
-    kind: equivalent
   - id: m1cbd1e02
     at: 'io.proptastic.PathDomain#ordinaryChoices, line 117'
     change: '`<` becomes `<=`'

@@ -1,13 +1,16 @@
 package io.proptastic;
 
 import static io.proptastic.Proptastic.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Setting;
 import io.proptastic.core.Settings;
+import io.proptastic.core.Step;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
@@ -15,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.regex.Pattern;
@@ -223,6 +227,29 @@ class SpecTracesTest {
             .contains(
                 "\nstep 4 is not one spec Counter allows: inc()\n  allowed x = 4\n  did     x = 10\n"),
         failure.getMessage());
+  }
+
+  /**
+   * A run another check cut short leaves steps TLC never judged: the next run isn't failed by them.
+   */
+  @Test
+  void aRunCutShortLeavesNothingForTheNextToFailBy() throws IOException {
+    var spec = counter().following(Map.of());
+    var judge = spec.later();
+    assertNotNull(judge);
+    var counter = new Counter();
+    spec.start(counter);
+    counter.value = 5;
+    spec.step(counter, List.of(new Step("inc", List.of())));
+    assertTrue(judge.failed(), "0 to 5 isn't one the spec allows");
+
+    var cutShort = new Counter();
+    spec.start(cutShort);
+    cutShort.value = 7;
+    spec.step(cutShort, List.of(new Step("inc", List.of())));
+
+    spec.start(new Counter());
+    assertDoesNotThrow(spec::end);
   }
 
   @Test
