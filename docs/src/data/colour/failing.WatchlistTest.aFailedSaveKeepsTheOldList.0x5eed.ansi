@@ -1,0 +1,20 @@
+↳ assertEquals(failed ? old : updated, disk.lines("wat…   WatchlistTest.java:113
+expected: <[AAPL]> but was: <[]>
+
+[1maFailedSaveKeepsTheOldList[0m [1;31mfailed[0m after 2 tries (seed [36m0x5eed[0m)
+  [2mshrunk counterexample:[0m
+    [1mold = [_], updated = [_], calls = 1[0m
+  [2mpin it:[0m
+    [36m.example([0m
+        [36m/* old */ List.of("AAPL"),[0m
+        [36m/* updated */ List.of("AAPL"),[0m
+        [36m/* calls */ 1)[0m
+  [2mrerun:[0m
+    [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'WatchlistTest.aFailedSaveKeepsTheOldList'[0m
+
+  classify           tries
+  the save failed        1   50.0%  ██████████
+
+  sizes        p50   p90   p99
+  old           12    33    33
+  updated        0     6     6

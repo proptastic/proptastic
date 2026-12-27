@@ -167,6 +167,7 @@ export default defineConfig({
                 'guides/formats',
                 'guides/a-bank-account',
                 'guides/from-example-tests',
+                'guides/when-a-write-fails',
               ],
             },
             {
