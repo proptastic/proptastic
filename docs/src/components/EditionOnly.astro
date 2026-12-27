@@ -8,7 +8,6 @@
 // hidden otherwise. C#'s is shown to a reader who chose F# too, unless it says `except="fsharp"`, as
 // where the F# is beside it.
 import { EDITIONS } from '../editions.mjs';
-import EditionChoice from './EditionChoice.astro';
 
 interface Props {
   /** The edition's id, from src/editions.mjs. */
@@ -33,5 +32,3 @@ if (!EDITIONS.some(({ id }) => id === edition)) {
     <div class="edition-only" data-edition-only={edition} data-edition-except={except}><slot /></div>
   )
 }
-
-<EditionChoice />

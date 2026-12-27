@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { contractId } from '../editions.mjs';
+import { cased as spell, OWN as NAMES } from '../lib/words.mjs';
 
 // The contract every edition's tests hold to, contract/v1.json, read when the site builds, so a
 // page made from it says what the editions check and can't keep a word one has dropped.
@@ -95,16 +96,7 @@ export function whose(difference: Difference): string {
  * A word as an edition writes it: `forAll`, `for_all` where its casing is snake_case, `ForAll` where
  * it's PascalCase. F#'s are camelCase (N16), which the contract says in words, not in its casing.
  */
-export function cased(word: string, edition: string): string {
-  switch (contract.casing[edition]) {
-    case 'snake_case':
-      return word.replace(/(?<lower>[a-z0-9])(?<upper>[A-Z])/g, '$<lower>_$<upper>').toLowerCase();
-    case 'PascalCase':
-      return word.charAt(0).toUpperCase() + word.slice(1);
-    default:
-      return word;
-  }
-}
+export const cased = (word: string, edition: string): string => spell(contract, word, edition);
 
 /**
  * Whether a difference still holds: not retired, and, for a pending one, not yet implemented by
@@ -124,34 +116,15 @@ export function target(edition: string, id: string): string | undefined {
   return adoption?.state === 'pending' ? adoption.target : undefined;
 }
 
+/** An edition's own names for a word, by edition and word: src/lib/words.mjs. */
+export const OWN: Record<string, Record<string, { names: string[]; instead: boolean }>> = NAMES;
+
 /** The release the contract plans a board card for in an edition, if a pending entry names it. */
 export function cardTarget(edition: string, card: string): string | undefined {
   return Object.values(contract.editions[edition]?.adoption ?? {}).find(
     (adoption) => adoption.state === 'pending' && adoption.cards?.includes(card),
   )?.target;
 }
-
-/**
- * The names an edition has for a contract word besides, or `instead` of, the word in its casing:
- * each a word a `language` difference of that edition lists in its `items`. A difference names
- * them but not the word they stand for, so this table places them, for the Vocabulary page and
- * <Word>; Vocabulary.astro holds it to the contract both ways.
- */
-export const OWN: Record<string, Record<string, { names: string[]; instead: boolean }>> = {
-  rust: {
-    checkEquals: { names: ['checkEq'], instead: true },
-    checkOrdering: { names: ['checkOrd', 'checkOrdBy'], instead: true },
-    domains: { names: ['domainsUnder'], instead: false },
-    emails: { names: ['emailsAt'], instead: false },
-    urls: { names: ['urlsAt'], instead: false },
-    paths: { names: ['pathsUnder'], instead: false },
-  },
-  fsharp: {
-    with: { names: ['withMember'], instead: true },
-    when: { names: ['onlyWhen'], instead: true },
-    id: { names: ['withId'], instead: true },
-  },
-};
 
 /** Whether a difference is about `edition`: every edition's, or one it lists. */
 const about = (difference: Difference, edition: string) =>
