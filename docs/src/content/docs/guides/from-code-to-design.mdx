@@ -358,7 +358,7 @@ spec allows. Following a spec checks that code and spec agree, not that either i
 
 {/* passes: inherited.InheritedDeskTest#theDeskFollowsTheSpecBackedOutOfIt */}
 ```text
-followed spec CheckThenExecute 1 on 1,000 runs (TLC: 67 states, 87 of 87 edges reached) · actions Check 1,556 · Execute 675 · left the model 0%
+followed spec CheckThenExecute 1 on 1,000 runs (TLC: 67 states, 87 of 87 edges reached) · actions Check 1,468 · Execute 543 · left the model 0%
   how sure: 0 of 1,000 runs failed, so under 0.3% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
@@ -767,7 +767,7 @@ void theDeskFollowsTheSpec() {
 
 {/* passes: spec.DeskFollowsTheSpecTest#theDeskFollowsTheSpec */}
 ```text
-followed spec Reserve 1 on 2,000 runs (TLC: 154 states, 143 of 204 edges reached) · actions Reserve 2,185 · Execute 377 · Crash 347 · Expire 144 · left the model 0%
+followed spec Reserve 1 on 2,000 runs (TLC: 154 states, 139 of 204 edges reached) · actions Reserve 2,113 · Execute 314 · Crash 338 · Expire 112 · left the model 0%
   how sure: 0 of 2,000 runs failed, so under 0.15% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
@@ -832,7 +832,7 @@ void theFixKeepsTheRaceOut() {
 
 {/* passes: spec.KeepTheFixTest#theFixKeepsTheRaceOut */}
 ```text
-followed spec Reserve 1 on 2,001 runs (TLC: 154 states, 151 of 204 edges reached) · actions Reserve 2,103 · Execute 347 · Crash 334 · Expire 129 · left the model 0%
+followed spec Reserve 1 on 2,001 runs (TLC: 154 states, 133 of 204 edges reached) · actions Reserve 2,085 · Execute 328 · Crash 296 · Expire 91 · left the model 0%
   how sure: 0 of 2,000 runs failed, so under 0.15% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```

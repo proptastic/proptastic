@@ -16,6 +16,9 @@ public final class Source {
 
   private final Choices choices;
 
+  /// Which steps a run being drawn picks from.
+  private final Swarm swarm = new Swarm(this);
+
   /// Whether a value drawn so far is in a region zone, whose rules come from the tz database.
   private boolean regionZones;
 
@@ -50,6 +53,18 @@ public final class Source {
   private Source(Choices choices, boolean checking) {
     this.choices = choices;
     this.checking = checking;
+  }
+
+  /// Starts a run of steps, in a span of its own, which [#close] ends.
+  int openSteps() {
+    int steps = open(Spans.Label.STEPS);
+    swarm.start();
+    return steps;
+  }
+
+  /// Which steps a run being drawn picks from.
+  Swarm swarm() {
+    return swarm;
   }
 
   /// Keeps what `draw` took, so a later draw can draw its value again, or near it.

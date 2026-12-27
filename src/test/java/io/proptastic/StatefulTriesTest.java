@@ -244,22 +244,22 @@ class StatefulTriesTest {
   /**
    * The guides' race, which the spectastic spike's test missed at 100 tries: three orders of 15 can
    * all pass a check that forgets what's reserved, from 70 of a limit of 100. A try finds it about
-   * once in 300, so the default finds it from every seed, and 100 tries from fewer than half.
+   * once in 110, so the default finds it from every seed, and 40 tries from fewer than half.
    */
   @Test
-  void theDefaultFindsTheRaceThatAHundredTriesMiss() {
+  void theDefaultFindsTheRaceThatFortyTriesMiss() {
     System.setProperty(Settings.SHRINK, "false");
-    int foundInAHundred = 0;
+    int foundInForty = 0;
     for (long seed = 1; seed <= 20; seed++) {
       long each = seed;
       assertThrows(PropertyFailure.class, () -> forAll(theRace()).seed(each).check());
       try {
-        forAll(theRace()).seed(each).tries(100).check();
+        forAll(theRace()).seed(each).tries(40).check();
       } catch (PropertyFailure found) {
-        foundInAHundred++;
+        foundInForty++;
       }
     }
-    assertThat(foundInAHundred).isLessThan(10);
+    assertThat(foundInForty).isLessThan(10);
   }
 
   /** Orders on a desk that checks each against its position alone, and the world around it. */

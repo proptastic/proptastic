@@ -1,3 +1,3 @@
-[32mfollowed[0m spec [1mBigCounter[0m [36msha256:685ac333[0m on 1,000 runs (TLC traces: 6,818 steps, 19 distinct) · actions Increment 3,220 · Reset 3,598 · left the model 0%
+[32mfollowed[0m spec [1mBigCounter[0m [36msha256:685ac333[0m on 1,000 runs (TLC traces: 6,985 steps, 54 distinct) · actions Increment 3,461 · Reset 3,524 · left the model 0%
   [2mhow sure:[0m 0 of 1,000 runs failed, so under [1m0.3%[0m of runs drawn this way fail it (95% confidence)
        [2mwhy:[0m [36mhttps://docs.proptastic.io/concepts/how-sure-is-a-pass/[0m

@@ -230,7 +230,7 @@ step 4 is not one spec Counter allows: increment()
   did     i = 0
   differs i 4 → 0
 
-theCounterFollowsItsSpec failed after 7 tries (seed 0x5eed)
+theCounterFollowsItsSpec failed after 5 tries (seed 0x5eed)
   shrunk steps:
     1. increment()
     2. increment()
@@ -283,7 +283,7 @@ With the two lines swapped, as in the quickstart, the counter follows the spec:
 
 {/* passes: following.fixed.CounterSpecTest#theCounterFollowsItsSpec */}
 ```text
-followed spec Counter sha256:989bea44 on 1,000 runs (TLC: 10 states, 19 of 19 edges reached) · actions Increment 3,110 · Reset 3,617 · left the model 0%
+followed spec Counter sha256:989bea44 on 1,000 runs (TLC: 10 states, 19 of 19 edges reached) · actions Increment 3,139 · Reset 3,494 · left the model 3%
   how sure: 0 of 1,000 runs failed, so under 0.3% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
@@ -460,7 +460,7 @@ for the failure that's shown. Fixed, the pass says which way the spec was follow
 
 {/* passes: following.fixed.CounterSpecTest#theCounterFollowsItsSpecPastTheGraph */}
 ```text
-followed spec BigCounter sha256:685ac333 on 1,000 runs (TLC traces: 6,818 steps, 19 distinct) · actions Increment 3,220 · Reset 3,598 · left the model 0%
+followed spec BigCounter sha256:685ac333 on 1,000 runs (TLC traces: 6,985 steps, 54 distinct) · actions Increment 3,461 · Reset 3,524 · left the model 0%
   how sure: 0 of 1,000 runs failed, so under 0.3% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```

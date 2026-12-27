@@ -276,7 +276,7 @@ no order of the threads' steps, one at a time, gives what they saw
   thread 1's withdraw(1) → true began before thread 2's withdraw(100)
   and ended after it
 
-withdrawalsAtOnceKeepTheBooks failed after 1 try (seed 0x90)
+withdrawalsAtOnceKeepTheBooks failed after 2 tries (seed 0x90)
   shrunk steps:
     thread 1                                thread 2
     1. withdraw(1)
@@ -381,7 +381,7 @@ no order of the threads' steps, one at a time, gives what they saw
   thread 1's withdraw(1) → true began before thread 2's withdraw(1)
   and ended after it
 
-withdrawalsFromAnEmptyAccountKeepTheBooks failed after 2 tries (seed 0x1)
+withdrawalsFromAnEmptyAccountKeepTheBooks failed after 9 tries (seed 0x1)
   shrunk steps:
     first
     1. deposit(1)
@@ -624,7 +624,7 @@ A pass says what it searched:
 
 {/* passes: concurrency.SharedAccountTest#theFixKeepsTheBooks */}
 ```text
-passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 3,906) · no deadlock · each fits an order of its steps, one at a time
+passed on 2 threads, 101 runs (every schedule with up to 2 preemptions: 4,254) · no deadlock · each fits an order of its steps, one at a time
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
@@ -794,7 +794,7 @@ no order of the steps, one at a time on the model, gives what they saw
   on the model:   withdraw(1) → true, then withdraw(100) → false
   not a race: one at a time, the code gives these answers too, and the model doesn't
 
-withdrawalsAtOnceFollowAPlainAccount failed after 3 tries (seed 0x90)
+withdrawalsAtOnceFollowAPlainAccount failed after 1 try (seed 0x90)
   shrunk steps:
     first
     1. withdraw(1)
@@ -865,7 +865,7 @@ void theFixFollowsAPlainAccount() {
 
 {/* passes: concurrency.SharedAccountTest#theFixFollowsAPlainAccount */}
 ```text
-passed on 2 threads, 100 runs (every schedule with up to 2 preemptions: 3,326) · no deadlock · each fits an order of its steps, one at a time, on the code and on the model
+passed on 2 threads, 100 runs (every schedule with up to 2 preemptions: 3,341) · no deadlock · each fits an order of its steps, one at a time, on the code and on the model
   how sure: 0 of 100 runs failed, so under 3% of runs drawn this way fail it (95% confidence)
        why: https://docs.proptastic.io/concepts/how-sure-is-a-pass/
 ```
