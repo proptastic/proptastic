@@ -1,0 +1,12 @@
+↳ assertEquals(said(call, real), said(call, fake))   FakeDiskTest.java:116
+expected: <refused> but was: <worked>
+step 1 [1;31mfailed[0m: rename("watchlist", "watchlist")
+
+[1mtheFakeDoesWhatTheRealDiskDoes[0m [1;31mfailed[0m after 2 tries (seed [36m0x5eed[0m)
+  [2mshrunk steps:[0m
+    [2m1.[0m [1mrename("watchlist", "watchlist")[0m[2m    ← Both[real=a folder, fake={watchlist=null}][0m
+  [2mpin it:[0m
+    [36m.example(step("rename", "watchlist", "watchlist"))[0m
+    [2m// typed pins come from @StepBuilder[0m
+  [2mrerun:[0m
+    [36mPROPTASTIC_SEED=0x5eed ./gradlew test --tests 'FakeDiskTest.theFakeDoesWhatTheRealDiskDoes'[0m
