@@ -96,6 +96,17 @@ proptastic run
     Reports  build/proptastic/report/report.json · build/proptastic/report/index.html
 ```
 
+## When it fails with no counterexample
+
+A property can fail though no input broke its check:
+
+- it failed a health check, or gave up as most tries were discarded;
+- a label `require` asked for was too rare;
+- an outcome of the model it follows never came up.
+
+Its card says `failed with no counterexample`, then the property's own message, which says what to
+change. There's no input to pin, and `run` still exits 1.
+
 ## On Maven
 
 Maven's runs read the same. The first runs `./mvnw test` (`mvn` without a wrapper), and `verify`
@@ -218,7 +229,7 @@ proptastic run --seed=0x5eed
 ```text
  Failed ────────────────────────────────────────────────────────────────
 
-  ✗ aBasketCostsUnderAThousand()  counterexample c7936e9ef
+  ✗ ReadingTests/aBasketCostsUnderAThousand()  counterexample c7936e9ef
     Expectation failed: (basket.total → 1000) < (1_000 → 1000)
 
     aBasketCostsUnderAThousand() failed after 1 try (seed 0x5eed)
@@ -344,6 +355,10 @@ Each setting goes to the tests as its variable, the one channel every build pass
 | `--statistics` | `PROPTASTIC_STATISTICS=on` |
 | `--color=never` | `PROPTASTIC_COLOR=never` |
 
+With `--statistics`, the summary also says what `Classify` counted for each property, pass or
+fail, under `Classified`, from its event: most builds hide a passing test's own output, where the
+library prints it.
+
 It also sets `PROPTASTIC_COMMANDS=proptastic`, so a failure's `rerun:` line is a `proptastic run`
 line, and takes away `PROPTASTIC_EVENTS`, as the summary is read from the events. Words after `--`
 go to the build as they are: `proptastic run -- --offline`.
@@ -451,7 +466,7 @@ again, compiling included, which is slower, but the tests run: checked on Gradle
 | Exit | When |
 |---|---|
 | 0 | Every property it ran passed |
-| 1 | A property has a counterexample |
+| 1 | A property failed |
 | 2 | A mistake in the command, or nothing it could run |
 | 3 | The build failed and no property did: the build itself, or a test that isn't a property |
 

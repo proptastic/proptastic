@@ -48,7 +48,7 @@ const OUTPUTS: Record<string, string[]> = {
 };
 /** What a command's outputs leave out or hold still, where a reader would take it for the command's. */
 const HELD: Record<string, string> = {
-  fuzz: 'Two things differ from what you see. The time after `searched` is always written `1.0s` here, whatever `--for` asked, as it changes from run to run. And the lines saying which search it ran, and its seed, go to stderr, so they aren\'t shown.',
+  fuzz: 'The lines saying which search it ran, and its seed, go to stderr, so they aren\'t shown here.',
 };
 const outputs = command ? (OUTPUTS[command.name] ?? []) : [];
 

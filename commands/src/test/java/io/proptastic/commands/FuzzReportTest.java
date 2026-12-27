@@ -131,7 +131,7 @@ class FuzzReportTest {
     return new Answered(said, fuzz.answer(searched, plan, report, where), report);
   }
 
-  /** {@code text} with how long it searched as {@code 1.0s}, which a real run can't hold still. */
+  /** {@code text} with one time after {@code searched}, as a real run's own differs each time. */
   private static String steady(String text) {
     return text.replaceAll("searched [0-9.]+[smh][0-9ms]*", "searched 1.0s");
   }
