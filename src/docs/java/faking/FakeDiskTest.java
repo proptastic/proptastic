@@ -47,7 +47,7 @@ class FakeDiskTest {
 
     @Override
     public void append(String file, String line) {
-      files.computeIfAbsent(file, f -> new ArrayList<>()).add(line);
+      files.computeIfAbsent(file, name -> new ArrayList<>()).add(line);
     }
 
     @Override
