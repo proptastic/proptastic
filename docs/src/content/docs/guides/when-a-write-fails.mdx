@@ -627,5 +627,6 @@ said it worked. This fake never does that. If your data has to survive a power c
 file before the rename, and test that part on a real disk.
 </Aside>
 
-Run the same properties against the real thing now and then, with no failures drawn. Where the two
-differ, the fake is wrong, and so is every test that trusts it.
+Check the fake against the real thing too, with no failures drawn. Where the two differ, the fake is
+wrong, and so is every test that trusts it. This one is wrong about renaming a file that isn't
+there: [Testing a fake](/guides/testing-a-fake/) finds that.

@@ -1,0 +1,471 @@
+---
+title: Testing a fake
+description: A fake disk, clock or service keeps tests fast, until it does something the real one wouldn't. Give both the same calls, and find where they differ.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
+import Word from '../../../components/Word.astro';
+
+A fake stands in for something slow or hard to set up: a disk, a clock, a payment service. Your
+tests run fast, and every one of them trusts it. If the fake does something the real one wouldn't,
+those tests pass and the code still breaks.
+
+So test the fake too. Make the same calls on both, and check that nobody could tell them apart. This
+page shows:
+
+- [a fake disk with a mistake in it](#a-fake-with-a-mistake)
+- [a test that finds the mistake](#make-the-same-calls-on-both), and the fix
+- [what to compare](#what-to-compare), and what to leave out
+- [what to do when the real one is slow or costs money](#when-the-real-one-is-slow)
+
+## A fake with a mistake
+
+Some code saves a watchlist, a symbol a line. This is all it needs of a disk:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: faking-disk */}
+```java title="FakeDiskTest.java"
+/** What the watchlist needs of a disk. */
+interface Disk {
+  void create(String file) throws IOException;
+
+  void append(String file, String line) throws IOException;
+
+  void rename(String from, String to) throws IOException;
+
+  List<String> lines(String file) throws IOException;
+}
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="faking-disk" title="tests/faking.rs" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="faking-disk" title="Tests/DomainsTests/FakeDiskTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<CSharpSnippet name="faking-disk" title="Faking/FakeDiskTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-faking-disk" title="Faking/FakeDiskTests.fs" />
+
+</div>
+</EditionTabs>
+
+And here's a fake one, in memory. It has a mistake that's easy to read past:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: faking-fake */}
+```java title="FakeDiskTest.java"
+/** A disk in memory, for fast tests. */
+static class FakeDisk implements Disk {
+  final Map<String, List<String>> files = new TreeMap<>();
+
+  @Override
+  public void create(String file) {
+    files.put(file, new ArrayList<>());
+  }
+
+  @Override
+  public void append(String file, String line) {
+    files.computeIfAbsent(file, f -> new ArrayList<>()).add(line);
+  }
+
+  @Override
+  public void rename(String from, String to) throws IOException {
+    files.put(to, files.remove(from));
+  }
+
+  @Override
+  public List<String> lines(String file) {
+    var lines = files.get(file);
+    return lines == null ? List.of() : lines;
+  }
+
+  @Override
+  public String toString() {
+    return files.toString();
+  }
+}
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="faking-fake" title="tests/faking.rs" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="faking-fake" title="Tests/DomainsTests/FakeDiskTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<CSharpSnippet name="faking-fake" title="Faking/FakeDiskTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-faking-fake" title="Faking/FakeDiskTests.fs" />
+
+</div>
+</EditionTabs>
+
+## Make the same calls on both
+
+The real one is a folder. It takes the same calls:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: faking-real */}
+```java title="FakeDiskTest.java"
+/** A folder on the real disk. */
+record RealDisk(Path folder) implements Disk {
+  @Override
+  public void create(String file) throws IOException {
+    Files.write(folder.resolve(file), List.of());
+  }
+
+  @Override
+  public void append(String file, String line) throws IOException {
+    Files.write(folder.resolve(file), List.of(line), CREATE, APPEND);
+  }
+
+  @Override
+  public void rename(String from, String to) throws IOException {
+    Files.move(folder.resolve(from), folder.resolve(to), REPLACE_EXISTING);
+  }
+
+  @Override
+  public List<String> lines(String file) throws IOException {
+    var path = folder.resolve(file);
+    return Files.exists(path) ? Files.readAllLines(path) : List.of();
+  }
+
+  @Override
+  public String toString() {
+    return "a folder";
+  }
+}
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="faking-real" title="tests/faking.rs" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="faking-real" title="Tests/DomainsTests/FakeDiskTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<CSharpSnippet name="faking-real" title="Faking/FakeDiskTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-faking-real" title="Faking/FakeDiskTests.fs" />
+
+</div>
+</EditionTabs>
+
+Now put the two side by side. Each call goes to both, and then their answers and their files must
+match:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: faking-both */}
+```java title="FakeDiskTest.java"
+static final List<String> FILES = List.of("watchlist", "watchlist.new");
+
+/** One call on a disk. */
+interface Call {
+  void on(Disk disk) throws IOException;
+}
+
+/** A real disk and a fake one, given the same calls. */
+record Both(Disk real, Disk fake) {
+  /** Makes the call on each, and checks a caller couldn't tell them apart. */
+  void check(Call call) throws IOException {
+    assertEquals(said(call, real), said(call, fake));
+    for (var file : FILES) {
+      assertEquals(real.lines(file), fake.lines(file), file);
+    }
+  }
+
+  private static String said(Call call, Disk disk) {
+    try {
+      call.on(disk);
+      return "worked";
+    } catch (IOException refused) {
+      return "refused";
+    }
+  }
+}
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="faking-both" title="tests/faking.rs" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="faking-both" title="Tests/DomainsTests/FakeDiskTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<CSharpSnippet name="faking-both" title="Faking/FakeDiskTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-faking-both" title="Faking/FakeDiskTests.fs" />
+
+</div>
+</EditionTabs>
+
+What's left is to choose the calls, and proptastic can do that. In a
+[stateful test](/guides/stateful-testing/), each call is a <Word name="step" />, and every run draws
+its own steps in its own order:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: faking-steps */}
+```java title="FakeDiskTest.java"
+/** The calls to make on both disks. */
+static Steps<Both> calls(Steps<Both> disks) {
+  var files = elements(FILES);
+  var symbols = elements("AAPL", "MSFT", "NVDA");
+  return disks
+      .step(
+          "create",
+          files,
+          (both, file) -> {
+            both.check(disk -> disk.create(file));
+          })
+      .step(
+          "append",
+          files,
+          symbols,
+          (both, file, symbol) -> {
+            both.check(disk -> disk.append(file, symbol));
+          })
+      .step(
+          "rename",
+          files,
+          files,
+          (both, from, to) -> {
+            both.check(disk -> disk.rename(from, to));
+          });
+}
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="faking-steps" title="tests/faking.rs" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="faking-steps" title="Tests/DomainsTests/FakeDiskTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<CSharpSnippet name="faking-steps" title="Faking/FakeDiskTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-faking-steps" title="Faking/FakeDiskTests.fs" />
+
+</div>
+</EditionTabs>
+
+Each run starts with an empty folder and a new fake:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: faking-property */}
+```java title="FakeDiskTest.java"
+@Test
+void theFakeDoesWhatTheRealDiskDoes() {
+  forAll(calls(steps(() -> beside(new FakeDisk())))).check();
+}
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="faking-property" title="tests/faking.rs" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="faking-property" title="Tests/DomainsTests/FakeDiskTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<CSharpSnippet name="faking-property" title="Faking/FakeDiskTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-faking-property" title="Faking/FakeDiskTests.fs" />
+
+</div>
+</EditionTabs>
+
+<EditionTabs>
+<div slot="java">
+
+{/* output: faking.FakeDiskTest#theFakeDoesWhatTheRealDiskDoes */}
+```text
+↳ assertEquals(said(call, real), said(call, fake))   FakeDiskTest.java:116
+expected: <refused> but was: <worked>
+step 1 failed: rename("watchlist", "watchlist")
+
+theFakeDoesWhatTheRealDiskDoes failed after 2 tries (seed 0x5eed)
+  shrunk steps:
+    1. rename("watchlist", "watchlist")    ← Both[real=a folder, fake={watchlist=null}]
+  pin it:
+    .example(step("rename", "watchlist", "watchlist"))
+    // typed pins come from @StepBuilder
+  rerun:
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'FakeDiskTest.theFakeDoesWhatTheRealDiskDoes'
+```
+
+</div>
+<div slot="rust">
+
+<RustOutput name="faking/rename" />
+
+</div>
+<div slot="swift">
+
+<SwiftOutput name="faking/rename" />
+
+</div>
+<div slot="csharp">
+
+<CSharpOutput name="faking/rename" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/faking/rename" />
+
+</div>
+</EditionTabs>
+
+One step is enough. Renaming a file that isn't there:
+
+| Disk | What it did |
+|---|---|
+| the real one | refused |
+| the fake | said it worked |
+
+Code that renames the wrong file would pass its tests on this fake, and fail on a real disk. Worse,
+the fake threw away the file that was being replaced. The fix is to refuse, as the real one does:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: faking-fixed */}
+```java title="FakeDiskTest.java"
+@Override
+public void rename(String from, String to) throws IOException {
+  if (!files.containsKey(from)) {
+    throw new NoSuchFileException(from);
+  }
+  files.put(to, files.remove(from));
+}
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="faking-fixed" title="tests/faking.rs" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="faking-fixed" title="Tests/DomainsTests/FakeDiskTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<CSharpSnippet name="faking-fixed" title="Faking/FakeDiskTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-faking-fixed" title="Faking/FakeDiskTests.fs" />
+
+</div>
+</EditionTabs>
+
+The same test passes now, so tests of the watchlist can use the fake alone. They stay fast, and
+this one test is why you can believe them.
+
+## What to compare
+
+Compare what the code using it can see:
+
+- **What each call gives back,** and whether it was refused.
+- **What's there afterwards,** read back through the same calls.
+
+Leave out what no caller should lean on, such as the words of an error or how long a call took.
+
+<Aside type="caution" title="Some differences stay">
+This fake never fills up, and never loses a write when the power goes. The test above can't say so,
+as the real disk didn't do either while it ran. Write down what your fake leaves out, beside the
+fake. To check what your code does when a call fails, make the fake fail on purpose:
+[When a write fails](/guides/when-a-write-fails/).
+</Aside>
+
+## When the real one is slow
+
+A folder is quick, so this test can run every time. A payment service may be slow, or charge you for
+each call. Then:
+
+- **Run it less often.** Keep the test out of the usual run, and run it each night with a few
+  <Word name="tries" />.
+- **Keep what it finds.** A run that failed is saved and
+  [run first next time](/guides/corpus/), so a difference you've fixed stays fixed.
+- **Use the service's test account,** never the one with real money in it.
+- **Run it again when the service changes.** A new version of the real one is when a fake goes out
+  of date.
