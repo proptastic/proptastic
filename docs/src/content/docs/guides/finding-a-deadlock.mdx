@@ -645,7 +645,6 @@ values, and `Steps.each` takes it on the books.
 {/* snippet: deadlock-threads */}
 ```java title="MovesAtOnceTest.java"
 @Test
-@Tag("failing")
 void theInheritedDeskNeverDeadlocks() {
   forAll(moves(new TransferDesk())).threads(2).check();
 }

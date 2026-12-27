@@ -74,6 +74,9 @@ class DocsTest {
   /** The directories a build writes, whose files are no page's source. */
   private static final Set<String> BUILT = Set.of("build", "target", ".gradle", ".kotlin", ".lake");
 
+  /** What keeps a test meant to fail out of the build. A reader's copy doesn't want it. */
+  private static final Pattern FAILING = Pattern.compile("(?m)^[ \\t]*@Tag\\(\"failing\"\\)\\n");
+
   /** The widest a snippet's line may be: what a page's code column shows without scrolling. */
   private static final int SNIPPET_WIDTH = 80;
 
@@ -580,7 +583,7 @@ class DocsTest {
 
   /**
    * Each snippet in src/docs/java, sample-frameworks and the walkthrough's TLA+ spec and Lean model
-   * by name, its lines moved left as far as they all go.
+   * by name, its lines moved left as far as they all go, without {@link #FAILING}'s marks.
    */
   private static Map<String, String> regions() throws IOException {
     var bodies = new HashMap<String, String>();
@@ -608,7 +611,8 @@ class DocsTest {
       var region = REGION.matcher(text);
       while (region.find()) {
         var name = region.group("name");
-        var body = region.group("body").stripTrailing().stripIndent() + "\n";
+        var shown = FAILING.matcher(region.group("body")).replaceAll("");
+        var body = shown.stripTrailing().stripIndent() + "\n";
         int line = (int) text.substring(0, region.start("body")).lines().count() + 1;
         var previous = regions.put(name, new Region(body, source, line));
         assertEquals(null, previous, "two snippets named " + name);

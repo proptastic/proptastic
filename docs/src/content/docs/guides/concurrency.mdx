@@ -233,7 +233,6 @@ function that opens it on a scheduled lock, whichever account it is.
 {/* snippet: concurrency-check */}
 ```java
 @Test
-@Tag("failing")
 void withdrawalsAtOnceKeepTheBooks() {
   forAll(anAccount(lock -> new SharedAccount(100, lock))).threads(2).check();
 }
@@ -368,7 +367,6 @@ threads' steps at once. Open the account empty, and the withdrawals need a depos
 {/* snippet: concurrency-first */}
 ```java
 @Test
-@Tag("failing")
 void withdrawalsFromAnEmptyAccountKeepTheBooks() {
   forAll(anAccount(lock -> new SharedAccount(0, lock))).threads(2).check();
 }
@@ -519,7 +517,6 @@ plainer by hand, to the two withdrawals the bug needs:
 {/* snippet: concurrency-pinned */}
 ```java
 @Test
-@Tag("failing")
 void withdrawalsAtOnceKeepTheBooksPinned() {
   forAll(anAccount(lock -> new SharedAccount(100, lock)))
       .threads(2)
@@ -811,7 +808,6 @@ Give it to `.follows` in place of `.check()`:
 {/* snippet: concurrency-follows */}
 ```java
 @Test
-@Tag("failing")
 void withdrawalsAtOnceFollowAPlainAccount() {
   forAll(anAccount(lock -> new TrustingAccount(100, lock)))
       .threads(2)

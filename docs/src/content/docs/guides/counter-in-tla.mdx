@@ -208,7 +208,6 @@ static boolean withinMax(BatchedCounter counter) {
 {/* snippet: counter-spec-follows */}
 ```java
 @Test
-@Tag("failing")
 void theCounterFollowsItsSpec() {
   forAll(counting()).follows(counter());
 }
@@ -409,7 +408,6 @@ static Spec<BatchedCounter> bigCounter() {
 }
 
 @Test
-@Tag("failing")
 void theCounterFollowsItsSpecPastTheGraph() {
   forAll(counting()).follows(bigCounter());
 }
