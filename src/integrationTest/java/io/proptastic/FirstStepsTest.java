@@ -80,7 +80,10 @@ class FirstStepsTest {
             (account, amount) -> record(account.withdraw(amount)));
   }
 
-  /** Whatever the seed, the deposit the race needs goes before the threads, by shrinking. */
+  /**
+   * Whatever the seed, the deposit the race needs goes before the threads, by shrinking. One run in
+   * about 12 finds the race, so 300 find it from any seed, where 100 miss it from one in 300.
+   */
   @Test
   void aStepThatNeedntOverlapShrinksToBeforeTheThreads() {
     for (long each = 1; each <= 10; each++) {
@@ -88,7 +91,7 @@ class FirstStepsTest {
       var message =
           assertThrows(
                   PropertyFailure.class,
-                  () -> forAll(anEmptyAccount()).threads(2).seed(seed).check())
+                  () -> forAll(anEmptyAccount()).threads(2).tries(300).seed(seed).check())
               .getMessage();
       assertTrue(message.startsWith("no order of the threads' steps"), message);
       assertTrue(message.contains("  shrunk steps:\n    first\n    1. deposit("), message);
