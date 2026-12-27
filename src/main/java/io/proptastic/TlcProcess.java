@@ -50,12 +50,16 @@ final class TlcProcess {
     return Files.readString(printed, StandardCharsets.UTF_8);
   }
 
-  /// TLC on `module`, with this build's Java, finding the spec in `library`.
-  private static List<String> command(String tlc, Path library, Path work, String module) {
+  /// TLC on `module`, with this build's Java, finding the spec in `library`. The JVM's temporary
+  /// directory is `work`: TLC copies each standard module it reads from its jar, `TLC.tla` and the
+  /// rest, into it under the module's own name, so two runs sharing `/tmp` can each read a module
+  /// the other is writing, cut off, or one another account put there.
+  static List<String> command(String tlc, Path library, Path work, String module) {
     var java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
     return List.of(
         java,
         "-XX:+UseParallelGC",
+        "-Djava.io.tmpdir=" + work.toAbsolutePath(),
         "-DTLA-Library=" + library,
         "-cp",
         tlc,

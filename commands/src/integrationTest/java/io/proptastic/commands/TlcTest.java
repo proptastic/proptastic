@@ -68,6 +68,15 @@ class TlcTest {
   }
 
   @Test
+  void tlcCopiesItsModulesIntoTheRunsOwnFolder() throws IOException {
+    var java = program(Files.createDirectories(dir.resolve("bin")), "java", "echo $1\nexit 3");
+    var work = dir.resolve("work");
+    var checker = new Tlc.Checker(java, dir.resolve("tla2tools.jar"));
+    assertThatThrownBy(() -> checker.dump(specs("2"), "Counter", work))
+        .hasMessageEndingWith("dumped:\n-Djava.io.tmpdir=" + work.toAbsolutePath());
+  }
+
+  @Test
   void aSpecPastTenThousandStatesHasNoGraphAndSaysWhy() throws IOException {
     var jar = Tlc.fetch(Path.of(System.getProperty("tlc.jar")));
     var checker = new Tlc.Checker(Path.of(System.getProperty("java.home"), "bin", "java"), jar);
@@ -101,8 +110,12 @@ class TlcTest {
   }
 
   private static Path lake(Path bin, String script) throws IOException {
-    var lake = Files.writeString(bin.resolve("lake"), "#!/bin/sh\n" + script + "\n");
-    Files.setPosixFilePermissions(lake, PosixFilePermissions.fromString("rwxr-xr-x"));
-    return lake;
+    return program(bin, "lake", script);
+  }
+
+  private static Path program(Path bin, String name, String script) throws IOException {
+    var program = Files.writeString(bin.resolve(name), "#!/bin/sh\n" + script + "\n");
+    Files.setPosixFilePermissions(program, PosixFilePermissions.fromString("rwxr-xr-x"));
+    return program;
   }
 }
