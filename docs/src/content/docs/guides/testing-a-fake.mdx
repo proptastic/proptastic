@@ -55,7 +55,7 @@ interface Disk {
 </div>
 <div slot="swift">
 
-<SwiftSnippet name="faking-disk" title="Tests/DomainsTests/FakeDiskTests.swift" />
+<SwiftSnippet name="faking-disk" title="Tests/StepsTests/FakeDiskTests.swift" />
 
 </div>
 <div slot="csharp">
@@ -117,7 +117,7 @@ static class FakeDisk implements Disk {
 </div>
 <div slot="swift">
 
-<SwiftSnippet name="faking-fake" title="Tests/DomainsTests/FakeDiskTests.swift" />
+<SwiftSnippet name="faking-fake" title="Tests/StepsTests/FakeDiskTests.swift" />
 
 </div>
 <div slot="csharp">
@@ -179,7 +179,7 @@ record RealDisk(Path folder) implements Disk {
 </div>
 <div slot="swift">
 
-<SwiftSnippet name="faking-real" title="Tests/DomainsTests/FakeDiskTests.swift" />
+<SwiftSnippet name="faking-real" title="Tests/StepsTests/FakeDiskTests.swift" />
 
 </div>
 <div slot="csharp">
@@ -238,7 +238,7 @@ record Both(Disk real, Disk fake) {
 </div>
 <div slot="swift">
 
-<SwiftSnippet name="faking-both" title="Tests/DomainsTests/FakeDiskTests.swift" />
+<SwiftSnippet name="faking-both" title="Tests/StepsTests/FakeDiskTests.swift" />
 
 </div>
 <div slot="csharp">
@@ -298,7 +298,7 @@ static Steps<Both> calls(Steps<Both> disks) {
 </div>
 <div slot="swift">
 
-<SwiftSnippet name="faking-steps" title="Tests/DomainsTests/FakeDiskTests.swift" />
+<SwiftSnippet name="faking-steps" title="Tests/StepsTests/FakeDiskTests.swift" />
 
 </div>
 <div slot="csharp">
@@ -334,7 +334,7 @@ void theFakeDoesWhatTheRealDiskDoes() {
 </div>
 <div slot="swift">
 
-<SwiftSnippet name="faking-property" title="Tests/DomainsTests/FakeDiskTests.swift" />
+<SwiftSnippet name="faking-property" title="Tests/StepsTests/FakeDiskTests.swift" />
 
 </div>
 <div slot="csharp">
@@ -423,7 +423,7 @@ public void rename(String from, String to) throws IOException {
 </div>
 <div slot="swift">
 
-<SwiftSnippet name="faking-fixed" title="Tests/DomainsTests/FakeDiskTests.swift" />
+<SwiftSnippet name="faking-fixed" title="Tests/StepsTests/FakeDiskTests.swift" />
 
 </div>
 <div slot="csharp">
