@@ -29,7 +29,7 @@ final class Places<S> implements Script.After<S> {
   private @Nullable S state;
   private List<Step> taken = List.of();
 
-  /// What the last run ended at: null when none has since it was asked for.
+  /// What the last run ended at: null when it didn't, or was asked for since.
   private @Nullable Given last;
 
   Places(Function<? super S, ?> given, boolean records, Script.After<S> also) {
@@ -43,6 +43,7 @@ final class Places<S> implements Script.After<S> {
     also.start(state);
     this.state = state;
     taken = List.of();
+    last = null;
   }
 
   @Override
@@ -76,8 +77,7 @@ final class Places<S> implements Script.After<S> {
 
   /// The state at `place`, as a failure shows it.
   String text(int place, Show show) {
-    var given = states.get(place).state();
-    return given == null ? "null" : show.value(given);
+    return show.value(states.get(place).state());
   }
 
   /// The steps the last run took, as a failure shows them.

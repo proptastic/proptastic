@@ -11,6 +11,7 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import org.jspecify.annotations.Nullable;
@@ -89,6 +90,9 @@ final class StateSearch {
   /// Where the search is: what it runs next, and what it makes of how that went.
   private sealed interface At {
     long[] next();
+
+    /// The run ended at `to`, none where its draw was discarded: tells `search` to go on.
+    void went(StateSearch search, TypedChoices drawn, OptionalInt to) throws Stopped;
   }
 
   /// No step taken: the state at the start, which a second run must reach again.
@@ -96,6 +100,11 @@ final class StateSearch {
     @Override
     public long[] next() {
       return new long[0];
+    }
+
+    @Override
+    public void went(StateSearch search, TypedChoices drawn, OptionalInt to) throws Stopped {
+      search.started(this, to);
     }
   }
 
@@ -119,6 +128,15 @@ final class StateSearch {
     @Override
     public long[] next() {
       return from.then(step);
+    }
+
+    @Override
+    public void went(StateSearch search, TypedChoices drawn, OptionalInt to) throws Stopped {
+      if (comparing) {
+        search.alike(this, drawn, to);
+      } else {
+        search.visited(this, drawn, to);
+      }
     }
 
     /// The run one step longer, as `drawn`. A run that `ended` read a last choice saying no step
@@ -147,6 +165,11 @@ final class StateSearch {
     @Override
     public long[] next() {
       return left.element();
+    }
+
+    @Override
+    public void went(StateSearch search, TypedChoices drawn, OptionalInt to) throws Stopped {
+      search.showed(this, to);
     }
   }
 
@@ -184,28 +207,18 @@ final class StateSearch {
 
   /// The next run's choices, while there is one.
   TypedChoices next() {
-    return TypedChoices.untyped(java.util.Objects.requireNonNull(at).next());
+    return TypedChoices.untyped(Objects.requireNonNull(at).next());
   }
 
-  /// The run of `drawn` didn't fail, and `ended`, or its draw was discarded: chooses the next.
-  void went(TypedChoices drawn, boolean ended) throws Stopped {
+  /// The run of `drawn` didn't fail: it ended, or its draw was discarded. Chooses the next.
+  void went(TypedChoices drawn) throws Stopped {
     runs++;
-    var place = places.place();
-    var to = ended ? place : OptionalInt.empty();
-    if (at instanceof Starting starting) {
-      started(starting, to);
-    } else if (at instanceof Onward onward && onward.comparing()) {
-      alike(onward, drawn, to);
-    } else if (at instanceof Onward onward) {
-      visited(onward, drawn, to);
-    } else if (at instanceof Showing showing) {
-      showed(showing, to);
-    }
+    Objects.requireNonNull(at).went(this, drawn, places.place());
   }
 
   /// The run of no steps, taken twice: both must end in one state.
   private void started(Starting starting, OptionalInt to) throws Stopped {
-    if (to.isPresent() && to.getAsInt() == 1) {
+    if (to.equals(OptionalInt.of(1))) {
       throw new Stopped(
           "its state at the start isn't equal to itself",
           List.of(new Fact("one run", text(0)), new Fact("another", text(1))),
@@ -348,7 +361,7 @@ final class StateSearch {
   /// One of the runs that show how two went on differently ended at `to`.
   private void showed(Showing showing, OptionalInt to) throws Stopped {
     showing.left().remove();
-    showing.shown().add(new Went(to.isPresent() ? places.taken(show) : List.of(), to));
+    showing.shown().add(new Went(places.taken(show), to));
     if (!showing.left().isEmpty()) {
       return;
     }

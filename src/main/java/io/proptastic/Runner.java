@@ -617,7 +617,7 @@ final class Runner {
         System.out.println(Colour.painted(tries.states.passed(caller.shown())));
       } else if (tries.every != null) {
         System.out.println(Colour.painted(Exhaustive.passed(caller.shown(), ran, tries.discarded)));
-      } else if (ran > 0 && spec.hintsExhaustively()) {
+      } else if (spec.hintsExhaustively()) {
         hintExhaustively(ran);
       }
     }
@@ -1536,7 +1536,7 @@ final class Runner {
         return;
       }
       try {
-        states.went(attempt.drawn(), !attempt.discarded());
+        states.went(attempt.drawn());
       } catch (StateSearch.Stopped stopped) {
         var message = stopped.message(run.caller().shown(), Report.width());
         inconclusive(new Ended(Inconclusive.STATES, List.of(), message), seed);
@@ -1614,10 +1614,10 @@ final class Runner {
     }
 
     /// Whether every value of a small domain has run, or every state been visited, the entries
-    /// before them.
+    /// having run before either.
     private boolean everyRan() {
       if (states != null) {
-        return next >= entries.size() && states.done();
+        return states.done();
       }
       return every != null && next >= entries.size() && ofEvery >= every.size();
     }

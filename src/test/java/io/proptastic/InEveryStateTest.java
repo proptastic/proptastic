@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import io.proptastic.core.Choices;
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Show;
+import io.proptastic.core.Step;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -48,13 +49,12 @@ class InEveryStateTest {
     var runs = script.runs();
     while (!search.done()) {
       var choices = Choices.replay(search.next());
-      var ended = true;
       try {
         script.play(new Source(choices).draw(runs), places);
       } catch (Source.Rejected rejected) {
-        ended = false;
+        // a way that goes nowhere: it never ended
       }
-      search.went(choices.drawn(), ended);
+      search.went(choices.drawn());
     }
     return search;
   }
@@ -260,6 +260,119 @@ class InEveryStateTest {
                 + " compared");
   }
 
+  /** One state whose own runs would take every run left can't hide what another's would show. */
+  @Test
+  void eachStatesFirstOtherRunIsComparedBeforeAnySecond() {
+    var hides =
+        steps(Cell::new)
+            .step("look", integers().atLeast(0).atMost(9), (cell, at) -> {})
+            .step(
+                "set",
+                booleans(),
+                (cell, on) -> {
+                  cell.number = 1;
+                  cell.flag = on;
+                })
+            .step("fire", cell -> cell.number = cell.flag ? 2 : cell.number);
+    // two states by 13 ways, after two runs of no steps
+    assertThat(stopped(hides, cell -> cell.number, 2 + 2 * 13))
+        .contains("two runs reach one state")
+        .contains("then fire() → 2");
+  }
+
+  @Test
+  void itsRunsAreCountedAsItComesToAState() {
+    var slow = steps(Cell::new).step("add", cell -> cell.number++);
+    assertThat(stopped(slow, cell -> cell.number, 10))
+        .startsWith("p failed: 100,000 runs didn't reach every state\n  states so far: 9\n");
+  }
+
+  /** A run of 50 steps to a state seen before can't go a step on, so there's nothing to compare. */
+  @Test
+  void theLongestRunIsTakenWholeAndNeverComparedFurther() throws Throwable {
+    var stops =
+        steps(Cell::new)
+            .step("add", booleans(), (cell, on) -> cell.number = Math.min(49, cell.number + 1));
+    assertThat(searched(stops, cell -> cell.number, Exhaustive.MOST).passed("p"))
+        .isEqualTo("p passed in every state: 50, the furthest 49 steps in");
+    var goesOn =
+        steps(Cell::new)
+            .step(
+                "add",
+                booleans(),
+                (cell, on) -> cell.number = on ? cell.number + 1 : Math.min(49, cell.number + 1));
+    assertThat(stopped(goesOn, cell -> cell.number, Exhaustive.MOST))
+        .startsWith("p failed: the 50 steps a run may take didn't reach every state");
+  }
+
+  @Test
+  void waysWithOtherValuesAreOtherWaysThoughTheyEndAlike() {
+    var draws =
+        steps(Cell::new)
+            .step("open", cell -> cell.flag = true)
+            .step(
+                "pick",
+                fromState((Cell cell) ->
+                    integers()
+                        .atLeast(0)
+                        .atMost(1)
+                        .flatMap(
+                            one -> integers().atLeast(0).atMost((one == 1) == cell.flag ? 1 : 0))),
+                (cell, one) -> {});
+    assertThat(stopped(draws, cell -> cell.number, Exhaustive.MOST))
+        .contains("two runs reach one state, then go on differently");
+  }
+
+  @Test
+  void whatADiscardedDrawGoesOnToIsSaid() {
+    var picky =
+        steps(Cell::new)
+            .step("open", cell -> cell.flag = true)
+            .step(
+                "set",
+                fromState((Cell cell) ->
+                    integers()
+                        .atLeast(0)
+                        .atMost(0)
+                        .map(number -> {
+                          assume(!cell.flag);
+                          return number;
+                        })),
+                (cell, number) -> {});
+    assertThat(stopped(picky, cell -> cell.number, Exhaustive.MOST))
+        .contains("  another: open(), then a step whose draw is discarded\n");
+  }
+
+  /** What watches the steps too, as a spec they follow, is told what the search is. */
+  @Test
+  void whatElseWatchesTheStepsIsToldOfThem() {
+    var told = new ArrayList<String>();
+    var places =
+        new Places<Integer>(
+            state -> state,
+            true,
+            new Script.After<>() {
+              @Override
+              public void start(Integer state) {
+                told.add("start " + state);
+              }
+
+              @Override
+              public void step(Integer state, List<Step> taken) {
+                told.add("step " + state + " after " + taken.size());
+              }
+
+              @Override
+              public void end() {
+                told.add("end");
+              }
+            });
+    places.start(3);
+    places.step(3, List.of());
+    places.end();
+    assertThat(told).containsExactly("start 3", "step 3 after 0", "end");
+  }
+
   @Test
   void aBudgetThatRunsOutSaysHowManyStatesItVisited() throws Throwable {
     var search = searched(switches(2), cell -> cell.number, Exhaustive.MOST);
@@ -267,6 +380,10 @@ class InEveryStateTest {
         .isEqualTo(
             "proptastic: p passed in 4 states so far, before its budget of 2s ran out"
                 + System.lineSeparator());
+    var unrun =
+        new StateSearch(
+            new Places<Cell>(cell -> cell, true, new Script.After<>() {}), Show.anywhere());
+    assertThat(unrun.ranOut("p", "2s")).startsWith("proptastic: p passed in 1 state so far,");
   }
 
   @Test
