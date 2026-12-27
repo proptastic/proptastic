@@ -210,9 +210,6 @@ A search that found nothing ends like this one, of the header reader the
 
 <CliOutput name="fuzz/nothing" />
 
-The time is written as 1.0s here, as it changes from run to run. A real search says how long it
-took.
-
 </div>
 <div slot="rust">
 
@@ -465,7 +462,7 @@ jobs:
           rustup toolchain install 1.100.0 --profile minimal
           cargo +1.100.0 install --locked proptastic-cli \
             --git https://github.com/proptastic/proptastic-rs \
-            --rev cc2c45170ba275dd55e0e51063a3d1adae95f11c
+            --rev bd3e4acd179a1d0c65209d1028204e6e358382ad
       # The corpus pull requests start from, kept between runs. v6.1.0
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
@@ -520,7 +517,7 @@ fuzz:
     - . "$HOME/.cargo/env"
     - cargo install --locked proptastic-cli
         --git https://github.com/proptastic/proptastic-rs
-        --rev cc2c45170ba275dd55e0e51063a3d1adae95f11c
+        --rev bd3e4acd179a1d0c65209d1028204e6e358382ad
   script:
     # Runs every test once, which registers the properties fuzz searches.
     # A bug still open from another night fails it: the search goes on, and
@@ -571,7 +568,7 @@ pipeline {
             steps {
                 sh '''cargo install --locked proptastic-cli \\
                     --git https://github.com/proptastic/proptastic-rs \\
-                    --rev cc2c45170ba275dd55e0e51063a3d1adae95f11c'''
+                    --rev bd3e4acd179a1d0c65209d1028204e6e358382ad'''
             }
         }
         // Runs every test once, which registers the properties fuzz searches.
@@ -630,7 +627,7 @@ jobs:
           rustup toolchain install 1.100.0 --profile minimal
           cargo +1.100.0 install --locked proptastic-cli \
             --git https://github.com/proptastic/proptastic-rs \
-            --rev cc2c45170ba275dd55e0e51063a3d1adae95f11c
+            --rev bd3e4acd179a1d0c65209d1028204e6e358382ad
       # The corpus pull requests start from, kept between runs. v6.1.0
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
@@ -683,7 +680,7 @@ fuzz:
     - rustup toolchain install 1.100.0 --profile minimal
     - cargo +1.100.0 install --locked proptastic-cli
         --git https://github.com/proptastic/proptastic-rs
-        --rev cc2c45170ba275dd55e0e51063a3d1adae95f11c
+        --rev bd3e4acd179a1d0c65209d1028204e6e358382ad
   script:
     # Runs every test once, which registers the properties fuzz searches.
     # A bug still open from another night fails it: the search goes on, and
@@ -734,7 +731,7 @@ pipeline {
             steps {
                 sh '''cargo install --locked proptastic-cli \\
                     --git https://github.com/proptastic/proptastic-rs \\
-                    --rev cc2c45170ba275dd55e0e51063a3d1adae95f11c'''
+                    --rev bd3e4acd179a1d0c65209d1028204e6e358382ad'''
             }
         }
         // Runs every test once, which registers the properties fuzz searches.
@@ -798,7 +795,7 @@ jobs:
           . "$HOME/.cargo/env"
           cargo install --locked proptastic-cli \
             --git https://github.com/proptastic/proptastic-rs \
-            --rev cc2c45170ba275dd55e0e51063a3d1adae95f11c
+            --rev bd3e4acd179a1d0c65209d1028204e6e358382ad
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       # The corpus pull requests start from, kept between runs. v6.1.0
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -856,7 +853,7 @@ fuzz:
     - . "$HOME/.cargo/env"
     - cargo install --locked proptastic-cli
         --git https://github.com/proptastic/proptastic-rs
-        --rev cc2c45170ba275dd55e0e51063a3d1adae95f11c
+        --rev bd3e4acd179a1d0c65209d1028204e6e358382ad
   script:
     # Runs every test once, which registers the properties fuzz searches.
     # A bug still open from another night fails it: the search goes on, and
@@ -908,7 +905,7 @@ pipeline {
             steps {
                 sh '''cargo install --locked proptastic-cli \\
                     --git https://github.com/proptastic/proptastic-rs \\
-                    --rev cc2c45170ba275dd55e0e51063a3d1adae95f11c'''
+                    --rev bd3e4acd179a1d0c65209d1028204e6e358382ad'''
             }
         }
         // Runs every test once, which registers the properties fuzz searches.
@@ -971,7 +968,7 @@ jobs:
           rustup toolchain install 1.100.0 --profile minimal
           cargo +1.100.0 install --locked proptastic-cli \
             --git https://github.com/proptastic/proptastic-rs \
-            --rev cc2c45170ba275dd55e0e51063a3d1adae95f11c
+            --rev bd3e4acd179a1d0c65209d1028204e6e358382ad
       # The corpus pull requests start from, kept between runs. v6.1.0
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
@@ -1028,7 +1025,7 @@ fuzz:
     - . "$HOME/.cargo/env"
     - cargo install --locked proptastic-cli
         --git https://github.com/proptastic/proptastic-rs
-        --rev cc2c45170ba275dd55e0e51063a3d1adae95f11c
+        --rev bd3e4acd179a1d0c65209d1028204e6e358382ad
   script:
     # Runs every test once, which registers the properties fuzz searches.
     # A bug still open from another night fails it: the search goes on, and
@@ -1080,7 +1077,7 @@ pipeline {
             steps {
                 sh '''cargo install --locked proptastic-cli \\
                     --git https://github.com/proptastic/proptastic-rs \\
-                    --rev cc2c45170ba275dd55e0e51063a3d1adae95f11c'''
+                    --rev bd3e4acd179a1d0c65209d1028204e6e358382ad'''
             }
         }
         // Runs every test once, which registers the properties fuzz searches.

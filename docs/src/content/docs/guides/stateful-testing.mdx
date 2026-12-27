@@ -250,7 +250,6 @@ A step's function takes the state, then a value from each of its domains, in ord
 {/* snippet: stateful-check */}
 ```java
 @Test
-@Tag("failing")
 void theBankKeepsItsBooks() {
   forAll(theBank()).check();
 }
@@ -387,7 +386,6 @@ found: a smaller run that breaks some other invariant, or fails another way, isn
 {/* snippet: stateful-pinned */}
 ```java
 @Test
-@Tag("failing")
 void theBankKeepsItsBooksPinned() {
   forAll(theBank())
       .example(
@@ -546,7 +544,6 @@ balance of at least 1. A step whose precondition doesn't hold draws nothing and 
 {/* snippet: stateful-from-state-check */}
 ```java
 @Test
-@Tag("failing")
 void aWithdrawalThePurseCoversIsPaid() {
   forAll(aPurse()).check();
 }
@@ -672,7 +669,6 @@ static Steps<Accounts> theBank() {
 }
 
 @Test
-@Tag("failing")
 void everyOperationKeepsTheBooks() {
   forAll(theBank()).check();
 }
@@ -915,7 +911,6 @@ theBankKeepsItsBooks failed after 1 try (seed 0x1)
 {/* snippet: stateful-built-pinned */}
 ```java
 @Test
-@Tag("failing")
 void theBankKeepsItsBooksPinned() {
   forAll(theBank())
       .example(
@@ -1278,7 +1273,6 @@ static Steps<Branch> theBank() {
 {/* snippet: stateful-handles-check */}
 ```java
 @Test
-@Tag("failing")
 void accountsOpenedAsNeededKeepTheBooks() {
   forAll(theBank()).check();
 }
@@ -1335,7 +1329,7 @@ accountsOpenedAsNeededKeepTheBooks failed after 13 tries (seed 0x1)
 </EditionTabs>
 
 The step that made a value says so, <Each java="var account1 = open()" rust="let account1 = open()"
-swift="let account1 = open()" csharp="var account1 = open()" fsharp="var account1 = open()" />, and
+swift="let account1 = open()" csharp="var account1 = open()" fsharp="let account1 = open()" />, and
 the steps after it name it. The pin gives each handle by its name and number, <Each
 java={'handle("account", 1)'} rust={'proptastic::handle("account", 1)'}
 swift={'handle("account", 1)'} csharp={'Handle("account", 1)'} fsharp={'Handle("account", 1)'} />,
@@ -1348,7 +1342,6 @@ by name; from an interface, below, the pin reads as the steps do:
 {/* snippet: stateful-handles-pinned */}
 ```java
 @Test
-@Tag("failing")
 void accountsOpenedAsNeededKeepTheBooksPinned() {
   forAll(theBank())
       .example(
@@ -1545,7 +1538,6 @@ The generated steps have a reference for an account, `account(1)`, the first the
 {/* snippet: stateful-handles-built-pinned */}
 ```java
 @Test
-@Tag("failing")
 void accountsOpenedAsNeededKeepTheBooksPinned() {
   forAll(theBank())
       .example(
@@ -1605,7 +1597,6 @@ A step pinned by name takes the same reference to an account:
 {/* snippet: stateful-handles-by-name */}
 ```java
 @Test
-@Tag("failing")
 void aStepByNameTakesTheSameReference() {
   forAll(theBank())
       .example(

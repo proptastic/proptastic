@@ -248,7 +248,6 @@ right.
 {/* snippet: following-check */}
 ```java title="BatchedCounterTest.java"
 @Test
-@Tag("failing")
 void theCounterFollowsItsModel() {
   forAll(counting()).check();
 }
@@ -348,7 +347,6 @@ Paste the pin before the check, so the four increments run first, every time:
 {/* snippet: following-pinned */}
 ```java title="BatchedCounterTest.java" ins={4-5}
 @Test
-@Tag("failing")
 void theCounterFollowsItsModelPinned() {
   var increment = step("increment");
   forAll(counting())

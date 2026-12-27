@@ -558,7 +558,6 @@ static Steps<TradingDesk> asTheDesignNamesIt() {
 }
 
 @Test
-@Tag("failing")
 void theInheritedDeskDoesntFollowTheDesign() {
   forAll(asTheDesignNamesIt()).follows(reserveSpec());
 }

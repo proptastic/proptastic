@@ -294,7 +294,6 @@ through `answer`, and fails where they differ:
 {/* snippet: follows-check */}
 ```java
 @Test
-@Tag("failing")
 void theDeskFollowsTheModel() {
   var model = DeskModel.process();
   forAll(orders()).follows(model, DeskFollowsTheModelTest::approves);
@@ -934,7 +933,6 @@ final class RaceDesk extends ReservationDesk {
 {/* snippet: spec-race */}
 ```java
 @Test
-@Tag("failing")
 void aCheckThenExecuteDeskDoesnt() {
   var steps = theDesk(clock -> new RaceDesk(80, 15, 100, clock));
   forAll(steps).follows(reserveSpec());

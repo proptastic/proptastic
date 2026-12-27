@@ -1060,7 +1060,6 @@ final class RaceDesk extends ReservationDesk {
 {/* snippet: spec-race */}
 ```java
 @Test
-@Tag("failing")
 void aCheckThenExecuteDeskDoesnt() {
   var steps = theDesk(clock -> new RaceDesk(80, 15, 100, clock));
   forAll(steps).follows(reserveSpec());
@@ -1337,7 +1336,6 @@ final class OffByOneDesk extends ReservationDesk {
 }
 
 @Test
-@Tag("failing")
 void anOffByOneDeskDoesnt() {
   forAll(reservations()).follows(trading(), approvedBy(OffByOneDesk::new));
 }
@@ -1598,7 +1596,6 @@ approves into the room of an order the desk before it approved. How likely is a 
 {/* snippet: trading-day-restarted */}
 ```java
 @Test
-@Tag("failing")
 void aDeskRestartedAsNewDoesnt() {
   forAll(theDay(ReservationDesk::new)).seed(0x5eed).check();
 }

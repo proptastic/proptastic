@@ -261,7 +261,6 @@ static List<Long> counts(List<Op> ops) {
 {/* snippet: counter-lean-follows */}
 ```java
 @Test
-@Tag("failing")
 void theCounterFollowsItsLeanModel() {
   var ops = lists(any(Op.class));
   forAll(ops).follows(lean("Counter"), CounterLeanTest::counts);
