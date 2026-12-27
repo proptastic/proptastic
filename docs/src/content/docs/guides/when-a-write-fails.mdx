@@ -1,0 +1,631 @@
+---
+title: When a write fails
+description: Disks fill up and networks time out part of the way through. Draw which call fails, and check that the code recovers or leaves the old data whole.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import CSharpOutput from '../../../components/CSharpOutput.astro';
+import CSharpSnippet from '../../../components/CSharpSnippet.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
+import FSharpSnippet from '../../../components/FSharpSnippet.astro';
+import RustOutput from '../../../components/RustOutput.astro';
+import RustSnippet from '../../../components/RustSnippet.astro';
+import SwiftOutput from '../../../components/SwiftOutput.astro';
+import SwiftSnippet from '../../../components/SwiftSnippet.astro';
+import Word from '../../../components/Word.astro';
+
+A save is several writes, and the disk can fill up between any two of them. Tests seldom ask what's
+left on the disk then: they use a disk that always works, or one that always fails.
+
+The failures that lose data are the ones in the middle. So give the code a fake disk, and let
+proptastic draw **which call fails**. This page shows:
+
+- [a save that loses the list it was replacing](#a-save-that-loses-the-old-list), and its fix
+- [how to know a save did fail](#check-that-something-failed) in a test that passes
+- [a payment that went through but said it hadn't](#a-call-that-worked-and-said-it-didnt)
+- [what a fake can't tell you](#what-a-fake-cant-tell-you)
+
+## A save that loses the old list
+
+A watchlist is saved to a file, a symbol a line:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: failing-disk */}
+```java title="WatchlistTest.java"
+/** What the watchlist needs of a disk. Any call can fail. */
+interface Disk {
+  void create(String file) throws IOException;
+
+  void append(String file, String line) throws IOException;
+
+  void rename(String from, String to) throws IOException;
+
+  List<String> lines(String file);
+}
+```
+
+{/* snippet: failing-save-in-place */}
+```java title="WatchlistTest.java"
+/** Saves the watchlist, a symbol a line. */
+static void save(Disk disk, List<String> symbols) throws IOException {
+  disk.create("watchlist");
+  for (var symbol : symbols) {
+    disk.append("watchlist", symbol);
+  }
+}
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="failing-disk" title="tests/failing.rs" />
+
+<RustSnippet name="failing-save-in-place" title="tests/failing.rs" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="failing-disk" title="Tests/DomainsTests/FailingWritesTests.swift" />
+
+<SwiftSnippet name="failing-save-in-place" title="Tests/DomainsTests/FailingWritesTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<CSharpSnippet name="failing-disk" title="Failing/WatchlistTests.cs" />
+
+<CSharpSnippet name="failing-save-in-place" title="Failing/WatchlistTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-failing-disk" title="Failing/WatchlistTests.fs" />
+
+<FSharpSnippet name="fsharp-failing-save-in-place" title="Failing/WatchlistTests.fs" />
+
+</div>
+</EditionTabs>
+
+It asks for a disk rather than using the real one, so a test can hand it a disk that breaks. This
+one is in memory. It lets a number of calls work, then fails one:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: failing-fake-disk */}
+```java title="WatchlistTest.java"
+/** A disk in memory, one of whose calls fails. */
+static final class FlakyDisk implements Disk {
+  private final Map<String, List<String>> files = new TreeMap<>();
+  private int left = Integer.MAX_VALUE;
+
+  /** Lets {@code calls} work, then fails one. */
+  void failAfter(int calls) {
+    left = calls;
+  }
+
+  private void call() throws IOException {
+    if (left-- == 0) {
+      throw new IOException("No space left on device");
+    }
+  }
+
+  @Override
+  public void create(String file) throws IOException {
+    call();
+    files.put(file, List.of());
+  }
+
+  @Override
+  public void append(String file, String line) throws IOException {
+    call();
+    files.merge(file, List.of(line), WatchlistTest::joined);
+  }
+
+  @Override
+  public void rename(String from, String to) throws IOException {
+    call();
+    files.put(to, files.remove(from));
+  }
+
+  @Override
+  public List<String> lines(String file) {
+    return files.getOrDefault(file, List.of());
+  }
+}
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="failing-fake-disk" title="tests/failing.rs" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="failing-fake-disk" title="Tests/DomainsTests/FailingWritesTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<CSharpSnippet name="failing-fake-disk" title="Failing/WatchlistTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-failing-fake-disk" title="Failing/WatchlistTests.fs" />
+
+</div>
+</EditionTabs>
+
+The rule to check: **a save that fails leaves the old list as it was.** Draw the list that's there,
+the list to save, and how many calls work before one fails:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: failing-property */}
+```java title="WatchlistTest.java"
+@Test
+void aFailedSaveKeepsTheOldList() {
+  var lists = lists(elements("AAPL", "MSFT", "NVDA"));
+  forAll(lists, lists, integers().atLeast(0).atMost(9))
+      .check((old, updated, worked) -> {
+        var disk = new FlakyDisk();
+        save(disk, old);
+
+        disk.failAfter(worked);
+        boolean failed = false;
+        try {
+          save(disk, updated);
+        } catch (IOException full) {
+          failed = true;
+        }
+
+        assertEquals(failed ? old : updated, disk.lines("watchlist"));
+      });
+}
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="failing-property" title="tests/failing.rs" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="failing-property" title="Tests/DomainsTests/FailingWritesTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<CSharpSnippet name="failing-property" title="Failing/WatchlistTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-failing-property" title="Failing/WatchlistTests.fs" />
+
+</div>
+</EditionTabs>
+
+<EditionTabs>
+<div slot="java">
+
+{/* output: failing.WatchlistTest#aFailedSaveKeepsTheOldList */}
+```text
+↳ assertEquals(failed ? old : updated, disk.lines("wat…   WatchlistTest.java:108
+expected: <[AAPL]> but was: <[]>
+
+aFailedSaveKeepsTheOldList failed after 2 tries (seed 0x5eed)
+  shrunk counterexample:
+    old = [_], updated = [_], worked = 1
+  pin it:
+    .example(
+        /* old */ List.of("AAPL"),
+        /* updated */ List.of("AAPL"),
+        /* worked */ 1)
+  rerun:
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'WatchlistTest.aFailedSaveKeepsTheOldList'
+```
+
+</div>
+<div slot="rust">
+
+<RustOutput name="failing/in-place" />
+
+</div>
+<div slot="swift">
+
+<SwiftOutput name="failing/in-place" />
+
+</div>
+<div slot="csharp">
+
+<CSharpOutput name="failing/in-place" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/failing/in-place" />
+
+</div>
+</EditionTabs>
+
+Follow what was drawn, in order:
+
+| What was drawn | What happened |
+|---|---|
+| the old list, one symbol | saved, and on the disk |
+| the new list, one symbol | about to replace it |
+| 1 call works | the file is emptied, then writing the symbol fails |
+
+So the disk holds neither list. `[_]` says one symbol is enough and that it doesn't matter which.
+
+### Write it beside, then swap
+
+The fix is to leave the old file alone until the new one is whole. Write to a second file, and
+rename it over the first as the last step:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: failing-save-beside */}
+```java title="WatchlistTest.java"
+/** Saves beside the watchlist, then puts the whole of it in place. */
+static void saveWhole(Disk disk, List<String> symbols) throws IOException {
+  disk.create("watchlist.new");
+  for (var symbol : symbols) {
+    disk.append("watchlist.new", symbol);
+  }
+  disk.rename("watchlist.new", "watchlist");
+}
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="failing-save-beside" title="tests/failing.rs" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="failing-save-beside" title="Tests/DomainsTests/FailingWritesTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<CSharpSnippet name="failing-save-beside" title="Failing/WatchlistTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-failing-save-beside" title="Failing/WatchlistTests.fs" />
+
+</div>
+</EditionTabs>
+
+Whichever call fails now, the old list is still there. The same property passes.
+
+## Check that something failed
+
+A test like this can pass for a bad reason. If the number drawn were always more than the calls a
+save makes, nothing would ever fail, and the test would check only that saving works. Say how often
+it must with <Word name="require" />:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: failing-whole-property */}
+```java title="WatchlistTest.java"
+@Test
+void aFailedSaveOfTheWholeKeepsTheOldList() {
+  var lists = lists(elements("AAPL", "MSFT", "NVDA"));
+  forAll(lists, lists, integers().atLeast(0).atMost(9))
+      .check((old, updated, worked) -> {
+        var disk = new FlakyDisk();
+        saveWhole(disk, old);
+
+        disk.failAfter(worked);
+        boolean failed = false;
+        try {
+          saveWhole(disk, updated);
+        } catch (IOException full) {
+          failed = true;
+        }
+
+        require(25, failed, "the save failed");
+        assertEquals(failed ? old : updated, disk.lines("watchlist"));
+      });
+}
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="failing-whole-property" title="tests/failing.rs" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="failing-whole-property" title="Tests/DomainsTests/FailingWritesTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<CSharpSnippet name="failing-whole-property" title="Failing/WatchlistTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-failing-whole-property" title="Failing/WatchlistTests.fs" />
+
+</div>
+</EditionTabs>
+
+If fewer than a quarter of the tries had a save that failed, the test fails and says so. More on it
+in [Classify and require](/concepts/classify-and-require/).
+
+## A call that worked and said it didn't
+
+A disk that fails a write hasn't written it. A network is worse: a request can arrive, do its work,
+and lose only the answer. The caller sees a timeout either way, and tries again.
+
+Here a payment is tried up to three times, each under a key of its own:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: failing-pay-again */}
+```java title="PaymentsTest.java"
+/** Pays the order, trying again when the call fails. */
+static void pay(Bank bank, String order, long cents) throws IOException {
+  for (int tries = 1; ; tries++) {
+    try {
+      bank.charge(order + "/" + tries, cents);
+      return;
+    } catch (IOException timedOut) {
+      if (tries == TRIES) {
+        throw timedOut;
+      }
+    }
+  }
+}
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="failing-pay-again" title="tests/failing.rs" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="failing-pay-again" title="Tests/DomainsTests/FailingWritesTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<CSharpSnippet name="failing-pay-again" title="Failing/PaymentsTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-failing-pay-again" title="Failing/PaymentsTests.fs" />
+
+</div>
+</EditionTabs>
+
+The fake bank needs one more thing drawn: whether a call that fails has **charged first**.
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: failing-fake-bank */}
+```java title="PaymentsTest.java"
+/** A bank whose first calls fail, before the charge or after it. */
+static final class Bank {
+  private final Map<String, Long> charges = new TreeMap<>();
+  private final int fails;
+  private final boolean charged;
+
+  Bank(int fails, boolean charged) {
+    this.fails = fails;
+    this.charged = charged;
+  }
+
+  private int calls;
+
+  /** Charges once for each key, however often it's asked. */
+  void charge(String key, long cents) throws IOException {
+    boolean failing = calls++ < fails;
+    if (!failing || charged) {
+      charges.put(key, cents);
+    }
+    if (failing) {
+      throw new IOException("timed out");
+    }
+  }
+
+  long total() {
+    return charges.values().stream().mapToLong(cents -> cents).sum();
+  }
+}
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="failing-fake-bank" title="tests/failing.rs" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="failing-fake-bank" title="Tests/DomainsTests/FailingWritesTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<CSharpSnippet name="failing-fake-bank" title="Failing/PaymentsTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-failing-fake-bank" title="Failing/PaymentsTests.fs" />
+
+</div>
+</EditionTabs>
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: failing-charged-once */}
+```java title="PaymentsTest.java"
+@Test
+void anOrderIsChargedOnce() {
+  var prices = longs().atLeast(1).atMost(100_000);
+  var calls = integers().atLeast(0).atMost(2);
+  forAll(prices, calls, booleans())
+      .check((cents, fails, charged) -> {
+        var bank = new Bank(fails, charged);
+        pay(bank, "order-1", cents);
+        assertEquals(cents, bank.total());
+      });
+}
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="failing-charged-once" title="tests/failing.rs" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="failing-charged-once" title="Tests/DomainsTests/FailingWritesTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<CSharpSnippet name="failing-charged-once" title="Failing/PaymentsTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-failing-charged-once" title="Failing/PaymentsTests.fs" />
+
+</div>
+</EditionTabs>
+
+<EditionTabs>
+<div slot="java">
+
+{/* output: failing.PaymentsTest#anOrderIsChargedOnce */}
+```text
+↳ assertEquals(cents, bank.total())   PaymentsTest.java:76
+expected: <1> but was: <2>
+
+anOrderIsChargedOnce failed after 3 tries (seed 0x5eed)
+  shrunk counterexample:
+    cents = 1, fails = 1, charged = true
+  fails for any:
+    cents
+  pin it:
+    .example(/* cents */ 1L, /* fails */ 1, /* charged */ true)
+  rerun:
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PaymentsTest.anOrderIsChargedOnce'
+```
+
+</div>
+<div slot="rust">
+
+<RustOutput name="failing/charged-twice" />
+
+</div>
+<div slot="swift">
+
+<SwiftOutput name="failing/charged-twice" />
+
+</div>
+<div slot="csharp">
+
+<CSharpOutput name="failing/charged-twice" />
+
+</div>
+<div slot="fsharp">
+
+<CSharpOutput name="fsharp/failing/charged-twice" />
+
+</div>
+</EditionTabs>
+
+One call timed out after it had charged, and the retry charged again. A fake whose failures never do
+anything would have passed this code.
+
+The fix is one key for the order, whatever the try, so the bank can tell a retry from a second
+payment:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: failing-pay-once */}
+```java title="PaymentsTest.java"
+/** Pays the order under one key, so the bank knows a retry. */
+static void payOnce(Bank bank, String order, long cents) throws IOException {
+  for (int tries = 1; ; tries++) {
+    try {
+      bank.charge(order, cents);
+      return;
+    } catch (IOException timedOut) {
+      if (tries == TRIES) {
+        throw timedOut;
+      }
+    }
+  }
+}
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="failing-pay-once" title="tests/failing.rs" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="failing-pay-once" title="Tests/DomainsTests/FailingWritesTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<CSharpSnippet name="failing-pay-once" title="Failing/PaymentsTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-failing-pay-once" title="Failing/PaymentsTests.fs" />
+
+</div>
+</EditionTabs>
+
+## Where to go from here
+
+- **More than one failure.** Draw a list of true and false, one for each call, in place of a count.
+- **Failures in a long run.** In a [stateful test](/guides/stateful-testing/), make "the next call
+  fails" a step of its own, so it can come between any two others.
+- **A crash, not an error.** After the failed call, throw the object away and open a new one on the
+  same fake disk, as a restart would.
+
+## What a fake can't tell you
+
+<Aside type="caution" title="The fake is only as honest as you make it">
+A real disk may keep a write in memory for a while, and lose it when the power goes, though the call
+said it worked. This fake never does that. If your data has to survive a power cut, flush the new
+file before the rename, and test that part on a real disk.
+</Aside>
+
+Run the same properties against the real thing now and then, with no failures drawn. Where the two
+differ, the fake is wrong, and so is every test that trusts it.
