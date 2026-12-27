@@ -1,6 +1,6 @@
 ---
 title: Every value
-description: With .exhaustively(), a property whose draws have few values runs each once, so a pass has checked them all; a random pass says when that would be possible.
+description: With .exhaustively(), a property whose draws have few values runs each once, so a pass has checked them all; with .inEveryState(), a small stateful model is checked in every state.
 ---
 
 import SwiftOutput from '../../../components/SwiftOutput.astro';
@@ -9,10 +9,10 @@ import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import FSharpSnippet from '../../../components/FSharpSnippet.astro';
-import Coming from '../../../components/Coming.astro';
 import Word from '../../../components/Word.astro';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
+import NewIn from '../../../components/NewIn.astro';
 
 A random pass has checked the inputs it drew. When the draws have only a few values, a side, a
 count from 1 to 10, a flag, it can check every one of them instead, and then a pass says the
@@ -245,3 +245,285 @@ aFeeIsNeverMoreThanALotForAnyCount: .exhaustively() runs every value, but its dr
 
 </div>
 </EditionTabs>
+
+## Every state of a small model
+
+A [stateful test](/guides/stateful-testing/) draws runs of steps at random, so a pass covers the
+runs it drew. Some models have only a few states, though: a door, a pair of traffic lights, an
+order that's open, filled or cancelled. Then a test can visit every state, and take every step from
+each. Here are two lights at a crossing, where one of them must always be red:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: every-state-crossing */}
+```java title="EveryStateTest.java"
+enum Light {
+  RED,
+  GREEN,
+  AMBER
+}
+
+/** Two lights at a crossing, each stepping red, green, amber. */
+static class Crossing {
+  Light north = RED;
+  Light east = RED;
+
+  void north() {
+    north = next(north, east);
+  }
+
+  void east() {
+    east = next(east, north);
+  }
+
+  /** What a light steps to: green has to wait for the other's red. */
+  Light next(Light light, Light other) {
+    return switch (light) {
+      case RED -> other == RED ? GREEN : RED;
+      case GREEN -> AMBER;
+      case AMBER -> RED;
+    };
+  }
+
+  boolean oneIsRed() {
+    return north == RED || east == RED;
+  }
+}
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="every-state-crossing" title="tests/every_state.rs" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="every-state-crossing" title="Tests/ConceptsTests/EveryStateTests.swift" />
+
+</div>
+<div slot="csharp">
+
+<CSharpSnippet name="every-state-crossing" title="Concepts/EveryStateTests.cs" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-every-state-crossing" title="Concepts/EveryStateTests.fs" />
+
+</div>
+</EditionTabs>
+
+<Word name="inEveryState" /><NewIn item="word:inEveryState" /> takes what tells one state
+from another. Here that's both lights:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: every-state-passes */}
+```java title="EveryStateTest.java"
+@Test
+void oneLightIsAlwaysRed() {
+  forAll(
+          steps(Crossing::new)
+              .step("north", Crossing::north)
+              .step("east", Crossing::east)
+              .invariant("one light is red", Crossing::oneIsRed))
+      .inEveryState(crossing -> List.of(crossing.north, crossing.east))
+      .check();
+}
+```
+
+{/* passes: drawing.EveryStateTest#oneLightIsAlwaysRed */}
+```text
+oneLightIsAlwaysRed passed in every state: 5, the furthest 2 steps in
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="every-state-passes" title="tests/every_state.rs" />
+
+<RustOutput name="every-state-passes/crossing" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="every-state-passes" title="Tests/ConceptsTests/EveryStateTests.swift" />
+
+<SwiftOutput name="every-state-passes/crossing" />
+
+</div>
+<div slot="csharp">
+
+<CSharpSnippet name="every-state-passes" title="Concepts/EveryStateTests.cs" />
+
+<CSharpOutput name="every-state-passes/crossing" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-every-state-passes" title="Concepts/EveryStateTests.fs" />
+
+<CSharpOutput name="fsharp/every-state-passes/crossing" />
+
+</div>
+</EditionTabs>
+
+Two lights of three colours could make nine states. This crossing only ever gets into five, and
+the pass says one light was red in each.
+
+### The first failure is the shortest
+
+States are visited nearest first, so a failure takes the fewest steps that break it. Suppose a
+light went green as soon as the other *wasn't green*, and forgot about amber:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: every-state-hasty */}
+```java title="EveryStateTest.java"
+@Test
+void oneHastyLightIsAlwaysRed() {
+  forAll(
+          steps(HastyCrossing::new)
+              .step("north", Crossing::north)
+              .step("east", Crossing::east)
+              .invariant("one light is red", Crossing::oneIsRed))
+      .inEveryState(crossing -> List.of(crossing.north, crossing.east))
+      .check();
+}
+```
+
+{/* output: drawing.EveryStateTest#oneHastyLightIsAlwaysRed */}
+```text
+invariant "one light is red" broke after step 3: east()
+
+oneHastyLightIsAlwaysRed failed after 10 tries (seed 0x5eed)
+  shrunk steps:
+    1. north()
+    2. north()
+    3. east()
+  pin it:
+    .example(step("north"), step("north"), step("east"))
+    // typed pins come from @StepBuilder
+  rerun:
+    PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'EveryStateTest.oneHastyLightIsAlwaysRed'
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="every-state-hasty" title="tests/every_state.rs" />
+
+<RustOutput name="every-state/hasty" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="every-state-hasty" title="Tests/ConceptsTests/EveryStateTests.swift" />
+
+<SwiftOutput name="every-state/hasty" />
+
+</div>
+<div slot="csharp">
+
+<CSharpSnippet name="every-state-hasty" title="Concepts/EveryStateTests.cs" />
+
+<CSharpOutput name="every-state/hasty" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-every-state-hasty" title="Concepts/EveryStateTests.fs" />
+
+<CSharpOutput name="fsharp/every-state/hasty" />
+
+</div>
+</EditionTabs>
+
+### Say everything the next step depends on
+
+Two runs that reach the same state must go on the same way. If they don't, the state you gave
+leaves something out, and some states may never have been visited. proptastic checks this with the other runs
+that reached each state, and fails rather than claim too much. Tell the states apart by the
+north light alone, and it does:
+
+<EditionTabs>
+<div slot="java">
+
+{/* snippet: every-state-left-out */}
+```java title="EveryStateTest.java"
+@Test
+void oneLightIsAlwaysRedByTheNorthAlone() {
+  forAll(
+          steps(Crossing::new)
+              .step("north", Crossing::north)
+              .step("east", Crossing::east)
+              .invariant("one light is red", Crossing::oneIsRed))
+      .inEveryState(crossing -> crossing.north)
+      .check();
+}
+```
+
+{/* throws: drawing.EveryStateTest#oneLightIsAlwaysRedByTheNorthAlone */}
+```text
+oneLightIsAlwaysRedByTheNorthAlone failed: two runs reach one state, then go on differently
+    state: Light.RED
+  one run: no steps, then north() → Light.GREEN
+  another: east(), then north() → Light.RED
+  ! the next step depends on something .inEveryState(…) leaves out: add it
+```
+
+</div>
+<div slot="rust">
+
+<RustSnippet name="every-state-left-out" title="tests/every_state.rs" />
+
+<RustOutput name="every-state/left-out" />
+
+</div>
+<div slot="swift">
+
+<SwiftSnippet name="every-state-left-out" title="Tests/ConceptsTests/EveryStateTests.swift" />
+
+<SwiftOutput name="every-state/left-out" />
+
+</div>
+<div slot="csharp">
+
+<CSharpSnippet name="every-state-left-out" title="Concepts/EveryStateTests.cs" />
+
+<CSharpOutput name="every-state/left-out" />
+
+</div>
+<div slot="fsharp">
+
+<FSharpSnippet name="fsharp-every-state-left-out" title="Concepts/EveryStateTests.fs" />
+
+<CSharpOutput name="fsharp/every-state/left-out" />
+
+</div>
+</EditionTabs>
+
+The same step from "north is red" went two ways, as it depends on the other light too.
+
+### When there are too many states
+
+| What happens | What the test does |
+|---|---|
+| 100,000 runs didn't reach every state | fails, with how many states it saw and how far in |
+| A state is 50 steps in, the longest a run may be | fails the same way |
+| Every state was visited, but there were too many other runs to compare | passes, and says how many it compared |
+| The time budget ran out | passes, and says how many states it saw so far |
+
+A counter that only goes up never runs out of states. To make a model small enough:
+
+- **Draw from fewer values:** three accounts, amounts from 1 to 3.
+- **Bound a draw rather than filter it.** Every value a filter turns down is one more way to try.
+- **Stop the state growing:** refuse the step past a limit, as the real thing often does.
+- **Leave out what no step reads,** such as a log or a total.
+- **Or sample:** without <Word name="inEveryState" />, the same test draws random runs.
+
+<Word name="omnistatewise" /><NewIn item="word:omnistatewise" /> is <Word name="inEveryState" /> by another name.

@@ -1037,6 +1037,7 @@ Whatever else a run does says something of its own:
 | Random tries, edges and all | the bound, over what the domains draw, leaning to their edges |
 | An `.example(…)` or a corpus entry | that input still passes; it was chosen, not drawn, so it isn't counted |
 | Every value, as examples with `.tries(0)`, or `.exhaustively()` | each value passed; nothing was drawn, so there's no bound |
+| [Every state](/concepts/every-value/#every-state-of-a-small-model) of a small stateful model | the invariants held in each state; nothing was drawn, so there's no bound |
 | A [guided search](/concepts/fuzzing/) | how many tries and which branches it reached; each try is a change of one it kept, so no bound |
 | Runs on threads | every schedule up to two preemptions, exactly; the bound, over the runs drawn |
 

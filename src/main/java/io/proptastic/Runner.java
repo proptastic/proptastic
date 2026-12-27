@@ -84,6 +84,7 @@ final class Runner {
       boolean exhaustively,
       boolean ambient,
       boolean hintsExhaustively,
+      @Nullable Places<?> places,
       Optional<Caller.Place> at,
       Serializable check,
       Body body,
@@ -370,12 +371,19 @@ final class Runner {
       if (plan.isPresent()) {
         return searched(plan.get(), store, corpus, entries);
       }
-      var tries = new Tries(this, entries, random, spec.exhaustively() ? every() : null);
-      tries.targeting = new Targeting(new SplittableRandom(seed ^ TARGETING));
+      var tries = tries(entries, random, seed);
       tries.start(store, corpus, seed);
       var incomplete = covered(tries, store, corpus, seed);
       after(tries, store, corpus, seed);
       return passed(tries, seed, incomplete);
+    }
+
+    /// The tries to make: the corpus's entries, then every state, every value or random draws.
+    private Tries tries(List<Corpus.Entry> entries, SplittableRandom random, long seed) {
+      var every = spec.exhaustively() && spec.places() == null ? every() : null;
+      var tries = new Tries(this, entries, random, every);
+      tries.targeting = new Targeting(new SplittableRandom(seed ^ TARGETING));
+      return tries;
     }
 
     /// Once the tries pass: the [Later] check, then `nondeterministic`'s second runs.
@@ -522,7 +530,7 @@ final class Runner {
         return List.of();
       }
       double certainty = Settings.certainty();
-      var judge = new Coverage.Judge(tries.required, certainty, tries.every != null);
+      var judge = new Coverage.Judge(tries.required, certainty, tries.exact());
       int most = tries.limit * Coverage.MORE;
       var verdict = judge.look(tries.counts, tries.tried - 1);
       while (!verdict.unsure().isEmpty()
@@ -603,20 +611,35 @@ final class Runner {
                   Colour.painted(Exhaustive.hint(caller.shown(), ran, every.size()))));
     }
 
-    private Passed passed(Tries tries, long seed, List<Coverage.Unsure> incomplete) {
-      int ran = tries.tried - 1;
-      if (tries.every != null && !tries.ranOut) {
+    /// Says a pass visited every state or ran every value, or, of a random one, that it could have.
+    private void sayWhatRan(Tries tries, int ran) {
+      if (tries.states != null) {
+        System.out.println(Colour.painted(tries.states.passed(caller.shown())));
+      } else if (tries.every != null) {
         System.out.println(Colour.painted(Exhaustive.passed(caller.shown(), ran, tries.discarded)));
-      } else if (!tries.ranOut && ran > 0 && spec.hintsExhaustively()) {
+      } else if (spec.hintsExhaustively()) {
         hintExhaustively(ran);
       }
-      log(tries.ranOut ? "budget" : "passed", ran, "-", tries);
+    }
+
+    /// What a pass its budget cut short says: how far it came.
+    private String ranOut(Tries tries, int ran) {
+      var budget = Settings.said(settings.budget().orElseThrow());
+      return tries.states != null
+          ? tries.states.ranOut(caller.shown(), budget)
+          : Plain.format(
+              "proptastic: %s passed %,d of %,d tries before its budget of %s ran out%n",
+              caller.shown(), ran, tries.limit, budget);
+    }
+
+    private Passed passed(Tries tries, long seed, List<Coverage.Unsure> incomplete) {
+      int ran = tries.tried - 1;
       if (tries.ranOut) {
-        System.err.print(
-            Plain.format(
-                "proptastic: %s passed %,d of %,d tries before its budget of %s ran out%n",
-                caller.shown(), ran, tries.limit, Settings.said(settings.budget().orElseThrow())));
+        System.err.print(ranOut(tries, ran));
+      } else {
+        sayWhatRan(tries, ran);
       }
+      log(tries.ranOut ? "budget" : "passed", ran, "-", tries);
       printStatistics(tries, ran);
       var event = passedEvent(tries, seed, ran);
       if (!incomplete.isEmpty()) {
@@ -1439,6 +1462,10 @@ final class Runner {
     /// Every value the draws can take, run once each in place of random tries, if they're few.
     final @Nullable List<TypedChoices> every;
 
+    /// The search over every state its steps reach, run in place of random tries, if it's asked
+    /// for.
+    final @Nullable StateSearch states;
+
     /// How many of [#every] have run.
     int ofEvery;
 
@@ -1454,6 +1481,8 @@ final class Runner {
       this.entries = entries;
       this.random = random;
       this.every = every;
+      var places = run.spec().places();
+      this.states = places == null ? null : new StateSearch(places, run.show());
       var settings = run.settings();
       this.stale =
           (int) entries.stream().filter(entry -> entry.staleUnder(run.fingerprint())).count();
@@ -1461,11 +1490,13 @@ final class Runner {
       // but with no tries asked for, as a replay asks, every entry runs and nothing new (decision
       // 53)
       this.limit =
-          every != null
-              ? entries.size() + every.size()
-              : settings.corpusCounts() && settings.tries() > 0
-                  ? settings.tries()
-                  : entries.size() + settings.tries();
+          states != null
+              ? entries.size() + StateSearch.LIMIT
+              : every != null
+                  ? entries.size() + every.size()
+                  : settings.corpusCounts() && settings.tries() > 0
+                      ? settings.tries()
+                      : entries.size() + settings.tries();
       this.deadline =
           settings.budget().map(budget -> run.started() + budget.toNanos()).orElse(Long.MAX_VALUE);
       this.health = new Health(run.spec().allowed());
@@ -1495,6 +1526,21 @@ final class Runner {
         }
         run.ran().determinism.passed(tried, attempt.drawn());
         tried++;
+      }
+    }
+
+    /// Tells the search over every state how the run it asked for went, unless it failed, as then
+    /// that's how the property ends.
+    private void visited(Attempt attempt, long seed) {
+      if (states == null || !by.equals("every") || attempt.failed()) {
+        return;
+      }
+      try {
+        states.went(attempt.drawn());
+      } catch (StateSearch.Stopped stopped) {
+        var message = stopped.message(run.caller().shown(), Report.width());
+        inconclusive(new Ended(Inconclusive.STATES, List.of(), message), seed);
+        throw new IllegalStateException(message, stopped);
       }
     }
 
@@ -1556,21 +1602,30 @@ final class Runner {
       return sizes.rows(run::drawName);
     }
 
+    /// Whether every value or every state is run, so nothing is drawn at random.
+    boolean exact() {
+      return every != null || states != null;
+    }
+
     /// The tries drawn at random so far: none when every value ran in their place, and not the
     /// targeted ones, which change a best try rather than draw afresh.
     int drawn() {
-      return every != null ? 0 : tried - 1 - fromCorpus - targeted;
+      return exact() ? 0 : tried - 1 - fromCorpus - targeted;
     }
 
-    /// Whether every value of a small domain has run, the entries before them.
+    /// Whether every value of a small domain has run, or every state been visited, the entries
+    /// having run before either.
     private boolean everyRan() {
+      if (states != null) {
+        return states.done();
+      }
       return every != null && next >= entries.size() && ofEvery >= every.size();
     }
 
     /// Whether a replay, tries 0, has run every corpus entry: it draws nothing new, so a discarded
     /// entry's place isn't taken by a random try (decision 53).
     private boolean replayIsOver() {
-      return every == null && run.settings().tries() == 0 && next >= entries.size();
+      return !exact() && run.settings().tries() == 0 && next >= entries.size();
     }
 
     /// Whether the budget has run out: never before a try has run, as a pass must have checked
@@ -1586,8 +1641,10 @@ final class Runner {
       return ++duplicates > limit * DISCARDS_PER_TRY;
     }
 
-    /// A random draw, for the health checks, judged once their window is full.
+    /// A run of the search over every state, told to it, or a random draw, for the health checks,
+    /// judged once their window is full.
     private void counted(Attempt attempt, long seed) {
+      visited(attempt, seed);
       if (!by.equals("random") || DUPLICATE.equals(attempt.by())) {
         return;
       }
@@ -1651,6 +1708,11 @@ final class Runner {
         fromCorpus++;
         return run.attempt(Choices.replay(entry.choices()), null);
       }
+      if (states != null) {
+        by = "every";
+        // the search needs each run it asks for, whatever ran before
+        return run.attempt(Choices.replay(states.next()), null);
+      }
       if (every != null) {
         by = "every";
         return run.attempt(Choices.replay(every.get(ofEvery++)), replayed);
@@ -1704,7 +1766,9 @@ final class Runner {
     /// A model's outcome or a spec's action never came up, or came up though `.unreachable`.
     OUTCOMES("outcomes"),
     /// A check made once the tries ran failed, and no try fails when it runs again.
-    FLAKY("flaky");
+    FLAKY("flaky"),
+    /// It couldn't visit every state, or two runs to one state went on from it differently.
+    STATES("states");
 
     private final String json;
 

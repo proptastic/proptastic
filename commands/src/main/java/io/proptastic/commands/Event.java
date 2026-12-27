@@ -278,8 +278,8 @@ public sealed interface Event {
     }
 
     /**
-     * Why it failed: {@code healthCheck}, {@code gaveUp}, {@code coverage}, {@code outcomes} or
-     * {@code flaky}, or a cause added since.
+     * Why it failed: {@code healthCheck}, {@code gaveUp}, {@code coverage}, {@code outcomes},
+     * {@code flaky} or {@code states}, or a cause added since.
      */
     public String why() {
       return fields.needed("why");

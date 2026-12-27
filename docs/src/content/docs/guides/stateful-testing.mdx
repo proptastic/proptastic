@@ -15,6 +15,7 @@ import CSharpOutput from '../../../components/CSharpOutput.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import Word from '../../../components/Word.astro';
+import NewIn from '../../../components/NewIn.astro';
 
 A property draws one input and checks one thing. Much code is a thing you call many times: a bank,
 a cache, a queue. Its bugs are in the order of the calls. A stateful test names the *steps* that can
@@ -1019,6 +1020,13 @@ Both run on the same engine, draw and shrink the same way, and can be mixed: a h
   the guides' tests of the fixed trading desk and of [a deadlock](/guides/finding-a-deadlock/) generate
   theirs.
 - **Use records** when the operations already exist as records, as data your code passes around.
+
+## When the model has few states
+
+Random runs say the invariants held as far as they went. Where the state can only be a few
+things, <Word name="inEveryState" /><NewIn item="word:inEveryState" /> visits every one and takes every step from each, so a pass
+covers them all, and the first failure takes the fewest steps there are:
+[Every state of a small model](/concepts/every-value/#every-state-of-a-small-model).
 
 ## How a run shrinks
 

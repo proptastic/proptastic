@@ -84,6 +84,7 @@ test('a page names a word called or in code, in either casing, a setting, and a 
   assert.ok(naming('word:inBase64').test('forAll(bytes().inBase64())'));
   assert.ok(naming('word:inBase64').test('bytes().in_base64()'));
   assert.ok(naming('word:zones').test('region zones, `zones`, are'));
+  assert.ok(naming('word:zones').test('see <Word name="zones" />'));
   assert.ok(!naming('word:zones').test('region zones are'));
   assert.ok(!naming('word:zones').test('inZones(offsets())'));
   assert.ok(naming('setting:PROPTASTIC_LOG').test('`PROPTASTIC_LOG=on`'));
