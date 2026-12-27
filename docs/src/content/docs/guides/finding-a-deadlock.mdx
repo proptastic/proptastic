@@ -827,16 +827,14 @@ The books' states are compared by `Books`'s `==`, from `Equatable`.
 
 <CSharpOutput name="deadlock-passes/fixed" />
 
-`Books` overrides no `Equals`, so its states aren't compared here. Give it one, and
-`GetHashCode`, to have them compared too.
+The books' states are compared by `Books`'s `Equals`.
 
 </div>
 <div slot="fsharp">
 
 <CSharpOutput name="fsharp/deadlock-passes/fixed" />
 
-`Books` overrides no `Equals`, so its states aren't compared here. Give it one, and
-`GetHashCode`, to have them compared too.
+The books' states are compared by `Books`'s `Equals`.
 
 </div>
 </EditionTabs>
