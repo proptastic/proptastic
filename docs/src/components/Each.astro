@@ -1,0 +1,29 @@
+---
+// A few words or a piece of code that each language writes its own way, inside a sentence every
+// reader sees: <Each java="Long.compareUnsigned(a, b) > 0" rust="a as u64 > b as u64" … />. It's
+// code unless `text`. Every language in src/editions.mjs is given, so none reads another's; what
+// takes more than a phrase goes in the tabs. A contract word needs none of this: a page writes it
+// as code and src/lib/words.mjs spells it.
+import { EDITIONS } from '../editions.mjs';
+import { shownTo, spellings } from '../lib/words.mjs';
+
+interface Props {
+  java: string;
+  rust: string;
+  swift: string;
+  csharp: string;
+  fsharp: string;
+  /** Words, not code. */
+  text?: boolean;
+}
+const { text = false, ...said } = Astro.props;
+const forms = EDITIONS.map(({ id }) => ({ id, form: (said as Record<string, string | undefined>)[id] }));
+const lacking = forms.filter(({ form }) => !form).map(({ id }) => id);
+if (lacking.length > 0) throw new Error(`<Each>: nothing for ${lacking.join(' and ')}: ${JSON.stringify(said)}`);
+---
+
+{
+  spellings(forms).map(({ form, ids }: { form: string; ids: string[] }, at: number) => (
+    <>{at > 0 && <span class="edition-between"> / </span>}<span class="edition-only word" {...shownTo(ids)}>{text ? form : <code>{form}</code>}</span></>
+  ))
+}

@@ -2,9 +2,16 @@
 // The differences between editions the contract registers and that still hold, each with its
 // reason, and for what an edition lacks (an absent difference, decision 86) what to use instead.
 // A retired one is left out, and so is a pending one every edition it names has implemented, as
-// the contract marks the adoption before it retires the difference. Each row's anchor is its id,
-// which the vocabulary's cells link to; no page shows the id itself (scripts/check-references.mjs).
-import { contract, holds, target, whose, type Difference } from './contract';
+// the contract marks the adoption before it retires the difference.
+//
+// A part for each language, shown while it's the one chosen, so a reader sees only their own; then
+// what every language does its own way. A difference two languages share is in each one's part, so
+// its anchor is its id in the first and its id and the language's after (`anchor`): the
+// vocabulary's cells link to it, and a link to a part that isn't shown shows it. No page shows the
+// id itself (scripts/check-references.mjs).
+import { EDITIONS } from '../editions.mjs';
+import { shownTo } from '../lib/words.mjs';
+import { anchor, contract, holds, languages, target, whose, type Difference } from './contract';
 import { inline } from './inline';
 
 /** What a kind of difference is, in a reader's words. */
@@ -17,7 +24,6 @@ const KINDS: Record<string, string> = {
 
 /** The kind, and for a pending difference the release each edition plans it for. */
 function kind(difference: Difference): string {
-  if (difference.each) return 'each edition its own way';
   const said = KINDS[difference.kind ?? ''] ?? difference.kind ?? '';
   if (difference.kind !== 'pending') return said;
   const releases = (difference.editions ?? [])
@@ -25,29 +31,72 @@ function kind(difference: Difference): string {
     .filter((release) => release !== undefined);
   return releases.length > 0 ? `${said}: planned for ${[...new Set(releases)].join(' and ')}` : said;
 }
+
+const held = contract.differences.filter(holds);
+const own = EDITIONS.map(({ id, label }) => ({
+  id,
+  label,
+  differences: held.filter((difference) => !difference.each && languages(difference).includes(id)),
+})).filter(({ differences }) => differences.length > 0);
+const unshown = held.filter((difference) => !difference.each && languages(difference).length === 0);
+if (unshown.length > 0) {
+  throw new Error(`no language's part has the contract's ${unshown.map(({ id }) => id).join(', ')}`);
+}
 ---
 
+{
+  own.map(({ id, label, differences }) => (
+    <div class="edition-only differences" {...shownTo([id])}>
+      <h3>{label}</h3>
+      <table>
+        <thead>
+          <tr><th>Edition</th><th>What differs</th><th>Kind</th></tr>
+        </thead>
+        <tbody>
+          {differences.map((difference) => (
+            <tr id={anchor(difference, id)}>
+              <td>{whose(difference)}</td>
+              <td>
+                <span set:html={inline(difference.summary)} />
+                {difference.substitute && (
+                  <p>
+                    <em>Instead:</em> <span set:html={inline(difference.substitute)} />
+                  </p>
+                )}
+                <details>
+                  <summary>Why</summary>
+                  <span set:html={inline(difference.reason)} />
+                </details>
+              </td>
+              <td>{kind(difference)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  ))
+}
+
+<h3>What each edition does its own way</h3>
 <table>
   <thead>
-    <tr><th>Edition</th><th>What differs</th><th>Kind</th><th>Why</th></tr>
+    <tr><th>What</th><th>Why</th></tr>
   </thead>
   <tbody>
     {
-      contract.differences.filter(holds).map((difference) => (
+      held.filter(({ each }) => each).map((difference) => (
         <tr id={difference.id}>
-          <td>{whose(difference)}</td>
           <td set:html={inline(difference.summary)} />
-          <td>{kind(difference)}</td>
-          <td>
-            <span set:html={inline(difference.reason)} />
-            {difference.substitute && (
-              <>
-                {' '}<em>Instead:</em> <span set:html={inline(difference.substitute)} />
-              </>
-            )}
-          </td>
+          <td set:html={inline(difference.reason)} />
         </tr>
       ))
     }
   </tbody>
 </table>
+
+<style is:global>
+  /* A link from another language's column of the vocabulary leads to its part, shown for it. */
+  .edition-only.differences:has(:target) {
+    display: block !important;
+  }
+</style>

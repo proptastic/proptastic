@@ -3,6 +3,7 @@ title: "Test first: a worked example"
 description: "Paging a list, built property first: each red's shrunk counterexample says what to build next, each is pinned, and two properties hold the code to the spec. Every failure as it prints."
 ---
 
+import Each from '../../../components/Each.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
@@ -161,10 +162,10 @@ everyItemHasAPlace failed after 1 try (seed 0x5eed)
 </div>
 </EditionTabs>
 
-The first input it drew failed, and proptastic [shrank](/concepts/shrinking/) it as far as it
-would go while it failed the same way: 1 item, 1 to a page. That's a small thing the code gets
-wrong, and so the next thing to build: a list with something in it needs a page. `fails for any`
-names the values that didn't matter: whatever they were, it failed ([Which values
+The first input it drew failed, and proptastic [shrank](/concepts/shrinking/) it as far as it would
+go while it failed the same way: 1 item, 1 to a page. That's a small thing the code gets wrong, and
+so the next thing to build: a list with something in it needs a page. A `fails for any` line, where
+there is one, names the values that didn't matter: whatever they were, it failed ([Which values
 mattered](/concepts/which-values-mattered/)).
 
 ## Pin it
@@ -298,8 +299,12 @@ everyItemHasAPlace failed after 3 tries (seed 0x5eed)
 </div>
 </EditionTabs>
 
-Pin that too, `.example(/* items */ 2, /* perPage */ 1)`, under the first. One page an item
-passes every input:
+`items - 1` on the counterexample line says how the two values move together: any page one smaller
+than the items fails.
+
+Pin that too,
+<Each java=".example(/* items */ 2, /* perPage */ 1)" rust=".example((/* items */ 2, /* per_page */ 1))" swift=".example(/* items */ 2, /* perPage */ 1)" csharp=".Example(/* items */ 2, /* perPage */ 1)" fsharp="|> example ((* items *) 2, (* perPage *) 1)" />,
+under the first. One page an item passes every input:
 
 <EditionTabs>
 <div slot="java">
@@ -406,8 +411,9 @@ theLastPageIsNeverEmpty failed after 2 tries (seed 0x5eed)
 </div>
 </EditionTabs>
 
-2 items, 2 to a page, needs one page, not two. Pin it in this property, `.example(/* items */ 2,
-/* perPage */ 2)`, and on to green.
+2 items, 2 to a page, needs one page, not two. Pin it in this property,
+<Each java=".example(/* items */ 2, /* perPage */ 2)" rust=".example((/* items */ 2, /* per_page */ 2))" swift=".example(/* items */ 2, /* perPage */ 2)" csharp=".Example(/* items */ 2, /* perPage */ 2)" fsharp="|> example ((* items *) 2, (* perPage *) 2)" />,
+and on to green.
 
 ## Green, and the first property again
 
@@ -491,10 +497,10 @@ everyItemHasAPlace failed after 1 try (seed 0x5eed)
 </div>
 </EditionTabs>
 
-A division in `int`s rounds down, and 1 item, 2 to a page, needs a page, not none. The examples
-pinned so far are 1 to a page, which divides exactly, so they couldn't see this; the property drew
-a case that could. Pin it beside them, and round up instead: add a page less one item, then
-divide.
+A division of whole numbers rounds down, and 1 item, 2 to a page, needs a page, not none. The
+examples pinned so far are 1 to a page, which divides exactly, so they couldn't see this; the
+property drew a case that could. Pin it beside them, and round up instead: add a page less one item,
+then divide. Every pinned example passes, and a few tries in, a random one doesn't:
 
 <EditionTabs>
 <div slot="java">
@@ -577,9 +583,6 @@ fourth example to pin.
 
 </div>
 </EditionTabs>
-
-Every pinned example passes now, and a few tries in, a random one didn't. Many items and big
-pages together pass the largest integer in `items + perPage - 1`. Pin it too.
 
 ## Green
 

@@ -92,7 +92,7 @@ const tick = (n: number) => (n >= 1_000_000 ? `${n / 1_000_000}M` : n >= 1_000 ?
 
 /** How far a kept input got through the reader. */
 function reached(step: number): string {
-  if (step === 0) return 'not CA: the loop stops at the first byte';
+  if (step === 0) return 'not CA: it stops at the first byte';
   if (step < 4) return `${steps[step]}, then a byte that isn't the next`;
   return `${steps[step]}, then the division`;
 }

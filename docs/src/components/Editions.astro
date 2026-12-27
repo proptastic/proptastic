@@ -2,6 +2,9 @@
 // The editions, from the contract: each one's name, how far along it is, and where it lives; or,
 // as `part="left"`, what each still has to come, from its pending adoption entries and the release
 // each is planned for, so the page answers "how far along" without being edited when one lands.
+// An entry a reader would miss nothing by is left out, and one that is a check of the
+// repository's own docs is said in their words, from READERS. A language another edition writes,
+// F# beside C#, is named with it.
 import { EDITIONS } from '../editions.mjs';
 import { contract } from './contract';
 import { inline } from './inline';
@@ -16,19 +19,35 @@ const SAID: Record<string, string> = {
 /** The release an edition not yet released first comes in, from src/editions.mjs. */
 const first = (key: string) => EDITIONS.find(({ id }) => id === key)?.first;
 
-/** What a pending entry is: its difference's summary, or the docs requirement's title. */
-function what(id: string) {
-  const difference = contract.differences.find((difference) => difference.id === id);
-  if (difference) return difference.summary;
-  const requirement = contract.docs?.requirements.find((requirement) => requirement.id === id);
-  return requirement ? `its docs: ${requirement.title}` : id;
+/** An edition's name, with each language it also writes: `C# and F#`. */
+const named = (key: string) =>
+  [contract.editions[key].name, ...EDITIONS.filter(({ of }) => of === key).map(({ label }) => label)].join(' and ');
+
+/** The docs requirements a reader would miss while they're pending, in a reader's words. */
+const READERS: Record<string, string> = {
+  D6: 'an API reference',
+  D7: 'an API reference for each release',
+};
+
+/**
+ * What a pending entry is to a reader: its difference's summary, or its docs requirement in
+ * READERS' words. None for a requirement only the repository's own checks are about.
+ */
+function what(id: string): string | undefined {
+  return contract.differences.find((difference) => difference.id === id)?.summary ?? READERS[id];
 }
 
-/** An edition's pending entries: what each is, and the release it's planned for. */
-function pending(key: string) {
-  return Object.entries(contract.editions[key].adoption ?? {})
+/** What an edition still has to come: the library itself before its first release, then the rest. */
+function pending(key: string): { what: string; target?: string }[] {
+  const edition = contract.editions[key];
+  const release = edition.status === 'kept' ? [] : [{ what: 'its first release, on its package registry', target: first(key) }];
+  const entries = Object.entries(edition.adoption ?? {})
     .filter(([, adoption]) => adoption.state === 'pending')
-    .map(([id, adoption]) => ({ id, what: what(id), target: adoption.target }));
+    .flatMap(([id, adoption]) => {
+      const said = what(id);
+      return said === undefined ? [] : [{ what: said, target: adoption.target }];
+    });
+  return [...release, ...entries];
 }
 const editions = Object.entries(contract.editions);
 const left = editions.filter(([key]) => pending(key).length > 0);
@@ -49,7 +68,7 @@ const { part = 'table' } = Astro.props;
       <tbody>
         {editions.map(([key, edition]) => (
           <tr>
-            <td>{edition.name}</td>
+            <td>{named(key)}</td>
             <td>
               {SAID[edition.status] ?? edition.status}
               {edition.status !== 'kept' && first(key) ? `: its first release will be ${first(key)}` : ''}
@@ -72,9 +91,9 @@ const { part = 'table' } = Astro.props;
   part === 'left' && (
     <>
       {left.length === 0 && <p>Nothing: every edition has everything the contract asks of it.</p>}
-      {left.map(([key, edition]) => (
+      {left.map(([key]) => (
         <>
-          <h3>{edition.name}</h3>
+          <h3>{named(key)}</h3>
           <ul>
             {pending(key).map(({ what, target }) => (
               <li>

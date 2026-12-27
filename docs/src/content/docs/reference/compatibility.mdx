@@ -4,7 +4,7 @@ description: "What each release keeps from the one before: your tests, your pins
 ---
 import Word from '../../../components/Word.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
+import Each from '../../../components/Each.astro';
 
 
 You pin a proptastic version in your build and upgrade when you choose. Before you do, you want to
@@ -33,7 +33,7 @@ and says so in its notes. **Not promised** means any release may change it.
 | What | Kept until | Why |
 |---|---|---|
 | **The API:** everything public a test is written against, listed for your language below the table | Major | Your tests are written against it. A test that compiles against 1.2 compiles and runs against 1.9. |
-| **The [vocabulary](/reference/vocabulary/)**, including handles (`handles`, `keep`, `drop`, `Argument`), <Word name="fromState" />, `first(…)`, `@Handle` and draw spans in the choices | Major | They're the API, and the editions share them. |
+| **The [vocabulary](/reference/vocabulary/)**, including handles (`handles`, `keep`, `drop`, `Argument`), <Word name="fromState" />, `first(…)`, the handle marks a step builder reads, and draw spans in the choices | Major | They're the API, and the editions share them. |
 | **What `require` decides:** when a label is too rare, enough, or incomplete, and that incomplete never passes silently | Major | A stricter `require` would turn a green build red with no change to your code; a looser one would hide gaps. |
 | **What a seed draws:** the same seed and test draw the same inputs | Minor | Shrinking, edge cases and domains get better, and that moves draws. A patch never does; a minor's notes say *Draws change* when it does. |
 | **Pins:** `.example(…)`, `.via("proptastic: c…")`, and typed pins such as `account(1)` | Major | A pin is your code. One a 1.x release printed keeps compiling and means the same input on every later 1.x. |
@@ -46,14 +46,14 @@ and says so in its notes. **Not promised** means any release may change it.
 | **The command line:** `run`, `fuzz`, `explain`, `example`, `corpus`, their options and exit codes | Major | Scripts and CI call them. New commands and options come in a minor. |
 | **`--format=agent`'s line keys and their order** (`proptastic: PASS/FAIL ·`, `note:`, `ran:`, `counterexample:`, `message:`, `pin it:` and the rest) | Major | Coding agents parse them. The sentences after the keys are wording. |
 | **[Settings](/reference/settings/):** `PROPTASTIC_*` and `proptastic.*`, their values, and a blank one meaning unset | Major | They live in CI files. New settings come in a minor. |
-| **Defaults:** tries, the profiles' budgets, redraws, the fuzz cap, the certainty, `PROPTASTIC_INCOMPLETE` | Minor | A default may move in a minor, and its notes say so. A patch never moves one. |
+| **Defaults:** tries, how many times them each profile makes, redraws, the fuzz cap, the certainty, `PROPTASTIC_INCOMPLETE` | Minor | A default may move in a minor, and its notes say so. A patch never moves one. |
 | **The 10,000-state cap on a spec's graph** | Major | Moving it can fail a build whose graph is committed. |
 | **The [build plugins](/guides/build-plugins/):** each plugin's id, its tasks or goals, the keys of its configuration, and the build properties it reads | Major | Build files and CI call them. |
-| **Models:** the model tasks' and goals' names, `models/tla/` and `models/lean/`, the model's JSON lines, `Model.serve`, `outcome` and `answer` | Major | You commit the models you write. Which TLC version the build fetches may move in a minor. |
+| **Models:** the model tasks' and goals' names, `models/tla/` and `models/lean/`, the model's JSON lines, and the words a model is written with | Major | You commit the models you write. Which TLC version the build fetches may move in a minor. |
 | **The TLC trace route's names:** `allowed`, `did`, `differs`, the reserved names and `PROPTASTIC_TLC` | Major | The sentences around them, `(TLC traces: N steps, M distinct)` included, are wording. |
 | **What mutastic reads in a failure** (below) | Major | Another tool parses it. |
 | **Wording for people:** a failure's sentences, `how sure:`, `fails for any:`, the stateful and thread messages (what the threads saw, the orders tried, the interleaving's lines), help text and `Next:` hints | Minor | Wording gets better with use. |
-| **What's marked [`@Internal`](/reference/api/internal/)**, colour, widths, the order of fields in JSON, and the caches under `.proptastic/fuzz/` and the build directory | Not promised | They're proptastic's own. Losing a cache loses nothing. |
+| **What's marked internal** (below), colour, widths, the order of fields in JSON, and the caches under `.proptastic/fuzz/` and the build directory | Not promised | They're proptastic's own. Losing a cache loses nothing. |
 
 The API is:
 
@@ -64,6 +64,12 @@ Every public type and member of `io.proptastic`, `io.proptastic.bounds`, `io.pro
 `io.proptastic.paths`, the types of `io.proptastic.core` a test holds (`PropertyFailure`, `Step`,
 `FirstSteps`, `ThreadSteps`, `Handle`), and `proptastic-kotlin`. So are the names of the modules
 `io.proptastic` and `io.proptastic.internet`.
+
+What's marked [`@Internal`](/reference/api/internal/) is public only for proptastic's own code: what
+the agent's rewritten code and fuzz's worker call, what generated step builders are built on, and
+what the commands share. The agent, fuzz and commands jars are run, not written against: what's kept
+of them is how you run them, the agent's `-javaagent:` argument, the plugins' tasks and the command
+line.
 
 </div>
 <div slot="rust">
@@ -95,18 +101,13 @@ public only for proptastic's own code, and the API reference leaves them out.
 </div>
 </EditionTabs>
 
-What's `@Internal` is public only for proptastic's own code: what the agent's rewritten code and
-fuzz's worker call, what generated step builders are built on, and what the commands share. The
-agent, fuzz and commands jars are run, not written against: what's kept of them is how you run
-them, the agent's `-javaagent:` argument, the plugins' tasks and the command line.
-
 ## What mutastic reads
 
 [mutastic](/guides/with-mutastic/) parses a failure, so these keep the major promise whatever the
 wording around them does:
 
-- The failure is `io.proptastic.core.PropertyFailure`, an `org.opentest4j.AssertionFailedError`.
-  Its message is your message, a blank line, then the report.
+- The failure's message is the `↳` line, where the source can be read, then your assertion's
+  message, a blank line, then the report.
 - The header is `<test> failed after N tries (seed 0x…)`, or `<test> failed on …`, its counts
   grouped with commas whatever the locale.
 - The first fact is `shrunk counterexample:` or `counterexample:`, two spaces in. A value too wide
@@ -120,6 +121,32 @@ wording around them does:
 - A seed's draws are keyed on the test's signature, never its class, so mutastic's renamed copies of
   a test draw what the original drew.
 
+What carries that message is your language's own failure:
+
+<EditionTabs>
+<div slot="java">
+
+An `io.proptastic.core.PropertyFailure`, which is an `org.opentest4j.AssertionFailedError`.
+
+</div>
+<div slot="rust">
+
+The test's panic.
+
+</div>
+<div slot="swift">
+
+One recorded issue, at the line of the property's `forAll`.
+
+</div>
+<div slot="csharp">
+
+A `Proptastic.PropertyFailedException`, whose inner exception is what your check threw. There's no
+mutastic for .NET yet, so nothing reads it today.
+
+</div>
+</EditionTabs>
+
 `PROPTASTIC_MUTANT`, `PROPTASTIC_LOG` and `PROPTASTIC_CORPUS_MATRIX` are between proptastic and
 mutastic. They change only together with mutastic, and may in a minor.
 
@@ -128,9 +155,17 @@ mutastic. They change only together with mutastic, and may in a minor.
 - **Bugs.** A patch may fail a build that passed, when its fix finds a real bug in your code: a
   race the agent missed, say. Its notes say so under *Fixes that can fail a build*.
 - **Security.** A security fix may break what it has to, and its notes say why.
-- **Java 17.** proptastic 1.x runs on Java 17 or later. Raising that is a major release. The other
-  editions have floors of their own: Rust's needs Rust 1.85 or later, and Swift's needs Swift 6.2
-  or later, with macOS 15, iOS 18, tvOS 18, watchOS 11 and visionOS 2 the oldest systems.
+- **The oldest versions it runs on.** Each language has its own, and raising Java's is a major
+  release:
+
+  | Language | Needs |
+  |---|---|
+  | Java | Java 17 |
+  | Rust | Rust 1.85 |
+  | Swift | Swift 6.2, on macOS 15, iOS 18, tvOS 18, watchOS 11 or visionOS 2 |
+  | C# | .NET 10, or .NET Standard 2.1 in Unity |
+  | F# | .NET 10 |
+
 - **What's provisional or experimental.** A word the docs mark provisional, such as
   <Word name="emails" after="()" />, and anything the docs call experimental may change in a minor.
 
@@ -138,18 +173,18 @@ mutastic. They change only together with mutastic, and may in a minor.
 
 The Java and Rust editions release each minor version together, at the same version, and keep the
 same promises; either may ship a patch alone. The `proptastic` command carries the same version: one
-version across the family. Swift's edition keeps the same promises from its
-first release, 1.2.0, which came on its own, after Java's and Rust's 1.2.0. An edition's
-differences from Java's, which
-[Where the editions differ](/reference/vocabulary/#where-the-editions-differ) lists, keep its own
-edition's promise.
+version across the family. Swift's edition keeps the same promises from its first release, 1.2.0,
+and C#'s and F#'s will from theirs, 1.4.0. What an edition does its own way, which
+[Where the editions differ](/reference/vocabulary/#where-the-editions-differ) lists, it promises
+the same.
 
 ## Replacing what's kept
 
 Something kept until a major isn't removed or renamed before one. In between:
 
-1. It's deprecated: `@Deprecated` with its replacement named, the vocabulary marked, and a line in
-   the notes under *Deprecated*.
+1. It's deprecated: marked so in the code with its replacement named
+   (<Each java="@Deprecated" rust="#[deprecated]" swift="@available(*, deprecated)" csharp="[Obsolete]" fsharp="[<Obsolete>]" />),
+   marked in the vocabulary, and given a line in the notes under *Deprecated*.
 2. The replacement ships in the same release, so you can move at once.
 3. A deprecated option, setting or task still works, and says once what replaces it, on stderr or
    in the build log, never in the events, the agent format or a failure.

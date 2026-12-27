@@ -3,6 +3,7 @@ title: Running in CI
 description: Properties on every pull request with the pr profile, the corpus cached between runs, and what a failure left kept, on GitHub Actions, GitLab CI and Jenkins.
 ---
 
+import Each from '../../../components/Each.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import Coming from '../../../components/Coming.astro';
 
@@ -28,16 +29,22 @@ Each run picks a new seed, so each tries different inputs. A failure prints its 
 
 ## Keep what a failure left
 
-When a property fails, the run leaves its counterexample, its event and the manifest in the
-folder proptastic keeps its files in under your build's own. Keep that directory as the job's
-artifact when it fails: the counterexample replays the failure, and the event says what failed,
-for a person or a tool. [Files a run leaves](/reference/files/) says what each holds.
+When a property fails, the run leaves its counterexample, its event and the manifest in proptastic's
+own folder:
+<Each java="build/proptastic/" rust="target/proptastic/" swift=".build/proptastic/" csharp="bin/proptastic/" fsharp="bin/proptastic/" />.
+Keep that directory as the job's artifact when it fails: the counterexample replays the failure, and
+the event says what failed, for a person or a tool. [Files a run leaves](/reference/files/) says
+what each holds.
 
 ## Cache the corpus
 
-The corpus, `.proptastic/corpus/`, is the inputs kept from earlier counterexamples. It's a cache:
-keep it between runs and each starts from what the last ones found; lose it and nothing is lost
-that a longer run can't find again. [The corpus](/concepts/corpus/)
+[The corpus](/concepts/corpus/), `.proptastic/corpus/`, is the inputs kept from earlier
+counterexamples. It's a cache: keep it between runs and each tries those inputs first; lose it and
+nothing is lost that a longer run can't find again.
+
+A `pr` run reads the corpus and adds nothing to it. What fills it is a nightly search ([Fuzzing in
+CI](/guides/fuzzing-in-ci/)), or `PROPTASTIC_CORPUS_RECORD=true`, which has a run add the inputs it
+fails on.
 
 ## Your CI
 
@@ -153,10 +160,10 @@ pipeline {
 </div>
 <div slot="rust">
 
-`cargo test` runs the properties with the rest. Each file below runs it with the `pr`
-profile, restores and keeps the corpus, and keeps `target/proptastic/`, in the workspace's target
-directory, when the tests fail. The corpus is beside each package, so in a workspace list each
-package's `.proptastic/corpus`. A `pr` run reads the corpus and adds nothing to it.
+`cargo test` runs the properties with the rest. Each file below runs it with the `pr` profile,
+restores and keeps the corpus, and keeps `target/proptastic/`, in the workspace's target directory,
+when the tests fail. The corpus is beside each package, so in a workspace list each package's
+`.proptastic/corpus`.
 
 <Tabs syncKey="ci">
 <TabItem label="GitHub Actions">
@@ -254,9 +261,8 @@ pipeline {
 <div slot="swift">
 
 `swift test` runs the properties with the rest. Each file below runs it with the `pr` profile,
-restores and keeps the corpus, and keeps `.build/proptastic/`, beside the package's
-`Package.swift`, when the tests fail. It runs in swift.org's image, as the nightly search below
-does. A `pr` run reads the corpus and adds nothing to it.
+restores and keeps the corpus, and keeps `.build/proptastic/`, beside the package's `Package.swift`,
+when the tests fail. It runs in swift.org's image, as the nightly search below does.
 
 <Tabs syncKey="ci">
 <TabItem label="GitHub Actions">
@@ -355,8 +361,7 @@ pipeline {
 
 `dotnet test` runs the properties with the rest. Each file below runs it with the `pr` profile,
 restores and keeps the corpus, and keeps `bin/proptastic/` when the tests fail. Both are in each
-test project's folder, beside its project file, so the paths match every test project's. A `pr` run
-reads the corpus and adds nothing to it.
+test project's folder, beside its project file, so the paths match every test project's.
 
 <Tabs syncKey="ci">
 <TabItem label="GitHub Actions">

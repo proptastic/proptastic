@@ -205,7 +205,7 @@ So a counterexample shrinks toward these:
 | `booleans()` | `false` |
 | a list, set or map | as few elements as allowed, each shrunk too, the smallest first unless the order matters |
 | a string | as short as allowed, each character toward `a`, or toward an alphabet's first |
-| `optionals(…)` | `Optional.empty()` |
+| `optionals(…)` | no value |
 | `recursive(…)` | a leaf, or one of its own branches |
 
 ## How small it gets
@@ -356,7 +356,7 @@ such as 😀 is 1, and so is the flag 🇺🇸. The domain draws and counts Unic
 
 <CSharpOutput name="shrinking/a-short-name" />
 
-The check counts `name.Length`, C#'s own length, in UTF-16 units: an emoji such as 😀 counts 2.
+The check counts `name.Length`, C#’s own length, in UTF-16 units: an emoji such as 😀 counts 2.
 The domain draws and counts Unicode scalars, so `Strings().OfLength(6)` can draw a string whose
 `Length` is more than 6.
 

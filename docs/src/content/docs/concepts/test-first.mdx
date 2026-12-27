@@ -2,6 +2,7 @@
 title: Test first with properties
 description: "Write the property before the code: its shrunk counterexample says what to build next, a pin keeps it checked on every run, and where an example is the better first step."
 ---
+import Each from '../../../components/Each.astro';
 import Word from '../../../components/Word.astro';
 
 
@@ -33,7 +34,7 @@ reach, and that's exactly what to build next.
 
 A stub that says every list needs no pages fails on 1 item, 1 to a page. A fix that rounds down
 fails on 1 item, 2 to a page. A fix that rounds up by adding first fails once items and pages
-together pass the largest `int`. Each failure names the next step, smallest case first, without you choosing it.
+together pass the largest number the type holds. Each failure names the next step, smallest case first, without you choosing it.
 
 ## Green
 
@@ -49,10 +50,11 @@ break: here, that the last page is never empty.
 ## Pin the counterexample
 
 When a property fails, the failure ends with a `pin it` line, such as
-`.example(/* items */ 1, /* perPage */ 1)`. Paste it after <Word name="forAll" after="(…)" /> before you write the fix. The example runs first, every time, before
+<Each java=".example(/* items */ 1, /* perPage */ 1)" rust=".example((/* items */ 1_i32, /* per_page */ 1_i32))" swift=".example(/* items */ 1 as Int32, /* perPage */ 1 as Int32)" csharp=".Example(/* items */ 1, /* perPage */ 1)" fsharp={'|> example ((* items *) 1, (* perPage *) 1)'} />.
+Paste it after <Word name="forAll" after="(…)" /> before you write the fix. The example runs first, every time, before
 any random try, whatever the seed. So the test stays red on that case until the code handles it,
 and afterwards it's checked on every run, on every machine, for good. A saved counterexample is
-tried first next run too, but it lives in the build directory, and a clean deletes it
+tried early in the next run too, but it lives in the build directory, and goes when that's deleted
 ([Counterexamples and ids](/concepts/counterexamples/)). A pin is in the test.
 
 Over a few cycles the pins add up to the example list you'd have written by hand, except each one

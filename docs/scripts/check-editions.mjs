@@ -368,6 +368,64 @@ export function checkParts(text, contract, editions = EDITIONS) {
   return problems;
 }
 
+/**
+ * What only some languages write or have: a call with an arrow or a method reference, a language's
+ * own types and keywords, a library or tool of one's. In shared prose they're noise to everybody
+ * else, or wrong: `Integer.parseInt` told to a Swift reader. <Each java="…" rust="…" … /> gives
+ * each language its own, and what takes more than a phrase goes in the tabs.
+ */
+const FOREIGN = [
+  /(?<=`[^`]*)(?:(?<!\|)->|=>|\b(?!mbt::)[A-Za-z_]\w*::(?=[A-Za-z_<])|\.class\b|\bimplements\b)(?=[^`]*`)/,
+  /`(?:ReentrantLock|synchronized|volatile|Optional|LocalDate|BigDecimal|RoundingMode|TreeSet|HashMap|HashSet|Comparator|String|PathBuf|Result|byte\[\]|hashCode|compareTo|toString|equals|rust_decimal)`/,
+  /`(?:Integer|Long|List|Optional|Path|Comparator|Duration|Money|Model|DateTime)\.[^`]*`/,
+  /`@[A-Z][^`]*`/,
+  /`[^`]*(?:replaceAll|toLowerCase|unlock\(\)|newCondition|\.whileLocked|assertThat|java\.|io\.proptastic|org\.)[^`]*`/,
+  /\b(?:annotation processor|Error Prone|Joda|Kotlin|jcstress)\b/,
+];
+
+/**
+ * Where a page's shared prose has what only some languages do, each a line saying what's wrong. A
+ * page marked `editions: [java]` is that edition's as a whole.
+ */
+export function checkForeign(text) {
+  if (pageEditions(text).length > 0) return [];
+  return sharedLines(text).flatMap(({ line, seen }) => {
+    const found = FOREIGN.map((pattern) => pattern.exec(seen)?.[0]).find(Boolean);
+    return found ? [`line ${line}: shared prose has ${found.replaceAll('`', '')}, which only some languages do: <Each java="…" rust="…" … />, or put it in the tabs`] : [];
+  });
+}
+
+/** Each line every reader sees, headings among them, outside code blocks, the tabs and one edition's parts. */
+function sharedLines(text) {
+  const shared = [];
+  let front = false;
+  let fence = false;
+  let depth = 0;
+  for (const [index, raw] of text.split('\n').entries()) {
+    if (raw === '---' && (index === 0 || front)) {
+      front = index === 0;
+      continue;
+    }
+    if (front) continue;
+    if (/^\s*```/.test(raw)) {
+      fence = !fence;
+      continue;
+    }
+    if (fence || /^import /.test(raw)) continue;
+    if (/^<EditionTabs\b/.test(raw) || (/^<EditionOnly\b/.test(raw) && !/<\/EditionOnly>/.test(raw))) depth++;
+    else if (/^<\/Edition(?:Tabs|Only)>/.test(raw)) depth--;
+    else if (depth === 0) {
+      const seen = raw
+        .replace(/<EditionOnly\b[^>]*>.*?<\/EditionOnly>/g, '')
+        .replace(/<(?:Each|Word)\b(?:[^>"]|"[^"]*")*\/>/g, '')
+        .replace(/\{\/\*.*?\*\/\}/g, '')
+        .replace(/\]\([^)]*\)/g, ']');
+      shared.push({ line: index + 1, seen });
+    }
+  }
+  return shared;
+}
+
 const snake = (word) => word.replace(/(?<lower>[a-z0-9])(?<upper>[A-Z])/g, '$<lower>_$<upper>').toLowerCase();
 
 /**
@@ -490,7 +548,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
     const text = readFileSync(path, 'utf8');
     const { problems, coming } = checkPage(text, EDITIONS, HOME, contractWords);
     problems.push(...checkParts(text, contract));
-    if (!COMPARES.has(page.split('\\').join('/'))) problems.push(...checkWording(text), ...checkShared(text, words));
+    if (!COMPARES.has(page.split('\\').join('/'))) problems.push(...checkWording(text), ...checkShared(text, words), ...checkForeign(text));
     for (const problem of problems) {
       console.error(`${page}: ${problem}`);
       failed = true;

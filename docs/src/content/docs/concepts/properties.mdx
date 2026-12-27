@@ -65,13 +65,13 @@ Here the inputs are `lists (integers ())`, lists of `int`, and the rule is an xU
 It has three parts:
 
 - **The inputs,** `lists(integers())`: a [domain](/concepts/domains-and-choices/), which says what
-  kind of value to draw. Here, any list of `int`s.
+  kind of value to draw. Here, any list of whole numbers.
 - **The rule,** in `check`: what must be true for each input. It's an ordinary assertion, in the
   assertion library your tests already use.
 - **Examples,** optional, with `.example(…)`: inputs you've chosen, which run first, every time.
   A property can say both "for every list" and "and this one in particular".
 
-It sits inside a plain `@Test` and your test framework runs it as it runs any other test. There's
+It sits inside a plain test, and your test framework runs it as it runs any other test. There's
 no runner of proptastic's own.
 
 ## What proptastic does with it

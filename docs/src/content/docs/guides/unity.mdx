@@ -73,10 +73,11 @@ smallest that doesn't fit on a stack.
 
 <CSharpOutput name="unity/inventory" title="Test Runner" />
 
-`.Example([100])` pins it: add it before `.Check`, and the property tries that list first on every
-run. Unity prints no rerun line, as the Test Runner takes no command, so to draw again with the
-same seed, set `PROPTASTIC_SEED` to the seed printed, `0x5eed` here, in the environment Unity
-starts with.
+To pin it, add `.Example(new List<int> { 100 })` before `.Check`, and the property tries that list
+first on every run. The pin line printed, `.Example([100])`, is a collection expression, which is C#
+12: Unity compiles C# 9, so write the list out. Unity prints no rerun line, as the Test Runner takes
+no command, so to draw again with the same seed, set `PROPTASTIC_SEED` to the seed printed, `0x5eed`
+here, in the environment Unity starts with.
 
 The same property runs in a player too. A test assembly built into a player, for PlayMode tests on
 a device, runs properties on Mono and on IL2CPP, and draws and shrinks there as it does in the

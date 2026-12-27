@@ -6,7 +6,7 @@
 // so no buttons (lib/cheatsheet-files.mjs).
 import { readFileSync } from 'node:fs';
 import { LinkButton } from '@astrojs/starlight/components';
-import { EDITIONS } from '../editions.mjs';
+import { besides, EDITIONS } from '../editions.mjs';
 import { pdfs, sheetEditions } from '../lib/cheatsheet-files.mjs';
 import EditionOnly from './EditionOnly.astro';
 
@@ -14,12 +14,13 @@ import EditionOnly from './EditionOnly.astro';
 // with `?raw`, and EDITIONS still imported here: either change reshaped the build's chunks on
 // Linux so that a page's <Coming> was undefined when llms-full.txt rendered it.
 const sheet = readFileSync('src/content/docs/cheatsheet.mdx', 'utf8');
+const sheets = sheetEditions(sheet, EDITIONS);
 ---
 
 <div class="cheatsheet-downloads-all" data-cheatsheet>
   {
-    sheetEditions(sheet, EDITIONS).map((id) => (
-      <EditionOnly edition={id} why="each edition's sheet prints on its own">
+    sheets.map((id) => (
+      <EditionOnly edition={id} except={besides(id, sheets)} why="each edition's sheet prints on its own">
         <div class="cheatsheet-downloads">
           <LinkButton
             href={`/${pdfs(id).A4}`}

@@ -1,6 +1,6 @@
 ---
 title: With mutastic
-description: How proptastic and mutastic work together, the same seed for every mutant, the input that caught one named on its card, and a corpus pruned to the inputs that catch.
+description: How proptastic and mutastic work together, with the same seed for every mutant, and the input that caught one named on its card.
 ---
 
 import EditionOnly from '../../../components/EditionOnly.astro';
@@ -70,10 +70,11 @@ nights, and each week a machine of the project's own runs them all at once, held
 is never lowered. That machine isn't a CI runner: a public repository's pull requests can't reach
 it. mutastic's [Running in CI](https://docs.mutastic.io/guides/ci/) explains each step.
 
-A property test that writes files mutastic's runs would share keeps mutants from running side by
-side: the corpus and saved counterexamples are turned off for a mutation run
-(`PROPTASTIC_CORPUS=off`, `PROPTASTIC_REPLAY=false`), as a mutant's failing input, kept, would be
-replayed against the next mutant.
+Two things to know about files:
+
+- **Tests that write to files they share** keep mutants from running side by side.
+- **The corpus and saved counterexamples are off for a mutation run** (`PROPTASTIC_CORPUS=off`,
+  `PROPTASTIC_REPLAY=false`). Kept, one mutant's failing input would be replayed against the next.
 
 mutastic's [property tests](https://docs.mutastic.io/concepts/results/#property-tests) page says the
 same from its side.

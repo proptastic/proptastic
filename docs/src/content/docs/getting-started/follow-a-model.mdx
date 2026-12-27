@@ -1,6 +1,6 @@
 ---
 title: Follow a model
-description: Write the one line your code should do, and watch proptastic find the shortest run of calls where the code and that line disagree.
+description: Write the one line your code should do, and watch proptastic find a short run of calls where the code and that line disagree.
 ---
 
 import SwiftOutput from '../../../components/SwiftOutput.astro';
@@ -16,7 +16,7 @@ Some code is hard to check with examples because it's fast, not simple: it cache
 skips work, and the answer is only wrong after the right run of calls. A *model* is the same
 behaviour written to be obviously right, often in one line. proptastic runs random sequences of
 calls on the code and the model side by side, stops at the first step where they disagree, and
-shrinks the run to the shortest one that still shows it.
+shrinks the run to a short one that still shows it.
 
 This page does that for a counter that batches its increments and has a bug in the batching. It
 takes about five minutes, and needs nothing beyond the [Quickstart](/getting-started/quickstart/).
@@ -237,7 +237,7 @@ and changes it in place.
 </div>
 </EditionTabs>
 
-The model is the line `counting.i = counting.i + 1`: much smaller than the code, and obviously
+The model is the one line that adds one to its own count: much smaller than the code, and obviously
 right.
 
 ## 3. Run it
@@ -443,7 +443,7 @@ final class BatchedCounter {
 </div>
 </EditionTabs>
 
-Run the tests again, and both pass: the four increments first, then a hundred random runs, each
+Run the tests again, and both pass: the four increments first, then a thousand random runs, each
 checked after every step. Keep the example: if a later change brings the bug back, it fails on
 those four increments first.
 
@@ -457,6 +457,6 @@ language, that proptastic runs beside the code, or a design checked by a model c
   every step is checked against.
 - [The counter in Lean](/guides/counter-in-lean/): the same counter, its model a Lean function
   with a theorem about it.
-- [Follow a model](/guides/follow-a-model/): a model as its own program, and what a pass is sure
-  of.
+- [Follow a model or a spec](/guides/follow-a-model/): a model as its own program, and what a pass
+  is sure of.
 - [Stateful testing](/guides/stateful-testing/): steps, preconditions and invariants in full.

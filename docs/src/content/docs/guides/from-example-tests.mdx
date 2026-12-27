@@ -58,7 +58,7 @@ static String format(long cents) {
 </EditionTabs>
 
 And its tests: three hand-picked amounts, each with what it should show, through the test
-framework's parameterised tests:
+framework's parameterized tests:
 
 <EditionTabs>
 <div slot="java">
@@ -201,11 +201,13 @@ One cent shows as `0.1`, which reads back as ten. The fix pads the cents to two 
 
 A round trip can't say that `1.50` is the right way to show 150 cents: a format that's wrong the
 same way both ways would pass it. So keep the example test for what it says exactly, and the
-property for the rule. To share the cases, put them in one list: `@FieldSource` reads it into a
-parameterized test, and `.examples(…)` reads it into a property:
+property for the rule. To share the cases, put them in one list: the example test reads it, and
+`.examples(…)` reads it into a property:
 
 <EditionTabs>
 <div slot="java">
+
+`@FieldSource` reads the list into the parameterized test:
 
 {/* snippet: money-shared */}
 ```java title="SharedExamplesTest.java"

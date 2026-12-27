@@ -29,6 +29,9 @@ export interface Schema {
   enum?: unknown[];
   $ref?: string;
   items?: Schema;
+  oneOf?: Schema[];
+  /** What an object's other fields hold, as a count by each label. */
+  additionalProperties?: Schema | boolean;
   required?: string[];
   properties?: Record<string, Schema>;
   $defs?: Record<string, Schema>;

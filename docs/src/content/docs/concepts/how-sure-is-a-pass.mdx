@@ -117,8 +117,8 @@ final class Calendar {
 So it's wrong about 400, 800, 1200 and every 400th year up to 2800: 7 years in 3,000. The runs
 below don't know that, and a green test wouldn't tell you.
 
-The test follows a model of the rule, as [Follow a model](/guides/follow-a-model/) does for a trading
-desk: a small program, written to be obviously right, that proptastic runs beside the code and asks
+The test follows a model of the rule, as [Follow a model or a spec](/guides/follow-a-model/) does for a
+trading desk: a small program, written to be obviously right, that proptastic runs beside the code and asks
 about each year. The model knows the rule's four cases:
 
 <EditionTabs>
@@ -232,7 +232,7 @@ void calendarFollowsTheModel() {
 </div>
 <div slot="fsharp">
 
-<FSharpSnippet name="fsharp-how-sure-years, fsharp-how-sure-follows" title="HowSure/LeapYearTests.fs" />
+<FSharpSnippet name="fsharp-how-sure-years, fsharp-how-sure-follows" title="Concepts/HowSureTests.fs" />
 
 </div>
 </EditionTabs>
@@ -305,8 +305,8 @@ PROPTASTIC_SEED=0x5eed PROPTASTIC_TRIES=10 dotnet test --output detailed \
 </div>
 </EditionTabs>
 
-The first line says what passed: the calendar gave the model's answer for 10 years, 1 of them a leap
-year. The second says how sure that is. None of 10 tries failed, so fewer than 26% of the years
+The first line says what passed: the calendar gave the model's answer for 10 years, a few of them leap
+years. The second says how sure that is. None of 10 tries failed, so fewer than 26% of the years
 proptastic draws can fail.
 
 Here are the years it drew, a hundred to a row, year 1 at the top left.
@@ -322,6 +322,13 @@ aren't the ones `0x2` draws.
 
 The charts on this page are another run's draws, so the years in them aren't the ones `0x4`
 draws.
+
+</EditionOnly>
+
+<EditionOnly edition="csharp" difference="E38">
+
+The charts on this page are another run's draws, so the years in them aren't the ones this run
+drew.
 
 </EditionOnly>
 
@@ -474,7 +481,7 @@ way as every other: none is picked by what an earlier one did. The bound is the 
 `1 - 0.05^(1/n)`: any larger share would let every try pass less than 5% of the time, so, at 95%
 confidence, the share is smaller. It comes out close to `3/n`, which medicine calls the *rule of
 three*, from trials in which nothing went wrong ([Hanley and Lippman-Hand,
-1983](https://jamanetwork.com/journals/jama/article-abstract/389714)):
+1983](/further-reading/#hanley-and-lippman-hand-1983)):
 
 | Tries | The bound, exactly | `3/n` | The line says |
 |---|---|---|---|
@@ -533,7 +540,7 @@ followed model Calendar.isLeap on 1,000 tries (Java) · outcomes leap 233 · com
 </div>
 </EditionTabs>
 
-Without it, the first `how sure:` line in a run is followed by `why:` and the address of this page.
+With it or without, the first `how sure:` line in a run is followed by `why:` and the address of this page.
 
 ## Still not proof
 
@@ -684,9 +691,9 @@ The last line says this domain draws few enough values to try them all, with `.E
 </div>
 <div slot="fsharp">
 
-<FSharpSnippet name="fsharp-how-sure-this-century" title="HowSure/LeapYearTests.fs" />
+<FSharpSnippet name="fsharp-how-sure-this-century" title="Concepts/HowSureTests.fs" />
 
-<FSharpSnippet name="fsharp-how-sure-this-century-test" title="HowSure/LeapYearTests.fs" />
+<FSharpSnippet name="fsharp-how-sure-this-century-test" title="Concepts/HowSureTests.fs" />
 
 <CSharpOutput name="fsharp/calendar-passes/this-century" />
 
@@ -702,7 +709,7 @@ sit in one row, and none is a century, where every one of the calendar's mistake
 
 No number of tries from this domain finds the bug, and nothing in the line says so. Random
 testing's own theory warns of this: a bound like this carries over to real use only as far as the
-inputs are drawn as real use would draw them (Richard Hamlet, *Random Testing*, 1994). It's true of
+inputs are drawn as real use would draw them ([Hamlet, 1994](/further-reading/#hamlet-1994)). It's true of
 what was drawn, and silent on the rest.
 
 ## What a model adds
@@ -754,7 +761,7 @@ model Calendar.isLeap's outcome century (a multiple of 100, not of 400) never ca
 </div>
 <div slot="fsharp">
 
-<FSharpSnippet name="fsharp-how-sure-by-rule" title="HowSure/LeapYearTests.fs" />
+<FSharpSnippet name="fsharp-how-sure-by-rule" title="Concepts/HowSureTests.fs" />
 
 <CSharpOutput name="fsharp/calendar/this-century-by-rule" />
 
@@ -806,8 +813,6 @@ everyCase failed after 4 tries (seed 0x5eed)
 
 <RustOutput name="calendar/every-case-plain" />
 
-It found one in 21 tries.
-
 </div>
 <div slot="swift">
 
@@ -827,14 +832,14 @@ It found one in 21 tries.
 </div>
 <div slot="fsharp">
 
-<FSharpSnippet name="fsharp-how-sure-edges, fsharp-how-sure-every-case" title="HowSure/LeapYearTests.fs" />
+<FSharpSnippet name="fsharp-how-sure-edges, fsharp-how-sure-every-case" title="Concepts/HowSureTests.fs" />
 
 <CSharpOutput name="fsharp/calendar/every-case" />
 
 </div>
 </EditionTabs>
 
-Found within a few dozen tries, where the plain years took thousands. With the rule written whole:
+Found within a hundred tries, where the plain years took over a thousand. With the rule written whole:
 
 <EditionTabs>
 <div slot="java">
@@ -943,7 +948,7 @@ pass line says so.
 </div>
 <div slot="fsharp">
 
-<FSharpSnippet name="fsharp-how-sure-every-year" title="HowSure/LeapYearTests.fs" />
+<FSharpSnippet name="fsharp-how-sure-every-year" title="Concepts/HowSureTests.fs" />
 
 <CSharpOutput name="fsharp/calendar-passes/every-year" />
 
@@ -1019,7 +1024,7 @@ runs took, and the runs are drawn, so its pass is sure as a pass on runs is.
 | `0 of 1,000 tries` | the random tries that passed; examples and corpus entries aren't counted | more tries |
 | `under 0.3%` | the exact bound, `1 - 0.05^(1/n)`, rounded up | more tries: ten times as many, a tenth the bound |
 | `of inputs drawn this way` | over your domains' draws, not real use, and not inputs they never draw | wider domains, edges |
-| `(95% confidence)` | a bound worked out this way is too small at most one run in 20 | more tries |
+| `(95% confidence)` | a bound worked out this way is too small at most one run in 20 | nothing: it's fixed, and more tries lower the share instead |
 | the outcomes on the line above | each of the model's cases came up | a model that names its cases |
 
 None of it says the code is right. Trying every input of a small domain says the check held on

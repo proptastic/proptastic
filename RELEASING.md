@@ -231,9 +231,9 @@ the Central Portal.
 
 ## Signing keys
 
-Every file on Central has a signature beside it (`.asc`). The key that signs proptastic's
-releases, its user id ending *(proptastic release signing)*, is listed here once it's made ([Once](#once), step 5), with its
-fingerprint, so anyone can check a file:
+Every file on Central has a signature beside it (`.asc`), made by the key whose user id ends
+*(proptastic release signing)* ([Once](#once), step 5). No key is listed here yet. Once its
+fingerprint is here, anyone can check a file with it:
 ```sh
 gpg --keyserver keyserver.ubuntu.com --recv-keys <fingerprint>
 gpg --verify proptastic-X.Y.Z.jar.asc proptastic-X.Y.Z.jar

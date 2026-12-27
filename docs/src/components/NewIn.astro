@@ -5,7 +5,7 @@
 // src/data/released.json, so no page types a version: once a release has it, the badge shows
 // nothing. scripts/check-new-in.mjs fails a page that names such an item without one.
 import { Badge } from '@astrojs/starlight/components';
-import { EDITIONS, NEXT } from '../editions.mjs';
+import { besides, EDITIONS, NEXT } from '../editions.mjs';
 import released from '../data/released.json';
 import { arrivals, items, said, unreleased } from '../lib/released.mjs';
 import { contract } from './contract';
@@ -39,7 +39,10 @@ const due = arrivals(item, context).filter((arrival) => edition === undefined ||
     return edition ? (
       badge
     ) : (
-      <EditionOnly edition={arrival.edition} why="its release is its own" inline>
+      <EditionOnly
+        edition={arrival.edition}
+        except={besides(arrival.edition, due.map((one) => one.edition))}
+        why="its release is its own" inline>
         {badge}
       </EditionOnly>
     );
@@ -48,6 +51,8 @@ const due = arrivals(item, context).filter((arrival) => edition === undefined ||
 
 <style>
   .new-in {
+    /* Holds its hidden words, which would otherwise widen the page past a table that scrolls. */
+    position: relative;
     margin-inline-start: 0.25em;
     vertical-align: 0.1em;
   }
@@ -57,5 +62,11 @@ const due = arrivals(item, context).filter((arrival) => edition === undefined ||
     color: var(--sl-color-text-accent);
     border-color: currentColor;
     font-weight: 400;
+  }
+  /* The cheatsheet on paper has no room for it, and a sheet is for the release in use. */
+  @media print {
+    .new-in {
+      display: none;
+    }
   }
 </style>

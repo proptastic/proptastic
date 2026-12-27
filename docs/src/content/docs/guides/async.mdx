@@ -1,6 +1,6 @@
 ---
 title: Async code
-description: Check code that awaits, in properties and steps that await on your test's own runtime, then run the steps on two tasks, every schedule played, so a race across an .await is found, shrunk and pinned.
+description: Check code that awaits, in properties and steps that await on your test's own runtime, then run the steps on two tasks, every schedule played, so a race across an await is found, shrunk and pinned.
 ---
 
 import SwiftOutput from '../../../components/SwiftOutput.astro';
@@ -12,19 +12,20 @@ import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 
+<EditionOnly edition="java" difference="R36 S6 N13">
+
+Java has no steps that await. For code on threads, read [Concurrency](/guides/concurrency/); for a
+race in code that takes no lock from the test, [Races in plain code](/guides/races-in-plain-code/).
+The rest of this page is for languages with async functions.
+
+</EditionOnly>
+
 Code that awaits can be right on one task and wrong on two. Two tasks that share a value each
 read it, wait, then write it back, and the second write loses the first. The runtime runs the
 tasks in its own order, nearly the same order every time, so a test that spawns two passes for
 months. This page checks async code with properties and steps that await, then runs the steps on
-two tasks, every schedule played, so a race across an `.await` is found, shrunk to the fewest
-steps, and pinned.
-
-<EditionOnly edition="java" difference="R36 S6 N13">
-
-Java has no steps that await: code on threads is checked with [Concurrency](/guides/concurrency/),
-and a race in code with no steps with [Races in plain code](/guides/races-in-plain-code/).
-
-</EditionOnly>
+two tasks, every schedule played, so a race across an await is found, shrunk to a few steps, and
+pinned.
 
 <EditionOnly edition="rust" difference="R36 R37 R38">
 
@@ -128,7 +129,7 @@ So the package takes proptastic with the feature only then, and says the cfg is 
 
 ```toml title="Cargo.toml"
 [target.'cfg(proptastic)'.dependencies]
-proptastic = { version = "1.2", features = ["tokio"] }
+proptastic = { version = "1.3", features = ["tokio"] }
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(proptastic)"] }
@@ -327,17 +328,23 @@ shelf beside a count of what it should hold, each step checking the shelf agains
 
 <CSharpSnippet name="async-steps-state" title="Async/AsyncTests.cs" />
 
+The steps go in a static class, `Shelves`, beside the tests:
+
 </EditionOnly>
 
 <EditionOnly edition="fsharp" difference="N13">
 
 <FSharpSnippet name="fsharp-async-steps-state" title="Async/AsyncTests.fs" />
 
+The steps go in a module, `Shelves`, above the tests:
+
 </EditionOnly>
 
 <EditionOnly edition="csharp" except="fsharp" difference="N13">
 
 <CSharpSnippet name="async-steps, async-steps-check" title="Async/AsyncTests.cs" />
+
+A step that awaits is a `StepAsync`, whose function returns a `Task`.
 
 </EditionOnly>
 
@@ -350,7 +357,6 @@ A step that awaits is a `Steps.stepAsync`, which returns a task, a `task { }` or
 
 </EditionOnly>
 
-- **A step that awaits** is a step of its own kind, whose function returns a `Task`.
 - **The same run.** The check takes each step to its end before the next, as it takes any: the
   tries, shrinking, pins, seeds and the rerun line are the same.
 - **The pins are the same:** `Step("take", 5)` pins a step whether it awaits or not.
@@ -381,12 +387,12 @@ whether it was filled, and the property runs the steps on two threads:
 Both takes were filled from a shelf of 100, which can't fill a take of 1 and a take of 100. The
 failure reads as a failure on [threads](/guides/concurrency/#read-the-failure) does: what the
 threads saw, every order of the steps one at a time, none of which gives it, and the shrunk steps,
-a column for each thread. Thread 1's take checked the shelf held enough and awaited the supplier;
-thread 2's take ran whole while it waited, and took all 100; then thread 1 took its 1.
+a column for each thread. Thread 1's take checked the shelf held enough, and was paused before it
+took; thread 2's take ran whole, and took all 100; then thread 1 took its 1.
 
-Each suspension of a step, here the supplier's, is a point where another thread's step may run.
-It plays every schedule with no preemption, then one, then two, up to 1,000 a try, so the same
-seed gives the same report on every run.
+Each await that suspends is a point where another thread's step may run, and so is each field read
+and write in the code under test. It plays every schedule with no preemption, then one, then two, up
+to 1,000 a try, so the same seed gives the same report on every run.
 
 ## Pin the race
 
@@ -411,7 +417,7 @@ changes where it awaits. It can be made plainer by hand, to two takes of 60 from
 
 ## Fix the take
 
-Take before awaiting the supplier, so no suspension falls between the check and the take:
+Check and take under one lock, before awaiting the supplier, so no other take comes between them:
 
 <EditionOnly edition="csharp" except="fsharp" difference="N13">
 
@@ -446,8 +452,7 @@ The same steps pass on the fix, with the pin kept as an example:
 ## What it sees on tasks
 
 It finds a bug that needs another thread's step to run between two points: here, between a take's
-check and its take, where it awaits the supplier. A step with no suspension between two such
-places runs whole, and the race isn't there to find. Beyond that:
+check and its take. Beyond that:
 
 - **An await past `ConfigureAwait(false)`** stays on the schedule, as any other await does.
 - **What runs outside the schedule,** work handed to `Parallel.For` for one, runs in .NET's own

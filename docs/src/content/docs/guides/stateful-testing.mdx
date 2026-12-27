@@ -8,6 +8,7 @@ import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
+import Each from '../../../components/Each.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import { Aside, Code, TabItem, Tabs } from '@astrojs/starlight/components';
 import { release } from '../../../components/versions';
@@ -218,7 +219,9 @@ A step's closure takes the state, `inout`, then a value from each of its domains
 
 <CSharpSnippet name="stateful-the-bank" title="Books/StatefulTests.cs" />
 
-A step's lambda takes the state, then a value from each of its domains, in order; its parameters are typed, as C# infers a lambda's types from neither side. `Drawn.People()` and `Drawn.Amounts()` draw `string` and `long`.
+A step's lambda takes the state, then a value from each of its domains, in order; write each
+parameter's type, as C# can't infer it here. `Drawn.People()` and `Drawn.Amounts()` draw `string`
+and `long`.
 
 </div>
 <div slot="fsharp">
@@ -287,10 +290,11 @@ Which steps a run picks from varies, as some bugs need a mix and others need one
 - **One run in four leaves some out**, each kept or not as a coin falls. A run of nothing but `put`
   fills a buffer that a run of `put` and `take` keeps half empty.
 
-Every try starts from `start`, and so does every step of shrinking, so whatever a step changes
-belongs in the state `start` makes. A server, a database or a static made once outside `start`
-still holds what earlier tries did to it: a try can then fail on another try's leftovers, and its
-shrunk steps won't fail on their own. Start a new one in `start`, or clear it there.
+Every try starts from a new state, made by the function you give `steps(…)`, and so does every step
+of shrinking. So whatever a step changes belongs in the state that function makes. A server, a
+database or a static made once outside it still holds what earlier tries did to it: a try can then
+fail on another try's leftovers, and its shrunk steps won't fail on their own. Start a new one in
+that function, or clear it there.
 
 <EditionOnly edition="rust" difference="R37">
 
@@ -336,28 +340,29 @@ theBankKeepsItsBooks failed after 1 try (seed 0x1)
 
 <RustOutput name="stateful/by-hand" />
 
-The run shrinks to the same three steps with the accounts the other way round: alice deposits, transfers out, then withdraws. `failed at:` is the `check()` the invariant broke under.
+The run shrinks to three steps: alice deposits, transfers out, then withdraws. `failed at:` is the
+`check()` the invariant broke under.
 
 </div>
 <div slot="swift">
 
 <SwiftOutput name="stateful/by-hand" />
 
-The run shrinks to the same three steps, after 20 tries.
+The run shrinks to three steps: bob deposits, transfers to alice, then alice withdraws.
 
 </div>
 <div slot="csharp">
 
 <CSharpOutput name="stateful/by-hand" />
 
-The run shrinks to the same three steps with the accounts the other way round: alice deposits, transfers out, then withdraws.
+The run shrinks to three steps: alice deposits, transfers out, then withdraws.
 
 </div>
 <div slot="fsharp">
 
 <CSharpOutput name="fsharp/stateful/by-hand" />
 
-The run shrinks to the same three steps with the accounts the other way round: alice deposits, transfers out, then withdraws.
+The run shrinks to three steps: alice deposits, transfers out, then withdraws.
 
 </div>
 </EditionTabs>
@@ -366,8 +371,8 @@ Read it:
 
 - **The invariant that broke** comes first, and the step after which it broke.
 - **The shrunk steps** are what's left once shrinking can drop or simplify no more, numbered, as
-  they were taken. Here: a deposit, a transfer out of that account into the other, then a withdrawal from the
-  other, every amount `1`. After the last comes the state, as its own text says it.
+  they were taken. Here: a deposit, a transfer out of that account into the other, then a withdrawal
+  that breaks the books, every amount `1`. After the last comes the state, as its own text says it.
 - **The pin** replays exactly those steps: paste it before `.check()`.
 
 A step's own assertions check that one step: a failure in one says `step 3 failed: …` under its
@@ -436,8 +441,8 @@ saying `failed on example 1 of 1`.
 
 <Aside>
 A step is named by a string, so renaming a step breaks its pins at run time, with an error naming
-the step, not at compile time. Record steps and steps from an interface, below, pin in code the
-compiler checks.
+the step, not at compile time. Steps as values and steps from an interface, below, pin in code
+the compiler checks.
 </Aside>
 
 ## Arguments from the state
@@ -595,24 +600,27 @@ aWithdrawalThePurseCoversIsPaid failed after 12 tries (seed 0x1)
 </div>
 </EditionTabs>
 
-The same check with `amounts()` and `assume(amount <= purse.balance())` at the start of the step
-would draw amounts up to 100 and skip most withdrawals, so a run would seldom take one, and the
-withdrawal of exactly the balance would come up rarely. Shrinking works on the amount as on any
-draw: it shrinks toward the domain's simplest, here 1.
+The same check could draw from `amounts()` and skip, with an `assume(…)` at the start of the step,
+any amount over the balance. It would then draw amounts up to 100 and skip most withdrawals, so a
+run would seldom take one, and the withdrawal of exactly the balance would come up rarely. Shrinking
+works on the amount as on any draw: it shrinks toward the domain's simplest, here 1.
 
 A precondition on the arguments that a domain can't say is still an
 [`assume(…)`](/guides/domains/#skip-a-try-with-assume) at the start of the step's body: the step
 is skipped when it doesn't hold, as one whose `.when` doesn't, and the run goes on. Call it before
 the step changes anything.
 
-## Steps as records
+## Steps as values
 
-When the operations already exist as records, `steps(start, domain, apply)` takes them as they are.
-A sealed interface of records gives the steps' domain from its type with
-[`any(…)`](/guides/domains/#one-of-several-kinds):
+When the operations already exist as values of a type, one kind for each thing to do, the steps
+can take them as they are. Give a domain of the operations, and the function that applies one to the
+state:
 
 <EditionTabs>
 <div slot="java">
+
+A sealed interface of records gives the steps' domain from its type with
+[`any(…)`](/guides/domains/#one-of-several-kinds), and `steps(start, domain, apply)` takes them:
 
 {/* snippet: stateful-operation */}
 ```java
@@ -709,9 +717,9 @@ The operations are a union, and `Steps.each` takes a domain of them, then the fu
 </div>
 </EditionTabs>
 
-A failure prints each step as its record, and the pin replays the records, so it compiles and
-refactors with them. A record step's precondition is its own: `assume(…)` in `apply`, or a check in
-the record.
+A failure prints each step as its value, and the pin replays the values, so it compiles and
+refactors with them. Such a step's precondition is its own: an `assume(…)` in the function that
+applies it.
 
 <EditionTabs>
 <div slot="java">
@@ -759,14 +767,12 @@ everyOperationKeepsTheBooks failed after 33 tries (seed 0x5eed)
 
 ## Steps from an interface
 
-Written by hand, a step's name is a string beside the method it calls: `.step("deposit", …,
-Accounts::deposit)`. Nothing holds the two together. Rename the method and the step keeps its old
-name; give it another argument and the domains no longer line up, which you find out when the test
-runs. The pins have the same gap: `step("deposit", "alice", 1L)` is checked when it's replayed,
-not when it's compiled.
+Written by hand, a step's name is a string, `"deposit"`, beside the method it calls. Nothing holds
+the two together. Rename the method and the step keeps its old name; give it another argument and
+the domains no longer line up, which you find out when the test runs. The pins have the same gap: a
+step pinned by its name is checked when it's replayed, not when it's compiled.
 
-When the steps are a fixed set of calls on the state, say so once, as an interface, and mark it
-`@StepBuilder`. Each abstract method is a step, named by the method:
+When the steps are a fixed set of calls on the state, say so once, as a type that names them all:
 
 <EditionTabs>
 <div slot="java">
@@ -784,40 +790,52 @@ interface Banking {
 }
 ```
 
+Each abstract method is a step, named by the method. `@StepBuilder` has proptastic's annotation
+processor write two classes beside the interface as the tests compile: `BankingSteps`, the steps,
+and `BankingStep`, one step for a pin.
+
 </div>
 <div slot="rust">
 
 <RustSnippet name="stateful-banking" title="src/stateful.rs" />
 
-`#[step_builder]` on a trait writes `BankingSteps` and `banking_step` beside the trait, as the test compiles, with no build setup. A step's arguments are owned, as they're drawn: a `String`, not a `&str`.
+Each method is a step, named by the method. `#[step_builder]` on a trait writes `BankingSteps` and
+`banking_step` beside the trait, as the test compiles, with no build setup. A step's arguments are
+owned, as they're drawn: a `String`, not a `&str`.
 
 </div>
 <div slot="swift">
 
 <SwiftSnippet name="stateful-banking" title="Tests/StepsTests/Stateful.swift" />
 
-`@StepBuilder` on a protocol, a macro of `ProptasticMacros`, writes `BankingSteps` and `BankingStep` beside it as the test compiles: the test target depends on `.product(name: "ProptasticMacros", package: "proptastic-swift")` as well as `Proptastic`.
+Each method is a step, named by the method. `@StepBuilder` on a protocol, a macro of
+`ProptasticMacros`, writes `BankingSteps` and `BankingStep` beside it as the test compiles: the test
+target depends on `.product(name: "ProptasticMacros", package: "proptastic-swift")` as well as
+`Proptastic`.
 
 </div>
 <div slot="csharp">
 
 <CSharpSnippet name="stateful-banking" title="Books/Accounts.cs" />
 
-`[StepBuilder]` on an interface has proptastic's source generator write `BankingSteps` and `BankingStep` beside it as the project compiles: the project references the `Proptastic` package, which carries the generator. A parameter named `to` would be a keyword in Visual Basic, which .NET's analyzers refuse, so it's `into`.
+Each method is a step, named by the method. `[StepBuilder]` on an interface has proptastic's source
+generator write `BankingSteps` and `BankingStep` beside it as the project compiles: the project
+references the `Proptastic` package, which carries the generator. A parameter named `to` would be a
+keyword in Visual Basic, which .NET's analyzers refuse, so it's `into`.
 
 </div>
 <div slot="fsharp">
 
 <FSharpSnippet name="fsharp-stateful-banking" title="Books/Accounts.fs" />
 
-The steps are a union, not an interface: each case is a step, named by the case, and `Banking.take` says which member it calls. The compiler checks both, with nothing to generate.
+The steps are a union, not an interface: each case is a step, named by the case, and `Banking.take`
+says which member it calls. The compiler checks both.
 
 </div>
 </EditionTabs>
 
-Two types are written beside it as the test code compiles. `BankingSteps` is the steps, with a
-method for each, its domains typed by the method's parameters. `.when` and `.invariant` work as on
-any steps:
+The steps are then built from that type, and a domain that doesn't fit an argument is a compile
+error. Preconditions and invariants work as on any steps:
 
 <EditionTabs>
 <div slot="java">
@@ -835,24 +853,29 @@ static BankingSteps<Accounts> theBank() {
 }
 ```
 
+`BankingSteps` has a method for each step, its domains typed by the method's parameters.
+
 </div>
 <div slot="rust">
 
 <RustSnippet name="stateful-built" title="tests/stateful.rs" />
+
+`BankingSteps` has a method for each step, its domains typed by the method's parameters.
 
 </div>
 <div slot="swift">
 
 <SwiftSnippet name="stateful-built" title="Tests/StepsTests/StatefulTests.swift" />
 
-Each typed method takes a domain per argument, with the argument's label.
+`BankingSteps` has a method for each step, which takes a domain per argument, with the argument's
+label.
 
 </div>
 <div slot="csharp">
 
 <CSharpSnippet name="stateful-built" title="Books/StatefulTests.cs" />
 
-Each typed method takes a domain per parameter, in order.
+`BankingSteps` has a method for each step, which takes a domain per parameter, in order.
 
 </div>
 <div slot="fsharp">
@@ -864,9 +887,8 @@ Each typed method takes a domain per parameter, in order.
 </div>
 </EditionTabs>
 
-`BankingStep` is one step, for a pin, and a failure's `pin it:` line now writes it, as calls that
-read as the steps do, with the import they need under them. The run is the one the hand-written
-steps found, as the steps and their domains are the same:
+A failure's `pin it:` lines now write typed steps, which read as the steps do and compile against
+the same type. The bug is the one the hand-written steps found:
 
 <EditionTabs>
 <div slot="java">
@@ -929,8 +951,8 @@ With `use docs::stateful::banking_step::*`, as the note says, the pin pastes as 
 
 `BankingStep.deposit(to:amount:)` and the others are static functions on `BankingStep`, so the pin pastes as it printed, with no import.
 
-The macro's steps draw differently from the hand-written ones, so this run is another: after 9
-tries, alice deposits, transfers out, then withdraws, and the same invariant breaks.
+The macro's steps draw differently from the hand-written ones, so it takes a
+different number of tries to find the same three steps.
 
 </div>
 <div slot="csharp">
@@ -957,7 +979,7 @@ A step prints as the case that made it, so the pin pastes as it printed.
 </div>
 </EditionTabs>
 
-Rename `deposit` in the interface and `.deposit(…)` and the pinned `deposit(…)` stop compiling,
+Rename the deposit step in that type, and the steps and pins that use its old name stop compiling,
 each at the line that uses it. Change its arguments and the domains and pins that no longer fit
 are compile errors too.
 
@@ -1006,20 +1028,20 @@ processor runs, javac warns of every annotation none of them claims, JUnit's `@T
 
 ### Which to use
 
-Both run on the same engine, draw and shrink the same way, and can be mixed: a hand-written
-`.step(…)` can follow the generated ones. Generated steps are not required.
+Both run on the same engine, shrink the same way, and can be mixed: a hand-written `.step(…)` can
+follow steps from an interface. Steps from an interface are not required.
 
 - **Write the steps by hand** when a step isn't one call: it draws its arguments with a precondition
   of its own (`assume(…)`), calls several things, or exists only in the test. Or when its name isn't
   a method of the state: ["From code to design"](/guides/from-code-to-design/) names the inherited desk's
   steps for a spec's actions, and calls its `check` where the spec says `reserve`.
-- **Generate them** when the steps are the state's own methods and you'd rather the compiler kept
-  the names, the arguments and the pins in step with them. The interface is also a list of what the
-  test can do, in one place. That counts most where something else reads the names, as a spec does
-  when a test [follows it](/guides/follow-a-model/#follow-a-tla-spec), or where the pins are long-lived:
-  the guides' tests of the fixed trading desk and of [a deadlock](/guides/finding-a-deadlock/) generate
-  theirs.
-- **Use records** when the operations already exist as records, as data your code passes around.
+- **Take them from an interface** when the steps are the state's own methods and you'd rather the
+  compiler kept the names, the arguments and the pins in step with them. The type is also a list of
+  what the test can do, in one place. That counts most where something else reads the names, as a
+  spec does when a test [follows it](/guides/follow-a-model/#follow-a-tla-spec), or where the pins
+  are long-lived: the guides' tests of the fixed trading desk and of [a
+  deadlock](/guides/finding-a-deadlock/) take theirs from one.
+- **Use values** when the operations already exist as data your code passes around.
 
 ## When the model has few states
 
@@ -1312,10 +1334,13 @@ accountsOpenedAsNeededKeepTheBooks failed after 13 tries (seed 0x1)
 </div>
 </EditionTabs>
 
-The step that made a value says so, `var account1 = open()`, and the steps after it name it. The
-pin gives each handle by its name and number, `handle("account", 1)`, the first account the run
-opened, whatever number the bank gave it. Written by hand, the steps pin by name; from an interface,
-below, the pin reads as the steps do:
+The step that made a value says so, <Each java="var account1 = open()" rust="let account1 = open()"
+swift="let account1 = open()" csharp="var account1 = open()" fsharp="var account1 = open()" />, and
+the steps after it name it. The pin gives each handle by its name and number, <Each
+java={'handle("account", 1)'} rust={'proptastic::handle("account", 1)'}
+swift={'handle("account", 1)'} csharp={'Handle("account", 1)'} fsharp={'Handle("account", 1)'} />,
+the first account the run opened, whatever number the bank gave it. Written by hand, the steps pin
+by name; from an interface, below, the pin reads as the steps do:
 
 <EditionTabs>
 <div slot="java">
@@ -1375,9 +1400,8 @@ choices are the same.
 
 ### Handles from an interface
 
-In an interface of steps, `@Handle("account")` says which values are handles. On a method, the step
-keeps what the method returns; on a parameter, the step draws one the run kept, so its generated
-method takes no domain for it:
+A type of steps can say which values are handles. A step that makes one keeps it, and a step that
+uses one draws it from those the run kept, so you give no domain for it:
 
 <EditionTabs>
 <div slot="java">
@@ -1398,6 +1422,9 @@ interface Branching {
       long amount);
 }
 ```
+
+`@Handle("account")` on a method keeps what it returns, and on a parameter draws it from the
+handles.
 
 </div>
 <div slot="rust">
@@ -1507,11 +1534,13 @@ accountsOpenedAsNeededKeepTheBooks failed after 13 tries (seed 0x1)
 </div>
 </EditionTabs>
 
-A pin names an account by when the run kept it, first or second, and generated steps have a
-reference for it, `account(1)`. So the pin reads line for line as the steps do:
+A pin names an account by when the run kept it, first or second, so it reads line for line as the
+steps do:
 
 <EditionTabs>
 <div slot="java">
+
+The generated steps have a reference for an account, `account(1)`, the first the run kept:
 
 {/* snippet: stateful-handles-built-pinned */}
 ```java
@@ -1531,6 +1560,8 @@ void accountsOpenedAsNeededKeepTheBooksPinned() {
 </div>
 <div slot="rust">
 
+The generated steps have a reference for an account, `account(1)`, the first the run kept:
+
 <RustSnippet name="stateful-handles-built-pinned" title="tests/stateful.rs" />
 
 <RustOutput name="stateful/handles-built-pinned" />
@@ -1538,12 +1569,17 @@ void accountsOpenedAsNeededKeepTheBooksPinned() {
 </div>
 <div slot="swift">
 
+The generated steps have a reference for an account, `BranchingStep.account(1)`, the first the run
+kept:
+
 <SwiftSnippet name="stateful-handles-built-pinned" title="Tests/StepsTests/StatefulTests.swift" />
 
 <SwiftOutput name="stateful/handles-built-pinned" />
 
 </div>
 <div slot="csharp">
+
+The generated steps have a reference for an account, `Account(1)`, the first the run kept:
 
 <CSharpSnippet name="stateful-handles-built-pinned" title="Books/StatefulTests.cs" />
 
@@ -1561,8 +1597,7 @@ The reference is `Handle("account", 1)`, the first account the run kept:
 </div>
 </EditionTabs>
 
-A step pinned by name takes the same reference, `step("close", account(2))`; `handle("account", 2)`
-is the form for handles no step builder names:
+A step pinned by name takes the same reference to an account:
 
 <EditionTabs>
 <div slot="java">
@@ -1623,6 +1658,7 @@ The same steps can run on several threads at once, sharing one state:
 
 <EditionOnly edition="swift" difference="E13">
 
-Steps that draw handles, as these do, or draw from the state, are refused on threads for now.
+Steps that draw handles, as these do, or draw from the state, run on threads too: a step on a thread
+draws from what the first steps kept and left.
 
 </EditionOnly>

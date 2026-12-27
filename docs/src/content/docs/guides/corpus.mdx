@@ -35,18 +35,27 @@ name or by a quoted pattern: `--merge=ci-corpus --only='*Calendar*'`.
 
 ## Pruning
 
-`--prune` drops the orphans, re-keys stale entries whose choices still mean the same input and
-drops the rest, keeps the fewest entries that still catch every mutant any entry caught, from the
-record `PROPTASTIC_CORPUS_MATRIX` names, and holds each property to 16 entries, the cover's first.
-It searches for the fewest rather than picking greedily, and of the covers that size keeps the one
-whose entries' names come first, so the same corpus always keeps the same entries. If no 16 entries
-catch every mutant, it keeps 16 picked greedily and names the mutants they miss; if the search runs
-past a million steps, it says the cover may not be the fewest:
+`--prune` keeps the inputs still worth running, and drops the rest, in this order:
+
+1. **Orphans** are dropped.
+2. **Stale entries,** kept from before a property's domains changed, are run once. Those whose
+   choices still mean the same input are kept, under a new key, and the rest are dropped.
+3. **Entries that catch nothing new** are dropped, where `PROPTASTIC_CORPUS_MATRIX` names a record
+   of which entry caught which mutant. What's kept is the *cover*: the fewest entries that still
+   catch every mutant any entry caught. An entry the record doesn't mention is kept.
+4. **Past 16 entries** a property, the rest are dropped, the cover's last.
 
 <CliOutput name="corpus/prune" />
 
-It re-keys by running the properties with stale entries once, with `PROPTASTIC_CORPUS_REKEY=true`.
-The record is written by a run against each mutant with `PROPTASTIC_MUTANT` set, which no mutastic
-edition does yet ([With mutastic](/guides/with-mutastic/#a-corpus-that-catches)).
+The same corpus always keeps the same entries: of two covers the same size, it keeps the one whose
+entries' names come first. It says so when a cover isn't the best one:
+
+- **No 16 entries catch every mutant:** it keeps 16, the entry that catches the most first, and
+  names the mutants they miss.
+- **The search for the fewest passes a million steps:** it stops, and says there may be fewer.
+
+It runs the properties with stale entries with `PROPTASTIC_CORPUS_REKEY=true`. The record is written
+by a run against each mutant with `PROPTASTIC_MUTANT` set, which no mutastic edition does yet ([With
+mutastic](/guides/with-mutastic/#a-corpus-that-catches)).
 
 [`proptastic corpus`](/reference/corpus/) has every option.

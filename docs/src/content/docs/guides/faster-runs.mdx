@@ -7,9 +7,8 @@ import EditionOnly from '../../../components/EditionOnly.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import Coming from '../../../components/Coming.astro';
 
-Properties run many tries, so a slow build or a slow test runner shows up on every run. Most of
-that time is the build and the runner, not proptastic. This page says which settings saved time,
-which didn't, and which tools to leave out.
+Properties run many tries, so a slow build or a slow test runner shows up on every run. Most of that
+time is the build and the runner, not proptastic.
 
 <EditionTabs>
 <div slot="java">
@@ -20,7 +19,7 @@ speeds up your other tests speeds up properties too.
 </div>
 <div slot="rust">
 
-In short:
+This page says which settings saved time, which didn't, and which tools to leave out. In short:
 
 - Run the tests with cargo-nextest.
 - Build dev and test with `debug = "line-tables-only"`.

@@ -25,7 +25,7 @@ through a refactor, and checking with mutastic that the properties are strong en
 
 ## Before you start
 
-Start where the worked example ends: `Pages.count`, with its two properties and the five examples
+Start where the worked example ends: the page count, with its two properties and the five examples
 they pinned, every test green and committed.
 
 <EditionTabs>
@@ -368,8 +368,9 @@ what the code must do, and the copy only said what it did.
 
 A copy of the old code is a reference for one refactor. A model is one for every refactor: a
 simpler version of what the code does, written to be obviously right, that a property checks the
-code against ([Follow a model](/guides/follow-a-model/)). It might be a function in the code's own language, a TLA+
-spec of the steps the code may take, or a Lean model with theorems the compiler has checked.
+code against ([Follow a model or a spec](/guides/follow-a-model/)). It might be a function in the
+code's own language, a TLA+ spec of the steps the code may take, or a Lean model with theorems the
+compiler has checked.
 
 A refactor changes the code and leaves the model alone. So the property that follows it checks the
 new shape against the same model, step by step, and a refactor that changes what the code does

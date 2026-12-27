@@ -6,8 +6,8 @@
 /** A decision cited: `decision 81`, `decisions 79 and 80`, `decisions 150, 171 and 172`. */
 const DECISION = String.raw`\b[Dd]ecisions?\s+(?:D?\d+)(?:(?:,\s+|\s+and\s+|\s+to\s+)(?:D?\d+))*(?:\s+of\s+the\s+Rust\s+plan)?`;
 
-/** A rule's, a difference's or a card's id, or a pull request: `E26`, `R39`, `EC20`, `proptastic-rs#38`. */
-const ID = String.raw`(?<![+\w])(?:EC|RS|RL|RD|RH|LD|E|J|R|S|B|P|D)\d{1,3}[a-z]?\b|\bproptastic(?:-rs)?#\d+`;
+/** A rule's, a difference's or a card's id, or a pull request: `E26`, `N21`, `EC20`, `PD7`, `proptastic-rs#38`. */
+const ID = String.raw`(?<![-+\w])(?:EC|RS|RL|RD|RH|LD|PD|E|J|R|S|N|B|P|D)\d{1,3}[a-z]?\b|\bproptastic(?:-rs|-swift|-dotnet)?#\d+`;
 
 /** A note of where a rule came from, with no use to a reader. */
 const SOURCE = String.raw`the contract's Rust review|the edge survey|the [A-Z]{1,3}\d+ spike|decided for \d+\.\d+\.\d+ by Brian|built in proptastic(?:-rs)?#\d+|amends ${DECISION}|amending ${DECISION}`;
@@ -15,7 +15,8 @@ const SOURCE = String.raw`the contract's Rust review|the edge survey|the [A-Z]{1
 /** A date, which goes with the references it stands beside: `6 Dec 2026`. */
 const DATE = /^\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4}$/;
 
-const REFERENCE = new RegExp(`^(?:${SOURCE}|${DECISION}|${ID})$`);
+/** One of a parenthesis's references, a pull request's bare number, `#109`, among them. */
+const REFERENCE = new RegExp(`^(?:${SOURCE}|${DECISION}|${ID}|#\\d+)$`);
 
 /** Every reference a text holds, as check-references.mjs looks for them. */
 export const ANY_REFERENCE = new RegExp(`${DECISION}|${ID}`, 'g');
@@ -61,7 +62,6 @@ const SAID = [
   ["where Java takes decision 81's whole window", 'where Java takes the whole window its dates draw from'],
   ['which decision 165 leaves out', "which a search's count of branches leaves out"],
   ["EC9's invalid UTF-8 from `bytes()`", 'The invalid UTF-8 `bytes()` draws among its edges'],
-  ['when it binds E24.', 'when it binds its date types.'],
 ];
 
 /** `text` with no parenthesis of references, and each of a list of references and words cut. */

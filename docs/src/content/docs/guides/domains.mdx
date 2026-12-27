@@ -3,6 +3,7 @@ title: Domains
 description: Say which values a property draws, from bounded numbers to records and a choice of several kinds, and see why the bounds matter.
 ---
 
+import Each from '../../../components/Each.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
@@ -26,7 +27,7 @@ in.
 
 ## Numbers
 
-`integers()` draws any `int`. Bound it to the values that make sense:
+`integers()` draws any whole number of its type. Bound it to the values that make sense:
 
 <EditionTabs>
 <div slot="java">
@@ -84,7 +85,8 @@ the same four bounds.
 <FSharpSnippet name="fsharp-quantities-and-prices" title="Domains/Drawn.fs" />
 
 `integers ()` draws an `int`; `integersOf<int64>()` any of .NET's integer types the same way, with
-the same four bounds.
+the same four bounds. `doubles ()` draws F#’s `float`, the 64-bit one, and `floats ()` its
+`float32`.
 
 </div>
 </EditionTabs>
@@ -273,12 +275,17 @@ static Domain<String> orderIds() {
 }
 ```
 
+The alphabets are constants: `DIGITS`, `HEX_DIGITS`, `LOWERCASE`, `UPPERCASE`, `LETTERS`,
+`ALPHANUMERIC`, `PRINTABLE_ASCII` and `WHITESPACE`.
+
 </div>
 <div slot="rust">
 
 <RustSnippet name="alphabets" title="tests/domains.rs" />
 
-The alphabets are `&str` constants in `proptastic::alphabets`, and several are an array.
+The alphabets are `&str` constants in `proptastic::alphabets`, and several are an array: `DIGITS`,
+`HEX_DIGITS`, `LOWERCASE`, `UPPERCASE`, `LETTERS`, `ALPHANUMERIC`, `PRINTABLE_ASCII` and
+`WHITESPACE`.
 
 </div>
 <div slot="swift">
@@ -286,7 +293,8 @@ The alphabets are `&str` constants in `proptastic::alphabets`, and several are a
 <SwiftSnippet name="alphabets" title="Tests/DomainsTests/DomainsTests.swift" />
 
 The alphabets are `String`'s static members, so they read after a dot, and several follow one
-another.
+another: `.digits`, `.hexDigits`, `.lowercase`, `.uppercase`, `.letters`, `.alphanumeric`,
+`.printableASCII` and `.whitespace`.
 
 </div>
 <div slot="csharp">
@@ -294,22 +302,22 @@ another.
 <CSharpSnippet name="alphabets" title="Domains/Drawn.cs" />
 
 The alphabets are constants of `Properties`, so a test with `using static Proptastic.Properties;`
-names them bare.
+names them bare: `Digits`, `HexDigits`, `Lowercase`, `Uppercase`, `Letters`, `Alphanumeric`,
+`PrintableAscii` and `Whitespace`.
 
 </div>
 <div slot="fsharp">
 
 <FSharpSnippet name="fsharp-alphabets" title="Domains/Drawn.fs" />
 
-The alphabets are values of the module `Alphabets`: `Alphabets.digits`, `Alphabets.letters` and the
-rest.
+The alphabets are values of the module `Alphabets`, as `Alphabets.digits`: `digits`, `hexDigits`,
+`lowercase`, `uppercase`, `letters`, `alphanumeric`, `printableAscii` and `whitespace`.
 
 </div>
 </EditionTabs>
 
-The named alphabets are `DIGITS`, `HEX_DIGITS`, `LOWERCASE`, `UPPERCASE`, `LETTERS`,
-`ALPHANUMERIC`, `PRINTABLE_ASCII` and `WHITESPACE`, all ASCII. The first character given is the
-simplest, the one a failure shrinks to.
+The named alphabets are all ASCII. The first character given is the simplest, the one a failure
+shrinks to.
 
 <Aside type="caution" title="An alphabet turns off the awkward characters">
 A string drawn from an alphabet never holds a tab, an emoji or a character that reverses the text,
@@ -371,9 +379,9 @@ void anAccountNameStripsToSomething() {
 </EditionTabs>
 
 Neither throws a value away: a string drawn all spaces and tabs gets one of its characters drawn
-again from the rest, and a line break is never drawn at all. A filter, `.filter(name ->
-!name.isBlank())`, would throw away a good share of what `strings()` draws, as it draws spaces and
-tabs often, and a failure would shrink less well.
+again from the rest, and a line break is never drawn at all. A `.filter(…)` that refuses blank text
+would throw away a good share of what `strings()` draws, as it draws spaces and tabs often, and a
+failure would shrink less well.
 
 ## Collections
 
@@ -418,6 +426,9 @@ static Domain<Map<String, Integer>> holdings() {
 <CSharpSnippet name="collections" title="Domains/Drawn.cs" />
 
 `Lists` draws a `List<T>`, `Sets` a `HashSet<T>` and `Maps` a `Dictionary<TKey, TValue>`.
+
+A size reads as named arguments too: `.OfSize(atLeast: 1, atMost: 5)` is
+`.OfSize(AtLeast(1), AtMost(5))`, and `.OfLength(…)` takes the same.
 
 </div>
 <div slot="fsharp">
@@ -615,7 +626,8 @@ void dividingThenMultiplyingGivesTheNumberBack() {
 }
 ```
 
-Say the bounds first: like `.edges(…)`, `.excluding(…)` ends a chain.
+Say a number's bounds first: like `.edges(…)`, `.excluding(…)` ends its chain. A date's can still
+come after it.
 
 </div>
 <div slot="rust">
@@ -666,6 +678,11 @@ The division traps, which ends the test process.
 <div slot="csharp">
 
 It throws an `OverflowException`, in `checked` code or not, which ends the try as a failure.
+
+</div>
+<div slot="fsharp">
+
+It throws an `OverflowException`, with `open Checked` or without, which ends the try as a failure.
 
 </div>
 </EditionTabs>
@@ -724,10 +741,10 @@ void clampingKeepsAValueInItsRange() {
 </div>
 </EditionTabs>
 
-Reach for it last. For a rule about one value, build a domain that only draws what you want:
-numbers bounded from 1 rather than `assume(n > 0)`, as it never wastes a try and shrinks within
-the rule. For a rule about one value that's hard to build, `.filter(…)` on that domain keeps the
-rule beside the values it's about. `assume(…)` is for what's left: a condition across several
+Reach for it last. For a rule about one value, build a domain that only draws what you want: numbers
+bounded from 1 rather than an assumption that each is above 0, as it never wastes a try and shrinks
+within the rule. For a rule about one value that's hard to build, `.filter(…)` on that domain keeps
+the rule beside the values it's about. `assume(…)` is for what's left: a condition across several
 drawn values, or one the check only learns partway through.
 
 A skipped try is a try that checked nothing. Here the run passes, so few enough were skipped. Ask for something rarer, and most tries are thrown away; once more than 3 in 4
@@ -883,7 +900,7 @@ throw.
 
 <FSharpSnippet name="fsharp-trade-record" title="Domains/Trading.fs" />
 
-`*` on an `int` wraps past its ends, as F#'s arithmetic does unless a file opens `Checked`.
+`*` on an `int` wraps past its ends, as F#’s arithmetic does unless a file opens `Checked`.
 
 </div>
 </EditionTabs>
@@ -988,6 +1005,11 @@ aTradesValueIsItsQuantityTimesItsPrice failed after 1 try (seed 0xb6fa8422087bd6
                   rerun: PROPTASTIC_SEED=0xb6fa8422087bd6db ./gradlew test --tests 'DomainsTest.aTradesValueIsItsQuantityTimesItsPrice'
 ```
 
+The product wraps around to a negative number.
+
+A record prints as the constructor call that makes it, so the `pin it:` line pastes straight into
+your test.
+
 </div>
 <div slot="rust">
 
@@ -1001,6 +1023,8 @@ A debug build checks the multiplication, so the overflow panics where it happens
 
 <SwiftOutput name="domains/trade-value" />
 
+The product wraps around to a negative number.
+
 A struct prints as the initializer call that makes it, its numbers typed where they aren't `Int`,
 so the `pin it:` line pastes straight into your test.
 
@@ -1008,6 +1032,8 @@ so the `pin it:` line pastes straight into your test.
 <div slot="csharp">
 
 <CSharpOutput name="domains/trade-value" />
+
+The product wraps around to a negative number.
 
 The counterexample shows the record by its properties, `_` for each that doesn't matter to the
 failure, and the pin line builds it with its positional constructor.
@@ -1017,25 +1043,26 @@ failure, and the pin line builds it with its positional constructor.
 
 <CSharpOutput name="fsharp/domains/trade-value" />
 
+The product wraps around to a negative number.
+
 The counterexample shows the record by its fields, `_` for each that doesn't matter to the failure,
 and the pin line writes it as F# does.
 
 </div>
 </EditionTabs>
 
-`valueInCents()` multiplies two `int`s, and the answer is just past the largest `int`, 2,147,483,647.
-So it wraps around to a negative number. The counterexample shows why the bounds matter: with prices
-bounded by a few dollars, the product would never get that big, and the property would pass. A
-record prints as the constructor call that makes it, so the `pin it:` line pastes straight into
-your test.
+The value multiplies two 32-bit integers, and the answer is just past the largest one,
+2,147,483,647. The counterexample shows why the bounds matter: with prices bounded by a few dollars,
+the product would never get that big, and the property would pass.
 
 A trade like this isn't round, as a small list or a zero would be. proptastic made each number as
 small as it could while the product still overflowed. Make one smaller and the bug is gone.
 
 ### Name each value as you draw it
 
-When a record has many fields, it can be easier to read with each one named where it's drawn.
-`domain(source -> …)` hands you a `source` to draw from:
+When a record has many fields, it can be easier to read with each one named where it's drawn. This
+form hands you a `source` to draw from,
+<Each java="domain(source -> …)" rust="domain(|source| …)" swift={'domain { source in … }'} csharp="Domain(source => …)" fsharp="Domain.ofSource (fun source -> …)" />:
 
 <EditionTabs>
 <div slot="java">
@@ -1318,15 +1345,17 @@ one, `\Trade.quantity`, so a misspelt field is a compile error.
 </EditionTabs>
 
 This draws what `trades()` draws, the side from its enum. `.with(…)` reaches its record wherever
-it's drawn, however deep: `any(Order.class).with(Line::quantity, quantities())` bounds every line
-of every order. Naming a component the type never holds is refused, so a typo can't pass
-unnoticed.
-
-In Kotlin, `any(…)` draws a `data class` through its primary constructor, and `.with(…)` names a
-property, from the `proptastic-kotlin` jar ([Install](/getting-started/install/#in-kotlin)):
+it's drawn, however deep: in a list of orders, or a customer that holds one. Naming a part the type
+never holds is refused, so a mistake can't pass unnoticed.
 
 <EditionTabs>
 <div slot="java">
+
+`any(Order.class).with(LimitOrder::limitInCents, pricesInCents())` bounds the limit of every limit
+order, and leaves market orders as they are.
+
+In Kotlin, `any(…)` draws a `data class` through its primary constructor, and `.with(…)` names a
+property, from the `proptastic-kotlin` jar ([Install](/getting-started/install/#in-kotlin)):
 
 {/* snippet: kotlin-orders */}
 ```kotlin title="WithTest.kt"
@@ -1335,6 +1364,10 @@ fun orders(): Domain<Order> =
         .with(Order::customer, elements("ada", "grace"))
         .with(Line::quantity, longs().atLeast(1).atMost(9))
 ```
+
+It's an extension, `import io.proptastic.with`, taking Kotlin's own property reference, so a
+renamed property breaks at compile time there too. A property outside the primary constructor,
+or of a class that isn't a data class, is refused.
 
 </div>
 <div slot="rust">
@@ -1365,31 +1398,55 @@ keyword in F#. A union is drawn as one of its cases, in the order they're declar
 </div>
 </EditionTabs>
 
-It's an extension, `import io.proptastic.with`, taking Kotlin's own property reference, so a
-renamed property breaks at compile time there too. A property outside the primary constructor,
-or of a class that isn't a data class, is refused.
+A type can hold itself: a sum is an expression that holds two more, and a tree holds a list of
+trees. `any(…)` draws them too, and every draw ends. A few levels down:
 
-A type can hold itself: `record Add(Expr left, Expr right) implements Expr`, or a `Tree` with a
-`List<Tree>` of children. `any(…)` draws them too, and every draw ends: a few levels down, a sealed
-type draws only the subtypes that don't hold it again, an optional of it is empty, and a list of it
-draws a quarter as many at each level. A record that holds itself with no way to stop, `record Loop(Loop next)`, is refused
-with what to change.
+- a choice of kinds draws only those that don't hold it again;
+- an optional of it is empty;
+- a list of it draws a quarter as many at each level.
+
+<EditionTabs>
+<div slot="java">
+
+`record Add(Expr left, Expr right) implements Expr` is such a type. A record that holds itself with
+no way to stop, `record Loop(Loop next)`, is refused with what to change.
+
+</div>
+<div slot="rust">
+
+`Add(Box<Expr>, Box<Expr>)`, a variant of `Expr`, makes it such a type.
+
+</div>
+<div slot="swift">
+
+`indirect case add(Expr, Expr)`, a case of `Expr`, makes it such a type.
+
+</div>
+<div slot="csharp">
+
+`record Add(Expr Left, Expr Right) : Expr` is such a type. A record that holds itself with no way to
+stop, `record Loop(Loop Next)`, is refused with what to change.
+
+</div>
+<div slot="fsharp">
+
+`Add of Expr * Expr`, a case of `Expr`, makes it such a type.
+
+</div>
+</EditionTabs>
 
 To choose the leaves yourself, or to give the tree a rule, such as keys in order, use `recursive(…)`:
 [Values that hold their own kind](/guides/recursive/).
 
 ## A type from another library
 
-Plenty of codebases still keep dates in Joda-Time, which its own site calls a largely finished
-project, asking users to move to `java.time`
-([Joda-Time](https://www.joda.org/joda-time/)). Amounts with a currency often live in Joda-Money. proptastic has no
-words for either, and needs none. Draw proptastic's own value and `map` it to theirs, and
-everything the domain knows comes with it.
+Plenty of code keeps its dates, or its amounts of money, in another library's types. proptastic has
+no words for those, and needs none. Draw a value it knows and `.map(…)` it to theirs, and what the
+domain knows comes with it.
 
-### Joda-Time
+### Dates from another library
 
-`dates()` with `.excluding(…)` draws business days by construction, and `map` turns each into Joda's
-`LocalDate`:
+Here are a year's weekdays, each made into the other library's date:
 
 <EditionTabs>
 <div slot="java">
@@ -1405,6 +1462,11 @@ static Domain<org.joda.time.LocalDate> jodaWeekdays() {
       .writtenAs(day -> "org.joda.time.LocalDate.parse(\"" + day + "\")");
 }
 ```
+
+The date is Joda-Time's `LocalDate`. Its own site calls the library a largely finished project, and
+asks users to move to `java.time` ([Joda-Time](https://www.joda.org/joda-time/)), but plenty of code
+still has it. `dates()` with `.excluding(…)` draws business days by construction, and `map` turns
+each into Joda's.
 
 </div>
 <div slot="rust">
@@ -1443,6 +1505,9 @@ The date is NodaTime's `LocalDate`. proptastic's `Dates()` draws a `DateOnly`, a
 The date is NodaTime's `LocalDate`. proptastic's `dates ()` draws a `DateOnly`, and
 `LocalDate.FromDateOnly` makes the `LocalDate` of the same day.
 
+In the test's file these are `Foreign.weekdays` and, below, `Foreign.settle` and `Foreign.amounts`:
+`Foreign` is the module that holds them.
+
 </div>
 </EditionTabs>
 
@@ -1451,7 +1516,7 @@ for a type it doesn't know. With it, a failure's pin line is the value itself, r
 `.example(…)`; without it, the pin is the seed, which stops drawing the same value the moment the
 domain changes.
 
-Here's a desk's settlement code, still on Joda, and the property it should keep:
+Here's a desk's settlement code on those dates, and the property it should keep:
 
 <EditionTabs>
 <div slot="java">
@@ -1493,6 +1558,14 @@ aTradeSettlesOnAWeekday failed after 2 tries (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'JodaTest.aTradeSettlesOnAWeekday'
 ```
 
+It shrank to the first Friday the weekdays hold, because it was drawn as proptastic's own date: the
+weekends left out, the calendar's edges and the shrinking toward the start of the range all carried
+over. The pin line writes the day as the domain said to.
+
+Drawing Joda's milliseconds since 1970 as a `long` instead would lose all of that: no weekends left
+out, no month ends or leap days aimed at, and a failure shrinking to 1 January 1970, the date most
+code reads as "unset".
+
 </div>
 <div slot="rust">
 
@@ -1518,6 +1591,10 @@ Time leaves `Fixed<Day>`'s `weekday` out on Linux, so the settlement reads its `
 Saturday, and the property asks `isWeekend`. The counterexample line is the day as `Fixed`
 describes it, and the pin line is the form `writtenAs` gave it.
 
+It shrank to the first Friday the weekdays hold, because it was drawn as proptastic's own date: the
+weekends left out, the calendar's edges and the shrinking toward the start of the range all carried
+over.
+
 </div>
 <div slot="csharp">
 
@@ -1529,6 +1606,10 @@ describes it, and the pin line is the form `writtenAs` gave it.
 
 The counterexample line is the day as NodaTime writes it, and the pin line is the form `WrittenAs`
 gave it.
+
+It shrank to the first Friday the weekdays hold, because it was drawn as proptastic's own date: the
+weekends left out, the calendar's edges and the shrinking toward the start of the range all carried
+over.
 
 </div>
 <div slot="fsharp">
@@ -1542,18 +1623,16 @@ gave it.
 The counterexample line is the day as NodaTime writes it, and the pin line is the form
 `Domain.writtenAs` gave it.
 
+It shrank to the first Friday the weekdays hold, because it was drawn as proptastic's own date: the
+weekends left out, the calendar's edges and the shrinking toward the start of the range all carried
+over.
+
 </div>
 </EditionTabs>
 
-A Friday's settlement lands on a Sunday. It shrank to the first Friday the weekdays hold, because
-it was drawn as proptastic's own date: the weekdays-only construction, the calendar edges and the
-shrinking toward the start of the range all carried over, and the pin line writes the day as the
-domain said to. Drawing Joda's
-milliseconds since 1970 as a `long` instead would lose all of that: no weekends left out, no month
-ends or leap days aimed at, and a failure shrinking to 1 January 1970, the date most code reads as
-"unset". [Dates](/guides/dates/) says what the date domains draw.
+A Friday's settlement lands on a Sunday. [Dates](/guides/dates/) says what the date domains draw.
 
-### Joda-Money
+### Money from another library
 
 An amount is a currency and a number of its minor units, so drawing the minor units makes every
 amount valid for its currency, whatever its decimal places: none for the yen, two for the dollar
@@ -1579,6 +1658,9 @@ static Domain<Money> money() {
       .writtenAs(amount -> "Money.parse(\"" + amount + "\")");
 }
 ```
+
+The amount is Joda-Money's `Money`. `domain(…)` draws the currency, then the minor units, then makes
+the `Money`, and a counterexample pins as `Money.parse("USD 0.00")`.
 
 </div>
 <div slot="rust">
@@ -1621,13 +1703,15 @@ minor units, then makes the `Money`, and a counterexample pins as
 </div>
 </EditionTabs>
 
-`domain(…)` draws the currency, then the minor units, then makes the `Money`. A counterexample
-shrinks toward zero in the first currency, `USD 0.00`, and pins as `Money.parse("USD 0.00")`. The properties money code should keep:
-adding then taking away gives the amount back, a split sums back to the whole, and a rounding with
-a `RoundingMode` never leaves a fraction of a minor unit and lands within half of one. The check
-asks for at most the currency's places, not exactly them: a fee of nothing is zero, and a decimal
-type may write zero with fewer places, as `rust_decimal` does, which is no fault in the
-money:
+A counterexample shrinks toward zero in the first currency, US dollars. The properties money code
+should keep:
+
+- adding then taking away gives the amount back;
+- a split sums back to the whole;
+- a rounded fee never has a fraction of a minor unit, and lands within half of one.
+
+A check of the fee's decimal places asks for at most the currency's, not exactly them: a decimal
+type may write a fee of nothing with fewer, which is no fault in the money.
 
 <EditionTabs>
 <div slot="java">
@@ -1757,8 +1841,8 @@ form `written_as` gave it.
 
 <SwiftOutput name="another-library/fee" />
 
-The counterexample line is `Money`'s description, its code and amount, as Joda-Money writes them.
-The pin line is the form `writtenAs` gave it.
+The counterexample line is `Money`'s description, its code and amount. The pin line is the form
+`writtenAs` gave it.
 
 </div>
 <div slot="csharp">
