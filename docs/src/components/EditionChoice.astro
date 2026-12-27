@@ -12,7 +12,7 @@ const css = EDITIONS.flatMap(({ id }) => {
   const others = [id, ...written].map((one) => `:not([data-edition='${one}'])`).join('');
   return [
     `:root${id === HOME ? '[data-edition]' : ''}${others} .edition-only[data-edition-only='${id}'] { display: none; }`,
-    ...written.map((one) => `:root[data-edition='${one}'] .edition-only[data-edition-except='${one}'] { display: none; }`),
+    ...written.map((one) => `:root[data-edition='${one}'] .edition-only[data-edition-except~='${one}'] { display: none; }`),
   ];
 }).join('\n');
 ---

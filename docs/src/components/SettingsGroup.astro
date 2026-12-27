@@ -104,7 +104,7 @@ const anchor = (env: string) => env.replace(/^PROPTASTIC_/, '').toLowerCase().re
 <style>
   .setting dl {
     display: grid;
-    grid-template-columns: max-content 1fr;
+    grid-template-columns: max-content minmax(0, 1fr);
     gap: 0.25rem 1rem;
     margin-block: 0.5rem;
   }
@@ -113,5 +113,6 @@ const anchor = (env: string) => env.replace(/^PROPTASTIC_/, '').toLowerCase().re
   }
   .setting dd {
     margin: 0;
+    overflow-wrap: anywhere;
   }
 </style>

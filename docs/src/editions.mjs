@@ -44,6 +44,13 @@ export const EDITIONS = [
 /** The contract's id for an edition: C#'s for F#, which it writes (`of`). */
 export const contractId = (id) => EDITIONS.find((edition) => edition.id === id)?.of ?? id;
 
+/**
+ * The languages `id` writes that have a part of their own among `shown`, space-separated: what a
+ * part of `id`'s beside theirs is `except` for, so a reader of F# sees F#'s and not C#'s as well.
+ */
+export const besides = (id, shown) =>
+  EDITIONS.filter((edition) => edition.of === id && shown.includes(edition.id)).map((edition) => edition.id).join(' ') || undefined;
+
 /** The home edition's id. */
 export const HOME = EDITIONS[0].id;
 
