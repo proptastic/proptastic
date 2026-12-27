@@ -36,6 +36,6 @@ tasks.test {
 // For the Quickstart's AssertJ tabs: JUnit's assertions alone don't need it.
 dependencies {
     // snippet: quickstart-gradle-assertj
-    testImplementation("org.assertj:assertj-core:3.27.3")
+    testImplementation("org.assertj:assertj-core:3.27.7")
     // end snippet
 }

@@ -2,7 +2,7 @@
 # The failure type, AssertionFailedError, which IDEs and build tools show as a diff.
 opentest4j = "1.3.0"
 junit = "5.12.2"
-assertj = "3.27.3"
+assertj = "3.27.7"
 # Reads contract/v1.json in ContractTest: in tests only. The version mutastic's tests resolve.
 jackson = "3.1.8"
 # Kotlin's standard library, for the Kotlin test source set only (src/kotlinTest): the plugin's
