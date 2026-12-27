@@ -114,8 +114,8 @@ const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
  * How a page names an item, as a pattern: a setting by its variable; a word called, `zones(`, or
- * in code alone, `` `zones` ``, in its camel or snake case; a type in code, `` `Bound` ``; a
- * decision by its number, `decision 179` or `decisions 178 and 179`.
+ * in code alone, `` `zones` ``, in its camel or snake case, or by a <Word>; a type in code,
+ * `` `Bound` ``; a decision by its number, `decision 179` or `decisions 178 and 179`.
  */
 export function naming(item) {
   const { kind, name } = /^(?<kind>[a-z]+):(?<name>.+)$/.exec(item).groups;
@@ -124,7 +124,7 @@ export function naming(item) {
       return new RegExp(`\\b${escaped(name)}\\b`);
     case 'word': {
       const forms = [...new Set([name, snake(name)])].map(escaped).join('|');
-      return new RegExp(`(?<![\\w])(?:${forms})\\(|\`\\.?(?:${forms})\``);
+      return new RegExp(`(?<![\\w])(?:${forms})\\(|\`\\.?(?:${forms})\`|<Word name="${escaped(name)}"`);
     }
     case 'type':
       return new RegExp(`\`${escaped(name)}\\b`);

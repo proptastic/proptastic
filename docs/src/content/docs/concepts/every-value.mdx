@@ -12,6 +12,7 @@ import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import Word from '../../../components/Word.astro';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
+import NewIn from '../../../components/NewIn.astro';
 
 A random pass has checked the inputs it drew. When the draws have only a few values, a side, a
 count from 1 to 10, a flag, it can check every one of them instead, and then a pass says the
@@ -314,7 +315,8 @@ static class Crossing {
 </div>
 </EditionTabs>
 
-<Word name="inEveryState" /> takes what tells one state from another. Here that's both lights:
+<Word name="inEveryState" /><NewIn item="word:inEveryState" /> takes what tells one state
+from another. Here that's both lights:
 
 <EditionTabs>
 <div slot="java">
@@ -524,4 +526,4 @@ A counter that only goes up never runs out of states. To make a model small enou
 - **Leave out what no step reads,** such as a log or a total.
 - **Or sample:** without <Word name="inEveryState" />, the same test draws random runs.
 
-<Word name="omnistatewise" /> is <Word name="inEveryState" /> by another name.
+<Word name="omnistatewise" /><NewIn item="word:omnistatewise" /> is <Word name="inEveryState" /> by another name.
