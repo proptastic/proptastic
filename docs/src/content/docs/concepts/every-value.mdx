@@ -9,7 +9,6 @@ import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import FSharpSnippet from '../../../components/FSharpSnippet.astro';
-import Coming from '../../../components/Coming.astro';
 import Word from '../../../components/Word.astro';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
@@ -258,7 +257,38 @@ each. Here are two lights at a crossing, where one of them must always be red:
 
 {/* snippet: every-state-crossing */}
 ```java title="EveryStateTest.java"
-// written by the build
+enum Light {
+  RED,
+  GREEN,
+  AMBER
+}
+
+/** Two lights at a crossing, each stepping red, green, amber. */
+static class Crossing {
+  Light north = RED;
+  Light east = RED;
+
+  void north() {
+    north = next(north, east);
+  }
+
+  void east() {
+    east = next(east, north);
+  }
+
+  /** What a light steps to: green has to wait for the other's red. */
+  Light next(Light light, Light other) {
+    return switch (light) {
+      case RED -> other == RED ? GREEN : RED;
+      case GREEN -> AMBER;
+      case AMBER -> RED;
+    };
+  }
+
+  boolean oneIsRed() {
+    return north == RED || east == RED;
+  }
+}
 ```
 
 </div>
@@ -274,12 +304,12 @@ each. Here are two lights at a crossing, where one of them must always be red:
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="every-state-crossing" title="Concepts/EveryStateTests.cs" />
 
 </div>
 <div slot="fsharp">
 
-<Coming edition="fsharp" slice="CS6" />
+<FSharpSnippet name="fsharp-every-state-crossing" title="Concepts/EveryStateTests.fs" />
 
 </div>
 </EditionTabs>
@@ -291,7 +321,16 @@ each. Here are two lights at a crossing, where one of them must always be red:
 
 {/* snippet: every-state-passes */}
 ```java title="EveryStateTest.java"
-// written by the build
+@Test
+void oneLightIsAlwaysRed() {
+  forAll(
+          steps(Crossing::new)
+              .step("north", Crossing::north)
+              .step("east", Crossing::east)
+              .invariant("one light is red", Crossing::oneIsRed))
+      .inEveryState(crossing -> List.of(crossing.north, crossing.east))
+      .check();
+}
 ```
 
 {/* passes: drawing.EveryStateTest#oneLightIsAlwaysRed */}
@@ -316,12 +355,16 @@ oneLightIsAlwaysRed passed in every state: 5, the furthest 2 steps in
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="every-state-passes" title="Concepts/EveryStateTests.cs" />
+
+<CSharpOutput name="every-state-passes/crossing" />
 
 </div>
 <div slot="fsharp">
 
-<Coming edition="fsharp" slice="CS6" />
+<FSharpSnippet name="fsharp-every-state-passes" title="Concepts/EveryStateTests.fs" />
+
+<CSharpOutput name="fsharp/every-state-passes/crossing" />
 
 </div>
 </EditionTabs>
@@ -339,7 +382,16 @@ light went green as soon as the other *wasn't green*, and forgot about amber:
 
 {/* snippet: every-state-hasty */}
 ```java title="EveryStateTest.java"
-// written by the build
+@Test
+void oneHastyLightIsAlwaysRed() {
+  forAll(
+          steps(HastyCrossing::new)
+              .step("north", Crossing::north)
+              .step("east", Crossing::east)
+              .invariant("one light is red", Crossing::oneIsRed))
+      .inEveryState(crossing -> List.of(crossing.north, crossing.east))
+      .check();
+}
 ```
 
 {/* output: drawing.EveryStateTest#oneHastyLightIsAlwaysRed */}
@@ -375,12 +427,16 @@ oneHastyLightIsAlwaysRed failed after 10 tries (seed 0x5eed)
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="every-state-hasty" title="Concepts/EveryStateTests.cs" />
+
+<CSharpOutput name="every-state/hasty" />
 
 </div>
 <div slot="fsharp">
 
-<Coming edition="fsharp" slice="CS6" />
+<FSharpSnippet name="fsharp-every-state-hasty" title="Concepts/EveryStateTests.fs" />
+
+<CSharpOutput name="fsharp/every-state/hasty" />
 
 </div>
 </EditionTabs>
@@ -397,7 +453,16 @@ north light alone, and it does:
 
 {/* snippet: every-state-left-out */}
 ```java title="EveryStateTest.java"
-// written by the build
+@Test
+void oneLightIsAlwaysRedByTheNorthAlone() {
+  forAll(
+          steps(Crossing::new)
+              .step("north", Crossing::north)
+              .step("east", Crossing::east)
+              .invariant("one light is red", Crossing::oneIsRed))
+      .inEveryState(crossing -> crossing.north)
+      .check();
+}
 ```
 
 {/* throws: drawing.EveryStateTest#oneLightIsAlwaysRedByTheNorthAlone */}
@@ -426,12 +491,16 @@ oneLightIsAlwaysRedByTheNorthAlone failed: two runs reach one state, then go on 
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+<CSharpSnippet name="every-state-left-out" title="Concepts/EveryStateTests.cs" />
+
+<CSharpOutput name="every-state/left-out" />
 
 </div>
 <div slot="fsharp">
 
-<Coming edition="fsharp" slice="CS6" />
+<FSharpSnippet name="fsharp-every-state-left-out" title="Concepts/EveryStateTests.fs" />
+
+<CSharpOutput name="fsharp/every-state/left-out" />
 
 </div>
 </EditionTabs>
@@ -450,6 +519,7 @@ The same step from "north is red" went two ways, as it depends on the other ligh
 A counter that only goes up never runs out of states. To make a model small enough:
 
 - **Draw from fewer values:** three accounts, amounts from 1 to 3.
+- **Bound a draw rather than filter it.** Every value a filter turns down is one more way to try.
 - **Stop the state growing:** refuse the step past a limit, as the real thing often does.
 - **Leave out what no step reads,** such as a log or a total.
 - **Or sample:** without <Word name="inEveryState" />, the same test draws random runs.

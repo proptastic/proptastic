@@ -323,23 +323,26 @@ final class StateSearch {
     var following = following(onward, taken);
     var after = state.ways.stream().skip(onward.way() + 1L).findFirst().map(Way::step);
     if (!first.goesAs(way)) {
-      at =
-          Showing.of(
-              onward.place(),
-              new Differing(state.first, Optional.of(first.step())),
-              new Differing(onward.from(), Optional.of(way.step())));
+      differ(onward, Optional.of(first.step()), Optional.of(way.step()));
     } else if (after.isPresent() != following.isPresent()) {
-      at =
-          Showing.of(
-              onward.place(),
-              new Differing(state.first, after),
-              new Differing(onward.from(), following));
+      differ(onward, after, following);
     } else if (following.isPresent()) {
       at = onward.onTo(following.get());
     } else {
       compared++;
       compare();
     }
+  }
+
+  /// Goes on to run the first run to a state and `onward`'s again, to be shown: `one` and `another`
+  /// are the steps they differ at, none where a run has no such step.
+  private void differ(Onward onward, Optional<long[]> one, Optional<long[]> another) {
+    var place = onward.place();
+    at =
+        Showing.of(
+            place,
+            new Differing(states.get(place).first, one),
+            new Differing(onward.from(), another));
   }
 
   /// One of the runs that show how two went on differently ended at `to`.

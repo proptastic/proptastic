@@ -332,7 +332,7 @@ class SchemasTest {
             .step("both", lamp -> lamp[1] = lamp[0]);
     var thrown =
         assertThrows(
-            AssertionError.class, () -> forAll(lamps).inEveryState(lamp -> lamp[1]).check());
+            IllegalStateException.class, () -> forAll(lamps).inEveryState(lamp -> lamp[1]).check());
     assertThat(thrown).hasMessageContaining("two runs reach one state, then go on differently");
     var event = inconclusive("states", thrown);
     assertThat(event.get("names").isEmpty()).isTrue();

@@ -371,14 +371,19 @@ final class Runner {
       if (plan.isPresent()) {
         return searched(plan.get(), store, corpus, entries);
       }
-      var tries =
-          new Tries(
-              this, entries, random, spec.exhaustively() && spec.places() == null ? every() : null);
-      tries.targeting = new Targeting(new SplittableRandom(seed ^ TARGETING));
+      var tries = tries(entries, random, seed);
       tries.start(store, corpus, seed);
       var incomplete = covered(tries, store, corpus, seed);
       after(tries, store, corpus, seed);
       return passed(tries, seed, incomplete);
+    }
+
+    /// The tries to make: the corpus's entries, then every state, every value or random draws.
+    private Tries tries(List<Corpus.Entry> entries, SplittableRandom random, long seed) {
+      var every = spec.exhaustively() && spec.places() == null ? every() : null;
+      var tries = new Tries(this, entries, random, every);
+      tries.targeting = new Targeting(new SplittableRandom(seed ^ TARGETING));
+      return tries;
     }
 
     /// Once the tries pass: the [Later] check, then `nondeterministic`'s second runs.
@@ -525,9 +530,7 @@ final class Runner {
         return List.of();
       }
       double certainty = Settings.certainty();
-      var judge =
-          new Coverage.Judge(
-              tries.required, certainty, tries.every != null || tries.states != null);
+      var judge = new Coverage.Judge(tries.required, certainty, tries.exact());
       int most = tries.limit * Coverage.MORE;
       var verdict = judge.look(tries.counts, tries.tried - 1);
       while (!verdict.unsure().isEmpty()
@@ -608,25 +611,35 @@ final class Runner {
                   Colour.painted(Exhaustive.hint(caller.shown(), ran, every.size()))));
     }
 
-    private Passed passed(Tries tries, long seed, List<Coverage.Unsure> incomplete) {
-      int ran = tries.tried - 1;
-      if (tries.states != null && !tries.ranOut) {
+    /// Says a pass visited every state or ran every value, or, of a random one, that it could have.
+    private void sayWhatRan(Tries tries, int ran) {
+      if (tries.states != null) {
         System.out.println(Colour.painted(tries.states.passed(caller.shown())));
-      } else if (tries.every != null && !tries.ranOut) {
+      } else if (tries.every != null) {
         System.out.println(Colour.painted(Exhaustive.passed(caller.shown(), ran, tries.discarded)));
-      } else if (!tries.ranOut && ran > 0 && spec.hintsExhaustively()) {
+      } else if (ran > 0 && spec.hintsExhaustively()) {
         hintExhaustively(ran);
       }
-      log(tries.ranOut ? "budget" : "passed", ran, "-", tries);
+    }
+
+    /// What a pass its budget cut short says: how far it came.
+    private String ranOut(Tries tries, int ran) {
+      var budget = Settings.said(settings.budget().orElseThrow());
+      return tries.states != null
+          ? tries.states.ranOut(caller.shown(), budget)
+          : Plain.format(
+              "proptastic: %s passed %,d of %,d tries before its budget of %s ran out%n",
+              caller.shown(), ran, tries.limit, budget);
+    }
+
+    private Passed passed(Tries tries, long seed, List<Coverage.Unsure> incomplete) {
+      int ran = tries.tried - 1;
       if (tries.ranOut) {
-        var budget = Settings.said(settings.budget().orElseThrow());
-        System.err.print(
-            tries.states != null
-                ? tries.states.ranOut(caller.shown(), budget)
-                : Plain.format(
-                    "proptastic: %s passed %,d of %,d tries before its budget of %s ran out%n",
-                    caller.shown(), ran, tries.limit, budget));
+        System.err.print(ranOut(tries, ran));
+      } else {
+        sayWhatRan(tries, ran);
       }
+      log(tries.ranOut ? "budget" : "passed", ran, "-", tries);
       printStatistics(tries, ran);
       var event = passedEvent(tries, seed, ran);
       if (!incomplete.isEmpty()) {
@@ -1502,7 +1515,6 @@ final class Runner {
           }
           continue;
         }
-        visited(attempt, seed);
         if (attempt.discarded()) {
           discard(attempt, seed);
           continue;
@@ -1590,10 +1602,15 @@ final class Runner {
       return sizes.rows(run::drawName);
     }
 
+    /// Whether every value or every state is run, so nothing is drawn at random.
+    boolean exact() {
+      return every != null || states != null;
+    }
+
     /// The tries drawn at random so far: none when every value ran in their place, and not the
     /// targeted ones, which change a best try rather than draw afresh.
     int drawn() {
-      return every != null || states != null ? 0 : tried - 1 - fromCorpus - targeted;
+      return exact() ? 0 : tried - 1 - fromCorpus - targeted;
     }
 
     /// Whether every value of a small domain has run, or every state been visited, the entries
@@ -1608,10 +1625,7 @@ final class Runner {
     /// Whether a replay, tries 0, has run every corpus entry: it draws nothing new, so a discarded
     /// entry's place isn't taken by a random try (decision 53).
     private boolean replayIsOver() {
-      return every == null
-          && states == null
-          && run.settings().tries() == 0
-          && next >= entries.size();
+      return !exact() && run.settings().tries() == 0 && next >= entries.size();
     }
 
     /// Whether the budget has run out: never before a try has run, as a pass must have checked
@@ -1627,8 +1641,10 @@ final class Runner {
       return ++duplicates > limit * DISCARDS_PER_TRY;
     }
 
-    /// A random draw, for the health checks, judged once their window is full.
+    /// A run of the search over every state, told to it, or a random draw, for the health checks,
+    /// judged once their window is full.
     private void counted(Attempt attempt, long seed) {
+      visited(attempt, seed);
       if (!by.equals("random") || DUPLICATE.equals(attempt.by())) {
         return;
       }

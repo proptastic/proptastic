@@ -32,7 +32,7 @@ class EveryStateTest {
       east = next(east, north);
     }
 
-    /** What `light` steps to: green has to wait for the other's red. */
+    /** What a light steps to: green has to wait for the other's red. */
     Light next(Light light, Light other) {
       return switch (light) {
         case RED -> other == RED ? GREEN : RED;
