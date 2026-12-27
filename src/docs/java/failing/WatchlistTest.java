@@ -3,7 +3,6 @@ package failing;
 import static io.proptastic.Proptastic.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.proptastic.Domain;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -90,11 +89,10 @@ class WatchlistTest {
 
   @Tag("failing")
   // snippet: failing-property
-  static final Domain<List<String>> LISTS = lists(elements("AAPL", "MSFT", "NVDA"));
-
   @Test
   void aFailedSaveKeepsTheOldList() {
-    forAll(LISTS, LISTS, integers().atLeast(0).atMost(9))
+    var lists = lists(elements("AAPL", "MSFT", "NVDA"));
+    forAll(lists, lists, integers().atLeast(0).atMost(9))
         .check((old, updated, worked) -> {
           var disk = new FlakyDisk();
           save(disk, old);
@@ -128,7 +126,8 @@ class WatchlistTest {
   // snippet: failing-whole-property
   @Test
   void aFailedSaveOfTheWholeKeepsTheOldList() {
-    forAll(LISTS, LISTS, integers().atLeast(0).atMost(9))
+    var lists = lists(elements("AAPL", "MSFT", "NVDA"));
+    forAll(lists, lists, integers().atLeast(0).atMost(9))
         .check((old, updated, worked) -> {
           var disk = new FlakyDisk();
           saveWhole(disk, old);

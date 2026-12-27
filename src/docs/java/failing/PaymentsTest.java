@@ -67,7 +67,9 @@ class PaymentsTest {
   // snippet: failing-charged-once
   @Test
   void anOrderIsChargedOnce() {
-    forAll(longs().atLeast(1).atMost(100_000), integers().atLeast(0).atMost(2), booleans())
+    var prices = longs().atLeast(1).atMost(100_000);
+    var calls = integers().atLeast(0).atMost(2);
+    forAll(prices, calls, booleans())
         .check((cents, fails, charged) -> {
           var bank = new Bank(fails, charged);
           pay(bank, "order-1", cents);
@@ -96,7 +98,9 @@ class PaymentsTest {
 
   @Test
   void anOrderPaidUnderOneKeyIsChargedOnce() {
-    forAll(longs().atLeast(1).atMost(100_000), integers().atLeast(0).atMost(2), booleans())
+    var prices = longs().atLeast(1).atMost(100_000);
+    var calls = integers().atLeast(0).atMost(2);
+    forAll(prices, calls, booleans())
         .check((cents, fails, charged) -> {
           var bank = new Bank(fails, charged);
           payOnce(bank, "order-1", cents);

@@ -168,11 +168,10 @@ the list to save, and how many calls work before one fails:
 
 {/* snippet: failing-property */}
 ```java title="WatchlistTest.java"
-static final Domain<List<String>> LISTS = lists(elements("AAPL", "MSFT", "NVDA"));
-
 @Test
 void aFailedSaveKeepsTheOldList() {
-  forAll(LISTS, LISTS, integers().atLeast(0).atMost(9))
+  var lists = lists(elements("AAPL", "MSFT", "NVDA"));
+  forAll(lists, lists, integers().atLeast(0).atMost(9))
       .check((old, updated, worked) -> {
         var disk = new FlakyDisk();
         save(disk, old);
@@ -218,26 +217,19 @@ void aFailedSaveKeepsTheOldList() {
 
 {/* output: failing.WatchlistTest#aFailedSaveKeepsTheOldList */}
 ```text
-↳ assertEquals(failed ? old : updated, disk.lines("wat…   WatchlistTest.java:113
+↳ assertEquals(failed ? old : updated, disk.lines("wat…   WatchlistTest.java:108
 expected: <[AAPL]> but was: <[]>
 
 aFailedSaveKeepsTheOldList failed after 2 tries (seed 0x5eed)
   shrunk counterexample:
-    old = [_], updated = [_], calls = 1
+    old = [_], updated = [_], worked = 1
   pin it:
     .example(
         /* old */ List.of("AAPL"),
         /* updated */ List.of("AAPL"),
-        /* calls */ 1)
+        /* worked */ 1)
   rerun:
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'WatchlistTest.aFailedSaveKeepsTheOldList'
-
-  classify           tries
-  the save failed        1   50.0%  ██████████
-
-  sizes        p50   p90   p99
-  old           12    33    33
-  updated        0     6     6
 ```
 
 </div>
@@ -331,7 +323,8 @@ it must with <Word name="require" after="(…)" />:
 ```java title="WatchlistTest.java"
 @Test
 void aFailedSaveOfTheWholeKeepsTheOldList() {
-  forAll(LISTS, LISTS, integers().atLeast(0).atMost(9))
+  var lists = lists(elements("AAPL", "MSFT", "NVDA"));
+  forAll(lists, lists, integers().atLeast(0).atMost(9))
       .check((old, updated, worked) -> {
         var disk = new FlakyDisk();
         saveWhole(disk, old);
@@ -493,7 +486,9 @@ static final class Bank {
 ```java title="PaymentsTest.java"
 @Test
 void anOrderIsChargedOnce() {
-  forAll(longs().atLeast(1).atMost(100_000), integers().atLeast(0).atMost(2), booleans())
+  var prices = longs().atLeast(1).atMost(100_000);
+  var calls = integers().atLeast(0).atMost(2);
+  forAll(prices, calls, booleans())
       .check((cents, fails, charged) -> {
         var bank = new Bank(fails, charged);
         pay(bank, "order-1", cents);
@@ -530,7 +525,7 @@ void anOrderIsChargedOnce() {
 
 {/* output: failing.PaymentsTest#anOrderIsChargedOnce */}
 ```text
-↳ assertEquals(cents, bank.total())   PaymentsTest.java:74
+↳ assertEquals(cents, bank.total())   PaymentsTest.java:76
 expected: <1> but was: <2>
 
 anOrderIsChargedOnce failed after 3 tries (seed 0x5eed)

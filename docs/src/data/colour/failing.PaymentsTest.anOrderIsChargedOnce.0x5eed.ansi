@@ -1,4 +1,4 @@
-↳ assertEquals(cents, bank.total())   PaymentsTest.java:74
+↳ assertEquals(cents, bank.total())   PaymentsTest.java:76
 expected: <1> but was: <2>
 
 [1manOrderIsChargedOnce[0m [1;31mfailed[0m after 3 tries (seed [36m0x5eed[0m)
