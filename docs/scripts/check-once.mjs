@@ -28,10 +28,14 @@ function end(html, from, tag) {
   return html.length;
 }
 
+/** Whether `part` is shown to a reader of `language`: it names it, or the edition that writes it. */
+const shows = ({ editions, except }, { id, of }) =>
+  !except.includes(id) && (editions.includes(id) || (of !== undefined && editions.includes(of)));
+
 /** The text of each part in `html` a language shows beside its own part, with that language's id. */
 export function twice(html, editions = EDITIONS) {
   const parts = [...html.matchAll(PART)].map((found) => ({
-    edition: found.groups.edition,
+    editions: found.groups.edition.split(' '),
     except: (/\bdata-edition-except="([^"]*)"/.exec(found[0])?.[1] ?? '').split(' '),
     from: found.index,
     to: end(html, found.index, found.groups.tag),
@@ -39,13 +43,14 @@ export function twice(html, editions = EDITIONS) {
   return parts.slice(1).flatMap((part, before) => {
     const beside = parts[before];
     if (part.from < beside.to || html.slice(beside.to, part.from).replace(UNSEEN, '').trim() !== '') return [];
+    // Two parts of one edition's, one after the other, are no repeat.
+    if (beside.editions.join() === part.editions.join()) return [];
     return [[beside, part], [part, beside]]
       .filter(([whole, own]) => {
-        const language = editions.find(({ id }) => id === own.edition);
-        return language?.of === whole.edition && !whole.except.includes(own.edition);
+        return editions.some((language) => own.editions.includes(language.id) && shows(whole, language));
       })
       .map(([whole, own]) => ({
-        language: own.edition,
+        language: editions.find((language) => own.editions.includes(language.id) && shows(whole, language)).id,
         text: html.slice(whole.from, whole.to).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
       }));
   });

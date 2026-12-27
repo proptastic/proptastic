@@ -1,10 +1,36 @@
 ---
 // The scalar table, from the contract: each type some language has natively, how it's drawn, and
-// each edition's type, or the absent difference that says it has none and what to use instead.
+// each edition's type, or the absent difference that says it has none and what to use instead. F#
+// draws what C# does, under its own names, so its column is C#'s through FSHARP.
 import { contract, whose } from './contract';
 import { inline } from './inline';
 
 const editions = Object.entries(contract.editions);
+
+/** F#'s own name for each C# keyword of a type; a .NET type both write in full is the same in F#. */
+const FSHARP: Record<string, string> = {
+  sbyte: 'sbyte',
+  short: 'int16',
+  int: 'int',
+  long: 'int64',
+  byte: 'byte',
+  ushort: 'uint16',
+  uint: 'uint32',
+  ulong: 'uint64',
+  nint: 'nativeint',
+  nuint: 'unativeint',
+  float: 'float32',
+  double: 'float',
+  decimal: 'decimal',
+  'System.Numerics.BigInteger': 'bigint',
+};
+/** F#'s type for one of C#'s; a keyword with no name here fails the build, rather than show C#'s. */
+const fsharp = (type: string): string => {
+  const name = FSHARP[type] ?? type;
+  if (!(type in FSHARP) && /^[a-z]/.test(type)) throw new Error(`ScalarsTable: no F# name for C#'s ${type}`);
+  return name;
+};
+
 const absent = new Map(
   contract.differences.filter((d) => d.kind === 'absent').map((d) => [d.id, d]),
 );
@@ -15,6 +41,7 @@ const absent = new Map(
     <tr>
       <th>Type</th>
       {editions.map(([, edition]) => <th>{edition.name}</th>)}
+      <th>F#</th>
       <th>Simplest</th>
     </tr>
   </thead>
@@ -36,6 +63,9 @@ const absent = new Map(
               </td>
             );
           })}
+          <td>
+            <code>{fsharp((row.csharp as { type: string }).type)}</code>
+          </td>
           <td>
             <code>{row.simplest}</code>
           </td>

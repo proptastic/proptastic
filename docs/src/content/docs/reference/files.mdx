@@ -34,30 +34,33 @@ build's output:
 <EditionTabs>
 <div slot="java">
 
-`build/proptastic/` under Gradle, and `target/proptastic/` under Maven.
+`build/proptastic/` under Gradle, and `target/proptastic/` under Maven. A clean deletes it.
 
 </div>
 <div slot="rust">
 
 `target/proptastic/`, in the workspace's target directory: `CARGO_TARGET_DIR` where it's set.
+`cargo clean` deletes it.
 
 </div>
 <div slot="swift">
 
 `.build/proptastic/`, in the package's root, the folder with the `Package.swift`, wherever the
 tests run from. With no `Package.swift` above the test's file, the system's temporary folder's
-`proptastic` stands in.
+`proptastic` stands in. `swift package clean` deletes `.build/proptastic/`.
 
 </div>
 <div slot="csharp">
 
 `bin/proptastic/`, in the test project's folder, the one with its project file, shared by every
-configuration and target framework: `PROPTASTIC_DIR` where it's set.
+configuration and target framework: `PROPTASTIC_DIR` where it's set. `dotnet clean` removes only what the build made, so it leaves this
+folder: delete it yourself.
 
 </div>
 </EditionTabs>
 
-A clean deletes all of it, and nothing there is lost that a run can't make again, but for a counterexample a fix hasn't checked yet.
+Delete it when you like: nothing there is lost that a run can't make again, but for a
+counterexample a fix hasn't checked yet.
 
 So your `.gitignore` needs nothing for the build directory, which your build's ignore already
 covers. The first time proptastic makes `.proptastic/`, it writes a `.gitignore` of its own

@@ -64,8 +64,8 @@ choices=50/1000000 0/1000000 49/999999
   value and the largest it could have been: alice's 50, bob's 0, and the amount's choice 49,
   which is 50, as the amount starts at 1.
 
-The next run tries those choices before anything else, so the bug fails at once, every run. Once
-the property passes, the file is deleted.
+The next run tries those choices right after the pinned examples, before anything random, so the
+bug fails at once, every run. Once the property passes, the file is deleted.
 [Seeds and replay](/concepts/seeds-and-replay/#a-failure-is-kept-and-replayed) has the rest.
 
 ## The file's name

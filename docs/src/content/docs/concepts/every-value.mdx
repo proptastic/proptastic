@@ -132,10 +132,6 @@ anUrgentBuyOfUpToTwoLotsIsFree failed after 2 tries (seed 0x5eed)
 </div>
 </EditionTabs>
 
-Draws with more than 100,000 values, such as a list, a string or an unbounded number, are
-refused: bound them, or draw them at random. A filter counts the values it rejects too, so a
-strict one makes a domain too large.
-
 ## When a random pass could check them all
 
 A random pass whose draws have no more ways to go than it tried says so, as a hint:
@@ -245,6 +241,9 @@ aFeeIsNeverMoreThanALotForAnyCount: .exhaustively() runs every value, but its dr
 
 </div>
 </EditionTabs>
+
+Bound the draw, or draw it at random. A filter counts the values it rejects too, so a strict one
+makes a domain too large.
 
 ## Every state of a small model
 

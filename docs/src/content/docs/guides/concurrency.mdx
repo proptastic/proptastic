@@ -94,8 +94,8 @@ on, `using Lock = Proptastic.Sync.Lock;` says which `Lock` is meant.
 
 <FSharpSnippet name="fsharp-concurrency-account" title="Concurrency/SharedAccountTests.fs" />
 
-`Steps.lock "account"` makes the lock proptastic schedules, and F#'s own `lock` takes it. Anywhere but
-on a schedule it's a plain lock.
+`Steps.lock "account"` makes the lock proptastic schedules, and F#’s own `lock` takes it. Anywhere
+but on a schedule it's a plain lock.
 
 </div>
 </EditionTabs>
@@ -151,7 +151,7 @@ thread.
 
 ## Three tools
 
-**A lock proptastic schedules.** `lock("account")` is a `ReentrantLock`. Where proptastic runs steps
+**A lock proptastic schedules.** `lock("account")` makes one. Where proptastic runs steps
 on threads, taking it is a point where proptastic may stop one thread and run another, and a thread
 that asks for it while another holds it waits for it. Anywhere else, it's a plain lock. The account
 takes its lock in a constructor the test can call: that constructor is the one seam the test
@@ -163,8 +163,8 @@ should return depends on what the other thread did, so the step records what it 
 given everything the threads saw. If none does, the threads saw something no one-at-a-time use of
 the account can produce. That's *linearizability*, the usual meaning of "safe to share".
 
-**Steps on threads.** <Word name="forAll" after="(steps).threads(2)" /> runs each try's steps on two threads sharing one
-account.
+**Steps on threads.**
+<Word name="forAll" after="(steps).threads(2)" fsharp="forAll steps |> threads 2" /> runs each try's steps on two threads sharing one account.
 
 ## Test it on two threads
 
@@ -188,6 +188,8 @@ static void withdraw(Account account, long amount) {
   record(account.withdraw(amount));
 }
 ```
+
+`lock("account")` gives a `ReentrantLock` that proptastic schedules.
 
 </div>
 <div slot="rust">
@@ -467,8 +469,38 @@ Each schedule is checked three ways:
 - every [invariant](/guides/stateful-testing/#the-steps-and-what-holds-after-every-one) holds on the state the threads left;
 - some order of the steps, one at a time on a new account, gives everything the threads saw.
   The order must keep real time: a step that returned before another started stays first. And
-  when the state has a `toString`, that order must leave the state saying what the threads left
-  it saying, so a lost update is found even in steps that record nothing.
+  when proptastic can compare two states, that order must leave the state the threads left, so a
+  lost update is found even in steps that record nothing.
+
+What lets it compare them:
+
+<EditionTabs>
+<div slot="java">
+
+The state has a `toString` of its own: two states that say the same are the same.
+
+</div>
+<div slot="rust">
+
+The state is `PartialEq` and `Debug`, and the steps say `.compared()`.
+
+</div>
+<div slot="swift">
+
+The state is `Equatable`.
+
+</div>
+<div slot="csharp">
+
+The state's type overrides `Equals` and `GetHashCode`, as a record's does.
+
+</div>
+<div slot="fsharp">
+
+The state's type has an equality of its own: a class overrides `Equals` and `GetHashCode`.
+
+</div>
+</EditionTabs>
 
 Only one thread runs at a time, the schedules come in a fixed order, and the steps come from the
 seed. So the same seed gives the same report, byte for byte: the `rerun:` line reproduces it, and
@@ -921,31 +953,72 @@ Three things to know when you write the model:
 
 proptastic switches threads only at the points it sees, so it finds a bug that needs another
 thread to run *between two points*. Between two `lock(…)` calls, as here, or between two steps, it
-does. Between two lines that nothing separates, it doesn't:
+does. Between two lines that nothing separates, it doesn't. What else is a point:
+
+<EditionTabs>
+<div slot="java">
 
 - **A lock proptastic didn't make** (`synchronized`, a `ReentrantLock` of the class's own, an
-  atomic, a concurrent collection) isn't a point. Give the class its lock through a constructor,
-  as this account does, to make it one.
-- **A thread that waits on something proptastic doesn't schedule,** such as a monitor another
-  thread holds, a sleep, or a future from another thread, never comes back to a point. After ten
-  seconds the run fails, saying which thread and where it was.
+  atomic, a concurrent collection) isn't one. Give the class its lock through a constructor, as this
+  account does, or [add the agent](/guides/races-in-plain-code/), which makes the code's own reads,
+  writes and locks into points.
 - **A condition** (`lock(…).newCondition()`) is refused, saying so: a thread waiting on one would
   hang the schedule.
-- **Steps that start threads of their own** or depend on the time run differently on the same
-  schedule, and the run fails saying so.
+- **Steps that start threads of their own** run differently on the same schedule, and the run fails
+  saying so.
+
+</div>
+<div slot="rust">
+
+- **The types in `proptastic::sync`** are: `Mutex`, `RwLock`, `Condvar`, `Once` and the atomics.
+  They stand in for std's, [swapped in by a `cfg`](/guides/races-in-plain-code/).
+- **std's own** locks and atomics aren't.
+
+</div>
+<div slot="swift">
+
+- **The types in `ProptasticSync`** are: its `Mutex`, its `Atomic` and its unfair lock. They stand
+  in for the originals, [swapped in by a build flag](/guides/races-in-plain-code/).
+- **What has no stand-in** isn't: `NSLock`, `NSCondition`, a `DispatchSemaphore`.
+
+</div>
+<div slot="csharp">
+
+- **Each `lock`, `Interlocked` and `Volatile` call, and each read and write of a field threads may
+  share** in the code under test is one. The package's
+  [build step](/guides/races-in-plain-code/) adds them.
+- **With the build step off,** only proptastic's own locks and atomics are.
+
+</div>
+<div slot="fsharp">
+
+- **Each `lock`, `Interlocked` and `Volatile` call, and each read and write of a field or a ref cell
+  threads may share** in the code under test is one. The package's
+  [build step](/guides/races-in-plain-code/) adds them.
+- **With the build step off,** only proptastic's own locks and atomics are.
+
+</div>
+</EditionTabs>
+
+Two things a schedule can't hold still:
+
+- **A thread that waits on something proptastic doesn't schedule,** such as a reply from a server,
+  never comes back to a point. After ten seconds the run fails, saying which thread.
+- **Steps that depend on the time** run differently on the same schedule, and the run fails saying
+  so.
 
 `.check()` also finds only what sharing the account breaks. For a step that's wrong on one thread
 as well, [check it against a model](#check-it-against-a-model), or keep the one-thread tests.
 [mutastic](https://mutastic.io) shows the split on the fixed account:
 
-- **A removed `unlock()`** is caught by `.check()`, as a deadlock, every run.
+- **A lock never let go** is caught by `.check()`, as a deadlock, every run.
 - **A withdrawal that always pays** is missed by `.check()`. That's the account the model caught
   above.
 
-A deadlock is found and named, lock by lock, as two threads that each hold one lock and wait for
-the other's: [Finding a deadlock](/guides/finding-a-deadlock/) finds one in a real desk's moves. For races that only
-bytecode-level scheduling can reach, between plain reads and writes, proptastic's agent makes the
-code's own reads, writes and locks into points: [Races in plain code](/guides/races-in-plain-code/).
+A deadlock is found and named, lock by lock, as two threads that each hold one lock and wait for the
+other's: [Finding a deadlock](/guides/finding-a-deadlock/) finds one in a real desk's moves. For
+code that takes no lock from the test, [Races in plain code](/guides/races-in-plain-code/) makes
+what it does itself into points.
 
 <EditionOnly edition="rust" difference="R38">
 
@@ -962,13 +1035,16 @@ and every suspension is a point: [Async code](/guides/async/#two-threads-tasks-a
 
 </EditionOnly>
 
-### When you need jcstress instead
+### What no schedule can show
 
 Every schedule proptastic runs takes one thread's step at a time, each thread in its program
 order. That finds bugs in the *order of steps*: a lost update, a check and an act another thread
 gets between, a deadlock, a result no order of the steps one at a time could give. It can't find
-bugs in what the *memory model* lets a CPU or the JIT do: a write another thread sees late or not
+bugs in what the *memory model* lets a CPU or a compiler do: a write another thread sees late or not
 at all, or two writes it sees in the other order.
+
+<EditionTabs>
+<div slot="java">
 
 Double-checked locking without `volatile` is the classic one:
 
@@ -1000,6 +1076,39 @@ The two answer different questions, and a concurrent class can need both:
 - **jcstress:** is this publication, fence or lock-free read safe under the memory model? A
   scenario you write and the outcomes you allow, run until the hardware shows its hand. It doesn't
   generate steps, shrink, or replay a failure on demand.
+
+</div>
+<div slot="rust">
+
+An atomic used with too weak an `Ordering` is the classic one: a flag stored with `Relaxed` can be
+seen before the data it says is ready. proptastic runs one thread at a time, so each load sees the
+last store, and it passes. [loom](https://github.com/tokio-rs/loom) tries what the orderings allow,
+and [Miri](https://github.com/rust-lang/miri) finds data races in `unsafe` code.
+
+</div>
+<div slot="swift">
+
+An atomic used with too weak an ordering is the classic one: a flag stored with `.relaxed` can be
+seen before the data it says is ready. proptastic runs one thread at a time, so each load sees the
+last store, and it passes. For data races in code the compiler doesn't check, such as an
+`@unchecked Sendable` class, run the tests with `swift test --sanitize=thread` too.
+
+</div>
+<div slot="csharp">
+
+A loop that waits for a plain field another thread sets is the classic one: the JIT may read the
+field once and loop for ever. proptastic runs one thread at a time, so each read sees the last
+write, and it passes. Mark such a field `volatile`, or read it with `Volatile.Read`.
+
+</div>
+<div slot="fsharp">
+
+A loop that waits for a plain field another thread sets is the classic one: the JIT may read the
+field once and loop for ever. proptastic runs one thread at a time, so each read sees the last
+write, and it passes. Mark such a field `[<VolatileField>]`, or read it with `Volatile.Read`.
+
+</div>
+</EditionTabs>
 
 <Aside title="A model in the state">
 The [stateful guide](/guides/stateful-testing/) keeps a model beside the bank in its state, updated by

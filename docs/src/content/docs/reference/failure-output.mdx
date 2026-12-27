@@ -10,6 +10,7 @@ import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import Coming from '../../../components/Coming.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
+import Each from '../../../components/Each.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 
@@ -42,21 +43,25 @@ aSmallBasketCostsUnderAHundred failed after 1 try (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'ShrinkingTest.aSmallBasketCostsUnderAHundred'
 ```
 
+A property may need the locale or zone
+[`.ambient()`](/guides/dates/#the-machines-own-locale-and-zone) drew for it to fail. Its failure has
+`locale` and `zone` in place of `pin it`, as a pin can't set them.
+
 </div>
 <div slot="rust">
 
 <RustOutput name="shrinking/shrunk" />
 
-It also has `failed at`, the line that panicked, and `saved`, the event the failure
-left under `target/proptastic/`.
+`failed at` is the line that panicked, and `saved` the event the failure left under
+`target/proptastic/`.
 
 </div>
 <div slot="swift">
 
 <SwiftOutput name="shrinking/shrunk" />
 
-Swift Testing's own lines come first: the issue, with the file and line that failed, then the
-expectation, values and all. proptastic's follow, after the blank line.
+Swift Testing's own lines come first: the issue, with the file and the line of the property's
+`forAll`, then the expectation, values and all. proptastic's follow, after the blank line.
 
 </div>
 <div slot="csharp">
@@ -78,8 +83,8 @@ expectation, values and all. proptastic's follow, after the blank line.
 </EditionTabs>
 
 - **The line it failed on** is `↳`, the statement, three spaces, then the file's name and the
-  line's number: `↳ assertThat(sorted).hasSameSizeAs(xs)   SortTest.java:20`. A statement over
-  several lines reads as one, and one too wide for the width is cut with `…`, so the place always
+  line's number, as the output above has it. A statement over several lines reads as one, and one
+  too wide for the width is cut with `…`, so the place always
   shows. Where the source can't be read, or proptastic raised the failure itself, there's none.
   Where a framework prints the expression and its values itself, its own line stands in for
   this one.
@@ -94,9 +99,10 @@ expectation, values and all. proptastic's follow, after the blank line.
   `fails for any` and in the `sizes` table, and the failure ends with a `!` line saying how to
   name it: `! value 2 of 3 has no name: …`. A property of one draw
   calls it `the value`, with no such line.
-- **Parts that didn't matter** are left out of the counterexample:
-  a struct's fields as `..`, `Trade { quantity: 2, .. }`, and a list's elements and a tuple's
-  fields as `_`, `[_, _, 0]`. The pin keeps every value.
+- **Parts that didn't matter** are left out of the counterexample, a list's elements as `_`, and
+  the fields of a value of your own as your language would leave them out:
+  <Each java={'new Trade(_, _, 2, 5)'} rust={'Trade { quantity: 2, .. }'} swift={'Trade(symbol: _, side: _, quantity: 2, priceInCents: 5)'} csharp={'Trade { Symbol = _, Side = _, Quantity = 2, PriceInCents = 5 }'} fsharp={'{ Symbol = _; Side = _; Quantity = 2; PriceInCents = 5 }'} />.
+  The pin keeps every value.
 - **A draw that follows another** is said by it, `a = 0, b = a + 1`:
   equal, one more, one less or negated, where both have names and the failure holds whatever the
   earlier one is. The pin keeps both values.
@@ -352,7 +358,8 @@ aLongOrderStaysUnderAMillion failed after 1 try (seed 0x5eed)
   type's largest or least value, or 99 or fewer from it, reads as your language names that
   bound, on the counterexample and in the pin alike, where 18446744073709551615 would hide it. One
   within one of a power of two, from 2^17, reads in hex, its digits in fours. A number of five
-  digits or fewer reads as it always has, and an event keeps every number in decimal.
+  digits or fewer reads as it always has, and an event keeps each value's own
+  `text`, under `values`, in decimal.
 - **Every number in decimal, if you ask.** To compare a failure with another tool's, or with numbers
   you've written down, set
   [`PROPTASTIC_NUMBERS=decimal`](/reference/settings/#whats-printed-and-written):
@@ -418,9 +425,8 @@ writes a bound in full, `System.Int32.MaxValue`.
 </div>
 </EditionTabs>
 
-- **Records** print as the constructor call that makes them, followed by a comment naming each
-  record type's components. A nested type is named from its top-level class, or by the name the
-  test uses:
+- **A type of your own** prints by its parts, as your language writes one, and its pin makes the
+  value again:
 
 <EditionTabs>
 <div slot="java">
@@ -435,6 +441,9 @@ aTradesValueIsItsQuantityTimesItsPrice failed after 1 try (seed 0xb6fa8422087bd6
                  pin it: .example(new Trade("AAPL", Side.BUY, 2441, 879756))
                   rerun: PROPTASTIC_SEED=0xb6fa8422087bd6db ./gradlew test --tests 'DomainsTest.aTradesValueIsItsQuantityTimesItsPrice'
 ```
+
+A record prints as the constructor call that makes it, then a comment naming each record type's
+components. A nested type is named from its top-level class, or by the name the test uses.
 
 </div>
 <div slot="rust">
@@ -539,8 +548,8 @@ xUnit's message prints the character as itself; proptastic's lines escape it.
   16.0.0, so controls, format characters, private-use and unassigned code points, lone surrogates
   and the line and paragraph separators are escaped the same everywhere.
 
-- **No source form.** A value proptastic can't write as source, such as a class that isn't a record,
-  prints its `toString`, and the pin is the seed:
+- **No source form.** A value proptastic can't write as source prints as its own text, and the pin
+  is the seed:
 
 <EditionTabs>
 <div slot="java">
@@ -558,6 +567,9 @@ aBasketCostsUnderAThousand failed after 1 try (seed 0x5eed)
                  pin it: .seed(0x5eed)  // no source form for this input
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PinsTest.aBasketCostsUnderAThousand'
 ```
+
+A class that isn't a record has no source form, so its pin is the seed, and the counterexample is its
+`toString()`.
 
 </div>
 <div slot="rust">
@@ -777,10 +789,13 @@ theBankKeepsItsBooks failed after 1 try (seed 0x1)
 </div>
 </EditionTabs>
 
-A step that keeps a value says so, `var account1 = open()`, and the steps after it name it by its
-[handle](/guides/stateful-testing/#values-a-step-makes); a step that keeps several says which,
-`open()  // keeps account1, account2`. Steps from an interface pin as its calls, a handle as
-`account(1)`, with a note naming the import they need:
+- **A step that keeps a value** says so,
+  <Each java="var account1 = open()" rust="let account1 = open()" swift="let account1 = open()" csharp="var account1 = Open()" fsharp="var account1 = Branching.Open" />,
+  and the steps after it name it by its [handle](/guides/stateful-testing/#values-a-step-makes). A
+  step that keeps several says which, in a comment after it: `// keeps account1, account2`.
+- **Typed steps** pin as the calls or cases that make them, a handle by its number,
+  <Each java="account(1)" rust="account(1)" swift="BranchingStep.account(1)" csharp="Account(1)" fsharp={'Handle("account", 1)'} />,
+  with a note naming the import where they need one:
 
 <EditionTabs>
 <div slot="java">

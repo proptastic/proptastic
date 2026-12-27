@@ -9,6 +9,7 @@ import CSharpOutput from '../../../components/CSharpOutput.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
+import Each from '../../../components/Each.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import FSharpSnippet from '../../../components/FSharpSnippet.astro';
@@ -299,8 +300,9 @@ A union's cases are the model's operations, named as the model names them with
 </EditionTabs>
 
 `lean("Counter")` runs the program Lake built for the model, `counter`. The model's answer and the
-code's are compared as JSON, so `[1, 2, 3, 4]` from Lean and `List.of(1L, 2L, 3L, 4L)` from the
-test are the same answer.
+code's are compared as JSON, so `[1, 2, 3, 4]` from Lean and
+<Each java="List.of(1L, 2L, 3L, 4L)" rust="vec![1, 2, 3, 4]" swift="[1, 2, 3, 4]"
+csharp="[1, 2, 3, 4]" fsharp="[ 1L; 2L; 3L; 4L ]" /> from the test are the same answer.
 
 ## Read the failure
 
@@ -348,7 +350,9 @@ The same four increments: after the fourth, the model counts 4 and the code 0.
 
 ## Fix it, and read the pass
 
-With the two lines swapped, the counter follows the model:
+With `increment`'s two lines swapped, so the total is added to before the batch is cleared, as in
+[Follow a model](/getting-started/follow-a-model/#5-pin-it-and-fix-it), the counter follows the
+model:
 
 <EditionTabs>
 <div slot="java">

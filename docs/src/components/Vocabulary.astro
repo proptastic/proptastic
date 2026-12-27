@@ -4,6 +4,7 @@
 // to the difference, so no column lists a name its edition doesn't have.
 import { contractId, EDITIONS } from '../editions.mjs';
 import { contract, cell, holds, listing, OWN } from './contract';
+import { written } from '../lib/words.mjs';
 import { inline } from './inline';
 import NewIn from './NewIn.astro';
 
@@ -95,7 +96,7 @@ for (const difference of held.filter(({ kind }) => kind === 'language')) {
                       {names.map((name, index) => (
                         <>
                           {index > 0 ? ', ' : ''}
-                          <code>{name}</code>
+                          <code>{written(contract, { name: word.word, spelling: name }, key)}</code>
                         </>
                       ))}
                       {names.length > 0 ? <NewIn item={`word:${word.word}`} edition={key} /> : ''}

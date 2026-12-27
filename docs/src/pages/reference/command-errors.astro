@@ -30,6 +30,12 @@ const cases: ErrorCase[] = contract.errorCases;
 /** `{dir}`, where a case ran, as a reader writes it: `DIR`. */
 const placed = (text: string) => text.replace(/\{([a-z]+)\}/g, (_, place: string) => place.toUpperCase());
 
+/**
+ * What a case says, as a reader sees it: a line that ends in a colon leads to the command to run
+ * next, which the contract doesn't hold, so `…` stands for it.
+ */
+const said = (message: string) => placed(message) + (message.endsWith(':') ? '\n  …' : '');
+
 /** The command a case runs: what it sets but the format, then `proptastic` and its words. */
 const commandOf = (errorCase: ErrorCase) =>
   [
@@ -82,10 +88,16 @@ const headings = [
     that reads one reads the other.
   </p>
   <p>
-    Under a code, a command that stops with it, and the first line of what it says: the contract's
-    cases, which the command's tests run, each checked to say exactly that. <code>DIR</code> and the
-    like stand for where a case ran, and the command to run next, which the line ends in, is left out.
+    Under a code is a command that stops with it, and the first line of what it says, which the
+    command's tests check. In them:
   </p>
+  <ul>
+    <li><code>DIR</code> and the like stand for where the command ran.</li>
+    <li>
+      <code>…</code> under a line that ends in a colon stands for the command to run next, which
+      the error writes there with your values in it.
+    </li>
+  </ul>
   {errors.map((error) => (
     <section>
       <h3 id={error.code}><code>{error.code}</code></h3>
@@ -99,7 +111,7 @@ const headings = [
           <>
             {errorCase.note && <p>{errorCase.note}:</p>}
             <Code code={commandOf(errorCase)} lang="sh" />
-            <Code code={placed(errorCase.message!)} lang="text" />
+            <Code code={said(errorCase.message!)} lang="text" />
           </>
         ))}
     </section>

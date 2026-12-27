@@ -66,9 +66,9 @@ leads with that message as it does any assertion's.
 
 ## Data classes
 
-`any(…)` draws a data class through its primary constructor, each property drawn by its type, as
-it draws a Java record. To give a property its own domain, name it with `.with(…)`, from
-`proptastic-kotlin`:
+`any(…)` draws a data class through its primary constructor, each property drawn by its type, as it
+draws a Java record. To give a property its own domain, name it with `.with(…)`, an extension from
+`proptastic-kotlin` that needs its own import, `import io.proptastic.with`:
 
 {/* snippet: kotlin-orders */}
 ```kotlin

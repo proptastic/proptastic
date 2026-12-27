@@ -13,6 +13,10 @@ same fields. The tables here are read from those schemas.
 Each file names its schema in its `schema` field, such as `proptastic.events/v1`, so a tool can
 tell which it's reading.
 
+Under a field that holds an object, or a list of them, are the object's own fields, named from it:
+`counterexample.text` is the `text` in `counterexample`. *Optional* there means the object may
+leave it out.
+
 ## Events
 
 <a href="/schemas/events/v1.json"><code>/schemas/events/v1.json</code></a>. An event is one JSON

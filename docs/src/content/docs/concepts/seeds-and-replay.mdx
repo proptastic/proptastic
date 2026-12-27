@@ -26,11 +26,12 @@ class isn't part of it, so a copy of the test in another class draws the same in
 Set a seed with `.seed(0x5eed)` on the property, or for a whole run with `PROPTASTIC_SEED`; the
 property's own wins. Seeds are written `0x` and hex digits, as a failure prints them. A seed
 written as a plain number is refused, since `12345` and `0x12345` are different seeds and it
-can't tell which you meant. The message names where the seed came from, `PROPTASTIC_SEED` or, as
-here, the system property, and gives both readings:
+can't tell which you meant. The message names where the seed came from, and gives both readings:
 
 <EditionTabs>
 <div slot="java">
+
+The seed came from the system property here. Set by `PROPTASTIC_SEED`, the message names that:
 
 {/* throws: concepts.SeedsTest#aDecimalSeed */}
 ```text
@@ -76,8 +77,9 @@ The seed is set by the variable alone, so the message names it:
 2. **The counterexample the last run saved,** if there is one, so a bug you're fixing is checked
    first, before anything random.
 3. **The property's corpus entries,** if it has any: inputs kept from earlier counterexamples.
-4. **The random tries,** 100 unless `.tries(…)`, `PROPTASTIC_TRIES` or the
-   [profile](/reference/settings/) says otherwise.
+4. **The random tries,** 100, or for a [stateful test](/guides/stateful-testing/) 500 for each
+   step it can take and at least 1,000, unless `.tries(…)`, `PROPTASTIC_TRIES` or the
+   [profile](/concepts/profiles-and-budgets/) says otherwise.
 
 [How a run works](/concepts/how-a-run-works/) has the rest of a run around these.
 
@@ -85,7 +87,8 @@ The seed is set by the variable alone, so the message names it:
 
 When a property fails, proptastic saves its counterexample's choices in `counterexamples/`, in the
 folder it keeps its files in under your build's own ([Files](/reference/files/)), a file [named
-for the test](/concepts/counterexamples/#the-files-name). The next run tries that input before anything else. While it still fails, the header says
+for the test](/concepts/counterexamples/#the-files-name). The next run tries that input right after the pinned
+examples, before anything random. While it still fails, the header says
 `failed on its saved counterexample`, so a bug you're working on fails at once, every run, with
 no seed to copy. Once it passes, the file is deleted.
 
@@ -202,7 +205,7 @@ aBasketCostsUnderAThousand failed after 1 try (seed 0x5eed)
 </EditionTabs>
 
 The command's own `Next:` line, after a failure, is that rerun, and running it runs the property
-alone, its saved counterexample first:
+alone, its saved counterexample first. Here it is on a Java project:
 
 <CliOutput name="run/rerun" />
 

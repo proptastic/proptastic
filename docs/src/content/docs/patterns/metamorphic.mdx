@@ -125,16 +125,15 @@ aHeavierParcelNeverCostsLess failed after 31 tries (seed 0x562255fd672f7917)
     PROPTASTIC_SEED=0x562255fd672f7917 ./gradlew test --tests 'MetamorphicTest.aHeavierParcelNeverCostsLess'
 ```
 
-proptastic shrank the two weights until together they come to 5,001 grams, just past 5 kg: make
-either smaller and the heavier parcel is back under 5 kg, where it costs 900.
+The message comes from the check's own text, `"the heavier parcel costs " + heavier`. A plain
+`assertTrue` would say only `expected: <true> but was: <false>`.
 
 </div>
 <div slot="rust">
 
 <RustOutput name="patterns/metamorphic" />
 
-The run, from the seed `0x1`, stops at 1,001 and 4,000 grams, which also weigh 5,001
-together. The bug it shows is the same.
+The message comes from the check's own text. A plain `assert!` would show only the condition.
 
 </div>
 <div slot="swift">
@@ -161,12 +160,12 @@ own.
 </div>
 </EditionTabs>
 
+proptastic shrank the two weights until together they come to 5,001 grams, just past 5 kg: make
+either smaller and the property passes.
+
 The parcel is over 1 kg, so it costs 900 cents. With the extra it weighs 5,001 grams, which costs
 400 + 50 × 5 = 650. The rate per kilogram starts too low, so the parcels just over 5 kg are cheaper
 than those just under.
-
-The message comes from the check's own text, `"the heavier parcel costs " + heavier`. A plain
-`assertTrue` would say only `expected: <true> but was: <false>`.
 
 ## Reach for it when…
 

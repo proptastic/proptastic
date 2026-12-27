@@ -1,6 +1,6 @@
 ---
 title: Races in plain code
-description: Code written the plain way, with no proptastic in it, raced on two threads. An optional agent gives .threads(n) switch points inside the code itself, so a lost update, a class guarded only by synchronized, a forgotten lock, a deadlock through monitors and a wait without its loop are found, named and pinned.
+description: Code written the plain way, raced on two threads. Switch points inside the code itself let steps on threads find, name and pin a lost update, a forgotten lock, and a deadlock through two locks.
 ---
 
 import SwiftOutput from '../../../components/SwiftOutput.astro';
@@ -18,10 +18,10 @@ import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 
 [Steps on threads](/guides/concurrency/) switch threads between steps and at the `lock(…)`s a test hands
 the code. Code written the plain way has neither: its races sit between a field's read and its
-write, inside a `synchronized` method, behind a lock someone forgot. To find them, proptastic
-needs to switch threads inside the code itself. That's what the agent does.
+write, inside a method that holds its lock, behind a lock someone forgot. To find them, proptastic
+needs to switch threads inside the code itself. This page sets that up, then finds two such races.
 
-## Add the agent
+## Give the code switch points
 
 <EditionTabs>
 <div slot="java">
@@ -63,9 +63,14 @@ threads; anywhere else they're std's. The cfg is on only for a build that asks f
 RUSTFLAGS="--cfg proptastic" cargo test
 ```
 
-and the package that names it says so in its `Cargo.toml`, so it isn't an unknown cfg:
+The package's `Cargo.toml` says two things. The library itself now uses proptastic, which a
+dev-dependency doesn't give it, so it's a dependency under the cfg. And the cfg is named, so it
+isn't an unknown one:
 
 ```toml title="Cargo.toml"
+[target.'cfg(proptastic)'.dependencies]
+proptastic = "1.3"
+
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(proptastic)"] }
 ```
@@ -251,7 +256,7 @@ The first thread read 0 and was paused before it wrote 1; the second read 0 and 
 first wrote its 1. One step at a time, two increments make 2. The line under the paused thread says
 where it was stopped, field by field.
 
-## A deadlock through monitors
+## A deadlock through two locks
 
 Each move locks its two books in the order it's given:
 
@@ -295,6 +300,8 @@ aDeadlockThroughSynchronizedNamesTheFieldsMonitors failed after 1 try (seed 0x1)
     // typed pins come from @StepBuilder
 ```
 
+A monitor is named by the field that holds it, so the deadlock reads as the code does.
+
 </div>
 <div slot="rust">
 
@@ -326,6 +333,9 @@ A `Mutex` is named by where it was made, the file and line of the book's field.
 
 <CSharpOutput name="races/deadlock" />
 
+A monitor, the lock `lock` takes, is named by the field that holds it, so the deadlock reads as the
+code does.
+
 </div>
 <div slot="fsharp">
 
@@ -335,10 +345,11 @@ A `Mutex` is named by where it was made, the file and line of the book's field.
 
 <CSharpOutput name="fsharp/races/deadlock" />
 
+A monitor, the lock `lock` takes, is named by the field that holds it, so the deadlock reads as the
+code does.
+
 </div>
 </EditionTabs>
-
-A monitor is named by the field that holds it, so the deadlock reads as the code does.
 
 ## What else it finds
 
@@ -370,7 +381,7 @@ written as they should be.
 - **JDK 24 or later** in the test JVM: the agent rewrites with the JDK's own ClassFile API.
 - **One thread at a time, in program order.** Like every schedule proptastic runs, it explores
   interleavings, not the reorderings a weak memory model allows: for those, see
-  [When you need jcstress instead](/guides/concurrency/#when-you-need-jcstress-instead).
+  [What no schedule can show](/guides/concurrency/#what-no-schedule-can-show).
 - **A real `wait` is polled.** A thread waiting on a monitor checks for its turn every
   millisecond, so code that waits a lot runs slower on a schedule than off one.
 - **Only the packages you name.** A race in a library you didn't name happens between its points,
@@ -442,12 +453,13 @@ way every run:
 </div>
 <div slot="csharp">
 
-The [test kit](https://github.com/proptastic/proptastic-dotnet/blob/main/tests/Proptastic.Tests/Threads/RewrittenTests.cs)
-the build step is held to finds, in code with no type of proptastic's in it:
+proptastic's own
+[tests](https://github.com/proptastic/proptastic-dotnet/blob/main/tests/Proptastic.Tests/Threads/RewrittenTests.cs)
+check that steps on threads find, in code with no type of proptastic's in it:
 
 - a count read, then written, with nothing holding the two together, `paused before it writes`,
   named by its file and line;
-- a plain field of a library under test, [`SwitchedSample`'s
+- a plain field of a library under test, [a
   `Ledger`](https://github.com/proptastic/proptastic-dotnet/blob/main/tests/SwitchedSample/Ledger.cs),
   read, then written, `paused before it writes Ledger.count`;
 - two cities' accounts, each guarded by `lock`, taken in the order a transfer is given, a deadlock

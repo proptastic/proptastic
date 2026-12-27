@@ -225,7 +225,7 @@ found the bug, between try 2,525 and try 13,940.
 </EditionTabs>
 
 The grey lines are the random searches. Each line steps up when a try first gets one byte further
-into the header. Each soon found an input starting `CA`, and most one starting `CA FE`.
+into the header. Each soon found an input starting `CA`, and got little further.
 None found all four magic bytes in a million tries, and so none found the bug: ten million random
 tries, and the property passed every one.
 
@@ -278,6 +278,16 @@ shrunk counterexample: bytes = [0xCA, 0xFE, 0xBA, 0xBE, 0x00, 0x00]
 ```
 
 </div>
+<div slot="fsharp">
+
+Each search's try that reached the bug threw a `DivideByZeroException`, on an input that starts
+with the magic and a count of 0. Shrunk, as `proptastic fuzz` does below, it's:
+
+```text
+shrunk counterexample: bytes = [|0xCA; 0xFE; 0xBA; 0xBE; 0x00; 0x00|]
+```
+
+</div>
 </EditionTabs>
 
 The tries are what's held to, not the time, as they're the same on every machine.
@@ -296,7 +306,8 @@ what it found:
 
 <CliOutput name="fuzz/found" />
 
-That search took 3,112 tries, from a seed none of the ten above had.
+That search took 3,112 tries, from a seed none of the ten above had. The time a search takes differs
+from one to the next, so each output on this page writes it as `1.0s`, whatever `--for` gave it.
 
 </div>
 <div slot="rust">
@@ -386,10 +397,9 @@ one more time round. The fifth reaches the division.
 <FuzzSearches view="kept" edition="rust" />
 
 The first input was kept because anything is new to a search that has seen nothing. The second
-doesn't start `CA` either: it ran something the first hadn't, or ran it more times. The
-third starts `CA`, so it takes the other side of the `if` for the first time, and goes round the
-loop again. The fourth, `CA FE`, reaches no branch the third didn't: the same loop, the same `if`,
-only one more time round. The sixth reaches the division.
+starts `CA`, so it takes the other side of the `if` for the first time, and goes round the loop
+again. The third, `CA FE`, reaches no branch the second didn't: the same loop, the same `if`, only
+one more time round. The fifth reaches the division.
 
 </div>
 <div slot="swift">
@@ -415,16 +425,28 @@ only one more time round, and so does the fifth, `CA FE BA`. None reaches the di
 search's try 2,836 did, with a count of 0, and threw.
 
 </div>
+<div slot="fsharp">
+
+<FuzzSearches view="kept" edition="csharp" />
+
+The first input was kept because anything is new to a search that has seen nothing. The second
+doesn't start `CA` either: it ran something the first hadn't, or ran it more times. The third
+starts `CA`, so a comparison comes out equal for the first time, and the next byte is compared. The
+fourth, `CA FE`, reaches no branch the third didn't: the same comparison, only one more time, and so
+does the fifth, `CA FE BA`. None reaches the division: the search's try 2,836 did, with a count of
+0, and threw.
+
+</div>
 </EditionTabs>
 
 That's why a search counts how often, not only whether. It keeps an input that passes a branch
 more times than any before it, counted in steps: 1, 2, 3, 4 to 7, 8 to 15, 16 to 31, 32 to 127,
-and 128 or more. Each byte of the magic that matches is one more time round the loop, a new count,
-so each is kept. The input that reaches the division passes a branch no input before it had, and
+and 128 or more. Each byte of the magic that matches runs the comparison one more time, a new
+count, so each is kept. The input that reaches the division passes a branch no input before it had, and
 the search went on changing what it had kept until one had a count of 0.
 
 Count branches alone and random tries look nearly as good: a random input soon starts `CA`, and then it
-has run both sides of the loop's `if`. A loop's branches are the same whichever byte it stops at.
+has run both sides of the comparison. Those are the same two branches whichever byte it stops at.
 
 <EditionOnly edition="java" difference="E21">
 
@@ -535,8 +557,8 @@ side keeps changing, so the constants rise to the top. That's how the search gue
 `FE`, `BA` and `BE`: it reads them off the comparisons that stopped it.
 
 It puts a compared value into one choice: as the number it is, or a negative one as the bits it has
-in a `byte`, `short`, `int` or `long`, where a choice is that wide. A choice of `integers()` or
-`longs()` takes it as the choice that draws it, as theirs go 0, 1, -1, 2 and on: `x == 1000` puts
+in 8, 16, 32 or 64 of them, where a choice is that wide. A choice of `integers()` takes it as the
+choice that draws it, as its choices go 0, 1, -1, 2 and on: `x == 1000` puts
 in choice 1999. Two other ways to write the same check show what that reaches and what it doesn't.
 
 Compared as a signed byte, `0xCA` is -54:

@@ -149,11 +149,11 @@ Foundation's calendar doesn't refuse 29 February 2001: it rolls on to 1 March.
 </div>
 </EditionTabs>
 
-`dates()` draws a date from 1 January 1900 to 31 December 2100. About one try in five it
-draws a calendar edge instead, and the days around 29 February are one class of them, so a leap day
-comes up about one try in a hundred, where an even draw would take about one in 1,500. This
-property runs 1,000 tries to be sure of meeting one; here it did within 20. Whichever leap day
-failed first, it shrinks to the one nearest 1 January 2001: 29 February 2000.
+`dates()` draws a date from 1 January 1900 to 31 December 2100. About one try in five it draws a
+calendar edge instead, and the days around 29 February are one class of them, so a leap day comes up
+about one try in a hundred, where an even draw would take about one in 1,500. This property runs
+1,000 tries to be sure of meeting one, and here it took far fewer. Whichever leap day failed first,
+it shrinks to the one nearest 1 January 2001: 29 February 2000.
 
 <EditionTabs>
 <div slot="java">
@@ -189,7 +189,7 @@ gives 28 February.
 | the range's ends | off-by-one at the bounds |
 | a leap year's 28 February, 29 February and 1 March, and 1900's and 2100's end of February | the leap day and the days either side, and the century years that aren't leap |
 | 31 December of a leap year | the 366th day, Zune's |
-| the 29th to the 31st of a month | `plusMonths(1)` clamps them, so it can't be undone |
+| the 29th to the 31st of a month | adding a month moves them to a shorter month's end, so it can't be undone |
 | 28 December to 4 January | the ISO week-year's seam, years with a week 53 first |
 | quarter ends | reporting periods |
 | 1969-12-31, 1970-01-01, 2038-01-19, 2038-01-20 | where 32-bit seconds turn |
@@ -367,6 +367,9 @@ static final BusinessCalendar DESK =
 
 <FSharpSnippet name="fsharp-holidays" title="Dates/DatesTests.fs" />
 
+The domains of days below are in a module, `Desks`, so a test names them `Desks.daysIn2025` and
+`Desks.businessDays`.
+
 </div>
 </EditionTabs>
 
@@ -444,7 +447,7 @@ With Jollyday, `.excluding(day -> holidays.isHoliday(day))`, where `holidays` is
 </EditionTabs>
 
 <Aside title="Why not a filter?">
-`dates().filter(day -> calendar.isBusinessDay(day))` would work, but it throws away about two
+A `.filter(…)` that asks the calendar about each day would work, but it throws away about two
 draws in seven, and more with a dense holiday list in a short range, where the
 [health check](/concepts/health-checks/) stops it. Worse, a shrink that lands on a weekend is
 thrown away, and an edge such as the range's end is lost when it falls on one. `.excluding` lists the
@@ -454,7 +457,7 @@ edges join the rest: each month's first and last business days, the days either 
 days off, and the days whose next day or the one after is a day off or in the next month.
 </Aside>
 
-These are the calendar the properties check:
+This is the calendar the properties check:
 
 <EditionTabs>
 <div slot="java">
@@ -708,9 +711,10 @@ steppingThereAndBackReturns failed after 1 try (seed 0x5eed)
 
 ### Settling a trade
 
-Since 28 May 2024, US trades settle one business day after the trade, T+1, where they settled at
-T+2 before ([SEC](https://www.sec.gov/news/press-release/2024-62)). The days whose next day is a
-day off are the ones that break a settlement date, and they're among the edges `.excluding` adds:
+Since 28 May 2024, US trades settle one business day after the trade, T+1, where they settled at T+2
+before ([SEC](https://www.sec.gov/news/press-release/2024-62)). The days whose next day is a day off
+are the ones that break a settlement date, and they're among the edges `.excluding` adds. The desk's
+calendar is 2025's, so the property starts a year to the day after the change:
 
 <EditionTabs>
 <div slot="java">
@@ -908,6 +912,9 @@ aReminderComesAnHourAfterTheStart failed after 68 tries (seed 0x5eed)
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DatesTest.aReminderComesAnHourAfterTheStart'
 ```
 
+It shrank to this start: the clocks went back at 02:00 on 29 October 2000 in London, so an hour on
+the wall clock from 01:00 was two by the watch.
+
 </div>
 <div slot="rust">
 
@@ -930,6 +937,9 @@ hour on the wall clock from 23:15 the evening before was 45 minutes by the watch
 
 <SwiftOutput name="dates/an-hour-later" />
 
+It shrank to this start: the clocks went back at 02:00 on 29 October 2000 in London, so an hour on
+the wall clock from 01:00 was two by the watch.
+
 </div>
 <div slot="csharp">
 
@@ -938,6 +948,9 @@ hour on the wall clock from 23:15 the evening before was 45 minutes by the watch
 <CSharpSnippet name="an-hour-later-test" title="Dates/DatesTests.cs" />
 
 <CSharpOutput name="dates/an-hour-later" />
+
+It shrank to this start: at midnight on 1 January 1986 Kathmandu moved from +05:30 to +05:45, so an
+hour on the wall clock from 23:15 the evening before was 45 minutes by the watch.
 
 </div>
 <div slot="fsharp">
@@ -948,12 +961,13 @@ hour on the wall clock from 23:15 the evening before was 45 minutes by the watch
 
 <CSharpOutput name="fsharp/dates/an-hour-later" />
 
+It shrank to this start: at midnight on 1 January 1986 Kathmandu moved from +05:30 to +05:45, so an
+hour on the wall clock from 23:15 the evening before was 45 minutes by the watch.
+
 </div>
 </EditionTabs>
 
-It shrank to this start: the clocks went back at 02:00 on 29 October 2000 in
-London, so an hour on the wall clock from 01:00 was two by the watch. An hour added to the zoned
-time itself counts real hours:
+An hour added to the zoned time itself counts real hours:
 
 <EditionTabs>
 <div slot="java">
@@ -1045,9 +1059,8 @@ shared with every test running at once. Write code that takes a `CultureInfo` an
 Code that imports or exports spreadsheet cells meets serial dates: a date as a number of days.
 Excel's default system counts from 1 January 1900, serial 1, and treats 1900 as a leap year, as
 Lotus 1-2-3 did, so its serial 60 is a 29 February 1900 that never was. Its other system, the old
-Mac default, counts from 1 January 1904, 1,462 days later. OLE Automation's, which .NET's
-`DateTime.ToOADate` writes, counts from 30 December 1899, agrees with Excel's from 1 March 1900,
-and goes negative before it.
+Mac default, counts from 1 January 1904, 1,462 days later. OLE Automation's counts from 30 December
+1899, agrees with Excel's from 1 March 1900, and goes negative before it.
 
 <EditionTabs>
 <div slot="java">
@@ -1073,11 +1086,15 @@ and goes negative before it.
 `.InSerials(…)` draws dates as serials in any of the three, `Serial.Excel1900`,
 `Serial.Excel1904` or `Serial.OleAutomation`.
 
+`DateTime.ToOADate` writes OLE Automation's serials.
+
 </div>
 <div slot="fsharp">
 
 `Domain.inSerials` draws dates as serials in any of the three, `Serial.Excel1900`,
 `Serial.Excel1904` or `Serial.OleAutomation`.
+
+`DateTime.ToOADate` writes OLE Automation's serials.
 
 </div>
 </EditionTabs>
@@ -1299,7 +1316,7 @@ A `DateTime` counts ticks of 100 nanoseconds, so the stray value is one tick, th
 
 ## Next
 
-- A type from another library, such as Joda-Time's dates or Joda-Money's amounts:
+- A type from another library, for a date or an amount of money:
   [Domains](/guides/domains/#a-type-from-another-library) maps proptastic's own.
 - [Domains](/reference/domains/) measures how often each date domain draws what.
 - [Every value](/concepts/every-value/): `.exhaustively()` runs each day of a short range once.

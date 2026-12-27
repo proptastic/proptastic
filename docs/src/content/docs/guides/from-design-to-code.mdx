@@ -10,6 +10,7 @@ import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
+import Each from '../../../components/Each.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 
@@ -73,7 +74,7 @@ is the design the rest of the guide builds.
 
 [TLA+](https://lamport.azurewebsites.net/tla/tla.html) describes a system as a *state*, the values
 of some variables, and the *steps* that change it. That description is a *spec*.
-[TLC](https://github.com/tlaplus/tlaplus), TLA+'s model checker, starts from the first state, takes
+[TLC](https://github.com/tlaplus/tlaplus), TLA+’s model checker, starts from the first state, takes
 every step that can be taken, in every order, and checks every state it reaches. When something
 the spec says must hold doesn't, TLC prints a *trace*: the states, one step at a time, that get
 there. You write the spec before the code, so a design that can't work is found before it's
@@ -251,7 +252,8 @@ Here is a run TLC found of the lock at work, A then B:
   caption="A lock: A takes the lock and executes, then B takes it and is rejected at 95."
 />
 
-The limit holds, and every order is decided (`lock` in the verdicts above). But let a worker crash:
+The limit holds, and every order is decided ("A lock" in the verdicts above). But let a worker
+crash:
 
 <details>
 <summary>Will every order still be settled in the end?</summary>
@@ -262,7 +264,7 @@ No. A crashed worker never lets the lock go, so the other order waits for ever.
 <Timeline
   trace="models/tla/designs/lock-crash.txt"
   limit={100}
-  caption="A lock with a crash: B takes the lock and crashes; A waits for ever."
+  caption="A lock with a crash: A takes the lock and crashes; B waits for ever."
 />
 
 {/* capture: models/tla/designs/lock-crash.txt */}
@@ -287,7 +289,7 @@ State 4: Stuttering
 13 states generated, 13 distinct states found, 0 states left on queue.
 ```
 
-`Stuttering` is TLC's word for a state from which nothing more happens: A is new for ever.
+`Stuttering` is TLC's word for a state from which nothing more happens: B is new for ever.
 
 ### Reserve first
 
@@ -317,7 +319,7 @@ then its 15 are reserved and it's approved, or else it's rejected. An approved o
 reservation becomes position. Two orders can't both pass the check at 80, because the first one's
 15 are counted before the second checks.
 
-The limit holds (`reserve` above). A crash and a lease:
+The limit holds ("Reserve first" above). A crash and a lease:
 
 {/* snippet: design-reserve-crash */}
 ```tla title="Reserve.tla"
@@ -362,7 +364,7 @@ Without leases, a crash leaves the 15 reserved for ever:
 <Timeline
   trace="models/tla/designs/reserve-crash.txt"
   limit={100}
-  caption="Reserve without leases: B reserves 15, A is rejected because of it, then B crashes; the 15 stay reserved for ever."
+  caption="Reserve without leases: A reserves 15 and crashes, then B is rejected because of it; the 15 stay reserved for ever."
 />
 
 {/* capture: models/tla/designs/reserve-crash.txt */}
@@ -395,8 +397,8 @@ order that needs that room.
 
 ### Reserve, with leases
 
-The same design with `Leases` on. Every property holds, crashes included (`reserve-leases` above).
-Here is TLC's run of a lease at work:
+The same design with `Leases` on. Every property holds, crashes included ("Reserve, with leases"
+above). Here is TLC's run of a lease at work:
 
 <Timeline
   trace="models/tla/designs/reserve-leases-run.txt"
@@ -487,7 +489,7 @@ The limit holds, and a crash is harmless, since a reading order holds nothing.
 
 ### Choosing
 
-Four designs keep the limit. Reserve with leases also survives a crash, and decides each order as
+Five of the six keep the limit. Reserve with leases also survives a crash, and decides each order as
 it arrives without waiting on another's lock. A single writer and optimistic retries are safe too;
 what they cost, one writer's speed and retries under load, isn't in this spec, and is a judgement
 TLC can't make for you. TLC checked two orders and these numbers. That found every bug above, but
@@ -720,7 +722,7 @@ one of two virtual methods, `Held` or `CanExecute`.
 
 The desk is given a `TimeProvider` that times the lease, a `ManualClock` in the tests, so the desk
 and the test share one time. Each member holds the desk's lock. To plant a bug, a desk overrides
-one of two of them, `Held` or `CanExecute`.
+one of two members, `Held` or `CanExecute`.
 
 </div>
 </EditionTabs>
@@ -742,11 +744,9 @@ test needs a world to take them: `TradingFloor` holds the desk, the workers that
 clock that moves only when the test moves it.
 
 `.follows` matches a step to the spec by its name: the step `crash` is checked as `Crash`. So the
-steps are the spec's actions, written down once as an interface marked `@StepBuilder`.
-proptastic's annotation processor writes two classes from it as the test code compiles:
-`ReserveSteps`, the steps, and `ReserveStep`, one step, for a pin
+steps are the spec's actions, written down once as a type that names them all
 ([Steps from an interface](/guides/stateful-testing/#steps-from-an-interface) sets it up). A step can't
-then be named for an action the interface doesn't have, and a pin that names one doesn't compile:
+then be named for an action that type doesn't have, and a pin that names one doesn't compile:
 
 <EditionTabs>
 <div slot="java">
@@ -768,6 +768,9 @@ interface Reserve {
   void expire(String order);
 }
 ```
+
+`@StepBuilder` has proptastic's annotation processor write two classes from the interface as the
+test code compiles: `ReserveSteps`, the steps, and `ReserveStep`, one step for a pin.
 
 </div>
 <div slot="rust">
@@ -883,12 +886,13 @@ Each step the test draws is something the world does:
 | `crash` | the worker dies: nothing calls the desk for `o` again | `Crash(o)` |
 | `expire` | time passes, until a dead worker's lease has run out, once no live worker holds one | `Expire(o)` |
 
-Time passes on one clock, so moving it on expires every lease, a live worker's too, where the
-spec's `Expire(o)` expires one. The spec assumes a live worker executes in time, so the floor lets
-time pass only once none holds a lease: `.when(TradingFloor::noLiveLease)` on `expire`. The
-constants here allow one approved order at a time, so the graph can't show the difference;
-[following the spec by TLC traces](/guides/counter-in-tla/#follow-it-past-the-graph) at larger
-ones found it.
+Time passes on one clock, so moving it on expires every lease, a live worker's too, where the spec's
+`Expire(o)` expires one. The spec assumes a live worker executes in time, so the floor lets time
+pass only once none holds a lease: <Each java=".when(TradingFloor::noLiveLease)"
+rust=".when(TradingFloor::no_live_lease)" swift=".when { floor in floor.noLiveLease }"
+csharp=".When(floor => floor.NoLiveLease())" fsharp="Steps.onlyWhen" /> on `expire`. The constants
+here allow one approved order at a time, so the graph can't show the difference; [following the spec
+by TLC traces](/guides/counter-in-tla/#follow-it-past-the-graph) at larger ones found it.
 
 The desk can't tell an order whose worker died from one still being worked on: both are approved,
 both hold 15. The floor can, so it calls the first `crashed`, as the spec does. The test reads the
@@ -1092,7 +1096,7 @@ aCheckThenExecuteDeskDoesnt failed after 1 try (seed 0x5eed)
 
 <RustOutput name="reserve/race" />
 
-The run finds it on its first try, and its pin is `reserve_step`'s, typed.
+The run finds it within a few tries, and its pin is `reserve_step`'s, typed.
 
 </div>
 <div slot="swift">
@@ -1103,7 +1107,7 @@ The run finds it on its first try, and its pin is `reserve_step`'s, typed.
 
 <SwiftOutput name="reserve/race" />
 
-The run finds it on its first try, and its pin is `ReserveStep`'s, typed.
+The run finds it within a few tries, and its pin is `ReserveStep`'s, typed.
 
 </div>
 <div slot="csharp">
@@ -1359,8 +1363,6 @@ anOffByOneDeskDoesnt failed after 4 tries (seed 0x5eed)
 
 <RustOutput name="walkthrough/off-by-one" />
 
-The run shrinks to the same order: nothing held, an order of 1, a limit of 1.
-
 </div>
 <div slot="swift">
 
@@ -1581,12 +1583,14 @@ void theDeskKeepsTheLimitThroughTheDay() {
 </div>
 </EditionTabs>
 
-Against the desk as it was, with a 30-second lease and no wait after a release, the fills it
-didn't count broke "counts every fill" within a few tries, two or three steps each. A desk opened
-again as a new one, with no wait, counts every fill but approves into the room of an order the
-desk before it approved, which takes five steps in an order, of 11 to pick from. A try draws them
-about once in 50, so 100 tries miss it from about one seed in eight. A stateful property makes 500
-tries for each step it can take unless it says, here 2,500, which found it from every seed of 300:
+Some bugs need many steps. A desk opened again as a new one, with no wait, counts every fill but
+approves into the room of an order the desk before it approved. How likely is a run to show that?
+
+- It takes five steps in an order, with 11 to pick from.
+- A try draws them about once in 50, so 100 tries miss the bug from about one seed in eight.
+- A stateful property makes 500 tries for each step it can take unless it says, here 2,500. Those
+  found the bug from every one of 300 seeds.
+
 
 <EditionTabs>
 <div slot="java">

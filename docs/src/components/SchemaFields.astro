@@ -1,6 +1,7 @@
 ---
 // One object's fields in a JSON Schema from the contract, as a table: each field's name, what it
-// holds and what it means, from the schema's own descriptions. So the page says what the editions'
+// holds and what it means, from the schema's own descriptions, and under a field that holds an
+// object, or a list of them, that object's own fields, `howSure.bound`. So the page says what the editions'
 // tests check, and can't keep a field a schema has dropped.
 import { schema, type Schema, type SchemaName } from './schemas';
 import { inline } from './inline';
@@ -25,25 +26,57 @@ const resolved = (field: Schema): Schema => {
   return ref === undefined ? field : { ...(root.$defs?.[ref] ?? {}), ...field, $ref: undefined };
 };
 
-/** What a field holds, in a word or two: `"property-failed"`, a string, a list of objects. */
+/** What a field holds, in a word or two: `"property-failed"`, a string, a list of objects, an object or `null`. */
 const holds = (raw: Schema): string => {
   const field = resolved(raw);
+  if (field.oneOf !== undefined) return field.oneOf.map(holds).join(' or ');
   if (field.const !== undefined) return `\`${JSON.stringify(field.const)}\``;
   if (field.enum !== undefined) return field.enum.map((each) => `\`${JSON.stringify(each)}\``).join(', ');
   const types = [field.type ?? 'any'].flat();
-  if (types.includes('array') && field.items !== undefined) {
-    return `a list of ${holds(field.items).replace(/^an? /, '')}s`;
-  }
-  return types.map((type) => (type === 'object' || type === 'integer' ? `an ${type}` : `a ${type}`)).join(' or ');
+  return types
+    .map((type) => {
+      if (type === 'null') return '`null`';
+      if (type === 'array' && field.items !== undefined) return listOf(resolved(field.items));
+      return type === 'object' || type === 'integer' ? `an ${type}` : `a ${type}`;
+    })
+    .join(' or ');
 };
 
-const required = new Set(object.required ?? []);
-const fields = Object.entries(object.properties).map(([key, field]) => ({
-  key,
-  holds: holds(field),
-  required: required.has(key),
-  means: resolved(field).description ?? '',
-}));
+/** A list of `item`: `a list of strings`, or of an enum's values, `a list of any of "a", "b"`. */
+const listOf = (item: Schema): string =>
+  item.enum !== undefined ? `a list of any of ${holds(item)}` : `a list of ${holds(item).replace(/^an? /, '')}s`;
+
+/** The object a field holds, itself, in its list or beside `null`, or none. */
+const within = (raw: Schema): Schema | undefined => {
+  const field = resolved(raw);
+  if (field.properties !== undefined) return field;
+  if (field.items !== undefined) return within(field.items);
+  return field.oneOf?.map(within).find((found) => found !== undefined);
+};
+
+/** Whether a field's object has a table of its own on the page, as each property's has. */
+const apart = (raw: Schema): boolean => /\/(?:property|proposal)$/.test(raw.items?.$ref ?? '');
+
+interface Field {
+  key: string;
+  holds: string;
+  required: boolean;
+  means: string;
+}
+
+/** An object's fields, each followed by those of the object it holds, named from it: `at.line`. */
+const fieldsOf = (from: Schema, prefix = ''): Field[] =>
+  Object.entries(from.properties ?? {}).flatMap(([key, field]) => {
+    const own = {
+      key: `${prefix}${key}`,
+      holds: holds(field),
+      required: (from.required ?? []).includes(key),
+      means: resolved(field).description ?? '',
+    };
+    const inner = apart(field) ? undefined : within(field);
+    return inner === undefined ? [own] : [own, ...fieldsOf(inner, `${prefix}${key}.`)];
+  });
+const fields = fieldsOf(object);
 ---
 
 <table>
@@ -55,7 +88,7 @@ const fields = Object.entries(object.properties).map(([key, field]) => ({
       fields.map((field) => (
         <tr>
           <td>
-            <code>{field.key}</code>
+            <code class="key">{field.key.split('.').map((part, at) => <>{at > 0 && <>.<wbr /></>}{part}</>)}</code>
             {field.required ? '' : <em> optional</em>}
           </td>
           <td set:html={inline(field.holds)} />
@@ -65,3 +98,10 @@ const fields = Object.entries(object.properties).map(([key, field]) => ({
     }
   </tbody>
 </table>
+
+<style>
+  /* A field of an object's object, `counterexample.values.name`, breaks at its dots. */
+  .key {
+    white-space: normal;
+  }
+</style>

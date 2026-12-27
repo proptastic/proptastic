@@ -3,6 +3,7 @@ title: Round trip
 description: When one function undoes another, check that going there and back gives you what you started with.
 ---
 
+import Each from '../../../components/Each.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
@@ -213,8 +214,9 @@ Foundation has no time of day or calendar date of its own, so `times()` draws a 
 </div>
 </EditionTabs>
 
-The time is written to the minute, so the property draws only times it can hold,
-`.every(Duration.ofMinutes(1))`. A format that drops something round-trips only on what it keeps:
+The time is written to the minute, so the property draws only times it can hold, whole minutes:
+<Each java=".every(Duration.ofMinutes(1))" rust=".every(Duration::from_secs(60))" swift=".every(.seconds(60))" csharp=".Every(TimeSpan.FromMinutes(1))" fsharp="Domain.every (TimeSpan.FromMinutes 1.0)" />.
+A format that drops something round-trips only on what it keeps:
 draw those, or compare what the format keeps.
 
 <EditionTabs>
@@ -240,6 +242,8 @@ aTimeReadsBackAsItWasWritten failed after 1 try (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'RoundTripTest.aTimeReadsBackAsItWasWritten'
 ```
 
+`hh` is the hour on a 12-hour clock. `HH` is the one meant.
+
 </div>
 <div slot="rust">
 
@@ -248,7 +252,7 @@ aTimeReadsBackAsItWasWritten failed after 1 try (seed 0x5eed)
 <RustOutput name="patterns/time-round-trip" />
 
 The hour is written as `time.hour() % 12`, the 12-hour clock's, and read with `%H`, the
-24-hour clock's, so noon comes back as midnight here too.
+24-hour clock's. `time.hour()` alone is what was meant.
 
 </div>
 <div slot="swift">
@@ -257,8 +261,8 @@ The hour is written as `time.hour() % 12`, the 12-hour clock's, and read with `%
 
 <SwiftOutput name="patterns/time-round-trip" />
 
-The hour is written as `hour % 12`, the 12-hour clock's, and read as the 24-hour clock's, so noon
-comes back as midnight here too. `.every(.seconds(60))` draws whole minutes only.
+The hour is written as `hour % 12`, the 12-hour clock's, and read as the 24-hour clock's. `hour`
+alone is what was meant.
 
 </div>
 <div slot="csharp">
@@ -267,9 +271,8 @@ comes back as midnight here too. `.every(.seconds(60))` draws whole minutes only
 
 <CSharpOutput name="patterns/time-round-trip" />
 
-The time is written and read with `hh`, the 12-hour clock's, and with no `tt` read as a morning,
-so noon comes back as midnight here too. `.Every(TimeSpan.FromMinutes(1))` draws whole minutes
-only.
+The time is written and read with `hh`, the 12-hour clock's, and with no `tt` read as a morning.
+`HH` is the one meant.
 
 </div>
 <div slot="fsharp">
@@ -278,17 +281,15 @@ only.
 
 <CSharpOutput name="fsharp/patterns/time-round-trip" />
 
-The time is written and read with `hh`, the 12-hour clock's, and with no `tt` read as a morning,
-so noon comes back as midnight here too. `Domain.every (TimeSpan.FromMinutes 1.0)` draws whole
-minutes only.
+The time is written and read with `hh`, the 12-hour clock's, and with no `tt` it's read as a
+morning. `HH` is the one meant.
 
 </div>
 </EditionTabs>
 
-`hh` is the hour on a 12-hour clock, so every afternoon comes back as a morning, and noon comes
-back as midnight. `times()` draws noon, midnight and the hours either side of them one try in
-five, so a format with the wrong hour letter fails within a run, and the failure shrinks to the
-edge where the letters part. `HH` is the one meant.
+Every afternoon comes back as a morning, and noon comes back as midnight. `times()` draws noon, midnight and the hours either side of them one try in
+five, so a format with the wrong hour fails within a run, and the failure shrinks to the edge
+where the two clocks part.
 
 <EditionTabs>
 <div slot="java">
@@ -315,6 +316,11 @@ aDateReadsBackAsItWasWritten failed after 4 tries (seed 0x5eed)
                  pin it: .example(LocalDate.of(2000, 12, 31))
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'RoundTripTest.aDateReadsBackAsItWasWritten'
 ```
+
+`YYYY` is the year a week belongs to, not the calendar's. In the US a week starts on a Sunday, and
+the week with 1 January is the year's first, so 31 December 2000, a Sunday, was in 2001's first week
+and is written as 2001-12-31. `yyyy` is the one meant. Error Prone flags this one as you build, as
+`MisusedWeekYear`, which is why the example says not to; a round trip finds it with or without it.
 
 </div>
 <div slot="rust">
@@ -363,13 +369,9 @@ it's written as 2002-12-31. `date.Year` is the one meant.
 </div>
 </EditionTabs>
 
-`YYYY` is the year a week belongs to, not the calendar's: in the US, where a week starts on a
-Sunday and the week with 1 January is the year's first, 31 December 2000 was a Sunday in 2001's
-first week, so it's written as 2001-12-31. For a few days around most New Years the two years
-differ, and `dates()` leans to the turn of the year, as it does to leap days, 1970 and 2038, so it
-draws them in an ordinary run. `yyyy` is the one meant. Error Prone flags this one as you build,
-as `MisusedWeekYear`, which is why the example says not to; a round trip finds it with or without
-it.
+For a few days around most New Years the week's year and the calendar's differ, and `dates()` leans
+to the turn of the year, as it does to leap days, 1970 and 2038, so it draws them in an ordinary
+run.
 
 ## Reach for it when…
 

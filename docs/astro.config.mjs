@@ -7,14 +7,17 @@ import starlightLinksValidator from 'starlight-links-validator';
 import starlightLlmsTxt from 'starlight-llms-txt';
 import cheatsheetPdf from './src/lib/cheatsheet-pdf.mjs';
 import colouredOutput from './src/lib/coloured-output.mjs';
+import { css, script } from './src/lib/edition-choice.mjs';
+import editionWords from './src/lib/words.mjs';
 import { EDITIONS, STORED } from './src/editions.mjs';
 export default defineConfig({
   // Where the site is served, for its sitemap and canonical links: docs/README.md says how
   // docs.proptastic.io is set up. DOCS_SITE serves it elsewhere, as a preview does.
   site: process.env.DOCS_SITE ?? 'https://docs.proptastic.io',
   // A failure or a pass a page shows as plain text is shown in the colours a terminal shows it in,
-  // from the capture DocsTest holds to a real run (src/lib/coloured-output.mjs).
-  markdown: { remarkPlugins: [colouredOutput] },
+  // from the capture DocsTest holds to a real run (src/lib/coloured-output.mjs). A contract word in
+  // shared prose is shown as the chosen edition writes it (src/lib/words.mjs).
+  markdown: { remarkPlugins: [colouredOutput, editionWords] },
   integrations: [
     starlight({
       title: 'proptastic',
@@ -23,7 +26,7 @@ export default defineConfig({
       // Its own 404 page is src/content/docs/404.md, in the site's words.
       disable404Route: true,
       description:
-        'Property-based testing for Java: say what must hold for every input, and proptastic finds the input where it doesn\'t.',
+        'Property-based testing for Java, Rust, Swift, C# and F#: say what must hold for every input, and proptastic finds the input where it doesn\'t.',
       head: [
         { tag: 'link', attrs: { rel: 'icon', href: '/icon-192.png', type: 'image/png', sizes: '192x192' } },
         { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' } },
@@ -41,6 +44,9 @@ export default defineConfig({
   }
 })();`,
         },
+        // The edition chosen, and the rules that show each edition's parts by it.
+        { tag: 'style', content: css },
+        { tag: 'script', content: script },
         // Umami, the same cookie-free analytics as docs.mutastic.io, as its own website: counted
         // only on docs.proptastic.io itself, never on a preview or a local build. The Privacy page,
         // src/content/docs/privacy.md, says what these two record: change it with them.

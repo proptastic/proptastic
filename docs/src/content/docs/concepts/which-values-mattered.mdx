@@ -3,6 +3,7 @@ title: Which values mattered
 description: After shrinking, proptastic checks which of a counterexample's values the failure depends on, and names the ones it doesn't under fails for any.
 ---
 
+import Each from '../../../components/Each.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
@@ -65,7 +66,7 @@ draw, `.named(…)` on its domain, and names bob's balance, the draw
 </div>
 </EditionTabs>
 
-`fails for any: bobHas` says bob's balance played no part: with alice's 50 and the 50 she sends
+<Each java="fails for any: bobHas" rust="fails for any: bob_has" swift="fails for any: value 2 of 3" csharp="fails for any: bobHas" fsharp="fails for any: bobHas" /> says bob's balance played no part: with alice's 50 and the 50 she sends
 held, it fails whatever bob has. So the bug is in the fee on the amount, not in his balance.
 
 A draw with no name is named by which of how many it is, `value 2 of 3`, so you needn't count the
@@ -75,17 +76,59 @@ with `.named(…)` on its domain. A property of one draw calls it
 
 ## Parts that didn't matter
 
-A value can be small and still say more than the bug needs. A trade whose value overflows is
-shrunk to `Trade { symbol: "", side: Side::Buy, quantity: 2, price_in_cents: 0x4000_0000 }`, and
-nothing in that says the symbol and the side played no part. So proptastic takes the same check
-inside each value: each field of a record, a tuple or a struct, and
-each element of a list, is drawn afresh with everything else held. The parts the failure holds for
-whatever they are are left out, as a pattern in your language leaves them out:
+A value can be small and still say more than the bug needs. The trade whose value overflows, in
+[Domains](/guides/domains/), shrinks to this:
 
-- a struct's fields, `Trade { quantity: 2, price_in_cents: 0x4000_0000, .. }`;
-- a list's elements, `xs = [_, _, 0]`, which fails whatever the first two are;
-- a tuple's fields, `pair = (_, 6)`;
-- every element, `[_, _, _]`, which says any three fail.
+<EditionTabs>
+<div slot="java">
+
+```text
+new Trade("AAPL", Side.BUY, 2441, 879756)
+```
+
+</div>
+<div slot="rust">
+
+```text
+Trade { symbol: "AAPL".to_string(), side: Side::Buy, quantity: 3416,
+        price_in_cents: 628655 }
+```
+
+</div>
+<div slot="swift">
+
+```text
+Trade(symbol: "AAPL", side: .buy, quantity: 2148, priceInCents: 999760)
+```
+
+</div>
+<div slot="csharp">
+
+```text
+new Trade("AAPL", Side.Buy, 2148, 999760)
+```
+
+</div>
+<div slot="fsharp">
+
+```text
+{ Symbol = "AAPL"; Side = Buy; Quantity = 2148; PriceInCents = 999760 }
+```
+
+</div>
+</EditionTabs>
+
+Nothing in that says the symbol and the side played no part. So proptastic takes the same check
+inside each value: each part of a record or another value made of parts, and each element of a
+list, is drawn afresh with everything else held. The counterexample leaves out the parts the failure
+doesn't depend on:
+
+- **a record's parts**, here the symbol and the side:
+  <Each java="new Trade(_, _, 2441, 879756)" rust={'Trade { quantity: 3416, price_in_cents: 628655, .. }'} swift="Trade(symbol: _, side: _, quantity: 2148, priceInCents: 999760)" csharp={'Trade { Symbol = _, Side = _, Quantity = 2148, PriceInCents = 999760, ValueInCents = -2147482816 }'} fsharp={'{ Symbol = _; Side = _; Quantity = 2148; PriceInCents = 999760 }'} />;
+- **a list's elements**, <Each java="xs = [_, _, 0]" rust="xs = [_, _, 0]" swift="[_, _, 0]" csharp="xs = [_, _, 0]" fsharp="xs = [_; _; 0]" />,
+  which fails whatever the first two are;
+- **every element**, <Each java="[_, _, _]" rust="[_, _, _]" swift="[_, _, _]" csharp="[_, _, _]" fsharp="[_; _; _]" />,
+  which says any three fail.
 
 The pin line still has every value, so it still builds the input that failed.
 
@@ -102,7 +145,8 @@ the earlier one is so long as the later follows it, the counterexample says so:
 
 Shrinking helps it along: once it's stuck, it tries two draws drawn alike equal, one apart, or
 lowered together, and keeps any of those that still fails and is smaller. So a failure that needs
-`b` to be one more than `a`, found at `a = i32::MAX, b = i32::MIN`, shrinks on to `a = 0, b = 1`.
+`b` to be one more than `a`, found with `a` the type's largest value and `b`, one more, wrapped round to its smallest, shrinks on
+to `a = 0, b = 1`.
 It never keeps a larger input to make a relation.
 
 A relation that holds only for some values of the earlier draw isn't said: `a = 1000, b = 1000`

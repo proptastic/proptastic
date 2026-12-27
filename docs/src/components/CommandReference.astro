@@ -46,6 +46,10 @@ const OUTPUTS: Record<string, string[]> = {
   corpus: ['corpus/list'],
   fuzz: ['fuzz/found', 'fuzz/nothing'],
 };
+/** What a command's outputs leave out or hold still, where a reader would take it for the command's. */
+const HELD: Record<string, string> = {
+  fuzz: 'Two things differ from what you see. The time after `searched` is always written `1.0s` here, whatever `--for` asked, as it changes from run to run. And the lines saying which search it ran, and its seed, go to stderr, so they aren\'t shown.',
+};
 const outputs = command ? (OUTPUTS[command.name] ?? []) : [];
 
 const title = command ? `proptastic ${command.name}` : 'Environment and exit codes';
@@ -81,6 +85,7 @@ const headings = command
               As the command printed it, run on a sample project: each is held to a real run by the
               command's own tests.
             </p>
+            {HELD[command.name] && <p set:html={marked(HELD[command.name])} />}
             {outputs.map((name) => (
               <CliOutput name={name} />
             ))}
