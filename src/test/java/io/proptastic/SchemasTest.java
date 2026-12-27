@@ -323,6 +323,21 @@ class SchemasTest {
     assertEquals(7, event.get("tries").asInt());
   }
 
+  /** A stateful test that can't say it visited every state, so nothing was the counterexample. */
+  @Test
+  void aStateThatLeavesSomethingOutIsAnEventTheSchemaDescribes() throws IOException {
+    var lamps =
+        steps(() -> new boolean[2])
+            .step("one", lamp -> lamp[0] = !lamp[0])
+            .step("both", lamp -> lamp[1] = lamp[0]);
+    var thrown =
+        assertThrows(
+            AssertionError.class, () -> forAll(lamps).inEveryState(lamp -> lamp[1]).check());
+    assertThat(thrown).hasMessageContaining("two runs reach one state, then go on differently");
+    var event = inconclusive("states", thrown);
+    assertThat(event.get("names").isEmpty()).isTrue();
+  }
+
   /** A fuzz search claims no pass, so a check made after it has no property's failure to write. */
   @Test
   void anOutcomeUnmetAfterASearchWritesNoEvent() throws IOException {

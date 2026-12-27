@@ -80,7 +80,7 @@ final class Exhaustive {
   }
 
   /// The sequence after `drawn`: its last choice below its bound raised by 1.
-  private static Optional<long[]> next(TypedChoices drawn) {
+  static Optional<long[]> next(TypedChoices drawn) {
     var values = drawn.values();
     var bounds = drawn.bounds();
     for (int at = values.length - 1; at >= 0; at--) {

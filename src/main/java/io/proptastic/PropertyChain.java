@@ -271,6 +271,16 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
     return true;
   }
 
+  /// Where the runs of its steps end, when it visits every state in place of random tries.
+  @Nullable Places<?> places() {
+    return null;
+  }
+
+  /// Whether each try runs under a drawn locale and time zone.
+  final boolean isAmbient() {
+    return ambient;
+  }
+
   /// Runs the property; on a pass, writes its event and says how many random tries it passed.
   final int run(Serializable check, Runner.Body body) {
     return passing(check, body).counted(HowSure.Unit.TRIES).write();
@@ -304,6 +314,7 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
             exhaustively,
             ambient,
             hintsExhaustively(),
+            places(),
             at,
             check,
             body,
