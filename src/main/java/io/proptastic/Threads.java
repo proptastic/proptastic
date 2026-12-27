@@ -101,7 +101,7 @@ final class Threads<S> {
       parts.add(new ArrayList<>());
     }
     var drawing = script.drawsAsItGoes() ? new FirstDrawing(script.drawing()) : null;
-    int steps = source.open(Spans.Label.STEPS);
+    int steps = source.openSteps();
     for (int drawn = 0; drawn < LONGEST * (count + 1); drawn++) {
       int flag = source.mark();
       if (!source.flag(another())) {

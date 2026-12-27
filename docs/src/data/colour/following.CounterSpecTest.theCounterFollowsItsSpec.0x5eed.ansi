@@ -4,7 +4,7 @@ step 4 is not one spec Counter allows: increment()
   [2mdid[0m     i = 0
   [2mdiffers[0m [33mi[0m 4 → 0
 
-[1mtheCounterFollowsItsSpec[0m [1;31mfailed[0m after 7 tries (seed [36m0x5eed[0m)
+[1mtheCounterFollowsItsSpec[0m [1;31mfailed[0m after 5 tries (seed [36m0x5eed[0m)
   [2mshrunk steps:[0m
     [2m1.[0m [1mincrement()[0m
     [2m2.[0m [1mincrement()[0m

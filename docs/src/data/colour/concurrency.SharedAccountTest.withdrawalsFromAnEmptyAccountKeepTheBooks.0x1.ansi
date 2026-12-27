@@ -5,7 +5,7 @@
   thread 1's withdraw(1) → true began before thread 2's withdraw(1)
   and ended after it
 
-[1mwithdrawalsFromAnEmptyAccountKeepTheBooks[0m [1;31mfailed[0m after 2 tries (seed [36m0x1[0m)
+[1mwithdrawalsFromAnEmptyAccountKeepTheBooks[0m [1;31mfailed[0m after 9 tries (seed [36m0x1[0m)
   [2mshrunk steps:[0m
     first
     [2m1.[0m [1mdeposit(1)[0m

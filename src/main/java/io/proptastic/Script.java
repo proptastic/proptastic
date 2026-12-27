@@ -19,7 +19,8 @@ import org.jspecify.annotations.Nullable;
 /// and shrinking deletes steps and simplifies arguments as it would anything else. Then it plays
 /// the run on a new state: a step whose precondition doesn't hold, or that rejects its arguments
 /// with `assume`, is skipped, its choices still read, so the steps after it keep theirs. The first
-/// invariant to break, or step to fail, ends the run.
+/// invariant to break, or step to fail, ends the run. Each step is as likely as another, but a
+/// quarter of the runs leave some out ([Swarm]).
 final class Script<S> {
   /// How likely another step is, each time: a run is 8 steps long on average, at most 50.
   private static final double ANOTHER = 7.0 / 8;
@@ -29,6 +30,10 @@ final class Script<S> {
   private final List<Steps.Invariant<S>> invariants;
   private final boolean records;
   private final Pins pins;
+
+  /// How many steps a try picks each of its steps from: each step by its name, and each case of
+  /// steps given as values.
+  private final int toPickFrom;
 
   Script(
       Supplier<? extends S> start,
@@ -41,6 +46,7 @@ final class Script<S> {
     this.invariants = invariants;
     this.records = records;
     this.pins = pins;
+    this.toPickFrom = records ? ((Domain<?>) kinds.get(0).domains().get(0)).cases() : kinds.size();
   }
 
   /// These steps, on the state `model` gives in place of the one they were written for.
@@ -71,6 +77,7 @@ final class Script<S> {
     private Run(Source source) {
       this.steps = new ArrayList<>();
       this.source = source;
+      source.swarm().start();
     }
 
     /// The steps drawn so far: all of them, unless they're drawn as the run goes.
@@ -90,7 +97,7 @@ final class Script<S> {
       return Proptastic.domain(Run::new);
     }
     return Proptastic.domain(source -> {
-      int steps = source.open(Spans.Label.STEPS);
+      int steps = source.openSteps();
       var drawn = new ArrayList<Drawn>();
       while (drawn.size() < Steps.LONGEST) {
         int flag = source.mark();
@@ -116,7 +123,7 @@ final class Script<S> {
 
   /// One step drawn ahead: its pick, then its arguments, each from its domain.
   Drawn draw(Source source) {
-    var kind = (int) source.choice(kinds.size() - 1L);
+    var kind = source.swarm().step(kinds.size());
     return new Drawn(kind, arguments(kind, source, null));
   }
 
@@ -124,7 +131,7 @@ final class Script<S> {
   /// its arguments, each from its domain, a handle from the run's `pool`, or a domain the state
   /// gives. A step whose precondition doesn't hold draws no arguments: it's skipped.
   Drawn draw(Source source, S state, Pool pool) {
-    var kind = (int) source.choice(kinds.size() - 1L);
+    var kind = source.swarm().step(kinds.size());
     var when = kinds.get(kind).when();
     if (when != null && !when.holds(state)) {
       return new Drawn(kind, List.of(), false);
@@ -163,11 +170,15 @@ final class Script<S> {
 
   private List<Object> arguments(int kind, Source source, @Nullable Drawing<S> drawing) {
     var arguments = new ArrayList<Object>();
+    if (records) {
+      source.swarm().stepIsNext(toPickFrom);
+    }
     for (var argument : kinds.get(kind).domains()) {
       int span = source.open(Spans.Label.ARGUMENT);
       arguments.add(drawn(argument, source, drawing));
       source.close(span);
     }
+    source.swarm().stepIsDrawn();
     return arguments;
   }
 
@@ -205,7 +216,7 @@ final class Script<S> {
   /// How many steps a try picks each of its steps from: each step by its name, and each case of
   /// steps given as values.
   int stepsToPickFrom() {
-    return records ? ((Domain<?>) kinds.get(0).domains().get(0)).cases() : kinds.size();
+    return toPickFrom;
   }
 
   /// A new state, as a try starts with.

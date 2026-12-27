@@ -950,10 +950,18 @@ public final class Proptastic {
         copy.stream().mapToInt(Domain::cases).sum(),
         source -> {
           int span = source.open(Spans.Label.VARIANT);
-          T value = source.draw(copy.get(part(upTo, source.even(whole - 1))));
+          T value =
+              source.draw(
+                  copy.get(
+                      part(upTo, source.swarm().pick(upTo.length, whole, at -> weight(upTo, at)))));
           source.close(span);
           return value;
         });
+  }
+
+  /// What the part at `at` weighs, by each part's running total of weight.
+  private static long weight(long[] upTo, int at) {
+    return at == 0 ? upTo[0] : upTo[at] - upTo[at - 1];
   }
 
   /// Which part a pick in `[0, total)` falls in, by each part's running total of weight.

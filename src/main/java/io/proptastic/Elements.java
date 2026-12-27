@@ -17,7 +17,7 @@ final class Elements<T> extends Domain<T> {
 
   @Override
   T drawFrom(Source d) {
-    return values.get((int) d.even(values.size() - 1));
+    return values.get((int) d.swarm().pick(values.size(), values.size(), at -> 1));
   }
 
   @Override

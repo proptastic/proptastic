@@ -280,6 +280,12 @@ are the check. `.tries`, `.seed`, `.id` and `.example` work as on any property. 
 run of steps, eight on average and at most fifty, takes them one after another on a new state, and
 checks every invariant after each.
 
+Which steps a run picks from varies, as some bugs need a mix and others need one step many times over:
+
+- **Three runs in four pick from every step**, each as likely as another wherever it's declared.
+- **One run in four leaves some out**, each kept or not as a coin falls. A run of nothing but `put`
+  fills a buffer that a run of `put` and `take` keeps half empty.
+
 Every try starts from `start`, and so does every step of shrinking, so whatever a step changes
 belongs in the state `start` makes. A server, a database or a static made once outside `start`
 still holds what earlier tries did to it: a try can then fail on another try's leftovers, and its
@@ -309,7 +315,7 @@ A step that awaits is a `.step(…)` whose closure awaits, and the steps run wit
 ```text
 invariant "money is conserved" broke after step 3: withdraw("alice", 1)
 
-theBankKeepsItsBooks failed after 9 tries (seed 0x1)
+theBankKeepsItsBooks failed after 1 try (seed 0x1)
   shrunk steps:
     1. deposit("bob", 1)
     2. transfer("bob", "alice", 1)
@@ -546,7 +552,7 @@ void aWithdrawalThePurseCoversIsPaid() {
 a covered withdrawal is paid ==> expected: <true> but was: <false>
 step 2 failed: withdraw(1)
 
-aWithdrawalThePurseCoversIsPaid failed after 4 tries (seed 0x1)
+aWithdrawalThePurseCoversIsPaid failed after 12 tries (seed 0x1)
   shrunk steps:
     1. deposit(1)
     2. withdraw(1)
@@ -713,7 +719,7 @@ the record.
 ```text
 invariant "no balance goes below zero" broke after step 3: new Operation.Withdrawal("alice", 1)
 
-everyOperationKeepsTheBooks failed after 12 tries (seed 0x5eed)
+everyOperationKeepsTheBooks failed after 33 tries (seed 0x5eed)
   shrunk steps:
     1. new Operation.Deposit("alice", 1)
     2. new Operation.Transfer("alice", "bob", 1)
@@ -868,7 +874,7 @@ steps found, as the steps and their domains are the same:
 ```text
 invariant "money is conserved" broke after step 3: withdraw("alice", 1)
 
-theBankKeepsItsBooks failed after 9 tries (seed 0x1)
+theBankKeepsItsBooks failed after 1 try (seed 0x1)
   shrunk steps:
     1. deposit("bob", 1)
     2. transfer("bob", "alice", 1)
@@ -1252,7 +1258,7 @@ void accountsOpenedAsNeededKeepTheBooks() {
 ```text
 invariant "money is conserved" broke after step 3: transfer(account1, account1, 1)
 
-accountsOpenedAsNeededKeepTheBooks failed after 10 tries (seed 0x1)
+accountsOpenedAsNeededKeepTheBooks failed after 13 tries (seed 0x1)
   shrunk steps:
     1. var account1 = open()
     2. deposit(account1, 1)
@@ -1445,7 +1451,7 @@ static Steps<Branch> theBank() {
 ```text
 invariant "money is conserved" broke after step 3: transfer(account1, account1, 1)
 
-accountsOpenedAsNeededKeepTheBooks failed after 10 tries (seed 0x1)
+accountsOpenedAsNeededKeepTheBooks failed after 13 tries (seed 0x1)
   shrunk steps:
     1. var account1 = open()
     2. deposit(account1, 1)
