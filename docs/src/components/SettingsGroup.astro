@@ -21,7 +21,7 @@ if (shown.length === 0) {
 /**
  * What differs by edition for a setting, which the library's table, the Java edition's, can't say:
  * a default of an edition's own, and a note under the meaning. Each follows the contract's
- * bindings (`files`, `rerun`, `modelSkip`, `tlc`) for that edition.
+ * bindings (`files`, `rerun`, `modelSkip`) for that edition.
  */
 const EDITIONS_OWN: Record<string, { defaults?: Record<string, string>; notes?: Record<string, string> }> = {
   PROPTASTIC_DIR: {
@@ -41,11 +41,6 @@ const EDITIONS_OWN: Record<string, { defaults?: Record<string, string>; notes?: 
     notes: {
       rust: 'libtest can\'t skip a test once it has started, so a skipped property shows as passed, its line on standard error.',
       swift: 'Swift Testing on Swift 6.3 and later cancels the test; on Swift 6.2 the line is recorded as a known issue and the test passes; under XCTest the test passes and prints the line.',
-    },
-  },
-  PROPTASTIC_TLC: {
-    notes: {
-      rust: 'A spec with no graph isn\'t followed by TLC traces yet: it fails, saying how to dump its graph.',
     },
   },
 };

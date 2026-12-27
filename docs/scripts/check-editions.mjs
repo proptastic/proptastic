@@ -375,7 +375,7 @@ export function checkParts(text, contract, editions = EDITIONS) {
  * each language its own, and what takes more than a phrase goes in the tabs.
  */
 const FOREIGN = [
-  /(?<=`[^`]*)(?:->|=>|\w::\w|\.class\b|\bimplements\b)(?=[^`]*`)/,
+  /(?<=`[^`]*)(?:(?<!\|)->|=>|\b(?!mbt::)[A-Za-z_]\w*::(?=[A-Za-z_<])|\.class\b|\bimplements\b)(?=[^`]*`)/,
   /`(?:ReentrantLock|synchronized|volatile|Optional|LocalDate|BigDecimal|RoundingMode|TreeSet|HashMap|HashSet|Comparator|String|PathBuf|Result|byte\[\]|hashCode|compareTo|toString|equals|rust_decimal)`/,
   /`(?:Integer|Long|List|Optional|Path|Comparator|Duration|Money|Model|DateTime)\.[^`]*`/,
   /`@[A-Z][^`]*`/,

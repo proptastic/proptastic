@@ -31,7 +31,7 @@ export const OWN = {
 /** The words F# has in a module rather than on their own: a domain's, and a run of steps'. */
 const MODULES = {
   Domain:
-    'from edges writtenAs matching finite with map filter flatMap atLeast atMost greaterThan lessThan ofSize ofLength averageSize averageLength nonEmpty nonBlank singleLine loneSurrogates excluding on every inZones places inSerials mistyped inBase64 inHex nonCanonical',
+    'from edges writtenAs matching finite with map filter flatMap atLeast atMost greaterThan lessThan ofSize ofLength averageSize averageLength nonEmpty nonBlank singleLine loneSurrogates excluding on every inZones places inSerials mistyped inBase64 inHex nonCanonical named',
   Steps: 'step when invariant record lock thread first handles fromState',
 };
 const MODULE = new Map(Object.entries(MODULES).flatMap(([module, words]) => words.split(' ').map((word) => [word, module])));
@@ -77,6 +77,8 @@ export function written(contract, { name, spelling, before = '', after = '' }, e
     return written(contract, { name: found.word, spelling: cased(contract, found.word, edition), before: found.before, after: found.after ?? '' }, edition);
   };
   if (name === 'any' && before === '' && after === '(…)' && BY_TYPE[edition]) return BY_TYPE[edition];
+  // A handle is a case of F#'s, which takes its arguments in brackets.
+  if (edition === 'fsharp' && name === 'handle' && after !== '') return `Handle${after}`;
   if (edition === 'fsharp' && MEMBERS.has(name)) return `${before}${cased(contract, name, 'csharp')}${applied(after, { chained: false, inner })}`;
   if (edition === 'fsharp') {
     const chained = before === '.' && name !== 'check';

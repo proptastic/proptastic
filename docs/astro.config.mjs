@@ -26,7 +26,7 @@ export default defineConfig({
       // Its own 404 page is src/content/docs/404.md, in the site's words.
       disable404Route: true,
       description:
-        'Property-based testing for Java: say what must hold for every input, and proptastic finds the input where it doesn\'t.',
+        'Property-based testing for Java, Rust, Swift, C# and F#: say what must hold for every input, and proptastic finds the input where it doesn\'t.',
       head: [
         { tag: 'link', attrs: { rel: 'icon', href: '/icon-192.png', type: 'image/png', sizes: '192x192' } },
         { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' } },

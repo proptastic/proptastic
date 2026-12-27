@@ -153,6 +153,10 @@ tidyingTwiceIsTidyingOnce failed after 19 tries (seed 0xeeb3afada5ff4021)
                   rerun: PROPTASTIC_SEED=0xeeb3afada5ff4021 ./gradlew test --tests 'IdempotenceTest.tidyingTwiceIsTidyingOnce'
 ```
 
+The expected value comes first in `assertEquals`, so the message reads "expected" for the name
+tidied once, and "was" for the name tidied twice. A fix replaces every run of spaces at once:
+`replaceAll(" +", " ")`, a space and a plus.
+
 </div>
 <div slot="rust">
 
@@ -191,14 +195,10 @@ words with one space each:
 </div>
 </EditionTabs>
 
-`tidy` calls `replace` with two spaces, marked above, and one space. It turns each pair of
-spaces into one space, in a single pass. Three spaces hold one pair and one left over, so they
+The code replaces two spaces with one. That turns each pair of spaces into one space, in a single
+pass. Three spaces hold one pair and one left over, so they
 become two. Tidying again makes them one. Two spaces, the case anyone would test, comes out
-right the first time. A fix replaces every run of spaces at once: `replaceAll(" +", " ")`, a
-space and a plus.
-
-The expected value comes first in `assertEquals`, so the message reads "expected" for the name
-tidied once, and "was" for the name tidied twice.
+right the first time.
 
 ## Reach for it when…
 

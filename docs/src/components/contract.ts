@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { contractId } from '../editions.mjs';
+import { contractId, EDITIONS } from '../editions.mjs';
 import { cased as spell, OWN as NAMES } from '../lib/words.mjs';
 
 // The contract every edition's tests hold to, contract/v1.json, read when the site builds, so a
@@ -85,10 +85,40 @@ export const contract: Contract = JSON.parse(
   readFileSync(join(process.cwd(), '..', 'contract', 'v1.json'), 'utf8'),
 );
 
-/** Which editions a difference is about, by name: `Each edition`, or `Rust and Swift`. */
+/**
+ * C#'s differences that aren't F#'s: a word F# has a form of its own for, which a difference of its
+ * own says, or what Unity needs, which compiles no F#. The contract files both languages' under
+ * `csharp`, whose edition writes them.
+ */
+const CSHARP_ALONE = ['N1', 'N11', 'N13', 'N15', 'N24', 'N25', 'N26', 'N27'];
+for (const id of CSHARP_ALONE) {
+  if (!contract.differences.some((difference) => difference.id === id && !difference.retired)) {
+    throw new Error(`contract.ts says ${id} is C#'s alone, and the contract has no such difference`);
+  }
+}
+
+/** The languages a difference is about, by id, in the tabs' order: F#'s own open `In F#, `. */
+export function languages(difference: Difference): string[] {
+  if (difference.each) return EDITIONS.map(({ id }) => id);
+  const editions = difference.editions ?? [];
+  const alone = difference.summary.startsWith('In F#, ') ? 'fsharp' : CSHARP_ALONE.includes(difference.id) ? 'csharp' : undefined;
+  return EDITIONS.filter(({ id }) => {
+    const edition = contractId(id);
+    return editions.includes(edition) && (edition !== 'csharp' || alone === undefined || alone === id);
+  }).map(({ id }) => id);
+}
+
+/**
+ * Where the Vocabulary page has a difference for a reader of `language`: its id, or, in the part of
+ * a language after the first it's about, its id and the language's.
+ */
+export const anchor = (difference: Difference, language: string): string =>
+  difference.each || languages(difference)[0] === language ? difference.id : `${difference.id}-${language}`;
+
+/** Which languages a difference is about, by name: `Each edition`, or `Rust and Swift`. */
 export function whose(difference: Difference): string {
   if (difference.each) return 'Each edition';
-  const names = (difference.editions ?? []).map((id) => contract.editions[id]?.name ?? id);
+  const names = languages(difference).map((id) => EDITIONS.find((edition) => edition.id === id)?.label ?? id);
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : (names[0] ?? '');
 }
 
@@ -126,38 +156,34 @@ export function cardTarget(edition: string, card: string): string | undefined {
   )?.target;
 }
 
-/** Whether a difference is about `edition`: every edition's, or one it lists. */
-const about = (difference: Difference, edition: string) =>
-  difference.each === true || (difference.editions ?? []).includes(edition);
-
-/** The difference still held about `edition`, of one of `kinds`, whose items list `word:<item>`. */
+/** The difference still held about `language`, of one of `kinds`, whose items list `word:<item>`. */
 export function listing(language: string, item: string, kinds: string[]): Difference | undefined {
-  const edition = contractId(language);
   return contract.differences
     .filter(holds)
     .find(
       (difference) =>
         kinds.includes(difference.kind ?? '') &&
-        about(difference, edition) &&
+        languages(difference).includes(language) &&
         (difference.items ?? []).includes(`word:${item}`),
     );
 }
 
-/** What an edition's cell shows for a word: its names, or why it has none, and the difference. */
+/** What an edition's cell shows for a word: its names, or why it has none, and the difference's anchor. */
 export function cell(word: string, edition: string): { names: string[]; note?: string; id?: string } {
+  const link = (difference?: Difference) => difference && anchor(difference, edition);
   const lacks = listing(edition, word, ['absent']);
-  if (lacks) return { names: [], note: 'not in this edition', id: lacks.id };
+  if (lacks) return { names: [], note: 'not in this edition', id: link(lacks) };
   const coming = listing(edition, word, ['pending']);
   if (coming) {
     const release = target(edition, coming.id);
-    return { names: [], note: release ? `coming in ${release}` : 'not yet', id: coming.id };
+    return { names: [], note: release ? `coming in ${release}` : 'not yet', id: link(coming) };
   }
   const own = OWN[edition]?.[word];
   // F#'s own names are said by a difference that lists the contract's words, not its own (N19).
-  if (own !== undefined && contractId(edition) !== edition) return { names: own.names, id: listing(edition, word, ['language'])?.id };
+  if (own !== undefined && contractId(edition) !== edition) return { names: own.names, id: link(listing(edition, word, ['language'])) };
   if (own === undefined) {
-    return { names: [cased(word, edition)], id: listing(edition, word, ['language'])?.id };
+    return { names: [cased(word, edition)], id: link(listing(edition, word, ['language'])) };
   }
   const names = [...(own.instead ? [] : [word]), ...own.names].map((name) => cased(name, edition));
-  return { names, id: listing(edition, own.names[0], ['language'])?.id };
+  return { names, id: link(listing(edition, own.names[0], ['language'])) };
 }

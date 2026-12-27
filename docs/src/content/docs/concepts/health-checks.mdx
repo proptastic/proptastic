@@ -3,6 +3,7 @@ title: Health checks
 description: The checks a run makes on what its domains draw before its tries are spent, filter, large and slow, and on whether the same choices give the same outcome, what each says to do, and allow for when one is fine.
 ---
 
+import Each from '../../../components/Each.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
@@ -72,7 +73,7 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
 </div>
 <div slot="fsharp">
 
-<FSharpSnippet name="fsharp-health-round-lots" title="Domains/DomainsTests.fs" />
+<FSharpSnippet name="fsharp-health-round-lots" title="Concepts/HealthChecksTests.fs" />
 
 <CSharpOutput name="fsharp/domains/health-round-lots" />
 
@@ -80,8 +81,8 @@ aRoundLotIsAWholeNumberOfHundreds failed a health check (seed 0x5eed)
 </EditionTabs>
 
 Build the values you want instead of throwing the rest away. Here, a number of hundreds made with
-`.map(n -> n * 100)` draws only round lots, and
-[shrinks better](/concepts/how-values-are-drawn/) too.
+<Each java=".map(n -> n * 100)" rust=".map(|n| n * 100)" swift={'.map { $0 * 100 }'} csharp=".Map(n => n * 100)" fsharp="Domain.map (fun n -> n * 100)" />
+draws only round lots, and [shrinks better](/concepts/how-values-are-drawn/) too.
 
 ## large
 
@@ -133,7 +134,7 @@ aDocumentSurvivesARoundTrip failed a health check (seed 0x5eed)
 </div>
 <div slot="fsharp">
 
-<FSharpSnippet name="fsharp-health-large" title="Health/HealthChecksTests.fs" />
+<FSharpSnippet name="fsharp-health-large" title="Concepts/HealthChecksTests.fs" />
 
 <CSharpOutput name="fsharp/domains/health-large" />
 
@@ -200,7 +201,7 @@ proptastic: aCredentialMatchesItsPassword drew slowly (seed 0x5eed)
 </div>
 <div slot="fsharp">
 
-<FSharpSnippet name="fsharp-health-slow" title="Health/HealthChecksTests.fs" />
+<FSharpSnippet name="fsharp-health-slow" title="Concepts/HealthChecksTests.fs" />
 
 <CSharpOutput name="fsharp/health-checks/slow" />
 
@@ -247,7 +248,7 @@ void aPasswordMatchesItsCredential() {
 </div>
 <div slot="fsharp">
 
-<FSharpSnippet name="fsharp-health-slow-fixed" title="Health/HealthChecksTests.fs" />
+<FSharpSnippet name="fsharp-health-slow-fixed" title="Concepts/HealthChecksTests.fs" />
 
 </div>
 </EditionTabs>
@@ -315,9 +316,9 @@ order in full, and fails.
 </div>
 <div slot="fsharp">
 
-<FSharpSnippet name="fsharp-discounted" title="Health/Credential.fs" />
+<FSharpSnippet name="fsharp-discounted" title="Concepts/HealthChecksTests.fs" />
 
-<FSharpSnippet name="fsharp-nondeterministic" title="Health/HealthChecksTests.fs" />
+<FSharpSnippet name="fsharp-nondeterministic" title="Concepts/HealthChecksTests.fs" />
 
 <CSharpOutput name="fsharp/health-checks/nondeterministic" />
 
@@ -370,7 +371,7 @@ void aRoundLotByFilterIsAWholeNumberOfHundreds() {
 </div>
 <div slot="fsharp">
 
-<FSharpSnippet name="fsharp-health-allowed" title="Domains/DomainsTests.fs" />
+<FSharpSnippet name="fsharp-health-allowed" title="Concepts/HealthChecksTests.fs" />
 
 </div>
 </EditionTabs>

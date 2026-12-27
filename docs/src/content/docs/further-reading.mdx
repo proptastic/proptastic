@@ -51,6 +51,27 @@ How to choose what to check. It compares five kinds of property (invariants, pos
 metamorphic properties, inductive properties and model-based properties) by how many of eight
 buggy implementations each one catches. The best guide to the [patterns](/patterns/) as a whole.
 
+## How sure a pass is
+
+### Hanley and Lippman-Hand, 1983
+
+James A. Hanley and Abby Lippman-Hand. "If Nothing Goes Wrong, Is Everything All Right? Interpreting
+Zero Numerators." *JAMA* 249(13), pages 1743–1745, 1983.
+[doi:10.1001/jama.1983.03330370053031](https://doi.org/10.1001/jama.1983.03330370053031)
+
+The *rule of three*, from medicine: when none of `n` trials went wrong, the chance of it going wrong
+is under about `3/n`. [How sure is a pass?](/concepts/how-sure-is-a-pass/#where-the-numbers-come-from)
+works a pass's bound out the same way.
+
+### Hamlet, 1994
+
+Richard Hamlet. "Random Testing." In *Encyclopedia of Software Engineering*. Wiley, 1994.
+[doi:10.1002/0471028959.sof268](https://doi.org/10.1002/0471028959.sof268), the 2002 edition.
+
+What random tests can claim, and what they can't: a bound holds for real use only as far as the
+inputs are drawn as real use would draw them.
+[How sure is a pass?](/concepts/how-sure-is-a-pass/#drawn-this-way) shows it going wrong.
+
 ## Stateful testing and threads
 
 ### Claessen et al., 2009

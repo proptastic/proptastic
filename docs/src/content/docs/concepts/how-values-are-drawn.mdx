@@ -3,6 +3,7 @@ title: How values are drawn
 description: How often each domain draws each kind of value, and how to change it.
 ---
 
+import Each from '../../../components/Each.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
@@ -163,6 +164,8 @@ Checked against `List.max` over `lists (doubles ()) |> Domain.nonEmpty`, it fail
 `numbers = [nan]`, pinned as `|> example [nan]`. `doubles ()` draws `-0.0` and the smallest
 subnormal among its specials too.
 
+`doubles ()` draws F#’s `float`, which is 64 bits, and `floats ()` its `float32`.
+
 </div>
 </EditionTabs>
 
@@ -170,17 +173,21 @@ Each special is drawn in place of a number drawn first, so a failure that number
 it, and then as any number does; one only `NaN` or an infinity causes, as above, is reported as it
 is. `.finite()` leaves them out, and so does any bound.
 
-Otherwise, a try draws one of three kinds, a third each: a whole
-number, drawn as `integers()` would draw it; a whole number and some sixteenths; or any number in
-range, each end of it one time in 16. A range with only one whole number in it, such as from 0 up
-to but not including 1, draws no whole-number kind: half its tries are sixteenths and
-half any number. So it draws `0.0` about 6% of the time, a multiple of 1/16 about half the time,
-and the largest double below 1 about 3%.
+Bounded or not, `doubles()` and `floats()` also draw these:
 
-A double or float, bounded or not, also draws one try in 16 an amount binary can't hold or a value
-rounding and printing turn on, when its range holds one: `0.1`, `0.2`, `0.3`, `1.15`, `0.29` and
-`4.35`, each either way, then `0.5`, `1.5`, `2.5`, the largest double below a half, 2^53, the
-smallest normal double, ten million and `0.001`. `bytes()` draws malformed UTF-8 among its edges,
+| How often | What's drawn |
+|---|---|
+| one try in 16, where the range holds one | an amount binary can't hold: `0.1`, `0.2`, `0.3`, `1.15`, `0.29` or `4.35`, either side of 0 |
+| | or a value rounding and printing turn on: `0.5`, `1.5`, `2.5`, the largest double below a half, 2^53, the smallest normal double, ten million or `0.001` |
+| the rest, a third each | a whole number, drawn as `integers()` would draw it |
+| | a whole number and some sixteenths |
+| | any number in range, each end of it one time in 16 |
+
+A range with only one whole number in it, such as from 0 up to but not including 1, draws no
+whole-number kind: half its tries are sixteenths and half any number. So it draws `0.0` about 6% of
+the time, a multiple of 1/16 about half the time, and the largest double below 1 about 3%.
+
+`bytes()` draws malformed UTF-8 among its edges,
 and `decimals()` draws a tie at each place up to its own, the value just below one and a negative
 tie<EditionOnly edition="java" difference="E24" inline>, and a value at a negative scale, `1E+2`</EditionOnly>.
 
@@ -189,8 +196,9 @@ tie<EditionOnly edition="java" difference="E24" inline>, and a value at a negati
 ## A choice of values or kinds
 
 `elements(…)`, <Word name="oneOf" after="(…)" /> and `any(…)` of an enum make one choice among the values or domains
-given, each as likely as the others: `elements("AAPL", "MSFT", "NVDA")` draws each a third of the
-time, and `elements(1, 2, …, 10)` each a tenth. The first is the simplest, so put the values you
+given, each as likely as the others:
+<Each java={'elements("AAPL", "MSFT", "NVDA")'} rust={'elements(["AAPL", "MSFT", "NVDA"])'} swift={'elements("AAPL", "MSFT", "NVDA")'} csharp={'Elements("AAPL", "MSFT", "NVDA")'} fsharp={'elements [ "AAPL"; "MSFT"; "NVDA" ]'} />
+draws each a third of the time, and one of ten values draws each a tenth. The first is the simplest, so put the values you
 most want checked first: that's where a failure [shrinks to](/concepts/shrinking/).
 
 ## Collections and strings
@@ -235,9 +243,9 @@ with `domain(…)` draws each part in turn, each by its own domain, and none dep
 
 ## Values that hold their own kind
 
-`recursive(…)` flips a coin before each branch: hold others, or be a
-leaf. The coin leans toward a leaf more at each level down, 3 in 4 at the top and never past the
-fourth, so every draw ends. [Its guide](/guides/recursive/#draw-a-value-that-holds-others) has the
+`recursive(…)` flips a coin before each branch: hold others, or be a leaf. At the top it holds
+others 3 times in 4, and less often at each level down. Past the fourth it's always a leaf, so every
+draw ends. [Its guide](/guides/recursive/#draw-a-value-that-holds-others) has the
 odds.
 
 ## How to change what's drawn
@@ -488,7 +496,7 @@ It reads the syntax of .NET's `Regex`, and checks every draw matches it whole.
 </div>
 <div slot="fsharp">
 
-<FSharpSnippet name="fsharp-skus" title="Concepts/SkuTests.fs" />
+<FSharpSnippet name="fsharp-skus" title="Concepts/DrawingTests.fs" />
 
 It reads the syntax of .NET's `Regex`, and checks every draw matches it whole.
 
@@ -546,15 +554,17 @@ aSkuReadsBackAsWritten failed after 7 tries (seed 0x5eed)
 </div>
 <div slot="fsharp">
 
-<FSharpSnippet name="fsharp-sku-round-trip" title="Concepts/SkuTests.fs" />
+<FSharpSnippet name="fsharp-sku-round-trip" title="Concepts/DrawingTests.fs" />
 
 <CSharpOutput name="fsharp/drawing/sku" />
 
 </div>
 </EditionTabs>
 
-The code it first failed on had a number with a leading zero, after as many tries as that edition's
-draws took to reach one; each shrinks it to the plainest such code, `"AAA-0000"`. A part of a regex that limits a
+The code it first failed on had a number with a leading zero, shrunk here to the plainest such code,
+`"AAA-0000"`.
+
+A part of a regex that limits a
 match without drawing a character, such as a lookahead `(?=…)`, a back reference `\1` or a word
 boundary `\b`, can't be drawn, so `matching(…)` refuses it, naming it. The regex sets the length
 and the characters, so `matching(…)` goes on `strings()` alone.
@@ -661,7 +671,7 @@ halfTheLongerBasketsHoldTwenty covered too little in 1,600 tries (seed 0x5eed)
 </div>
 <div slot="fsharp">
 
-<FSharpSnippet name="fsharp-half-the-baskets" title="Concepts/SkuTests.fs" />
+<FSharpSnippet name="fsharp-half-the-baskets" title="Concepts/DrawingTests.fs" />
 
 <CSharpOutput name="fsharp/drawing/half-the-baskets" />
 

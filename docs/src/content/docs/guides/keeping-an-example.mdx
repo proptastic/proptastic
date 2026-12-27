@@ -6,15 +6,16 @@ description: Turn a counterexample into an example in the property's chain with 
 import CliOutput from '../../../components/CliOutput.astro';
 
 A failure's counterexample is saved in the build directory and tried first next run, until it
-passes. A clean deletes it, and once the code is fixed nothing keeps checking that input. The
-input that found a bug is the one most worth checking for ever: pin it as an
+passes. Deleting the build directory deletes it, and once the code is fixed nothing keeps checking
+that input. The input that found a bug is the one most worth checking for ever: pin it as an
 [example](/concepts/reading-a-failure/), and it runs first, every time, on every machine.
 
 You can paste a failure's `pin it` line by hand. `proptastic example` does it for you, and keeps
 the code changing only when a person says so: a person pins; a coding agent or CI proposes, and a
 person accepts.
 
-Each output here is what the command printed on a calendar whose November has 31 days.
+Each output here is what the command printed on a Java project, a calendar whose November has 31
+days. On another language's, the pin line, the file and the test command are that language's.
 
 ## What's waiting
 

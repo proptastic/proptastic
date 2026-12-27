@@ -16,10 +16,12 @@ When a test calls <Word name="forAll" after="(…).check(…)" />, proptastic:
    ([Seeds and replay](/concepts/seeds-and-replay/#a-failure-is-kept-and-replayed)). If it still
    fails, that's the failure, and it stays saved; if it passes, the file is deleted.
 3. **Picks the seed:** the property's `.seed(…)`, else `PROPTASTIC_SEED`, else a new one. It
-   records the run in `build/proptastic/properties.json`.
+   records the run in `properties.json`, in [the folder it keeps its files
+   in](/reference/files/).
 4. **Runs the corpus,** the inputs kept from earlier counterexamples, if the property has any.
-5. **Runs the tries:** 100 random ones unless `.tries(…)`, `PROPTASTIC_TRIES` or the profile
-   says otherwise ([How values are drawn](/concepts/how-values-are-drawn/)). With
+5. **Runs the tries:** 100 random ones, or for a [stateful test](/guides/stateful-testing/) 500
+   for each step it can take and at least 1,000, unless `.tries(…)`, `PROPTASTIC_TRIES` or the
+   profile says otherwise ([How values are drawn](/concepts/how-values-are-drawn/)). With
    `.exhaustively()` it runs every value of a small domain instead, once each. A property that
    calls `target(score)` climbs toward the inputs that score highest as it goes. While they run,
    the health checks watch for a filter that rejects most inputs, inputs that are too large, and
@@ -28,13 +30,13 @@ When a test calls <Word name="forAll" after="(…).check(…)" />, proptastic:
    up often enough, it runs more tries, up to 64 times as many; it fails when the label is surely
    too rare, and says the label is incomplete when it still can't tell.
 
-If any input fails, from step 1 to 5, proptastic:
+If an input fails in step 2, 4 or 5, proptastic:
 
 1. **Runs it once more.** If it passes, the failure is
    [flaky](/concepts/shrinking/#when-a-failure-doesnt-come-back), and it's reported as found.
 2. **Shrinks it** as far as it will go while it fails the same way
    ([Shrinking](/concepts/shrinking/)).
-3. **Saves it,** so the next run tries it first.
+3. **Saves it,** so the next run tries it before anything random.
 4. **Checks which values mattered** ([Which values mattered](/concepts/which-values-mattered/)).
 5. **Reports it,** in the shape [Reading a failure](/concepts/reading-a-failure/) explains, as
    the message of an assertion failure your test framework reports as it does any other.
@@ -46,8 +48,21 @@ line naming the model and how to build it, and runs no tries. Under `CI` it fail
 way, and one that can't skip a test once it has started shows it passed, with the line printed
 beside it.
 
-Whether it passes or fails, the run writes an event for the property, a JSON
-file under `build/proptastic/events/` that a tool can read. A pass prints nothing, unless the
-property follows a model or a spec, or runs on threads, which say what they checked and
-[how sure](/concepts/how-sure-is-a-pass/) the pass is, or its
-[`require`](/concepts/classify-and-require/) couldn't tell, which it says as an incomplete pass.
+Whether it passes or fails, the run writes an event for the property, a JSON file in `events/`,
+beside `properties.json`, that a tool can read.
+
+Most passes print nothing. These say something:
+
+- **One that follows a model or a spec, or runs on threads,** says what it checked and
+  [how sure](/concepts/how-sure-is-a-pass/) the pass is.
+- **One that ran every value,** with `.exhaustively()`, or
+  [every state](/concepts/every-value/#every-state-of-a-small-model), says how many there were.
+- **A random pass that could have run every value** says so,
+  [as a hint](/concepts/every-value/#when-a-random-pass-could-check-them-all).
+- **One whose [`require`](/concepts/classify-and-require/) couldn't tell** says the pass is
+  incomplete.
+- **One whose [budget](/concepts/profiles-and-budgets/#a-budget-of-time) ran out** says how many
+  tries it made.
+- **One with a [health warning](/concepts/health-checks/),** `slow` or `nondeterministic`, says
+  what to look at.
+- **One asked for its statistics,** with `PROPTASTIC_STATISTICS=on`, prints them.

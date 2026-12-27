@@ -8,6 +8,7 @@ import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
+import Each from '../../../components/Each.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
@@ -29,7 +30,7 @@ answers the question for the desk, and leaves behind a test that keeps the answe
 |---|---|
 | 1. Write down what the code does, as a spec | TLA+ |
 | 2. Check the spec describes the code | proptastic |
-| 3. Ask whether any order of events breaks the limit | TLC, TLA+'s model checker |
+| 3. Ask whether any order of events breaks the limit | TLC, TLA+’s model checker |
 | 4. Decide what should be true instead | TLA+ and TLC |
 | 5. Fix the code, and test it against that design | proptastic |
 | 6. Keep the fix, and check the tests would notice it going | proptastic and mutastic |
@@ -95,7 +96,10 @@ public synchronized void execute(String order) {
 </div>
 </EditionTabs>
 
-Both methods are `synchronized`, so no two run at once. Its tests:
+No two of its methods run at once:
+<Each text java="both are synchronized" rust="each takes the desk as &mut self"
+swift="each is mutating, and the desk is a value one task owns" csharp="both take the desk’s lock"
+fsharp="both take the desk’s lock" />. Its tests:
 
 <EditionTabs>
 <div slot="java">
@@ -159,7 +163,7 @@ those calls is the question nobody has asked.
 
 [TLA+](https://lamport.azurewebsites.net/tla/tla.html) describes a system as a *state*, the values
 of some variables, and the *steps* that change it. That description is a *spec*.
-[TLC](https://github.com/tlaplus/tlaplus), TLA+'s model checker, starts from the first state, takes
+[TLC](https://github.com/tlaplus/tlaplus), TLA+’s model checker, starts from the first state, takes
 every step that can be taken, in every order, and checks every state it reaches. It's the tool
 for "is there *any* order of events that breaks this?"
 
@@ -182,7 +186,7 @@ out the rest, so TLC has a small enough world to search every corner of. Three d
 of the work.
 
 **What is one step?** A step is what runs without anything else happening in the middle. Here,
-that's each `synchronized` method: `check` runs whole, and so does `execute`, but between one
+that's each method: `check` runs whole, and so does `execute`, but between one
 order's `check` and its `execute`, any other order's methods can run. So the spec has two steps,
 `Check` and `Execute`, and lets TLC take them for any order, in any interleaving. TLC tries
 every interleaving, so the spec doesn't model threads at all.
@@ -198,8 +202,8 @@ nothing beyond it.
 |---|---|
 | `position`, a `long` | `position`, a number |
 | `statuses`, a map from order to `Status` | `status`, a function from order to a string |
-| `check(order)`, `synchronized` | the step `Check(o)` |
-| `execute(order)`, `synchronized` | the step `Execute(o)` |
+| `check(order)`, which runs whole | the step `Check(o)` |
+| `execute(order)`, which runs whole | the step `Execute(o)` |
 | `quantity` and `limit`, set when the desk is made | the constants `Quantity` and `Limit` |
 | `fills`, the threads, the order IDs' format | left out |
 
@@ -627,7 +631,7 @@ pass.
 ### The fix
 
 The fixed desk is the design: `check` becomes `reserve`, which counts what's reserved and takes
-its 15 in the same `synchronized` step. A reservation is a lease on an injected clock: if no one
+its 15 in the same step. A reservation is a lease on an injected clock: if no one
 executes the order in time, as when its worker died, the 15 return. It's `ReservationDesk` in
 "From design to code":
 
@@ -740,7 +744,7 @@ one of two virtual methods, `Held` or `CanExecute`.
 
 The desk is given a `TimeProvider` that times the lease, a `ManualClock` in the tests, so the desk
 and the test share one time. Each member holds the desk's lock. To plant a bug, a desk overrides
-one of two of them, `Held` or `CanExecute`.
+one of two members, `Held` or `CanExecute`.
 
 </div>
 </EditionTabs>
@@ -748,9 +752,9 @@ one of two of them, `Held` or `CanExecute`.
 The desk has no method for a crash: the spec's `Crash` and `Expire` are what the world does, a
 worker dying and time passing. The test takes them on a
 [`TradingFloor`](/guides/from-design-to-code/#follow-the-spec) around the desk, whose steps `crash` and
-`expire` abandon an order and move a test clock past its lease. Its four steps come from
-`Reserve`, an interface of the spec's actions marked `@StepBuilder`, so each is named for its
-action by the compiler, not by a string. The same check against the design, now with all four
+`expire` abandon an order and move a test clock past its lease. Its four steps come from one
+type that names the spec's actions, so each is named for its action by the compiler, not by a
+string. The same check against the design, now with all four
 steps:
 
 <EditionTabs>
@@ -913,16 +917,15 @@ race. The stateful tests showed the inherited desk takes only steps that spec al
 they drew, so the race is the code's; then that the fixed desk takes only steps the design allows,
 and that the race found stays out.
 
-None of that makes the desk right everywhere. A step is a whole `synchronized` method, so a race
-*inside* one, between two lines no lock covers, isn't a step any test or spec here can see. The
-tests take one step at a time on one thread: they check the order of steps, not that the locking
-is sound. [Steps on threads](/guides/concurrency/) check the locking too, by stopping a thread between
-two lock calls, but only at locks proptastic made: a `synchronized` method like this desk's is
-one step to them as well. The spec was checked with two orders and the tests with three; more orders, other
-quantities or a different limit are a new config for TLC and a new graph for the tests, or, past
-10,000 states, no graph and [TLC traces](/guides/counter-in-tla/#follow-it-past-the-graph). And
-choosing reserve with leases, and how long a lease should be, are judgements the tools inform but
-don't make.
+None of that makes the desk right everywhere. A step is a whole method, so a race *inside* one,
+between two lines no lock covers, isn't a step any test or spec here can see. The tests take one
+step at a time on one thread: they check the order of steps, not that the locking is sound. [Steps
+on threads](/guides/concurrency/) check the locking too, by stopping a thread at each [point they
+can see](/guides/concurrency/#what-it-sees-and-what-it-doesnt). The spec was checked with two orders
+and the tests with three; more orders, other quantities or a different limit are a new config for
+TLC and a new graph for the tests, or, past 10,000 states, no graph and [TLC
+traces](/guides/counter-in-tla/#follow-it-past-the-graph). And choosing reserve with leases, and how
+long a lease should be, are judgements the tools inform but don't make.
 
 When inherited code hangs rather than breaking a rule, ["Finding a deadlock"](/guides/finding-a-deadlock/)
 runs the same steps on two locks taken in different orders.

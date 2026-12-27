@@ -23,9 +23,17 @@ see, with what causes it and what to do.
 
 **Maven, with a class named some other way.** Surefire runs only classes whose names start with
 `Test` or end with `Test`, `Tests` or `TestCase`. Properties in `SortProperties` aren't run, and
-Maven says nothing of them. Rename the class, or add an `<include>` to Surefire's configuration:
-[Install](/getting-started/install/) has it, and [With your test framework](/guides/test-frameworks/#kotest)
-shows one for Kotest's specs.
+Maven says nothing of them. Rename the class, or tell Surefire of the name, in the `<configuration>`
+of `maven-surefire-plugin`:
+
+```xml title="pom.xml"
+<includes>
+  <include>**/*Test.java</include>
+  <include>**/*Properties.java</include>
+</includes>
+```
+
+An `<includes>` takes the place of the names Surefire looks for, so list those you use too.
 
 </EditionOnly>
 
@@ -52,6 +60,15 @@ model or a spec, is what runs it.
 Gradle prints only the type of a failed test's exception unless told otherwise, and proptastic's
 report is in its message. Set `exceptionFormat = FULL` in `testLogging`, as
 [Install](/getting-started/install/#add-the-dependency) does, and the whole failure shows.
+
+</EditionOnly>
+
+<EditionOnly edition="csharp" difference="E37">
+
+## A pass's lines don't show
+
+`dotnet test` leaves out what a passing test prints, such as how sure a pass is.
+`dotnet test --output detailed` shows it.
 
 </EditionOnly>
 
@@ -335,9 +352,8 @@ It's also 1 when `example` was refused or its pinned line doesn't compile, such 
 id that names no counterexample, no project where it looked. The message says what it read and the
 command to run instead; [Command errors](/reference/command-errors/#codes) has each.
 
-**3: something failed before any property ran.** The build, or a test that isn't a property,
-failed first, so nothing was checked: run your build's own command to see why
-([`host-failed`](/reference/command-errors/#host-failed)). For `fuzz`, it found nothing new, but one of two
+**3: the build failed, or a test that isn't a property did, and no property failed.** Run your
+build's own command to see why ([`host-failed`](/reference/command-errors/#host-failed)). For `fuzz`, it found nothing new, but one of two
 things needs you:
 
 - a property already fails, on a pinned example, its saved counterexample or an input in its corpus.

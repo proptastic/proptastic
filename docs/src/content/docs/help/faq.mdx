@@ -69,8 +69,9 @@ plugins' `fuzz` searches JUnit 6 tests too. JUnit 6 needs JDK 17, as proptastic 
 
 ## How many inputs does it try?
 
-100 random ones a property, unless `.tries(…)`, `PROPTASTIC_TRIES` or a profile says otherwise,
-after its examples and anything saved from earlier runs. A small domain can run every value
+100 random ones a property, or for a [stateful test](/guides/stateful-testing/) 500 for each step it
+can take and at least 1,000. `.tries(…)`, `PROPTASTIC_TRIES` or a profile changes that. Its examples
+and anything saved from earlier runs come first. A small domain can run every value
 instead, with `.exhaustively()`. [Profiles and budgets](/concepts/profiles-and-budgets/) and
 [Every value](/concepts/every-value/) say more.
 
@@ -83,8 +84,8 @@ a property, for a run that's the same every time. [Seeds and replay](/concepts/s
 
 ## Why is a counterexample so small?
 
-proptastic shrinks a failing input to the smallest that fails the same way, so what you read is
-the bug and little else. [Shrinking](/concepts/shrinking/)
+proptastic shrinks a failing input as small as it can while it fails the same way, so what you read
+is the bug and little else. [Shrinking](/concepts/shrinking/)
 
 ## Is a pass a proof?
 
@@ -160,8 +161,8 @@ fields, locks and waits are points a schedule can switch at.
 </div>
 </EditionTabs>
 
-## Is there a Rust or Swift version?
+## Which languages is it for?
 
-Both, yes, beside Java: each is installed as its language's own package, Swift's from 1.2.0
-([Install](/getting-started/install/)). Each has the same words and failures.
+Java, Rust and Swift are released. C# and F# come with 1.4.0. Each is installed as its language's own
+package ([Install](/getting-started/install/)), and has the same words and failures.
 [Editions](/editions/)

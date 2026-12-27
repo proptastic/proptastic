@@ -20,11 +20,10 @@ zero, a queue never holds more than its limit, a tree stays balanced. A bug ofte
 particular run of operations to break one, and that's the run nobody writes by hand. An invariant
 property draws the run, and checks the rule after every operation.
 
-<Aside title="An invariant is a property">
-proptastic has no `invariant` word, and doesn't need one. An invariant is a property like any
-other: the check in `.check(…)` is the rule, and the property checks it after every operation.
-"Invariant" is the name the literature gives this pattern. A builder for stateful properties may
-give it a word of its own later.
+<Aside title="By hand, or with a word">
+This page checks the rule by hand, in `.check(…)`, after every operation. A
+[stateful test](/guides/stateful-testing/) has a word for it: `.invariant(…)` names a rule and
+checks it after every step.
 </Aside>
 
 ## The example
@@ -74,7 +73,7 @@ int size() {
 </div>
 </EditionTabs>
 
-A listener adds songs and removes them, in any order. Each change is a record that applies itself:
+A listener adds songs and removes them, in any order. Each change is a value that can be applied to the playlist:
 
 <EditionTabs>
 <div slot="java">
@@ -223,6 +222,9 @@ aPlaylistNeverHoldsMoreThanFiveSongs failed after 1 try (seed 0x57b677fd5a08f80c
     PROPTASTIC_SEED=0x57b677fd5a08f80c ./gradlew test --tests 'InvariantTest.aPlaylistNeverHoldsMoreThanFiveSongs'
 ```
 
+`add` checks `songs.size() <= LIMIT`, and it should be `<`. The counterexample shows each song as
+`_`, as any song breaks the rule, and the `pin it:` line writes one.
+
 </div>
 <div slot="rust">
 
@@ -259,8 +261,7 @@ the `pin it:` line both write a change as you'd type it, `AddSong "Blackbird"`.
 </EditionTabs>
 
 proptastic shrinks a failing list by dropping changes and making the rest simpler, for as long as
-the rule still breaks. That leaves six adds of the first song. `add` checks `size() <= LIMIT`,
-so with five songs queued it adds a sixth. It should be `<`.
+the rule still breaks. That leaves six adds: with five songs queued, a sixth still goes in.
 
 When a value is too long for one line, as this list is, each fact goes on a line of its own, with
 the value below it. The `pin it:` line still pastes as it is.

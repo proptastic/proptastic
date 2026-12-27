@@ -14,6 +14,12 @@ const { snippets, outputs, coloured = {} } = csharp as {
   coloured?: Record<string, string>;
 };
 
+/**
+ * The docs project's own marks on a test, which a reader's project hasn't got: one that's meant to
+ * fail runs only while its output is being recorded, and one that needs TLC only where it is.
+ */
+const MARKS = /[,;] (?:FailsOnPurpose\("[^"]*"\)|NeedsTlc)(?=[\],;>])|^ *\[<?(?:FailsOnPurpose\("[^"]*"\)|NeedsTlc)>?\]\n/gm;
+
 /** The snippets named, `a, b`, joined by a blank line, as a page shows them. */
 export function snippet(names: string): string {
   return names
@@ -26,6 +32,7 @@ export function snippet(names: string): string {
       return found;
     })
     .join('\n')
+    .replace(MARKS, '')
     .replace(/\n$/, '');
 }
 

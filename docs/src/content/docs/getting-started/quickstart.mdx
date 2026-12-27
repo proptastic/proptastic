@@ -112,7 +112,17 @@ The solution comes first so that `dotnet new xunit3` writes its `global.json` be
 page shows, and `dotnet test` reads it from the folder it runs in.
 
 Give `Sorting.Tests` proptastic, as [Install](/getting-started/install/) shows. The two files
-below take the place of the ones `dotnet new` wrote.
+below take the place of the ones `dotnet new` wrote. F# compiles only the files a project lists, in
+the order it lists them, so name each in its project, in place of the file listed there, and delete
+that file:
+
+```xml title="Sorting/Sorting.fsproj"
+<Compile Include="Sorter.fs" />
+```
+
+```xml title="Sorting.Tests/Sorting.Tests.fsproj"
+<Compile Include="SortTests.fs" />
+```
 
 </div>
 </EditionTabs>
@@ -288,7 +298,7 @@ a `bool` instead: when it returns false for an input, the property fails on that
 lambda's parameter, `xs`, is the name a failure gives the input.
 
 A property runs only at its `check`: leave that off and nothing runs, so the test would pass
-whatever the code does. The build warns of it instead: F#'s own FS0020 where the property is a line
+whatever the code does. The build warns of it instead: F#’s own FS0020 where the property is a line
 followed by others, and proptastic's PT0013 where it's the test's last line, which the test then
 returns.
 
@@ -460,11 +470,11 @@ different number of tries, with its own seed. This one is the run with `PROPTAST
 
 <EditionOnly edition="rust" difference="R6 E8">
 
-The set is a `BTreeSet`, and the failure has two more lines: **`failed at`**, the line of the check
-that failed, and **`saved`**, the file the run left for the `proptastic` command. The
-counterexample is named `xs` because of `#[proptastic::property]`, which read the closure's
-parameter names as the test compiled: a closure's names are gone by the time it runs, so without
-the attribute the counterexample has no name.
+The set is a `BTreeSet`. Two lines of the failure are for finding it again: **`failed at`**, the
+line of the check that failed, and **`saved`**, the file the run left for the `proptastic` command.
+The counterexample is named `xs` because of `#[proptastic::property]`, which read the closure's
+parameter names as the test compiled: a closure's names are gone by the time it runs, so without the
+attribute the counterexample has no name.
 
 </EditionOnly>
 
@@ -681,10 +691,16 @@ class Sort {
 
 <CSharpSnippet name="quickstart-sort-fixed" title="Sorting/Sorter.cs" />
 
+A passing test's output, where a pass says what it checked, shows with
+`dotnet test --output detailed`.
+
 </div>
 <div slot="fsharp">
 
 <FSharpSnippet name="fsharp-quickstart-sort-fixed" title="Sorting/Sorter.fs" />
+
+A passing test's output, where a pass says what it checked, shows with
+`dotnet test --output detailed`.
 
 </div>
 </EditionTabs>
@@ -739,7 +755,7 @@ seed, and `proptastic example` pins its counterexample for you:
 
 A property says one true thing about your code. A model says everything the code should do, in a
 few lines written to be obviously right. proptastic runs the model beside your code and stops at
-the first step where they disagree, shrunk to the shortest run that shows it.
+the first step where they disagree, shrunk to a short run that shows it.
 [Follow a model](/getting-started/follow-a-model/) does this for a counter, with nothing to
 install.
 

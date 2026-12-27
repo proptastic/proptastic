@@ -1,5 +1,5 @@
 ---
-title: Follow a model
+title: Follow a model or a spec
 description: Check code against a simpler version of it that you trust, a model, and against a TLA+ spec of the steps it may take, and fail any run that never tried each case.
 ---
 
@@ -7,6 +7,7 @@ import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
+import Each from '../../../components/Each.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
@@ -227,10 +228,10 @@ A model can be written in any language, so the values it reads and the answers i
 JSON form, the same whatever language the test is in:
 
 - a whole number is exact at any size, so print every digit; other numbers are 64-bit floating point
-- a record is an object of its components, and an enum constant is its name
-- a value of a sealed interface is tagged with its record's name, `{"Deposit": {"amount": 5}}`, or
-  just `"Close"` for a record without components: the form Lean's derived `ToJson` writes
-- an `Optional` is its value, or `null`
+- a value with fields is an object of them, and a plain enum's value is its name
+- a value that is one of several kinds is tagged with its kind's name, `{"Deposit": {"amount": 5}}`,
+  or is just `"Close"` for a kind without fields: the form Lean's derived `ToJson` writes
+- an optional value is its value, or `null`
 - a list is an array, in order
 - a set is an array in no particular order, and an answer that's a set is compared as one
 - a map is an object, its keys strings
@@ -316,6 +317,9 @@ theDeskFollowsTheModel failed after 2 tries (seed 0x5eed)
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DeskFollowsTheModelTest.theDeskFollowsTheModel'
 ```
 
+`(Java)` says how the model runs. The comment after the order names its fields, so you needn't
+count; the line is still code to paste.
+
 </div>
 <div slot="rust">
 
@@ -356,9 +360,9 @@ code to paste as it is.
 </EditionTabs>
 
 The first line is the verdict: the desk does not follow the model, named as the model names
-itself, and run as a command. The second says where: the model said the order fits, and the desk
-said it doesn't. proptastic shrank the order as far as it would go: nothing held, an order of 1, a limit of 1. The comment after it names the
-order's fields, so you needn't count; the line is still code to paste.
+itself, then how it runs. The second says where: the model said the order fits, and the desk said it
+doesn't. proptastic shrank the order as far as it would go: nothing held, an order of 1, a limit
+of 1.
 
 ## Every outcome, or why not
 
@@ -483,7 +487,7 @@ A spec can.
 
 [TLA+](https://lamport.azurewebsites.net/tla/tla.html) is a language for describing a system as a
 *state*, the values of some variables, and the *steps* that change it; that description is a
-*spec*. [TLC](https://github.com/tlaplus/tlaplus) is TLA+'s model checker: it takes every step in
+*spec*. [TLC](https://github.com/tlaplus/tlaplus) is TLA+’s model checker: it takes every step in
 every order from the first state, and checks what the spec says must hold in each state it reaches.
 Here the spec is `Reserve.tla`, the desk's design, and its `Reserve` step decides an order and
 reserves its capacity in one go:
@@ -621,7 +625,7 @@ one of two virtual methods, `Held` or `CanExecute`.
 
 The desk is given a `TimeProvider` that times the lease, a `ManualClock` in the tests, so the desk
 and the test share one time. Each member holds the desk's lock. To plant a bug, a desk overrides
-one of two of them, `Held` or `CanExecute`.
+one of two members, `Held` or `CanExecute`.
 
 </div>
 </EditionTabs>
@@ -631,11 +635,10 @@ reservation, and `Expire`, time passing until that reservation runs out. They're
 does to the desk, so the test takes them on a world around it, `TradingFloor`, which holds the
 desk, the workers that died and a clock the test moves on.
 
-A step is matched to the spec's action of the same name, capitalized, so the steps are the
-spec's actions, written down once as an interface marked `@StepBuilder`. proptastic's annotation
-processor writes `ReserveSteps` and `ReserveStep` from it, the steps and a pin
-([Steps from an interface](/guides/stateful-testing/#steps-from-an-interface)), so a step can't be named
-for an action the interface doesn't have:
+A step is matched to the spec's action of the same name, capitalized, so the steps are the spec's
+actions, written down once as a type that names them all
+([Steps from an interface](/guides/stateful-testing/#steps-from-an-interface)). A step can't then be
+named for an action that type doesn't have:
 
 <EditionTabs>
 <div slot="java">
@@ -657,6 +660,9 @@ interface Reserve {
   void expire(String order);
 }
 ```
+
+`@StepBuilder` has proptastic's annotation processor write `ReserveSteps` and `ReserveStep` from the
+interface: the steps, and one step for a pin.
 
 </div>
 <div slot="rust">
@@ -772,12 +778,13 @@ Each step, and the action it's checked as:
 | `crash` | the worker dies: nothing calls the desk for `o` again | `Crash(o)` |
 | `expire` | time passes, until a dead worker's lease has run out, once no live worker holds one | `Expire(o)` |
 
-Time passes on one clock, so moving it on expires every lease, a live worker's too, where the
-spec's `Expire(o)` expires one. The spec assumes a live worker executes in time, so the floor lets
-time pass only once none holds a lease: `.when(TradingFloor::noLiveLease)` on `expire`. The
-constants here allow one approved order at a time, so the graph can't show the difference;
-[following the spec by TLC traces](/guides/counter-in-tla/#follow-it-past-the-graph) at larger
-ones found it.
+Time passes on one clock, so moving it on expires every lease, a live worker's too, where the spec's
+`Expire(o)` expires one. The spec assumes a live worker executes in time, so the floor lets time
+pass only once none holds a lease: <Each java=".when(TradingFloor::noLiveLease)"
+rust=".when(TradingFloor::no_live_lease)" swift=".when { floor in floor.noLiveLease }"
+csharp=".When(floor => floor.NoLiveLease())" fsharp="Steps.onlyWhen" /> on `expire`. The constants
+here allow one approved order at a time, so the graph can't show the difference; [following the spec
+by TLC traces](/guides/counter-in-tla/#follow-it-past-the-graph) at larger ones found it.
 
 `spec(…)` takes the spec's name, the state named as the spec names it, and whether a state is
 within the constants TLC checked (here every state is). It reads the graph from
@@ -888,15 +895,16 @@ while no live worker holds one.
 </div>
 </EditionTabs>
 
-The spec is named with its version, `sha256:` and the start of a hash of `Reserve.tla`, the
-`Desk.tla` it extends and `Reserve.cfg`, so an edit to any of them shows. The bound is over runs
-now, each a sequence of steps drawn whole. Every action of the spec must come up, or the pass
-fails, as every outcome of a model must. `Expire` takes three steps on one order, its worker's
-reserve, crash and expiry, so a hundred runs now and then have none of it; the seed draws the same
-runs every build, so the test can't fail one build in a thousand on that. A state
-outside the constants is counted as having *left the model*, not failed, and the pass says what
-share did; a spec too big for a graph is followed by
-[TLC traces](/guides/counter-in-tla/#follow-it-past-the-graph) instead, which check every step.
+The spec is named with its version, 1, from the line `\* version: 1` in `Reserve.tla`. A spec with
+no such line has `sha256:` and the start of a hash in its place, of the spec, the `Desk.tla` it
+extends and `Reserve.cfg`, so an edit to any of them shows. The bound is over runs now, each a
+sequence of steps drawn whole. Every action of the spec must come up, or the pass fails, as every
+outcome of a model must. `Expire` is the rarest, as it takes three steps on one order: its worker's
+reserve, crash and expiry. With a seed, as here, a test draws the same runs every build.
+
+A state outside the constants is counted as having *left the model*, not failed, and the pass says
+what share did; a spec too big for a graph is followed by [TLC
+traces](/guides/counter-in-tla/#follow-it-past-the-graph) instead, which check every step.
 
 ### A planted race
 
@@ -953,6 +961,8 @@ aCheckThenExecuteDeskDoesnt failed after 1 try (seed 0x5eed)
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'DeskFollowsTheSpecTest.aCheckThenExecuteDeskDoesnt'
 ```
 
+Its pin is `ReserveStep`'s, typed.
+
 </div>
 <div slot="rust">
 
@@ -962,7 +972,7 @@ aCheckThenExecuteDeskDoesnt failed after 1 try (seed 0x5eed)
 
 <RustOutput name="reserve/race" />
 
-The run finds it on its first try, and its pin is `reserve_step`'s, typed.
+The run finds it within a few tries, and its pin is `reserve_step`'s, typed.
 
 </div>
 <div slot="swift">
@@ -973,7 +983,7 @@ The run finds it on its first try, and its pin is `reserve_step`'s, typed.
 
 <SwiftOutput name="reserve/race" />
 
-The run finds it on its first try, and its pin is `ReserveStep`'s, typed.
+The run finds it within a few tries, and its pin is `ReserveStep`'s, typed.
 
 </div>
 <div slot="csharp">
@@ -1001,8 +1011,8 @@ Its pin is the union's cases, `Reserve "A"` and `Reserve "B"`, which the compile
 </EditionTabs>
 
 From A approved and B new, the spec allows only B rejected, with 15 reserved; the desk approved B
-and reserved 30. proptastic shrank the run to the two steps that show it. The pin is `ReserveStep`'s, typed:
-pasted on a test of the fixed desk, it's checked when it compiles, against the interface.
+and reserved 30. proptastic shrank the run to the two steps that show it. The pin, pasted on a test
+of the fixed desk, is checked when it compiles.
 
 `differs` names just the variables the desk's step got wrong, down to the order: `reserved` and
 `status[B]`, from what the spec allowed to what the desk did. Where the spec allows no such step at
@@ -1013,12 +1023,14 @@ do: the desk has broken the design, but not yet the limit, since nothing has exe
 broke one would say so, `breaks  invariant Within: position <= Limit, with position = 110, Limit =
 100`, with the values the invariant reads. proptastic doesn't evaluate TLA+ itself: it runs TLC on
 a module that extends the spec, with the desk's state as its only initial state and the constants
-from the config, so any invariant TLC can check is checked as TLC means it. That needs TLC, the
-`tla2tools.jar` that dumps the graph, where the tests run: `PROPTASTIC_TLC` set to its path, as
-Gradle's `environment("PROPTASTIC_TLC", …)` on the test task sets it, or as you set it for `cargo
-test`, `swift test` or `dotnet test`. Without it, the failure says the invariants weren't checked, and why. It
-runs once, for the failure that's shown, never while shrinking, and not at all while mutastic runs
-your tests against a mutant.
+from the config, so any invariant TLC can check is checked as TLC means it.
+
+That needs TLC, the `tla2tools.jar` that dumps the graph, where the tests run: `PROPTASTIC_TLC` set
+to its path. <Each text java="The Gradle and Maven plugins set it for the tests"
+rust="Set it where you run cargo test" swift="Set it where you run swift test"
+csharp="Set it where you run dotnet test" fsharp="Set it where you run dotnet test" />. Without it,
+the failure says the invariants weren't checked, and why. TLC runs once, for the failure that's
+shown, never while shrinking, and not at all while mutastic runs your tests against a mutant.
 
 ### Why the spec needs `last`
 
@@ -1033,10 +1045,38 @@ So the graph needs a *history variable*, `last`, that every action sets to its o
 arguments: `last' = <<"Reserve", o>>`. Then each action that can be taken makes a state of its own,
 and a step that changes nothing passes only where the spec has no such step for those arguments.
 
-You don't write it. `io.proptastic.tla.Followed` writes a module that extends your spec, declares
-`last` and records it in each action of `Next`, and you run TLC on that module instead: `Followed
-models/tla/Reserve.tla models/tla/Reserve.cfg build/tlc` writes `ReserveFollowed.tla` and its
-config. Your spec stays as you designed it. Its `Next` must be actions joined by `\/`, each perhaps
+You don't write it. What dumps the graph writes a module that extends your spec, declares `last` and
+records it in each action of `Next`, and runs TLC on that module instead:
+
+<EditionTabs>
+<div slot="java">
+
+Gradle's `proptasticTlc` or Maven's `proptastic:tlc` does it: [Build
+plugins](/guides/build-plugins/#models). With neither, run the class `io.proptastic.tla.Followed` on
+the spec, its config and a folder, then TLC on the `ReserveFollowed.tla` it writes there.
+
+</div>
+<div slot="rust">
+
+`proptastic::models::build()` does it, run from an example of the project's own: [Dump the
+graph](/guides/counter-in-tla/#dump-the-graph).
+
+</div>
+<div slot="swift">
+
+`Models.build()` does it, run from an executable target of the package's own: [Dump the
+graph](/guides/counter-in-tla/#dump-the-graph).
+
+</div>
+<div slot="csharp">
+
+`Models.Build()` does it, run from a test of the project's own: [Dump the
+graph](/guides/counter-in-tla/#dump-the-graph).
+
+</div>
+</EditionTabs>
+
+Your spec stays as you designed it. Its `Next` must be actions joined by `\/`, each perhaps
 under `\E`, as here; a `Next` of any other shape is refused, saying where, and then you add `last`
 to the spec yourself, which `spec(…)` reads the same way. A graph without `last` is refused.
 

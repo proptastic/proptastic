@@ -9,8 +9,7 @@ import {
   deferredSlices,
   pageEditions,
   pendingCards,
-  unreleasedEditions,
-} from './check-editions.mjs';
+  unreleasedEditions, checkForeign } from './check-editions.mjs';
 
 const TWO = [
   { id: 'java', label: 'Java' },
@@ -335,4 +334,14 @@ test("a part of C#'s alone is listed for F#, but for what says it isn't F#'s", (
 test('a side of C# or F# that names the other is a problem', () => {
   assert.match(checkWording(dotnet('words', "as C#'s is"), DOTNET)[0], /the fsharp side names C#/);
   assert.match(checkWording(dotnet('as in F# too', 'words'), DOTNET)[0], /the csharp side names F#/);
+});
+
+test('shared prose with what only some languages do is found, and its tabs and <Each> are not', () => {
+  assert.equal(checkForeign('A form with `Integer.parseInt` reads it.').length, 1);
+  assert.equal(checkForeign('Say `.map(n -> n * 100)`.').length, 1);
+  assert.equal(checkForeign('## Joda-Time').length, 1);
+  assert.equal(checkForeign('A `sync::Mutex` guards it.').length, 1);
+  assert.deepEqual(checkForeign('An address, `fe80::1` or `2001:db8::1`; TLA+ says `[w1 \\|-> 1]`.'), []);
+  assert.deepEqual(checkForeign('Say `.map(…)`.\n\n<EditionTabs>\n<div slot="java">\nA `ReentrantLock`.\n</div>\n</EditionTabs>'), []);
+  assert.deepEqual(checkForeign('Say <Each java="n -> n" rust="|n| n" swift="{ $0 }" csharp="n => n" fsharp="id" />.'), []);
 });

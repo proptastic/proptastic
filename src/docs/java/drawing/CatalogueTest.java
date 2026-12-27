@@ -191,7 +191,8 @@ class CatalogueTest {
   private static Entry bytesAny() {
     return new Entry(
         "bytes()",
-        "a `byte[]`, each byte 0x00 to 0xFF, its ends often; empty, all zero or all 0xFF as edges",
+        "a `byte[]`, each byte 0x00 to 0xFF, its ends often; as edges empty, all zero, all 0xFF, a"
+            + " byte-order mark and invalid UTF-8",
         "the empty array, each byte toward 0",
         bytes(),
         List.<Measure<?>>of(
@@ -559,10 +560,8 @@ class CatalogueTest {
     return new Entry(
         "ibans()",
         "an IBAN, its check digits by mod 97, from countries whose accounts have no check of their own",
-        "the shortest country's, `\"NL54AAAA0000000000\"`, unless it lowers to German first:"
-            + " shrinking raises a choice only as one before it drops, and the country comes first,"
-            + " so that one stops at"
-            + " `\"DE36000000000000000000\"`",
+        "the shortest country's, `\"NL54AAAA0000000000\"`, or `\"DE36000000000000000000\"` where the"
+            + " failure reaches a German one first",
         ibans(),
         List.<Measure<?>>of(
             share(

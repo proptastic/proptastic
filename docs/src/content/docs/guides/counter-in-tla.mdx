@@ -9,6 +9,7 @@ import CSharpOutput from '../../../components/CSharpOutput.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
 import RustOutput from '../../../components/RustOutput.astro';
+import Each from '../../../components/Each.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import FSharpSnippet from '../../../components/FSharpSnippet.astro';
@@ -134,14 +135,47 @@ called from a test, fails while a committed graph isn't the one TLC dumps from i
 
 </EditionOnly>
 
+<EditionOnly edition="csharp" difference="E31">
+
+A .NET project dumps its graphs from a test of its own that calls `Models.Build()`, marked to run
+only when asked, as .NET has no task to run before the tests:
+
+<EditionOnly edition="csharp" except="fsharp" difference="E31">
+
+<CSharpSnippet name="models-build" title="Following/BuildTheModels.cs" />
+
+A second test that calls `Models.Check()` fails while a committed graph isn't the one TLC dumps from
+its spec.
+
+</EditionOnly>
+
+<EditionOnly edition="fsharp" difference="E31">
+
+<FSharpSnippet name="fsharp-models-build" title="Following/BuildTheModels.fs" />
+
+A second test that calls `Models.Check()` fails while a committed graph isn't the one TLC dumps from
+its spec.
+
+</EditionOnly>
+
+```sh
+export PROPTASTIC_TLC=path/to/tla2tools.jar
+dotnet test --filter-class '*BuildTheModels' --explicit only
+```
+
+It writes `models/tla/Counter.dot`, and for a spec past 10,000 states, writes none and says why.
+Run it again after each change to a spec, and commit the graph.
+
+</EditionOnly>
+
 ## Follow it
 
 The test takes the counter's two steps, and `spec("Counter", …)` hooks them to that graph: it reads
 `models/tla/Counter.dot`, found by the spec's name. Its other two arguments say how to see the
 counter in the spec's terms:
 
-- **`state`** gives the spec's variables from the counter: its `i` is the counter's `get()`.
-- **`withinMax`** says whether the counter is still inside the graph, which TLC explored only up to
+- **The state** gives the spec's variables from the counter: its `i` is the counter's `get()`.
+- **The bound** says whether the counter is still inside the graph, which TLC explored only up to
   `Max = 8`, the config's value. Keep the two the same.
 
 And each step's name is an action's: `increment` is `Increment`, and `reset` is `Reset`.
@@ -276,7 +310,9 @@ there's no model in the test to get wrong.
 
 ## Fix it, and read the pass
 
-With the two lines swapped, as in the quickstart, the counter follows the spec:
+With `increment`'s two lines swapped, so the total is added to before the batch is cleared, as in
+[Follow a model](/getting-started/follow-a-model/#5-pin-it-and-fix-it), the counter follows the
+spec:
 
 <EditionTabs>
 <div slot="java">
@@ -311,7 +347,9 @@ followed spec Counter sha256:989bea44 on 1,000 runs (TLC: 10 states, 19 of 19 ed
 </div>
 </EditionTabs>
 
-- **TLC: states and edges** is the size of the graph, and how much of it the runs reached.
+- **TLC: states and edges** is the size of the graph, and how much of it the runs reached. A count
+  of 0 is two of its states, one at the start and one after a `Reset`, as the graph also records
+  the step that led to each.
 - **actions** counts the steps of each kind. Every action must come up, or the pass fails.
 - **left the model** is the share of steps taken past what TLC checked, here increments past
   `Max`. The rest of such a run is counted, not checked, unless the spec is followed by TLC
@@ -323,12 +361,15 @@ followed spec Counter sha256:989bea44 on 1,000 runs (TLC: 10 states, 19 of 19 ed
 eight steps, so with `Max = 8` most stay inside; with `Max = 3` most would leave, and the pass
 warns when more than half of the changing steps do. Either raise the constant (the graph grows by
 one state for each, and past 10,000 states the tests follow the spec by
-[TLC traces](#follow-it-past-the-graph) instead) or keep the step inside it with a precondition:
-`.step("increment", BatchedCounter::increment).when(counter -> counter.get() < 8)`.
+[TLC traces](#follow-it-past-the-graph) instead) or keep the step inside it with a precondition
+after it:
+<Each java=".when(counter -> counter.get() < 8)" rust=".when(|counter| counter.get() < 8)"
+swift=".when { counter in counter.get() < 8 }" csharp=".When(counter => counter.Get() < 8)"
+fsharp="Steps.onlyWhen (fun counter -> counter.Get() < 8L)" />.
 
 <Aside>
-TLC stops with an error when it reaches a state with no step out, a *deadlock*: a spec whose
-`Reset` only ran above 0 would have one at `Max` once nothing else could happen. A test's run can
+TLC stops with an error when it reaches a state with no step out, a *deadlock*: a spec with no
+`Reset` would have one at `Max`, where `Increment` can't run. A test's run can
 end anywhere, so the build plugins run TLC with `-deadlock`, which turns that check off: a state
 with nowhere to go is just the end of a run.
 </Aside>
@@ -524,9 +565,15 @@ TLC runs with `java` from `JAVA_HOME`, else the `PATH`.
 
 </EditionOnly>
 
+<EditionOnly edition="csharp" difference="E18">
+
+TLC runs with `java` from `JAVA_HOME`, else the `PATH`.
+
+</EditionOnly>
+
 ## Next
 
 - [The counter in Lean](/guides/counter-in-lean/): the same counter, its model a Lean function with
   a theorem about it.
-- [Follow a model](/guides/follow-a-model/#follow-a-tla-spec): a spec with arguments, invariants
-  and a failure that names which one broke.
+- [Follow a model or a spec](/guides/follow-a-model/#follow-a-tla-spec): a spec with arguments,
+  invariants and a failure that names which one broke.

@@ -629,8 +629,8 @@ void eachNextIsNew() {
 }
 ```
 
-`.threads(2)` runs the steps on two threads, every schedule with a few preemptions. What each
-`record(…)`s must fit some order of the steps; `lock(…)` is a lock it switches at. To check
+`.threads(2)` runs the steps on two threads, every schedule with a few preemptions. What the
+steps `record(…)` must fit some order of them; `lock(…)` is a lock it switches at. To check
 the answers against a plain version of the class too, end with `.follows(…)` in place of
 `.check()`.
 
@@ -673,8 +673,8 @@ Pin with `.example(first(…), thread(…), thread(…))`; to switch at plain fi
 
 <RustSnippet name="cheatsheet-threads, cheatsheet-threads-check" />
 
-`.threads(2)` runs the steps on two threads, every schedule with a few preemptions. What each
-`record(…)`s must fit some order of the steps; `lock(…)` is a lock it switches at. To check
+`.threads(2)` runs the steps on two threads, every schedule with a few preemptions. What the
+steps `record(…)` must fit some order of them; `lock(…)` is a lock it switches at. To check
 the answers against a plain version of the class too, end with `.follows(…)` in place of
 `.check()`.
 
@@ -692,8 +692,8 @@ Pin with `.example([first(…), thread(…), thread(…)])`; to switch at your o
 
 <SwiftSnippet name="cheatsheet-threads, cheatsheet-threads-check" />
 
-`.threads(2)` runs the steps on two threads, every schedule with a few preemptions. What each
-`record(…)`s must fit some order of the steps; `lock(…)` is a lock it switches at. To check
+`.threads(2)` runs the steps on two threads, every schedule with a few preemptions. What the
+steps `record(…)` must fit some order of them; `lock(…)` is a lock it switches at. To check
 the answers against a plain version of the class too, end with `.follows(…)` in place of
 `.check()`.
 
@@ -711,8 +711,8 @@ Pin with `.example(first([…]), thread([…]), thread([…]))`; your own locks 
 
 <CSharpSnippet name="cheatsheet-threads, cheatsheet-threads-check" />
 
-`.Threads(2)` runs the steps on two threads, every schedule with a few preemptions. What each
-`Record(…)`s must fit some order of the steps; `Lock(…)` is a lock it switches at. To check
+`.Threads(2)` runs the steps on two threads, every schedule with a few preemptions. What the
+steps `Record(…)` must fit some order of them; `Lock(…)` is a lock it switches at. To check
 the answers against a plain version of the class too, end with `.Follows(…)` in place of
 `.Check()`.
 
@@ -727,8 +727,8 @@ the answers against a plain version of the class too, end with `.Follows(…)` i
 
 <FSharpSnippet name="fsharp-cheatsheet-threads, fsharp-cheatsheet-threads-check" />
 
-`threads 2` runs the steps on two threads, every schedule with a few preemptions. What each
-`Steps.record`s must fit some order of the steps; `Steps.lock` is a lock it switches at. To check
+`threads 2` runs the steps on two threads, every schedule with a few preemptions. What the
+steps `Steps.record` must fit some order of them; `Steps.lock` is a lock it switches at. To check
 the answers against a plain version of the class too, end with `follows` in place of `check ()`.
 
 <div class="cheatsheet-wide">
@@ -773,13 +773,13 @@ std's and tokio's, by a cfg:
 
 ```toml title="Cargo.toml"
 [target.'cfg(proptastic)'.dependencies]
-proptastic = { version = "1.2", features = ["tokio"] }
+proptastic = { version = "1.3", features = ["tokio"] }
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(proptastic)"] }
 ```
 
-The cfg is on only for a run that asks for it, and the shims need feature `tokio`:
+The cfg is on only for a run that asks for it, and tokio's shims need the feature `tokio`:
 
 ```sh
 RUSTFLAGS="--cfg proptastic" cargo test

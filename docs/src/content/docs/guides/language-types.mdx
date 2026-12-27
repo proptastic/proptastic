@@ -3,6 +3,7 @@ title: Types only some languages have
 description: How proptastic draws unsigned, 128-bit and arbitrary-precision integers, bytes, floats, characters and results in each language, and what to use where a language has none.
 ---
 
+import Each from '../../../components/Each.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import RustSnippet from '../../../components/RustSnippet.astro';
@@ -15,28 +16,30 @@ import ScalarsTable from '../../../components/ScalarsTable.astro';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 
-A record with a `short`, a `char` or a `byte[]` in it is ordinary Java, and `any(…)` draws
-it. Code that keeps an unsigned 64-bit counter in a `long`, as many wire formats send it,
-has a bug at 2^63 that no `long` ever shows, because 2^64−1 reads as −1. Each language has types
-the others don't, and a test that only draws what all of them share misses those bugs.
+Code that keeps an unsigned 64-bit counter in a signed integer, as many wire formats send it, breaks
+at 2^63: from there on, the counter reads as a negative number. Few tests go there, as few draw the
+counter as what it means. Each language has number types the others don't, and a test that only
+draws what all of them share misses such bugs.
 
 proptastic names each type once and draws it where your language has it. Where it doesn't, the
-contract every edition is checked against says so, with what to use instead, so no edition makes
-up a type its language lacks. This page shows what each edition draws, and how to test the Java
-cases that need a second thought.
+contract every edition is checked against says so, with what to use instead, so no edition makes up
+a type its language lacks. This page shows what each edition draws, and how to test the cases that
+need a second thought.
 
 ## What each edition draws
 
 <ScalarsTable />
 
-## Unsigned values in Java
+## Unsigned values
 
-Java has no unsigned 64-bit type, so code keeps one in a `long` and treats it as unsigned. Draw it
-as what it means, a number from 0 to 2^64−1, with `bigIntegers()`, not as a `long`: a `long` would
-shrink toward the wrong zero and never reach the values past 2^63 as large numbers.
+Draw an unsigned value as what it means, a number from 0 to 2^64−1:
 
 <EditionTabs>
 <div slot="java">
+
+Java has no unsigned 64-bit type, so code keeps one in a `long` and treats it as unsigned. Draw it
+with `bigIntegers()`, not as a `long`: a `long` would shrink toward the wrong zero and never reach
+the values past 2^63 as large numbers.
 
 {/* snippet: unsigned-64 */}
 ```java title="TypesTest.java"
@@ -149,8 +152,8 @@ column sends it:
 </div>
 <div slot="csharp">
 
-C#'s bug is the same where the counter is kept in a `long`, as a wire format or a database
-column sends it:
+C#’s bug is the same where the counter is kept in a `long`, as a wire format or a database column
+sends it:
 
 <CSharpSnippet name="signed-compare" title="Types/LanguageTypesTests.cs" />
 
@@ -173,18 +176,22 @@ sends it:
 </div>
 </EditionTabs>
 
-The counterexample is 2^63, the least number past the largest signed 64-bit one.
-`Long.compareUnsigned(a, b) > 0` is the fix. A value past 64 bits is still drawn from ordinary
-choices, several of them, so it saves, replays and shrinks like any other.
+The counterexample is 2^63, the least number past the largest signed 64-bit one. The fix is to
+compare them as unsigned,
+<Each java="Long.compareUnsigned(a, b) > 0" rust="a as u64 > b as u64" swift="UInt64(bitPattern: a) > UInt64(bitPattern: b)" csharp="(ulong)a > (ulong)b" fsharp="uint64 a > uint64 b" />.
+
+A value past 64 bits is still drawn from ordinary choices, several of them, so it saves, replays and
+shrinks like any other.
 
 ## Bytes, shorts and results
 
-`any(…)` draws every primitive, so a record with a `byte` or a `short` component needs nothing
-more. On its own, a `byte` is a bounded integer, and the same values, edges and shrinks come from
-one line:
+Drawing by type covers every number type in the table, so a record with an 8-bit or a 16-bit field
+needs nothing more. On its own, an 8-bit integer takes one line:
 
 <EditionTabs>
 <div slot="java">
+
+A `byte` is a bounded integer, with the same values, edges and shrinks:
 
 {/* snippet: byte-recipe */}
 ```java title="TypesTest.java"
@@ -225,11 +232,13 @@ Rust draws `i8` and `u8` by type:
 </div>
 </EditionTabs>
 
-Java has no result type. A sealed interface of two records is one, and `oneOf` draws it, the
-success first, so a counterexample shrinks to a success where it can:
+A result is a success or a failure:
 
 <EditionTabs>
 <div slot="java">
+
+Java has no result type. A sealed interface of two records is one, and `oneOf` draws it, the
+success first, so a counterexample shrinks to a success where it can:
 
 {/* snippet: result */}
 ```java title="TypesTest.java"
@@ -247,7 +256,8 @@ static Domain<Parsed> results() {
 </div>
 <div slot="rust">
 
-Rust's `Result` is drawn by type:
+Rust's `Result` is drawn by type, the success first, so a counterexample shrinks to a success where
+it can:
 
 <RustSnippet name="result" title="tests/language_types.rs" />
 
@@ -282,19 +292,16 @@ where it can:
 </div>
 </EditionTabs>
 
-Rust's `Result` is drawn by type, the same way round; Swift's is `oneOf` of its two sides, as
-Java's sealed pair is, the success first.
-
 ## In the other languages
 
-- **Rust** draws every integer width, `i8` to `i128` and `u8` to `u128`, with
-  `integers::<u64>()`, and owned values only: `String`, never `&str`.
+- **Rust** draws every integer width, `i8` to `i128` and `u8` to `u128`, with `integers::<u64>()`,
+  and owned values only: `String`, never `&str`.
 - **Swift** draws `Int128` and `UInt128` on macOS 15 and iOS 18 or later, and `Float16` where it
   compiles. Its `.ofLength(5)` counts Unicode scalars, as every edition counts code points, so a
   string with a combining accent can have a `count` of 4: `#expect(s.count == 5)` would be a
   property about Unicode, not about your code.
-- **Half floats** are on nightly Rust and in a Java incubator only: build them from the 16-bit
-  integer that holds their bits, with a crate such as Rust's `half`.
+- **Half floats** aren't in the table. Swift has `Float16` and .NET has `Half`; stable Rust and Java
+  have none. Where proptastic doesn't draw one, build it from the 16-bit integer that holds its
+  bits, in Rust with a crate such as `half`.
 
-[Formats](/guides/formats/) covers base64, hex and the formats that stay recipes. Base64 and hex
-come to Swift in 1.3.0.
+[Formats](/guides/formats/) covers base64, hex and the formats that stay recipes.

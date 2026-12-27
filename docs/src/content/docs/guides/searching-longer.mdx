@@ -12,9 +12,10 @@ deep. `proptastic fuzz` searches for as long as you give it, starting from the
 [corpus](/concepts/corpus/). Give it a night, and one bug doesn't cost you the rest of it: a
 property that fails is reported, and the search goes on with the others.
 
-Each output here is what the command printed searching a header reader that divides by a count of
-blocks only the magic bytes `CA FE BA BE` reach: the one [Coverage-guided fuzzing](/concepts/fuzzing/)
-follows through ten searches, at random and guided.
+Each output here is what the command printed searching one header reader, which divides by a count
+of blocks only the magic bytes `CA FE BA BE` reach: the one [Coverage-guided
+fuzzing](/concepts/fuzzing/) follows through ten searches, at random and guided. The time in each is
+written as 1.0s, as it changes from run to run: a real search says how long it took.
 
 ## A counterexample
 

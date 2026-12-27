@@ -33,7 +33,7 @@ saves and gives an id. [Counterexamples and ids](/concepts/counterexamples/)
 **Edge.** A value at the end of what a domain draws, 0, the largest, the empty list, which a
 random try leans toward. [How values are drawn](/concepts/how-values-are-drawn/)
 
-**Edition.** proptastic in one language: Java, Rust or Swift. [Editions](/editions/)
+**Edition.** proptastic in one language: Java, Rust, Swift, C# or F#. [Editions](/editions/)
 
 **Example.** An input you chose to keep, with `.example(…)`, which runs first, every time.
 [Reading a failure](/concepts/reading-a-failure/)
@@ -59,7 +59,7 @@ reported on a pass, a failure with `PROPTASTIC_INCOMPLETE=fail`.
 **Invariant.** A rule a [stateful test](/guides/stateful-testing/) checks after every step.
 
 **Model.** A simpler version of what the code does, which a property checks the code against.
-[Follow a model](/guides/follow-a-model/)
+[Follow a model or a spec](/guides/follow-a-model/)
 
 **Pin.** To keep a counterexample as an example, with the `pin it` line a failure prints.
 [Reading a failure](/concepts/reading-a-failure/)
@@ -95,8 +95,8 @@ different input. [The corpus](/concepts/corpus/#when-an-entry-goes-stale)
 **Step.** One call a [stateful test](/guides/stateful-testing/) makes on the code, drawn from the
 steps you name.
 
-**Switch point.** A place one thread can stop and another run: between steps, at a lock, or with
-the agent, inside the code. [Races in plain code](/guides/races-in-plain-code/)
+**Switch point.** A place one thread can stop and another run: between steps, at a lock, or,
+once it's set up, inside the code. [Races in plain code](/guides/races-in-plain-code/)
 
 **Target.** A score a try gives, with `target(…)`, which the run climbs toward.
 [Targeted tries](/concepts/targeted-tries/)

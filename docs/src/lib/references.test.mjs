@@ -10,6 +10,13 @@ test('a parenthesis of references goes, with the space before it', () => {
   assert.equal(plain('drawn by type (E26).'), 'drawn by type.');
 });
 
+test('a difference of the .NET edition, a card and a bare pull request go too', () => {
+  assert.equal(plain('as `checkAsync` says (N22), and'), 'as `checkAsync` says, and');
+  assert.equal(plain('on the other targets only (PD7, proptastic-rs#147).'), 'on the other targets only.');
+  assert.equal(plain('the form (decision 127; proptastic-rs#91 and #109).'), 'the form.');
+  assert.equal(plain('a lost update (200 of 200 runs; the AS0 spike, proptastic-rs#122), which'), 'a lost update (200 of 200 runs), which');
+});
+
 test('a reference beside words a reader needs goes alone', () => {
   assert.equal(plain('The paths module (decision 120, provisional): path text'), 'The paths module (provisional): path text');
   assert.equal(plain('(6 Dec 2026, EC17, the edge survey; 1.1.0, both editions)'), '(1.1.0, both editions)');
@@ -35,7 +42,7 @@ test('the check finds what a reader would see, not code blocks or markup', () =>
     references(text).map((found) => found.split(':')[0]),
     ['decision 81', 'E26'],
   );
-  assert.deepEqual(references(visibleText('<p>U+D800, A4, SHA-256 and 1.1.0</p>')), []);
+  assert.deepEqual(references(visibleText('<p>U+D800, A4, SHA-256, HKUST-CS98-01 and 1.1.0</p>')), []);
 });
 
 test('bytes in hex are not ids, and an id beside them still is', () => {

@@ -1,6 +1,6 @@
 ---
 title: Equals and compare contracts
-description: When a comparator or an equals must keep its contract, check the laws sorting and hash tables rely on.
+description: When a comparator or an equality must keep its contract, check the laws sorting and hash tables rely on.
 ---
 
 import SwiftOutput from '../../../components/SwiftOutput.astro';
@@ -17,10 +17,41 @@ import Word from '../../../components/Word.astro';
 Sorting and hash tables trust the code you hand them, and when that code breaks its contract,
 it fails only on some inputs:
 
-- **A comparator that isn't a total order** breaks a sort on some lists: the sort throws
-  `Comparison method violates its general contract!` on some of 32 or more, and passes on the
-  rest.
-- **An `equals` whose `hashCode` disagrees** puts a key in a `HashMap` that can't be found again.
+- **A comparator that isn't a total order** breaks a sort on some lists, and sorts the rest.
+- **An equality whose hash disagrees** puts a key in a hash map that can't be found again.
+
+What a broken sort does depends on the list:
+
+<EditionTabs>
+<div slot="java">
+
+On some lists of 32 or more, `sort` throws `Comparison method violates its general contract!`. Others
+it leaves out of order, with nothing to say so.
+
+</div>
+<div slot="rust">
+
+`sort_by` can leave the list out of order, with nothing to say so, or panic: `user-provided comparison
+function does not correctly implement a total order`.
+
+</div>
+<div slot="swift">
+
+`sort` can leave the array out of order, with nothing to say so.
+
+</div>
+<div slot="csharp">
+
+`List.Sort` can leave the list out of order, with nothing to say so, or throw an `ArgumentException`
+saying the `IComparer.Compare()` method returns inconsistent results.
+
+</div>
+<div slot="fsharp">
+
+`List.sortWith` can leave the list out of order, with nothing to say so.
+
+</div>
+</EditionTabs>
 
 Some of these bugs show only on two values that are equal but separate objects, others only on two
 that are nearly equal, such as two names that differ only in case. Two independent draws over a
@@ -107,7 +138,9 @@ byPriorityIsAnOrder failed after 6 tries (seed 0x5eed)
     PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'LawsTest.byPriorityIsAnOrder'
 ```
 
-`Integer.compare(one, other)`, not the difference, is the fix.
+`Integer.compare(one, other)`, not the difference, is the fix. `Comparator.naturalOrder()` checks a
+type's own `compareTo`, and `BigDecimal`'s breaks the last law below on purpose: `1.0` and `1.00`
+compare as 0 and aren't `equals`.
 
 </div>
 <div slot="rust">
@@ -152,7 +185,7 @@ the difference, is the fix.
 <CSharpOutput name="fsharp/patterns/order-laws" />
 
 `checkOrderingBy` checks the laws of the function you give it, and `checkOrdering` those of a type's
-own order, `Comparer<T>.Default`'s. The broken law is xUnit's message, under `----`. The pin line is
+own order, what `compare` uses. The broken law is xUnit's message, under `----`. The pin line is
 `|> example (a, b, c)`, three values for the three draws. `compare one other`, not the difference,
 is the fix.
 
@@ -167,7 +200,7 @@ the law it broke:
 | `reflexive` | Comparing `a` with itself gives 0. |
 | `antisymmetric` | Comparing two values both ways gives opposite signs. |
 | `transitive` | An order that holds from `a` to `b` and from `b` to `c` holds from `a` to `c`; and two values that compare as 0 compare the same way with a third. |
-| Agrees with `equals` | Comparing gives 0 exactly when the two are `equals`. This one only warns, on stderr, and the run passes. |
+| Agrees with equality | Comparing gives 0 exactly when the two are equal. This one only warns, on stderr, and the run passes. |
 
 Here the difference overflows: two values far enough apart subtract past the end of the integer
 type and wrap round, so the order comes out wrong one way or both. The `pin it` line goes after
@@ -175,18 +208,15 @@ type and wrap round, so the order comes out wrong one way or both. The `pin it` 
 
 Two of the laws need a word more:
 
-- **`transitive`'s second half** is what `Comparator` asks of values it calls equal, and what a
-  comparator that calls values a step apart equal breaks: 1 and 2 level, 2 and 3 level, but 1
-  before 3.
-- **Agreeing with `equals`** only warns, as `Comparator` only recommends it, and `BigDecimal`'s
-  own order breaks it on purpose, `1.0` against `1.00`. But a `TreeSet` ordered so keeps only one
-  of two values `equals` tells apart, so the warning names the pair.
-
-`Comparator.naturalOrder()` checks a type's own `compareTo`.
+- **`transitive`'s second half** is about values the comparator calls level. One that calls values a
+  step apart level breaks it: 1 and 2 level, 2 and 3 level, but 1 before 3.
+- **Agreeing with equality** only warns, as an order can differ from equality on purpose: names
+  sorted without regard to case, say. But a sorted set ordered so keeps only one of two values that
+  aren't equal, so the warning names the pair.
 
 ## Equality's laws
 
-An identifier is the same whatever its letters' case, so `equals` ignores case. `hashCode`
+An identifier is the same whatever its letters' case, so its equality ignores case. Its hash
 doesn't:
 
 <EditionTabs>
@@ -261,8 +291,8 @@ is `.example_abc(a, b, c)`. With no null, it checks laws 1 to 4 below.
 
 `forAll(domain).checkEquals()` checks a `Hashable` type, and its pin line is
 `.example(a, b, c)`. With no null, it checks laws 1 to 4 below. The two hashes differ from run to
-run, as Swift seeds its hashing afresh in each process: this run fixed the seed with
-`SWIFT_DETERMINISTIC_HASHING=1`, so the page stays the same.
+run, as Swift seeds its hashing afresh in each process. This run fixed the seed with
+`SWIFT_DETERMINISTIC_HASHING=1`.
 
 </div>
 <div slot="csharp">
@@ -275,8 +305,8 @@ run, as Swift seeds its hashing afresh in each process: this run fixed the seed 
 
 `ForAll(domain).CheckEquals()` checks `EqualityComparer<T>.Default`, as a `HashSet<T>` compares,
 and its pin line is `.Example(a, b, c)`. It checks all five laws below. `GetHashCode` here works
-the hash out from the letters, so it's the same on every run and the page stays the same:
-`string.GetHashCode()` is seeded afresh in each process.
+the hash out from the letters, so it's the same on every run: `string.GetHashCode()` is seeded
+afresh in each process.
 
 </div>
 <div slot="fsharp">
@@ -287,10 +317,10 @@ the hash out from the letters, so it's the same on every run and the page stays 
 
 <CSharpOutput name="fsharp/patterns/equality-laws" />
 
-`checkEquals` checks `EqualityComparer<T>.Default`, as a `HashSet<T>` compares, and its pin line is
+`checkEquals` checks a type's own `Equals` and `GetHashCode`, as a `HashSet<'T>` compares, and its
+pin line is
 `|> example (a, b, c)`. It checks all five laws below. `GetHashCode` here works the hash out from
-the letters, so it's the same on every run and the page stays the same: `hash` of a string is
-seeded afresh in each process.
+the letters, so it's the same on every run: `hash` of a string is seeded afresh in each process.
 
 </div>
 </EditionTabs>
@@ -304,7 +334,7 @@ equality's laws:
 | 2 | `symmetric` | `a` equals `b` exactly when `b` equals `a`. |
 | 3 | `transitive` | `a` equal to `b` and `b` to `c` makes `a` equal to `c`. |
 | 4 | `hash` | Equal values hash the same. |
-| 5 | `null` | `a.equals(null)` is false and doesn't throw, where the language has a null. |
+| 5 | `null` | `a` compared with null isn't equal, and doesn't throw, where the language has a null. |
 
 <EditionTabs>
 <div slot="java">
@@ -369,8 +399,8 @@ nearly equal, and two independent draws over a wide domain are seldom either. So
 
 | How often | The value is drawn | What it catches |
 |---|---|---|
-| One try in 4 | Again, from the one before's choices: equal, but a separate object. | An `equals` without its own `hashCode`; a comparator that breaks ties with `==` on boxed numbers. |
-| One try in 4 | Near the one before: one of its choices moved, or, for text and doubles, a letter's case swapped or the next double along. | An `equals` that ignores case but a `hashCode` that doesn't; doubles equal within a tolerance but hashed apart; a `Point` that equals a `ColorPoint` at the same place. |
+| One try in 4 | Again, from the one before's choices: equal, but a separate object. | An equality with no hash of its own; a comparator that breaks ties by which object it is. |
+| One try in 4 | Near the one before: one of its choices moved, or, for text and doubles, a letter's case swapped or the next double along. | An equality that ignores case but a hash that doesn't; doubles equal within a tolerance but hashed apart; a `Point` that equals a `ColorPoint` at the same place. |
 | The other half | On its own, as any draw is. | What any property finds. |
 
 Otherwise the three are drawn as any property's values are:
@@ -378,8 +408,7 @@ Otherwise the three are drawn as any property's values are:
 - A failure shrinks the three together, and shrinking can draw a value on its own again.
 - They come from the one domain, so its filters and edges hold for each.
 - The chain's settings, `.tries`, `.seed` and the rest, apply as to any property.
-- The pin line's three values, `.example(a, b, c)` or `.example_abc(a, b, c)`, are taken only by
-  the checks of order and equality.
+- The pin line's three values are taken only by the checks of order and equality.
 
 The awkward values come from the domain's own edges:
 
@@ -391,8 +420,8 @@ A domain that draws few values makes equal ones common too.
 
 ## Reach for it when…
 
-- a type has its own `compareTo`, `equals` or `hashCode`, or a comparator is written by hand;
-- values go into a sorted collection, a `HashMap` or a `HashSet`, or are sorted by a comparator;
+- a type has its own order, equality or hash, or a comparator is written by hand;
+- values go into a sorted collection, a hash map or a hash set, or are sorted by a comparator;
 - a comparator compares by more than one field, or by a difference.
 
 ## It won't catch…
@@ -403,6 +432,6 @@ A domain that draws few values makes equal ones common too.
 - **Values the domain doesn't draw.** The laws hold only for what's drawn, and a near value is
   always one the domain could draw: a letter's other case only where the alphabet has it.
 - **Nearness the domain doesn't know.** Only text, doubles and floats have a neighbour of their
-  own; elsewhere a near draw moves one choice, which may not be what your `equals` calls close,
+  own; elsewhere a near draw moves one choice, which may not be what your equality calls close,
   such as `1.0` against `1.00`. Draw those from the domain: a short range, a small alphabet, or
   edges of your own.
