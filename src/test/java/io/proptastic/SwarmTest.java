@@ -49,15 +49,24 @@ class SwarmTest {
   @Test
   void theFourthKeepsEachAsACoinFallsAndOneAtLeast() {
     var sets = new HashSet<Set<Integer>>();
-    int alone = 0;
+    var alones = new int[3];
     for (int seed = 0; seed < 4_000; seed++) {
       var picked = picked(seed, 3);
       sets.add(picked);
-      alone += picked.size() == 1 ? 1 : 0;
+      if (picked.size() == 1) {
+        alones[picked.iterator().next()]++;
+      }
     }
     assertThat(sets).as("every set of steps but none").hasSize(7);
     // of 8 falls, three keep one step, and the one that keeps none is given one: half the quarter
-    assertThat(alone).isBetween(420, 580);
+    assertThat(IntStream.of(alones).sum()).isBetween(420, 580);
+    // as often one as another
+    assertThat(alones)
+        .satisfies(each -> {
+          for (int alone : each) {
+            assertThat(alone).isBetween(135, 200);
+          }
+        });
   }
 
   @Test
@@ -106,7 +115,6 @@ class SwarmTest {
       for (int step = 0; step < 100; step++) {
         source.swarm().stepIsNext(3);
         long pick = pick(source);
-        source.swarm().stepIsDrawn();
         assertThat(pick).isBetween(0L, 5L);
         middles += pick >= 1 && pick <= 4 ? 1 : 0;
       }
@@ -148,16 +156,83 @@ class SwarmTest {
   }
 
   @Test
-  void aPickAfterTheStepIsAmongThemAll() {
+  void aStepOfOneCaseLeavesNoneOfWhatItHoldsOut() {
+    assertThat(
+            narrowed(
+                2,
+                source -> {
+                  source.swarm().stepIsNext(1);
+                  return (int) source.swarm().pick(2, 2, at -> 1);
+                }))
+        .isZero();
+  }
+
+  @Test
+  void aPickOfOneCaseIsntTheSteps() {
     assertThat(
             narrowed(
                 2,
                 source -> {
                   source.swarm().stepIsNext(2);
-                  source.swarm().stepIsDrawn();
+                  source.swarm().pick(1, 1, at -> 1);
                   return (int) source.swarm().pick(2, 2, at -> 1);
                 }))
-        .isZero();
+        .isPositive();
+  }
+
+  @Test
+  void aNamedStepsArgumentsAreDrawnFromAll() {
+    var script =
+        Proptastic.steps(() -> new int[1])
+            .step("put", elements(0, 1), (held, item) -> {})
+            .step("take", held -> {})
+            .script();
+    for (int seed = 0; seed < 200; seed++) {
+      var source = started(seed);
+      var items =
+          IntStream.range(0, 200)
+              .mapToObj(step -> script.draw(source))
+              .filter(step -> step.kind() == 0)
+              .map(Script.Drawn::arguments)
+              .distinct()
+              .toList();
+      assertThat(items.size()).as("seed %d", seed).isIn(0, 2);
+    }
+  }
+
+  @Test
+  void aPartKeptIsPickedByItsOwnWeight() {
+    var one = elements("one");
+    var step = oneOf(weighted(4, one), weighted(4, elements("two")), elements("three"));
+    long threes = 0;
+    int runs = 0;
+    for (int seed = 0; seed < 4_000; seed++) {
+      var source = started(seed);
+      var drawn = new ArrayList<String>();
+      for (int at = 0; at < 100; at++) {
+        source.swarm().stepIsNext(3);
+        drawn.add(step.drawFrom(source));
+      }
+      if (new HashSet<>(drawn).equals(Set.of("two", "three"))) {
+        runs++;
+        threes += drawn.stream().filter("three"::equals).count();
+      }
+    }
+    // one weighs 4 and three 1: a fifth of what a run of the two takes
+    assertThat(threes / (100.0 * runs)).isBetween(0.17, 0.23);
+  }
+
+  @Test
+  void aPickIsRecordedByItsPlaceAmongThemAll() {
+    for (int seed = 0; seed < 200; seed++) {
+      var choices = Choices.random(new SplittableRandom(seed));
+      var source = new Source(choices);
+      source.swarm().start();
+      long step = source.swarm().step(5);
+      source.swarm().stepIsNext(3);
+      long part = pick(source);
+      assertThat(choices.drawn().toString()).isEqualTo(step + "/4 " + part + "/5");
+    }
   }
 
   @Test
@@ -182,10 +257,23 @@ class SwarmTest {
                 2,
                 source -> {
                   source.swarm().stepIsNext(2);
-                  long heavy = Integer.MAX_VALUE + 1L;
+                  long heavy = (1L << 32) + 1;
                   return source.swarm().pick(2, 2 * heavy, at -> heavy) < heavy ? 0 : 1;
                 }))
         .isZero();
+  }
+
+  @Test
+  void casesAsHeavyAsCanBeCountedAreLeftOut() {
+    assertThat(
+            narrowed(
+                2,
+                source -> {
+                  source.swarm().stepIsNext(2);
+                  long most = Integer.MAX_VALUE;
+                  return source.swarm().pick(2, 2 * most, at -> most) < most ? 0 : 1;
+                }))
+        .isPositive();
   }
 
   /** What a step does to the buffer: 0 puts, 1 takes, 4 clears; it breaks at 9 held. */

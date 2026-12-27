@@ -178,7 +178,6 @@ final class Script<S> {
       arguments.add(drawn(argument, source, drawing));
       source.close(span);
     }
-    source.swarm().stepIsDrawn();
     return arguments;
   }
 

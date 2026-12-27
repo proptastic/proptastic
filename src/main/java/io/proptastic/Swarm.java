@@ -41,11 +41,8 @@ final class Swarm {
   int step(int count) {
     if (on) {
       named = named == null ? kept(count) : named;
-      var place = among(named, at -> 1);
-      if (place >= 0) {
-        source.write(place);
-        return (int) source.choice(count - 1L);
-      }
+      source.write(among(named, at -> 1));
+      return (int) source.choice(count - 1L);
     }
     return (int) source.even(count - 1L);
   }
@@ -54,11 +51,6 @@ final class Swarm {
   /// cases it makes is of those the run keeps.
   void stepIsNext(int count) {
     nextIsStep = on && count > 1;
-  }
-
-  /// The step is drawn, whether or not it picked among cases.
-  void stepIsDrawn() {
-    nextIsStep = false;
   }
 
   /// What each case weighs, by its place.
