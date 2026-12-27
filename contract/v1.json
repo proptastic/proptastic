@@ -1644,11 +1644,11 @@
     }
   },
   "schemas": {
-    "events": { "id": "proptastic.events/v1", "file": "contract/schemas/events/v1.json", "sha256": "e88dea84002e64aa98ff4bf5e85d0a0476d48deb618cea8e7cfde1bdb9e05b5b" },
+    "events": { "id": "proptastic.events/v1", "file": "contract/schemas/events/v1.json", "sha256": "0729d73dac45c910e9667a14f571c9bdcc253a53826f55786ae55594687b81a9" },
     "explain": { "id": "proptastic.explain/v1", "file": "contract/schemas/explain/v1.json", "sha256": "8b707d54765593c44ec2d477f626170ec2d86eebf9a0fa812d8fa3c3799dea47" },
-    "manifest": { "id": "proptastic.manifest/v1", "file": "contract/schemas/manifest/v1.json", "sha256": "adedb74018369a3eaa694a05edc8a9b50223c773f9a8a06199d24518ea2ff6b3" },
+    "manifest": { "id": "proptastic.manifest/v1", "file": "contract/schemas/manifest/v1.json", "sha256": "ff34223eb463d5430d5623f24eb8efc0cc6da3a7a03398c041d451caab8aa5d8" },
     "proposals": { "id": "proptastic.proposals/v1", "file": "contract/schemas/proposals/v1.json", "sha256": "c0c224887ebc383a827bc3ff2d270fb790dd7282783c1be90395cd89ccf99b8a" },
-    "report": { "id": "proptastic.report/v1", "file": "contract/schemas/report/v1.json", "sha256": "11ced1037a2a69cb7725b89dd14f764a38ca17486907bb1f38f30f83361fa3c0" }
+    "report": { "id": "proptastic.report/v1", "file": "contract/schemas/report/v1.json", "sha256": "b30dc6b77629650a85c13f779c05dcb7406f6abc1086b7a601b4e54aa1b8debb" }
   },
   "conformance": {
     "rule": "Properties written in words, each with the report every edition prints for it once masked (decision 113). Each edition with bindings writes every scenario as a test in its own language, takes the report after the check's own message, applies the masks in order, and compares it with `report`, line for line; a scenario its test hasn't passed yet is `pending` in its adoption.",
