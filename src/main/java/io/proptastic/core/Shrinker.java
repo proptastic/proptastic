@@ -358,7 +358,7 @@ public final class Shrinker {
    * its start, as an element drawn with none does, such as a path's first name.
    */
   private boolean mergeAt(int from, int to) {
-    for (int value = from + 1; value >= from && runs < budget; value--) {
+    for (int value = from + 1; value >= from; value--) {
       int length = to + 1 - value;
       if (tryIt(without(best, value, length), without(bounds, value, length))) {
         return true;
