@@ -131,6 +131,16 @@ class SpecReadingTest {
     assertEquals(Map.of("1", 1L), Spec.plain(Map.of(1, 1)));
   }
 
+  /** A state's record of maps. */
+  record Shelves(Map<String, Integer> books) {}
+
+  /** What a record or an array holds is read as a map's or a list's is. */
+  @Test
+  void anEmptyMapInARecordOrAnArrayIsAnEmptyFunctionToo() {
+    assertEquals(Map.of("books", List.of()), Spec.plain(new Shelves(Map.of())));
+    assertEquals(List.of(List.of(), 1L), Spec.plain(new Object[] {Map.of(), 1}));
+  }
+
   @Test
   void tlcsValuesAreReadAsJavasOwn() {
     assertEquals(Map.of("A", "new", "B", 15L), TlaValue.read("(A :> \"new\" @@ B :> 15)"));

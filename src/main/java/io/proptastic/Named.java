@@ -36,8 +36,7 @@ final class Named<T> extends Domain<T> {
           "a draw's name can't hold \\u, which javac reads as a character even in a comment: "
               + label);
     }
-    var unwrapped = domain instanceof Named<T> named ? named.domain : domain;
-    return new Named<>(unwrapped, shown(label));
+    return new Named<>(domain, shown(label));
   }
 
   /// The label as output shows it: a character proptastic escapes in a value escaped here too.

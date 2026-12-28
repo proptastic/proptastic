@@ -181,6 +181,25 @@ class RequireTest {
     }
   }
 
+  /** A share surely too rare ends the run, though another is still unsure and would draw more. */
+  @Test
+  void aShareSurelyTooRareEndsTheRunWhileAnotherIsUnsure() {
+    var tries = new AtomicInteger();
+    var failure =
+        assertThrows(
+            AssertionError.class,
+            () ->
+                forAll(booleans())
+                    .seed(0x5eedL)
+                    .allow("nondeterministic", "counts its checks")
+                    .check(flag -> {
+                      require(10, tries.incrementAndGet() % 11 == 0, "one in eleven");
+                      require(10, false, "never");
+                    }));
+    assertThat(failure.getMessage()).contains("too rare: \"never\" in 0 of 400 tries");
+    assertThat(tries).hasValue(400);
+  }
+
   /** A certainty a person loosens is told sooner: the same share, far fewer tries. */
   @Test
   void aLooserCertaintyIsToldSooner() {
