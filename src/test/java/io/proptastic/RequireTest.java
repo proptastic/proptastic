@@ -165,6 +165,22 @@ class RequireTest {
     }
   }
 
+  /** Asked to fail on an incomplete label, a run with none passes, and prints nothing of it. */
+  @Test
+  void aShareThatsSureIsNeverIncomplete() {
+    System.setProperty(Setting.INCOMPLETE.property(), "fail");
+    try {
+      var said =
+          printed(() ->
+              forAll(integers().atLeast(1).atMost(4))
+                  .seed(0x5eedL)
+                  .check(number -> require(10, number == 2, "two")));
+      assertThat(said).doesNotContain("incomplete");
+    } finally {
+      System.clearProperty(Setting.INCOMPLETE.property());
+    }
+  }
+
   /** A certainty a person loosens is told sooner: the same share, far fewer tries. */
   @Test
   void aLooserCertaintyIsToldSooner() {
