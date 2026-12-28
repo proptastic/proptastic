@@ -5,7 +5,7 @@ import { lag, report, servedAt, version } from './docs-lag.mjs';
 const REFERENCES = {
   java: 'https://javadoc.io/doc/io.proptastic/proptastic/{version}',
   rust: 'https://docs.rs/proptastic/{version}/proptastic/',
-  swift: 'https://swiftpackageindex.com/proptastic/proptastic-swift/{version}/documentation/proptastic',
+  swift: 'https://swiftpackageindex.com/proptastic/proptastic-swift/v{version}/documentation/proptastic',
 };
 
 const editions = (states) =>
@@ -69,7 +69,7 @@ test("a published reference that doesn't serve lags; a pending one is listed, no
   });
   assert.deepEqual(found.findings, ["rust's API reference for v1.2.1 doesn't serve: https://docs.rs/proptastic/1.2.1/proptastic/"]);
   assert.deepEqual(found.pending, [
-    "swift's API reference for v1.2.1 is pending in the contract (DP6), so it isn't checked: https://swiftpackageindex.com/proptastic/proptastic-swift/1.2.1/documentation/proptastic",
+    "swift's API reference for v1.2.1 is pending in the contract (DP6), so it isn't checked: https://swiftpackageindex.com/proptastic/proptastic-swift/v1.2.1/documentation/proptastic",
   ]);
   assert.match(report(found), /^The docs lag behind a release:\n\n- rust's API reference[^\n]*\n\nNot checked:\n\n- swift's/);
 });

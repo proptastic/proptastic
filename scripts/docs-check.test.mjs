@@ -31,7 +31,7 @@ const README = [
   '## Status',
   'See [the docs](https://docs.proptastic.io/), [the editions](https://docs.proptastic.io/editions/),',
   '[the changes](CHANGELOG.md), [security](SECURITY.md) and',
-  '[the reference](https://swiftpackageindex.com/proptastic/proptastic-swift/1.2.1/documentation/proptastic).',
+  '[the reference](https://swiftpackageindex.com/proptastic/proptastic-swift/v1.2.1/documentation/proptastic).',
   '## Contributing',
   '## Licence',
   '',
