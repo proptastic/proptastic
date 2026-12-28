@@ -9,6 +9,129 @@ for it in `release-notes/`.
 What's merged since the last release waits in [`changes/`](changes/), one file for each entry,
 until the next release gathers it here.
 
+## 1.4.0 (28 Dec 2026)
+
+### Additions
+
+- **A stateful test can visit every state of a small model.** `.inEveryState(state)` takes every
+  step from every state, in place of random runs, and a pass says so: `passed in every state: 90,
+  the furthest 7 steps in`. The states nearest the start come first, so a failure is short. Say what
+  the next step depends on, as a value that can be compared; the test fails if it sees that leaves
+  something out, or if there are too many states to visit. `.omnistatewise(state)` is the same by
+  another name (decision 223).
+
+### Changes
+
+- **Steps written as records get tries for each kind of record.** A stateful property makes 500
+  tries for each step it can take, but steps drawn from a sealed type, `any(Operation.class)`,
+  counted as one step however many records it permits, so such a test made 1,000 tries where the
+  same steps by name made 500 each. Each case its domain picks between now counts: a sealed type's
+  records, an enum's constants, `oneOf`'s parts. A test of three kinds or more makes more tries, so
+  takes longer and can find a failure it missed; `.tries(…)` still wins.
+- **Stateful tests find bugs that need one step many times over.** Each try picked its steps from
+  all of them, so a run of nothing but `put`, long enough to fill a buffer, hardly ever came up. Now
+  a quarter of the runs leave some steps out, each kept or not as a coin falls. A buffer that breaks
+  at its ninth item, seldom found before, is found from every seed tried; a bug that needs every
+  step takes at most a third more tries. A stateful seed draws other runs than it did; saved
+  failures, corpus entries and pins replay as before (decision 222).
+
+### Fixes
+
+- **Large numbers that overflow when added shrink to the smallest pair.** A list of longs whose sum
+  goes past `Long.MAX_VALUE` could stop at two huge numbers, as shrinking ran out of tries on small
+  gains. It now ends at `[1, Long.MAX_VALUE]`, whichever seed found it. Such a failure's
+  counterexample changes, and so does its id (decision 212).
+- **A budget no longer lets a property pass without a try.** Where `PROPTASTIC_BUDGET` ran out
+  before the first try, as a short one could on a busy machine, the property passed having checked
+  nothing. At least one try now always runs (decision 213).
+- **Health checks judge a run of fewer than 100 tries.** A property with `.tries(50)` whose filter
+  threw most values away passed without a word, as the checks waited for 100 random draws. They're
+  now judged when the tries end too, on 20 draws or more (decision 46).
+- **A test two classes inherit is a property of each.** They shared one saved counterexample, so the
+  second class failed on the input the first had saved, only one of the two was recorded, and the
+  rerun line named the class the test is written in, which has no tests to run. Each now has its
+  own, under JUnit 5 and 6, Spock and TestNG. A counterexample saved for an inherited test before
+  this isn't replayed (decision 214).
+- **`proptastic fuzz` no longer says it reached more branches than there are.** A branch reached from
+  several others counted once for each, so a search could say `15 of 12 branches`. Each now counts
+  once.
+- **Big numbers shrink to the smallest that fails.** A `BigInteger` that had to stay above 1,000 could
+  stop at a number like `9223372036854774840`, as shrinking ran out of tries stepping down two at a
+  time. It now ends at 1,000, whichever seed found it. A value found at an edge also shrinks sooner
+  beside other large numbers. Such a failure's counterexample changes, and so does its id
+  (decision 215).
+- **A value's own `toString` can't hide anything in a report.** A line feed or an invisible
+  character in it, such as U+202E, which reorders the text after it, was printed as it is. It's now
+  escaped, as a string's text already was.
+- **Two numbers that start at different minimums shrink to the smallest pair.** One from 1 and one
+  from 0 that overflow when added could stop at two huge numbers, as shrinking only moved an amount
+  between numbers with the same range. It now also does where both have the same type and the same
+  maximum and neither goes below 0. Such a failure's counterexample changes, and so does its id
+  (decision 216).
+- **A counterexample no longer says `_` for a value where part of it mattered.** A list of versions,
+  each made from a major and a minor number by `.map` or `domain(…)`, could print `[_]` when only
+  the minor didn't matter, though `["0.0"]` passes. It prints `["1.0"]` now (decision 217).
+- **`proptastic fuzz` finds an input that hangs however long it has searched.** What watches for one
+  could stop without a word while the search drew its next input, so a hang after that was never
+  named and the search never ended.
+- **`proptastic fuzz` no longer fails code for comparing on several threads.** What a search keeps of
+  the comparisons the code makes could overrun when threads compared at once, and threw
+  `ArrayIndexOutOfBoundsException` inside the code, which fuzz then reported as a counterexample.
+- **A property that fails with no counterexample is recorded as failed.** One that failed a health
+  check, gave up, or never reached a case it had to check wrote no event, so `proptasticRun` said it
+  didn't run, and blamed the build. It now writes a `property-inconclusive` event, with why and the
+  whole message, and `run`, `explain` and the reports show it as a failure, `failed with no
+  counterexample`, with exit status 1 (decision 218).
+- **`explain` says when a failure came from its saved counterexample.** A saved counterexample runs
+  before any try, so one that failed again read "after 0 tries". It now reads "on its saved
+  counterexample", as the failure itself does.
+- **A thread failure whose steps never overlapped says why it can still fail.** It ended with `no two
+  of the threads' steps overlapped`, which reads as no race at all. It now goes on to say that the
+  steps ended otherwise when run again in that order, so they use something outside their state,
+  such as what every run shares, a clock, a random number or the thread they run on (decision 219).
+- **A long shrink no longer runs the same input twice.** Every 500 runs, shrinking tries two bigger
+  moves, and they forgot what it had already run. The runs that wasted now go on making the
+  counterexample smaller. A few counterexamples that took the whole budget end smaller, and their
+  ids change (decision 220).
+- **`any(…)` ends a record that may hold itself more than once.** `any(Tree.class)`, for a
+  `record Tree(int value, Optional<Tree> left, Optional<Tree> right)`, drew each child three times
+  in four, so two thirds of its trees grew until the stack overflowed. Four levels down, such an
+  optional is now empty. A seed draws something else where a draw went that deep, in a record with
+  one `Optional` of itself too.
+- **`any(…)` draws a sealed type whose subtypes hold another type's tree.** Where each record it
+  permits held a type that holds itself, such as a `Tree` with a `List<Tree>`, it was refused with
+  `permits no subtype that ends a draw`, though none of them holds the sealed type again.
+- **`any(…)` ends types that hold each other as soon as one that holds itself.** Only coming back to
+  the first of them counted as a level, so a value grew with the number of types in the ring. Now
+  coming back to any of them does, and four levels end it. What a seed draws changes for such types,
+  where a draw came back to one other than the first.
+- **A step is picked as often wherever it's declared.** With more than four steps, a stateful test
+  picked the first four more than the rest, so a bug in the steps declared last could take many
+  times the tries to find. Each is now as likely as another (decision 222).
+- **Install says how to uninstall the command safely.** It said to remove `~/.local/bin`, where
+  other tools keep their commands too. Delete `~/.proptastic` and the one link,
+  `~/.local/bin/proptastic`
+- **The docs say each thing in the language you chose.** Code in a sentence was Java's for every
+  reader, so a Rust or F# reader met `.atMost(…)` where theirs is `.at_most(…)` or
+  `Domain.atMost …`. Each now sees their own. Reading every page in all five languages also found
+  some 200 mistakes, now fixed: promises no edition keeps, steps that don't work as written, and
+  parts C# and F# readers had none of.
+- **Two tests that follow TLA+ specs at once no longer break each other.** TLC copies its standard
+  modules into the temporary folder under their own names, so two runs at the same time could read a
+  module cut short, and say the spec didn't parse. Each run now has a temporary folder of its own,
+  as in the other editions.
+
+### Internal
+
+- **Numbers are checked against the contract's own model.** The contract says how a failure writes a
+  number at its type's bound, `Long.MAX_VALUE`, and that rule is now also a program with its
+  promises proved. CI draws 10,000 numbers of each of the four types and compares.
+- **A conformance scenario for `assume` in a step.** Scenario C11 pins a run whose first step
+  assumes and doesn't hold: the step is skipped, the run goes on, and the failure lists the two
+  steps taken. A failed step or a discarded try reports otherwise. The `pin` and `facts` masks
+  now take a fact stacked under its key, as a stateful failure prints it. Rust, Swift and C#
+  adopt it in their own pull requests.
+
 ## 1.3.0 (24 Dec 2026)
 
 ### Additions

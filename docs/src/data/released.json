@@ -1,9 +1,9 @@
 {
   "java": {
-    "release": "1.3.0",
-    "contract": "07629b26706c8d12633a9327064be55c9e320b20",
+    "release": "1.4.0",
+    "contract": "the release commit",
     "surface": {
-      "decisions": 211,
+      "decisions": 223,
       "names": [
         "setting:PROPTASTIC_AGENT",
         "setting:PROPTASTIC_BUDGET",
@@ -95,6 +95,7 @@
         "word:ibans",
         "word:id",
         "word:inBase64",
+        "word:inEveryState",
         "word:inHex",
         "word:inSerials",
         "word:inZones",
@@ -123,6 +124,7 @@
         "word:ofLength",
         "word:ofSize",
         "word:offsets",
+        "word:omnistatewise",
         "word:on",
         "word:oneOf",
         "word:optionals",

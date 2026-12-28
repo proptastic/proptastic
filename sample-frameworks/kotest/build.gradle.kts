@@ -15,7 +15,7 @@ repositories {
 
 // snippet: gradle-kotest-dependencies
 dependencies {
-    testImplementation("io.proptastic:proptastic:1.3.0")
+    testImplementation("io.proptastic:proptastic:1.4.0")
     testImplementation("io.kotest:kotest-runner-junit5:5.9.1")
 }
 
