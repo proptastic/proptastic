@@ -28,7 +28,7 @@ final class Holds {
         continue;
       }
       var verb = held.verb();
-      if (i + 1 < events.size() && letGo(event, events.get(i + 1))) {
+      if (i + 1 < events.size() && letGo(event.thread(), held, events.get(i + 1))) {
         verb = "locks and unlocks";
         i++;
       }
@@ -40,13 +40,11 @@ final class Holds {
     return out;
   }
 
-  /** Whether {@code next} lets go at once the lock {@code event} took, on the same thread. */
-  private static boolean letGo(Interleaving.Event event, Interleaving.Event next) {
-    var took = event.held();
+  /** Whether {@code next} lets go at once the lock {@code thread} {@code took}. */
+  private static boolean letGo(int thread, Interleaving.Held took, Interleaving.Event next) {
     var let = next.held();
-    return took != null
-        && let != null
-        && next.thread() == event.thread()
+    return let != null
+        && next.thread() == thread
         && took.verb().equals("locks")
         && let.verb().equals("unlocks")
         && took.lock().equals(let.lock());

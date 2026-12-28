@@ -6,6 +6,8 @@ import static io.proptastic.bounds.Bounds.atMost;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.proptastic.core.Report.Fact;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -79,6 +81,24 @@ class HealthTest {
         .seed(0x5eedL)
         .allow("filter", "the test says so")
         .check(number -> assertThat(number % 10).isZero());
+  }
+
+  /** Every draw is large, so only the reason given keeps the check from failing. */
+  @Test
+  void aToleratedLargeCheckIsntMade() {
+    assertThat(manyLargeDraws(Map.of()))
+        .containsExactly(
+            new Fact(
+                "large", "100 of the first 100 draws took over 10,000 choices each, over 1 in 4"));
+    assertThat(manyLargeDraws(Map.of("large", "it's a big model"))).isEmpty();
+  }
+
+  private static List<Fact> manyLargeDraws(Map<String, String> allowed) {
+    var health = new Health(allowed);
+    for (int draw = 0; draw < Health.WINDOW; draw++) {
+      health.count(Health.LARGE + 1, false, new long[3]);
+    }
+    return health.judge();
   }
 
   @Test

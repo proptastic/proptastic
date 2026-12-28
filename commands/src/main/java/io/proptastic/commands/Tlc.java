@@ -151,6 +151,9 @@ public final class Tlc {
     private List<String> command(Path tla, String graph, Path work) {
       var command = new ArrayList<String>();
       command.add(java.toString());
+      // TLC copies the standard modules it reads into the JVM's temporary directory by their own
+      // names, so two runs sharing one can each read a module the other is still writing.
+      command.add("-Djava.io.tmpdir=" + work.toAbsolutePath());
       command.add("-DTLA-Library=" + tla.toAbsolutePath());
       command.addAll(List.of("-cp", jar.toAbsolutePath().toString(), "tlc2.TLC"));
       command.addAll(List.of("-deadlock", "-workers", "1", "-fp", "1"));
