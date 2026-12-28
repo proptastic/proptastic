@@ -112,10 +112,11 @@ final class PathDomain extends Domain<String> {
 
   /// The choices an ordinary name, `a.txt`, is drawn from, or null if it isn't one.
   private static @Nullable List<Long> ordinaryChoices(String text) {
-    int dot = text.indexOf('.');
-    var out = PathNames.nameChoices(dot < 0 ? text : text.substring(0, dot));
-    var extension = dot < 0 ? null : PathNames.extensionChoices(text.substring(dot + 1));
-    if (out == null || (dot >= 0 && extension == null)) {
+    var parts = text.split("\\.", 2);
+    boolean dotted = parts.length == 2;
+    var out = PathNames.nameChoices(parts[0]);
+    var extension = dotted ? PathNames.extensionChoices(parts[1]) : null;
+    if (out == null || (dotted && extension == null)) {
       return null;
     }
     out.add(0L);

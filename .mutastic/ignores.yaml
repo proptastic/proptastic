@@ -26,18 +26,6 @@ ignores:
     code: 'moved = running == again && Math.abs(moved) < Long.MAX_VALUE / 2 ? moved * 2 : moved;'
     reason: 'Differs only when a move that helped is exactly 2^62 - 1: the mutant doubles it to 2^63 - 2, which fits, where the code keeps it. That can''t happen in practice because a move is a random change''s difference, one of 2^64, so landing on that one value is about one climb in 2^64, and either way the climb stays correct.'
     kind: equivalent
-  - id: m1cbd1e02
-    at: 'io.proptastic.PathDomain#ordinaryChoices, line 117'
-    change: '`<` becomes `<=`'
-    code: 'var extension = dot < 0 ? null : PathNames.extensionChoices(text.substring(dot + 1));'
-    reason: 'Differs only when the name starts with a dot. That can''t change the result because the name before the dot is then empty, which PathNames refuses, so it''s null either way.'
-    kind: equivalent
-  - id: m11d06002
-    at: 'io.proptastic.PathDomain#ordinaryChoices, line 118'
-    change: '`>=` becomes `>`'
-    code: 'if (out == null || (dot >= 0 && extension == null)) {'
-    reason: 'Differs only when the name starts with a dot. That can''t change the result because the name before the dot is then empty, so out is already null.'
-    kind: equivalent
   - id: m7ae3f326
     at: 'io.proptastic.PathHazard$8#choices, line 172'
     change: '`<` becomes `<=`'
