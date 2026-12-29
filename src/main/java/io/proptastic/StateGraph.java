@@ -275,8 +275,7 @@ final class StateGraph {
       return null;
     }
     walk.steps++;
-    var drew = Objects.requireNonNull(source);
-    walk.drew = drew.mark();
+    walk.drew = Objects.requireNonNull(source).mark();
     if (walk.steps == walk.lead) {
       walk.at = place.passing() == walk.sent ? walk.sent : -1;
     }
@@ -287,7 +286,7 @@ final class StateGraph {
     walk.from = walk.at;
     walk.at = to;
     walk.ways++;
-    took(walk.from, drew.since(from), to);
+    took(walk.from, source.since(from), to);
     var asks = stops(walk, marked) || states.get(to).left ? null : asks(to);
     walk.goesOn = asks != null;
     if (walk.goesOn) {

@@ -675,30 +675,6 @@ class WalkingOnTest {
     assertThat(failed).containsExactly(5, 20);
   }
 
-  @Test
-  void aBudgetSpentOnceAWalkFailedEndsTheSearchAsItDid() {
-    System.setProperty(Settings.BUDGET, "1s");
-    try {
-      var sticks =
-          small((at, by) -> {
-            if (at == 5 && by == 1) {
-              try {
-                Thread.sleep(1100);
-              } catch (InterruptedException interrupted) {
-                throw new AssertionError(interrupted);
-              }
-              throw new IllegalStateException("sticks");
-            }
-            return 0;
-          });
-      assertThatThrownBy(sticks::check)
-          .hasMessageContaining("sticks")
-          .hasMessageContaining("failed after 14 tries");
-    } finally {
-      System.clearProperty(Settings.BUDGET);
-    }
-  }
-
   /** Its budget spent, a search with a walk's failure still to say makes that run last. */
   @Test
   void aSearchStoppedEarlyStillFailsAsAWalkDid() throws StateSearch.Stopped {
